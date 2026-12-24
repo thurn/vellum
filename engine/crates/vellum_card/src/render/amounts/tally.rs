@@ -4,6 +4,7 @@
 use crate::effect::{Players, Span, Tally};
 
 use super::super::Ctx;
+use super::super::filters::Kind;
 
 impl Ctx {
     /// "The number of [tally] [players] [span]", the sum over the players: the life they
@@ -78,6 +79,12 @@ impl Ctx {
             ),
             Tally::ArtifactsEntered => format!(
                 "the number of artifacts that entered the battlefield under {} control {when}",
+                self.possessive(players)
+            ),
+            Tally::EnteredMatching(filter) => format!(
+                "the number of {} that entered the battlefield under {} control {when}",
+                self.noun(*filter, Kind::Permanent)
+                    .some_of_each(Kind::Permanent),
                 self.possessive(players)
             ),
             Tally::LandsEntered => format!(

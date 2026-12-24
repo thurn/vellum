@@ -5,9 +5,11 @@
 //! yes-or-no tallies read as their keywords' conditions do.
 
 use crate::effect::{Amount, Comparison, Players, Span, Tally};
+use crate::filter::Filter;
 
 use super::super::amounts::{has_done, span_words};
-use super::super::words::how_many;
+use super::super::filters::Kind;
+use super::super::words::{how_many, with_article};
 use super::Ctx;
 
 /// Whether a comparison with `n` asks that the tally happened (`Some(true)`), that it didn't
@@ -63,6 +65,9 @@ impl Ctx {
         n: u8,
     ) -> Option<String> {
         let when = span_words(span);
+        if let Tally::EnteredMatching(filter) = tally {
+            return Some(self.matching_entered(players, *filter, span, comparison, n));
+        }
         match (tally, happened(comparison, n)) {
             (Tally::PermanentsLeft, Some(yes)) if span == Span::ThisTurn => {
                 return Some(self.left_battlefield(players, if yes { "a" } else { "no" }));
@@ -157,6 +162,30 @@ impl Ctx {
         }
     }
 
+    /// "Two or more Vehicles entered the battlefield under your control this turn".
+    fn matching_entered(
+        &mut self,
+        players: Players,
+        filter: Filter,
+        span: Span,
+        comparison: Comparison,
+        n: u8,
+    ) -> String {
+        let when = span_words(span);
+        let noun = self.noun(filter, Kind::Permanent);
+        let what = match happened(comparison, n) {
+            Some(true) => with_article(&noun.singular(Kind::Permanent)),
+            Some(false) => format!("no {}", noun.singular(Kind::Permanent)),
+            None => format!(
+                "{} {}",
+                how_many(comparison, n),
+                noun.some_of_each(Kind::Permanent)
+            ),
+        };
+        let whose = self.possessive(players);
+        format!("{what} entered the battlefield under {whose} control {when}")
+    }
+
     /// "[Who] gained 3 or more life", "[who] cast two or more spells": a tally compared with a
     /// number other than 0 or 1.
     #[allow(clippy::unused_self)] // A method like its neighbours, for one call shape.
@@ -220,7 +249,8 @@ impl Ctx {
             | Tally::NonlandsLeft
             | Tally::SpellsWarped
             | Tally::DealtDamage
-            | Tally::PlayedFromElsewhere => return None,
+            | Tally::PlayedFromElsewhere
+            | Tally::EnteredMatching(_) => return None,
         })
     }
     /// "[A|No] permanent left the battlefield under [whose] control this turn" (revolt).
@@ -315,6 +345,10 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
             };
             format!("{article} {what} entered the battlefield under {whose} control {when}")
         }
+        Tally::EnteredMatching(_) => format!(
+            "a permanent entered under {} control {when}",
+            whose(who, you)
+        ),
         Tally::DealtDamage => format!("{who} was dealt damage {when}"),
         Tally::CombatDamageTaken => format!(
             "{who} {} dealt combat damage {when}",
@@ -352,7 +386,8 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::CardsLeftGraveyard
         | Tally::LandsEntered
         | Tally::ArtifactsEntered
-        | Tally::CreaturesEntered => return None,
+        | Tally::CreaturesEntered
+        | Tally::EnteredMatching(_) => return None,
     })
 }
 

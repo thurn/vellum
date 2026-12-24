@@ -254,8 +254,10 @@ impl Pay {
             self.picked_power = picked
                 .iter()
                 .filter_map(|pick| L::Slot::from_num(pick.slot.0))
-                .map(|slot| vellum_engine::Number::to_i64(s.derived(slot).power))
-                .sum();
+                .map(|slot| {
+                    i64::try_from(vellum_engine::crew_power(s, t, slot)).unwrap_or(i64::MAX)
+                })
+                .fold(0, i64::saturating_add);
         }
         self.picked = picked;
         self.now = now;

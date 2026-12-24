@@ -16,6 +16,7 @@ mod another_cost;
 mod assigns;
 mod blocked_by;
 mod cause;
+mod crew_power;
 mod hand_size;
 mod named;
 mod spell_cost;
@@ -25,13 +26,11 @@ pub use ability_sources::AbilitySources;
 pub use assigns::Assigns;
 pub use blocked_by::BlockedBy;
 pub use cause::TriggerCause;
+pub use crew_power::CrewPower;
 pub use hand_size::HandSize;
 pub use named::Named;
 pub use spell_cost::{AFFINITY_FOR_ARTIFACTS, SpellCost};
 pub use when::When;
-use words::{
-    alternative_cost_words, combat_words, cost_words, library_top_words, player_words, spells,
-};
 
 /// A change to a rule of the game rather than to an object's characteristics
 /// ([CR 613.11](https://yawgatog.com/resources/magic-rules/#R61311)): "Some continuous
@@ -484,6 +483,19 @@ pub enum Governed {
     ///
     /// [CR 702.184c]: https://yawgatog.com/resources/magic-rules/#R702184c
     StationsWith { creatures: Objects, by: Assigns },
+    /// These creatures saddle Mounts and crew Vehicles with an amount other than their power, as
+    /// [`CrewPower`] says: "This creature saddles Mounts and crews Vehicles as though its power
+    /// were 2 greater." The other rules keep reading the creature's real power ([CR 609.4]):
+    /// "Some effects state that a player may do something 'as though' some condition were true or
+    /// a creature can do something 'as though' some condition were true. This applies only to the
+    /// stated effect." It counts toward the total that a crew or a saddle cost asks for
+    /// ([CR 702.122a], [CR 702.171a]) and doesn't change which creatures may be tapped. Made with
+    /// [`When::AsUsual`], for "you", of the creature with the ability ([`Objects::This`]).
+    ///
+    /// [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
+    /// [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a
+    /// [CR 702.171a]: https://yawgatog.com/resources/magic-rules/#R702171a
+    CrewsWith { creatures: Objects, by: CrewPower },
     /// Attacking and blocking with these creatures, as Pacifism's "Enchanted creature can't
     /// attack or block." and Blind-Spot Giant's "This creature can't attack or block unless you
     /// control another Giant." say. It is a restriction on attacking ([CR 508.1c]): "The active
@@ -551,207 +563,5 @@ impl RuleChange {
     pub fn limits_cast_mana_value(&self) -> bool {
         self.when == When::Never
             && matches!(self.what, Governed::CastSpells(filter) if filter.has_cast_mana_value_limit())
-    }
-
-    /// The change in words, said of who it applies to, as in "player 1 casting sorceries
-    /// as though they had flash": how a description of a game names it, as a save's record
-    /// of what a checkpoint would lose does.
-    #[allow(clippy::too_many_lines)] // One arm per rule a card may change.
-    pub fn words(&self) -> String {
-        match (self.what, self.when) {
-            (
-                Governed::SpellCap {
-                    spells: filter,
-                    limit,
-                },
-                _,
-            ) => {
-                format!("casting at most {limit} {} each turn", spells(filter))
-            }
-            (Governed::CastSpells(filter), When::OnlyAsSorcery) => {
-                format!(
-                    "casting {} only when they could cast a sorcery",
-                    spells(filter)
-                )
-            }
-            (Governed::CastSpells(filter), When::AsInstant) => {
-                format!("casting {} as though they had flash", spells(filter))
-            }
-            (Governed::ActivateLoyaltyAbilities(_), When::OnlyAsSorcery) => {
-                "with loyalty abilities to activate only as a sorcery".to_owned()
-            }
-            (Governed::ActivateLoyaltyAbilities(_), When::AsInstant) => {
-                "with loyalty abilities to activate at instant speed".to_owned()
-            }
-            (Governed::CastSpells(filter), When::Never) => {
-                format!("unable to cast {}", spells(filter))
-            }
-            (Governed::ActivateLoyaltyAbilities(_), When::Never) => {
-                "with loyalty abilities that can't be activated".to_owned()
-            }
-            (Governed::UntapInUntapStep(_), When::Optionally) => {
-                "with permanents they may choose not to untap during their untap step".to_owned()
-            }
-            (Governed::UntapInUntapStep(_), _) => {
-                "with permanents that don't untap during their untap step".to_owned()
-            }
-            (Governed::LegendRule(_), _) => {
-                "with permanents that the legend rule doesn't apply to".to_owned()
-            }
-            (Governed::RemoveDamageInCleanup(_), _) => {
-                "with permanents that keep their damage in cleanup steps".to_owned()
-            }
-            (Governed::StationsWith { .. }, _) => {
-                "with creatures that station permanents using their toughness".to_owned()
-            }
-            (Governed::BlockAnyNumber(_), _) => {
-                "with creatures that can block any number of creatures".to_owned()
-            }
-            (Governed::Block(_), When::Never) => "with creatures that can't block".to_owned(),
-            (Governed::Block(_), When::OnlyAsSorcery | When::AsInstant) => {
-                "with creatures that block at a changed time".to_owned()
-            }
-            (Governed::Attack { .. }, When::Never) => {
-                "with creatures that can't attack, or only some players".to_owned()
-            }
-            (Governed::AttackOrBlock(_), When::Never) => {
-                "with creatures that can't attack or block".to_owned()
-            }
-            (Governed::AttackOrBlock(_), When::OnlyAsSorcery | When::AsInstant) => {
-                "with creatures that attack and block at a changed time".to_owned()
-            }
-            (Governed::Attack { .. }, When::OnlyAsSorcery | When::AsInstant) => {
-                "with creatures that attack at a changed time".to_owned()
-            }
-            (Governed::ActivateAbilities { sources, .. }, When::Never) => {
-                format!("unable to activate the abilities of {}", sources.words())
-            }
-            (Governed::ActivateAbilities { .. }, When::OnlyAsSorcery | When::AsInstant) => {
-                "with abilities of named sources to activate at a changed time".to_owned()
-            }
-            (Governed::CastFromZone { spells: filter, .. }, _) => {
-                format!("unable to cast {} from certain zones", spells(filter))
-            }
-            (Governed::EnterFromZone { .. }, _) => {
-                "with cards that can't enter the battlefield from certain zones".to_owned()
-            }
-            (Governed::CastNamed(_), When::Never | When::OnlyAsSorcery | When::AsInstant) => {
-                "restricted in casting spells with a chosen name".to_owned()
-            }
-            (Governed::Counter(_), When::Never) => {
-                "with a spell that can't be countered".to_owned()
-            }
-            (Governed::Counter(_), When::OnlyAsSorcery | When::AsInstant) => {
-                "with a spell countered at a changed time".to_owned()
-            }
-            (
-                Governed::SpellCosts {
-                    spells: filter,
-                    change,
-                    nth,
-                },
-                _,
-            ) => {
-                let paid = cost_words(spells(filter), change);
-                nth.map_or(paid.clone(), |n| {
-                    format!("{paid}, for number {n} of them each turn")
-                })
-            }
-            (Governed::AbilityCosts(cost), _) => format!(
-                "paying {} less to activate the abilities of {}",
-                cost.less,
-                cost.sources.words()
-            ),
-            (
-                Governed::AlternativeCost {
-                    spells: filter,
-                    nth,
-                    own_turn,
-                    ..
-                },
-                _,
-            ) => alternative_cost_words(spells(filter), nth, own_turn),
-            (
-                Governed::KeyedCost {
-                    spells: filter,
-                    keyword,
-                    ..
-                },
-                _,
-            ) => {
-                let keyword = keyword.words().0.to_lowercase();
-                format!("casting {} with {keyword}", spells(filter))
-            }
-            (Governed::CounterAny, _) => {
-                "with spells and abilities that can't be countered".to_owned()
-            }
-            (Governed::PreventDamage { combat_only }, _) => {
-                let combat = if combat_only { "combat " } else { "" };
-                format!("unable to prevent {combat}damage")
-            }
-            (Governed::GrantWarp { cards, .. }, _) => {
-                format!("casting {} from their hand with warp", spells(cards))
-            }
-            (Governed::Player(changes), _) => player_words(changes),
-            (Governed::MaximumHandSize(HandSize::Set(n)), _) => {
-                format!("with a maximum hand size of {n}")
-            }
-            (Governed::MaximumHandSize(HandSize::Plus(n)), _) => {
-                format!("with a maximum hand size adjusted by {n:+}")
-            }
-            (
-                what @ (Governed::MustBlock(_)
-                | Governed::MustBeBlocked(_)
-                | Governed::BeBlocked(_)
-                | Governed::BlockedBy { .. }
-                | Governed::BlocksOnly { .. }
-                | Governed::BlocksIfAble { .. }
-                | Governed::AttackDespiteDefender(_)
-                | Governed::AssignsCombatDamage { .. }
-                | Governed::MustAttack(_)
-                | Governed::AttacksPlayerIfAble(_)
-                | Governed::AttacksOthersIfAble(_)
-                | Governed::Goaded
-                | Governed::Alone { .. }
-                | Governed::CombatLimit { .. }
-                | Governed::AttackCost(_)),
-                _,
-            ) => combat_words(what),
-            (Governed::TakeStep(step), When::Never) => format!("skipping their {step:?} steps"),
-            (Governed::TakeStep(step), When::OnlyAsSorcery | When::AsInstant) => {
-                format!("taking their {step:?} steps at a changed time")
-            }
-            (Governed::ExtraLandPlays(n), _) => {
-                format!("able to play {n} additional lands each turn")
-            }
-            (Governed::PlayLandsFrom(zone), _) => {
-                format!("able to play lands from their {zone:?}")
-            }
-            (
-                Governed::CastFromLibraryTop {
-                    spells: filter,
-                    pay_life,
-                },
-                _,
-            ) => library_top_words(filter, pay_life),
-            (Governed::CastFromGraveyard { spells: filter, .. }, _) => {
-                format!("able to cast {} from their graveyard", spells(filter))
-            }
-            (Governed::UntapDuringUntapStepOf { .. }, _) => {
-                "with permanents that untap during other players' untap steps".to_owned()
-            }
-            (Governed::TriggersAgain { .. }, _) => {
-                "with triggered abilities that trigger an additional time".to_owned()
-            }
-            (Governed::CastExiledWithThis { .. }, _) => {
-                "able to cast the cards a permanent exiled".to_owned()
-            }
-            (Governed::SpendAsAnyColor(_), _) => {
-                "spending mana as though it were mana of any color to activate some abilities"
-                    .to_owned()
-            }
-            (_, When::AsUsual) => "with a rule changed in no way".to_owned(),
-            (_, When::Optionally) => "with a rule they may choose not to follow".to_owned(),
-        }
     }
 }

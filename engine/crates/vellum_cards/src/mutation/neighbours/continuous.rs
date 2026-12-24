@@ -569,26 +569,13 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             out.extend(combat::self_or_attached(o, G::Block));
             out
         }
-        // Only one of the two bans.
-        G::AttackOrBlock(o) => {
-            let mut out = vec![
-                ("only can't block".to_owned(), G::Block(o)),
-                (
-                    "only can't attack".to_owned(),
-                    G::Attack {
-                        attackers: o,
-                        unless_defender_controls: None,
-                    },
-                ),
-            ];
-            out.extend(combat::self_or_attached(o, G::AttackOrBlock));
-            out
-        }
+        G::AttackOrBlock(o) => combat::either_ban(o),
         G::BlockAnyNumber(o) => objects_of(o, G::BlockAnyNumber),
         G::UntapInUntapStep(o) => objects_of(o, G::UntapInUntapStep),
         G::LegendRule(o) => objects_of(o, G::LegendRule),
         G::RemoveDamageInCleanup(o) => objects_of(o, G::RemoveDamageInCleanup),
         G::StationsWith { creatures, by } => assigns::stationing_neighbours(creatures, by),
+        G::CrewsWith { creatures, by } => assigns::crewing_neighbours(creatures, by),
         G::UntapDuringUntapStepOf { objects, players } => objects_of(objects, |objects| {
             G::UntapDuringUntapStepOf { objects, players }
         }),

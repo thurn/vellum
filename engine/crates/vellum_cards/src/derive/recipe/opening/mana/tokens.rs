@@ -623,6 +623,18 @@ fn make_combat_token(
     Some(out)
 }
 
+/// Play the ability of `def` that creates `token`, funded by lands for its cost, with `extra`
+/// beside them ([`make_token`]).
+pub(in crate::derive) fn make_token_beside(
+    def: &'static CardDef,
+    token: &CardDef,
+    label: String,
+    extra: &[Permanent],
+) -> Option<Opening> {
+    let lands = |cost| maker_lands(cost, false, ManaColor::White);
+    make_token(def, token, label, &lands, 0, extra)
+}
+
 /// Double only as many lands as the first payment needs. Any surplus
 /// generic payment must be in a different color from the token's spell.
 fn maker_lands(mut cost: ManaCost, double: bool, color: ManaColor) -> Option<Vec<Permanent>> {

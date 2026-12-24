@@ -54,7 +54,46 @@ static CALF: CardDef = card(
     }],
 );
 
+/// A -1/2 creature that crews and saddles as though its power were 3 greater.
+static WEAKLING: CardDef = card(
+    "Test Weakling",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(-1),
+        toughness: Some(2),
+        abilities: &[Ability::rule_change(&crews_with(
+            Objects::This,
+            CrewPower::Plus(3),
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A 0/1 creature with both ways to crew with more than its power.
+static STALWART: CardDef = card(
+    "Test Stalwart",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(0),
+        toughness: Some(1),
+        abilities: &[
+            Ability::rule_change(&crews_with(Objects::This, CrewPower::Toughness)),
+            Ability::rule_change(&crews_with(Objects::This, CrewPower::Plus(2))),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[&LAND, &MOUNT, &OX, &CALF]);
+static PILOT_CARDS: CardTable = CardTable::new(&[&LAND, &MOUNT, &WEAKLING, &STALWART]);
+const PILOT_DECK: &Decklist = &[
+    (30, "Test Land"),
+    (2, "Test Mount"),
+    (4, "Test Weakling"),
+    (4, "Test Stalwart"),
+];
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (2, "Test Mount"),
@@ -205,4 +244,30 @@ fn saddle_renders_its_keyword() {
         vellum_card::render::render_face(&MOUNT, vellum_card::FaceIx::FRONT),
         "Whenever this creature attacks while saddled, you gain 3 life.\nSaddle 3"
     );
+}
+
+/// A creature with power -1 that saddles as though its power were 3 greater counts as 2, so one
+/// can't pay saddle 3 and two can: the bonus is added before a total below 0 becomes 0.
+#[test]
+fn a_bonus_to_crew_power_is_added_to_a_power_below_zero() {
+    let mut g = Game::with(&PILOT_CARDS, PILOT_DECK, Profile::EXACT);
+    let me = g.me;
+    let mount = g.give(me, MOUNT.name, Zone::Battlefield);
+    g.give(me, WEAKLING.name, Zone::Battlefield);
+    assert!(!offers(&mut g, saddle(mount)));
+    g.give(me, WEAKLING.name, Zone::Battlefield);
+    assert!(offers(&mut g, saddle(mount)));
+}
+
+/// Both "as though" effects apply (see CR 609.4a): the 0/1 counts as its toughness of 1 and 2
+/// more, which pays saddle 3 alone.
+#[test]
+fn crewing_with_toughness_and_a_bonus_adds_the_bonus_to_the_toughness() {
+    let mut g = Game::with(&PILOT_CARDS, PILOT_DECK, Profile::EXACT);
+    let me = g.me;
+    let mount = g.give(me, MOUNT.name, Zone::Battlefield);
+    let stalwart = g.give(me, STALWART.name, Zone::Battlefield);
+    assert!(offers(&mut g, saddle(mount)));
+    saddles(&mut g, mount, &[stalwart]);
+    assert!(saddled(&g, mount));
 }

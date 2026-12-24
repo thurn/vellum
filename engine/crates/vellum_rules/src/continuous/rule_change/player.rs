@@ -7,7 +7,7 @@
 use vellum_card::{Governed, HandSize, ManaColor, PlayerRules, UnspentMana};
 use vellum_kernel::effects::{Affects, Payload};
 
-use super::{maker_of, object_rules, own_condition_holds};
+use super::{maker_of, merged_rules, object_rules, own_condition_holds};
 
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -323,4 +323,16 @@ fn makes_any(t: &GameTable, rules: Rules, mask: PlayerRules) -> bool {
     rules
         .iter()
         .any(|id| matches!(t.rule(id).what, Governed::Player(changes) if changes.intersects(mask)))
+}
+
+/// The rule changes for players among those the static abilities of the permanent in `slot`
+/// make ([`object_rules`]).
+#[inline]
+pub(super) fn player_rules_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Rules {
+    let own = s.definition(slot).player_rules(t);
+    if t.can(Capability::Merges) {
+        own.union(merged_rules(s, t, slot).common(t.player_rules()))
+    } else {
+        own
+    }
 }

@@ -25,7 +25,7 @@ use crate::rule_changes::{RuleId, Rules};
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 #[cfg(doc)]
-use vellum_card::trigger::CastNumber;
+use vellum_card::{Tally, trigger::CastNumber};
 
 /// How many counts a game may read: one of each kind of this turn and one of it of last turn.
 pub const TALLY_PLACES: usize = 2 * Count::ALL.len();
@@ -38,9 +38,15 @@ pub const MATCHING_PLACES: usize = 8;
 /// ([`CastNumber::ByCasterMatching`]), each with a place for its count.
 pub const CAST_FILTER_PLACES: usize = 8;
 
+/// How many different filters the cards of a game may count the permanents that entered the
+/// battlefield by ([`Tally::EnteredMatching`]), each with a place for its count.
+pub const ENTERED_FILTER_PLACES: usize = 8;
+
 /// How many places [`crate::Large`] keeps for each player: [`TALLY_PLACES`], and a place for the
-/// matching spells of each rule change and of each trigger's filter that counts them.
-pub const LARGE_PLACES: usize = TALLY_PLACES + MATCHING_PLACES + CAST_FILTER_PLACES;
+/// matching spells of each rule change and of each trigger's filter that counts them, and for the
+/// matching permanents of each filter that counts those that entered.
+pub const LARGE_PLACES: usize =
+    TALLY_PLACES + MATCHING_PLACES + CAST_FILTER_PLACES + ENTERED_FILTER_PLACES;
 
 /// Every place fits a byte.
 const _: () = assert!(LARGE_PLACES <= u8::MAX as usize);
@@ -72,6 +78,9 @@ pub struct Tallies {
     /// Each filter of a trigger on the nth spell it accepts that a player casts each turn
     /// ([`CastNumber::ByCasterMatching`]), with the place of the count of those spells.
     counted_casts: Vec<(Filter, u8)>,
+    /// Each filter whose matching permanents a card counts as they enter the battlefield
+    /// ([`Tally::EnteredMatching`]), with the place of their count.
+    entered_matching: Vec<(&'static Filter, u8)>,
     /// Whether a static ability of the game reads a tally as its layer applies, so that a
     /// change in one marks the layer results stale ([`Tallies::in_layers`]).
     layers: bool,
@@ -107,6 +116,7 @@ impl Tallies {
         last_turn: Vec::new(),
         matching: Vec::new(),
         counted_casts: Vec::new(),
+        entered_matching: Vec::new(),
         layers: false,
         entered: false,
         cast_filters: Vec::new(),
@@ -121,7 +131,8 @@ impl Tallies {
     /// kinds of spell cast, of attacker declared and of source of combat damage that a card asks
     /// about, and `matching`
     /// are the rule changes that count the spells their filters accept. `counted_casts` are the
-    /// filters of the triggers that do, at most [`CAST_FILTER_PLACES`].
+    /// filters of the triggers that do, at most [`CAST_FILTER_PLACES`], and `entered` those of the
+    /// permanents a card counts as they enter, at most [`ENTERED_FILTER_PLACES`].
     pub(crate) fn assign(
         can: impl Fn(Capability) -> bool,
         reads: &[(Count, Span)],
@@ -129,6 +140,7 @@ impl Tallies {
         [cast_filters, attack_filters, damager_filters]: [Vec<&'static Filter>; 3],
         matching: Rules,
         counted_casts: Vec<Filter>,
+        entered: Vec<&'static Filter>,
     ) -> Tallies {
         let mut tallies = Tallies::NONE;
         tallies.layers = layers;
@@ -156,6 +168,13 @@ impl Tallies {
                 .expect("a place for each filter that counts spells");
             tallies.counted_casts.push((filter, free));
         }
+        for filter in entered {
+            let free = tallies
+                .free()
+                .expect("a place for each filter that counts permanents");
+            tallies.entered_matching.push((filter, free));
+            tallies.entered = true;
+        }
         tallies
     }
 
@@ -173,10 +192,12 @@ impl Tallies {
             .find_map(|&(counted, place)| (counted == rule).then_some(place))
     }
 
-    /// Whether `place` counts the spells some rule change's or trigger's filter accepts.
+    /// Whether `place` counts the spells some rule change's or trigger's filter accepts, or the
+    /// permanents a tally's filter does.
     pub fn counts_matching(&self, place: usize) -> bool {
         (self.matching.iter().map(|&(_, at)| at))
             .chain(self.counted_casts.iter().map(|&(_, at)| at))
+            .chain(self.entered_matching.iter().map(|&(_, at)| at))
             .any(|at| usize::from(at) == place)
     }
 
@@ -194,7 +215,8 @@ impl Tallies {
             Count::ArtifactsEntered,
         ]
         .iter()
-        .any(|&count| self.place(count, Span::ThisTurn).is_some());
+        .any(|&count| self.place(count, Span::ThisTurn).is_some())
+            || !self.entered_matching.is_empty();
         self.last_turn.clear();
         for count in Count::ALL {
             if let (Some(this), Some(last)) = (
@@ -252,11 +274,20 @@ impl Tallies {
         self.layers
     }
 
-    /// Whether a card of the game reads how many lands, creatures or artifacts entered the
-    /// battlefield under a player's control this turn, so that each arrival is counted.
+    /// Whether a card of the game reads how many lands, creatures, artifacts or permanents a
+    /// filter accepts entered the battlefield under a player's control this turn, so that each
+    /// arrival is counted.
     #[inline]
     pub const fn counts_entered(&self) -> bool {
         self.entered
+    }
+
+    /// Each filter whose matching permanents a card counts as they enter the battlefield
+    /// ([`Tally::EnteredMatching`]), with the place of their count
+    /// ([`State::count_entered_matching`]).
+    #[inline]
+    pub fn entered_matching(&self) -> &[(&'static Filter, u8)] {
+        &self.entered_matching
     }
 
     /// The filters of the spells the cards of the game ask whether a player cast this turn
@@ -354,6 +385,35 @@ impl<L: Layout> State<L> {
     pub fn casts_matching(&self, t: &GameTable, filter: &Filter, player: Seat) -> L::Count {
         (t.tallies().counted_casts.iter())
             .find(|(counted, _)| counted == filter)
+            .and_then(|&(_, place)| {
+                let row = self.trackers.counts[player.index()].as_ref();
+                row.get(usize::from(place)).copied()
+            })
+            .unwrap_or(L::Count::ZERO)
+    }
+
+    /// Adds `by` to `player`'s count at `place`, that of the permanents a filter accepts which
+    /// entered the battlefield this turn ([`Tallies::entered_matching`]). [`Full`] as
+    /// [`State::count_by`] is.
+    pub fn count_entered_matching(
+        &mut self,
+        t: &GameTable,
+        place: u8,
+        player: Seat,
+        by: L::Count,
+    ) -> Result<(), Full> {
+        let row = self.trackers.counts[player.index()].as_mut();
+        let n = row.get_mut(usize::from(place)).ok_or(Full::here())?;
+        *n = n.checked_add(by).ok_or(Full::here())?;
+        self.tally_changed(t);
+        Ok(())
+    }
+
+    /// How many permanents `filter` accepts entered the battlefield under `player`'s control this
+    /// turn, each judged as it entered ([`State::count_entered_matching`]).
+    pub fn entered_matching(&self, t: &GameTable, filter: &Filter, player: Seat) -> L::Count {
+        (t.tallies().entered_matching.iter())
+            .find(|(counted, _)| *counted == filter)
             .and_then(|&(_, place)| {
                 let row = self.trackers.counts[player.index()].as_ref();
                 row.get(usize::from(place)).copied()

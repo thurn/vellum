@@ -432,6 +432,14 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 Tally::CardsLeftGraveyard => Some(Tally::Descended),
                 _ => None,
             };
+            if let Tally::EnteredMatching(filter) = tally {
+                out.extend(filters_in(*filter, Scope::Battlefield).into_iter().map(
+                    |(name, filter)| {
+                        let tally = Tally::EnteredMatching(leak(filter));
+                        (name, Amount::Tally(who, tally, span))
+                    },
+                ));
+            }
             if let Some(other) = tally_neighbour {
                 out.push((format!("Tally::{other:?}"), Amount::Tally(who, other, span)));
             }

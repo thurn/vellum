@@ -392,5 +392,6 @@ impl KeywordEffect {
     }
 }
 
-// `Effect::Keyword` holds a reference, so adding it left `Effect` at its size.
-const _: () = assert!(size_of::<Effect>() == 176);
+// `Effect::Keyword` holds a reference, so adding it left `Effect` at its size. The filter that
+// `Tally::EnteredMatching` holds beside the players and the span makes it 8 bytes larger.
+const _: () = assert!(size_of::<Effect>() == 184);

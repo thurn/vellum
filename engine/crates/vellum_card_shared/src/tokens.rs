@@ -8,12 +8,12 @@ use vellum_card::effect::build::{
     add_counters, create_tapped_tokens, create_tokens, draw, exile, explore, gain_life, land,
     lose_life, permit_cast, scry, search, sequence, target, this, those, top_of_library, you,
 };
-use vellum_card::phrases::{blocked_by, creature_you_control, whenever_attacks};
+use vellum_card::phrases::{blocked_by, creature_you_control, crews_with, whenever_attacks};
 use vellum_card::{
     Ability, AlsoPays, Amount, Army, BlockedBy, CardDef, CastTerms, Condition, Cost, CostPart,
-    CounterKind, Duration, Effect, Filter, Found, Governed, KeywordEffect, Keywords, LayerSpec,
-    ManaColor, ManaCost, ManaRestriction, ManaSet, Modification, Objects, Players, RuleChange,
-    Subtype, Supertypes, TargetSpec, Trigger, Types, When, Zone, card, card_with_shape,
+    CounterKind, CrewPower, Duration, Effect, Filter, Found, Governed, KeywordEffect, Keywords,
+    LayerSpec, ManaColor, ManaCost, ManaRestriction, ManaSet, Modification, Objects, Players,
+    RuleChange, Subtype, Supertypes, TargetSpec, Trigger, Types, When, Zone, card, card_with_shape,
 };
 
 /// A token's name where the effect creating it gives none
@@ -706,4 +706,19 @@ pub static SPIRIT_AMONG_SPIRITS: CardDef = Token::SpiritTokenC
         })
         .in_paragraph_before(),
     ])
+    .card();
+
+// Token printings as made by: Back on Track
+
+/// The Pilot token's name: its subtype plus the word "Token"
+/// ([CR 111.4](https://yawgatog.com/resources/magic-rules/#R1114)).
+pub const PILOT_TOKEN: &str = "Pilot Token";
+
+/// The 1/1 colorless Pilot creature token of Aetherdrift, with "This token saddles Mounts and crews
+/// Vehicles as though its power were 2 greater."
+pub static PILOT: CardDef = Token::PilotToken
+    .abilities(&[Ability::rule_change(&crews_with(
+        Objects::This,
+        CrewPower::Plus(2),
+    ))])
     .card();

@@ -286,7 +286,7 @@ fn listed(def: &CardDef, defs: &[&'static CardDef]) -> Result<(), TableError> {
             .iter()
             .any(|d| d.shape == Shape::Designation(designation))
         {
-            unlisted.get_or_insert(designation_name(designation));
+            unlisted.get_or_insert(lists::designation_name(designation));
         }
     });
     match unlisted {
@@ -295,15 +295,6 @@ fn listed(def: &CardDef, defs: &[&'static CardDef]) -> Result<(), TableError> {
             creates,
         }),
         None => Ok(()),
-    }
-}
-
-/// What a [`TableError::Unlisted`] names for a designation whose definition a game lacks.
-fn designation_name(designation: PlayerDesignation) -> &'static str {
-    match designation {
-        PlayerDesignation::Monarch => "the monarch",
-        PlayerDesignation::Initiative => "the initiative",
-        PlayerDesignation::CitysBlessing => "the city's blessing",
     }
 }
 
@@ -506,6 +497,7 @@ impl GameTable {
             capability::history_filters(&defs),
             rule_changes.counting_spells(),
             capability::counted_casts(&defs)?,
+            capability::entered_filters(&defs)?,
         );
         // The acts of bending are noted for a card that asks for them later in the turn, whether
         // or not any card triggers on one.

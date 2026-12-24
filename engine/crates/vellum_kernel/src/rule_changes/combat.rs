@@ -154,7 +154,8 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::SpendAsAnyColor(_)
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
-        | Governed::StationsWith { .. } => Err(Unchecked::Rule),
+        | Governed::StationsWith { .. }
+        | Governed::CrewsWith { .. } => Err(Unchecked::Rule),
     }
 }
 

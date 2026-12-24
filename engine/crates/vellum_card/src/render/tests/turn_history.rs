@@ -160,3 +160,46 @@ fn nonlands_that_left_and_warped_spells_render_for_one_player() {
         "If you didn't warp a spell this turn, draw a card."
     );
 }
+
+/// The permanents a filter accepts that entered, as an amount and compared with a number.
+#[test]
+fn matching_permanents_that_entered_render_as_an_amount_and_a_condition() {
+    const RIDES: Filter = Filter::AnyOf(&[
+        Filter::Subtype(Subtype::Mount),
+        Filter::Subtype(Subtype::Vehicle),
+    ]);
+    const ENTERED: Amount =
+        Amount::Tally(Players::You, Tally::EnteredMatching(&RIDES), Span::ThisTurn);
+    static DRAWS: Effect = Effect::Draw {
+        player: Players::You,
+        count: ENTERED,
+    };
+    static IF_TWO: Effect = if_then(
+        Condition::Compare(ENTERED, Comparison::AtLeast, Amount::Fixed(2)),
+        &draw(you(), 1),
+    );
+    static IF_NONE: Effect = if_then(
+        Condition::Compare(ENTERED, Comparison::Equal, Amount::Fixed(0)),
+        &draw(you(), 1),
+    );
+    static ABILITIES: [Ability; 3] = [
+        Ability::spell().effect(&DRAWS),
+        Ability::spell().effect(&IF_TWO),
+        Ability::spell().effect(&IF_NONE),
+    ];
+    let [draws, if_two, if_none] = ABILITIES.each_ref().map(render_ability);
+    assert_eq!(
+        draws,
+        "Draw a number of cards equal to the number of Mounts and/or Vehicles that entered the \
+         battlefield under your control this turn."
+    );
+    assert_eq!(
+        if_two,
+        "If two or more Mounts and/or Vehicles entered the battlefield under your control this \
+         turn, draw a card."
+    );
+    assert_eq!(
+        if_none,
+        "If no Mount or Vehicle entered the battlefield under your control this turn, draw a card."
+    );
+}

@@ -3,10 +3,11 @@
 //!
 //! Implements: none. Revolt and void are ability words, and [`super`] runs the zone change itself.
 
-use vellum_card::{Span, Types};
+use vellum_card::{Span, Types, Words};
 use vellum_kernel::{Number as _, PlayerSet};
 
 use super::{MoveReasons, PreparedMove, Reason};
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::layout::{Layout, Table};
 use crate::state::{Count, State, TurnFlag, Zone};
@@ -262,15 +263,15 @@ pub(super) fn note_left_graveyards<L: Layout>(
     Ok(())
 }
 
-/// Whether a card of the game reads the lands, the creatures or the artifacts that entered under
-/// a player's control this turn: one load of the table.
+/// Whether a card of the game reads the lands, the creatures, the artifacts or the permanents a
+/// filter accepts that entered under a player's control this turn: one load of the table.
 #[inline]
 pub(super) fn counts_entered(t: &GameTable) -> bool {
     t.tallies().counts_entered()
 }
 
-/// Counts each land, each creature and each artifact of `arrived`, the permanents the batch put onto the
-/// battlefield, for the player it entered under the control of (see [CR 603.6a]):
+/// Counts each land, each creature, each artifact and each permanent a tally's filter accepts of
+/// `arrived`, the permanents the batch put onto the battlefield, for the player it entered under the control of (see [CR 603.6a]):
 /// "Enters-the-battlefield abilities trigger when a permanent enters the battlefield." A token
 /// counts, each token of a stack once, and an artifact creature counts as both. The layer results
 /// are current, so a permanent that an effect makes a land as it enters is one. As
@@ -297,11 +298,21 @@ pub(super) fn note_entered<L: Layout>(
         for (counts, (kind, _)) in entered.iter_mut().zip(kinds) {
             if types.intersects(kind) {
                 let n = &mut counts[s.controller(slot).index()];
-                let each = usize::try_from(s.multiplicity(slot)).map_err(|_| Full::here())?;
-                let each = L::Count::try_from_usize(each).ok_or(Full::here())?;
-                *n = n.checked_add(each).ok_or(Full::here())?;
+                *n = n.checked_add(objects_in(s, slot)?).ok_or(Full::here())?;
             }
         }
+    }
+    let mut matching = Vec::new();
+    for &(filter, place) in t.tallies().entered_matching() {
+        let mut counts: L::PerPlayer<L::Count> = Table::filled(L::Count::ZERO);
+        for &slot in arrived {
+            let player = s.controller(slot);
+            if filter.matches(s, t, slot, player, &Words::NONE) {
+                let n = &mut counts[player.index()];
+                *n = n.checked_add(objects_in(s, slot)?).ok_or(Full::here())?;
+            }
+        }
+        matching.push((place, counts));
     }
     for (counts, (_, count)) in entered.iter().zip(kinds) {
         for player in s.players().in_seat_order() {
@@ -311,5 +322,19 @@ pub(super) fn note_entered<L: Layout>(
             }
         }
     }
+    for (place, counts) in matching {
+        for player in s.players().in_seat_order() {
+            let n = counts[player.index()];
+            if !n.is_zero() {
+                s.count_entered_matching(t, place, player, n)?;
+            }
+        }
+    }
     Ok(())
+}
+
+/// How many permanents the slot holds: each token of a stack is one.
+fn objects_in<L: Layout>(s: &State<L>, slot: L::Slot) -> Result<L::Count, Full> {
+    let each = usize::try_from(s.multiplicity(slot)).map_err(|_| Full::here())?;
+    L::Count::try_from_usize(each).ok_or(Full::here())
 }

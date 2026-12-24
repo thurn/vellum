@@ -40,7 +40,8 @@ mod tally;
 
 pub use kinds::{Count, GameFlag, Tracker, TurnFlag};
 pub use places::{
-    CAST_FILTER_PLACES, LARGE_PLACES, MATCHING_PLACES, SMALL_PLACES, TALLY_PLACES, Tallies,
+    CAST_FILTER_PLACES, ENTERED_FILTER_PLACES, LARGE_PLACES, MATCHING_PLACES, SMALL_PLACES,
+    TALLY_PLACES, Tallies,
 };
 
 /// The Trackers store: for each kind keyed by permanent, the permanents it is noted of; for
@@ -339,7 +340,9 @@ impl<L: Layout> Store<L> for Trackers<L> {
                 (self.counts[player.index()].as_ref().iter().enumerate())
                     .find_map(|(place, &n)| {
                         if t.tallies().counts_matching(place) && n > L::Count::ZERO {
-                            return Some(format!("{player:?}: {n} spells a card counts"));
+                            return Some(format!(
+                                "{player:?}: {n} spells or permanents a card counts"
+                            ));
                         }
                         let (count, span) = t.tallies().at(place)?;
                         let words = match span {

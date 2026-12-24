@@ -395,6 +395,31 @@ pub(in crate::table) fn counted_casts(defs: &[&CardDef]) -> Result<Vec<Filter>, 
     Ok(filters)
 }
 
+/// The filter of each tally of the permanents it accepts that entered the battlefield this turn
+/// ([`Tally::EnteredMatching`]), each once. No game is played with more than there are places for
+/// ([`crate::trackers::ENTERED_FILTER_PLACES`]).
+pub(in crate::table) fn entered_filters(
+    defs: &[&CardDef],
+) -> Result<Vec<&'static Filter>, TableError> {
+    let mut filters = Vec::new();
+    for def in defs {
+        def.walk(&mut |node| {
+            if let Node::Amount(&Amount::Tally(_, Tally::EnteredMatching(filter), _)) = node
+                && !filters.contains(&filter)
+            {
+                filters.push(filter);
+            }
+        });
+        if filters.len() > crate::trackers::ENTERED_FILTER_PLACES {
+            return Err(TableError::Rule {
+                card: def.name,
+                unchecked: Unchecked::Rules,
+            });
+        }
+    }
+    Ok(filters)
+}
+
 /// A visitor that adds to `reads` each count and span a tally node reads, with the kinds of spell
 /// and attacker a condition asks about ([`Count::SpellKindsCast`], [`Count::AttackerKinds`]) and of source of combat
 /// damage ([`Count::CombatDamagerKinds`]), skipping the tally of a comparison read

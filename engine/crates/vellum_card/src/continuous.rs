@@ -21,8 +21,8 @@ pub use mana_change::{Added, ManaChange, Tapped};
 pub use player_rules::{PlayerRules, UnspentMana};
 pub use pt_signs::PtSigns;
 pub use rule_change::{
-    AFFINITY_FOR_ARTIFACTS, AbilitySources, Assigns, BlockedBy, GOADED, Governed, HandSize, Named,
-    RuleChange, SpellCost, TriggerCause, When,
+    AFFINITY_FOR_ARTIFACTS, AbilitySources, Assigns, BlockedBy, CrewPower, GOADED, Governed,
+    HandSize, Named, RuleChange, SpellCost, TriggerCause, When,
 };
 
 mod replacement;

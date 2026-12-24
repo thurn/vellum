@@ -1,6 +1,6 @@
 //! Walking expression nodes: [`Filter`], [`Objects`], [`Players`], [`Amount`] and [`Condition`].
 
-use crate::effect::{Amount, Condition, Objects, Players};
+use crate::effect::{Amount, Condition, Objects, Players, Tally};
 use crate::filter::Filter;
 
 use super::{Node, Visit};
@@ -184,8 +184,13 @@ impl Amount {
             | Amount::ThoseOf(players)
             | Amount::Speed(players)
             | Amount::StartingLife(players)
-            | Amount::Tally(players, ..)
             | Amount::Party(players) => players.walk(visit),
+            Amount::Tally(players, tally, _) => {
+                players.walk(visit);
+                if let Tally::EnteredMatching(filter) = tally {
+                    filter.walk(visit);
+                }
+            }
             Amount::Difference(from, less) | Amount::Sum(from, less) => {
                 from.walk(visit);
                 less.walk(visit);

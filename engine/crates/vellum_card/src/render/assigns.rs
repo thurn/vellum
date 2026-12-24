@@ -2,7 +2,7 @@
 //! Oracle prints it.
 
 use super::Ctx;
-use crate::continuous::Assigns;
+use crate::continuous::{Assigns, CrewPower};
 use crate::effect::Objects;
 use crate::ids::Zone;
 
@@ -41,6 +41,17 @@ impl Ctx {
                 "[unsupported way to station]".to_owned()
             }
         }
+    }
+
+    /// "This creature saddles Mounts and crews Vehicles as though its power were 2 greater." and
+    /// "... using its toughness rather than its power." ([`crate::Governed::CrewsWith`]).
+    pub(super) fn crewing(&mut self, creatures: Objects, by: CrewPower) -> String {
+        let creatures = self.one_at_a_time(creatures);
+        let how = match by {
+            CrewPower::Plus(n) => format!("as though its power were {n} greater"),
+            CrewPower::Toughness => "using its toughness rather than its power".to_owned(),
+        };
+        format!("{creatures} saddles Mounts and crews Vehicles {how}")
     }
 
     /// "Each creature", "each creature you control": the creatures a filter accepts, one at a

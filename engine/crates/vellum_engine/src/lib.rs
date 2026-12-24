@@ -54,7 +54,7 @@ pub use vellum_rules::{
     apply_decided, assigned_combat_damage, attack_refusal, cant_gain_life, cast_payable,
     castable_from_exile, castable_from_graveyard, check_references, check_state_based_actions,
     choosing_emerge_sacrifice, chosen_cost_being_paid, concede, converge_x, cost_alternatives,
-    cost_being_cast, cost_from_exile, cost_in_hand, costs_in_hand_change, custom_body,
+    cost_being_cast, cost_from_exile, cost_in_hand, costs_in_hand_change, crew_power, custom_body,
     decision as compute_decision, defender_stops, flashback_paid, granted_flashback,
     graveyard_life_cost, interchangeable, keeps_unspent_mana, land_plays_left, library_life_cost,
     mana_before_parts, mana_contribution, miracle_payable, next, next_in_step, next_within,

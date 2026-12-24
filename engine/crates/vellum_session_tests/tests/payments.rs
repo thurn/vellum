@@ -10,10 +10,10 @@ use crate::play;
 use play::{Play, card, cards};
 use vellum_cards::CARDS;
 use vellum_cards::names::{
-    AANGS_ICEBERG, CURRENCY_CONVERTER, DANDAN, ELITE_SPELLBINDER, GOLD_MYR, ISLAND,
-    JACE_VRYNS_PRODIGY, MAGICAL_HACK, MANA_CRYPT, PLAINS, REVERSE_ENGINEER, SNAPCASTER_MAGE,
-    STAFF_OF_THE_STORYTELLER, STOCK_UP, SVYELUNITE_TEMPLE, SWIFT_RECONFIGURATION,
-    THIEVING_SKYDIVER, TRINKET_MAGE,
+    AANGS_ICEBERG, CLOUDSPIRE_CAPTAIN, CURRENCY_CONVERTER, DANDAN, ELITE_SPELLBINDER, GOLD_MYR,
+    GRIZZLY_BEARS, IRONTREAD_CRUSHER, ISLAND, JACE_VRYNS_PRODIGY, MAGICAL_HACK, MANA_CRYPT, PLAINS,
+    REVERSE_ENGINEER, SNAPCASTER_MAGE, STAFF_OF_THE_STORYTELLER, STOCK_UP, SVYELUNITE_TEMPLE,
+    SWIFT_RECONFIGURATION, THIEVING_SKYDIVER, TRINKET_MAGE,
 };
 use vellum_cards::tokens::TREASURE_TOKEN;
 use vellum_engine::card::{Castings, Part, Purpose};
@@ -209,6 +209,22 @@ fn crewing() -> Play {
         }
     }
     play
+}
+
+/// A Pilot that crews as though its power were 2 greater counts for that number on the button:
+/// Cloudspire Captain has power 2 and pays for crew 3 alone.
+#[test]
+fn a_pilot_counts_for_more_than_its_power_on_the_confirm_button() {
+    const PILOTS: Scenario = Scenario::new("pilots")
+        .battlefield(P0, &[CLOUDSPIRE_CAPTAIN, GRIZZLY_BEARS, IRONTREAD_CRUSHER])
+        .library(P0, &[ISLAND; 6])
+        .library(P1, &[ISLAND; 6]);
+    let mut play = Play::scenario(&PILOTS);
+    play.choose(|c| matches!(c, Candidate::Activate { .. }));
+    let captain = permanent(&play, CLOUDSPIRE_CAPTAIN);
+    let shown = play.on(captain).expect("the Captain can pay");
+    assert!(shown.contains("pay 3, 0 left"), "{shown}");
+    assert!(shown.contains("confirm[Submit 4]"), "{shown}");
 }
 
 /// A crew cost is paid by picking the creatures to tap: the prompt counts what their power

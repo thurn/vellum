@@ -1,4 +1,5 @@
-//! The rollout policy's timing for saddle and station, and which creatures pay them.
+//! The rollout policy's timing for saddle and station, and which creatures pay
+//! for them and for crew.
 
 use crate::bounded::Quantity as _;
 use vellum_engine::card::{Ability, Node, TriggerEvent, Types};
@@ -57,6 +58,18 @@ impl<L: Layout> Policy<'_, L> {
         let power = i32::try_from(power.clamp(0, 1000)).unwrap_or(0);
         let sick = self.obs.object(slot).is_summoning_sick();
         power + if sick { 1000 } else { 0 }
+    }
+
+    /// The score of tapping the creature in `slot` to pay a crew or a saddle cost: the least
+    /// valuable first. A creature that a rule has crew with more than its power
+    /// ([`vellum_engine::crew_power`]) comes earlier by what that power is worth, because it
+    /// pays the cost that a larger creature would otherwise be tapped for.
+    pub(crate) fn crew_pick(&self, slot: L::Slot) -> i32 {
+        let crews = vellum_engine::crew_power(self.obs.shown(), self.t, slot);
+        let power = self.obs.derived(slot).power.quantity_i64().max(0);
+        let more = i64::try_from(crews).unwrap_or(i64::MAX) - power;
+        let more = i32::try_from(more.clamp(-100, 100)).unwrap_or(0);
+        (self.weights.power.saturating_mul(more)).saturating_sub(self.value(slot))
     }
 
     /// Whether the permanent in `slot` has an attack trigger that asks whether a permanent is

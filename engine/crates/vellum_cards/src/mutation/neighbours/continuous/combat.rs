@@ -24,6 +24,22 @@ pub(super) fn self_or_attached(
         .collect()
 }
 
+/// The neighbours of "can't attack or block": only one of the two bans, and the other creature.
+pub(super) fn either_ban(objects: Objects) -> Neighbours<Governed> {
+    let mut out = vec![
+        ("only can't block".to_owned(), Governed::Block(objects)),
+        (
+            "only can't attack".to_owned(),
+            Governed::Attack {
+                attackers: objects,
+                unless_defender_controls: None,
+            },
+        ),
+    ];
+    out.extend(self_or_attached(objects, Governed::AttackOrBlock));
+    out
+}
+
 /// Neighbours of the `attackers` field on [`Governed::Attack`].
 pub(super) fn attack_objects(
     attackers: Objects,
