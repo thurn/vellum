@@ -386,6 +386,7 @@ impl Effect {
             | Effect::Subgame
             | Effect::FlipCoin(_)
             | Effect::ReplaceDamage { .. }
+            | Effect::ReplaceUntil { .. }
             | Effect::ChangeMana { .. }
             | Effect::MayCast { .. }
             | Effect::UntapUpTo { .. }

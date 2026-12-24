@@ -266,6 +266,11 @@ impl Holes<'_> {
                 confirm: Msg::prompt_decline(),
                 ..Said::default()
             },
+            // Composed: the two ways an effect offers, each a button over the table.
+            Purpose::MayPayEither => Said {
+                title: Msg::prompt_may_pay_either_title(self.cost.unwrap_or("{0}")),
+                ..Said::default()
+            },
             // Arena: `yL8aHeztXdY` 27:09 and `fsCskc9PJC4` 33:15.
             Purpose::ForageCost => Said::picks(Msg::prompt_forage_cost_title()),
             // Composed: the recordings show no card that takes turns with a pile.

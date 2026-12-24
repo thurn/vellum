@@ -36,7 +36,7 @@ mod castable;
 mod copies;
 mod costed;
 mod free;
-mod granted;
+pub(super) mod granted;
 mod library_top;
 mod others;
 mod payment;
@@ -510,7 +510,7 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
             if sneak && ways.plain && !ways.alternative {
                 window::options(s, t, now, slot, f, face, ways, &in_own_hand, out)?;
             }
-            granted::options(s, t, now, slot, f, face, ways, &in_own_hand, out)?;
+            granted::options(s, t, now, slot, f, face, ways, from, &in_own_hand, out)?;
             if free_rule || ways.has_extra() {
                 if free_rule && ways.may_be_free() {
                     free_options(s, t, now, slot, f, ways, from, &in_own_hand, out)?;

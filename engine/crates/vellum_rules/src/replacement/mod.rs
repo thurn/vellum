@@ -39,6 +39,7 @@ use destinations::static_destinations;
 mod destruction;
 mod exiled_by;
 mod finality;
+pub(crate) mod lasting;
 mod tokens;
 pub(crate) use amounts::{cards_milled, gains_in_any_order, life_gained, life_lost, wins_flips};
 pub(crate) use counters::{Counters, Entering, counters, entering_counters, player_counters};
@@ -131,6 +132,7 @@ pub(crate) fn moving<L: Layout>(
         || crate::zones::command::replaces(s, proposal.slot, proposal.to)
         || own_move::may_replace(s, t, &proposal)
         || finality::exiles(s, t, proposal.slot, proposal.from, proposal.to)
+        || lasting::destination(s, t, proposal.slot, proposal.to).is_some()
     {
         return moving_with_replacements(s, t, sink, proposal, statics);
     }
@@ -160,6 +162,8 @@ enum Source<S> {
     Commander,
     /// The finality counters on the moving permanent ([`finality::exiles`]).
     Finality,
+    /// The lasting replacements that resolved effects started ([`lasting::destination`]).
+    Lasting,
 }
 
 /// The new destination, the counter the move itself puts on the object, whether the
@@ -284,6 +288,9 @@ fn moving_with_replacements<L: Layout>(
         if finality::exiles(s, t, slot, proposal.from, to) {
             add(Source::Finality, Zone::Exile.into())?;
         }
+        if let Some(instead) = lasting::destination(s, t, slot, to) {
+            add(Source::Lasting, instead.into())?;
+        }
         let commander = declined != Some(to) && crate::zones::command::replaces(s, slot, to);
         if commander {
             found.push(Some((Source::Commander, Zone::Command.into())))?;
@@ -345,7 +352,11 @@ fn choose_destination<L: Layout>(
         }
         destinations.push(Some(destination))?;
         let shown = match source {
-            Source::Effect(_) | Source::Own(_) | Source::Commander | Source::Finality => slot,
+            Source::Effect(_)
+            | Source::Own(_)
+            | Source::Commander
+            | Source::Finality
+            | Source::Lasting => slot,
             Source::Ability(permanent, _) => permanent,
         };
         options.push(Opt::Object(shown))?;

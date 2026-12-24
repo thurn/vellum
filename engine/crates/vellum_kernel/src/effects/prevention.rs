@@ -166,6 +166,7 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::ExtraTurn(trigger) => Payload::ExtraTurn(trigger.map(|of| of.relayout())),
             Payload::Mana(effect) => Payload::Mana(effect),
             Payload::Damage(effect) => Payload::Damage(effect),
+            Payload::Replacing(effect) => Payload::Replacing(effect),
             Payload::EntersWith(kind, count) => Payload::EntersWith(kind, number(count)),
             Payload::Prevent(Shield {
                 limit,
@@ -307,6 +308,7 @@ impl<L: Layout> State<L> {
                 | Payload::InPhase(..)
                 | Payload::Damage(_)
                 | Payload::EntersWith(..)
+                | Payload::Replacing(_)
                 | Payload::Mana(_) => None,
             })
     }

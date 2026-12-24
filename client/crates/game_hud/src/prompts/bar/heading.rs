@@ -173,6 +173,7 @@ pub(super) fn over_table(prompt: &PromptView, view: Option<&PlayerView>) -> bool
             | Purpose::Forage
             | Purpose::ForageCost
             | Purpose::Behold
+            | Purpose::MayPayEither
     ) || (prompt.is(Purpose::CostChoice) && modal_selection(prompt).is_none())
         || view.is_some_and(|view| picks_in_hand(prompt, view))
 }

@@ -1592,6 +1592,15 @@ public final class VellumForgeHarness {
                 CardPlayOption permitted = sa.getMayPlayOption();
                 boolean forAnotherCost = card.isInZone(ZoneType.Exile) && sa.getAlternativeCost() == null
                         && permitted != null && permitted.getAltManaCost() != null;
+                if (forAnotherCost && step.has("given_mana")) {
+                    // A cost another permanent gives a card in exile, as Warped Space's {0}: each
+                    // such permanent has a spell of its own here, beside the plain cast.
+                    if (costsMana(sa, step.get("given_mana").getAsString()) && sa.canPlay()) {
+                        chosen = sa;
+                        break;
+                    }
+                    continue;
+                }
                 boolean unnamed = sa.getAlternativeCost() == null && !sa.isBasicSpell() && !forAnotherCost;
                 boolean alternative = sa.getAlternativeCost() != null || unnamed;
                 // A plotted card is cast from exile without paying its mana cost: Forge's own
@@ -1888,6 +1897,17 @@ public final class VellumForgeHarness {
                 // cost as the spell's own instead, with the script's choice.
                 ArrayDeque<JsonObject> picks = costPicks(step, "choose-cost");
                 boolean found = false;
+                // "Choose a creature you control or reveal a creature card from your hand" is one
+                // reveal from both zones, which the spell's own cost has.
+                for (int i = 0; i < payment.getCostParts().size(); i++) {
+                    if (payment.getCostParts().get(i) instanceof CostReveal choice
+                            && choice.getRevealFrom().size() == 2
+                            && choice.getRevealFrom().contains(ZoneType.Hand)
+                            && choice.getRevealFrom().contains(ZoneType.Battlefield)) {
+                        payment.getCostParts().set(i, new ScriptedChoice(choice, picks, "Hand,Battlefield"));
+                        found = true;
+                    }
+                }
                 for (var raised : ability.getHostCard().getStaticAbilities()) {
                     if (!raised.checkMode(forge.game.staticability.StaticAbilityMode.RaiseCost)
                             || !raised.getParamOrDefault("Cost", "").startsWith("ChooseCard<")) {
@@ -1895,7 +1915,7 @@ public final class VellumForgeHarness {
                     }
                     for (CostPart part : new Cost(raised.getParam("Cost"), false).getCostParts()) {
                         if (part instanceof CostReveal choice) {
-                            payment.getCostParts().add(new ScriptedChoice(choice, picks));
+                            payment.getCostParts().add(new ScriptedChoice(choice, picks, "All"));
                             found = true;
                         }
                     }
@@ -1913,8 +1933,8 @@ public final class VellumForgeHarness {
         private final class ScriptedChoice extends CostReveal {
             private final ArrayDeque<JsonObject> picks;
 
-            ScriptedChoice(CostReveal cost, ArrayDeque<JsonObject> picks) {
-                super(cost.getAmount(), cost.getType(), cost.getTypeDescription(), "All");
+            ScriptedChoice(CostReveal cost, ArrayDeque<JsonObject> picks, String zones) {
+                super(cost.getAmount(), cost.getType(), cost.getTypeDescription(), zones);
                 this.picks = picks;
             }
 

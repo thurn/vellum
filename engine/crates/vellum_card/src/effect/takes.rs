@@ -178,6 +178,7 @@ impl Effect {
             | Effect::DealDamage { .. }
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
+            | Effect::ReplaceUntil { .. }
             | Effect::ChangeMana { .. }
             | Effect::MayCast { .. }
             | Effect::UntapUpTo { .. }

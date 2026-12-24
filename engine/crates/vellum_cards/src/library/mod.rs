@@ -36,6 +36,7 @@ mod constrained_choices;
 pub mod continuous;
 pub mod control_changes;
 pub mod copies;
+pub mod cost_took;
 pub mod costs;
 pub mod counter_clauses;
 pub mod counter_costs;
@@ -53,6 +54,7 @@ pub mod designations;
 pub mod devotion;
 pub mod do_once;
 pub mod dungeons;
+pub mod either_payment;
 mod eldrazi_aggro;
 mod elsewhere;
 mod elves;
@@ -78,6 +80,7 @@ pub mod instructions;
 pub(crate) mod interactions;
 mod kept_and_restricted;
 pub mod keywords;
+pub mod lasting_replacements;
 pub mod layer_amounts;
 pub mod layer_conditions;
 #[expect(
@@ -105,6 +108,7 @@ pub mod one_event;
 pub mod one_object;
 pub mod own_costs;
 pub mod paid;
+pub mod paid_instead;
 pub mod pawprints;
 pub mod permanent_statics;
 pub mod piles;
@@ -211,6 +215,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     becoming_attached::BY_CARD,
     control_changes::BY_CARD,
     copies::BY_CARD,
+    cost_took::BY_CARD,
     costs::BY_CARD,
     counter_clauses::BY_CARD,
     counter_costs::BY_CARD,
@@ -234,6 +239,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     devotion::BY_CARD,
     do_once::BY_CARD,
     dungeons::BY_CARD,
+    either_payment::BY_CARD,
     eldrazi_aggro::BY_CARD,
     elsewhere::BY_CARD,
     elves::BY_CARD,
@@ -277,6 +283,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     one_object::BY_CARD,
     own_costs::BY_CARD,
     paid::BY_CARD,
+    paid_instead::BY_CARD,
     pawprints::BY_CARD,
     piles::BY_CARD,
     pilots::BY_CARD,
@@ -290,6 +297,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     retarget::BY_CARD,
     roles::BY_CARD,
     rooms::BY_CARD,
+    lasting_replacements::BY_CARD,
     behold_and_anchors::BY_CARD,
     second_halves::BY_CARD,
     rulings::BY_CARD,

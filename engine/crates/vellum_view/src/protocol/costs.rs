@@ -64,23 +64,30 @@ fn cost_parts(parts: Vec<Msg>) -> Msg {
     chain(parts, Msg::prompt_candidate_cost_and).unwrap_or_default()
 }
 
-/// The mana and the parts of an alternative cost: "{B}, pay 2 life", "exile a blue card".
-fn whole_cost(cost: ManaCost, parts: &[CostPart]) -> Msg {
+/// The mana and the parts of an alternative cost: "{B}, pay 2 life", "exile a blue card", or
+/// "{0}" for one that asks for nothing.
+fn whole_cost(cost: ManaCost, parts: &'static [CostPart]) -> Msg {
     let mut words = Vec::new();
-    if cost != ManaCost::NONE {
+    if cost != ManaCost::NONE || parts.is_empty() {
         words.push(Msg::literal(mana_text(cost)));
     }
-    words.extend(parts.iter().filter_map(|part| match part {
-        CostPart::Life(n) => Some(Msg::prompt_candidate_life(Arg::Number((*n).into()))),
-        // The card renderer's rules text for the payment: card text, which is data.
-        CostPart::PayCounters(kind, n) => {
-            Some(Msg::literal(vellum_card_text::counter_payment(*kind, *n)))
-        }
+    words.extend(parts.iter().map(|part| match part {
+        CostPart::Life(n) => Msg::prompt_candidate_life(Arg::Number((*n).into())),
         // A discard an effect asks for rather than the mana cost.
-        CostPart::Chosen(CostAction::Discard, _) => Some(Msg::prompt_candidate_discard_card()),
-        part => exile_text(part),
+        CostPart::Chosen(CostAction::Discard, _) => Msg::prompt_candidate_discard_card(),
+        part => exile_text(part).unwrap_or_else(|| Msg::literal(part_text(part))),
     }));
     cost_parts(words)
+}
+
+/// The card renderer's rules text for paying `part`, "return an Island you control to its owner's
+/// hand": card text, which is data.
+fn part_text(part: &'static CostPart) -> String {
+    if let CostPart::PayCounters(kind, n) = part {
+        return vellum_card_text::counter_payment(*kind, *n);
+    }
+    let cost = Cost::of(ManaCost::NONE, std::slice::from_ref(part));
+    lowercase_first(&vellum_card_text::render_cost(&cost))
 }
 
 /// `text` with its first letter in lower case, as a cost reads in the middle of a label.

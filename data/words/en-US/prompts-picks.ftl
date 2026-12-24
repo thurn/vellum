@@ -182,6 +182,12 @@ prompt-additional-cost =
 # "Decline").
 prompt-forage =
     .title = Forage a Food you control or three cards from your graveyard?
+# Composed: no recording shows an ability that offers "discard a card or pay {2}" as it
+# resolves. The buttons are the two ways and `prompt-decline`, under one question.
+prompt-may-pay-either =
+    .title = Discard a card or pay { $cost }?
+    .discard = Discard a card
+    .pay = Pay { $cost }
 # Arena: yL8aHeztXdY 27:09, fsCskc9PJC4 33:15 (the pick that pays a forage cost).
 prompt-forage-cost =
     .title = Forage: Exile three cards from your graveyard or sacrifice a Food.

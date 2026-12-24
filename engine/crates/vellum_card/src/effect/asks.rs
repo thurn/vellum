@@ -221,6 +221,7 @@ impl Effect {
             | Effect::DealDamage { .. }
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
+            | Effect::ReplaceUntil { .. }
             | Effect::ChangeMana { .. }
             | Effect::Delay { .. }
             | Effect::GrantTrigger { .. }
@@ -413,6 +414,7 @@ impl Effect {
             | Effect::Attach { .. }
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
+            | Effect::ReplaceUntil { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::PermitCast { .. }

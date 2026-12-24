@@ -141,6 +141,10 @@ impl Scope<'_> {
                 rewrite,
                 duration,
             } => self.lasting_damage(matching, rewrite, *duration),
+            Effect::ReplaceUntil {
+                replacement,
+                duration,
+            } => self.lasting_replacement(replacement, *duration),
             Effect::AdditionalStepPhases(TurnStep::Upkeep | TurnStep::Draw, _) => Ok(()),
             Effect::AdditionalStepPhases(..) => Err(Malformed::NotYet(
                 "additional steps after this phase other than upkeep or draw steps",

@@ -2436,6 +2436,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Anthropede",
+    "scenario": "generated 31: cast from hand with a regeneration shield on a filter partner",
+    "gap": "XMage's test player picks a target by its name, and a Room with both doors locked has none (CR 709.5), so it never finds the Room that the reflexive ability targets."
+  },
+  {
+    "oracle": "xmage",
     "card": "Broodheart Engine",
     "scenario": "generated 51: cannot activate targeted ability 1 while tapped on the battlefield",
     "failure": "Missing TARGET def for turn 1, step UPKEEP, PlayerA",
@@ -2659,12 +2665,6 @@
     "card": "Deadly Cover-Up",
     "scenario": "generated 15: cast from hand with regeneration shields",
     "gap": "XMage does not ask the yes or no that the script answers around the regeneration shields, so the script is left with an unused answer."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Officious Interrogation",
-    "scenario": "generated 19: create Clue Token and activate its ability 0 from hand",
-    "gap": "XMage asks for this choice as a target, and the script has no answer for it in this shape, so XMage stops at a missing target definition."
   },
   {
     "oracle": "xmage",
@@ -2918,5 +2918,11 @@
     "card": "The Key to the Vault",
     "scenario": "generated 24: hit a player while attached on the battlefield",
     "gap": "XMage asks which looked-at card to exile as a target choice. The exporter's command is not one XMage accepts there ('Found wrong choice command')."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Officious Interrogation",
+    "scenario": "generated 19: create Clue Token and activate its ability 0 from hand",
+    "gap": "XMage asks for this choice as a target, and the script has no answer for it in this shape, so XMage stops at a missing target definition."
   }
 ]

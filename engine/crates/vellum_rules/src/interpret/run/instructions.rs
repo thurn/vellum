@@ -510,6 +510,10 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ChangeMana { change, duration } => {
                 continuous::change_mana_instruction(self, change, duration)?
             }
+            Effect::ReplaceUntil {
+                replacement,
+                duration,
+            } => crate::replacement::lasting::instruction(self, replacement, duration)?,
             Effect::ReplaceDamage {
                 matching,
                 rewrite,

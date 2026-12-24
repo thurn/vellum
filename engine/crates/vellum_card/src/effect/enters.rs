@@ -233,6 +233,7 @@ impl Effect {
             | Effect::Attach { .. }
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
+            | Effect::ReplaceUntil { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::PermitCast { .. }

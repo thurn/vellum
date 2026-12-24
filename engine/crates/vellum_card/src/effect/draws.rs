@@ -84,6 +84,7 @@ impl Effect {
             | Effect::Attach { .. }
             | Effect::BecomeCopy { .. }
             | Effect::ReplaceDamage { .. }
+            | Effect::ReplaceUntil { .. }
             | Effect::ChangeMana { .. }
             | Effect::ChangeRule { .. }
             | Effect::ChangeText { .. }

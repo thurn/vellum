@@ -1,8 +1,55 @@
-//! Neighbouring values of [`Effect::ExiledInstead`]: other objects, and the other departure.
+//! Neighbouring values of [`Effect::ExiledInstead`]: other objects, and the other departure. And
+//! of [`Effect::ReplaceUntil`]: of other objects, or for another time.
 
-use vellum_card::{Departure, Effect, Objects};
+use vellum_card::{Departure, Duration, Effect, Filter, Objects, Players, Replaced, Replacement};
 
+use super::super::super::leak;
+use super::super::super::targets::{Scope, filters_matching};
+use super::super::accepted;
 use super::{Kind, objects_of};
+
+/// The neighbours of an [`Effect::ReplaceUntil`] that the definition check accepts.
+pub(super) fn replaced_until(
+    replacement: &'static Replacement,
+    duration: Duration,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let Replaced::PutInto(&objects, zone) = replacement.replaces else {
+        return;
+    };
+    let of = |objects: Filter| Effect::ReplaceUntil {
+        replacement: leak(Replacement {
+            replaces: Replaced::PutInto(leak(objects), zone),
+            ..*replacement
+        }),
+        duration,
+    };
+    for (name, changed) in filters_matching(objects, Scope::Battlefield, &|f| accepted(of(f))) {
+        add(Kind::ReplacementEvent, name, of(changed));
+    }
+    // Tokens too, or other players' cards too.
+    let cards = Filter::Not(&Filter::Token);
+    for (name, wider) in [
+        ("cards and tokens", Filter::Owned(&Players::You)),
+        ("any player's cards", cards),
+    ] {
+        if wider != objects {
+            add(Kind::ReplacementEvent, name.to_owned(), of(wider));
+        }
+    }
+    for other in [Duration::EndOfTurn, Duration::Indefinite] {
+        if other != duration {
+            add(
+                Kind::ModifyDuration,
+                format!("lasting {other:?}"),
+                Effect::ReplaceUntil {
+                    replacement,
+                    duration: other,
+                },
+            );
+        }
+    }
+}
 
 pub(super) fn exiled_instead(
     which: Objects,

@@ -1,4 +1,5 @@
-//! Find the mana and damage changes an effect's instructions make, by their place in it.
+//! Find the mana changes, damage changes and lasting replacements an effect's instructions make,
+//! by their place in it.
 
 use super::Effect;
 use super::traversal::Branches;
@@ -54,6 +55,38 @@ impl Effect {
             {
                 if seen.get() == part {
                     found.set(Some((matching, rewrite)));
+                    return true;
+                }
+                seen.set(seen.get().saturating_add(1));
+            }
+            false
+        });
+        found.get()
+    }
+
+    /// The place of the [`Effect::ReplaceUntil`] of `target` (by pointer identity) among those
+    /// inside this effect, in pre-order.
+    pub fn move_replacement_part(&self, target: &'static crate::Replacement) -> Option<u8> {
+        let seen = std::cell::Cell::new(0u8);
+        self.any(&|instruction| {
+            let Effect::ReplaceUntil { replacement, .. } = *instruction else {
+                return false;
+            };
+            let found = core::ptr::eq(replacement, target);
+            seen.set(seen.get().saturating_add(u8::from(!found)));
+            found
+        })
+        .then(|| seen.get())
+    }
+
+    /// The replacement of the [`Effect::ReplaceUntil`] at `part`
+    /// ([`Effect::move_replacement_part`]).
+    pub fn move_replacement_at(&self, part: u8) -> Option<&'static crate::Replacement> {
+        let (seen, found) = (std::cell::Cell::new(0u8), std::cell::Cell::new(None));
+        self.any(&|instruction| {
+            if let Effect::ReplaceUntil { replacement, .. } = *instruction {
+                if seen.get() == part {
+                    found.set(Some(replacement));
                     return true;
                 }
                 seen.set(seen.get().saturating_add(1));

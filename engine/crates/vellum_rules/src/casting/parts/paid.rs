@@ -31,8 +31,9 @@ pub(super) fn keyword_purpose<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -
 /// (`vellum_kernel`'s `payable::keeps_paid_object`). Every spell keeps the permanent it
 /// returned to its owner's hand, since the permanent it becomes may enter as a copy of a card
 /// that reads it. It keeps what its cost chose too ([`CostAction::Choose`]), and the permanent
-/// its own additional cost `part` sacrificed where its effect reads it, as Hellish Sideswipe's
-/// "If the sacrificed permanent was a Vehicle" does. The part of a keyword, such as bargain's
+/// its own additional cost `part` sacrificed, or the card it discarded, where its effect reads it,
+/// as "If the sacrificed permanent was a Vehicle" and "If the discarded card wasn't a land card"
+/// do. The part of a keyword, such as bargain's
 /// sacrifice, is none that an effect names.
 #[inline]
 #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
@@ -46,7 +47,7 @@ pub(in crate::casting) fn keeps_paid<L: Layout>(
         && match entry.item {
             StackItem::Spell { card, face, .. } => {
                 matches!(action, CostAction::ReturnToHand | CostAction::Choose)
-                    || action == CostAction::Sacrifice && {
+                    || matches!(action, CostAction::Sacrifice | CostAction::Discard) && {
                         let face = t.def(card).face(face);
                         (face.additional_cost.iter())
                             .any(|own| part.is_some_and(|part| std::ptr::eq(own, part)))
@@ -66,7 +67,8 @@ pub(in crate::casting) fn keeps_paid<L: Layout>(
 /// untargeted object that has been previously referred to by that ability's cost or trigger
 /// condition, it still affects that object even if the object has changed characteristics."
 /// A permanent about to be sacrificed or returned to a hand keeps its last-known information,
-/// which its effect reads once it is gone (see CR 608.2h).
+/// which its effect reads once it is gone (see CR 608.2h). A card about to be discarded, and one
+/// chosen where it lies, keeps it as it moves (`State::record_departing_sources`).
 ///
 /// [CR 608.2k]: https://yawgatog.com/resources/magic-rules/#R6082k
 #[cold]

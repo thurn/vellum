@@ -181,6 +181,7 @@ impl Effect {
             | Effect::Attach { .. }
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
+            | Effect::ReplaceUntil { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::PermitCast { .. }
@@ -385,6 +386,7 @@ impl Effect {
             | Effect::Attach { .. }
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
+            | Effect::ReplaceUntil { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::PermitCast { .. }
@@ -686,6 +688,7 @@ impl Effect {
             | Effect::Fight(..)
             | Effect::Attach { .. }
             | Effect::ReplaceDamage { .. }
+            | Effect::ReplaceUntil { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::PermitCast { .. }

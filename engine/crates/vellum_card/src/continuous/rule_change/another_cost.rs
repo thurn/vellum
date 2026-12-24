@@ -1,5 +1,5 @@
-//! The rule changes that give spells another cost: none ([`Governed::AlternativeCost`]), or a
-//! keyword's ([`Governed::KeyedCost`], [`Governed::GrantWarp`]).
+//! The rule changes that give spells another cost: none or some mana
+//! ([`Governed::AlternativeCost`]), or a keyword's ([`Governed::KeyedCost`], [`Governed::GrantWarp`]).
 
 use crate::cost::{CostKeyword, GrantedKeyword, KeyedGrant};
 use crate::effect::Players;
@@ -9,7 +9,8 @@ use crate::mana::ManaCost;
 use super::{Governed, RuleChange, When};
 
 impl Governed {
-    /// The keyword and the cost that this gives spells or cards in a hand, if it gives one.
+    /// The cost of mana that this gives spells or cards in a hand, if it gives one, with the
+    /// keyword that names it, if one does.
     pub const fn keyed_grant(&self) -> Option<KeyedGrant> {
         if let Governed::KeyedCost { keyword, cost, .. } = *self {
             Some(KeyedGrant {
@@ -19,6 +20,19 @@ impl Governed {
         } else if let Governed::GrantWarp { cost, .. } = *self {
             Some(KeyedGrant {
                 keyword: GrantedKeyword::Warp,
+                cost,
+            })
+        } else if let Governed::AlternativeCost {
+            from,
+            cost: Some(cost),
+            ..
+        } = *self
+        {
+            Some(KeyedGrant {
+                keyword: match from {
+                    Some(zone) => GrantedKeyword::CostFrom(zone),
+                    None => GrantedKeyword::Cost,
+                },
                 cost,
             })
         } else {
@@ -61,9 +75,10 @@ impl RuleChange {
             what: Governed::AlternativeCost {
                 spells,
                 from,
-                cost: ManaCost::NONE,
+                cost: None,
                 nth: None,
                 own_turn: false,
+                once_each_turn: false,
             },
             when: When::AsUsual,
         }
@@ -78,9 +93,50 @@ impl RuleChange {
             what: Governed::AlternativeCost {
                 spells,
                 from: None,
-                cost: ManaCost::NONE,
+                cost: None,
                 nth: Some(nth),
                 own_turn: true,
+                once_each_turn: false,
+            },
+            when: When::AsUsual,
+        }
+    }
+
+    /// "[Players] may pay [cost] rather than pay the mana cost for [spells] they cast": an
+    /// alternative cost of mana ([`Governed::AlternativeCost`]), for spells cast from any zone
+    /// (Leyline of Mutation).
+    pub const fn pay_instead(players: Players, spells: Filter, cost: ManaCost) -> RuleChange {
+        RuleChange {
+            players,
+            what: Governed::AlternativeCost {
+                spells,
+                from: None,
+                cost: Some(cost),
+                nth: None,
+                own_turn: false,
+                once_each_turn: false,
+            },
+            when: When::AsUsual,
+        }
+    }
+
+    /// "Once each turn, you may pay [cost] rather than pay the mana cost for a [spell] you cast
+    /// from [zone]": [`RuleChange::pay_instead`] for one spell each turn, which each permanent
+    /// that says it counts for itself (Warped Space).
+    pub const fn pay_instead_once_each_turn(
+        spells: Filter,
+        from: crate::ids::Zone,
+        cost: ManaCost,
+    ) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::AlternativeCost {
+                spells,
+                from: Some(from),
+                cost: Some(cost),
+                nth: None,
+                own_turn: false,
+                once_each_turn: true,
             },
             when: When::AsUsual,
         }

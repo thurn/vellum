@@ -59,10 +59,24 @@ impl RuleKind {
                 }
             }
             (Governed::CastSpells(filter), when) => of_casting(filter, when, supported_players),
-            (Governed::SpellCosts { spells, .. }, When::AsUsual)
-            | (Governed::AlternativeCost { spells, .. }, When::AsUsual | When::AsInstant) => {
-                of_cost(rule.what, spells).and_then(for_players)
-            }
+            // Each permanent remembers its own use, so once each turn is for "you".
+            (
+                Governed::AlternativeCost {
+                    once_each_turn: true,
+                    ..
+                },
+                _,
+            ) if !matches!(rule.players, Players::You) => Err(Unchecked::Players),
+            (
+                Governed::SpellCosts { spells, .. } | Governed::AlternativeCost { spells, .. },
+                When::AsUsual,
+            )
+            | (
+                Governed::AlternativeCost {
+                    spells, cost: None, ..
+                },
+                When::AsInstant,
+            ) => of_cost(rule.what, spells).and_then(for_players),
             (
                 Governed::KeyedCost { spells, .. } | Governed::GrantWarp { cards: spells, .. },
                 When::AsUsual,

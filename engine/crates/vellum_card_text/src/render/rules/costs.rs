@@ -220,6 +220,7 @@ impl Ctx {
             cost,
             nth,
             own_turn,
+            once_each_turn,
         } = rule.what
         else {
             unreachable!("an alternative cost");
@@ -228,18 +229,12 @@ impl Ctx {
         if let Some(nth) = nth {
             return self.nth_spell_free(nth, spells, players, own_turn, who);
         }
-        let noun = self.noun(spells, Kind::Spell).plural(Kind::Spell);
-        if cost != crate::mana::ManaCost::NONE {
-            let caster = if players == Players::You {
-                "you"
-            } else {
-                "they"
-            };
-            let price = super::super::words::mana_text(cost);
-            return format!(
-                "{who} may pay {price} rather than pay the mana cost for {noun} {caster} cast"
-            );
-        }
+        let words = self.noun(spells, Kind::Spell);
+        let noun = if once_each_turn {
+            words.indefinite(Kind::Spell)
+        } else {
+            words.plural(Kind::Spell)
+        };
         let place = match from {
             None => String::new(),
             Some(crate::Zone::Exile) => " from exile".to_owned(),
@@ -259,6 +254,23 @@ impl Ctx {
                 format!(" from {whose} {zone}")
             }
         };
+        if let Some(cost) = cost {
+            let caster = if players == Players::You {
+                "you"
+            } else {
+                "they"
+            };
+            let price = super::super::words::mana_text(cost);
+            let once = if once_each_turn {
+                "once each turn, "
+            } else {
+                ""
+            };
+            return format!(
+                "{once}{who} may pay {price} rather than pay the mana cost for {noun} {caster} \
+                 cast{place}"
+            );
+        }
         let timing = if rule.when == When::AsInstant {
             " and as though they had flash"
         } else {

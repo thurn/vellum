@@ -61,7 +61,15 @@ pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
                         }
                     }
                     Governed::KeyedCost { spells, .. } => {
-                        out.extend(keyed_openings(def, place, spells));
+                        out.extend(keyed_openings(def, place, spells, 0));
+                    }
+                    Governed::AlternativeCost {
+                        spells,
+                        from: None,
+                        cost: Some(_),
+                        ..
+                    } => {
+                        out.extend(keyed_openings(def, place, spells, 2));
                     }
                     Governed::AttackDespiteDefender(objects) if objects != Objects::This => {
                         out.extend(defender_openings(def, place));
@@ -437,10 +445,10 @@ fn cost_openings(
     .collect()
 }
 
-/// Player 0 casts a spell that `spells` accepts, and then one it does not, for the keyword cost
-/// the rule gives, with a tapped creature for web-slinging to return (see CR 702.188a). Player
+/// Player 0 casts a spell that `spells` accepts, and then one it does not, for the cost the rule
+/// gives, numbered `number` among the game's ([`vellum_card::KeyedGrants`]), with a tapped creature for web-slinging to return (see CR 702.188a). Player
 /// 0's lands pay the cost.
-fn keyed_openings(def: &'static CardDef, place: Place, spells: Filter) -> Vec<Opening> {
+fn keyed_openings(def: &'static CardDef, place: Place, spells: Filter, number: u8) -> Vec<Opening> {
     let other = Filter::Not(Box::leak(Box::new(spells)));
     [(spells, "a matching"), (other, "a nonmatching")]
         .into_iter()
@@ -457,7 +465,7 @@ fn keyed_openings(def: &'static CardDef, place: Place, spells: Filter) -> Vec<Op
                 player: P0,
                 card,
                 face: FaceIx::FRONT,
-                costs: Castings::NONE.with_keyed(0),
+                costs: Castings::NONE.with_keyed(number),
             }));
             out.stimuli.push(Stimulus::Keep);
             Some(out)

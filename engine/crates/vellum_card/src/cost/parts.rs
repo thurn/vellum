@@ -6,6 +6,7 @@ use crate::counter::CounterKind;
 use crate::effect::Objects;
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::mana::ManaCost;
 
 /// Whether the objects a [`CostPart::Choose`] names may be permanents.
 const fn may_be_a_permanent(objects: &Objects) -> bool {
@@ -23,6 +24,45 @@ const fn may_be_a_permanent(objects: &Objects) -> bool {
 }
 
 impl Cost {
+    /// The two ways of "you may discard a card or pay {2}", where this cost is that choice and
+    /// nothing more: what the card to discard must be, and the mana. The mana is not zero and
+    /// has no {X} and no Phyrexian symbol. An effect offers such a cost as it resolves.
+    #[must_use]
+    pub const fn discard_or_mana(&self) -> Option<(Filter, ManaCost)> {
+        let [CostPart::OneOf([first, second])] = self.parts() else {
+            return None;
+        };
+        let (discard, pay) = if first.parts().is_empty() {
+            (second, first)
+        } else {
+            (first, second)
+        };
+        let [
+            CostPart::Chosen(
+                CostAction::Discard,
+                Chosen {
+                    zone: Zone::Hand,
+                    filter,
+                    other: false,
+                    measure: Measure::Count(1),
+                },
+            ),
+        ] = discard.parts()
+        else {
+            return None;
+        };
+        if !self.mana.is_empty()
+            || !discard.mana.is_empty()
+            || !pay.parts().is_empty()
+            || pay.mana.is_empty()
+            || pay.mana.x > 0
+            || pay.mana.hybrid.phyrexian() > 0
+        {
+            return None;
+        }
+        Some((*filter, pay.mana))
+    }
+
     /// The first half of forage
     /// ([CR 701.61a](https://yawgatog.com/resources/magic-rules/#R70161a)): "To forage means
     /// “Exile three cards from your graveyard or sacrifice a Food.”"

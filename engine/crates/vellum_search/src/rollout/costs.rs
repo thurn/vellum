@@ -57,3 +57,12 @@ pub(super) fn forage<L: Layout>(d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Cho
         _ => None,
     })
 }
+
+/// Whether and how to pay "you may discard a card or pay {2}": the mana where it is offered,
+/// which keeps the card, else the first way offered.
+pub(super) fn may_pay_either<L: Layout>(d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
+    pick.choose_fixed(d, |c| match c.option() {
+        Some(Opt::Number(way)) => Some(1 + way.quantity()),
+        _ => Some(0),
+    })
+}

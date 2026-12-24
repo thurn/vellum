@@ -37,8 +37,8 @@ pub enum Unpayable {
     /// ([`vellum_card::Objects::Paid`]) where the engine does not keep it: the engine keeps
     /// the one object of an activated ability's cost whose only chosen part takes exactly
     /// one object, with the action the effect names, or how many a part that takes any number
-    /// took ([`keeps_paid_object`]). It keeps the one object a spell's additional cost chose
-    /// or sacrificed, and nothing a mana ability's or a triggered ability's cost took.
+    /// took ([`keeps_paid_object`]). It keeps the one object a spell's additional cost chose,
+    /// sacrificed or discarded, and nothing a mana ability's or a triggered ability's cost took.
     Named,
     /// A face with improvise and another keyword that pays for mana with objects. The
     /// casting steps only combine delve and convoke when sharing out the total cost.
@@ -546,9 +546,11 @@ fn names_only_how_many(a: &Ability, action: CostAction) -> bool {
 }
 
 /// Whether every reference of the spell ability `a` of `face` to what a cost took names what the
-/// spell's additional cost chose ([`CostPart::Choose`]) or sacrificed ("sacrifice an artifact or
-/// creature"), its one part paid with an object. The casting steps record that object on the
-/// spell's stack entry (see CR 608.2k).
+/// spell's additional cost chose ([`CostPart::Choose`]), sacrificed ("sacrifice an artifact or
+/// creature") or discarded ("discard a card"), its one part paid with an object. The casting steps
+/// record that object on the spell's stack entry (see CR 608.2k). A discarded card is a new object
+/// once it has left the hand (see CR 400.7), so the effect reads what it was as it left, which
+/// `State::record_departing_sources` keeps.
 fn keeps_what_it_names(face: &vellum_card::Face, a: &Ability) -> bool {
     let mut with_objects = face
         .additional_cost
@@ -558,14 +560,14 @@ fn keeps_what_it_names(face: &vellum_card::Face, a: &Ability) -> bool {
         (Some(CostPart::Choose(_)), None) => CostAction::Choose,
         (
             Some(CostPart::Chosen(
-                CostAction::Sacrifice,
+                action @ (CostAction::Sacrifice | CostAction::Discard),
                 Chosen {
                     measure: Measure::Count(1),
                     ..
                 },
             )),
             None,
-        ) => CostAction::Sacrifice,
+        ) => *action,
         _ => return false,
     };
     a.kind() == AbilityKind::Spell && names_only(a, action) && counts_paid(a) == 0

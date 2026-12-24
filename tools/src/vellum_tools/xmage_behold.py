@@ -1,4 +1,5 @@
-"""XMage's answers to what a cost beholds (CR 701.4a) and to an anchor word (CR 614.12c)."""
+"""XMage's answers to what a cost beholds (CR 701.4a), to a payment of a discard or mana as an
+ability resolves (CR 118.12), and to an anchor word (CR 614.12c)."""
 
 from __future__ import annotations
 
@@ -30,10 +31,23 @@ def answered(
         # XMage chooses the word from a list of them (`ChooseModeEffect`).
         exporter.emit(f"setChoice({who}, {java_string(cast(str, pick['name']))});")
         return True
-    if purpose == "behold" and pick["pick"] == "Card":
+    if purpose == "may-pay-either":
+        # XMage's `DoWhenCostPaid` asks whether to pay, and then its `OrCost` asks for the first
+        # way or the second, only when both can be paid.
+        paid = pick["pick"] == "Number"
+        exporter.emit(f"setChoice({who}, {'true' if paid else 'false'});")
+        if paid:
+            way = java_string("Yes" if pick["n"] == 0 else "No")
+            exporter.emit(f"setOptionalChoice({who}, {exporter.at(position)}, {way});")
+        return True
+    if pick["pick"] == "Card" and (
+        purpose == "behold" or purpose == "choose" and position.behold_hand
+    ):
         card = cast(str, pick["card"])
         # XMage first asks "Choose a Dragon you control or reveal one from your hand?"
-        # (`BeholdType.beholdOne`), yes for a permanent, only where there is one of each.
+        # (`BeholdType.beholdOne`), yes for a permanent, only where there is one of each. A cost
+        # that says "choose a creature you control or reveal a creature card from your hand" asks
+        # the same.
         if position.behold_hand:
             permanent = "false" if card in position.behold_hand else "true"
             exporter.emit(f"setChoice({who}, {permanent});")

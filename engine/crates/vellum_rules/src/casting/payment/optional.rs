@@ -30,11 +30,13 @@ pub(super) use evidence::may_collect_evidence;
 pub(crate) use evidence::{may_collect_evidence_x, may_exile_and_collect_evidence};
 mod forage;
 pub use forage::forage_objects;
+mod one_of;
 
 /// The cost an [`vellum_card::Effect::MayPay`] offers: `who` pays `cost` or does not, as the instruction is
 /// reached (see CR 118.12). Mana is asked as [`Purpose::MayPay`], life alone as
 /// [`Purpose::UnlessPaysLife`], mana and life together as one question, and counters as
-/// [`Prompt::pay_counters`]. A player who cannot pay is not asked (see CR 118.3), and one who
+/// [`Prompt::pay_counters`]. A choice between a discard and mana is one question
+/// ([`Purpose::MayPayEither`]). A player who cannot pay is not asked (see CR 118.3), and one who
 /// says yes to mana may activate mana abilities to pay (see CR 608.2g); both are the payment
 /// functions'. A payer who has left the game is not asked (see CR 800.4f). The outcome records
 /// whether they paid, for a following "if you do" or "when you do".
@@ -80,6 +82,9 @@ pub(crate) fn may_pay_instruction<L: Layout>(
         }
         [part] if let Some(n) = part.evidence() => return may_collect_evidence(run, player, n),
         [part] if part.is_forage() => return forage::may_forage(run, player),
+        [_] if let Some((filter, mana)) = cost.discard_or_mana() => {
+            return one_of::may_pay_either(run, player, filter, mana);
+        }
         [CostPart::Chosen(CostAction::Tap, ref chosen)] => return may_tap(run, player, chosen),
         [CostPart::Chosen(CostAction::Sacrifice, ref chosen)] => {
             return may_sacrifice(run, player, chosen);

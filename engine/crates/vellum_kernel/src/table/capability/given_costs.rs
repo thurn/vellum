@@ -1,0 +1,50 @@
+//! What a rule change that gives spells a cost to pay rather than their mana cost needs.
+//!
+//! Implements: none. Reads the rule changes of card definitions.
+
+use vellum_card::{Ability, CostPart, Governed, RuleChange};
+
+use super::{Capabilities, Capability};
+
+/// The facts of a rule change that gives spells a cost of mana, with a keyword or without: the
+/// casts it offers, and what paying its cost and its keyword's condition read.
+pub(super) fn facts(rule: &RuleChange) -> Capabilities {
+    let mut found = mana_instead(rule);
+    if let Governed::KeyedCost { keyword, cost, .. } = rule.what {
+        found |= Capability::KeyedCostRule.bit();
+        found |= Capabilities::when(
+            keyword.parts().iter().any(CostPart::requires_permanent),
+            Capability::UsesPermanentToCast,
+        );
+        found |= Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian);
+        if let Some(condition) = keyword.condition() {
+            found |= super::facts::facts_read_by_condition(condition);
+        }
+    }
+    if let Governed::GrantWarp { cost, .. } = rule.what {
+        // A spell cast for the cost creates the delayed ability of a printed warp.
+        const WARP: Ability = Ability::warp();
+        found |= Capability::KeyedCostRule.bit()
+            | Capability::CastResolutionTriggers.bit()
+            | super::body::body_capabilities(WARP.body())
+            | super::facts::facts_read_by(&WARP);
+        found |= Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian);
+    }
+    found
+}
+
+/// What a rule change that lets spells be cast for some mana rather than their mana cost needs: the
+/// casts it offers, and the abilities used where it does so once each turn.
+fn mana_instead(rule: &RuleChange) -> Capabilities {
+    let Governed::AlternativeCost {
+        cost: Some(cost),
+        once_each_turn,
+        ..
+    } = rule.what
+    else {
+        return Capabilities::NONE;
+    };
+    Capability::KeyedCostRule.bit()
+        | Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian)
+        | Capabilities::when(once_each_turn, Capability::AbilityUsedThisTurn)
+}

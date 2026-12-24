@@ -356,12 +356,17 @@ impl<L: Layout> Runner<L> {
         whole.then_some(left)
     }
 
-    /// The names of the cards in hand that a choice of what to behold offers beside permanents.
+    /// The names of the cards in hand that a choice of what to behold, or of what a cost chooses or
+    /// reveals, offers beside permanents.
     fn behold_hand(shown: &State<L>, table: &GameTable, step: &Step<L>) -> Vec<&'static str> {
         let Step::Decide(d) = step else {
             return Vec::new();
         };
-        if d.prompt.purpose != Purpose::Behold {
+        // "Choose a creature you control or reveal a creature card from your hand" is the same
+        // choice.
+        let reveals = d.prompt.purpose == Purpose::Behold
+            || vellum_engine::objects_being_chosen(shown, table).is_some();
+        if !reveals {
             return Vec::new();
         }
         let in_hand = |&slot: &L::Slot| shown.object(slot).zone() == Zone::Hand;

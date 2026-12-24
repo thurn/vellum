@@ -49,6 +49,7 @@ mod permission;
 mod phase_rules;
 pub mod prevention;
 pub mod regeneration;
+mod replacing;
 mod rule_partners;
 mod sets;
 mod store;
@@ -67,6 +68,7 @@ pub use permission::{Instead, Permission, Permitted};
 pub use prevention::{
     ChosenSource, FilterAt, Shield, ShieldAt, ShieldFilter, ShieldLimit, ShieldScope,
 };
+pub use replacing::{LastingReplacement, LastingReplacementAt};
 use sets::Sets;
 pub use sets::{LockedIn, SETS};
 
@@ -146,6 +148,8 @@ pub enum Continuous<L: Layout = Small> {
     /// The permanent the spell becomes enters with this many additional counters
     /// ([`State::entry_counters`]).
     EntersWith(Spell<L>, CounterKind, L::Count),
+    /// Replaces zone changes, as the player's lasting effect says ([`replacing`]).
+    Replacing(Seat, LastingReplacement),
 }
 
 impl<L: Layout> Continuous<L> {
@@ -168,7 +172,8 @@ impl<L: Layout> Continuous<L> {
             Continuous::Control { controlled, .. } => Affects::Player(controlled),
             Continuous::ExtraTurn(player, _)
             | Continuous::InPhase(player, ..)
-            | Continuous::Damage(player, _) => Affects::Player(player),
+            | Continuous::Damage(player, _)
+            | Continuous::Replacing(player, _) => Affects::Player(player),
             Continuous::Mana(_) => Affects::Game,
         }
     }
@@ -195,6 +200,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::InPhase(_, rule, step) => Payload::InPhase(rule, step),
             Continuous::Damage(_, effect) => Payload::Damage(effect),
             Continuous::EntersWith(_, kind, count) => Payload::EntersWith(kind, count),
+            Continuous::Replacing(_, effect) => Payload::Replacing(effect),
         }
     }
 }
@@ -326,6 +332,8 @@ pub enum Payload<L: Layout = Small> {
     Damage(DamageEffect),
     /// Gives the permanent the affected spell becomes additional counters.
     EntersWith(CounterKind, L::Count),
+    /// Replaces zone changes for the affected player ([`Continuous::Replacing`]).
+    Replacing(LastingReplacement),
 }
 
 impl<L: Layout> Payload<L> {
@@ -348,6 +356,7 @@ impl<L: Layout> Payload<L> {
             Payload::InPhase(..) => Kinds::IN_PHASE,
             Payload::Damage(_) => Kinds::DAMAGE,
             Payload::EntersWith(..) => Kinds::ENTERS_WITH,
+            Payload::Replacing(_) => Kinds::REPLACING,
         }
     }
 }
@@ -665,6 +674,7 @@ impl<L: Layout> State<L> {
                 | Continuous::InPhase(..)
                 | Continuous::Damage(..)
                 | Continuous::EntersWith(..)
+                | Continuous::Replacing(..)
                 | Continuous::ExtraTurn(..) => {}
             }
         }
