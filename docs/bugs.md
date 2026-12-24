@@ -42,6 +42,7 @@ was not found and fixed in the same session. Newest first.
   the card in exile itself then. Guard:
   `a_material_that_counts_its_own_exiled_cards_has_none` in
   `engine/crates/vellum_rules_tests/tests/all/craft_materials.rs`.
+
 - "Whenever one or more creatures your opponents control are dealt excess
   noncombat damage" missed the damage that a source with deathtouch and another
   source deal to one creature together: 1 from Typhoid Rats and 2 from Balduvian
