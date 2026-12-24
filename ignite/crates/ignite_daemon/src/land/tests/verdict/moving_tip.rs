@@ -33,7 +33,7 @@ const BROKEN: [&str; 12] = [
 /// replay or on `staging`, unless this landing holds the lease. The first `broken` edits leave
 /// the check failing, and the later ones fix it.
 fn moving(mine: &str, broken: usize) -> World {
-    moving_slowly(mine, broken, 300.0)
+    moving_slowly(mine, broken, 120.0)
 }
 
 /// As [`moving`], when each run of the checks takes `seconds`.
@@ -70,6 +70,18 @@ fn moving_slowly(mine: &str, broken: usize, seconds: f64) -> World {
     world
 }
 
+/// Only the first `runs` runs of checks meet what [`moving`] does then. The tip stands still
+/// during the later ones.
+fn stands_still_after(world: &World, runs: u32) {
+    let then = world.gate.on_recheck.lock().unwrap().take().unwrap();
+    let count = AtomicU32::new(0);
+    world.gate.during_recheck(move || {
+        if count.fetch_add(1, Ordering::SeqCst) < runs {
+            then();
+        }
+    });
+}
+
 /// The comments the landing posted on its ticket.
 fn comments(world: &World) -> Vec<String> {
     let batches = world.hub.hub.batches().into_iter();
@@ -102,9 +114,8 @@ fn a_check_that_fails_on_staging_is_filed_although_the_tip_moves_during_every_ru
     assert_eq!(world.git.pushes().len(), 1);
     // The gate ran once, and once more without the check.
     assert_eq!(world.gate.judged.lock().unwrap().len(), 2);
-    // The gate's comparison, the first replay and its comparison, the check on the second tip,
-    // and the check in the turn.
-    assert_eq!(world.gate.checks_runs.lock().unwrap().len(), 5);
+    // The gate's comparison, the first replay and its comparison, and the check in the turn.
+    assert_eq!(world.gate.checks_runs.lock().unwrap().len(), 4);
     assert_eq!(world.hub.turns_taken(), 1);
     assert_eq!(world.hub.holder("staging"), None);
     assert_eq!(world.trees.landing.lock().unwrap().len(), 1);
@@ -114,7 +125,8 @@ fn a_check_that_fails_on_staging_is_filed_although_the_tip_moves_during_every_ru
 /// be told from one that is stuck.
 #[test]
 fn each_pass_that_lost_the_tip_during_the_comparison_is_commented() {
-    let world = moving("mine", BROKEN.len());
+    let world = moving_slowly("mine", BROKEN.len(), 300.0);
+    stands_still_after(&world, 4);
 
     let reply = world.land_as("tree-01", "local_a");
 
@@ -133,7 +145,7 @@ fn each_pass_that_lost_the_tip_during_the_comparison_is_commented() {
 #[test]
 fn a_change_that_breaks_the_check_too_is_refused_although_the_tip_keeps_moving() {
     for broken in 1..5 {
-        let world = moving("bad", broken);
+        let world = moving_slowly("bad", broken, 300.0);
 
         let reply = world.land_as("tree-01", "local_a");
 
@@ -209,11 +221,10 @@ fn verification() -> BaselineResolution {
     }
 }
 
-/// The run on `staging` and the run on the replay take 16 minutes together, more than a turn may
-/// last. The landing never holds the lease through one, so another landing lands during each,
+/// The run on `staging` and the run on the replay take 16 minutes together. The landing never holds the lease through one, so another landing lands during each,
 /// and it ends all the same.
 #[test]
-fn a_landing_whose_recheck_outlasts_a_turn_takes_none_and_gives_up() {
+fn a_landing_whose_recheck_takes_over_fifteen_minutes_takes_no_turn_and_gives_up() {
     let world = moving_slowly("mine", BROKEN.len(), 480.0);
     let holders = holders(&world);
 
@@ -222,7 +233,7 @@ fn a_landing_whose_recheck_outlasts_a_turn_takes_none_and_gives_up() {
     assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
     for said in [
         "gave up after 5 passes",
-        "longer than the 15 minutes",
+        "takes longer than 15 minutes",
         "unit:both fails on staging too",
         "run ignite land again",
     ] {
@@ -235,29 +246,29 @@ fn a_landing_whose_recheck_outlasts_a_turn_takes_none_and_gives_up() {
     assert!(
         comments.last().unwrap().contains(
             "without a turn, because the checks of the last recheck took 960 s and a turn lasts \
-             at most 900 s"
+             at most 240 s"
         ),
         "{comments:?}"
     );
 }
 
-/// A landing that takes no turn still lands in a pass that `staging` stands still for.
+/// The two runs take 10 minutes together. Such a landing takes no turn either, but it does not
+/// give up after three lost passes: it lands once `staging` stands still.
 #[test]
-fn a_landing_whose_recheck_outlasts_a_turn_lands_when_the_tip_stands_still() {
-    let world = moving_slowly("mine", BROKEN.len(), 480.0);
-    let then = world.gate.on_recheck.lock().unwrap().take().unwrap();
-    let runs = AtomicU32::new(0);
-    world.gate.during_recheck(move || {
-        if runs.fetch_add(1, Ordering::SeqCst) < 4 {
-            then();
-        }
-    });
+fn a_landing_whose_recheck_takes_four_to_fifteen_minutes_goes_on_until_the_tip_stands_still() {
+    let world = moving_slowly("mine", BROKEN.len(), 300.0);
+    // The gate's comparison, the first pass's two runs, and seven more lost passes.
+    stands_still_after(&world, 10);
+    let holders = holders(&world);
 
     let reply = world.land_as("tree-01", "local_a");
 
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.contains("in pass 9 ("), "{}", reply.text);
     assert_eq!(world.hub.turns_taken(), 0);
+    assert!(holders.lock().unwrap().iter().all(Option::is_none));
     assert_eq!(world.hub.hub.regressions().len(), 1);
+    assert_eq!(world.git.pushes().len(), 1);
 }
 
 /// Only the fleet can answer for the failure in a cloud container, and it does so at any newer
@@ -265,7 +276,7 @@ fn a_landing_whose_recheck_outlasts_a_turn_lands_when_the_tip_stands_still() {
 /// the request's ticket and never holds the lease.
 #[test]
 fn a_cloud_landing_asks_the_fleet_about_a_failure_on_staging_without_a_turn() {
-    let world = moving("mine", BROKEN.len());
+    let world = moving_slowly("mine", BROKEN.len(), 300.0);
     *world.hub.cloud_baselines.lock().unwrap() = Some([verification()].into());
     world.hub.verifies_superseded.store(true, Ordering::SeqCst);
     let holders = holders(&world);
@@ -293,7 +304,8 @@ fn a_cloud_landing_asks_the_fleet_about_a_failure_on_staging_without_a_turn() {
 /// stand in for the check's run on the replay, which passes, so the change lands.
 #[test]
 fn a_change_that_repairs_the_check_lands_although_the_fleet_has_yet_to_verify_it() {
-    let world = moving("mine", BROKEN.len());
+    let world = moving_slowly("mine", BROKEN.len(), 300.0);
+    stands_still_after(&world, 4);
     *world.hub.cloud_baselines.lock().unwrap() = Some([verification()].into());
     world.hub.verifies_superseded.store(true, Ordering::SeqCst);
     // From the second pass's replay on, the change makes the check pass.

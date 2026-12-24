@@ -24,10 +24,13 @@ use serde::{Deserialize, Serialize};
 
 use super::turn::{NoTurn, StagingTurn, Turn};
 use super::{Claim, candidate, remote, require_running, send};
-use crate::land::LONGEST_TURN_S;
 use crate::server::Context;
 use crate::steps;
 use crate::tip::{ListingPhase, TipOutcome, TipVerifier, touches};
+
+/// How long the copy waits for the `staging` lease. A landing's turn lasts at most 4 minutes, and
+/// a release train's own write holds it for at most 15.
+const WAIT_S: f64 = 15.0 * 60.0;
 
 /// Every this many reads, the watcher asks the hub whether the train needs this machine.
 const TRAIN_EVERY: u32 = if cfg!(test) { 1 } else { 3 };
@@ -39,7 +42,7 @@ pub(super) fn copy_waits(response: &Response) -> bool {
 }
 
 /// How many rounds in a row the copy of one repair ran out of time: it waited for the `staging`
-/// lease as long as a landing's turn may last, or its gate outlasted its own turn. Kept in
+/// lease for [`WAIT_S`], or its gate outlasted its own turn. Kept in
 /// `tip_state`, because each round is a separate process.
 #[derive(Clone, Serialize, Deserialize)]
 pub(in crate::tip) struct CopyOverruns {
@@ -155,7 +158,7 @@ impl TipVerifier {
             let payload = serde_json::json!({
                 "machine": ctx.machine, "ticket": repair.ticket, "source": source, "class": "train",
             });
-            let taken = turn.take(ahead, &holder, &payload, LONGEST_TURN_S, gate)?;
+            let taken = turn.take(ahead, &holder, &payload, WAIT_S, gate)?;
             let Turn { held, base, gated } = match taken {
                 Ok(turn) => turn,
                 // The repair stays pending, and this does not count as an overrun.

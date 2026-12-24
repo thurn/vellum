@@ -3372,9 +3372,9 @@ The steps, in order:
    `staging` lease, confirm the tip, write the landing record and push. If the
    tip moves or the remote rejects the push, repeat the replay and its checks on
    the new candidate, with up to 20 attempts. A landing that has lost two passes
-   this way, or one when its recheck is short, takes a turn (see
-   [A landing's turn](#a-landings-turn)). A conflict exits with code 3 and lists
-   the files.
+   this way, or one when its recheck is short, takes a turn unless its recheck
+   needs over 4 minutes (see [A landing's turn](#a-landings-turn)). A conflict
+   exits with code 3 and lists the files.
 5. Tell the hub, record the commits and the files they touch on the ticket with
    the agent's note, close the ticket, and release the ticket tree parked at its
    own `HEAD`, which is what its builds match: the pushed commit exists only in
@@ -3408,7 +3408,9 @@ Pacific and then rechecked on five tips, for 24, 21, 10, 19 and 4 minutes, with
 no failure, before it landed at 11:11 PM. So a landing that has lost two passes
 to a moved tip or a lost lease takes a turn: its next pass takes the lease
 before it replays, and holds it through the recheck and the push. The recheck
-runs the same checks as in any pass.
+runs the same checks as in any pass. Every other landing waits meanwhile, so a
+turn lasts at most 4 minutes, and a landing whose recheck is known to need
+longer takes none.
 
 A landing by verdict takes its turn after one lost pass when the checks of its
 last recheck ran for at most 4 minutes and the lease is free when the next pass
@@ -3455,22 +3457,22 @@ still runs on the replay. If it fails there too, the landing is refused with the
 ticket to wait for. A turn also ends as soon as the hub's answer leaves only the
 fleet to judge the check.
 
-A turn of a landing by verdict may last 1.25 times what its next recheck needs,
-at least 8 and at most 15 minutes. That is the time its checks last took on the
-replay, plus the time of those it first runs on `staging`. When they need more
-than 15 minutes, or a turn of 15 minutes ended before they did, the landing
-takes no turn, because a turn that is cut off holds up every other landing and
-lands nothing. It rechecks without the lease, and gives up after losing three
-such passes. From 3:39 to 4:16 PM Pacific on December 23, 2026, three cloud
-landings in a row held the lease for 777, 494 and 916 seconds to run a check on
-`staging` and then on the replay. None of them landed, and three other landings
-waited over 40 minutes each for the lease.
+A landing by verdict takes no turn when its next recheck needs more than 4
+minutes. That is the time its checks last took on the replay, plus the time of
+those it first runs on `staging`. It then rechecks without the lease, takes the
+lease only for its push, and lands in a pass that `staging` stands still for,
+within the usual 20 passes. When the recheck needs more than a quarter of an
+hour, it gives up after losing three such passes. Turns were once longer. From
+3:39 to 4:16 PM Pacific on December 23, 2026, three cloud landings in a row held
+the lease for 777, 494 and 916 seconds to run a check on `staging` and then on
+the replay. None of them landed, and three other landings waited over 40 minutes
+each for the lease.
 
 A recheck answers each check whose inputs did not change since the last pass
 from that pass's result. So when the commits that moved the tip touch none of
 its checks' inputs, the next pass builds nothing and pushes at once.
 
-A landing gated on the exact tip takes turns too, with limits of its own (see
+A landing gated on the exact tip takes turns too, with the same limit (see
 [Changes to Ignite's own source](#changes-to-ignites-own-source)): the pass
 takes the lease before it rebases, and holds it through the gate and the push.
 Only a pass that carries over every family the exact tip is not for may be a
@@ -3483,11 +3485,7 @@ one lost four passes in a row, 42 minutes, while a commit reached `staging`
 about every two minutes.
 
 - A landing gated on the exact tip takes its first turn after one lost pass,
-  when 1.25 times its longest pass is at most 15 minutes. Nearly every package
-  of Ignite depends on `ignite_core` or `ignite_os`, so a commit to one of them
-  sends almost every check back to be judged, and no narrowing makes that pass
-  short. From 8:00 to 9:30 AM Pacific on December 23, 2026, three cloud landings
-  lost 6 passes of 9 to 11 minutes each, 3,550 seconds in all.
+  when its longest pass took at most 4 minutes.
 - The passes such a landing lost count for an hour in the ticket's next
   `ignite land` on the same machine, which may then begin with its turn. One of
   those landings lost a pass in each of three commands: a rebase after a lost
@@ -3505,24 +3503,17 @@ about every two minutes.
   back between passes, which wrote every file that landed since the change's
   base twice, and Cargo compiled their crates again although nothing in them had
   changed.
-- The turn ends after 8 minutes, or later for a landing whose recheck needs
-  longer (see above) or one gated on the exact tip whose passes take longer. A
-  landing on the exact tip times each pass from its rebase until its checks have
-  passed. Its turn lasts 1.25 times its last pass over the same families, at
-  least 8 and at most 15 minutes. When that pass took over 15 minutes, the
-  landing takes no turn, and a cloud session's pass comment says so. A pass that
-  also judged other families, as the first one does, can make the turn longer
-  but does not rule it out. On 2026-12-23 a cloud landing whose passes took up
-  to 14 minutes lost two turns of 8 minutes each, and other landings waited for
-  both.
-- When a turn reaches its limit, the commands of its checks are stopped, the
-  lease is given back, and the landing goes on as before. It takes another turn
-  after two more lost passes, however short its rechecks were. That turn is
-  longer, up to 15 minutes. What the checks had passed is kept: the next pass
-  runs only the checks that had not finished or whose inputs changed since. In a
-  cloud container that includes the tests that the stopped command had passed.
-  The time of that next pass is not used as a measure, because it repeats only
-  part of the work.
+- A landing on the exact tip times each pass from its rebase until its checks
+  have passed. When its last pass over the same families took over 4 minutes, it
+  takes no turn, and a cloud session's pass comment says so. A pass that also
+  judged other families, as the first one does, does not rule a turn out.
+- When a turn reaches its limit of 4 minutes, the commands of its checks are
+  stopped, the lease is given back, and the landing goes on as before. It takes
+  no other turn until a complete recheck has been timed at 4 minutes or less.
+  What the checks had passed is kept: the next pass runs only the checks that
+  had not finished or whose inputs changed since. In a cloud container that
+  includes the tests that the stopped command had passed. The time of that next
+  pass is not used as a measure, because it repeats only part of the work.
 - The lease is also given back when a check fails, before the failure is
   compared with `staging`; when the rebase conflicts; when no landing tree is
   free within 30 seconds; and when the landing is stopped. When its process
@@ -5687,7 +5678,7 @@ After a repair lands on the train, the order is:
    whether it arrived.
 3. The copy's gate ends when `staging` moves from the commit the copy was built
    on. The copy then waits for the `staging` lease ahead of every queued
-   landing, for at most 15 minutes, the longest that a landing's turn may last.
+   landing, for at most 15 minutes.
    If the tip is still the one it was gated on, it is pushed. Otherwise the copy
    is replayed and gated again while it holds the lease, for at most 15 minutes,
    and then pushed.

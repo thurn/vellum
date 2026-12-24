@@ -411,7 +411,7 @@ fn an_exact_tip_turn_ends_at_its_limit_and_the_landing_goes_on_and_takes_another
     let (during, slot) = (world.clone(), held.clone());
     world.queue_hook(move || {
         slot.lock().unwrap().push(during.hub.holder("staging"));
-        during.clock.advance(8.0 * 60.0);
+        during.clock.advance(4.0 * 60.0);
         let activity = steps::current().expect("the landing's activity");
         assert!(activity.wait_stop_requested(Duration::from_secs(120)));
     });
@@ -429,7 +429,7 @@ fn an_exact_tip_turn_ends_at_its_limit_and_the_landing_goes_on_and_takes_another
     assert_eq!(posted.len(), 5, "{posted:?}");
     assert!(
         posted[2].contains("pass 3 (gated on the exact tip, in this landing's turn) took")
-            && posted[2].contains("turn ended after 8 minutes, before its checks did"),
+            && posted[2].contains("turn ended after 4 minutes, before its checks did"),
         "{posted:?}"
     );
     assert!(posted[3].contains("(gated on the exact tip) took"));
@@ -444,7 +444,9 @@ fn slow_gates(world: &Arc<World>, seconds: &[f64]) -> Holders {
         world.queue_hook(move || {
             slot.lock().unwrap().push(other.hub.holder("staging"));
             other.hub.other_takes("staging", || {
-                other.git.land_other(&[(IGNITE_B, &format!("slow {n}"))]);
+                other
+                    .git
+                    .land_other(&[(IGNITE_B, &format!("slow {n}, {seconds} s"))]);
             });
             other.clock.advance(seconds);
         });
@@ -452,62 +454,52 @@ fn slow_gates(world: &Arc<World>, seconds: &[f64]) -> Holders {
     held
 }
 
-/// A cloud landing whose passes took 12 to 14 minutes lost two turns of 8 minutes each, while
-/// every other landing waited.
+/// A turn that is cut off holds up every other landing for nothing, so a landing whose passes
+/// need longer than one goes on without the lease until the tip stands still.
 #[test]
-fn a_landing_whose_last_pass_took_longer_than_a_turn_gets_a_longer_turn_and_lands_in_it() {
+fn a_landing_whose_last_pass_took_over_four_minutes_takes_no_turn_and_says_so() {
     let world = cloud_ignite_change();
-    let held = slow_gates(&world, &[850.0, 700.0, 800.0]);
+    let held = slow_gates(&world, &[241.0; 5]);
 
     let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
 
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-    assert_eq!(*held.lock().unwrap(), [None, None, Some(own())]);
-    assert!(reply.text.contains("in pass 3 ("), "{}", reply.text);
-    assert_eq!(world.hub.turns_taken(), 1);
-    assert_eq!(world.git.pushes().len(), 1);
-}
-
-#[test]
-fn a_longer_turn_ends_at_fifteen_minutes_at_most() {
-    let world = cloud_ignite_change();
-    slow_gates(&world, &[850.0, 800.0]);
-    let during = world.clone();
-    world.queue_hook(move || {
-        during.clock.advance(15.0 * 60.0);
-        let activity = steps::current().expect("the landing's activity");
-        assert!(activity.wait_stop_requested(Duration::from_secs(120)));
-    });
-
-    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
-
-    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-    let posted = comments(&world);
-    assert!(
-        posted[2].contains("turn ended after 15 minutes, before its checks did"),
-        "{posted:?}"
-    );
-}
-
-#[test]
-fn a_landing_whose_last_pass_took_over_fifteen_minutes_takes_no_turn_and_says_so() {
-    let world = cloud_ignite_change();
-    let held = slow_gates(&world, &[1000.0, 1000.0, 1000.0]);
-
-    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
-
-    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-    assert_eq!(*held.lock().unwrap(), [None, None, None]);
+    assert_eq!(*held.lock().unwrap(), vec![None; 5]);
+    assert!(reply.text.contains("in pass 6 ("), "{}", reply.text);
     assert_eq!(world.hub.turns_taken(), 0);
     let posted = comments(&world);
-    assert_eq!(posted.len(), 3, "{posted:?}");
+    assert_eq!(posted.len(), 5, "{posted:?}");
     assert!(
         posted[2].contains(
-            "without a turn, because the last pass over the same families took 1000 s and a \
-             turn lasts at most 900 s"
+            "without a turn, because the last pass over the same families took 241 s and a \
+             turn lasts at most 240 s"
         ),
         "{posted:?}"
     );
+}
+
+/// The first turn is cut off, and the first complete pass after it takes 5 minutes.
+#[test]
+fn a_landing_whose_turn_was_cut_off_takes_none_while_its_passes_are_too_long() {
+    let world = cloud_ignite_change();
+    let before = slow_gates(&world, &[200.0]);
+    let during = world.clone();
+    world.queue_hook(move || {
+        assert_eq!(during.hub.holder("staging"), Some(own()));
+        during.clock.advance(4.0 * 60.0);
+        let activity = steps::current().expect("the landing's activity");
+        assert!(activity.wait_stop_requested(Duration::from_secs(120)));
+    });
+    // The first of these repeats only what the turn did not finish.
+    let after = slow_gates(&world, &[10.0, 300.0, 300.0, 300.0]);
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(*before.lock().unwrap(), [None]);
+    assert_eq!(*after.lock().unwrap(), vec![None; 4]);
+    assert_eq!(world.hub.turns_taken(), 1);
+    assert_eq!(world.git.pushes().len(), 1);
 }
 
 /// A pass judges a family again when a commit changed one of its inputs, but a check of it that
@@ -610,12 +602,12 @@ fn a_pass_that_runs_the_whole_gate_is_no_turn() {
     assert_eq!(judged[2].1, ["rel", "bld", "src"], "{judged:?}");
 }
 
-/// Three cloud landings lost 6 passes of 9 to 11 minutes in 90 minutes, because each waited for
-/// a second lost pass before its turn.
+/// Three cloud landings lost 6 passes in 90 minutes, because each waited for a second lost pass
+/// before its turn.
 #[test]
 fn a_landing_whose_first_pass_fits_in_a_turn_takes_it_after_one_lost_pass() {
     let world = cloud_ignite_change();
-    let held = slow_gates(&world, &[646.0, 545.0]);
+    let held = slow_gates(&world, &[240.0, 200.0]);
 
     let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
 
@@ -625,8 +617,8 @@ fn a_landing_whose_first_pass_fits_in_a_turn_takes_it_after_one_lost_pass() {
     assert_eq!(world.hub.turns_taken(), 1);
 }
 
-/// Loses a pass of 646 seconds, then finds a conflict in its next rebase, which the worker
-/// resolves. The next gate takes 545 seconds.
+/// Loses a pass of 240 seconds, then finds a conflict in its next rebase, which the worker
+/// resolves. The next gate takes 200 seconds.
 fn conflict_after_a_lost_pass() -> (Arc<World>, Holders) {
     let mut world = Arc::try_unwrap(cloud_ignite_change()).ok().unwrap();
     let db = ignite_store::local::open_in_memory().unwrap();
@@ -635,7 +627,7 @@ fn conflict_after_a_lost_pass() -> (Arc<World>, Holders) {
     let other = world.clone();
     world.queue_hook(move || {
         other.git.land_other(&[(CORE, "theirs")]);
-        other.clock.advance(646.0);
+        other.clock.advance(240.0);
         let mut repo = other.git.repo.lock().unwrap();
         repo.conflicts.insert(tree_path(), vec![CORE.to_owned()]);
     });
@@ -644,7 +636,7 @@ fn conflict_after_a_lost_pass() -> (Arc<World>, Holders) {
     assert_eq!(world.hub.turns_taken(), 1);
     assert_eq!(world.hub.holder("staging"), None);
     world.git.repo.lock().unwrap().conflicts.clear();
-    let held = slow_gates(&world, &[545.0]);
+    let held = slow_gates(&world, &[200.0]);
     (world, held)
 }
 

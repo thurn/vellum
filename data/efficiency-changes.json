@@ -3500,5 +3500,10 @@
     "label": "A landing that removes a card recording named in `data/client/corpus.txt` fails its own gate (`recording-references`, about 0.2 seconds a card), and an unknown name no longer stops the interface checks of every tree. On December 23 one such name stopped them from about 8:40 AM Pacific, and one worker spent an hour recording every card to correct it. The gate's listing of those checks takes 0.8 seconds instead of 9.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing's turn on the staging lease lasts at most 4 minutes instead of 8 to 15, and a landing whose recheck needs longer takes no turn: it rechecks without the lease and takes it only for its push. On December 23 three turns in a row held the lease for 777, 494 and 916 seconds and landed nothing, so nothing reached staging from 3:39 to 4:16 PM Pacific, and 16 landings were waiting at 4:06 PM.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

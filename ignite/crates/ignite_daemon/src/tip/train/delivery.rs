@@ -23,7 +23,8 @@ use crate::server::Context;
 use crate::steps;
 use crate::tip::{TipOutcome, TipVerifier, work};
 
-/// How long the join waits for the `staging` lease. A landing's turn lasts at most 15 minutes.
+/// How long the join waits for the `staging` lease. A landing's turn lasts at most 4 minutes, and
+/// a release train's own write holds it for at most 15.
 const JOIN_WAIT_S: f64 = 20.0 * 60.0;
 
 /// The merge to push, or why `staging` cannot be joined.
