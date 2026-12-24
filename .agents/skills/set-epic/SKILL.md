@@ -325,8 +325,9 @@ wreck the game, such as paying life to death.
 > remove. The random games, the full windows and the mutants have tickets of their own.
 >
 > A ticket that changes code outside its card files runs that code's lints and
-> type checks before `ignite land`: `ignite test 'client-clippy:*'
-> 'client-phone-clippy:*'` for the client and `ignite test pyre:tools` for
+> type checks once, after its last edit, before `ignite land`: `ignite test`
+> with `client-clippy:<crate>` and `client-phone-clippy:<crate>` for each client
+> crate it edited, and `ignite test pyre:tools` for
 > `tools/`. `just set check` runs neither, and a landing that stops on one has
 > already spent its builds.
 
