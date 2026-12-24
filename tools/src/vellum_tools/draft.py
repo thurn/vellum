@@ -155,6 +155,7 @@ def phase_candidates(
                 keywords.add(keyword.lower())
             else:
                 unread.add(keyword)
+            reading.expansion(keyword, keyword)
         elif (
             name := phase_draft.keywords.name(keyword)
         ) in phase_draft.registry.KEYWORDS:

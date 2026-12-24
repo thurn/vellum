@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from typing import Generic, Protocol, TypeVar
 
-from .build import Ability, Build, Link, Target
+from .build import Ability, Build, Drop, Link, Target
 from .node import Node, Unsupported, node_kind
 from .target_counts import TargetCounts
 
@@ -297,6 +297,11 @@ RESTRICTIONS: Registry[RestrictionReader] = Registry(
 KEYWORDS: Registry[KeywordReader] = Registry("keywords", "keyword", bridge_only=True)
 # Run after a face's keywords are all read, for keywords that Oracle prints together.
 KEYWORD_FINISHERS: Ordered[KeywordFinisher] = Ordered("keywords", bridge_only=True)
+# The Phase nodes that a keyword's own ability replaces, as `Build.optional_drops`,
+# keyed by Phase's keyword name and given its parameter, or None for a bare keyword.
+KEYWORD_EXPANSIONS: Registry[Callable[[object], list[Drop]]] = Registry(
+    "keywords", "keyword_expansion", bridge_only=True
+)
 PRODUCED: Registry[ProducedReader] = Registry("produced", "mana_produced")
 # Keyed by field name, and `casting_options:<type>` for each casting option.
 CARD_FIELDS: Registry[CardFieldReader] = Registry("card", bridge_only=True)
@@ -350,6 +355,7 @@ ALL: dict[str, Listed] = {
     "RESTRICTIONS": RESTRICTIONS,
     "KEYWORDS": KEYWORDS,
     "KEYWORD_FINISHERS": KEYWORD_FINISHERS,
+    "KEYWORD_EXPANSIONS": KEYWORD_EXPANSIONS,
     "PRODUCED": PRODUCED,
     "CARD_FIELDS": CARD_FIELDS,
     "GRANTED_KEYWORDS": GRANTED_KEYWORDS,
