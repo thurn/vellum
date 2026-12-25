@@ -145,7 +145,7 @@ pub(crate) fn leave<L: Layout>(
     )?;
     // Effects which give that player control of any objects or players end. A spell they took
     // goes back to the player they took it from, if that player is still in the game.
-    s.end_effects_of_departed(player);
+    s.end_effects_of_departed(t, player);
     return_taken_spells(s, player)?;
     layers::refresh(s, t, sink)?;
     // Objects on the stack that they control and that aren't cards cease to exist: their

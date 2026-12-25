@@ -3,29 +3,71 @@
 //!
 //! Implements: none. The rules of chosen values and names are cited where they apply.
 
-use vellum_card::{Face, Zone};
+use vellum_card::{Face, Filter, Words, Zone};
 use vellum_kernel::chosen::{CARD_TYPES, ChosenValue};
 use vellum_kernel::layout::Layout;
 
+use super::super::rule_change::accepts;
 use crate::state::State;
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
-/// Whether the spell with `face` has what the permanent `source` chose as it entered: the card
-/// name ([`has_chosen_name`]) or the card type, read of the face being cast. The card table
-/// accepts no other chosen value in a rule about what spells cost.
+/// Whether `spells`, the filter of a rule about what spells cost, reads what the permanent that
+/// makes the rule chose as it entered, all of it or a part. A part of one is looked for only in a
+/// game with a card that reads such a value, which a game that reads chosen card names alone is
+/// not ([`Capability::ReadsChosen`]).
+#[inline]
+pub(super) fn reads_chosen(t: &GameTable, spells: Filter) -> bool {
+    matches!(spells, Filter::Chosen(_)) || t.can(Capability::ReadsChosen) && spells.reads_chosen()
+}
+
+/// Whether `spells`, which reads what the permanent `source` chose as it entered, accepts the
+/// spell with `face`: "Creature spells of the chosen type" asks for the value beside what the
+/// spell is.
 #[cold]
 #[inline(never)]
-pub(super) fn has_chosen_value<L: Layout>(
+pub(super) fn accepts_with_chosen<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    source: L::Slot,
+    spell: L::Slot,
+    face: &Face,
+    spells: Filter,
+    x: u64,
+) -> bool {
+    let one = |part: Filter| {
+        if let Filter::Chosen(_) = part {
+            has_chosen_value(s, t, source, spell, face)
+        } else {
+            accepts(part, face, x)
+        }
+    };
+    if let Filter::All(parts) = spells {
+        parts.iter().all(|&part| one(part))
+    } else {
+        one(spells)
+    }
+}
+
+/// Whether the spell with `face` has what the permanent `source` chose as it entered: the card
+/// name ([`has_chosen_name`]), the card type or the creature type, read of the face being cast.
+/// A changeling is every creature type. The card table accepts no other chosen value in a rule
+/// about what spells cost.
+fn has_chosen_value<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     source: L::Slot,
     spell: L::Slot,
     face: &Face,
 ) -> bool {
-    if let Some(ChosenValue::CardType(n)) = s.chosen(source) {
-        face.types.intersects(CARD_TYPES[usize::from(n)].0)
-    } else {
-        has_chosen_name(s, t, source, spell, face)
+    match s.chosen(source) {
+        Some(ChosenValue::CardType(n)) => face.types.intersects(CARD_TYPES[usize::from(n)].0),
+        Some(value @ ChosenValue::CreatureType(_)) => value.is_of(
+            t,
+            face.types,
+            face.defined_colors(),
+            t.subtypes().of(face.subtypes.read(&Words::NONE)),
+        ),
+        _ => has_chosen_name(s, t, source, spell, face),
     }
 }
 

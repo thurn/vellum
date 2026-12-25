@@ -85,14 +85,16 @@ impl KeyedGrant {
         )
     }
 
-    /// The place its keyword has among a game's grants ([`KeyedGrants`]).
-    const fn place(self) -> usize {
+    /// The places it may have among a game's grants ([`KeyedGrants`]), the first that is free
+    /// taken. The first is its own, and the second is one whose code can say what its own does: a
+    /// cost paid from a graveyard may be paid with a granted retrace too
+    /// ([`Castings::retraces_with`]), and any other cost leaves those places free for one.
+    const fn places(self) -> [usize; KeyedGrants::MOST] {
         match self.keyword {
-            GrantedKeyword::Keyed(_) => 0,
-            GrantedKeyword::Warp => 1,
-            GrantedKeyword::Cost => 2,
-            // The codes of a [`Castings`] are all taken, so a game has one of these two.
-            GrantedKeyword::CostFrom(_) | GrantedKeyword::Evidence(_) => 3,
+            GrantedKeyword::Keyed(_) => [0, 2, 3, 1],
+            GrantedKeyword::Cost => [2, 0, 3, 1],
+            GrantedKeyword::Warp => [1, 3, 2, 0],
+            GrantedKeyword::CostFrom(_) | GrantedKeyword::Evidence(_) => [3, 1, 2, 0],
         }
     }
 }
@@ -139,12 +141,13 @@ impl GraveyardGrant {
     }
 }
 
-/// The distinct [`KeyedGrant`]s of a game's cards: number 0 is a keyword of the
-/// [`CostKeyword`] table, number 1 is warp, number 2 is a cost with no keyword and number 3 is one
-/// of spells cast from a named zone, or evidence collected. A game's card table finds them once, so a cast says which it pays by its number
-/// alone and its cost is read without the rule change, which may end before it is paid: the
-/// permanent that makes it may be the creature returned. The [`GraveyardGrant`] of the game is
-/// beside them for the same reason.
+/// The distinct [`KeyedGrant`]s of a game's cards, by number: 0 is a keyword of the
+/// [`CostKeyword`] table, 1 is warp, 2 is a cost with no keyword and 3 is one of spells cast from
+/// a named zone, or evidence collected. A second grant of one sort takes a number that is still
+/// free, so a game may have Leyline of Mutation's cost and another that no keyword names. A game's
+/// card table finds them once, so a cast says which it pays by its number alone and its cost is
+/// read without the rule change, which may end before it is paid: the permanent that makes it may
+/// be the creature returned. The [`GraveyardGrant`] of the game is beside them for the same reason.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct KeyedGrants(
     [Option<KeyedGrant>; KeyedGrants::MOST],
@@ -152,15 +155,22 @@ pub struct KeyedGrants(
 );
 
 impl KeyedGrants {
-    /// The most a game has: a [`Castings`] has one code for each number, so a card that gives a
-    /// second different cost of the same number needs a wider [`Castings`].
+    /// The most a game has, of whatever sorts: a [`Castings`] has one code for each number, so a
+    /// game whose cards give a fifth different cost needs a wider [`Castings`].
     pub const MOST: usize = 4;
     pub const NONE: KeyedGrants = KeyedGrants([None; KeyedGrants::MOST], None);
 
     /// Adds `grant` unless it is there already; whether there was room for it.
     #[must_use]
     pub fn add(&mut self, grant: KeyedGrant) -> bool {
-        *self.0[grant.place()].get_or_insert(grant) == grant
+        if self.0.contains(&Some(grant)) {
+            return true;
+        }
+        let free = (grant.places().into_iter()).find(|&place| self.0[place].is_none());
+        if let Some(place) = free {
+            self.0[place] = Some(grant);
+        }
+        free.is_some()
     }
 
     /// Adds `grant` unless it is there already; whether there was room for it, as a [`Castings`]
@@ -234,10 +244,17 @@ impl Castings {
             _ => Castings::COST_FROM,
         };
         assert!(
-            number == 0 || number == 2 || !self.retraces(),
-            "not cast from a graveyard"
+            Castings::retraces_with(number) || !self.retraces(),
+            "no code for that cost with a granted retrace"
         );
         Castings(self.0 | code)
+    }
+
+    /// Whether a cast for the cost numbered `number` ([`Castings::with_keyed`]) may be a granted
+    /// retrace too. There is no code for the other two numbers with one, so such a cast is not
+    /// offered where a game's cards give a third cost that can be paid from a graveyard.
+    pub const fn retraces_with(number: u8) -> bool {
+        number == 0 || number == 2
     }
 
     /// The number of the cost a rule change gives that the cast pays
@@ -249,7 +266,7 @@ impl Castings {
             } else {
                 0
             })
-        } else if self.pays_granted_warp() {
+        } else if self.0 & Castings::UNLISTED == Castings::WARP {
             Some(1)
         } else if self.0 & Castings::UNLISTED == Castings::COST_FROM {
             Some(3)
@@ -291,10 +308,13 @@ impl Castings {
         }
     }
 
-    /// Whether the cast pays the warp cost a rule change gives ([`crate::Governed::GrantWarp`]).
+    /// Whether the cast pays the warp cost a rule change gives ([`crate::Governed::GrantWarp`]),
+    /// one of `grants`, the game's.
     #[inline]
-    pub const fn pays_granted_warp(self) -> bool {
-        self.0 & Castings::UNLISTED == Castings::WARP
+    pub fn pays_granted_warp(self, grants: &KeyedGrants) -> bool {
+        self.granted_keyed()
+            .and_then(|number| grants.get(number))
+            .is_some_and(|grant| grant.keyword == GrantedKeyword::Warp)
     }
 }
 
@@ -339,14 +359,10 @@ mod tests {
     fn a_granted_warp_cost_is_told_from_the_other_granted_casts() {
         let costs = Castings::only(1).with_keyed(1);
         assert_eq!(costs.granted_keyed(), Some(1));
-        assert!(costs.pays_granted_warp());
         assert!(!costs.is_free() && !costs.escapes() && !costs.has_granted_mayhem());
         assert!(!costs.retraces());
         assert_eq!(costs.indices().count(), 1);
-        assert!(!Castings::NONE.with_keyed(0).pays_granted_warp());
         assert!(!costs.has_granted_harmonize());
-        assert!(!Castings::GRANTED_HARMONIZE.pays_granted_warp());
-        assert!(!Castings::GRANTED_RETRACE.with_keyed(0).pays_granted_warp());
 
         let warp = |cost| KeyedGrant {
             keyword: GrantedKeyword::Warp,
@@ -356,7 +372,16 @@ mod tests {
         assert!(grants.add(warp("{2}{R}")));
         assert_eq!(grants.iter().collect::<Vec<_>>(), [(1, warp("{2}{R}"))]);
         assert!(grants.add(grant("{G}{W}{U}")), "a place of its own");
-        assert!(!grants.add(warp("{B}")), "no room for a second");
+        assert!(costs.pays_granted_warp(&grants));
+        for costs in [
+            Castings::NONE.with_keyed(0),
+            Castings::GRANTED_HARMONIZE,
+            Castings::GRANTED_RETRACE.with_keyed(0),
+        ] {
+            assert!(!costs.pays_granted_warp(&grants));
+        }
+        assert!(grants.add(warp("{B}")), "a second takes a free number");
+        assert!(Castings::NONE.with_keyed(3).pays_granted_warp(&grants));
         let costs = Castings::NONE.with_keyed(1);
         let paid: Vec<_> = costs.paid(&Face::EMPTY, &grants).collect();
         assert_eq!(paid, [CastingOption::warp(mana("{2}{R}"))]);
@@ -375,7 +400,6 @@ mod tests {
         };
         let mut grants = KeyedGrants::NONE;
         assert!(grants.add(evidence(10)) && grants.add(evidence(10)));
-        assert!(!grants.add(evidence(8)), "no room for a second amount");
         let costs = Castings::only(1).with_keyed(3);
         let paid: Vec<_> = costs.paid(&Face::EMPTY, &grants).collect();
         let parts = Cost::collect_evidence(10).parts();
@@ -395,7 +419,6 @@ mod tests {
         let from_exile = cost(GrantedKeyword::CostFrom(crate::Zone::Exile));
         let mut grants = KeyedGrants::NONE;
         assert!(grants.add(anywhere) && grants.add(from_exile));
-        assert!(!grants.add(cost(GrantedKeyword::CostFrom(crate::Zone::Hand))));
         assert_eq!(
             grants.iter().collect::<Vec<_>>(),
             [(2, anywhere), (3, from_exile)]
@@ -407,7 +430,7 @@ mod tests {
         ] {
             assert_eq!(costs.granted_keyed(), Some(number));
             assert_eq!(costs.retraces(), retraces);
-            assert!(!costs.is_free() && !costs.escapes() && !costs.pays_granted_warp());
+            assert!(!costs.is_free() && !costs.escapes() && !costs.pays_granted_warp(&grants));
             assert!(!costs.has_granted_mayhem() && !costs.has_granted_harmonize());
             assert!(!costs.discards_instead() && costs.graveyard_way().is_none());
             assert_eq!(costs.indices().count(), 1);
@@ -475,7 +498,6 @@ mod tests {
         let mut grants = KeyedGrants::NONE;
         assert!(grants.add(grant("{G}{W}{U}")));
         assert!(grants.add(grant("{G}{W}{U}")), "the same grant again");
-        assert!(!grants.add(grant("{B}")), "no room for a second");
         let costs = Castings::NONE.with_keyed(0);
         let paid: Vec<_> = costs.paid(&Face::EMPTY, &grants).collect();
         assert_eq!(
@@ -490,5 +512,35 @@ mod tests {
                 .kinds(&Face::EMPTY, &grants)
                 .contains(CastingKind::WebSlinging)
         );
+    }
+    /// Primal Prayers' and Leyline of Mutation's costs, which no keyword names, are each told
+    /// apart, and each may be paid with a granted retrace.
+    #[test]
+    fn different_costs_of_one_sort_have_numbers_of_their_own() {
+        let cost = |mana_cost| KeyedGrant {
+            keyword: GrantedKeyword::Cost,
+            cost: mana(mana_cost),
+        };
+        let all = [
+            cost("{W}{U}{B}{R}{G}"),
+            cost("{0}"),
+            cost("{1}"),
+            cost("{2}"),
+        ];
+        let mut grants = KeyedGrants::NONE;
+        for grant in all {
+            assert!(grants.add(grant) && grants.add(grant));
+        }
+        assert!(!grants.add(cost("{3}")), "no number is left");
+        assert!(grants.add(all[3]), "one it has already");
+        for (grant, retraces) in all.into_iter().zip([true, true, false, false]) {
+            let (number, _) = (grants.iter())
+                .find(|&(_, given)| given == grant)
+                .expect("a number of its own");
+            assert_eq!(Castings::retraces_with(number), retraces);
+            let costs = Castings::only(1).with_keyed(number);
+            let paid: Vec<_> = costs.paid(&Face::EMPTY, &grants).collect();
+            assert_eq!(paid, [grant.option()]);
+        }
     }
 }

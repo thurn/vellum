@@ -233,9 +233,43 @@ static X_CREATURE: CardDef = CardDef {
     ..BEAR
 };
 
+/// "You may pay {W} rather than pay the mana cost for spells you cast."
+static FOR_ONE: CardDef = CardDef {
+    name: "Test For One",
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::rule_change(&RuleChange::pay_instead(
+            Players::You,
+            Filter::Any,
+            ManaCost::new(0, [1, 0, 0, 0, 0, 0]),
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    ..OMNI
+};
+
+/// "You may pay {1}{W} rather than pay the mana cost for creature spells you cast."
+static FOR_TWO: CardDef = CardDef {
+    name: "Test For Two",
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::rule_change(&RuleChange::pay_instead(
+            Players::You,
+            Filter::Types(Types::CREATURE),
+            ManaCost::new(1, [1, 0, 0, 0, 0, 0]),
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    ..OMNI
+};
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &OMNI,
+    &FOR_ONE,
+    &FOR_TWO,
     &TAX,
     &BEAR,
     &GIANT,
@@ -251,6 +285,8 @@ static CARDS: CardTable = CardTable::new(&[
 const DECK: &Decklist = &[
     (20, "Test Land"),
     (2, "Test Omni"),
+    (1, "Test For One"),
+    (1, "Test For Two"),
     (2, "Test Tax"),
     (3, "Test Bear"),
     (3, "Test Giant"),
@@ -508,4 +544,38 @@ fn a_sorcery_timing_restriction_overrides_free_flash() {
 
     g.main(g.me);
     assert!(offered(&mut g, free(bear)));
+}
+
+/// Leyline of Mutation and Primal Prayers each give a cost that no keyword names. A game holds
+/// two such costs, each is offered while its own permanent is there, and a cast pays the one it
+/// names.
+#[test]
+fn two_costs_that_rules_give_any_spell_are_offered_side_by_side() {
+    // How many lands each cast that names a granted cost taps, of the four numbers there are.
+    let paid = |cards: &[&CardDef]| -> Vec<usize> {
+        let mut tapped: Vec<usize> = (0..4)
+            .filter_map(|number| {
+                let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+                for card in cards {
+                    g.give(g.me, card.name, Zone::Battlefield);
+                }
+                let lands = [(); 2].map(|()| g.give(g.me, LAND.name, Zone::Battlefield));
+                let giant = g.give(g.me, GIANT.name, Zone::Hand);
+                let cast = cast_with(giant, Castings::NONE.with_keyed(number));
+                if !offered(&mut g, cast) {
+                    return None;
+                }
+                g.pick(cast);
+                g.pass_both();
+                assert_eq!(g.s.object(giant).zone(), Zone::Battlefield);
+                let tapped = lands.iter().filter(|&&land| g.s.object(land).is_tapped());
+                Some(tapped.count())
+            })
+            .collect();
+        tapped.sort_unstable();
+        tapped
+    };
+    assert_eq!(paid(&[&FOR_ONE]), [1]);
+    assert_eq!(paid(&[&FOR_TWO]), [2]);
+    assert_eq!(paid(&[&FOR_ONE, &FOR_TWO]), [1, 2]);
 }

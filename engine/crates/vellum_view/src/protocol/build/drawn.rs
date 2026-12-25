@@ -113,7 +113,11 @@ impl<'a, L: Layout> Drawing<'a, L> {
                 // permanent has is its own, so one that showed none still shows none.
                 !was.condition_progress.is_empty()
                     // `ability_changes`: the condition of a ban on attacking or blocking.
-                    || [RuleKind::CantAttack, RuleKind::CantBlock]
+                    || [
+                        RuleKind::CantAttack,
+                        RuleKind::CreaturesCantAttack,
+                        RuleKind::CantBlock,
+                    ]
                         .into_iter()
                         .any(|kind| !t.rules_of(kind).is_empty())
                     // `doesnt_untap`: the condition of a rule that keeps it tapped.

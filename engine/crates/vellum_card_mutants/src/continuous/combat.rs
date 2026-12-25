@@ -25,8 +25,8 @@ pub(super) fn self_or_attached(
 }
 
 /// The neighbours of the creature that can't block: for the target of a resolving effect, the
-/// source or another target. An effect never bans a set of creatures from blocking, so a
-/// target's neighbour is always one object.
+/// source or another target. The card table refuses an effect that bans what a target's other
+/// neighbours name, so a target's neighbour is always one object.
 pub(super) fn banned_blocker(objects: Objects, is_static: bool) -> Neighbours<Governed> {
     if is_static || !matches!(objects, Objects::Target(_)) {
         return self_or_attached(objects, Governed::Block);

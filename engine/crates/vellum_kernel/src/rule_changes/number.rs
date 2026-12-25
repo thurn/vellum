@@ -7,7 +7,7 @@ use vellum_card::{
 
 use crate::event::Replaces;
 
-use super::filters::reads_block_rule_source;
+use super::filters::{of_a_permanent, reads_block_rule_source};
 use super::{RuleChanges, RuleKind, Unchecked};
 
 /// Numbers the rule changes the abilities of a card's faces name, or of the abilities they
@@ -56,16 +56,11 @@ pub(super) fn named_by(ability: &Ability, rules: &mut RuleChanges) -> Result<Rep
     Ok(replaces)
 }
 
-/// Whether `rule` is what `ability` says of a phase it adds
-/// ([`vellum_card::Effect::AdditionalPhases`]).
-fn comes_with_a_phase(ability: &Ability, rule: &'static RuleChange) -> bool {
-    let vellum_card::Behavior::Data(effect) = ability.body() else {
-        return false;
-    };
-    effect.any(&|instruction| {
-        matches!(instruction, vellum_card::Effect::AdditionalPhases { only: Some(only), .. }
-            if std::ptr::eq(*only, rule))
-    })
+/// Whether `rule` says that the creatures a filter accepts can't attack or can't block, by a
+/// filter that a resolved effect can read as creatures are declared: one with no value of the
+/// object that started it.
+fn bans_a_group(rule: &RuleChange) -> bool {
+    matches!(rule.what.group_banned_from_combat(), Some(filter) if of_a_permanent(filter))
 }
 
 /// Whether a change to what spells cost says all of it by itself, so that a resolved effect may
@@ -108,6 +103,15 @@ fn number_for(
         return Err(Unchecked::Filter);
     }
     match (is_static, of_players) {
+        // A static ability has no target, and no event names a player for it.
+        (true, _)
+            if matches!(
+                rule.players,
+                vellum_card::Players::Target(_) | vellum_card::Players::ThatPlayer
+            ) =>
+        {
+            Err(Unchecked::Players)
+        }
         // "As long as [this] attacked this turn, you may play ...": kept, as the condition of a
         // rule change asked of a permanent is, for whoever reads the permission.
         (true, true)
@@ -230,19 +234,22 @@ fn number_for(
             }
         }
         // "Target creature can't block this turn.": of the creature the effect targeted, never of
-        // the ability's own source or what it is attached to, which only a static ability says.
+        // the ability's own source or what it is attached to, which only a static ability says. Or
+        // "Creatures without flying can't block this turn.": started on the player whose spell or
+        // ability says it (the rules' `banned_with_a_group`).
         (false, false) if matches!(kind, RuleKind::CantBlock) => {
-            if matches!(rule.what, Governed::Block(Objects::Target(_))) {
+            if matches!(rule.what, Governed::Block(Objects::Target(_))) || bans_a_group(rule) {
                 Ok(Replaces::NONE)
             } else {
                 Err(Unchecked::Rule)
             }
         }
         // "Only land creatures can attack during that combat phase": a restriction that comes with
-        // a phase the ability adds, which the declaration of attackers reads for that phase.
+        // a phase the ability adds, which the declaration of attackers reads for that phase. Or
+        // "Creatures can't attack this turn.", started on a player as such a ban on blocking is.
         (false, false)
             if kind.started_on_a_permanent()
-                || (kind == RuleKind::CreaturesCantAttack && comes_with_a_phase(ability, rule)) =>
+                || (kind == RuleKind::CreaturesCantAttack && bans_a_group(rule)) =>
         {
             Ok(Replaces::NONE)
         }

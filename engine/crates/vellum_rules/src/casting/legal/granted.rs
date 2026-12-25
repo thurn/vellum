@@ -230,7 +230,7 @@ fn each<L: Layout, const TARGETS: bool>(
                 }
             }
         }
-        if from_graveyard && ways.granted_retrace {
+        if from_graveyard && ways.granted_retrace && Castings::retraces_with(number) {
             for costs in option_sets::<false>(face, true, || false, |_| false) {
                 if !visit(costs.with_retrace().with_keyed(number), 0)? {
                     return Ok(());

@@ -351,7 +351,7 @@ impl Ctx {
         }
         if let (
             Governed::Attack {
-                attackers: attackers @ Objects::Target(_),
+                attackers: attackers @ (Objects::Target(_) | Objects::All { .. }),
                 unless_defender_controls: None,
             },
             Duration::UntilYourNextTurn | Duration::EndOfTurn,
@@ -363,7 +363,8 @@ impl Ctx {
             } else {
                 "until your next turn"
             };
-            return vec![format!("{} can't attack {until}", self.objects(attackers))];
+            let attackers = self.banned_creatures(attackers);
+            return vec![format!("{attackers} can't attack {until}")];
         }
         // "Players can't gain life this turn", "they can't gain life for the rest of the game".
         if let Governed::Player(changes) = rule.what
@@ -429,6 +430,10 @@ impl Ctx {
                 let who = self.player(rule.players);
                 Some(format!("{who} may play {lands} this turn"))
             }
+            // "Target player can't cast spells this turn."
+            (Governed::CastSpells(_), When::Never) => {
+                Some(format!("{} this turn", self.rule_change(rule)))
+            }
             (Governed::CastSpells(Filter::Any), When::AsInstant) => {
                 let who = self.player(rule.players);
                 Some(format!(
@@ -446,7 +451,7 @@ impl Ctx {
             return Some(format!("{attackers} can't be blocked this turn"));
         }
         if let (Governed::Block(blockers), crate::When::Never) = (rule.what, rule.when) {
-            let blockers = self.objects(blockers);
+            let blockers = self.banned_creatures(blockers);
             return Some(format!("{blockers} can't block this turn"));
         }
         None

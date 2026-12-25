@@ -73,7 +73,7 @@ impl Ctx {
             }
             // "This creature can't block": of the creatures, not of who declares blocks.
             Governed::Block(objects) => {
-                let creatures = self.objects(objects);
+                let creatures = self.banned_creatures(objects);
                 return match rule.when {
                     When::Never => format!("{creatures} can't block"),
                     When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {

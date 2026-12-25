@@ -392,7 +392,7 @@ mod tests {
         ] {
             assert!(costs.discards_instead());
             assert!(!costs.escapes() && !costs.has_granted_mayhem() && !costs.retraces());
-            assert!(!costs.is_free() && !costs.pays_granted_warp());
+            assert!(!costs.is_free());
             assert_eq!(costs.granted_keyed(), None);
         }
         for costs in [
@@ -422,7 +422,7 @@ mod tests {
             assert!(costs.has_granted_emerge());
             assert!(!costs.is_free() && !costs.escapes() && !costs.discards_instead());
             assert!(!costs.has_granted_mayhem() && !costs.has_granted_harmonize());
-            assert!(!costs.pays_granted_warp() && !costs.retraces());
+            assert!(!costs.retraces());
             assert_eq!(costs.graveyard_way(), None);
             assert_eq!(costs.granted_keyed(), None);
             assert_eq!(

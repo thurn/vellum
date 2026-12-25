@@ -64,7 +64,7 @@ pub(super) fn settle<L: Layout>(
             }
         }
         // See CR 702.185a: the warp a rule change gave the card is of the spell too.
-        if entry.costs().pays_granted_warp() {
+        if entry.costs().pays_granted_warp(t.keyed_grants()) {
             delay(TriggeredAbility::given_warp())?;
         }
     }
