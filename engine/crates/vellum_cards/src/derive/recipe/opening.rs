@@ -1,5 +1,6 @@
 //! Setup and legal game actions for each event recipe.
 
+pub(in crate::derive) use partner::{cast_partner, needs_no_target, unaimed_partner};
 use vellum_card::{
     Behavior, CardDef, CastingOption, Castings, DamageTaker, Effect, FaceIx, Filter, Seat, Subject,
     Trigger, Types,
@@ -11,12 +12,12 @@ use vellum_scenario_types::ME;
 use super::{CombatAction, Recipe, on, players};
 use crate::derive::play::Stimulus;
 use crate::derive::position::{LAST_TURN, Place, TURN, preamble, printed, start};
-use crate::derive::searches::Searches;
 use crate::{CARDS, names, props, scenario_names};
 
 mod chapters;
 mod mana;
 mod mana_control;
+mod partner;
 mod unblocked;
 
 pub(in crate::derive) use mana::lands_for_mana_spent;
@@ -127,59 +128,6 @@ pub(in crate::derive) fn matches(filter: Filter, def: &CardDef, owner: Seat, zon
         Filter::AnyOf(filters) => filters.iter().any(|&f| matches(f, def, owner, zone)),
         part => printed(part, Permanent::new(def.name), def.front(), zone).unwrap_or(false),
     }
-}
-
-pub(in crate::derive) fn cast_partner(
-    def: &CardDef,
-    player: Seat,
-    filter: Filter,
-    zone: Zone,
-) -> Option<&'static str> {
-    // Try the simple props first. Use the implemented pool for a printed restriction none
-    // of them fits, such as legendary or enchantment, preferring a spell without an Aura
-    // target, X cost, cast condition or additional cost that could block casting.
-    let practice = [
-        props::VANILLA,
-        props::SORCERY,
-        props::REGENERATION,
-        props::EQUIPMENT,
-        props::FLIER,
-    ];
-    let fits = |partner: &&CardDef| {
-        let face = partner.front();
-        !face.types.contains(Types::LAND)
-            && (zone != Zone::Battlefield
-                || !face.types.intersects(Types::INSTANT.union(Types::SORCERY)))
-            && face.cost.mana_value() <= 5
-            && matches(filter, partner, player, zone)
-    };
-    let simple = |partner: &&CardDef| {
-        let face = partner.front();
-        !face
-            .subtypes
-            .read(&vellum_card::words::Words::NONE)
-            .contains(vellum_card::Subtype::Aura)
-            && face.cast_condition.is_none()
-            && !face.is_legendary_spell()
-            && face.additional_cost.is_empty()
-            && face.cost.x == 0
-    };
-    practice
-        .into_iter()
-        .filter_map(|prop| CARDS.get(prop.card))
-        .find(|prop| prop.name != def.name && fits(prop))
-        .map(|partner| partner.name)
-        .or_else(|| {
-            static SEARCHES: Searches<(Filter, Seat, Zone, bool), &'static str> = Searches::new();
-            [true, false].into_iter().find_map(|plain| {
-                SEARCHES.first(
-                    (filter, player, zone, plain),
-                    CARDS.cards(),
-                    |card| (fits(&card) && (!plain || simple(&card))).then_some(card.name),
-                    |&name| name != def.name,
-                )
-            })
-        })
 }
 
 /// The recipes of a trigger on being dealt damage: noncombat damage from Lightning Bolt, and

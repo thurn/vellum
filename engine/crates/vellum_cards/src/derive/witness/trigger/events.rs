@@ -467,10 +467,7 @@ pub(super) fn repeated_casts(
             let partner = cast_partner(def, player, filter, Zone::Stack).filter(|name| {
                 CARDS.get(name).is_some_and(|c| {
                     let f = c.front();
-                    !has_subtype(f, Subtype::Aura)
-                        && f.abilities
-                            .iter()
-                            .all(|a| a.kind() != AbilityKind::Spell || a.targets().is_empty())
+                    !has_subtype(f, Subtype::Aura) && recipe::needs_no_target(c)
                 })
             });
             // The first matching spell may need a target that the first cast
