@@ -81,6 +81,7 @@ impl Filter {
             | Filter::Stat { .. }
             | Filter::SubtypeWord(_)
             | Filter::Supertypes(_)
+            | Filter::Historic
             | Filter::Tapped
             | Filter::Targets { .. }
             | Filter::Unblocked

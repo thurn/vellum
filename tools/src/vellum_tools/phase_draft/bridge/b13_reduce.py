@@ -69,6 +69,7 @@ SPELL_PROPERTIES: frozenset[str] = frozenset(
         "HasSupertype",
         "WithKeyword",
         "Multicolored",
+        "Historic",
         "CmcGE",
         "CmcLE",
         "PowerGE",

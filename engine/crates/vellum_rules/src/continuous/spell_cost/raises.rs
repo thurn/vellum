@@ -278,6 +278,7 @@ fn verdict(
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::Keywords(_)
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)

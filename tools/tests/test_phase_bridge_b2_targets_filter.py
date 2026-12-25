@@ -146,10 +146,10 @@ def test_a_cast_phrasing_without_a_filter_names_its_gap(
 ) -> None:
     card = phase["etherium_spinner"]
     trigger = cast(card_store.Json, card["trigger"])
-    trigger["description"] = "Whenever you cast a historic spell, draw a card."
+    trigger["description"] = "Whenever you cast a kicked spell, draw a card."
     with pytest.raises(phase_draft.Unsupported) as raised:
         drafted(card)
-    assert raised.value.node_kind == "trigger:SpellCast@historic"
+    assert raised.value.node_kind == "trigger:SpellCast@kicked"
 
 
 def test_a_cast_trigger_whose_node_disagrees_with_its_words_is_rejected(

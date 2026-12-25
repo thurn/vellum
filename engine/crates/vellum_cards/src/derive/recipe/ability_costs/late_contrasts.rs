@@ -22,7 +22,7 @@ use super::contrasts::{
 use super::targeted::{one_short_lands, prepare_non_stack_targets};
 use crate::derive::play::Stimulus;
 use crate::derive::position::apart::opponents_artifact_apart;
-use crate::derive::position::{Place, TURN};
+use crate::derive::position::{Place, TURN, partners};
 use crate::{CARDS, names, props};
 
 pub(super) fn append_late_power_openings(def: &'static CardDef, openings: &mut Vec<Opening>) {
@@ -272,30 +272,40 @@ pub(super) fn append_discard_cost_openings(def: &'static CardDef, openings: &mut
             let Some(lands) = lands_for_mana_spent(fixed, ManaCost::NONE) else {
                 continue;
             };
-            let Some((card, admit)) = discard_fodder(def, chosen_filter) else {
+            // "A historic card" is paid once with a card of each of its parts.
+            let mut fodder: Vec<_> = partners::historic_cards(def, chosen_filter)
+                .into_iter()
+                .map(|card| (card, Some(card)))
+                .collect();
+            if fodder.is_empty() {
+                fodder.extend(discard_fodder(def, chosen_filter));
+            }
+            let Some(&(card, admit)) = fodder.first() else {
                 continue;
             };
 
-            let mut exact = Opening::new(
-                def,
-                place,
-                format!("discard exact card for ability {index}"),
-            );
-            exact.fund(def, &lands);
-            prepare_non_stack_targets(&mut exact, def, place, ability);
-            let mut hand = Vec::new();
-            if place == Place::Hand {
-                hand.push(def.name);
+            for (card, admit) in fodder {
+                let mut exact = Opening::new(
+                    def,
+                    place,
+                    format!("discard exact card for ability {index}"),
+                );
+                exact.fund(def, &lands);
+                prepare_non_stack_targets(&mut exact, def, place, ability);
+                let mut hand = Vec::new();
+                if place == Place::Hand {
+                    hand.push(def.name);
+                }
+                hand.extend(std::iter::repeat_n(card, usize::from(count)));
+                exact.start.setup.players[P0.index()].hand = Vec::leak(hand);
+                if let Some(admit_card) = admit {
+                    exact.admit(def, admit_card);
+                }
+                exact
+                    .stimuli
+                    .push(Stimulus::Try(Action::activate(P0, source, index)));
+                openings.push(exact);
             }
-            hand.extend(std::iter::repeat_n(card, usize::from(count)));
-            exact.start.setup.players[P0.index()].hand = Vec::leak(hand);
-            if let Some(admit_card) = admit {
-                exact.admit(def, admit_card);
-            }
-            exact
-                .stimuli
-                .push(Stimulus::Try(Action::activate(P0, source, index)));
-            openings.push(exact);
 
             let mut short = Opening::new(
                 def,

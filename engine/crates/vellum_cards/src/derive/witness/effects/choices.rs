@@ -27,12 +27,15 @@ pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
 }
 
 /// Evaluate whether `card`'s front face statically matches a printed-characteristic `filter`
-/// (types, subtypes, mana value, `All`, `AnyOf`, `Not`).
+/// (types, subtypes, historic, mana value, `All`, `AnyOf`, `Not`).
 fn card_matches_filter(card: &CardDef, filter: Filter) -> bool {
     let front = card.front();
     match filter {
         Filter::Any => true,
         Filter::Types(types) => front.types.intersects(types),
+        Filter::Historic => Filter::is_historic(front.types, front.supertypes, || {
+            (front.subtypes.read(&Words::NONE)).contains(vellum_card::Subtype::Saga)
+        }),
         Filter::SubtypeWord(word) => front
             .subtypes
             .read(&Words::NONE)

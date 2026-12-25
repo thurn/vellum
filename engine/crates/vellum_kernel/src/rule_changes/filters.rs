@@ -25,6 +25,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::NoAbilities
         | Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless
@@ -94,6 +95,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::Keywords(_)
         | Filter::Colorless
         | Filter::SharesColorWithThis

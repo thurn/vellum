@@ -285,6 +285,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored
+            | Filter::Historic
             | Filter::SharesCreatureTypeWithThis
             | Filter::NoAbilities
             | Filter::Targets { .. }

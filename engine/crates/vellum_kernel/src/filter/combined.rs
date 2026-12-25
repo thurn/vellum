@@ -1,7 +1,7 @@
 //! The arms of [`Filter`]'s evaluator that are read out of line: filters made of other filters
 //! and the filters of a few mechanics, moved here so the parent module's match stays small.
 //!
-//! Implements: CR 115.9b, CR 115.9c, CR 700.9
+//! Implements: CR 115.9b, CR 115.9c, CR 700.6, CR 700.9
 
 use vellum_card::{
     CastingOption, Face, Objects, Recipients, Stat, StatValue, Subtype, Words, Zone,
@@ -145,6 +145,7 @@ pub(super) fn combined<L: Layout>(
         Filter::HasFlashback => printed_flashback(s, t, slot),
         // Only a spell is modal, never the permanent it becomes.
         Filter::Modal => s.object(slot).zone == Zone::Stack && is_modal(s.definition(slot).face(t)),
+        Filter::Historic => historic(s, t, slot),
         Filter::Modified => modified(s, t, slot),
         Filter::Equipped => attached(s, t, slot, Subtype::Equipment, |_| true),
         Filter::Enchanted { ours } => attached(s, t, slot, Subtype::Aura, |aura| {
@@ -441,6 +442,9 @@ pub(crate) fn passes_so_far<L: Layout>(
         Filter::Colorless => so_far.colors.is_empty(),
         Filter::Colored => !so_far.colors.is_empty(),
         Filter::Multicolored => so_far.colors.is_multicolored(),
+        Filter::Historic => Filter::is_historic(so_far.types, so_far.supertypes, || {
+            so_far.subtypes.contains(t.subtypes(), Subtype::Saga)
+        }),
         Filter::Keywords(keys) => so_far.keywords.matches(keys),
         Filter::NoAbilities => s.has_no_abilities_so_far(t, slot, so_far),
         Filter::InZone(expected) => zone == expected,
@@ -508,6 +512,24 @@ pub(crate) fn passes_so_far<L: Layout>(
 pub(super) fn is_modal(face: &Face) -> bool {
     (face.abilities.iter()).any(|ability| {
         ability.kind() == vellum_card::AbilityKind::Spell && ability.modes().is_some()
+    })
+}
+
+/// Whether the object in `slot`, in any zone, is historic ([CR 700.6]): "The term historic refers
+/// to an object that has the legendary supertype, the artifact card type, or the Saga subtype."
+/// Each is read as the object has it now, so a creature an effect made an artifact is historic.
+///
+/// [CR 700.6]: https://yawgatog.com/resources/magic-rules/#R7006
+fn historic<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    Filter::is_historic(s.types(t, slot), s.supertypes(t, slot), || {
+        s.has_subtype(t, slot, Subtype::Saga)
+    })
+}
+
+/// Whether `face` is historic as printed ([`historic`]).
+pub(super) fn prints_historic(face: &Face) -> bool {
+    Filter::is_historic(face.types, face.supertypes, || {
+        face.subtypes.read(&Words::NONE).contains(Subtype::Saga)
     })
 }
 

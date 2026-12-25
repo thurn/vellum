@@ -475,6 +475,16 @@ pub enum Filter {
     ///
     /// [CR 113.12]: https://yawgatog.com/resources/magic-rules/#R11312
     NoAbilities,
+    /// "Historic" ([CR 700.6]): "The term historic refers to an object that has the legendary
+    /// supertype, the artifact card type, or the Saga subtype." It is read of a permanent, a
+    /// spell or a card in any zone, as [`Filter::Types`] and [`Filter::Supertypes`] are, and an
+    /// object with several of the three is no more historic than one with one
+    /// ([`Filter::is_historic`]). Jhoira, Weatherlight Captain's "whenever you cast a historic
+    /// spell", Samwise Gamgee's "target historic card from your graveyard" and Sanctum Spirit's
+    /// "discard a historic card".
+    ///
+    /// [CR 700.6]: https://yawgatog.com/resources/magic-rules/#R7006
+    Historic,
 }
 
 mod cast;
@@ -506,6 +516,21 @@ impl Filter {
         Filter::Subtype(Subtype::Rogue),
         Filter::Subtype(Subtype::Warlock),
     ]);
+
+    /// The three qualities that each make an object historic ([`Filter::Historic`]).
+    pub const HISTORIC_PARTS: [Filter; 3] = [
+        Filter::Types(Types::ARTIFACT),
+        Filter::Supertypes(Supertypes::LEGENDARY),
+        Filter::Subtype(Subtype::Saga),
+    ];
+
+    /// Whether an object with these card types and supertypes is historic
+    /// ([`Filter::Historic`]). `saga` says whether it has the Saga subtype, and is asked only of
+    /// an object that is neither an artifact nor legendary.
+    #[inline]
+    pub fn is_historic(types: Types, supertypes: Supertypes, saga: impl FnOnce() -> bool) -> bool {
+        types.intersects(Types::ARTIFACT) || supertypes.intersects(Supertypes::LEGENDARY) || saga()
+    }
 
     /// Whether this filter includes a comparison that can cap the X of a spell being cast.
     pub fn has_cast_mana_value_limit(&self) -> bool {

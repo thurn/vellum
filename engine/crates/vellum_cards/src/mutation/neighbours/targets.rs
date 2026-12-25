@@ -450,6 +450,17 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
                 Filter::Supertypes(other),
             )]
         }
+        // Each of its three parts dropped (see CR 700.6).
+        Filter::Historic => (0..Filter::HISTORIC_PARTS.len())
+            .map(|dropped| {
+                let mut parts = Filter::HISTORIC_PARTS.to_vec();
+                let part = parts.remove(dropped);
+                (
+                    format!("historic without {part:?}"),
+                    Filter::AnyOf(leak_slice(parts)),
+                )
+            })
+            .collect(),
         Filter::SubtypeWord(word) => subtype_parts(word),
         Filter::ColorWords(words) => color_parts(words),
         Filter::Colorless => vec![("filter colored".to_owned(), Filter::Colored)],

@@ -575,6 +575,7 @@ const fn about_the_object(filter: &crate::Filter) -> bool {
         Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)
+            | Filter::Historic
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless

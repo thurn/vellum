@@ -93,6 +93,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         Filter::All(filters) => filters.iter().all(|&f| accepts_row(f, row, you)),
         Filter::AnyOf(filters) => filters.iter().any(|&f| accepts_row(f, row, you)),
         Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::Keywords(_)
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)

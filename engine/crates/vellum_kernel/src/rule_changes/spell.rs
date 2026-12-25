@@ -124,6 +124,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless
@@ -228,6 +229,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless

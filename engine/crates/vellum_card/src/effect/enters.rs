@@ -65,6 +65,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored
+        | Filter::Historic
         | Filter::Targets { .. }
         | Filter::SharesCreatureTypeWithThis
         | Filter::NoAbilities

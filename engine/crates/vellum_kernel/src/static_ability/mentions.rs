@@ -16,6 +16,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless
@@ -85,6 +86,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless
@@ -153,6 +155,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless

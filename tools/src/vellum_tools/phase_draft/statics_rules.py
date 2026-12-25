@@ -147,7 +147,7 @@ def spell_filter(value: object, build: Build) -> str:
         name = tag(prop)
         # A face-down spell has no qualities but those that make it face down, which
         # `Filter::FaceDown` reads of a permanent, not of a spell being cast.
-        if name != "HasColor":
+        if name not in ("HasColor", "Historic"):
             raise Unsupported(
                 f"{kind}: unsupported property {prop!r}",
                 f"properties:{name}.spell_filter",

@@ -8994,6 +8994,20 @@
       "covered": "Keywords::DECAYED"
     }
   ],
+  "Jhoira, Weatherlight Captain": [
+    {
+      "published_at": "2020-08-07",
+      "hash": "ec8a9a31f5df",
+      "scenario": [
+        "A legendary artifact is historic once"
+      ]
+    },
+    {
+      "published_at": "2020-08-07",
+      "hash": "cf122d1da9b0",
+      "covered": "Trigger::casts"
+    }
+  ],
   "Juggernaut": [
     {
       "published_at": "2022-12-08",

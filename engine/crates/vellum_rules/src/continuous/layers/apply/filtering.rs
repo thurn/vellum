@@ -38,6 +38,9 @@ pub(super) fn passes<L: Layout>(
         Filter::Any => true,
         Filter::Types(types) => d.types.intersects(types),
         Filter::Supertypes(supertypes) => d.supertypes.intersects(supertypes),
+        Filter::Historic => Filter::is_historic(d.types, d.supertypes, || {
+            d.subtypes.contains(t.subtypes(), Subtype::Saga)
+        }),
         Filter::SubtypeWord(word) => d.subtypes.contains(t.subtypes(), word.read(&by.words)),
         Filter::ColorWords(colors) => d.colors.intersects(colors.read(&by.words)),
         Filter::Colorless => d.colors.is_empty(),
@@ -279,6 +282,10 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
             .union(Characteristics::SUBTYPES),
         Filter::Types(_) | Filter::Chosen(ChosenKind::CardType) => Characteristics::TYPES,
         Filter::Supertypes(_) => Characteristics::SUPERTYPES,
+        // See CR 700.6: any of the three makes it historic.
+        Filter::Historic => Characteristics::TYPES
+            .union(Characteristics::SUPERTYPES)
+            .union(Characteristics::SUBTYPES),
         Filter::SubtypeWord(_)
         | Filter::Chosen(ChosenKind::CreatureType | ChosenKind::BasicLandType) => {
             Characteristics::SUBTYPES

@@ -109,15 +109,18 @@ fn rebuilt(parts: &[Filter], i: usize, with: Option<Filter>, any_of: bool) -> Fi
 
 /// Each filter `filter` becomes when one part of an "any of" or "all of" inside it, reached
 /// through other "any of" and "all of" parts only, is rewritten by `rewrite`: given the parts,
-/// the index and whether they are alternatives, `None` leaves the filter as it is.
+/// the index and whether they are alternatives, `None` leaves the filter as it is. "Historic" is
+/// an "any of" its three parts here, so each part gets an object that has it and no other.
 fn rewrites(
     filter: Filter,
     rewrite: &impl Fn(&[Filter], usize, bool) -> Option<Option<Filter>>,
 ) -> Vec<Filter> {
-    let (Filter::AnyOf(parts) | Filter::All(parts)) = filter else {
-        return Vec::new();
+    let (parts, any_of): (&[Filter], bool) = match filter {
+        Filter::AnyOf(parts) => (parts, true),
+        Filter::Historic => (&Filter::HISTORIC_PARTS, true),
+        Filter::All(parts) => (parts, false),
+        _ => return Vec::new(),
     };
-    let any_of = matches!(filter, Filter::AnyOf(_));
     let mut out = Vec::new();
     for (i, &part) in parts.iter().enumerate() {
         if let Some(with) = rewrite(parts, i, any_of) {
@@ -147,6 +150,26 @@ pub(in crate::derive) fn exclusive_subjects(filter: Filter) -> impl Iterator<Ite
             Filter::Not(Box::leak(Box::new(reduced))),
         ]))
     })
+}
+
+/// Whether `filter` is "historic" or asks for it among other qualities.
+pub(in crate::derive) fn names_historic(filter: Filter) -> bool {
+    match filter {
+        Filter::Historic => true,
+        Filter::All(parts) => parts.contains(&Filter::Historic),
+        _ => false,
+    }
+}
+
+/// For each part of the "historic" that `filter` names, a card in a library, hand or graveyard
+/// that `filter` accepts for that part alone: none for a filter that does not name it.
+pub(in crate::derive) fn historic_cards(def: &CardDef, filter: Filter) -> Vec<&'static str> {
+    if !names_historic(filter) {
+        return Vec::new();
+    }
+    exclusive_subjects(filter)
+        .filter_map(|only| library_matches(def, only, 1).first().copied())
+        .collect()
 }
 
 fn type_other(types: Types) -> Types {
@@ -476,6 +499,9 @@ pub(in crate::derive) fn printed(
         Filter::Any | Filter::Unpaired | Filter::OwnedByController => true,
         Filter::Types(types) => face.types.intersects(types),
         Filter::Supertypes(types) => face.supertypes.intersects(types),
+        Filter::Historic => Filter::is_historic(face.types, face.supertypes, || {
+            face.subtypes.read(&Words::NONE).contains(vellum_card::Subtype::Saga)
+        }),
         Filter::SubtypeWord(word) => {
             face.subtypes
                 .read(&Words::NONE)

@@ -4,7 +4,7 @@
 
 use crate::card::{Face, Words};
 use crate::filter::Filter;
-use vellum_card::{Stat, StatValue};
+use vellum_card::{Stat, StatValue, Subtype};
 
 /// [`super::accepts`], for a filter made of others: out of line, as it calls itself.
 pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
@@ -14,6 +14,9 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
         Filter::Any | Filter::InZone(_) => true,
         Filter::Types(types) => face.types.intersects(types),
         Filter::Supertypes(supertypes) => face.supertypes.intersects(supertypes),
+        Filter::Historic => Filter::is_historic(face.types, face.supertypes, || {
+            face.subtypes.read(&Words::NONE).contains(Subtype::Saga)
+        }),
         // A rule in force is known by its card, not by the permanent whose text says it, and
         // the spell is not yet an object, so both read as printed.
         Filter::SubtypeWord(word) => face

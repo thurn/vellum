@@ -7,7 +7,7 @@ same form and compared: a set of alternatives, each a set of qualities. The word
 trigger's opening give one set and Phase's filter the other, and they must be equal. The
 filter is then built from the set.
 
-Vellum has no word for a "historic", "kicked" or "outlaw" spell, the renderer says neither
+Vellum has no word for a "kicked" or "outlaw" spell, the renderer says neither
 "from your graveyard" nor "that has convoke", and no trigger compares a spell's mana value
 with a characteristic, so those are refused with a kind that names the gap.
 """
@@ -73,7 +73,6 @@ MANA_VALUE: re.Pattern[str] = re.compile(
 )
 KEYWORD: re.Pattern[str] = re.compile(r"^with (flying|infect)$")
 NO_WORD: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"\bhistoric\b"), "historic"),
     (re.compile(r"\bkicked\b"), "kicked"),
     (re.compile(r"\boutlaw\b"), "outlaw"),
     (re.compile(r"\bgraveyard\b"), "graveyard wording"),
@@ -146,8 +145,8 @@ def head_branches(head: str) -> Branches:
     shared: set[Atom] = set()
     while words:
         word = words[0]
-        if word == "multicolored":
-            shared.add(("multicolored",))
+        if word in ("multicolored", "historic"):
+            shared.add((word,))
         elif word == "colorless":
             shared.add(("colorless",))
         elif word == "legendary":
@@ -298,8 +297,6 @@ def phase_branches(value: object) -> tuple[bool, Branches]:
         atom = property_atom(entry)
         if atom is None:
             other = other or tag(entry) == "Another"
-        elif atom == ("historic",):
-            raise refuse("historic")
         else:
             atoms.add(atom)
     node.finish()
@@ -353,6 +350,7 @@ ATOM_CODE: dict[str, Callable[[Atom, Build], str]] = {
     "color": lambda a, b: f"Filter::Colors(Colors::{a[1].upper()})",
     "notcolor": lambda a, b: f"Filter::Not(&Filter::Colors(Colors::{a[1].upper()}))",
     "multicolored": lambda a, b: "Filter::Multicolored",
+    "historic": lambda a, b: property_code({"type": "Historic"}, b),
     "colorless": lambda a, b: "Filter::Colorless",
     "supertype": lambda a, b: property_code({"type": "HasSupertype", "value": a[1]}, b),
     "nonsupertype": lambda a, b: property_code(
@@ -416,6 +414,7 @@ PLAIN_WORDS: tuple[str, ...] = (
     "noncreature",
     "instant or sorcery",
     "multicolored",
+    "historic",
 )
 
 

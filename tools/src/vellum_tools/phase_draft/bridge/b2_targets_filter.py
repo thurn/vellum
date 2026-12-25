@@ -123,7 +123,7 @@ GAPS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bmana value\b|\{X\}"), "mana value of a spell"),
     (re.compile(r"\bfrom\b"), "zone a spell is cast from"),
     (re.compile(r"\bduring\b"), "turn a spell is cast in"),
-    (re.compile(r"\bhistoric\b|\bkicked\b|\bAdventure\b"), "spell quality"),
+    (re.compile(r"\bkicked\b|\bAdventure\b"), "spell quality"),
     (re.compile(r"\bor\b|[A-Z][a-z]+ spell"), "spell subtype or type list"),
 )
 
@@ -165,6 +165,9 @@ def plain_spell(word: str | None, valid_card: object) -> str | None:
         ):
             return "Filter::Multicolored"
         return None
+    if word == "historic":
+        historic = typed(valid_card, ["Card"], [{"type": "Historic"}])
+        return "Filter::Historic" if historic else None
     if word == "instant or sorcery":
         both = [
             {"type": "Typed", "type_filters": [t], "controller": None, "properties": []}

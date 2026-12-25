@@ -242,6 +242,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         Filter::FaceDown => "face-down spells",
         Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless
