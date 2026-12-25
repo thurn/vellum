@@ -222,6 +222,25 @@ fn a_running_landing_and_ordinary_tip_requests_cannot_borrow_more_cores() {
 }
 
 #[test]
+fn a_second_landing_waiting_for_cores_borrows_after_two_minutes_until_tip_needs_them() {
+    let mut ledger = Ledger::new(with_reserve());
+    ledger.enqueue(ask(Class::Batch, 12), T0);
+    ledger.enqueue(ask(Class::Land, 12), T0);
+    assert_eq!(ledger.step(T0).granted.len(), 2);
+    let next = ledger.enqueue(ask(Class::Land, 4), at(1.0));
+    assert!(ledger.step(at(1.0)).granted.is_empty());
+    assert!(ledger.step(at(120.0)).granted.is_empty());
+    let step = ledger.step(at(121.0));
+    assert_eq!((step.granted[0].id, step.granted[0].cores), (next, 1));
+    assert_eq!(ledger.status().agent_borrowed, 1);
+
+    let tip = ledger.enqueue(tip_build(4), at(122.0));
+    let step = ledger.step(at(122.0));
+    assert_eq!((step.granted[0].id, step.granted[0].cores), (tip, 4));
+    assert_eq!(ledger.status().agent_borrowed, 0);
+}
+
+#[test]
 fn two_tip_builds_share_the_reserve_in_arrival_order() {
     let mut ledger = Ledger::new(with_reserve());
     for _ in 0..2 {

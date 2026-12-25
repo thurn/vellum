@@ -85,7 +85,7 @@ impl Ledger {
             Class::Tip,
             waiters,
             room,
-            false,
+            None,
             from_reserve,
             &mut Vec::new(),
         );

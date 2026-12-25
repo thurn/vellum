@@ -196,6 +196,25 @@ fn a_compiling_build_gives_cores_back_to_requests_of_its_own_class() {
     assert_eq!(granted, late);
 }
 
+#[test]
+fn landing_builds_share_only_the_cores_left_by_tip_and_batch_commands() {
+    let mut limits = limits();
+    limits.cores = 8;
+    limits.floor.batch = 4;
+    let mut ledger = Ledger::new(limits);
+    let batch = ledger.enqueue(ask(Class::Batch, 4), T0);
+    let tip = ledger.enqueue(ask(Class::Tip, 2), T0);
+    let build = ledger.enqueue(compile(Class::Land, 5), T0);
+    assert_eq!(ledger.step(T0).granted.len(), 3);
+
+    let check = ledger.enqueue(ask(Class::Land, 1), at(1.0));
+    assert_eq!(ledger.step(at(1.0)).resized, [(build, 1)]);
+    let step = ledger.step(at(2.0));
+    assert_eq!(step.granted[0].id, check);
+    assert!(ledger.holds(tip) && ledger.holds(batch));
+    assert_eq!(ledger.status().committed, 8);
+}
+
 /// Counting every waiting request of the class in the build's share shrank every build to one
 /// core while eighteen requests waited. A large request of the same class waits for the build,
 /// which keeps its cores, until it has waited `AGED_SECONDS`; then the build gives cores back.

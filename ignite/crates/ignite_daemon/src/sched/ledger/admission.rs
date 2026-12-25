@@ -4,8 +4,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use ignite_core::protocol::Class;
+use ignite_core::time::Timestamp;
 
-use super::{Ledger, Waiter};
+use super::{AGED_SECONDS, Ledger, Waiter};
 
 /// Why a request was left in the queue by this scheduler step.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -129,16 +130,18 @@ impl Ledger {
         usable
     }
 
-    /// Fixed commands can fill the shared pool for minutes while even a subsecond
-    /// landing check waits. Give the first runnable landing one idle reserve core
-    /// through the same recallable loan as agent work. Other requests ranked in
-    /// `land` and the express lane's own requests keep their usual budgets.
-    fn landing_can_borrow(&self, id: u64) -> bool {
-        let request = &self.waiting[super::index_of(&self.waiting, id)].request;
-        request.class == Class::Land
-            && request.reserve.is_none()
+    /// Start the first landing immediately on an idle reserve core. A long fixed command
+    /// can keep that landing running for minutes, so let the next one borrow too after it
+    /// has waited for cores as long as a large request waits for its peers to shrink.
+    fn landing_can_borrow(&self, id: u64, now: Timestamp) -> bool {
+        let waiter = &self.waiting[super::index_of(&self.waiting, id)];
+        waiter.request.class == Class::Land
+            && waiter.request.reserve.is_none()
             && !self.express_runs.contains(&id)
-            && self.guarantees_a_core(Class::Land)
+            && (self.guarantees_a_core(Class::Land)
+                || waiter
+                    .core_wait_since
+                    .is_some_and(|since| now.seconds_since(since) >= AGED_SECONDS))
             && self.agent_loan_room() > 0
     }
 
@@ -195,11 +198,11 @@ impl Ledger {
         class: Class,
         waiters: Vec<&Waiter>,
         usable: u32,
-        can_borrow: bool,
+        borrow_at: Option<Timestamp>,
         from_reserve: &BTreeMap<u64, u32>,
         blocked: &mut Vec<(u64, Blocker)>,
     ) -> (Vec<u64>, Vec<u64>, u32) {
-        let mut loan_room = if can_borrow && class == Class::Agent {
+        let mut loan_room = if borrow_at.is_some() && class == Class::Agent {
             self.agent_loan_room()
         } else {
             0
@@ -263,11 +266,11 @@ impl Ledger {
             trees.extend(waiter.request.beside.as_ref().map(|b| &b.tree));
             picked.push(waiter.id);
         }
-        if can_borrow
+        if let Some(now) = borrow_at
             && class == Class::Land
             && picked.is_empty()
             && let Some(&id) = left.first()
-            && self.landing_can_borrow(id)
+            && self.landing_can_borrow(id, now)
         {
             picked.push(left.remove(0));
             loan_room = 1;

@@ -1977,8 +1977,10 @@ Rules for cores:
 
 - A build that only compiles gives a core back on each step to a waiting request
   of its own class, but only to a small one (at most two cores) or one that has
-  waited two minutes. Before this rule, every waiting request counted, and with
-  eighteen waiting every build shrank to one core.
+  waited two minutes. The scheduler divides the cores left after outside load
+  and other grants among the builds that can shrink and these waiting requests.
+  Before this rule, every waiting request counted, and with eighteen waiting
+  every build shrank to one core.
 
 - The daemon reads the machine's total CPU use from the operating system about
   once a second, and with it the CPU each command has used: its process group,
@@ -2161,6 +2163,8 @@ Rules for cores:
     from either reserve while its owner has no running or waiting work for it.
     When long commands occupy every shared core and no landing holds a core, the
     first runnable landing command can borrow one idle core from the same pool.
+    A landing command that has waited two minutes for cores can also borrow one
+    while another landing runs.
     A tip build gets its cores in the same scheduling step, and express work
     starts on its reserve without waiting. The scheduler shrinks elastic grants
     where possible. Fixed-size and minimum-size grants can overlap the reserve
@@ -9659,9 +9663,9 @@ expected cost of each ticket, so cheap tickets can run beside expensive ones.
   tickets in progress within what the machine has.
 
 - An **urgent** ticket is one whose own allocation is 1,000 or more. It does not
-  wait for admitted cores or for the pause between build-ticket handoffs, and it
-  may take a machine one build ticket past its limit, so it starts in the next
-  dispatch round when every machine is at its limit and the cloud is at its cap.
+  wait for admitted cores or for the pause between build-ticket handoffs.
+  Its allocation gives it priority when there is room under the machine's
+  build-ticket limit.
   It still needs a free build slot, except as the next paragraph says, and still
   waits while the queue is backlogged. When a machine cannot start it, that
   machine's snapshot in `ignite status` says why after `Urgent:`, unless the
@@ -9674,8 +9678,8 @@ expected cost of each ticket, so cheap tickets can run beside expensive ones.
   it and the daemon gives its tree the slot under the same two conditions, so
   its first build does not wait. While it runs, it leaves the configured slots
   to other tickets, including the slot kept while `master` is held back. Its
-  other limits stay: the build-ticket limit with the one more for urgent
-  tickets, the queue wait, and the disk and memory checks before each build. A
+  other limits stay: the build-ticket limit, the queue wait, and the disk and
+  memory checks before each build. A
   daemon that can give the slot reports `tree_ceiling_gb` with its build
   pressure, and the hub starts none without a free slot on a daemon that
   doesn't. On December 23, 2026, thirteen requests were claimed after a median

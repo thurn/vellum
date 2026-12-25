@@ -12,7 +12,7 @@ use crate::dispatch::{JUSTICIAR, ReadyTicket, TicketKind};
 use crate::ids::TicketId;
 use crate::protocol::machine_state::StartBlock;
 use crate::protocol::tickets::{INCIDENT_LABEL, TRAIN_REPAIR_LABEL};
-use crate::shares::{URGENT_TICKET_ALLOCATION, urgent};
+use crate::shares::urgent;
 use crate::time::Timestamp;
 
 /// How long commands have to wait on a busy host before ordinary handoffs stop.
@@ -415,20 +415,18 @@ impl<'a> Budget<'a> {
             // once a physical slot is free. The limit falls while a tip round holds the reserved
             // cores, so a machine can hold several tickets over it: on 2026-12-23 upkeep freed a
             // slot on jarvis for a train's repair, and the limit still refused the repair there.
-        } else if stall_priority {
-            if build
-                && let Some(limit) = self.build_limit
-                && self.heavy > limit
-            {
-                waits.push(pacing(format!(
-                    "{BUILD_LIMIT_WAIT} on {machine}: {} build tickets held, limit {limit}",
-                    self.heavy
-                )));
-            }
-        } else if urgent(ticket.allocation) {
-            self.urgent_waits(build, reserve, machine, &mut waits);
         } else {
-            self.pacing_waits(build, reserve, machine, &mut waits);
+            if !stall_priority && self.pressure.queue_backlogged() {
+                waits.push(pacing(self.pressure.backlog_reason()));
+            }
+            if build {
+                // Priority can use a reserved slot or skip the ramp. Neither creates cores
+                // for another build once all the slots in the core budget are taken.
+                self.limit_wait(!stall_priority && reserve, machine, &mut waits);
+                if !stall_priority && !urgent(ticket.allocation) {
+                    self.pacing_waits(&mut waits);
+                }
+            }
         }
 
         let mut waits = waits.into_iter();
@@ -441,46 +439,7 @@ impl<'a> Budget<'a> {
         Some(first)
     }
 
-    /// The waits of an urgent ticket ([`crate::shares::URGENT_TICKET_ALLOCATION`]). It may hold
-    /// one build ticket over the ordinary limit, so that a machine already at its limit still
-    /// takes it in the next dispatch round, and it skips the recovery wait and the pause between
-    /// build-ticket handoffs. A backlogged queue still stops it, and it never takes the build
-    /// slot kept while `master` is held back: the work holding `master` back goes first.
-    fn urgent_waits(
-        &self,
-        build: bool,
-        reserve: bool,
-        machine: &str,
-        waits: &mut Vec<HandoffWait>,
-    ) {
-        if self.pressure.queue_backlogged() {
-            waits.push(pacing(self.pressure.backlog_reason()));
-        }
-        if build && let Some(limit) = self.build_limit {
-            let urgent_limit = limit.saturating_sub(u32::from(reserve)) + 1;
-            if self.heavy >= urgent_limit {
-                waits.push(pacing(format!(
-                    "{BUILD_LIMIT_WAIT} on {machine}: {} build tickets held, limit {limit} \
-                     and 1 more for allocation {URGENT_TICKET_ALLOCATION}",
-                    self.heavy
-                )));
-            }
-        }
-    }
-
-    fn pacing_waits(
-        &self,
-        build: bool,
-        reserve: bool,
-        machine: &str,
-        waits: &mut Vec<HandoffWait>,
-    ) {
-        if self.pressure.queue_backlogged() {
-            waits.push(pacing(self.pressure.backlog_reason()));
-        }
-        if !build {
-            return;
-        }
+    fn limit_wait(&self, reserve: bool, machine: &str, waits: &mut Vec<HandoffWait>) {
         if let Some(limit) = self.build_limit {
             let ordinary_limit = if reserve {
                 limit.saturating_sub(1)
@@ -499,6 +458,9 @@ impl<'a> Budget<'a> {
                 )));
             }
         }
+    }
+
+    fn pacing_waits(&self, waits: &mut Vec<HandoffWait>) {
         if self.pressure.recovery_seconds > 0 {
             let seconds = self.pressure.recovery_seconds;
             waits.push(pacing(format!(

@@ -319,7 +319,7 @@ impl Ledger {
                 class,
                 self.served_order(class, now),
                 usable,
-                highest_blocked.is_none() && !pressed,
+                (highest_blocked.is_none() && !pressed).then_some(now),
                 &from_reserve,
                 &mut step.blocked,
             );
@@ -552,33 +552,47 @@ impl Ledger {
     }
 
     /// Takes one core from each shrinking grant of `class` that holds more than its share: the
-    /// machine's cores divided among the class's grants and the waiters it gives cores back for
+    /// available shared cores divided among the builds and the waiters they give cores back for
     /// ([`Ledger::ranks_ahead_of_grants`]), at least one. A build that started alone on twelve
     /// cores kept them while fifteen requests of its own class arrived, and those waited 150 to
     /// 165 seconds for it to finish; now the build gives a core back on each step, as it does
     /// for a higher class, until each small waiter can start. Counting every waiter instead
     /// shrank every build of the class to one core while eighteen requests waited.
     fn shrink_to_share(&mut self, class: Class, now: Timestamp) -> Vec<(u64, u32)> {
-        let held = self.held.values().filter(|h| h.rank() == class).count();
         let waiting = self
             .waiting
             .iter()
-            .filter(|w| rank(&w.request) == class && self.ranks_ahead_of_grants(w, now))
+            .filter(|w| {
+                w.core_wait_since.is_some()
+                    && rank(&w.request) == class
+                    && self.ranks_ahead_of_grants(w, now)
+            })
             .count();
         if waiting == 0 {
             return Vec::new();
         }
-        let share = (self.limits.cores / u32::try_from(held + waiting).unwrap_or(u32::MAX)).max(1);
-        let mut shrunk = Vec::new();
-        for (&id, held) in &mut self.held {
-            if held.shrinks
+        // On an eight-core host, tip and batch work can hold six cores. Dividing all
+        // eight between two landings lets a two-core build keep both cores indefinitely.
+        let shares = |held: &Held| {
+            held.shrinks
                 && held.rank() == class
                 && held.reserve != Some(Reserve::TipBuild)
                 && held.urgency.is_none()
                 && !held.stopping
-                && held.cores > share
-                && gives_back(held) > 0
-            {
+        };
+        let mut available = self.limits.cores.saturating_sub(self.outside_cores());
+        let mut participants = waiting;
+        for held in self.held.values() {
+            if shares(held) {
+                participants += 1;
+            } else {
+                available = available.saturating_sub(held.committed());
+            }
+        }
+        let share = (available / u32::try_from(participants).unwrap_or(u32::MAX)).max(1);
+        let mut shrunk = Vec::new();
+        for (&id, held) in &mut self.held {
+            if shares(held) && held.cores > share && gives_back(held) > 0 {
                 held.cores -= 1;
                 // A peer can take the same borrowed core.
                 held.agent_lent = held.agent_lent.saturating_sub(1);

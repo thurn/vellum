@@ -106,12 +106,9 @@ pub fn priority_band(allocation: Option<u32>) -> u8 {
 
 /// The ticket allocation at and above which a ready ticket is urgent: a P0 fix (allocation 300
 /// and up is band 0) that the operator or a vizier round raised to the top of the scale. An
-/// urgent ticket may exceed a machine's build-ticket limit by one and skips the pause between
-/// build-ticket handoffs ([`crate::dispatch_pressure::Budget::blocked`]), and does not wait for
-/// the machine to have cores left to admit ([`crate::dispatch::cores_fit`]). On Dec 22, 2026, two
-/// P0 landing fixes at allocation 1000 waited 1.9 and 3.8 hours, because every fleet machine
-/// was at its build-ticket limit and the cloud at its session cap, and no rule let them go
-/// ahead of work already holding a slot.
+/// urgent ticket skips the pause between build-ticket handoffs and does not wait for
+/// expected cores ([`crate::dispatch::cores_fit`]). It still needs room under the build-ticket
+/// limit ([`crate::dispatch_pressure::Budget::blocked`]).
 pub const URGENT_TICKET_ALLOCATION: u32 = 1000;
 
 /// Whether a ticket's allocation makes it urgent ([`URGENT_TICKET_ALLOCATION`]).
