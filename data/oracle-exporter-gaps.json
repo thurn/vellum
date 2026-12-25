@@ -3598,5 +3598,23 @@
     "card": "Skullcap Snail",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage asks the opponent for the card to exile as a target choice that the exporter does not answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bloodthorn Flail",
+    "scenario": "generated 12: pay exact targeted cost for ability 1 on the battlefield",
+    "gap": "XMage names the equip ability whose cost is \"{3} or discard a card\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bloodthorn Flail",
+    "scenario": "generated 3: activate ability 1 on the battlefield with filter partners",
+    "gap": "XMage names the equip ability whose cost is \"{3} or discard a card\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bloodthorn Flail",
+    "scenario": "Bloodthorn Flail equips by discarding a card",
+    "gap": "XMage names the equip ability whose cost is \"{3} or discard a card\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
   }
 ]

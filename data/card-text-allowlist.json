@@ -2078,5 +2078,15 @@
       "type"
     ],
     "extra": []
+  },
+  "Dowsing Device // Geode Grotto": {
+    "reason": "wording",
+    "note": "\"+X/+0, where X is the number of artifacts you control\" is +1/+0 for each artifact you control.",
+    "missing": [
+      "+x/+0"
+    ],
+    "extra": [
+      "+1/+0"
+    ]
   }
 }
