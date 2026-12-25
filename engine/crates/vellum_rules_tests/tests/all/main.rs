@@ -223,6 +223,7 @@ mod life_gain_triggers;
 mod life_lost;
 mod life_price_mana;
 mod limited_price_mana;
+mod loyalty_twice;
 mod madness;
 mod magecraft;
 mod mana_ability_resolves;

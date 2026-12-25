@@ -50,13 +50,22 @@ fn said_to_be_hasty<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bo
     })
 }
 
-/// Whether one more loyalty ability of the permanent in `slot`, which had one activated this turn,
-/// may be activated: an effect allows two this turn ([`PermanentRule::ActivateLoyaltyTwice`]) and
-/// the second is unused. Two such effects still allow two.
+/// Whether `player` may activate one more loyalty ability of the permanent in `slot`, which had one
+/// activated this turn: an effect allows that player two this turn
+/// ([`PermanentRule::ActivateLoyaltyTwice`]) and the second is unused. Two such effects still allow
+/// two. A player who gains control of the permanent is not the one the effect allows.
 #[inline]
-pub(crate) fn loyalty_again<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    super::restricted_by_an_effect(s, slot, t.rules_of(RuleKind::ActivatesLoyaltyTwice))
+pub(crate) fn loyalty_again<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+) -> bool {
+    let of_kind = t.rules_of(RuleKind::ActivatesLoyaltyTwice);
+    super::restricted_by_an_effect(s, slot, of_kind)
         && !s.marks(slot).contains(ObjectMarks::LOYALTY_AGAIN)
+        && (s.object_rule_numbers(s.object_ref(slot), of_kind))
+            .any(|by| by as usize == player.index())
 }
 
 /// The most creatures that can attack the planeswalker in `slot` each combat, as its own abilities

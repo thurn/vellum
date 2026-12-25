@@ -7,8 +7,8 @@
 use std::cmp::Ordering::{Equal, Greater, Less};
 
 use vellum_card::{
-    Amount, ExceptIx, Governed, MODIFY_PARTS, Modification, Objects, Players, Protection,
-    RuleChange, Types,
+    Amount, ExceptIx, Governed, MODIFY_PARTS, Modification, Objects, PermanentRule, Players,
+    Protection, RuleChange, Types,
 };
 use vellum_kernel::reference::{Permanent, Permanents};
 
@@ -685,6 +685,9 @@ fn blocks_if_able<L: Layout>(
 /// card table accepts an effect that starts one only for the kinds asked of one permanent
 /// (`vellum_kernel`'s `RuleKind::started_on_a_permanent`).
 ///
+/// "You may activate ... twice this turn" is for that "you" alone, so the entry keeps the
+/// controller of what started it ([`Continuous::RuleBy`]).
+///
 /// [CR 611.2a]: https://yawgatog.com/resources/magic-rules/#R6112a
 pub fn change_rule_about<L: Layout>(
     game: &mut Game<'_, L>,
@@ -694,7 +697,21 @@ pub fn change_rule_about<L: Layout>(
     duration: Duration,
 ) -> Result<(), Full> {
     let id = (game.table.rule_id(rule)).expect("a rule change its ability names");
-    let change = Continuous::Rule(Subject::Object(permanent.into()), id);
+    let subject = Subject::Object(permanent.into());
+    let change = if matches!(
+        rule.what,
+        Governed::OfPermanents {
+            rule: PermanentRule::ActivateLoyaltyTwice,
+            ..
+        }
+    ) {
+        // A seat's index is below the most players a game seats.
+        #[allow(clippy::cast_possible_truncation)]
+        let you = resolution.entry.controller().index() as u32;
+        Continuous::RuleBy(subject, id, you)
+    } else {
+        Continuous::Rule(subject, id)
+    };
     start(game, resolution, change, duration)
 }
 

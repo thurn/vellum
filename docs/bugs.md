@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- After a player was told they may activate Kaito, Dancing Shadow's loyalty
+  abilities twice this turn, an opponent who gained control of Kaito and could
+  activate at instant speed was offered the second activation. The effect was
+  kept on the permanent alone. It now keeps the player it was started for. Guard:
+  `only_the_player_told_so_may_activate_a_second_loyalty_ability`; no type says
+  which permissions on a permanent belong to one player.
+
 - Joyful Stormsculptor's "whenever you cast a spell that has convoke" did not
   trigger on a spell that another card gave convoke, such as an artifact cast
   with Chief Engineer on the battlefield. A cast trigger's filter read the

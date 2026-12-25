@@ -207,7 +207,9 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
         if !sorcery_timing(s, player) && !rule_change::loyalty_as_instant(s, t, slot) {
             return Some(Failure::Timing);
         }
-        if s.tracked(Tracker::LoyaltyActivated, slot) && !rule_change::loyalty_again(s, t, slot) {
+        if s.tracked(Tracker::LoyaltyActivated, slot)
+            && !rule_change::loyalty_again(s, t, slot, player)
+        {
             return Some(Failure::Limit);
         }
         true
