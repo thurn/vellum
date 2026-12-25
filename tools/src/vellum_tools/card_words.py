@@ -288,6 +288,11 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     # Oracle text once said "a permanent entering the battlefield causes" a trigger, and now
     # says "entering".
     (r"\bentering the battlefield causes\b", "entering causes"),
+    # The cards all of a player's opponents have drawn this turn are those each of them drew.
+    (
+        r"\bcard your opponents? have drawn (thi|this) turn\b",
+        r"card each opponent drew \1 turn",
+    ),
     # Every opponent is not the same as one of them ("target opponent", "an opponent"). The two
     # agree only in a game of two players, so XMage and Forge cannot tell them apart in one.
     (r"\b(?:each opponent|(?:your )?opponents)\b", EVERY_OPPONENT),

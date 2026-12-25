@@ -2923,5 +2923,57 @@
       "ezio"
     ],
     "extra": []
+  },
+  "Complete the Circuit": {
+    "reason": "wording",
+    "note": "Both let you cast sorcery spells as though they had flash for the rest of the turn, then copy your next instant or sorcery spell twice with new targets allowed.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
+  },
+  "Heliod, the Radiant Dawn // Heliod, the Warped Eclipse": {
+    "reason": "wording",
+    "note": "A card that isn't a God is a non-God card, and the cost falls by one for each card an opponent has drawn this turn, summed over the opponents.",
+    "missing": [
+      "god",
+      "not"
+    ],
+    "extra": [
+      "non-god"
+    ]
+  },
+  "Jin-Gitaxias // The Great Synthesis": {
+    "reason": "wording",
+    "note": "The hand size clause only puts its duration first, and casting spells from among your hand is casting spells from your hand.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
+  },
+  "Knight-Errant of Eos": {
+    "reason": "wording",
+    "note": "Revealing up to two cards is already optional, and mana value at most the number of creatures that convoked it is mana value X or less.",
+    "missing": [
+      "less",
+      "may",
+      "revealed",
+      "you"
+    ],
+    "extra": [
+      "most"
+    ]
+  },
+  "Etali, Primal Conqueror // Etali, Primal Sickness": {
+    "reason": "wording",
+    "note": "Each player exiles from their own library until a nonland card is exiled, the spells are cast from among those cards, and the player dealt damage gets that many poison counters.",
+    "missing": [
+      "exiled",
+      "many"
+    ],
+    "extra": [
+      "much"
+    ]
   }
 }
