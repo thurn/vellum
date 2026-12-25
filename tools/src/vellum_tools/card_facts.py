@@ -11,6 +11,7 @@ from collections.abc import Iterable, Sequence
 from itertools import pairwise
 from typing import cast
 
+from . import oracle_names
 from .casting_facts import ESCAPE as ESCAPE
 from .casting_facts import FACE_DOWN as FACE_DOWN
 from .casting_facts import FREE as FREE
@@ -207,7 +208,11 @@ class Cards:
         # XMage writes the source a cost removes a counter from as "{this}".
         text = re.sub(r"( counters? from) [Tt]his \w+:", r"\1 {this}:", text)
         text = SELF_REFERENCE.sub(lambda _: f" {card}", before_short_name(text, card))
-        quoted = [json.dumps(t, ensure_ascii=False) for t in (card, text)]
+        # XMage finds no permanent called "Barad-dûr", so a name is written as it spells it.
+        quoted = [
+            json.dumps(oracle_names.xmage_spelling(t), ensure_ascii=False)
+            for t in (card, text)
+        ]
         return f"tapSource({at}, {who}, {quoted[0]}, {quoted[1]});"
 
     def instant_mana_text(self, card: str, how: str, index: int) -> str | None:

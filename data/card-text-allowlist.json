@@ -2252,5 +2252,57 @@
     "diff": [
       "Rona, Tolarian Obliterator: whenever a source deals damage to ~ , {+exile a card at random from+} that source's [-controller exiles a card from their-] {+controller's+} hand [-at random-] . if it's a land card , you may [-put-] {+return+} it [-onto-] {+to+} the battlefield under your control . otherwise , you may cast that card without paying its mana cost ."
     ]
+  },
+  "Andúril, Flame of the West": {
+    "reason": "wording",
+    "note": "The renderer names the two Spirit tokens again where the card says \"two of those tokens\", and puts \"instead\" last; a legendary equipped creature still gets one set of two attacking tokens in place of the other.",
+    "missing": [],
+    "extra": [
+      "1/1"
+    ]
+  },
+  "Fall of Gil-galad": {
+    "reason": "wording",
+    "note": "\"Is put into a graveyard from the battlefield\" is what \"dies\" means, and the renderer says \"until end of turn\" after the granted ability instead of before it.",
+    "missing": [
+      "die"
+    ],
+    "extra": [
+      "battlefield",
+      "graveyard"
+    ]
+  },
+  "Horn of the Mark": {
+    "reason": "wording",
+    "note": "\"Whenever you attack a player with two or more creatures\" is the same event as two or more creatures you control attacking that player.",
+    "missing": [
+      "control"
+    ],
+    "extra": []
+  },
+  "Oath of the Grey Host": {
+    "reason": "wording",
+    "note": "The renderer states the Food tokens in two sentences, one for you and one for the target opponent.",
+    "missing": [
+      "you"
+    ],
+    "extra": [],
+    "order": "create, food -> create, food, create, food"
+  },
+  "Palantír of Orthanc": {
+    "reason": "wording",
+    "note": "The renderer drops \"have you\" from the choice; the definition has the target opponent decide whether you draw.",
+    "missing": [
+      "total"
+    ],
+    "extra": []
+  },
+  "Doors of Durin": {
+    "reason": "wording",
+    "note": "\"If it's a creature card, return it\" is \"if a creature card is revealed this way, put it\": the renderer says \"return\" for a card put onto the battlefield.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": []
   }
 }

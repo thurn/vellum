@@ -6,13 +6,13 @@ from __future__ import annotations
 
 import json
 import re
-import unicodedata
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import cast
 
 from . import oracle_names, xmage_classes, xmage_commander
+from .oracle_names import xmage_spelling as xmage_spelling
 from .oracle_tokens import xmage_token
 from .oracle_counters import PT_COUNTERS, require_counter, xmage_counters
 from .card_store import named
@@ -266,13 +266,6 @@ class Export:
     unsupported: str | None = None
     # The `@Seats` annotation of a game of other than two seats or a Commander game.
     seats: str | None = None
-
-
-def xmage_spelling(text: str) -> str:
-    """`text` as XMage spells it: accents dropped and Æ written Ae, so `Dandân` is `Dandan`
-    (XMage's set files and card classes are ASCII). Other characters stay."""
-    folded = unicodedata.normalize("NFKD", text.replace("Æ", "Ae").replace("æ", "ae"))
-    return "".join(c for c in folded if not unicodedata.combining(c))
 
 
 def java_string(text: str) -> str:
