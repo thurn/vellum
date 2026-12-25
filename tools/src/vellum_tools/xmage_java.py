@@ -545,6 +545,10 @@ def battlefield_card(
         tapped = "true" if permanent["tapped"] else "false"
         step = f"PhaseStep.{STEPS[start]}"
         return [f"tokenAtStart({who}, {step}, {java_string(made)}, {tapped});"]
+    if setup_face(permanent) and card not in faces.back:
+        # A prototyped permanent is the same card with other characteristics, and no
+        # command here sets one up.
+        raise Unsupported(f"{card} set up on a face that is not its back face")
     name = faces.back[card] if setup_face(permanent) else card
     quoted = java_string(name)
     # XMage plays turn 1 from its untap step, which untaps player A's permanents.
