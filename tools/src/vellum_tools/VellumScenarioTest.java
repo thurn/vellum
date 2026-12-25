@@ -426,8 +426,8 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         }
 
         /**
-         * A choice from the queue, but with the queue empty, the only candidate of a choice
-         * that needs one: Vellum answers a question with one answer without asking, and records
+         * A choice from the queue, but with the queue empty, every candidate of a choice that
+         * needs at least that many: Vellum answers a question with one answer without asking, and records
          * it in the scenario only where it asks. An Aura that a loop returns again and again
          * chooses what it enchants each time (CR 303.4f), more times than any queue holds.
          */
@@ -435,8 +435,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         public boolean choose(Outcome outcome, Target target, Ability source, Game game, Map<String, Serializable> options) {
             if (getChoices().isEmpty() && target.getMinNumberOfTargets() > 0) {
                 Set<UUID> possible = target.possibleTargets(getId(), source, game);
-                if (possible.size() == 1) {
-                    target.add(possible.iterator().next(), game);
+                if (!possible.isEmpty()
+                        && (possible.size() == 1 || possible.size() <= target.getMinNumberOfTargets())) {
+                    possible.forEach(id -> target.add(id, game));
                     return true;
                 }
             }
@@ -700,6 +701,13 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
         @Override
         public boolean choose(Outcome outcome, Choice choice, Game game) {
+            // XMage asks how much of a reduction of "up to" some generic mana to take, where
+            // Vellum always takes all of it.
+            if (choice.getMessage().startsWith("Reduce cost of ")) {
+                choice.setChoice(choice.getChoices().stream()
+                        .max(java.util.Comparator.comparingInt(Integer::parseInt)).get());
+                return true;
+            }
             int manaColor = choice.isManaColorChoice() ? queuedManaColor() : -1;
             if (manaColor >= 0) {
                 String color = ChoiceColor.getBaseColors().get(manaColor);
@@ -1542,6 +1550,63 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
      */
     protected void skipOpeningMainStart() {
         currentGame.getState().addAbility(new SimpleStaticAbility(Zone.ALL, new OpeningMainStart()), null);
+    }
+
+    /**
+     * Stops every "at the beginning of" trigger of the steps of turn 1 that come before
+     * {@code start}. XMage plays the start turn from its untap step, where Vellum's setup
+     * starts at its step with the earlier ones done, so a trigger such as Verdant Force's
+     * upkeep token would happen a second time.
+     */
+    protected void skipStepTriggersBefore(PhaseStep start) {
+        currentGame.getState().addAbility(
+                new SimpleStaticAbility(Zone.ALL, new EarlierStepTriggers(start)), null);
+    }
+
+    private static final class EarlierStepTriggers extends ContinuousRuleModifyingEffectImpl {
+        private final PhaseStep start;
+
+        EarlierStepTriggers(PhaseStep start) {
+            super(Duration.EndOfTurn, Outcome.Neutral, false, false);
+            this.start = start;
+        }
+
+        private EarlierStepTriggers(EarlierStepTriggers effect) {
+            super(effect);
+            this.start = effect.start;
+        }
+
+        @Override
+        public EarlierStepTriggers copy() {
+            return new EarlierStepTriggers(this);
+        }
+
+        @Override
+        public boolean checksEventType(GameEvent event, Game game) {
+            return stepOf(event.getType()) != null;
+        }
+
+        @Override
+        public boolean applies(GameEvent event, Ability source, Game game) {
+            return game.getTurnNum() == 1 && stepOf(event.getType()).getIndex() < start.getIndex();
+        }
+
+        private static PhaseStep stepOf(GameEvent.EventType type) {
+            switch (type) {
+                case UPKEEP_STEP_PRE:
+                    return PhaseStep.UPKEEP;
+                case DRAW_STEP_PRE:
+                    return PhaseStep.DRAW;
+                case BEGIN_COMBAT_STEP_PRE:
+                    return PhaseStep.BEGIN_COMBAT;
+                case POSTCOMBAT_MAIN_PHASE_PRE:
+                    return PhaseStep.POSTCOMBAT_MAIN;
+                case END_TURN_STEP_PRE:
+                    return PhaseStep.END_TURN;
+                default:
+                    return null;
+            }
+        }
     }
 
     private static final class OpeningMainStart extends ContinuousRuleModifyingEffectImpl {

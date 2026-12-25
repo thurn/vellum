@@ -295,7 +295,7 @@ fn apply_layers<L: Layout>(
     let mut rule_makers = Bitboard::EMPTY;
     let mut rules_for_all = Rules::NONE;
     let mut face_down = Bitboard::EMPTY;
-    let mut has_pt_counters = false;
+    let mut has_pt_counters = s.other_pt_counters().next().is_some();
     let can_merge_permanents = t.can(Capability::Merges);
     // The rows of the table of grants are written again as the changes that grant apply.
     s.clear_grants();

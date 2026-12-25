@@ -3,7 +3,7 @@
 //!
 //! Implements: none. The parent module declares the rules of copy exceptions.
 
-use vellum_card::{CopyChange, FaceIx, Types};
+use vellum_card::{CopyChange, FaceIx, Keywords, Types};
 
 use super::Copiable;
 use super::additions::AdditionList as _;
@@ -74,6 +74,18 @@ impl<L: Layout> Copiable<L> {
                 CopyChange::CreatureType(subtype) if types.intersects(subtype.card_type()) => {
                     (subtypes.without_types(t.subtypes(), subtype.card_type()))
                         .with(t.subtypes(), subtype)
+                }
+                // "Except it has changeling": "“Changeling” means “This object is every
+                // creature type.”" ([CR 702.73a]) The ability is part of the copiable
+                // values ([CR 707.9a]), so it defines the copy's creature types.
+                //
+                // [CR 702.73a]: https://yawgatog.com/resources/magic-rules/#R70273a
+                // [CR 707.9a]: https://yawgatog.com/resources/magic-rules/#R7079a
+                CopyChange::AddKeywords(added)
+                    if added.intersects(Keywords::CHANGELING)
+                        && types.intersects(Types::CREATURE.union(Types::KINDRED)) =>
+                {
+                    subtypes.with_every_creature_type()
                 }
                 CopyChange::AddSubtype(_)
                 | CopyChange::AddCardTypes(_)

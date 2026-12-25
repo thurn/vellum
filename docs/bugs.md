@@ -6,6 +6,23 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **+1/+2, -0/-1 and other counters did not change power or toughness.** Armor
+  Thrull's +1/+2 counter and Shield Sphere's -0/-1 counter appeared on the
+  creature and did nothing. Layer 7c applied only the +1/+1 and -1/-1 counters,
+  which an object keeps in fields; every other kind is a row of the counter
+  table, and nothing read the rows for power and toughness. It now applies each
+  kind by `CounterKind::pt_change`, which reads the sizes from the kind's name.
+  Guard: `counters_of_other_sizes_change_power_and_toughness` in
+  `engine/crates/vellum_rules_tests/tests/all/pt_counters.rs`.
+
+- **A copy that "has changeling" was not every creature type.** An
+  Omni-Changeling copy of Ornithopter had the changeling keyword and only
+  Ornithopter's type. A printed changeling card has every creature type in its
+  printed type line, so nothing derived the types from the keyword that a copy
+  exception adds. `Copiable::with_excepted_subtypes` now does. Guard:
+  `a_copy_that_gains_changeling_is_every_creature_type` in
+  `engine/crates/vellum_rules_tests/tests/all/copy_changeling.rs`.
+
 - **An effect on several creatures "for as long as it has a counter on it" could
   outlast the counters.** In a game with a card that forbids a keyword, such as
   Archetype of Courage, a resolving effect starts through `start_allowed` in

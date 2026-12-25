@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, cast
 from .card_facts import Cards, Json, Unsupported
 from .mana_symbols import NUMBER_WORDS
 from .payment_trace import turns_face_up
+from . import xmage_classes
 from .xmage_java import ORDER, java_string
 
 if TYPE_CHECKING:
@@ -571,3 +572,15 @@ def refuse_unsaid_plan(exporter: Exporter) -> None:
     after = exporter.trace[exporter.index + 1 : exporter.index + 2]
     if after and not after[0].taps and not after[0].mana:
         raise Unsupported("a payment plan of mana already in the pool")
+
+
+def refuse_payment_taken_unasked(card: str, oracle: str) -> None:
+    """Refuses a "counter unless its controller pays" that XMage's class for `card` collects
+    without asking, as Spell Syphon's calls `cost.pay` with no `chooseUse`: its controller
+    can't decline, where CR 118.12 lets them."""
+    if (
+        "unless its controller pays" in oracle
+        and xmage_classes.uses(card, "cost.pay(")
+        and not xmage_classes.uses(card, "chooseUse")
+    ):
+        raise Unsupported(f"{card}'s payment, which XMage takes without asking")

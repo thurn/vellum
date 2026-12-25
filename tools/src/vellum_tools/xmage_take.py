@@ -3,6 +3,8 @@ hand pick, queued as one target list, and the pick of the bottom."""
 
 from __future__ import annotations
 
+import re
+
 from typing import TYPE_CHECKING, cast
 
 from . import xmage_classes
@@ -187,9 +189,17 @@ def discards_together(exporter: Exporter, source: str) -> bool:
     """Whether resolving `source` has several players discard, XMage taking each one's cards
     from the target queue."""
     text = exporter.faces.oracle.get(source, "").lower()
+    # A discard paid as a cost comes after the activation, and XMage takes it as a choice.
+    paid = any(
+        a["action"] in ("Activate", "Cast")
+        for a in exporter.actions[exporter.index - 1 : exporter.index]
+    )
+    # "Each player draws a card, then discards a card" names the players once.
     return (
-        "each opponent discards" in text or "each player discards" in text
-    ) and discards_as_targets(exporter.cards.card_of(source))
+        not paid
+        and bool(re.search(r"each (player|opponent)\b[^.]*\bdiscards", text))
+        and discards_as_targets(exporter.cards.card_of(source))
+    )
 
 
 def queue_discard(exporter: Exporter, who: str, card: str) -> None:

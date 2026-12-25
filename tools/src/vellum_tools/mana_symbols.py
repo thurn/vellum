@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Sequence
 from itertools import permutations
@@ -476,14 +477,26 @@ def typecycling_line(
         return None
     if len(set(lines)) == 1:
         line = lines[0]
+    elif len(named := _naming_subtype(set(lines), ability)) == 1:
+        line = named[0]
     else:
-        # "Swampcycling {2}, mountaincycling {2}": the abilities are listed in the order
-        # the line prints their keywords.
+        # The abilities are listed in the order the line prints their keywords.
         peers = [a for a in abilities if a.get("cost") == ability.get("cost")]
         if len(peers) != len(lines) or ability not in peers:
             return None
         line = lines[peers.index(ability)]
     return f"{line[0].upper()}{line[1:]} {cost['mana']}"
+
+
+def _naming_subtype(lines: set[str], ability: Json) -> list[str]:
+    """The typecycling keywords whose land type the ability's search names, as
+    "Islandcycling" names Island. A definition may list them in another order."""
+    said = json.dumps(ability.get("instructions", [])).lower()
+    return [
+        line
+        for line in lines
+        if f'"{line.lower().removesuffix("cycling").strip()}"' in said
+    ]
 
 
 def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:

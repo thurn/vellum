@@ -556,6 +556,19 @@ impl<L: Layout> State<L> {
             .map(|row| (row.slot, row.kind, row.timestamp))
     }
 
+    /// The counters that change power and toughness and are kept in no field, each with its
+    /// count: +1/+2 and -0/-1, but not +1/+1 or -1/-1
+    /// (see [CR 122.1a](https://yawgatog.com/resources/magic-rules/#R1221a): "A +X/+Y
+    /// counter on a creature ... adds X to that object's power and Y to that object's
+    /// toughness.").
+    #[inline]
+    pub fn other_pt_counters(&self) -> impl Iterator<Item = (L::Slot, (i8, i8), L::Count)> + '_ {
+        self.counters
+            .rows
+            .iter()
+            .filter_map(|row| Some((row.slot, row.kind.pt_change()?, row.count)))
+    }
+
     /// How many counters of a kind are on the object in `slot`
     /// (see [CR 122.1](https://yawgatog.com/resources/magic-rules/#R1221)). A kind the object
     /// keeps in a field is one read; any other, with nothing stored about the object, one

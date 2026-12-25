@@ -47,6 +47,30 @@ macro_rules! vocabulary {
 counter_kinds!(vocabulary);
 
 impl CounterKind {
+    /// What one counter of this kind adds to power and toughness ([CR 122.1a]): "A +X/+Y
+    /// counter on a creature or on a creature card in a zone other than the battlefield,
+    /// where X and Y are numbers, adds X to that object's power and Y to that object's
+    /// toughness. A -X/-Y counter subtracts from power and toughness similarly." `None` for
+    /// a kind that changes neither.
+    ///
+    /// [CR 122.1a]: https://yawgatog.com/resources/magic-rules/#R1221a
+    pub const fn pt_change(self) -> Option<(i8, i8)> {
+        const fn signed(sign: u8, digit: u8) -> Option<i8> {
+            match sign {
+                b'+' if digit.is_ascii_digit() => Some((digit - b'0') as i8),
+                b'-' if digit.is_ascii_digit() => Some(-((digit - b'0') as i8)),
+                _ => None,
+            }
+        }
+        match self.name().as_bytes() {
+            &[a, x, b'/', b, y] => match (signed(a, x), signed(b, y)) {
+                (Some(power), Some(toughness)) => Some((power, toughness)),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
     /// The keyword a counter of this kind grants (see [CR 122.1b]). Only keywords the
     /// engine implements have a bit here.
     ///
