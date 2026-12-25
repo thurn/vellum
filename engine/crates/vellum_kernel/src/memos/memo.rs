@@ -235,9 +235,6 @@ pub enum Memo<L: Layout = Small> {
     /// can be turned face up for its mana cost if it is a creature card. No rule writes it
     /// yet.
     Manifested,
-    /// This card in exile was exiled to pay the cost of a craft ability (see CR 702.167c),
-    /// beside the [`Memo::ExiledWith`] that names the permanent.
-    CraftMaterial,
     /// The zone this spell was cast from, kept by the spell only where its face reads it:
     /// rebound's "if this spell was cast from your hand". Aftermath needs none, since its half
     /// is cast only from a graveyard. In a game with a card that asks it of a permanent
@@ -456,6 +453,9 @@ pub enum Memo<L: Layout = Small> {
     ///
     /// [CR 115.9c]: https://yawgatog.com/resources/magic-rules/#R1159c
     SoleTarget(Link<L>),
+    /// This card in exile was exiled to pay the cost of a craft ability (see CR 702.167c),
+    /// beside the [`Memo::ExiledWith`] that names the permanent.
+    CraftMaterial,
 }
 
 impl<L: Layout> Memo<L> {
