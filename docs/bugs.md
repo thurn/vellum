@@ -9,10 +9,10 @@ was not found and fixed in the same session. Newest first.
 - Joyful Stormsculptor's "whenever you cast a spell that has convoke" did not
   trigger on a spell that another card gave convoke, such as an artifact cast
   with Chief Engineer on the battlefield. A cast trigger's filter read the
-  keywords of the spell's own face, and only cost payment read the keywords
-  that rule changes give. Cast triggers now read both. Guard: the scenario
-  "a spell another card gives convoke deals damage"; no type separates a
-  spell's printed keywords from all the keywords it has.
+  keywords of the spell's own face, and only cost payment read the keywords that
+  rule changes give. Cast triggers now read both. Guard: the scenario "a spell
+  another card gives convoke deals damage"; no type separates a spell's printed
+  keywords from all the keywords it has.
 
 - A game crashed with "derived characteristics of a permanent" when a player
   activated an ability of a card in a hand, such as a discard ability on a land
