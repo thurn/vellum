@@ -102,7 +102,7 @@ fn the_mill_is_paid_after_the_tap() {
     let events: Vec<_> = g.x.events.drain().collect();
     let tap = events
         .iter()
-        .position(|e| matches!(e, Event::Tap { object } if object.slot == miller))
+        .position(|e| matches!(e, Event::Tap { object, .. } if object.slot == miller))
         .expect("the miller was tapped");
     let mill = events
         .iter()

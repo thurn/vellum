@@ -447,6 +447,13 @@ pub(super) fn batch<L: Layout>(
         MatchedEvent::ControlChanged { object, .. } => {
             pair_count(source, object, &trigger.subject, ms, members(object)).saturating_mul(base)
         }
+        // Each token of a stack that turned is a permanent of its own, unless the trigger says
+        // "one or more".
+        MatchedEvent::Tapped { object, .. } | MatchedEvent::Untapped { object }
+            if !trigger.batched =>
+        {
+            pair_count(source, object, &trigger.subject, ms, members(object)).saturating_mul(base)
+        }
         // Each token of a stack that entered attached is an attachment of its own.
         MatchedEvent::BecomesAttached { attachment, .. } => pair_count(
             source,
@@ -487,10 +494,10 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::Unblocked { .. }
         | MatchedEvent::CountersRemoved { .. }
         | MatchedEvent::Tapped { .. }
+        | MatchedEvent::Untapped { .. }
         | MatchedEvent::TappedTogether { .. }
         | MatchedEvent::ExcessDamage { .. }
         | MatchedEvent::UntappedInStep { .. }
-        | MatchedEvent::Untapped { .. }
         | MatchedEvent::LifeLost { .. }
         | MatchedEvent::PlayerLost { .. }
         | MatchedEvent::CountersPut { .. }

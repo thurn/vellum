@@ -46,7 +46,9 @@ pub use shared::move_batch_by;
 pub(crate) use shared::move_batch_to_by;
 pub use shared::move_one_by;
 use shared::{assert_none_taken, claim_taken, disown_unmoved, match_shared, putters};
-pub(crate) use tapping::{as_one_event, interrupt, resume, set_tapped, tap_together, untap};
+pub(crate) use tapping::{
+    as_one_event, interrupt, resume, set_tapped, tap_together, tap_together_by, untap,
+};
 
 mod bottomed;
 mod buried;

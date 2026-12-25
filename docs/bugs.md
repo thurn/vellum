@@ -75,6 +75,15 @@ was not found and fixed in the same session. Newest first.
   `engine/cards/cards_2024_h1/big/esoteric_duplicator.rs`, and
   `SACRIFICED_SIZED_TOKEN` in
   `engine/crates/vellum_cards/src/library/departed_values.rs`.
+- **A "becomes tapped" ability triggered once for a whole stack of tokens.**
+  When a spell tapped three identical tokens that the engine keeps as one stack,
+  "Whenever a creature becomes tapped" triggered once instead of three times,
+  and "becomes untapped" had the same fault. The count of triggers for these two
+  events in `batch` (`engine/crates/vellum_rules/src/stack/trigger/times.rs`)
+  ignored how many tokens the stack holds. It now counts each token (CR 603.2c).
+  Guard:
+  `a_tap_trigger_triggers_for_each_token_of_a_stack_unless_it_says_one_or_more`
+  in `engine/crates/vellum_rules_tests/tests/all/batched_triggers/totals.rs`.
 
 - **A permanent that a cost sacrifices could not be tapped for that cost's
   mana.** With Urza, Lord High Artificer and two Islands, a creature wearing

@@ -428,6 +428,7 @@ impl Scope<'_> {
                             trigger.event,
                             crate::TriggerEvent::Discards
                                 | crate::TriggerEvent::BecomesTapped
+                                | crate::TriggerEvent::Taps
                                 | crate::TriggerEvent::DealtExcessNoncombatDamage
                                 | crate::TriggerEvent::UntapsInUntapStep
                                 | crate::TriggerEvent::DiesTotalingPower

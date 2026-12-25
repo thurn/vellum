@@ -104,6 +104,7 @@ pub(super) fn subjects(
         (TriggerEvent::BecomesTapped, Subject::A(filter)) => {
             becomes_tapped(def, place, t, filter, out);
         }
+        (TriggerEvent::Taps, Subject::A(_)) => taps(def, place, out),
         (TriggerEvent::TurnedFaceUp, Subject::A(Filter::Any)) => turn_land_up(def, place, out),
         (
             TriggerEvent::DealsDamage {
@@ -497,6 +498,29 @@ fn departures(
         opening.aim(P0, mine);
         opening.cast(def, P0, names::GET_LOST);
         opening.aim(P0, mine);
+        opening.stimuli.push(Stimulus::Keep);
+        out.push(opening);
+    }
+}
+
+/// Icy Manipulator taps a creature: one an opponent controls, then one of your own, only one of
+/// which most subjects accept.
+fn taps(def: &'static CardDef, place: Place, out: &mut Vec<Opening>) {
+    for (owner, label) in [
+        (P1, "tap a creature an opponent controls"),
+        (P0, "tap a creature you control"),
+    ] {
+        let creature = props::FLIER.card;
+        let mut opening = Opening::new(def, place, label);
+        opening.permanent(owner, creature);
+        opening.permanent(P0, names::ICY_MANIPULATOR);
+        opening.admit(def, names::ICY_MANIPULATOR);
+        opening.stimuli.push(Stimulus::Try(Action::activate(
+            P0,
+            names::ICY_MANIPULATOR,
+            0,
+        )));
+        opening.aim(P0, creature);
         opening.stimuli.push(Stimulus::Keep);
         out.push(opening);
     }

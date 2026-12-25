@@ -124,7 +124,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::BecomesTapped if trigger.batched => Event::Enters,
         // Turned sideways, or upright again.
         Event::BecomesTapped => Event::BecomesUntapped,
-        Event::BecomesUntapped => Event::BecomesTapped,
+        // Turned the other way, or tapped by whoever it is rather than by the player named.
+        Event::BecomesUntapped | Event::Taps => Event::BecomesTapped,
         Event::Discards if trigger.batched => Event::GainsLife,
         Event::CreatesTokenEach => Event::CreatesTokens,
         Event::PlayerAttacks(_)

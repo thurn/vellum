@@ -4,10 +4,11 @@
 
 use super::{Sink, settle};
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
-use vellum_kernel::event::EventKind;
+use vellum_kernel::event::{Event, EventKind};
 use vellum_kernel::fired_together::FiredTogether;
 use vellum_kernel::reference::Permanent;
 
@@ -29,13 +30,31 @@ pub(crate) fn set_tapped<L: Layout>(
     permanent: Permanent<L>,
     tapped: bool,
 ) -> Result<(), Full> {
+    set_tapped_by(s, t, sink, permanent, tapped, None)
+}
+
+/// [`set_tapped`], naming the player who taps the permanent, where that is not always its
+/// controller: "whenever you tap an untapped creature an opponent controls"
+/// ([`crate::card::TriggerEvent::Taps`]).
+#[inline]
+pub(crate) fn set_tapped_by<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    permanent: Permanent<L>,
+    tapped: bool,
+    by: Option<Seat>,
+) -> Result<(), Full> {
     if s.object(permanent.slot()).is_tapped() == tapped {
         return Ok(());
     }
     if tapped {
         crate::objects::face_down::before_use(s, t, sink, permanent.slot())?;
     }
-    let e = s.set_tapped(permanent, tapped);
+    let mut e = s.set_tapped(permanent, tapped);
+    if let Event::Tap { by: tapper, .. } = &mut e {
+        *tapper = by;
+    }
     settle(s, t, sink, e)
 }
 
@@ -50,11 +69,23 @@ pub(crate) fn tap_together<L: Layout>(
     sink: &mut Sink<L>,
     permanent: Permanent<L>,
 ) -> Result<(), Full> {
+    tap_together_by(s, t, sink, permanent, None)
+}
+
+/// [`tap_together`], naming the player who taps the permanent ([`set_tapped_by`]).
+#[inline]
+pub(crate) fn tap_together_by<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    permanent: Permanent<L>,
+    by: Option<Seat>,
+) -> Result<(), Full> {
     let heard = t.listens_anywhere().hears(EventKind::TappedTogether);
     if heard {
         s.set_taps_together(true);
     }
-    set_tapped(s, t, sink, permanent, true)?;
+    set_tapped_by(s, t, sink, permanent, true, by)?;
     if heard {
         s.set_taps_together(false);
     }

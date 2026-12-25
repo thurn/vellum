@@ -147,6 +147,9 @@ pub enum Malformed {
     /// A batched trigger must listen for a supported zone change with a plural subject, or for
     /// counters put.
     BatchedTrigger,
+    /// "Whenever you tap one or more untapped ..." ([`crate::TriggerEvent::Taps`], batched) of an
+    /// ability that may trigger more than once each turn.
+    BatchedTaps,
     /// "For the first time each turn" ([`crate::Ability::first_time_each_turn`]) on a trigger
     /// that is not about the ability's own object or a player's life gain or loss
     /// ([`crate::Trigger::takes_first_time`]).

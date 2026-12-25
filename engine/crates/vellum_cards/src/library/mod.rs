@@ -210,6 +210,7 @@ mod used_modes;
 pub mod watched_player;
 pub mod x_costs;
 mod x_counters;
+pub mod you_tap;
 pub mod your_cards_exiled;
 pub mod zone_triggers;
 pub mod zones;
@@ -300,6 +301,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     survival_instructions::BY_CARD,
     trigger_clauses::BY_CARD,
     trigger_events::BY_CARD,
+    you_tap::BY_CARD,
     one_event::BY_CARD,
     turn_totals::BY_CARD,
     designations::BY_CARD,

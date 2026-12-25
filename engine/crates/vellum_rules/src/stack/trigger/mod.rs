@@ -47,6 +47,7 @@ mod secondary;
 mod state;
 mod step;
 mod subject;
+mod tapping;
 mod times;
 mod total_power;
 mod unchosen;

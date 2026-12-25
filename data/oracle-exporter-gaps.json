@@ -3693,5 +3693,11 @@
     "card": "Specter of Mortality",
     "scenario": "Specter of Mortality that exiles nothing has no second trigger",
     "gap": "Forge does not ask which cards to exile as Vellum does, so the game ends before the script's answer is used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hylda of the Icy Crown",
+    "scenario": "Two creatures tapped at once give Hylda two payments and two choices",
+    "gap": "As the ability that Hylda's \"When you do\" made resolves, the exporter takes it for the ability that offers the payment, because the stack snapshot names the card and not the ability, and it queues a \"No\" for a payment XMage never asks for there. XMage then declines the second trigger's payment with it. Without that line XMage plays the scenario and agrees with Vellum. Forge plays it as it is."
   }
 ]

@@ -137,6 +137,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::Reflexive
             | TriggerEvent::Exploits
             | TriggerEvent::BecomesTapped
+            | TriggerEvent::Taps
             | TriggerEvent::DealtExcessNoncombatDamage
             | TriggerEvent::UntapsInUntapStep
             | TriggerEvent::DiesTotalingPower
@@ -238,6 +239,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::Reflexive
             | TriggerEvent::Exploits
             | TriggerEvent::BecomesTapped
+            | TriggerEvent::Taps
             | TriggerEvent::DealtExcessNoncombatDamage
             | TriggerEvent::UntapsInUntapStep
             | TriggerEvent::DiesTotalingPower

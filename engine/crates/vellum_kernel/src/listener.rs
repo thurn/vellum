@@ -227,6 +227,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Acted(_)
         // The permanent tapped for mana and the player who activated the mana ability.
         | ClassifiedTrigger::TappedForMana
+        // The permanent tapped, and the player who tapped it.
+        | ClassifiedTrigger::Taps
         // The permanent, and the player who gained control of it.
         | ClassifiedTrigger::ControlChanged { .. }
         // The Room, and the player who unlocked its door.

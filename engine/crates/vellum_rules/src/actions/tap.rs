@@ -26,17 +26,22 @@ pub fn tap<L: Layout>(game: &mut Game<'_, L>, permanent: Permanent<L>) -> Result
     event::set_tapped(game.state, game.table, game.sink, permanent, true)
 }
 
-/// Taps the untapped permanents named by the instruction.
+/// Taps the untapped permanents named by the instruction. The player who taps them is the
+/// controller of the spell or ability, whoever controls the permanents (see [CR 608.2c]): "The
+/// controller of the spell or ability follows its instructions in the order written."
+///
+/// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
 ) -> Result<Outcome<L>, Full> {
     let mut left = run.permanents(objects);
     let mut tapped = Bitboard::EMPTY;
+    let by = Some(run.you());
     while let Some(permanent) = run.state().next_permanent(&mut left) {
         if !run.state().object(permanent.slot()).is_tapped() {
             let game = run.game();
-            event::tap_together(game.state, game.table, game.sink, permanent)?;
+            event::tap_together_by(game.state, game.table, game.sink, permanent, by)?;
             tapped.insert(permanent.slot());
             if run.game().table.can(Capability::ReadsKeptObjects) {
                 run.keep_tapped(permanent.slot());

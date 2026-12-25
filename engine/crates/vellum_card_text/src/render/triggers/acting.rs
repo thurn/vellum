@@ -7,6 +7,35 @@ use crate::effect::Players;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 impl Ctx {
+    /// "Whenever you tap an untapped creature an opponent controls" ([`TriggerEvent::Taps`]), or
+    /// with "one or more untapped creatures your opponents control", where `player_taps` is "you
+    /// tap". The filter leaves "untapped" out.
+    pub(super) fn taps_trigger_text(&mut self, trigger: &Trigger, player_taps: &str) -> String {
+        let kind = Kind::Permanent;
+        let what = match trigger.subject {
+            Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) => {
+                let mut noun = self.noun(filter, kind);
+                noun.first_adjective("untapped");
+                match (trigger.subject, trigger.batched) {
+                    (Subject::A(_), false) => noun.indefinite(kind),
+                    (Subject::A(_), true) => format!("one or more {}", noun.plural(kind)),
+                    (Subject::Another(_), true) => {
+                        format!("one or more other {}", noun.plural(kind))
+                    }
+                    (Subject::ThisOr(_), _) => {
+                        format!("{} or another {}", self.this, noun.singular(kind))
+                    }
+                    _ => format!("another {}", noun.singular(kind)),
+                }
+            }
+            Subject::AttachedTo => self.attached_to(),
+            Subject::This | Subject::Carried(_) | Subject::AttackingYouOrYourPlaneswalkers => {
+                self.this.clone()
+            }
+        };
+        format!("whenever {player_taps} {what}")
+    }
+
     /// A trigger whose subject is the object the event happens to or the object that acts.
     pub(in crate::render) fn object_trigger_text(&mut self, trigger: &Trigger) -> String {
         let duration = if matches!(

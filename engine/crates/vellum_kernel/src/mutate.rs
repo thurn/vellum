@@ -76,7 +76,7 @@ impl<L: Layout> State<L> {
             self.flags.derived_dirty = true;
         }
         if tapped {
-            Event::Tap { object }
+            Event::Tap { object, by: None }
         } else {
             Event::Untap { object }
         }

@@ -198,6 +198,9 @@ pub enum ClassifiedTrigger {
     /// A permanent becomes tapped ([`TriggerEvent::BecomesTapped`]), classified from a tap by
     /// [`crate::event::Event::matched_secondary`].
     Tapped,
+    /// A player taps a permanent ([`TriggerEvent::Taps`]), "one or more" of them or each. It is
+    /// indexed as [`Self::Tapped`] is: the same tap makes both trigger.
+    Taps,
     /// "One or more" permanents become tapped: [`TriggerEvent::BecomesTapped`], batched.
     TappedTogether,
     /// Creatures are dealt excess noncombat damage
@@ -360,6 +363,7 @@ impl ClassifiedTrigger {
             TriggerEvent::IsDealtDamageAtLeast(n) => Self::DealtDamageAtLeast(n),
             TriggerEvent::Exploits => Self::Exploits,
             TriggerEvent::BecomesTapped => Self::Tapped,
+            TriggerEvent::Taps => Self::Taps,
             TriggerEvent::DealtExcessNoncombatDamage => Self::ExcessDamage,
             TriggerEvent::BecomesUntapped => Self::Untapped,
             TriggerEvent::UntapsInUntapStep => Self::UntappedInStep,
@@ -441,7 +445,7 @@ impl ClassifiedTrigger {
             Self::CountersRemoved(_) => EventKind::CountersRemoved,
             Self::DealtDamage { .. } | Self::DealtDamageAtLeast(_) => EventKind::DealtDamage,
             Self::Exploits | Self::Sacrificed => EventKind::Sacrificed,
-            Self::Tapped => EventKind::Tapped,
+            Self::Tapped | Self::Taps => EventKind::Tapped,
             Self::TappedTogether => EventKind::TappedTogether,
             Self::ExcessDamage => EventKind::ExcessDamage,
             Self::Untapped => EventKind::Untapped,
