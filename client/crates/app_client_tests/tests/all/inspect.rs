@@ -17,7 +17,7 @@ const WINDOW: Size = Size {
 };
 
 /// A table with no stack: lands and a creature on each side, cards in each hand.
-fn table() -> ViewBuilder {
+pub(super) fn table() -> ViewBuilder {
     let mut view = ViewBuilder::new();
     for side in [Side::YOU, Side::OPPONENT] {
         for _ in 0..3 {
@@ -36,7 +36,7 @@ fn table() -> ViewBuilder {
 }
 
 /// A page that plays `view` from the viewer's seat, with the card records of its cards.
-fn page(view: &ViewBuilder) -> Page {
+pub(super) fn page(view: &ViewBuilder) -> Page {
     let mut messages = vec![FixtureMessage::game_update(&view.update())];
     messages.insert(0, fixture_message(&messages, TokenMakers::NONE));
     let mut page = Page::new(
@@ -52,7 +52,7 @@ fn page(view: &ViewBuilder) -> Page {
 
 /// Hovers `card` and draws the frame after, in which the inspector follows the card the
 /// pointer found.
-fn hover(page: &mut Page, card: &str) {
+pub(super) fn hover(page: &mut Page, card: &str) {
     page.hover(card);
     page.step(Duration::from_millis(16));
 }

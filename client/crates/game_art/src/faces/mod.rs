@@ -10,6 +10,7 @@ mod custom;
 mod doors;
 mod dynamic;
 mod face_down;
+mod transform;
 pub use face_down::{casts_face_down, is_face_down_spell};
 mod faceless;
 mod held;
@@ -212,6 +213,8 @@ pub struct FaceList {
     halves: BTreeMap<FaceId, FaceId>,
     /// The faces of the halves of each Room, each with the face of the whole card.
     wholes: Vec<(FaceId, FaceId)>,
+    /// The back face of each front face that can transform, by the front face.
+    transforming: BTreeMap<FaceId, FaceId>,
     /// Plate faces registered during play for abilities whose text differs from printed.
     custom_plates: Vec<CustomPlate>,
     /// The level bars, by their source's face and `nth`, whose plates already say their
@@ -486,6 +489,7 @@ impl FaceList {
             ));
             self.add_rooms(ids[i], &face.rooms);
         }
+        self.add_transform(entry, &ids);
         if !token {
             for name in [asked, entry.name.as_str()] {
                 self.cards

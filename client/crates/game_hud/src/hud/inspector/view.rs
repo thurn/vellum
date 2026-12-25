@@ -166,8 +166,8 @@ pub struct CardInputs<'a> {
     costs: Option<(Option<u64>, &'a [PaidCost])>,
     printed: Option<[i32; 2]>,
     refused_by: Option<&'a str>,
-    /// The original front face shown beside a transformed permanent, headed "Transformed From".
-    transformed_from: Option<(&'a str, FaceId)>,
+    /// The card's other face, shown beside this one.
+    other: Option<super::other::OtherFace<'a>>,
     /// The printed ∞ abilities of a permanent ([`infinity_lines`]), a paragraph each.
     infinity: Vec<&'a str>,
     /// The printed rules text of a face-up permanent.
@@ -191,7 +191,7 @@ pub struct CardKey {
     costs: Option<(Option<u64>, Vec<PaidCost>)>,
     printed: Option<[i32; 2]>,
     refused_by: Option<String>,
-    transformed_from: Option<FaceId>,
+    other: Option<FaceId>,
 }
 
 impl<'a> CardInputs<'a> {
@@ -224,14 +224,7 @@ impl<'a> CardInputs<'a> {
             _ => None,
         });
         let refused_by = refused_by(inspected, view);
-        let transformed_from = (object.zone == ZoneName::Battlefield
-            && object.transformed
-            && object.facing == Facing::Up)
-            .then(|| {
-                let other = object.other_face.as_deref()?;
-                Some((other, faces.find(other)?))
-            })
-            .flatten();
+        let other = super::other::of(object, faces);
         let rules = (object.zone == ZoneName::Battlefield && object.facing == Facing::Up)
             .then(|| faces.get(inspected.face)?.text.rules.as_deref())
             .flatten();
@@ -269,7 +262,7 @@ impl<'a> CardInputs<'a> {
             (inspected.x, inspected.origin),
             taken,
             (&inspected.targets, &fixed),
-            transformed_from.is_some(),
+            other.is_some(),
             0.0,
         );
         Some(Self {
@@ -292,7 +285,7 @@ impl<'a> CardInputs<'a> {
             })
             .and_then(|face| faces.get(face)?.printed),
             refused_by,
-            transformed_from,
+            other,
             infinity,
             rules,
             disguised,
@@ -312,12 +305,12 @@ impl<'a> CardInputs<'a> {
             costs: self.costs.map(|(x, paid)| (x, paid.to_vec())),
             printed: self.printed,
             refused_by: self.refused_by.map(str::to_owned),
-            transformed_from: self.transformed_from_face(),
+            other: self.other_face(),
         }
     }
 
-    pub(super) fn transformed_from_face(&self) -> Option<FaceId> {
-        self.transformed_from.map(|(_, face)| face)
+    pub(super) fn other_face(&self) -> Option<FaceId> {
+        self.other.map(|other| other.face)
     }
 
     pub(super) fn corner(&self) -> Vec2 {
@@ -372,7 +365,7 @@ impl<'a> CardInputs<'a> {
             (self.inspected.x, self.inspected.origin),
             self.taken,
             (&self.inspected.targets, &fixed),
-            self.transformed_from.is_some(),
+            self.other.is_some(),
             self.extra_height,
         );
         if next == self.place {
@@ -487,7 +480,7 @@ pub(super) fn inspector(input: &CardInputs<'_>) -> Element {
             }))
     });
     let lines = state_lines(input, inner);
-    let panel_name = if input.transformed_from.is_some() {
+    let panel_name = if input.other.is_some() {
         name.to_owned()
     } else {
         format!("{name}, inspected")
@@ -513,30 +506,9 @@ pub(super) fn inspector(input: &CardInputs<'_>) -> Element {
                 .as_ref()
                 .map(|reason| refusal(reason, input.refused_by, inner, input.words)),
         );
-    if let Some((other_name, other_face)) = input.transformed_from {
-        // Arena shows the original face beside a transformed permanent under "Transformed From"
-        // (Jid9FrYiQSs 12:33.5, AhTcvQ-lQQQ 20:59.0).
-        let original = column()
-            .name(&format!("Transformed From: {other_name}"))
-            .width(place.panel_width)
-            .padding(pad)
-            .gap(space::S)
-            .align_items(Align::Center)
-            .background(color::SURFACE_SUNK)
-            .radius(RADIUS)
-            .passes(true)
-            .child(
-                text(&input.words.format(&Msg::hud_inspector_transformed_from()))
-                    .style(type_style::PILL)
-                    .color(color::TEXT)
-                    .max_width(inner),
-            )
-            .child(super::face::upright(
-                other_face,
-                "original face",
-                input.face_width(),
-                input.card,
-            ));
+    if let Some(other) = input.other {
+        let widths = (place.panel_width, pad, input.face_width());
+        let original = super::other::panel(other, widths, input.card, input.words);
         let (first, second) = if place.on_left {
             (original, panel)
         } else {
