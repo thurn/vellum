@@ -3132,5 +3132,45 @@
       "graveyard"
     ],
     "extra": []
+  },
+  "Blade of Shared Souls": {
+    "reason": "wording",
+    "note": "The renderer says \"other than that creature\" for \"another\" and puts the duration after the copy instruction.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "other"
+    ]
+  },
+  "Bladehold War-Whip": {
+    "reason": "wording",
+    "note": "The rule change applies to its controller's activations; the renderer leaves out \"you activate\".",
+    "missing": [
+      "you"
+    ],
+    "extra": [],
+    "order": "activate, activate -> activate"
+  },
+  "Conduit of Worlds": {
+    "reason": "wording",
+    "note": "The renderer says \"cast spells\" for \"cast additional spells\", which after a spell was just cast forbids the same spells.",
+    "missing": [
+      "additional"
+    ],
+    "extra": []
+  },
+  "Encroaching Mycosynth": {
+    "reason": "wording",
+    "note": "The renderer lists the owned cards, the spells and the permanents in one sentence; all three get the same added type.",
+    "missing": [
+      "own",
+      "same",
+      "true"
+    ],
+    "extra": [
+      "your",
+      "zone"
+    ]
   }
 }

@@ -11,10 +11,13 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::IchorplateGolem
     .abilities(&[
-        Ability::triggered(&Trigger::enters(Subject::A(Filter::All(&[
-            Filter::Types(Types::CREATURE),
-            Filter::Whose(&Players::You),
-        ]))))
+        Ability::triggered(&Trigger::of(
+            TriggerEvent::Enters,
+            Subject::A(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::You),
+            ])),
+        ))
         .only_if(&Condition::Is(
             Objects::TriggeredOn,
             with_counter(CounterKind::Oil),

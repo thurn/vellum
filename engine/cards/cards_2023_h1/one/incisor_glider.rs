@@ -9,19 +9,16 @@
 
 use crate::prelude::*;
 
-const THREE_POISON: Condition = Condition::Compare(
-    Amount::PlayerCounters(Players::You, CounterKind::Poison),
-    Comparison::AtLeast,
-    Amount::Fixed(3),
-);
-
 pub static CARD: CardDef = Printed::IncisorGlider
     .keywords(Keywords::FLYING)
     .abilities(&[Ability::triggered(&Trigger::ATTACKS)
         .only_if(&Condition::Compare(
-            Amount::PlayersWho(Players::EachOpponent, &THREE_POISON),
+            Amount::Most(
+                Players::EachOpponent,
+                &Amount::PlayerCounters(Players::You, CounterKind::Poison),
+            ),
             Comparison::AtLeast,
-            Amount::Fixed(1),
+            Amount::Fixed(3),
         ))
         .effect(&modify(
             permanents(Filter::All(&[
