@@ -25,7 +25,7 @@ use crate::table::GameTable;
 
 use super::super::super::outlet::evidence_sets;
 use super::super::super::remembered::Paying;
-use super::{Position, RichSupply, Search, outlets, pays_unstacked};
+use super::{Position, RichSupply, Search, outlets_for, pays_unstacked};
 
 /// The most tokens [`pays_through_outlets`] takes off one stack, so that a cost of hundreds
 /// does not fill the board of the copy it searches.
@@ -57,7 +57,7 @@ pub(in crate::mana) fn pays_through_outlets<L: Layout>(
         return pays_unstacked(s, t, player, cost, exclude, paying);
     }
     let mut peeled = None;
-    for o in outlets(s, t, player, exclude | paying.spared(s, player)) {
+    for o in outlets_for(s, t, player, exclude, paying) {
         // Each activation adds at least one mana.
         let most = (cost.total(0).to_u64())
             .saturating_mul(o.takes.into())

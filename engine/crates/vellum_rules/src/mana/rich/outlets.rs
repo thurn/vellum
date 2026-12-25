@@ -195,6 +195,30 @@ pub(crate) fn outlets<L: Layout>(
     out
 }
 
+/// [`outlets`] for a payment of what `paying` is for: none takes a card it spares
+/// ([`Paying::spared`]), nor moves a permanent that the cost has yet to move
+/// ([`Paying::moved`]), though one may still tap that permanent.
+pub(crate) fn outlets_for<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    exclude: Bitboard<L::Slot>,
+    paying: Paying<L>,
+) -> Vec<Outlet<L>> {
+    let mut out = outlets(s, t, player, exclude | paying.spared_cards(s, player));
+    if let Some((one, other)) = paying.moved() {
+        let moved = Bitboard::single(one) | Bitboard::single(other);
+        out.retain_mut(|o| {
+            if o.action == CostAction::Tap {
+                return true;
+            }
+            o.fodder &= !moved;
+            enough(s, t, &o.chosen, o.fodder)
+        });
+    }
+    out
+}
+
 /// [`pays_through_outlets`], taking each stack of tokens at most once.
 #[cold]
 #[inline(never)]
@@ -206,7 +230,7 @@ fn pays_unstacked<L: Layout>(
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<bool, Full> {
-    let mut outlets = outlets(s, t, player, exclude | paying.spared(s, player));
+    let mut outlets = outlets_for(s, t, player, exclude, paying);
     outlets.retain(|o| products::may_pay(s, t, o, paying));
     if outlets.is_empty() {
         return Ok(false);

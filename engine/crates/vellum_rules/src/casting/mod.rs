@@ -34,6 +34,7 @@ mod graveyard;
 mod keyed;
 pub(crate) mod land;
 mod legal;
+pub(crate) use legal::spare_moved;
 mod life_for_mana;
 mod mana_payment;
 pub(crate) mod modal;

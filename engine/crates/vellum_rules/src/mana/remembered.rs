@@ -258,6 +258,14 @@ impl<L: Layout> Paying<L> {
         {
             paying.spared = Spared::All(object.slot);
         }
+        if t.can(Capability::PricedMana)
+            && let StackItem::Activated { paid, .. } = entry.item
+            && let Some(source) = entry.object()
+            && let Some(ability) = entry.ability_in(t)
+        {
+            let granted = paid.map(|granter| granter.slot);
+            paying = crate::casting::spare_moved(paying, t, source.slot, ability, granted);
+        }
         if t.can(Capability::UsesPermanentToCast)
             && let StackItem::Spell {
                 card, face, costs, ..

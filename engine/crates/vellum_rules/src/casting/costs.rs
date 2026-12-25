@@ -22,7 +22,7 @@ use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::any_mana::Spends;
-use super::legal::{only_for_mayhem, spent_by_cost};
+use super::legal::{granter_spent, only_for_mayhem, spent_by_cost};
 use super::steps::top;
 use super::targets::source_of;
 
@@ -621,7 +621,7 @@ pub fn cast_payable<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
 }
 
 /// `spent` with the permanent the cost of `ability` exiles, taps or sacrifices because it granted
-/// the ability ([`vellum_card::CostPart::Granter`]), which is kept from the mana payment
+/// the ability ([`vellum_card::CostPart::Granter`]), where it pays no mana ([`granter_spent`])
 /// ([CR 118.3]): "A player can't pay a cost without having the necessary resources to pay it
 /// fully."
 ///
@@ -629,6 +629,8 @@ pub fn cast_payable<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
 #[cold]
 #[inline(never)]
 fn keep_granter<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
     entry: &StackEntry<L>,
     ability: &Ability,
     mut spent: Bitboard<L::Slot>,
@@ -638,6 +640,7 @@ fn keep_granter<L: Layout>(
             paid: Some(granter),
             ..
         } = entry.item
+        && granter_spent(s, t, granter.slot, ability)
     {
         spent.insert(granter.slot);
     }
@@ -655,9 +658,9 @@ pub(super) fn spent_by_entry<L: Layout>(
     match source_of(entry) {
         Some(source) => {
             let ability = entry.ability_in(t).expect("an ability's entry");
-            let spent = spent_by_cost(source, ability);
+            let spent = spent_by_cost(s, t, source, ability);
             if t.can(Capability::ReadsGranter) {
-                keep_granter(entry, ability, spent)
+                keep_granter(s, t, entry, ability, spent)
             } else {
                 spent
             }

@@ -15,9 +15,10 @@ use crate::facade::{CardTable, Decision, Decklist, Opt, Profile, reference};
 use vellum_card::effect::build::{gain_life, modify, target, you};
 use vellum_card::prelude::CANT_BE_SACRIFICED;
 use vellum_card::{
-    Ability, Amount, CardDef, CastingOption, Castings, Cost, CostPart, Dealing, Duration, Effect,
-    Face, FaceIx, Filter, LayerSpec, ManaColor, ManaCost, ManaSet, Modification, ObjectAbility,
-    Objects, Players, Purpose, Subject, TargetSpec, Term, Trigger, Types, Zone,
+    Ability, Amount, CardDef, CastingOption, Castings, Chosen, Cost, CostAction, CostPart, Dealing,
+    Duration, Effect, Face, FaceIx, Filter, LayerSpec, ManaColor, ManaCost, ManaSet, Measure,
+    Modification, ObjectAbility, Objects, Players, Purpose, Subject, TargetSpec, Term, Trigger,
+    Types, Zone,
 };
 
 const PLUS: CounterKind = CounterKind::PlusOne;
@@ -203,9 +204,61 @@ static GROWTH: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// "Tap an untapped artifact you control: Add {U}."
+static TUTOR: CardDef = vellum_card::definition::card(
+    "Test Tutor",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::mana(
+            Cost::of_parts(&[CostPart::Chosen(
+                CostAction::Tap,
+                Chosen {
+                    zone: Zone::Battlefield,
+                    filter: Filter::Types(Types::ARTIFACT),
+                    measure: Measure::Count(1),
+                    other: false,
+                },
+            )]),
+            ManaSet::one(ManaColor::Blue),
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Sacrifice an artifact: Add {C}{C}."
+static FURNACE: CardDef = vellum_card::definition::card(
+    "Test Furnace",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::mana(
+            Cost::of_parts(&[CostPart::sacrifice(Filter::Types(Types::ARTIFACT))]),
+            ManaSet::of(ManaColor::Colorless, 2),
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "{1}, Sacrifice this artifact: You gain 1 life."
+static RELIC: CardDef = vellum_card::definition::card(
+    "Test Relic",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::activated(Cost::of(
+            vellum_card::mana("{1}"),
+            &[CostPart::This(CostAction::Sacrifice)],
+        ))
+        .effect(&gain_life(you(), 1))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 fn game() -> Game {
     static CARDS: CardTable = CardTable::new(&[
-        &LAND, &BEAR, &POLE, &LESSON, &ENGINE, &MOTOR, &WURM, &GROWTH, &MALLET, &ANVIL,
+        &LAND, &BEAR, &POLE, &LESSON, &ENGINE, &MOTOR, &WURM, &GROWTH, &MALLET, &ANVIL, &TUTOR,
+        &FURNACE, &RELIC,
     ]);
     const DECK: &Decklist = &[
         (20, LAND.name),
@@ -218,6 +271,9 @@ fn game() -> Game {
         (2, GROWTH.name),
         (2, MALLET.name),
         (2, ANVIL.name),
+        (2, TUTOR.name),
+        (2, FURNACE.name),
+        (2, RELIC.name),
     ];
     Game::with(&CARDS, DECK, Profile::EXACT)
 }
@@ -350,6 +406,58 @@ fn an_equipment_that_cannot_be_sacrificed_pays_for_nothing() {
     g.give(g.me, LAND.name, Zone::Battlefield);
     g.s.board().attach(anvil, bear);
     assert!(granted(&g.current(), bear).is_empty());
+}
+
+/// The permanent that a cost sacrifices, and the activation of it to offer: a [`MALLET`] on a
+/// creature, which grants it, or a [`RELIC`], which has it.
+fn sacrificed_by_its_cost(g: &mut Game, is_granted: bool) -> (Slot, Vec<Opt>) {
+    if is_granted {
+        let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+        let mallet = g.give(g.me, MALLET.name, Zone::Battlefield);
+        g.s.board().attach(mallet, bear);
+        (mallet, granted(&g.current(), bear))
+    } else {
+        let relic = g.give(g.me, RELIC.name, Zone::Battlefield);
+        let d = g.current();
+        let offered = (0..d.len())
+            .filter_map(|i| d.candidates.option(crate::facade::Choice(i as u16)))
+            .filter(|opt| matches!(opt, Opt::Activate { slot, .. } if *slot == relic))
+            .collect();
+        (relic, offered)
+    }
+}
+
+/// See CR 601.2g: "Mana abilities must be activated before costs are paid." A tapped permanent
+/// can still be sacrificed, so it pays for the mana first.
+#[test]
+fn a_permanent_that_a_cost_sacrifices_is_tapped_for_its_mana_first() {
+    for is_granted in [true, false] {
+        for outlets in [&[TUTOR.name][..], &[FURNACE.name, TUTOR.name]] {
+            let mut g = game();
+            for name in outlets {
+                g.give(g.me, name, Zone::Battlefield);
+            }
+            let (spent, offered) = sacrificed_by_its_cost(&mut g, is_granted);
+            assert_eq!(offered.len(), 1, "granted: {is_granted}, {outlets:?}");
+            let life = g.s.player(g.me).life();
+            g.pick(offered[0]);
+            resolve(&mut g);
+            assert_eq!(g.s.object(spent).zone(), Zone::Graveyard);
+            assert_eq!(g.s.player(g.me).life(), life + 1);
+        }
+    }
+}
+
+/// See CR 601.2h: "The player pays the total cost." A permanent sacrificed for mana is not
+/// there to be sacrificed for the cost.
+#[test]
+fn a_permanent_that_a_cost_sacrifices_is_not_sacrificed_for_its_mana() {
+    for is_granted in [true, false] {
+        let mut g = game();
+        g.give(g.me, FURNACE.name, Zone::Battlefield);
+        let (_, offered) = sacrificed_by_its_cost(&mut g, is_granted);
+        assert!(offered.is_empty(), "granted: {is_granted}");
+    }
 }
 
 /// Whether the solver finds a plan for `cost`, having checked that the reference payer agrees.

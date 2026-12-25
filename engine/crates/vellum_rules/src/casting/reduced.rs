@@ -413,7 +413,7 @@ fn amount<L: Layout>(s: &State<L>, t: &GameTable, keyword: ReducingKeyword, slot
 /// chosen to emerge, since the permanent must still be there to be sacrificed (CR 601.2h).
 /// The permanent's other mana abilities may, so a permanent with both kinds is not spent at
 /// all, which keeps the payment legal at the price of a payment no card yet needs.
-fn moves_itself<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+pub(super) fn moves_itself<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     s.abilities(t, slot).any(|(_, a)| moves_its_source(a))
 }
 

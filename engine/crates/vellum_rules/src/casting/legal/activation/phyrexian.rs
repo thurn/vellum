@@ -12,7 +12,7 @@ use crate::table::GameTable;
 use super::super::super::costs::activation_mana_at;
 use super::super::super::timing::activated;
 use super::super::super::{color_for_life, cost_choice, owed, own_mana_cost};
-use super::super::{Situation, spent_by_cost};
+use super::super::{Situation, spare_moved, spent_by_cost};
 use super::{activation_mana_payable, activation_pays};
 
 /// The least number of symbols (at least 1) that the player must pay with 2 life each to pay the
@@ -74,7 +74,7 @@ fn plain_symbols<L: Layout>(
     x: u64,
 ) -> Option<u8> {
     let symbols = own_mana_cost::of(s, t, Some(slot), a).phyrexian();
-    let spent = spent_by_cost(slot, a);
+    let spent = spent_by_cost(s, t, slot, a);
     (1..=mana::life_symbols(s, t, player, symbols)).find(|&life| {
         let Ok(cost) = activation_mana_at(s, t, player, slot, a, x, life) else {
             return false;
@@ -85,7 +85,7 @@ fn plain_symbols<L: Layout>(
             player,
             cost,
             spent,
-            mana::Paying::NOTHING
+            spare_moved(mana::Paying::NOTHING, t, slot, a, None)
                 .owing_all(owed::of_cost(t, a.cost(), x).and_life(2 * u16::from(life)))
                 .activating_ability(a),
         )
