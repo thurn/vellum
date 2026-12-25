@@ -100,45 +100,14 @@ fn spent_kinds_at(
                 }
             }
             if let Some(restriction) = ability.spend() {
-                let mut restricted_kinds = 0u8;
-                for term in terms {
-                    if let Kinds::Fixed(colors) = term.kinds {
-                        restricted_kinds |= colors;
-                    }
-                }
-                let mut covered = Vec::new();
-                for color in ManaColor::ALL {
-                    if restricted_kinds & ManaSet::one(color).colors == 0 {
-                        continue;
-                    }
-                    let Some(spell) =
-                        spell_for_restriction(cards, def, color, 0, Some(restriction))
-                    else {
-                        continue;
-                    };
-                    if spell_for(cards, def, color, 0) == Some(spell) {
-                        continue;
-                    }
-                    covered.push(spell);
-                    let mut opening =
-                        Opening::new(def, place, format!("spend restricted {color:?} mana"));
-                    opening.fund(def, &[]);
-                    opening.cast(def, P0, spell);
-                    opening.stimuli.push(Stimulus::Announce);
-                    openings.push(opening);
-                }
-                if let Filter::AnyOf(parts) = restriction.cast {
-                    append_any_of_parts(
-                        cards,
-                        def,
-                        place,
-                        restriction,
-                        restricted_kinds,
-                        parts,
-                        &covered,
-                        &mut openings,
-                    );
-                }
+                append_restricted_openings(
+                    cards,
+                    def,
+                    place,
+                    restriction,
+                    terms,
+                    &mut openings,
+                );
             }
         }
         for color in ManaColor::ALL {
@@ -157,6 +126,52 @@ fn spent_kinds_at(
         }
     }
     openings
+}
+
+fn append_restricted_openings(
+    cards: &CardTable,
+    def: &'static CardDef,
+    place: Place,
+    restriction: &ManaRestriction,
+    terms: &[Term],
+    openings: &mut Vec<Opening>,
+) {
+    let mut restricted_kinds = 0u8;
+    for term in terms {
+        if let Kinds::Fixed(colors) = term.kinds {
+            restricted_kinds |= colors;
+        }
+    }
+    let mut covered = Vec::new();
+    for color in ManaColor::ALL {
+        if restricted_kinds & ManaSet::one(color).colors == 0 {
+            continue;
+        }
+        let Some(spell) = spell_for_restriction(cards, def, color, 0, Some(restriction)) else {
+            continue;
+        };
+        if spell_for(cards, def, color, 0) == Some(spell) {
+            continue;
+        }
+        covered.push(spell);
+        let mut opening = Opening::new(def, place, format!("spend restricted {color:?} mana"));
+        opening.fund(def, &[]);
+        opening.cast(def, P0, spell);
+        opening.stimuli.push(Stimulus::Announce);
+        openings.push(opening);
+    }
+    if let Filter::AnyOf(parts) = restriction.cast {
+        append_any_of_parts(
+            cards,
+            def,
+            place,
+            restriction,
+            restricted_kinds,
+            parts,
+            &covered,
+            openings,
+        );
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
