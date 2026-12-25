@@ -136,7 +136,10 @@ def test_every_client_package_alone_has_the_whole_workspaces_features() -> None:
     ("command", "own"),
     [
         (recovery_smoke.LIBRARY_BUILD, {"vellum_client_cdylib"}),
-        (recovery_smoke.HOST_BUILD, {"vellum_desktop", "vellum_update"}),
+        (
+            recovery_smoke.HOST_BUILD,
+            {"vellum_desktop", "vellum_setup", "vellum_update"},
+        ),
     ],
 )
 def test_the_recovery_smoke_builds_reuse_the_shared_builds_units(

@@ -13,10 +13,10 @@ core's crate boundaries, arrangement, layout profiles and checks.
   script playback, the HUD and game probes.
 - App crates supply the other screens and assemble the client. The host supplies
   time, input and assets. The renderer consumes the finished frame.
-- `crates/vellum_desktop/` is the installed desktop host. It loads and swaps the
-  `vellum_client` library.
-- `crates/vellum_update/` verifies and stages releases, and
-  `crates/vellum_telemetry/` queues and sends diagnostics.
+- `crates/vellum_desktop/` is the desktop host, which loads and swaps the
+  `vellum_client` library. `crates/vellum_update/` verifies and stages releases,
+  and `crates/vellum_telemetry/` sends diagnostics. The public installers are
+  frozen: read `crates/vellum_setup/AGENTS.md` before you change or publish one.
 - `crates/vellum_client/tests/folders/` holds frozen installations checked
   against the current client and session.
 

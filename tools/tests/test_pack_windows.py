@@ -1,15 +1,12 @@
-"""The installer writer must match the Windows host's stored ZIP and trailer format."""
+"""Signing the Windows installer and host, and staging the files a release names."""
 
 from __future__ import annotations
 
 import hashlib
-import io
-import json
 import shutil
 import struct
 import subprocess
 import sys
-import zipfile
 from pathlib import Path
 
 import pytest
@@ -20,8 +17,8 @@ from vellum_tools.publish import manifest, pack_windows
 
 COMMIT = "a" * 40
 HOST: str = release_build.host_name("win32")
+SETUP: str = release_build.SETUP_BUILD.output("win32")
 LIBRARY: str = release_build.library_name("win32")
-SIGNATURE = b"manifest signature"
 REAL_PE_IMPORTS = pack_windows.pe_imports
 
 
@@ -59,6 +56,7 @@ def _build(tmp_path: Path) -> Path:
     built = tmp_path / "built"
     built.mkdir()
     shutil.copyfile(sys.executable, built / HOST)
+    (built / SETUP).write_bytes(b"installer program")
     (built / LIBRARY).write_bytes(b"game library")
     (built / "audio").mkdir()
     (built / "audio" / "cast.wav").write_bytes(b"sound")
@@ -67,32 +65,19 @@ def _build(tmp_path: Path) -> Path:
     return built
 
 
-def _archive(image: bytes, original_host: bytes) -> zipfile.ZipFile:
-    assert len(image) % 8 == 0
-    marker, offset, length = struct.unpack("<10sQQ", image[-26:])
-    assert marker == b"VELLUMSEED"
-    assert offset + length == len(image) - 26
-    assert image[: len(original_host)] == original_host
-    padding = offset - len(original_host)
-    assert 0 <= padding < 8
-    assert image[len(original_host) : offset] == bytes(padding)
-    return zipfile.ZipFile(io.BytesIO(image[offset : offset + length]))
-
-
 def test_unsigned_installer(tmp_path: Path) -> None:
     built = _build(tmp_path)
     host = (built / HOST).read_bytes()
     base_files = {LIBRARY: b"game library", "audio/cast.wav": b"sound"}
     optional_files = {"fonts/ja.ttf": b"japanese font"}
-    all_files = base_files | optional_files
-    body = _manifest(all_files, {"fonts/ja.ttf": "font-ja"})
+    all_files = base_files | optional_files | {pack_windows.HOST_PATH: host}
+    groups = {"fonts/ja.ttf": "font-ja", pack_windows.HOST_PATH: manifest.HOST_GROUP}
+    body = _manifest(all_files, groups)
 
     def unexpected(command: list[str]) -> subprocess.CompletedProcess[str]:
         pytest.fail(f"unsigned pack invoked {command[0]}")
 
-    result = pack_windows.pack(
-        COMMIT, built, body, SIGNATURE, unsigned=True, runner=unexpected
-    )
+    result = pack_windows.pack(COMMIT, built, body, unsigned=True, runner=unexpected)
     assert result.installer.name == "VellumSetup.exe"
     expected_blobs = tuple(
         sorted(
@@ -100,27 +85,12 @@ def test_unsigned_installer(tmp_path: Path) -> None:
         )
     )
     assert result.files == expected_blobs
-    with _archive(result.installer.read_bytes(), host) as archive:
-        assert set(archive.namelist()) == {
-            "Vellum.exe",
-            "host-version.json",
-        }
-        assert archive.testzip() is None
-        assert all(
-            entry.compress_type == zipfile.ZIP_STORED for entry in archive.infolist()
-        )
-        assert archive.read("Vellum.exe") == host
-        assert json.loads(archive.comment) == {
-            "host_sha256": hashlib.sha256(host).hexdigest()
-        }
-        assert json.loads(archive.read("host-version.json")) == {
-            "commit": COMMIT,
-            "serial": 1,
-        }
-        for filename, data in all_files.items():
-            assert (
-                result.installer.parent / "files" / hashlib.sha256(data).hexdigest()
-            ).read_bytes() == data
+    # The installer carries none of the app, so a new host or game does not change it.
+    assert result.installer.read_bytes() == b"installer program"
+    assert result.host.read_bytes() == host
+    for data in all_files.values():
+        blob = result.installer.parent / "files" / hashlib.sha256(data).hexdigest()
+        assert blob.read_bytes() == data
 
 
 @pytest.mark.parametrize("fail", [False, True])
@@ -203,15 +173,13 @@ def test_signing_sequence(
         with pytest.raises(
             pack_windows.PackError, match="signature verification failed"
         ) as error:
-            pack_windows.pack(
-                COMMIT, built, body, SIGNATURE, have=have, runner=runner, jar=jar
-            )
+            pack_windows.pack(COMMIT, built, body, have=have, runner=runner, jar=jar)
         assert token not in str(error.value)
         assert commands == [("az", "tsv"), ("java", LIBRARY), ("osslsigncode", LIBRARY)]
         assert not (tmp_path / "package" / "VellumSetup.exe").exists()
     else:
         result = pack_windows.pack(
-            COMMIT, built, body, SIGNATURE, have=have, runner=runner, jar=jar
+            COMMIT, built, body, have=have, runner=runner, jar=jar
         )
         assert commands == [
             ("az", "tsv"),
@@ -224,13 +192,8 @@ def test_signing_sequence(
             ("java", "VellumSetup.exe"),
             ("osslsigncode", "VellumSetup.exe"),
         ]
-        with _archive(result.installer.read_bytes()[:-8], host) as archive:
-            assert set(archive.namelist()) == {"Vellum.exe", "host-version.json"}
-            assert archive.read("Vellum.exe") == host + b"SIGNED!!"
-            assert (
-                json.loads(archive.comment)["host_sha256"]
-                == hashlib.sha256(host + b"SIGNED!!").hexdigest()
-            )
+        assert result.installer.read_bytes() == b"installer programSIGNED!!"
+        assert result.host.read_bytes() == host + b"SIGNED!!"
         assert (
             result.installer.parent
             / "files"
@@ -301,18 +264,17 @@ def test_pe_imports_reads_dll_names(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "dll", ["VCRUNTIME140.dll", "MSVCP140.dll", "api-ms-win-crt-runtime-l1-1-0.dll"]
 )
-@pytest.mark.parametrize("which", [HOST, LIBRARY])
+@pytest.mark.parametrize("which", [HOST, SETUP, LIBRARY])
 def test_pack_refuses_c_runtime_imports(tmp_path: Path, dll: str, which: str) -> None:
     built = _build(tmp_path)
     body = _manifest({LIBRARY: b"game library"})
-    seen = {HOST: ["KERNEL32.dll"], LIBRARY: ["KERNEL32.dll"]}
+    seen = {name: ["KERNEL32.dll"] for name in (HOST, SETUP, LIBRARY)}
     seen[which] = ["KERNEL32.dll", dll]
     with pytest.raises(pack_windows.PackError, match=dll):
         pack_windows.pack(
             COMMIT,
             built,
             body,
-            SIGNATURE,
             unsigned=True,
             imports=lambda path: seen[path.name],
         )

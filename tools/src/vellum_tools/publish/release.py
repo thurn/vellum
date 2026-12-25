@@ -24,10 +24,12 @@ and offers them in the public manifest of the same release. It saves the offer i
 `installers/<platform>/host.json` for later pushes. A `push` whose library has a newer C
 interface than that recorded host packs the installer too, because an installed host is replaced
 only by the host a manifest offers, and a library uses the features of a newer minor only in a
-host that has them. Windows does the same with `VellumSetup.exe` and the signed `Vellum.exe`
-inside it, but keeps the public `VellumSetup.exe` as it is unless the command was `installer
---platform windows-x64`: download checks treat a rebuilt file as a new one, and an install made
-with an older installer gets the offered host from the manifest. Each platform uploads its
+host that has them. Windows does the same with the signed `Vellum.exe`.
+
+The public Windows and Linux installers (`manifest.SETUP_PLATFORMS`) stay as they are unless the
+command was `installer --replace-public-installer`, which needs the owner's yes: download checks
+treat a rebuilt file as a new one. Neither carries any of the app. They read a manifest of their own
+(`manifest.setup_key`), which names the newest host and game of any interface major. Each platform uploads its
 installer to `installers/<platform>/<sha12>/<serial>/` and points
 `installers/<platform>/latest.json`, which the download page reads, at it. A copy goes to an
 address that never changes, which that page links to (`installers.DOWNLOADS`). Both add the
@@ -35,7 +37,7 @@ version to `releases.json`, which the releases page lists (`history`), and then 
 under `data/site/` of the checkout running the tools (`page`), so the pages never fall behind
 the `releases.json` format these tools write. A host refuses a library
 built for another C interface major version, so each major has its own channel file
-(`manifest.channel_key`). The first build of a new major must be an `installer`, and the hosts
+(`manifest.channel_key`). The first build of a new major needs the `installer` command, and the hosts
 installed before it keep polling their own major's file, which a later push of that major can
 still update.
 
@@ -289,10 +291,11 @@ def _debug(path: Path, built: Path) -> bool:
 
 
 def version_files(built: Path) -> list[Path]:
-    """Exclude debug files, the size report, the separately updated host, and the launcher with its
-    license notices."""
+    """Exclude debug files, the size report, the separately updated host, the Windows installer, and
+    the Linux launcher with its license notices."""
     hosts = {release_build.host_name(platform) for platform in ("linux", "win32")}
     hosts |= {pack_linux.LAUNCHER_NAME, release_build.LINUX_COPYRIGHT}
+    hosts.add(release_build.SETUP_BUILD.output("win32"))
     return sorted(
         p
         for p in built.rglob("*")
@@ -424,10 +427,12 @@ def publish(
     installer: bool,
     identity: str,
     notary_profile: str | None,
+    new_host: bool = False,
 ) -> manifest.Manifest:
     """Builds `commit` (or `origin/staging`) and makes the public channel serve it, packing and
-    uploading the installer first when `installer` is set. The command holds `publish.lock` on
-    `r.root` while it runs this and the canary. Raises `Stop`."""
+    uploading the installer first when `installer` is set. `new_host` offers this build's host, which
+    a new interface major needs, but leaves the public installer as it is. The command holds
+    `publish.lock` on `r.root` while it runs this and the canary. Raises `Stop`."""
     try:
         cache_prune.require_free_space(
             r.cache,
@@ -447,6 +452,8 @@ def publish(
         shutil.rmtree(built)
     linux = platform == pack_linux.PLATFORM
     asked_for_installer = installer
+    # Linux offers the host of every release, so it packs only an installer it will upload.
+    installer = installer or (new_host and not linux)
     report = (
         r.build(sha, tree, built)
         if r.build
@@ -519,7 +526,7 @@ def publish(
     served = manifest.served(store, CHANNEL, platform)
     major = max(interface[0], manifest.UNSUFFIXED_MAJOR)
     new_installer = asked_for_installer if windows else installer
-    if served and major not in served and not new_installer:
+    if served and major not in served and not (new_installer or new_host):
         raise Stop(
             f"{platform}: nothing serves interface major {interface[0]} yet, and no installed "
             f"host can load it; run `publish installer --platform {platform}` for the first build "
@@ -552,7 +559,7 @@ def publish(
         seed_signature = signer.sign(seed, f"{platform}.json", now)
         if windows:
             packed, offered = pack_windows.pack_release(
-                sha, built, seed, seed_signature, signing, out_dir=built / "package"
+                sha, built, seed, signing, out_dir=built / "package"
             )
         else:
             packed = r.pack(sha, built, seed, seed_signature, identity, notary_profile)
@@ -614,7 +621,10 @@ def publish(
     if have.has("public_host"):
         public_host = str(have.get("public_host"))
     if packed is not None and not new_installer:
-        r.step(f"the public {packed.name} is unchanged; only its host is offered")
+        r.step(
+            f"the public {packed.name} is unchanged; only its host is offered (see "
+            f"client/crates/vellum_setup/AGENTS.md)"
+        )
     elif packed is not None:
         image = packed.read_bytes()
         key = installers.upload(store, platform, sha, serial, packed.name, image)
@@ -714,6 +724,12 @@ def command(args: argparse.Namespace, r: Release | None = None) -> int:
     publish stopped."""
     installer = args.verb == "installer"
     name = f"publish {args.verb}"
+    if args.replace_public_installer and args.platform not in manifest.SETUP_PLATFORMS:
+        print(
+            f"{name}: --replace-public-installer needs --platform windows-x64 or linux-x64",
+            file=sys.stderr,
+        )
+        return 1
     if r is not None:
         releases = [r]
         targets = (r.platform,)
@@ -741,10 +757,12 @@ def command(args: argparse.Namespace, r: Release | None = None) -> int:
                     signer,
                     have,
                     commit=resolved_sha,
-                    # Only a command that names Windows replaces its public installer.
                     installer=installer
-                    and (target.platform, args.platform)
-                    != (pack_windows.PLATFORM, ALL_PLATFORMS),
+                    and (
+                        target.platform not in manifest.SETUP_PLATFORMS
+                        or args.replace_public_installer
+                    ),
+                    new_host=installer,
                     identity=identity,
                     notary_profile=profile,
                 )
@@ -780,7 +798,8 @@ def register(verbs: argparse._SubParsersAction[argparse.ArgumentParser]) -> None
         ("push", "build staging and send it to every installed copy"),
         (
             "installer",
-            "push, and upload new installers (Windows only when --platform names it)",
+            "push, offer this build's host, and upload a new macOS disk image. Windows and "
+            "Linux keep their public installers",
         ),
     ):
         v = verbs.add_parser(verb, help=help_text)
@@ -797,4 +816,11 @@ def register(verbs: argparse._SubParsersAction[argparse.ArgumentParser]) -> None
             action="store_true",
             help="build and sign ad hoc into memory; upload nothing",
         )
-        v.set_defaults(func=command)
+        v.set_defaults(func=command, replace_public_installer=False)
+        if verb == "installer":
+            v.add_argument(
+                "--replace-public-installer",
+                action="store_true",
+                help="replace the public Windows or Linux installer that --platform names. Only "
+                "with the owner's explicit yes: read client/crates/vellum_setup/AGENTS.md",
+            )

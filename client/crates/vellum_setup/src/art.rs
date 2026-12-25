@@ -5,8 +5,8 @@ use std::io::Cursor;
 
 use ab_glyph::{FontRef, VariableFont};
 
-use super::canvas::{Canvas, Rect, Sprite, mix};
-use super::scene::{HEIGHT, WIDTH};
+use crate::canvas::{Canvas, Rect, Sprite, mix};
+use crate::scene::{HEIGHT, WIDTH};
 
 /// The card's width and height, in logical points. A Magic card is 63 by 88 mm.
 const CARD: (f32, f32) = (112.0, 156.0);
@@ -29,13 +29,13 @@ impl Art {
     /// Draws everything for a window of `width` by `height` pixels at `scale` pixels per point.
     pub fn new(width: usize, height: usize, scale: f32) -> Self {
         let font = |bytes| FontRef::try_from_slice(bytes).expect("a bundled font");
-        let mut title = font(include_bytes!("../../../kit_base/fonts/Cinzel.ttf"));
+        let mut title = font(include_bytes!("../../kit_base/fonts/Cinzel.ttf"));
         title.set_variation(b"wght", 600.0);
         Self {
             card: card(scale),
             backdrop: backdrop(width, height, scale),
             title,
-            text: font(include_bytes!("../../../kit_base/fonts/OpenSans.ttf")),
+            text: font(include_bytes!("../../kit_base/fonts/OpenSans.ttf")),
         }
     }
 }

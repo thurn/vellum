@@ -348,6 +348,15 @@ pub fn channel_path(channel: &str, platform: &str, interface_major: u32) -> Stri
     }
 }
 
+/// The path, under the update origin, of the manifest that installers read on `channel` for
+/// `platform`. It holds a copy of the newest major's channel manifest, host included, so an
+/// installer never needs to know an interface major and keeps working after a new one. Published
+/// installers ask for exactly this path, so it can never change. The publisher's
+/// `manifest.setup_key` follows the same rule.
+pub fn setup_path(channel: &str, platform: &str) -> String {
+    format!("channel/{channel}/{platform}-setup.json")
+}
+
 /// Checks that the host, whose interface major is `host_major`, can load the manifest's library.
 /// The host refuses a library whose major differs from its own in either direction; a higher
 /// minor only adds functions and is fine.
@@ -411,6 +420,29 @@ mod tests {
         );
         assert_eq!(layout.store(), root.join("store"));
         assert_eq!(layout.staging(), root.join("staging"));
+    }
+
+    /// Published installers are never rebuilt, so what they ask for must be served for good.
+    #[test]
+    fn what_a_published_installer_asks_for_is_pinned() {
+        assert_eq!(
+            setup_path("public", "windows-x64"),
+            "channel/public/windows-x64-setup.json"
+        );
+        assert_eq!(
+            setup_path("public", "linux-x64"),
+            "channel/public/linux-x64-setup.json"
+        );
+        assert_eq!(crate::PUBLIC_CHANNEL, "public");
+        #[cfg(feature = "updater")]
+        assert_eq!(crate::UPDATE_HOST, "releases.playvellum.com");
+        assert_eq!(
+            crate::RELEASE_PUBLIC_KEYS[..2],
+            [
+                "RWTY5aNOsSlkd5JfIDPhDn3DugEqTmKI0L92IcYDwXjnWFROjkMfl5nk",
+                "RWSlX+9/CQM8MrrMLGN7Vk1L5Ex2XEjUJG03nWajXx4gYPJj2CFqPy+V",
+            ]
+        );
     }
 
     use ed25519_dalek::{Signer, SigningKey};

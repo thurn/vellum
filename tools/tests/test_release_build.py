@@ -147,6 +147,8 @@ class FakeRunner:
         out = ""
         if "vellum_desktop" in command:
             artifact = target / "vellum_desktop.exe"
+        elif "vellum_setup" in command:
+            artifact = target / "vellum_setup.exe"
         else:
             artifact = target / "deps" / "vellum_client-abc.dll"
             artifact.parent.mkdir(exist_ok=True)
@@ -267,6 +269,9 @@ def test_cross_build_uses_xwin_and_collects_windows_artifacts(
     monkeypatch.setattr(
         windows_cross, "environment", lambda env: {**env, "XWIN_ARCH": "x86_64"}
     )
+    installer = setup[0] / "crates/vellum_setup/Cargo.toml"
+    installer.parent.mkdir(parents=True)
+    installer.touch()
     runner = FakeRunner(setup[0])
     report = build(setup, runner, cross_windows=True)
     assert {p for p in report if p.endswith((".dll", ".exe", ".pdb"))} == {
@@ -274,9 +279,11 @@ def test_cross_build_uses_xwin_and_collects_windows_artifacts(
         "vellum_desktop.pdb",
         "vellum_game.dll",
         "vellum_game.pdb",
+        "vellum_setup.exe",
+        "vellum_setup.pdb",
     }
     for (command, env), subcommand in zip(
-        runner.cargo, ("build", "rustc"), strict=True
+        runner.cargo, ("build", "rustc", "build"), strict=True
     ):
         assert command[:5] == [
             "cargo",

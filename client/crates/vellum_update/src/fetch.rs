@@ -62,6 +62,9 @@ const ROOTS: ureq::tls::RootCerts = ureq::tls::RootCerts::PlatformVerifier;
 #[cfg(any(target_os = "android", target_os = "linux"))]
 const ROOTS: ureq::tls::RootCerts = ureq::tls::RootCerts::WebPki;
 
+/// How many redirects an installer follows for one file.
+const SETUP_REDIRECTS: u32 = 5;
+
 /// Formats a lowercase SHA-256 hex digest as a strong HTTP `ETag` validator.
 pub(crate) fn public_etag(sha256_hex: &str) -> String {
     format!("\"{sha256_hex}\"")
@@ -89,11 +92,18 @@ impl Ureq {
         Ureq::within(sha, Limits::UPDATES)
     }
 
+    /// The client of an installer, which is never rebuilt once it is published. Unlike the
+    /// updater's it follows redirects, so that the release server can move. A redirect to plain
+    /// HTTP is refused, and everything it downloads is checked against the signed manifest.
+    pub fn for_setup(sha: &str) -> Ureq {
+        Ureq::with_transport(sha, Limits::UPDATES, true, SETUP_REDIRECTS)
+    }
+
     /// A client for the build of commit `sha` bounded by `limits`, which a test makes short.
     /// `limits.total` bounds the wait for the response's headers, not the body (see
     /// `Limits::UPDATES`).
     pub fn within(sha: &str, limits: Limits) -> Ureq {
-        Ureq::with_transport(sha, limits, true)
+        Ureq::with_transport(sha, limits, true, 0)
     }
 
     /// Allows plain HTTP for the packaged-host smoke's loopback origin.
@@ -102,20 +112,20 @@ impl Ureq {
         let loopback = origin
             .strip_prefix("http://127.0.0.1:")
             .is_some_and(|port| port.parse::<u16>().is_ok());
-        Ureq::with_transport(sha, Limits::UPDATES, !loopback)
+        Ureq::with_transport(sha, Limits::UPDATES, !loopback, 0)
     }
 
     #[cfg(test)]
     pub(crate) fn loopback(sha: &str) -> Ureq {
-        Ureq::with_transport(sha, Limits::UPDATES, false)
+        Ureq::with_transport(sha, Limits::UPDATES, false, 0)
     }
 
-    fn with_transport(sha: &str, limits: Limits, require_https: bool) -> Ureq {
+    fn with_transport(sha: &str, limits: Limits, require_https: bool, redirects: u32) -> Ureq {
         let agent = ureq::Agent::config_builder()
             .user_agent(user_agent(sha))
             .https_only(require_https)
             // The compiled update host is the only origin that receives updater requests.
-            .max_redirects(0)
+            .max_redirects(redirects)
             .timeout_connect(Some(limits.connect))
             .timeout_per_read(Some(limits.read))
             .timeout_recv_response(Some(limits.total))
@@ -183,6 +193,13 @@ mod tests {
             Some(ureq::Error::RequireHttpsOnly(_))
         ));
         assert_eq!(client.agent.config().max_redirects(), 0);
+
+        let setup = Ureq::for_setup("sha");
+        let error = setup.get(&request).err().expect("HTTP must be refused");
+        assert!(matches!(
+            error.get_ref().and_then(|error| error.downcast_ref()),
+            Some(ureq::Error::RequireHttpsOnly(_))
+        ));
     }
 
     #[test]

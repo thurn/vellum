@@ -79,6 +79,7 @@ def _build(commit: str, out: Path, **options: Any) -> dict[str, dict[str, Any]]:
     elif options.get("cross_windows"):
         (out / "vellum_game.dll").write_bytes(b"dll-" + commit.encode())
         (out / "vellum_desktop.exe").write_bytes(b"exe-" + commit.encode())
+        (out / "vellum_setup.exe").write_bytes(b"setup-" + commit.encode())
     else:
         (out / "libvellum_game.dylib").write_bytes(b"dylib-" + commit.encode())
         (out / "libvellum_game.dylib.dSYM").mkdir()
@@ -178,18 +179,21 @@ def test_default_platform_on_macos_publishes_every_platform_at_same_commit(
     assert {e.serial for e in entries.values()} == {1}
     if verb == "installer":
         mac_latest = json.loads(store.objects["installers/macos-arm64/latest.json"][0])
-        linux_latest = json.loads(store.objects["installers/linux-x64/latest.json"][0])
         assert mac_latest["installer"].endswith(".dmg")
-        assert linux_latest["installer"].endswith(".deb")
     else:
         assert "installers/macos-arm64/latest.json" not in store.objects
-        assert "installers/linux-x64/latest.json" not in store.objects
-    # The public Windows installer changes only when the command names Windows.
-    assert "installers/windows-x64/latest.json" not in store.objects
-    assert "download/VellumSetup.exe" not in store.objects
+    # The public Windows and Linux installers change only with a flag that says so, even when the
+    # command names the platform.
     named = [verb, "--dry-run", "--platform", "windows-x64"]
     assert release.command(_parse(named)) == 0
-    assert store.exists("download/VellumSetup.exe") == (verb == "installer")
+    assert "installers/linux-x64/latest.json" not in store.objects
+    assert "installers/windows-x64/latest.json" not in store.objects
+    assert "download/VellumSetup.exe" not in store.objects
+    if verb == "installer":
+        replace = "--replace-public-installer"
+        assert release.command(_parse([*named, replace])) == 0
+        assert store.exists("download/VellumSetup.exe")
+        assert release.command(_parse([verb, "--dry-run", replace])) == 1
 
 
 def test_an_expired_azure_sign_in_stops_before_any_platform_is_built(
@@ -223,7 +227,6 @@ def test_default_platform_on_linux_publishes_only_linux(
     assert manifest.channel_key("public", "linux-x64", 2) in store.objects
     assert manifest.channel_key("public", "macos-arm64", 2) not in store.objects
     assert not store.exists(pack_ios.SOURCE_KEY)
-    assert "installers/linux-x64/latest.json" in store.objects
 
 
 def test_explicit_single_platform_publishes_only_that_platform(
@@ -441,6 +444,8 @@ def test_signed_rehearsal_keeps_all_three_channels_local(
         platform = "win32" if options["cross_windows"] else "darwin"
         out.mkdir(parents=True)
         (out / release_build.host_name(platform)).write_bytes(b"host")
+        if platform == "win32":
+            (out / "vellum_setup.exe").write_bytes(b"setup")
         (out / release_build.library_name(platform)).write_bytes(
             b"VELLUM-FACTS-1:\0" + struct.pack("<II", (2 << 16) | 5, 16)
         )

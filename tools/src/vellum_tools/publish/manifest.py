@@ -382,6 +382,17 @@ def channel_key(
     return f"channel/{channel}/{platform}-interface{interface_major}{suffix}"
 
 
+# The platforms whose public installer is never rebuilt, and so reads `setup_key` instead of a
+# major's own channel file. A macOS disk image holds the host itself and is replaced with it.
+SETUP_PLATFORMS: tuple[str, ...] = ("windows-x64", "linux-x64")
+
+
+def setup_key(channel: str, platform: str) -> str:
+    """The bucket key of the manifest that installers read. Published installers ask for exactly
+    this key, so it must be served for good."""
+    return f"channel/{channel}/{platform}-setup.json"
+
+
 class Refused(Exception):
     """The channel holds a version that the new one must not replace. The message says why."""
 
@@ -416,23 +427,30 @@ def write_channel(
     ignores it, and a lower save format, because the installs on the channel could not read
     their own saves. The manifest is written before its signature: a client that polls between
     the two writes finds a signature that does not match, rejects the pair and polls again later.
+    The manifest that installers read (`setup_key`) becomes a copy of the newest major's.
     """
     m = parse(body)
     if m.platform != platform:
         raise ManifestError(f"manifest is for {m.platform}, not {platform}")
     key = channel_key(channel, platform, m.interface[0])
-    served = current(store, channel, platform, m.interface[0])
-    if served is not None:
-        if m.serial <= served.serial:
+    before = current(store, channel, platform, m.interface[0])
+    if before is not None:
+        if m.serial <= before.serial:
             raise Refused(
-                f"{key} already serves serial {served.serial}; "
+                f"{key} already serves serial {before.serial}; "
                 f"serial {m.serial} is not newer"
             )
-        if m.save_format < served.save_format:
+        if m.save_format < before.save_format:
             raise Refused(
-                f"{key} serves save format {served.save_format}; "
+                f"{key} serves save format {before.save_format}; "
                 f"{m.sha[:12]} has {m.save_format} and could not read its saves"
             )
     store.put(key, body, "application/json", CACHE_CONTROL)
     store.put(key + ".sig", signature, "text/plain", CACHE_CONTROL)
+    # An installer gets the newest major, so an update of an older one leaves its manifest alone.
+    newest = max(served(store, channel, platform))
+    if platform in SETUP_PLATFORMS and m.host is not None and m.interface[0] >= newest:
+        setup = setup_key(channel, platform)
+        store.put(setup, body, "application/json", CACHE_CONTROL)
+        store.put(setup + ".sig", signature, "text/plain", CACHE_CONTROL)
     return m

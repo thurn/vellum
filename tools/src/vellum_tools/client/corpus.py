@@ -182,6 +182,7 @@ _EXCLUDED_CLIENT_CRATES: frozenset[str] = frozenset(
         "vellum_host",
         "vellum_pictures",
         "vellum_render",
+        "vellum_setup",
         "vellum_telemetry",
         "vellum_update",
     }

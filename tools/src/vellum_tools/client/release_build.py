@@ -199,6 +199,10 @@ LINUX_LAUNCHER_BUILD: Build = Build(
     False,
     "vellum_linux_launcher",
 )
+# `VellumSetup.exe`, the Windows installer.
+SETUP_BUILD: Build = Build(
+    "build", "vellum_setup", "vellum_setup", None, (), False, "vellum_setup"
+)
 
 
 def host_name(platform: str | None = None) -> str:
@@ -441,7 +445,7 @@ def build_release_artifacts(
     to this checkout's. `cross_windows` uses cargo-xwin to build MSVC artifacts. `cross_linux`
     uses cargo-zigbuild and the Linux sysroot to link against glibc 2.31 on Linux and macOS
     (`linux_cross`). It defaults to true on Linux. Linux releases also build the launcher
-    when its crate is present.
+    and Windows releases the installer, when its crate is present.
     """
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise Refused(f"{commit!r} is not a full commit hash")
@@ -458,6 +462,9 @@ def build_release_artifacts(
         launcher = workspace / "crates" / LINUX_LAUNCHER_BUILD.package / "Cargo.toml"
         if platform.startswith("linux") and launcher.is_file():
             builds += (LINUX_LAUNCHER_BUILD,)
+        setup = workspace / "crates" / SETUP_BUILD.package / "Cargo.toml"
+        if platform == "win32" and setup.is_file():
+            builds += (SETUP_BUILD,)
     artifact_dir = target_dir
     if cross_windows:
         artifact_dir = target_dir / windows_cross.TARGET

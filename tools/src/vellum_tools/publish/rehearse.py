@@ -138,9 +138,7 @@ def package(
         )
         offered = r.host_files(installer)
     elif signing is not None:
-        installer, offered = pack_windows.pack_release(
-            sha, built, body, signature, signing
-        )
+        installer, offered = pack_windows.pack_release(sha, built, body, signing)
         signing.verify(library)
     else:
         installer = pack_linux.pack_deb(sha, built, body).installer

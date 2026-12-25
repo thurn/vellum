@@ -1,0 +1,52 @@
+[package]
+name = "vellum_setup"
+version = "0.1.0"
+description = "VellumSetup.exe, the Windows installer, and the installer window the Windows host shares"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "vellum_setup"
+path = "src/main.rs"
+
+[features]
+# `--public-key`, `--update-origin` and `--data-dir`, and the variables that move the install
+# folder and the registry keys. No release build enables it.
+test-hooks = ["vellum_update/test-hooks"]
+
+[dependencies]
+# Downloads and verifies the host and the game, and says where they go on disk.
+vellum_update = { path = "../vellum_update" }
+
+[target.'cfg(windows)'.dependencies]
+# The error dialog for a failure to open the installer's own window.
+vellum_dialog.workspace = true
+# Whether the player asked Windows for less motion.
+vellum_preferences.workspace = true
+# The installer's window, in place of hand-written Win32 windowing. The host's version.
+winit = "0.30.13"
+# The shortcut (`IShellLinkW`), the registry, process creation flags and the window's frame
+# timing, in place of hand-written declarations. `RegCreateKeyExW` needs `Win32_Security`.
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Security", "Win32_System_Com", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+# The window is drawn in software, because it opens before any graphics driver is known to work:
+# the pixels' way to the window, its text and its picture, in place of hand-written GDI calls, a
+# font reader and a PNG reader. The releases vellum_linux_launcher uses.
+softbuffer = { version = "0.4.8", default-features = false }
+ab_glyph = "0.2.32"
+png = "0.18.1"
+
+[dev-dependencies]
+# Draw the installer window's frames in every system's tests.
+ab_glyph = "0.2.32"
+png = "0.18.1"
+# Unifies shared dependency features so building this package's tests alone reuses the
+# workspace's build (client_workspace_hack).
+client_workspace_hack.workspace = true
+
+[target.'cfg(windows)'.build-dependencies]
+# Finds the Windows SDK's resource compiler for a native Windows build.
+cc = "1.11.2"

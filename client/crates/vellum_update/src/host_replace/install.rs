@@ -33,7 +33,11 @@ pub(super) fn windows(host: &RunningHost, source: &Path, file: &File) -> io::Res
     let new = host.sibling(".new");
     copy_verified(source, &new, file, EXECUTABLE)?;
     let old = host.sibling(".old");
-    let moved = remove(Kind::WindowsExe, &old).and_then(|()| fs::rename(&host.path, &old));
+    let moved = remove(Kind::WindowsExe, &old).and_then(|()| match fs::rename(&host.path, &old) {
+        // An installer puts the first host where there is none.
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        moved => moved,
+    });
     if let Err(error) = moved {
         let _ = fs::remove_file(&new);
         return Err(error);

@@ -368,34 +368,40 @@ format, verification, and first-launch bootstrap downloads.
 list, the release `serial` and the update `channel`. It also records the latest
 `accepted` manifest so the updater can resume its download and refuse older
 releases even after a fallback. Writers take a shared writer lock, replace the
-file atomically and preserve fields they do not recognize. The macOS and Windows
-installers carry the host executable and `host-version.json`. The Linux package
-carries a launcher that downloads both the host and the game on first launch.
-When no usable local version or bundled seed exists, the desktop host fetches
-the latest signed game release from the channel via `vellum_update::bootstrap`
-with a progress window before loading the library. If a packaged seed is present
-(such as in older installs or test builds), the host can still fall back to it.
-When the `accepted` version is newer, complete on disk and not bad, but an
-earlier run never swapped to it (the player was in a game or quit first), the
-launch runs it on trial as `pending` in place of `current`, exactly as a swap
-would. If it cannot be loaded it is marked bad and the launch runs `current`.
+file atomically and preserve fields they do not recognize. The macOS disk image
+carries the host. The Windows installer and the Linux launcher carry neither the
+host nor the game, and download both (`vellum_update::setup`). When no usable
+local version or bundled seed exists, the desktop host fetches the latest signed
+game release from the channel via `vellum_update::bootstrap` with a progress
+window before loading the library. If a packaged seed is present (such as in
+older installs or test builds), the host can still fall back to it. When the
+`accepted` version is newer, complete on disk and not bad, but an earlier run
+never swapped to it (the player was in a game or quit first), the launch runs it
+on trial as `pending` in place of `current`, exactly as a swap would. If it
+cannot be loaded it is marked bad and the launch runs `current`.
 
 ### The Windows installer window
 
-`VellumSetup.exe` opens one window (`client/crates/vellum_desktop/src/setup/`)
-and does everything behind it: it unpacks the host into the user's
-`Programs\Vellum` folder, downloads the game, starts the installed host and
-closes once the game's own window is on screen. The window is centered on the
-main display, has no title bar and can be dragged from anywhere. A failure is
-shown in it with Retry, which resumes the files that had partly arrived. The
+`VellumSetup.exe` (`client/crates/vellum_setup/`) opens one window and does
+everything behind it: it downloads the host into the user's `Programs\Vellum`
+folder, downloads the game, starts the installed host and closes once the game's
+own window is on screen. Running it again installs the newest release over the
+old one, which also repairs damaged files and clears the record of versions that
+crashed. It asks the player to quit Vellum first if it is open. `/silent`
+installs without a window and does not start the game. The window is centered on
+the main display, has no title bar and can be dragged from anywhere. A failure
+is shown in it with Retry, which resumes the files that had partly arrived. The
 installed host opens the same window when it finds no usable game version.
 
 The window is drawn in software, because no graphics driver has been tried yet.
-`setup::tests` draws it on every system, and
-`VELLUM_SETUP_FRAMES=<folder> cargo test -p vellum_desktop setup::` run from
-`client/` also saves its moments as PNG files. With `VELLUM_NO_DIALOG` set or
-with `--offscreen` in a test build, the installer opens no window and the
-installed host downloads the game.
+The crate's tests draw it on every system, and
+`VELLUM_SETUP_FRAMES=<folder> cargo test -p vellum_setup` run from `client/`
+also saves its moments as PNG files. With `VELLUM_NO_DIALOG` set, the installer
+opens no window and waits for the host it starts.
+
+The public installer is meant never to change, because download checks trust a
+file they have seen for longer. `client/crates/vellum_setup/AGENTS.md` lists
+what published installers rely on and when one may be replaced.
 
 ### Linux package and user installation
 
@@ -580,6 +586,13 @@ format 1 (a host refuses any other), `current.json` format 1 (a host that reads
 a higher one runs the seed forever), the 1 MiB manifest size limit, and the
 layout of the `update/` folder. Changing one needs a new installer for every
 player.
+
+The Windows installer and the Linux launcher read a manifest of their own,
+`channel/<channel>/<platform>-setup.json`. The publisher makes it a copy of the
+newest interface major's manifest whenever that offers a host, so one published
+installer installs every later major. An installer takes the host and the game
+from that one manifest, checks that both have the same major, and puts the host
+in place last.
 
 ### Loading a downloaded library
 
@@ -1543,13 +1556,13 @@ releases are published from a Mac. macOS needs the Developer ID identity, and a
 notarization profile for installer releases. Windows needs the Azure signing
 keys, a current `az login` and the tools `just windows-setup` installs.
 
-| Command                  | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `just publish push`      | Builds the newest `origin/staging` for every platform supported on this host (on macOS: `macos-arm64`, `ios-arm64`, `linux-x64`, and `windows-x64`; on Linux: `linux-x64`) in reused trees under `$VELLUM_CACHE/publish/<platform>/`, uploads the files the bucket lacks, and updates each platform's public channel to the next serial. Pass `--platform <name>` for one platform or `--commit <sha>` for another commit.                                   |
-| `just publish installer` | Publishes the updates and builds, signs/notarizes, and uploads the installers for every platform supported on this host (macOS `.dmg`, iOS `.ipa`, Linux `.deb`, and an update without a new `.exe` for Windows on macOS; Linux `.deb` on Linux), updating each platform's `installers/<platform>/latest.json` (which the download page reads). Pass `--platform <name>` for one platform. The first build of a new C interface major requires this command. |
-| `just publish status`    | Prints the commit and serial each platform's public channel serves. Add `--verify-key` to check the manifest signing key instead.                                                                                                                                                                                                                                                                                                                            |
-| `just publish page`      | Uploads the download page in `data/site/` to the bucket root.                                                                                                                                                                                                                                                                                                                                                                                                |
-| `just publish history`   | Prints `releases.json`, the list of every version published, which `releases.html` on the download site shows. Each push and installer adds its entry. `--rebuild` adds what the bucket still holds from before the list existed: each installer folder and each manifest a channel serves now.                                                                                                                                                              |
+| Command                  | What it does                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `just publish push`      | Builds the newest `origin/staging` for every platform supported on this host (on macOS: `macos-arm64`, `ios-arm64`, `linux-x64`, and `windows-x64`; on Linux: `linux-x64`) in reused trees under `$VELLUM_CACHE/publish/<platform>/`, uploads the files the bucket lacks, and updates each platform's public channel to the next serial. Pass `--platform <name>` for one platform or `--commit <sha>` for another commit. |
+| `just publish installer` | Publishes the updates and builds, signs/notarizes, and uploads the macOS `.dmg` and iOS `.ipa` (and an update with this build's host for Windows and Linux, whose public installers stay as they are), updating macOS's and iOS's `installers/<platform>/latest.json` (which the download page reads). Pass `--platform <name>` for one platform. The first build of a new C interface major requires this command.        |
+| `just publish status`    | Prints the commit and serial each platform's public channel serves. Add `--verify-key` to check the manifest signing key instead.                                                                                                                                                                                                                                                                                          |
+| `just publish page`      | Uploads the download page in `data/site/` to the bucket root.                                                                                                                                                                                                                                                                                                                                                              |
+| `just publish history`   | Prints `releases.json`, the list of every version published, which `releases.html` on the download site shows. Each push and installer adds its entry. `--rebuild` adds what the bucket still holds from before the list existed: each installer folder and each manifest a channel serves now.                                                                                                                            |
 
 The public manifest for a macOS installer release includes the host's hashes so
 existing installs can replace an outdated host. The command also records that
@@ -1557,14 +1570,13 @@ host in `installers/macos-arm64/host.json` for later macOS pushes to keep
 offering it. See [Replacing the host](#replacing-the-host).
 
 A Windows release signs `vellum_game.dll` with Authenticode before its hash goes
-in the manifest, because Smart App Control can block an unsigned DLL. An
-installer release also signs `VellumSetup.exe` and the `Vellum.exe` inside it,
-and offers that `Vellum.exe` to existing installs, as on macOS. The installer
-holds no game files: it downloads the version the public channel serves. When
-Windows is among the platforms, both commands check the Azure sign-in and the
-cross-compiler before they build anything, so an expired sign-in stops the
-command with no platform published. Pass `--platform` to publish the others
-without it.
+in the manifest, because Smart App Control can block an unsigned DLL.
+`installer` also signs this build's `Vellum.exe` and offers it to existing
+installs, as on macOS, and to the installer, which holds neither the host nor
+the game. When Windows is among the platforms, both commands check the Azure
+sign-in and the cross-compiler before they build anything, so an expired sign-in
+stops the command with no platform published. Pass `--platform` to publish the
+others without it.
 
 To publish Linux releases from macOS or Linux, install `pkg-config`
 (`brew install pkgconf` on macOS), then run `just linux-setup`. It installs the
@@ -1578,27 +1590,23 @@ publishing uses the R2 and manifest signing credentials listed below.
   offers the matching `vellum_desktop` and `libvellum_game.so` from the same
   build.
 - `just publish installer --platform linux-x64` publishes the same kind of
-  release, uploads a launcher-only `.deb` and updates
-  `installers/linux-x64/latest.json`, which the
-  [download page](https://releases.playvellum.com) uses.
+  release, and is needed for the first one of a new C interface major. The
+  public `.deb` stays as it is.
 
 Both commands build `origin/staging` by default in the reused tree for
-`linux-x64` under `$VELLUM_CACHE/publish/`. Use the installer command for the
-first release on a new C interface major or when distributing a new system
-launcher.
+`linux-x64` under `$VELLUM_CACHE/publish/`.
 
-On every desktop platform, `installer` also copies the new installer to an
-address that never changes: `download/VellumSetup.exe`, `download/Vellum.dmg` or
-`download/vellum.deb` on `https://releases.playvellum.com`. The download page
-links to these. The file of each version stays under `installers/`, where the
-releases page links to it.
+A new installer is also copied to an address that never changes:
+`download/VellumSetup.exe`, `download/Vellum.dmg` or `download/vellum.deb` on
+`https://releases.playvellum.com`. The download page links to these. The file of
+each version stays under `installers/`, where the releases page links to it.
 
-The public `VellumSetup.exe` stays byte for byte the same until someone runs
-`just publish installer --platform windows-x64`, because download checks treat a
-rebuilt file as a new one. Without `--platform`, `installer` sends Windows only
-an update. A push that needs a newer Windows host offers that host through the
-manifest and leaves the installer alone. The first build of a new C interface
-major is the one case that needs a new Windows installer.
+The public `VellumSetup.exe` and `vellum.deb` stay byte for byte the same,
+because download checks treat a rebuilt file as a new one. No push, new host or
+new C interface major needs a new one. Only
+`just publish installer --platform <platform> --replace-public-installer`
+replaces one, and it needs the owner's explicit approval:
+`client/crates/vellum_setup/AGENTS.md` gives the criteria.
 
 On either platform, `push` and `installer` take `--dry-run` to build and sign
 against an in-memory release store. A push refuses a manifest whose save format
@@ -1607,6 +1615,60 @@ not read their own saves. To undo a bad push, push an older commit again: it
 gets a new serial, and the host's launch guard already returns an install to its
 previous version when a new one crashes at launch. Nothing deletes old files
 from the bucket.
+
+### Keeping the public installers unchanged
+
+The public `VellumSetup.exe` and `vellum.deb` are published once and kept.
+`client/crates/vellum_setup/AGENTS.md` says when one may be replaced, which
+needs the owner's explicit approval.
+
+These problems need no new installer:
+
+| Problem                            | Fix                                                                                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| A fault in the game                | `just publish push`                                                                                                             |
+| A fault in the host (`Vellum.exe`) | `just publish installer --platform windows-x64`, which offers the new host to installed copies and to new ones                  |
+| A new C interface major            | The same command. The installer takes any major                                                                                 |
+| A damaged installation             | Running the installer again. It downloads the newest release, checks every file, and clears the record of versions that crashed |
+| A move to other servers            | Redirect `releases.playvellum.com`. The installer follows up to five HTTPS redirects                                            |
+| A fault in uninstalling            | A new host. `Vellum.exe --uninstall` does the work, not the installer                                                           |
+
+Every installer already downloaded keeps asking for these, so keep serving and
+accepting them for good.
+
+| What                                                                                                              | Where it is fixed                                                    |
+| ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `https://releases.playvellum.com`                                                                                 | `UPDATE_HOST` in `vellum_update`                                     |
+| `channel/public/windows-x64-setup.json`, `linux-x64-setup.json`, and `.sig` beside each                           | `manifest::setup_path` in Rust and `manifest.setup_key` in the tools |
+| Both manifest public keys                                                                                         | `Keys::compiled`                                                     |
+| Manifest format 1, under 1 MiB, with a `host` entry whose interface major is the game's                           | `manifest.rs`                                                        |
+| `files/<sha256>`, and `files/<sha256>.zst` where the manifest offers it                                           | `bootstrap/release.rs`                                               |
+| The host files `host/Vellum.exe` and `host/vellum_desktop`, each one executable that needs no other file to start | `host_replace.rs`                                                    |
+| The `update/` folder and `host-version.json`                                                                      | `paths.rs`, `host_replace.rs`                                        |
+| `Vellum.exe --uninstall` and `Vellum.exe "vellum://..."`                                                          | The registry entries that `system.rs` writes                         |
+| `/silent`, which installs without a window, starts nothing, and exits with 0 or 1                                 | `install.rs`. Package managers run it                                |
+
+The host may outgrow this layout, but the host the setup manifest offers must
+still install and start from it. A later host can then change its own files.
+
+`just publish push` and `installer` write the setup manifest as a copy of the
+newest major's channel manifest whenever that offers a host. Nothing else writes
+it.
+
+What stays the same on the other platforms:
+
+- **Linux.** The `.deb` holds only the launcher, its menu entry, icon and
+  license notices. It is kept for the same reason: a player updates it by hand
+  and with `sudo`, so an old one must keep working.
+- **macOS.** `Vellum.dmg` holds the host itself, so it is rebuilt whenever the
+  host changes. Gatekeeper judges the Developer ID certificate and the
+  notarization, not the age of the file, so this costs no trust. What has to
+  stay the same is the Apple team that signs it and the bundle identifier. An
+  installed host refuses a library signed by another team, so a release signed
+  by another team would stop every installed Mac from updating, and each player
+  would have to download Vellum again. Ask the owner before changing either.
+
+### Release secrets
 
 `$VELLUM_SECRETS` overrides the secrets file location. The default is
 `~/.config/vellum/secrets.toml` on macOS and other Unix hosts, and

@@ -1,15 +1,13 @@
-"""Build the Windows self-installer and stage its version files by SHA-256."""
+"""Sign the Windows installer, host and library, and stage the version files by SHA-256."""
 
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import shutil
 import re
 import struct
 import tempfile
-import zipfile
 from dataclasses import dataclass
 from collections.abc import Callable
 from pathlib import Path
@@ -23,8 +21,8 @@ from .pack_macos import Runner, run_command
 PLATFORM = "windows-x64"
 INSTALLER_NAME = "VellumSetup.exe"
 INSTALLED_HOST = "Vellum.exe"
-TRAILER: struct.Struct = struct.Struct("<10sQQ")
-TRAILER_MAGIC = b"VELLUMSEED"
+# The host's path among a manifest's host files.
+HOST_PATH = f"host/{INSTALLED_HOST}"
 SECRETS_KEYS = ("azure_endpoint", "azure_account", "azure_profile")
 # Microsoft's Public Trust root signs both the Artifact Signing and timestamp chains.
 # https://www.microsoft.com/pkiops/docs/repository.htm
@@ -103,6 +101,7 @@ def check_static_runtime(path: Path, imports: Callable[[Path], list[str]]) -> No
 @dataclass(frozen=True)
 class Package:
     installer: Path
+    host: Path
     files: tuple[str, ...]
 
 
@@ -243,24 +242,10 @@ def _sha256(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def _write_installer(image: Path, archive: Path, target: Path) -> None:
-    length = archive.stat().st_size
-    padding = -(image.stat().st_size + length + TRAILER.size) % 8
-    with target.open("wb") as stream:
-        with image.open("rb") as source:
-            shutil.copyfileobj(source, stream)
-        stream.write(bytes(padding))
-        offset = stream.tell()
-        with archive.open("rb") as source:
-            shutil.copyfileobj(source, stream)
-        stream.write(TRAILER.pack(TRAILER_MAGIC, offset, length))
-
-
 def pack(
     commit: str,
     built: Path,
     manifest_bytes: bytes,
-    signature: bytes,
     *,
     out_dir: Path | None = None,
     unsigned: bool = False,
@@ -271,7 +256,8 @@ def pack(
     jar: Path | None = None,
     imports: Callable[[Path], list[str]] | None = None,
 ) -> Package:
-    """Pack the exact supplied manifest and signature.
+    """Signs `VellumSetup.exe` and the `Vellum.exe` that the manifest offers, and stages the files
+    the manifest names. The installer carries neither the host nor the game: it downloads both.
 
     Use Signing.prepare_library before hashing a signed release, then pass
     library_signed=True to preserve the bytes named by the manifest.
@@ -283,12 +269,15 @@ def pack(
         )
     lib_name = release_build.library_name("win32")
     host = built / release_build.host_name("win32")
-    if not host.is_file():
-        raise PackError(f"missing host executable: {host}")
+    setup = built / release_build.SETUP_BUILD.output("win32")
+    for executable in (host, setup):
+        if not executable.is_file():
+            raise PackError(f"missing executable: {executable}")
     if not any(e.path == lib_name and e.group == "base" for e in parsed.files):
         raise PackError(f"seed manifest must list {lib_name} in the base group")
     read_imports = pe_imports if imports is None else imports
     check_static_runtime(host, read_imports)
+    check_static_runtime(setup, read_imports)
     if (built / lib_name).is_file():
         check_static_runtime(built / lib_name, read_imports)
     if unsigned:
@@ -316,25 +305,13 @@ def pack(
         shutil.copyfile(host, installed)
         if signing is not None:
             signing.sign(installed)
-        _ = signature  # Thin installers do not bundle seed/manifest.sig.
-        archive = work / "seed.zip"
-        host_version = json.dumps(
-            {"serial": parsed.serial, "commit": commit}, sort_keys=True
-        ).encode("utf-8")
-        try:
-            with zipfile.ZipFile(archive, "w", allowZip64=False) as seed:
-                seed.comment = json.dumps({"host_sha256": _sha256(installed)}).encode(
-                    "utf-8"
-                )
-                seed.write(installed, INSTALLED_HOST)
-                seed.writestr("host-version.json", host_version)
-                for entry in parsed.files:
-                    source = library if entry.path == lib_name else built / entry.path
-                    _stage_channel_file(files, entry, source)
-        except zipfile.LargeZipFile as error:
-            raise PackError("seed archive exceeds ZIP32 limits") from error
-        staged = work / installer.name
-        _write_installer(host, archive, staged)
+        for entry in parsed.files:
+            source = {lib_name: library, HOST_PATH: installed}.get(
+                entry.path, built / entry.path
+            )
+            _stage_channel_file(files, entry, source)
+        staged = work / INSTALLER_NAME
+        shutil.copyfile(setup, staged)
         if signing is not None:
             signing.sign(staged)
         target_files = target / "files"
@@ -342,8 +319,11 @@ def pack(
         for blob in files.iterdir():
             blob.replace(target_files / blob.name)
         staged.replace(installer)
+        installed.replace(target / INSTALLED_HOST)
     return Package(
-        installer, tuple(sorted({f"files/{e.sha256}" for e in parsed.files}))
+        installer,
+        target / INSTALLED_HOST,
+        tuple(sorted({f"files/{e.sha256}" for e in parsed.files})),
     )
 
 
@@ -351,31 +331,26 @@ def pack_release(
     commit: str,
     built: Path,
     manifest_bytes: bytes,
-    signature: bytes,
     signing: Signing | None,
     *,
     out_dir: Path | None = None,
 ) -> tuple[Path, list[tuple[str, Path]]]:
     """Pack the installer of a build whose library `signing` has signed, and return it with the
-    host files the manifest offers. The host comes out of the finished installer, so an update
-    delivers the same signed `Vellum.exe` that the installer does. A `signing` of None packs
-    everything unsigned, for a dry run."""
-    installer = pack(
+    host file the manifest offers. A `signing` of None packs everything unsigned, for a dry run.
+    """
+    package = pack(
         commit,
         built,
         manifest_bytes,
-        signature,
         out_dir=out_dir,
         unsigned=signing is None,
         library_signed=signing is not None,
         signing=signing,
-    ).installer
-    with zipfile.ZipFile(installer) as archive:
-        host = Path(archive.extract(INSTALLED_HOST, installer.parent))
+    )
     if signing is not None:
-        signing.verify(installer)
-        signing.verify(host)
-    return installer, [(f"host/{host.name}", host)]
+        signing.verify(package.installer)
+        signing.verify(package.host)
+    return package.installer, [(HOST_PATH, package.host)]
 
 
 def _stage_channel_file(files: Path, entry: manifest.FileEntry, source: Path) -> None:

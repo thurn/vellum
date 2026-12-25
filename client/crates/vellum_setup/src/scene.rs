@@ -1,9 +1,9 @@
 //! What the installer window shows at each moment. Three Vellum cards are dealt from below, fan
 //! out and float while the download fills the bar, then gather into one as the game starts.
 
-use super::Step;
-use super::art::{Art, LAVENDER};
-use super::canvas::{Canvas, Line, Pose, Rect, mix};
+use crate::Step;
+use crate::art::{Art, LAVENDER};
+use crate::canvas::{Canvas, Line, Pose, Rect, mix};
 
 /// The window's size in logical points.
 pub const WIDTH: f32 = 640.0;

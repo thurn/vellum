@@ -8,8 +8,6 @@ mod uninstall;
 #[cfg(unix)]
 pub use uninstall::uninstall;
 #[cfg(unix)]
-mod install;
-#[cfg(unix)]
 mod launcher;
 #[cfg(unix)]
 mod preflight;

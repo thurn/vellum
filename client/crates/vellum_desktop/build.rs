@@ -4,6 +4,8 @@
 
 use std::path::{Path, PathBuf};
 
+include!("../vellum_setup/resources.rs");
+
 const STUBS: &[(&str, &str)] = &[
     ("ok", "VELLUM_STUB_OK"),
     ("bad_major", "VELLUM_STUB_BAD_MAJOR"),
@@ -18,7 +20,7 @@ fn main() {
     println!("cargo:rerun-if-changed=tests/stubs");
     println!("cargo:rerun-if-changed=../vellum_client/include/vellum_client.h");
     let target = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
-    embed_windows_resources(&target);
+    embed_windows_resources("app.rc");
     if target == "ios" || target == "android" {
         return;
     }
@@ -97,35 +99,4 @@ fn compile_shared(
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr),
     );
-}
-
-/// The installer and the installed host share the same executable. Compile the
-/// icon and manifest together so a cross build needs no separate manifest tool.
-fn embed_windows_resources(target_os: &str) {
-    println!("cargo:rerun-if-changed=app.manifest");
-    let env = std::env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
-    if target_os != "windows" || env != "msvc" {
-        return;
-    }
-    println!("cargo:rerun-if-changed=app.rc");
-    println!("cargo:rerun-if-changed=app.ico");
-    let resource = PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR")).join("app.res");
-    let mut rc = if cfg!(windows) {
-        let target = std::env::var("TARGET").expect("TARGET");
-        cc::windows_registry::find(&target, "rc.exe")
-            .unwrap_or_else(|| std::process::Command::new("rc.exe"))
-    } else {
-        let mut llvm = std::process::Command::new("llvm-rc");
-        llvm.arg("/no-preprocess");
-        llvm
-    };
-    let status = rc
-        .arg("/fo")
-        .arg(&resource)
-        .arg("app.rc")
-        .status()
-        .expect("compile app.rc");
-    assert!(status.success(), "could not compile the Windows app icon");
-    println!("cargo:rustc-link-arg-bins={}", resource.display());
-    println!("cargo:rustc-link-arg-bins=/MANIFEST:NO");
 }

@@ -301,8 +301,6 @@ fn verify_manifest(
         .map_err(|refusal| BootstrapError::Failed(format!("manifest parse: {refusal}")))?;
     manifest::check_platform(&parsed, &config.platform)
         .map_err(|refusal| BootstrapError::Failed(refusal.to_string()))?;
-    manifest::check_interface(&parsed, config.interface_major)
-        .map_err(|refusal| BootstrapError::Failed(refusal.to_string()))?;
     manifest::check_paths(&parsed)
         .map_err(|refusal| BootstrapError::Failed(refusal.to_string()))?;
     if !is_name(&parsed.sha) {
@@ -688,17 +686,24 @@ fn assemble_version(
     .map_err(|error| BootstrapError::Failed(format!("building version {}: {error}", manifest.sha)))
 }
 
+/// Makes `manifest`'s version the current one. A `repair`, which is a player running the installer,
+/// also replaces a `current.json` that cannot be read and gives a version that failed on this
+/// machine another try.
 fn record_current(
     config: &BootstrapConfig,
     manifest: &Manifest,
     manifest_bytes: &[u8],
+    repair: bool,
 ) -> Result<(), BootstrapError> {
     let path = config.layout.current_file();
     let _lock = config
         .layout
         .lock_current()
         .map_err(|error| BootstrapError::Failed(format!("locking {}: {error}", path.display())))?;
-    let existing = Current::read(&path).map_err(BootstrapError::Failed)?;
+    let existing = match Current::read(&path) {
+        Err(_) if repair => None,
+        read => read.map_err(BootstrapError::Failed)?,
+    };
     let mut current = existing.unwrap_or_else(|| {
         Current::new(
             manifest.sha.clone(),
@@ -706,6 +711,9 @@ fn record_current(
             config.channel.clone(),
         )
     });
+    if repair {
+        current.bad.retain(|bad| bad != &manifest.sha);
+    }
     for sha in &manifest.bad {
         current.mark_bad(sha);
     }
@@ -731,4 +739,4 @@ fn record_current(
 
 #[cfg(test)]
 #[path = "bootstrap_tests.rs"]
-mod tests;
+pub(crate) mod tests;

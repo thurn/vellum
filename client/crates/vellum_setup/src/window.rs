@@ -22,12 +22,13 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key, NamedKey};
 use winit::platform::run_on_demand::EventLoopExtRunOnDemand;
 use winit::platform::windows::{CornerPreference, IconExtWindows, WindowAttributesExtWindows};
+use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use winit::window::{CursorIcon, Icon, Window, WindowId};
 
-use super::Step;
-use super::art::Art;
-use super::canvas::Canvas;
-use super::scene::{Button, HEIGHT, Scene, WIDTH};
+use crate::Step;
+use crate::art::Art;
+use crate::canvas::Canvas;
+use crate::scene::{Button, HEIGHT, Scene, WIDTH};
 
 /// The shortest time between two frames. `DwmFlush` waits for the display, so this only bounds a
 /// system where that call returns at once.
@@ -133,14 +134,17 @@ impl View {
     }
 
     fn cloak(&self, cloaked: bool) {
-        let Some((hwnd, _)) = crate::windows::handles(&self.window) else {
+        let Ok(handle) = self.window.window_handle() else {
+            return;
+        };
+        let RawWindowHandle::Win32(handle) = handle.as_raw() else {
             return;
         };
         let value = i32::from(cloaked);
-        // SAFETY: `hwnd` is this live window's handle, and the attribute is a four-byte BOOL.
+        // SAFETY: `handle` is this live window's, and the attribute is a four-byte BOOL.
         unsafe {
             DwmSetWindowAttribute(
-                hwnd,
+                handle.hwnd.get() as *mut _,
                 DWMWA_CLOAK as u32,
                 (&raw const value).cast(),
                 size_of::<i32>() as u32,

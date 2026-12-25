@@ -8252,7 +8252,6 @@ dependencies = [
 name = "vellum_desktop"
 version = "0.1.0"
 dependencies = [
- "ab_glyph",
  "arboard",
  "cc",
  "client_workspace_hack",
@@ -8263,15 +8262,14 @@ dependencies = [
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
  "objc2-quartz-core 0.3.2",
- "png",
  "serde_json",
  "sha2",
- "softbuffer",
  "vellum_dialog",
  "vellum_gamepad",
  "vellum_linux_launcher",
  "vellum_pad",
  "vellum_preferences",
+ "vellum_setup",
  "vellum_update",
  "windows-sys 0.61.2",
  "winit",
@@ -8743,6 +8741,22 @@ dependencies = [
  "vellum_words",
  "vellum_workspace_hack",
  "zip",
+]
+
+[[package]]
+name = "vellum_setup"
+version = "0.1.0"
+dependencies = [
+ "ab_glyph",
+ "cc",
+ "client_workspace_hack",
+ "png",
+ "softbuffer",
+ "vellum_dialog",
+ "vellum_preferences",
+ "vellum_update",
+ "windows-sys 0.61.2",
+ "winit",
 ]
 
 [[package]]

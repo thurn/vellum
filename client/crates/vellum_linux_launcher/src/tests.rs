@@ -11,9 +11,9 @@ use std::sync::atomic::AtomicBool;
 use sha2::{Digest, Sha256};
 use vellum_update::fetch::{Http, Request, Response};
 use vellum_update::host_replace::{HOST_VERSION, HostVersion};
+use vellum_update::setup::Progress;
 
 use crate::config::{Config, default_dir};
-use crate::install::Progress;
 use crate::launcher::Options;
 use crate::preflight::{Missing, PreflightReport};
 
@@ -162,8 +162,8 @@ impl Http for Release<'_> {
     fn get(&self, request: &Request<'_>) -> io::Result<Response> {
         let path = request.url.strip_prefix(ORIGIN).unwrap();
         let body = match path {
-            "/channel/public/linux-x64.json" => MANIFEST,
-            "/channel/public/linux-x64.json.sig" => self.signature,
+            "/channel/public/linux-x64-setup.json" => MANIFEST,
+            "/channel/public/linux-x64-setup.json.sig" => self.signature,
             _ if path == file_path(HOST) => self.host,
             _ if path == file_path(GAME) => GAME,
             _ => panic!("unexpected request {path}"),

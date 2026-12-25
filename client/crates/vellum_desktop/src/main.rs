@@ -59,8 +59,6 @@ mod macos_invite;
 mod macos_motion;
 #[cfg(any(target_os = "macos", test))]
 mod macos_uninstall;
-#[cfg(test)]
-mod manifest_tests;
 #[cfg(feature = "test-hooks")]
 mod memory;
 mod offscreen;
@@ -68,10 +66,6 @@ mod pacer;
 mod requests;
 #[cfg(any(target_os = "macos", test))]
 mod safe_area;
-#[cfg(any(windows, test))]
-mod selfinstall;
-#[cfg(any(windows, test))]
-mod setup;
 mod startup;
 #[cfg(test)]
 #[path = "stub_tests.rs"]
@@ -319,8 +313,9 @@ fn launch_options() -> Result<Option<Options>, String> {
 
 fn run() -> Result<(), String> {
     #[cfg(windows)]
-    if selfinstall::maybe_run()? == selfinstall::Outcome::Exit {
-        return Ok(());
+    if std::env::args_os().skip(1).any(|arg| arg == "--uninstall") {
+        // The Windows Apps list runs this command, which the installer put there.
+        return uninstall::run(&vellum_update::installed_base().ok_or("no home folder")?);
     }
     let Some(options) = launch_options()? else {
         return Ok(());

@@ -570,6 +570,8 @@ adapter = "jsonl"
 platforms = ["linux"]
 defer_platforms = ["linux"]
 dispatch_paths = [
+  # A published installer cannot be fixed, so every change to it runs here before it lands.
+  "client/crates/vellum_setup/**",
   "tools/src/vellum_tools/publish/pack_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
 ]
@@ -671,10 +673,12 @@ defer_platforms = ["linux"]
 # invalidate the check through client/** without requiring a Wine worker.
 dispatch_paths = [
   "client/crates/vellum_desktop/Cargo.toml",
-  "client/crates/vellum_desktop/app.manifest",
+  "client/crates/vellum_desktop/app.rc",
   "client/crates/vellum_desktop/build.rs",
   "client/crates/vellum_desktop/src/**",
   "client/crates/vellum_desktop/tests/stubs/**",
+  # The host's icon and manifest are the installer's, and it shares the installer's window.
+  "client/crates/vellum_setup/**",
   "client/crates/vellum_update/**",
   "client/crates/vellum_client/include/**",
   "tools/src/vellum_tools/client/swap_check.py",

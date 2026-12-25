@@ -16,7 +16,7 @@ path = "src/main.rs"
 [features]
 # The flags only tests use: `--library`, `--data-dir`, `--fixture`, `--offscreen` and `--for`.
 # No release build enables it, so a release host loads only the installed version or the seed.
-test-hooks = ["vellum_update/test-hooks"]
+test-hooks = ["vellum_setup/test-hooks", "vellum_update/test-hooks"]
 
 # The host links no other Vellum crate: it reads the library only through the header's
 # declarations, written again in src/ffi.rs.
@@ -24,15 +24,15 @@ test-hooks = ["vellum_update/test-hooks"]
 # Where versions are on disk, which one runs (`select`), and first-launch bootstrap downloads
 # (`bootstrap`) for thin installers that do not bundle a seed.
 vellum_update = { path = "../vellum_update" }
+# Says whether Vellum is open, and on Windows shows a first download's progress and uninstalls,
+# in place of a copy of the installer's code here.
+vellum_setup = { path = "../vellum_setup" }
 # Opens the game library at run time and resolves its functions, in place of hand-written
 # dlopen and LoadLibraryW calls. The release already in Cargo.lock.
 libloading = "0.8.9"
-# Reads the self-installer archive's JSON zip comment, in place of a hand-written JSON parser.
-# Already linked via vellum_update.
+# Reads the client's handoff, in place of a hand-written JSON parser. Already linked via
+# vellum_update.
 serde_json.workspace = true
-# Computes SHA-256 digests when verifying self-installer archive entries, in place of a
-# hand-written hash. The release vellum_update already links.
-sha2 = "0.11.1"
 
 [target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
 # The window and its events, in place of hand-written platform windowing. The version the
@@ -76,25 +76,17 @@ objc2-quartz-core = { version = "0.3.2", default-features = false, features = ["
 # hand-written declarations of it and its struct. The release vellum_client already links.
 libc = "0.2.191"
 
-# `ShellExecuteW` opens a web link without a shell reading it, and the self-installer uses
-# COM (`IShellLinkW`), the registry and process creation flags, in place of hand-written
-# declarations. `RegCreateKeyExW` needs `Win32_Security` for its security attributes parameter.
-# `K32GetProcessMemoryInfo` reads the swap measurement's resident memory.
-# This also shows startup errors, and `Win32_Graphics_Dwm` paces the installer window's frames.
-# The release is already in Cargo.lock.
+# `ShellExecuteW` opens a web link without a shell reading it, and a named pipe hands a link to the
+# running app, in place of hand-written declarations. `CreateNamedPipeW` needs `Win32_Security` for
+# its security attributes parameter. `K32GetProcessMemoryInfo` reads the swap measurement's
+# resident memory. The release is already in Cargo.lock.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_ProcessStatus", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
-# The installer window (src/setup/) is drawn in software, because it opens before any graphics
-# driver is known to work: the pixels' way to the window, its text and its picture, in place of
-# hand-written GDI calls, a font reader and a PNG reader. The releases vellum_linux_launcher uses.
-softbuffer = { version = "0.4.8", default-features = false }
-ab_glyph = "0.2.32"
-png = "0.18.1"
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
-# Draw the installer window's frames in every system's tests, as the Windows host does.
-ab_glyph = "0.2.32"
-png = "0.18.1"
+# Addresses a test version's files by digest, in place of hard-coded hashes. The release
+# vellum_update already links.
+sha2 = "0.11.1"
 # Matches the workspace's updater features in standalone tests.
 vellum_update = { path = "../vellum_update" }
 # Signs test manifests in host verification tests, in place of hand-written Ed25519 signing.

@@ -7,10 +7,10 @@ use std::process::Command;
 use std::sync::atomic::AtomicBool;
 
 use vellum_update::fetch::{Http, Ureq};
+use vellum_update::setup::{self, Progress};
 use vellum_update::{BootstrapConfig, Keys, Layout, PUBLIC_CHANNEL, UPDATE_HOST};
 
 use crate::config::{self, Config};
-use crate::install::{self, Progress};
 use crate::preflight::PreflightReport;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -143,20 +143,27 @@ impl Options {
         config: &Config,
         http: &dyn Http,
         cancel: &AtomicBool,
-        progress: impl FnMut(Progress),
+        mut progress: impl FnMut(Progress),
     ) -> Result<()> {
         let update = BootstrapConfig {
             origin: self.origin.clone(),
             channel: PUBLIC_CHANNEL.to_owned(),
             platform: "linux-x64".to_owned(),
-            interface_major: vellum_update::manifest::UNSUFFIXED_MAJOR,
+            interface_major: 0,
             #[cfg(any(test, feature = "test-hooks"))]
             keys: self.keys()?,
             #[cfg(not(any(test, feature = "test-hooks")))]
             keys: Keys::compiled(),
             layout: Layout::new(&config.install_dir),
         };
-        install::install(config, &update, http, cancel, progress)?;
+        setup::install(
+            &update,
+            &config.executable(),
+            true,
+            http,
+            cancel,
+            &mut progress,
+        )?;
         config.save(&self.config)?;
         Ok(())
     }
@@ -172,6 +179,6 @@ pub fn http(origin: &str) -> Ureq {
     #[cfg(not(feature = "test-hooks"))]
     {
         let _ = origin;
-        Ureq::new(commit)
+        Ureq::for_setup(commit)
     }
 }

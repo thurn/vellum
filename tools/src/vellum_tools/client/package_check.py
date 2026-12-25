@@ -99,6 +99,19 @@ def stage_build(
         digest = hashlib.sha256(file.read_bytes()).hexdigest()
         entries.append(manifest.FileEntry(rel, digest, file.stat().st_size))
     major, minor = swap_check.interface_version()
+    offered = None
+    if win:
+        # The installer gets the host from the release, as it gets the game.
+        body = host.read_bytes()
+        offered = manifest.HostRelease(SERIAL, COMMIT, (major, minor))
+        entries.append(
+            manifest.FileEntry(
+                pack_windows.HOST_PATH,
+                hashlib.sha256(body).hexdigest(),
+                len(body),
+                manifest.HOST_GROUP,
+            )
+        )
     release = manifest.build(
         SERIAL,
         COMMIT,
@@ -108,6 +121,7 @@ def stage_build(
         1,
         entries,
         [],
+        offered,
     )
     return sign_release(release, secret_key)
 
@@ -192,8 +206,11 @@ def stage_release(
 ) -> None:
     """Lays out the channel manifest and its content-addressed files for the test server."""
     release = manifest.parse(body)
-    channel = directory / manifest.channel_key(
-        "public", release.platform, release.interface[0]
+    # The Windows run starts with the installer, which reads a manifest of its own.
+    channel = directory / (
+        manifest.channel_key("public", release.platform, release.interface[0])
+        if release.host is None
+        else manifest.setup_key("public", release.platform)
     )
     channel.parent.mkdir(parents=True)
     channel.write_bytes(body)
@@ -427,8 +444,8 @@ def macos() -> None:
         print(f"native-package: {frames} frames after first-launch bootstrap")
 
 
-def build_windows_artifacts(commit: str) -> tuple[Path, Path]:
-    """Cross-builds the `test-hooks` host and the game library for Windows into the workspace's
+def build_windows_artifacts(commit: str) -> tuple[Path, Path, Path]:
+    """Cross-builds the `test-hooks` installer and host and the game library for Windows into the workspace's
     `target/windows-package`, and gives their paths."""
     lacking = windows_cross.missing()
     if lacking is not None:
@@ -440,7 +457,10 @@ def build_windows_artifacts(commit: str) -> tuple[Path, Path]:
     for setting in windows_cross.check_profile_config():
         flags += ["--config", setting]
     commands = [
-        [*base, "build", *flags, "-p", "vellum_desktop", "--features", "test-hooks"],
+        *(
+            [*base, "build", *flags, "-p", crate, "--features", "test-hooks"]
+            for crate in ("vellum_setup", "vellum_desktop")
+        ),
         [
             *[*base, "rustc", *flags, "-p", "vellum_client", "--lib"],
             *["--crate-type", "cdylib", "--no-default-features"],
@@ -454,12 +474,13 @@ def build_windows_artifacts(commit: str) -> tuple[Path, Path]:
             if subprocess.run(command, cwd=paths.WORKSPACE, env=env).returncode != 0:
                 raise PackageCheckError(f"{' '.join(command[:4])} failed")
     debug = target_dir / windows_cross.TARGET / "debug"
+    setup = debug / "vellum_setup.exe"
     host = debug / "vellum_desktop.exe"
     library = debug / release_build.cdylib_name("vellum_client", "win32")
-    for file in (host, library):
+    for file in (setup, host, library):
         if not file.is_file():
             raise PackageCheckError(f"the cross-build left no {file}")
-    return host, library
+    return setup, host, library
 
 
 def windows_path(wine: Path, env: dict[str, str], unix: Path) -> str:
@@ -476,17 +497,17 @@ def windows() -> None:
         raise PackageCheckError(why or "Wine is missing")
     with tempfile.TemporaryDirectory(prefix="vellum-package-check-") as scratch_name:
         scratch = Path(scratch_name)
-        host, library = build_windows_artifacts(COMMIT)
+        setup, host, library = build_windows_artifacts(COMMIT)
         secret_key = minisign.generate()
         key_file = scratch / "public.key"
         key_file.write_text(secret_key.public().file_text(), encoding="utf-8")
         built = scratch / "built"
         body, signature = stage_build(built, "windows-x64", host, library, secret_key)
+        shutil.copy2(setup, built / setup.name)
         package = pack_windows.pack(
             COMMIT,
             built,
             body,
-            signature,
             out_dir=scratch / "package",
             unsigned=True,
         )
@@ -515,6 +536,34 @@ def windows() -> None:
                 secret_key,
                 body,
             )
+            # Running it again repairs the install, and `/silent` starts no game.
+            library_file = (
+                data
+                / "update"
+                / "versions"
+                / COMMIT
+                / release_build.library_name("win32")
+            )
+            broken = (install / "Vellum.exe", library_file)
+            for file in broken:
+                file.write_bytes(b"damaged")
+            with serve(
+                partial(QuietReleaseHandler, directory=str(published))
+            ) as origin:
+                code, lines = run(
+                    [str(wine), str(package.installer), "/silent"]
+                    + ["--public-key", windows_path(wine, env, key_file)]
+                    + ["--data-dir", windows_path(wine, env, data)]
+                    + ["--update-origin", origin],
+                    offline(env),
+                )
+            if code != 0 or any(FRAMES_RE.match(line) for line in lines):
+                raise PackageCheckError(
+                    f"the silent install exited with {code}:\n" + "\n".join(lines)
+                )
+            for file in broken:
+                if file.read_bytes() == b"damaged":
+                    raise PackageCheckError(f"the silent install left {file} damaged")
         finally:
             subprocess.run(
                 [str(wine), "reg", "delete", f"HKCU\\{key}", "/f"],

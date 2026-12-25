@@ -1,13 +1,11 @@
-//! Windows-specific self-install operations: per-user install paths, Start-menu shortcut
-//! (`IShellLinkW`), uninstall registry key under `HKCU`, and `--uninstall` cleanup.
-#![expect(
-    unsafe_code,
-    reason = "Win32 registry and COM IShellLinkW calls for Windows self-install"
-)]
+//! What an install leaves in Windows besides Vellum's own files: the Start-menu shortcut
+//! (`IShellLinkW`), the entry in the Apps list and the `vellum://` scheme, all for the current user
+//! only. Also the uninstaller, which the installed host runs.
+#![expect(unsafe_code, reason = "Win32 registry and COM IShellLinkW calls")]
 
 use std::ffi::c_void;
 use std::fs;
-use std::io::{self, Read, Seek};
+use std::io;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -27,8 +25,6 @@ use windows_sys::Win32::System::Registry::{
 use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
 use windows_sys::core::{GUID, HRESULT};
 
-use super::{Trailer, extract_archive, is_in_install_dir};
-
 /// Default per-user uninstall registry key under `HKCU`.
 pub const UNINSTALL_SUBKEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Vellum";
 
@@ -43,6 +39,14 @@ pub struct InstallPaths {
     pub uninstall_subkey: String,
     /// The registry key of the `vellum://` URL scheme.
     pub scheme_subkey: String,
+}
+
+impl InstallPaths {
+    /// The installed host's executable.
+    #[must_use]
+    pub fn host(&self) -> PathBuf {
+        self.install_dir.join("Vellum.exe")
+    }
 }
 
 /// Resolves the per-user install folder, Start-menu shortcut path, and registry key.
@@ -106,22 +110,25 @@ fn test_env_string(_name: &str) -> Option<String> {
     None
 }
 
-/// Extracts the archive, creates `Vellum.lnk`, and writes the per-user uninstall registry key.
-pub fn install_from_reader<R: Read + Seek>(
-    reader: &mut R,
-    trailer: Trailer,
-    paths: &InstallPaths,
-) -> Result<PathBuf, String> {
-    let extracted = extract_archive(reader, trailer, &paths.install_dir)?;
-    create_shortcut(&paths.shortcut, &extracted.host_exe, &paths.install_dir)?;
-    write_uninstall_entry(
-        &paths.uninstall_subkey,
-        &extracted.host_exe,
-        &paths.install_dir,
-        &extracted.display_version,
-    )?;
-    write_scheme_entry(&paths.scheme_subkey, &extracted.host_exe)?;
-    Ok(extracted.host_exe)
+/// Creates `Vellum.lnk`, the entry in the Apps list and the `vellum://` scheme for the installed
+/// host. `version` is what the Apps list shows.
+pub fn register(paths: &InstallPaths, version: &str) -> Result<(), String> {
+    let host = paths.host();
+    create_shortcut(&paths.shortcut, &host, &paths.install_dir)?;
+    write_uninstall_entry(&paths.uninstall_subkey, &host, &paths.install_dir, version)?;
+    write_scheme_entry(&paths.scheme_subkey, &host)
+}
+
+/// Checks whether `exe` lives directly inside `install_dir`.
+fn is_in_install_dir(exe: &Path, install_dir: &Path) -> bool {
+    let Some(exe_dir) = exe.parent() else {
+        return false;
+    };
+    let (Ok(exe), Ok(install)) = (fs::canonicalize(exe_dir), fs::canonicalize(install_dir)) else {
+        return false;
+    };
+    exe.to_string_lossy()
+        .eq_ignore_ascii_case(&install.to_string_lossy())
 }
 
 /// Removes the shortcut, install folder, downloaded game versions in `update_dir`, and registry
@@ -190,41 +197,24 @@ fn schedule_deferred_delete(dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Writes `DisplayName`, `DisplayVersion`, `UninstallString`, and `InstallLocation` under
-/// `HKCU\<subkey>`.
+/// Writes the entry the Windows Apps list shows, under `HKCU\<subkey>`.
 fn write_uninstall_entry(
     subkey: &str,
     host_exe: &Path,
     install_dir: &Path,
     display_version: &str,
 ) -> Result<(), String> {
-    let subkey_w = wide_null(subkey);
-    let mut hkey: HKEY = ptr::null_mut();
-    // SAFETY: `subkey_w` is NUL-terminated UTF-16 and `hkey` is a valid out-pointer.
-    let status = unsafe {
-        RegCreateKeyExW(
-            HKEY_CURRENT_USER,
-            subkey_w.as_ptr(),
-            0,
-            ptr::null(),
-            REG_OPTION_NON_VOLATILE,
-            KEY_WRITE,
-            ptr::null(),
-            &raw mut hkey,
-            ptr::null_mut(),
-        )
-    };
-    if status != ERROR_SUCCESS {
-        return Err(format!("RegCreateKeyExW({subkey}) failed with {status}"));
-    }
-    let _guard = RegKeyGuard(hkey);
-
+    let (hkey, _guard) = create_key(subkey)?;
     let uninstall_cmd = format!("\"{}\" --uninstall", host_exe.display());
     let install_loc = install_dir.display().to_string();
+    let icon = host_exe.display().to_string();
     for (name, value) in [
         ("DisplayName", "Vellum"),
         ("DisplayVersion", display_version),
+        ("DisplayIcon", icon.as_str()),
+        ("Publisher", "Vellum"),
         ("UninstallString", uninstall_cmd.as_str()),
+        ("QuietUninstallString", uninstall_cmd.as_str()),
         ("InstallLocation", install_loc.as_str()),
     ] {
         set_reg_sz(hkey, name, value)?;
@@ -484,6 +474,11 @@ fn check_hr(hr: HRESULT, op: &str) -> Result<(), String> {
     }
 }
 
-pub(crate) fn wide_null(text: &str) -> Vec<u16> {
+#[must_use]
+pub fn wide_null(text: &str) -> Vec<u16> {
     text.encode_utf16().chain(Some(0)).collect()
 }
+
+#[cfg(test)]
+#[path = "system_tests.rs"]
+mod tests;

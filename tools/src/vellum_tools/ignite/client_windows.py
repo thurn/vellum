@@ -24,6 +24,7 @@ TEST_CRATES = (
     "vellum_telemetry",
     "vellum_client",
     "vellum_desktop",
+    "vellum_setup",
 )
 
 
@@ -114,6 +115,8 @@ def test_checks() -> list[Listed]:
             "tools/src/vellum_tools/ignite/client.py",
         ],
         "vellum_desktop": ["client/crates/vellum_client/include/vellum_client.h"],
+        # The fonts its window draws with.
+        "vellum_setup": ["client/crates/kit_base/fonts/*.ttf"],
     }
     # Ignite applies digest_inputs only to entries with a digest. The suite's own input
     # patterns supply the file hashes, so the crate name suffices to identify the selection.

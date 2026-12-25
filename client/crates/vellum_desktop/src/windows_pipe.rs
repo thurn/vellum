@@ -16,7 +16,7 @@ use windows_sys::Win32::System::Pipes::{
 };
 
 use crate::invite;
-use crate::selfinstall::win::wide_null;
+use vellum_setup::system::wide_null;
 
 /// The pipe's name for the signed-in user.
 fn pipe_name() -> String {

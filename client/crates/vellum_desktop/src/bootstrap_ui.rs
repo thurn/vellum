@@ -312,26 +312,10 @@ fn run_interactive(
 ) -> Result<String, BootstrapError> {
     let events = startup.borrow().map_err(BootstrapError::Failed)?;
     let (config, http) = (config.clone(), client(config, commit_for_ua));
-    crate::setup::run(events, move |cancel, report| {
-        bootstrap(&config, &http, cancel, &mut |stage| report(stage.into())).map_err(explain)
+    vellum_setup::window::run(events, move |cancel, report| {
+        bootstrap(&config, &http, cancel, &mut |stage| report(stage.into()))
+            .map_err(vellum_setup::explain)
     })
-}
-
-/// Puts what the player can do about a failed download above the error itself.
-#[cfg(windows)]
-pub fn explain(error: BootstrapError) -> BootstrapError {
-    match error {
-        BootstrapError::Failed(why) => {
-            // The errors of a request that got no answer start with its address.
-            let advice = if why.starts_with("http") {
-                "Check your internet connection."
-            } else {
-                "Vellum could not be downloaded."
-            };
-            BootstrapError::Failed(format!("{advice}\n{why}"))
-        }
-        BootstrapError::Cancelled => BootstrapError::Cancelled,
-    }
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]

@@ -513,12 +513,15 @@ def test_wine_dispatch_during_gate_rollback() -> None:
         )
     for host in (
         "Cargo.toml",
-        "app.manifest",
+        "app.rc",
         "build.rs",
         "src/swap.rs",
         "tests/stubs/ok.c",
     ):
         assert "client-windows-swap" in required(f"{desktop}/{host}"), host
+    # A published installer cannot be fixed, so a change to it always runs under Wine.
+    installer = required("client/crates/vellum_setup/src/install.rs")
+    assert "client-windows-package" in installer
     assert "client-windows-swap" in required(
         "tools/src/vellum_tools/client/swap_windows.py"
     )

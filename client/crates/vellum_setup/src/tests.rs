@@ -1,9 +1,9 @@
 use vellum_update::BootstrapStage;
 
-use super::Step;
-use super::art::Art;
-use super::canvas::Canvas;
-use super::scene::{Button, HEIGHT, Scene, WIDTH};
+use crate::Step;
+use crate::art::Art;
+use crate::canvas::Canvas;
+use crate::scene::{Button, HEIGHT, Scene, WIDTH};
 
 struct Screen {
     art: Art,

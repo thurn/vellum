@@ -11,8 +11,8 @@ use super::*;
 use crate::fetch::Response;
 use crate::key::PublicKey;
 
-struct StubHttp {
-    routes: HashMap<String, (u16, Vec<u8>)>,
+pub(crate) struct StubHttp {
+    pub(crate) routes: HashMap<String, (u16, Vec<u8>)>,
 }
 
 impl Http for StubHttp {
@@ -92,7 +92,11 @@ impl Read for Timeout {
     }
 }
 
-fn sign_manifest(key: &SigningKey, key_id: [u8; 8], body: &[u8]) -> (PublicKey, Vec<u8>) {
+pub(crate) fn sign_manifest(
+    key: &SigningKey,
+    key_id: [u8; 8],
+    body: &[u8],
+) -> (PublicKey, Vec<u8>) {
     use base64_encode as b64;
     let pubkey = PublicKey {
         id: key_id,

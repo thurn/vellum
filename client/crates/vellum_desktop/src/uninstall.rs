@@ -2,7 +2,6 @@
 //! After a confirmed exit the host has released its own lock. Another profile can still be using
 //! the same installation, and the Apps list can start this while the game is open.
 
-use std::fs::{self, File, TryLockError};
 use std::path::Path;
 
 /// Error message returned when `--uninstall` is run while another Vellum instance holds a lock.
@@ -19,8 +18,7 @@ pub fn run(data_dir: &Path) -> Result<(), String> {
     }
     #[cfg(windows)]
     {
-        crate::selfinstall::uninstall_running(data_dir)
-            .map_err(|error| format!("{ERROR_PREFIX} {error}"))
+        uninstall_running(data_dir).map_err(|error| format!("{ERROR_PREFIX} {error}"))
     }
     #[cfg(target_os = "linux")]
     {
@@ -29,33 +27,29 @@ pub fn run(data_dir: &Path) -> Result<(), String> {
     }
 }
 
-/// Refuses to uninstall if another Vellum process currently holds the `.lock` file in `data_dir`
-/// or any named profile under `data_dir/profiles/`. Does not create any files or directories.
-fn ensure_not_running(data_dir: &Path) -> Result<(), String> {
-    check_lock_file(&data_dir.join(".lock"))?;
-    let profiles = data_dir.join("profiles");
-    if let Ok(entries) = fs::read_dir(&profiles) {
-        for entry in entries.flatten() {
-            if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
-                check_lock_file(&entry.path().join(".lock"))?;
-            }
-        }
-    }
-    Ok(())
+/// Removes the installation this process belongs to.
+#[cfg(windows)]
+fn uninstall_running(data_dir: &Path) -> Result<(), String> {
+    use vellum_setup::system;
+
+    let exe = std::env::current_exe().map_err(|error| error.to_string())?;
+    let layout = vellum_update::Layout::running(data_dir);
+    system::uninstall(&system::install_paths()?, layout.root(), Some(&exe))
 }
 
-fn check_lock_file(path: &Path) -> Result<(), String> {
-    let Ok(file) = File::options().write(true).open(path) else {
-        return Ok(());
-    };
-    match file.try_lock() {
-        Err(TryLockError::WouldBlock) => Err(RUNNING_ERROR.to_owned()),
-        Ok(()) | Err(TryLockError::Error(_)) => Ok(()),
+/// Refuses to uninstall while any Vellum process uses `data_dir` or a named profile in it.
+fn ensure_not_running(data_dir: &Path) -> Result<(), String> {
+    if vellum_setup::running::is_running(data_dir) {
+        Err(RUNNING_ERROR.to_owned())
+    } else {
+        Ok(())
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::fs::{self, File};
+
     use super::*;
 
     #[test]

@@ -148,6 +148,7 @@ def push(
     store: MemoryStore,
     installer: bool = False,
     notary_profile: str | None = None,
+    new_host: bool = False,
 ) -> manifest.Manifest:
     return release.publish(
         r,
@@ -158,6 +159,7 @@ def push(
         installer=installer,
         identity=IDENTITY,
         notary_profile="profile" if installer else notary_profile,
+        new_host=new_host,
     )
 
 
@@ -409,7 +411,13 @@ def test_a_new_interface_major_needs_an_installer_and_leaves_older_hosts_their_f
 
 
 def args(verb: str, dry_run: bool) -> argparse.Namespace:
-    return argparse.Namespace(verb=verb, commit=None, platform=MAC, dry_run=dry_run)
+    return argparse.Namespace(
+        verb=verb,
+        commit=None,
+        platform=MAC,
+        dry_run=dry_run,
+        replace_public_installer=False,
+    )
 
 
 def test_a_dry_run_uploads_nothing_and_needs_no_secrets(
@@ -486,7 +494,10 @@ def test_linux_dry_run(
 ) -> None:
     parser = argparse.ArgumentParser()
     release.register(parser.add_subparsers(dest="verb"))
-    options = parser.parse_args([verb, "--platform", "linux-x64", "--dry-run"])
+    replace = ["--replace-public-installer"] if verb == "installer" else []
+    options = parser.parse_args(
+        [verb, "--platform", "linux-x64", "--dry-run", *replace]
+    )
     store = MemoryStore()
     r = release.Release("linux-x64", tmp_path, runner=FakeGit(), repo=tmp_path)
     monkeypatch.setattr(release.sys, "platform", system)
@@ -500,6 +511,10 @@ def test_linux_dry_run(
     key = manifest.channel_key("public", "linux-x64", 2)
     body = store.objects[key][0]
     minisign.verify(KEY.public(), body, store.objects[key + ".sig"][0])
+    # The launcher reads a copy of the same signed manifest.
+    setup = "channel/public/linux-x64-setup.json"
+    assert store.objects[setup] == store.objects[key]
+    assert store.objects[setup + ".sig"] == store.objects[key + ".sig"]
     m = manifest.parse(body)
     assert m.host == manifest.HostRelease(1, SHA, (2, 5))
     assert m.save_format == 16
@@ -538,9 +553,10 @@ def test_linux_push_replaces_the_host_without_apple_secrets(
     monkeypatch.setattr(release_build, "build_release_artifacts", linux_build)
     r = release.Release("linux-x64", tmp_path, runner=FakeGit(), repo=tmp_path)
     options = args("installer", dry_run=False)
-    options.platform = r.platform
+    options.platform, options.replace_public_installer = r.platform, True
     assert release.command(options, r) == 0
     options.verb, options.commit = "push", SHA_2
+    options.replace_public_installer = False
     assert release.command(options, r) == 0
     m = manifest.served(store, "public", r.platform)[2]
     assert m.host == manifest.HostRelease(2, SHA_2, (2, 5))
@@ -601,6 +617,7 @@ def fake_windows_build(commit: str, tree: Path, out: Path) -> dict[str, dict[str
         "vellum_game.dll": b"dll " + commit.encode(),
         "vellum_game.pdb": b"pdb",
         "vellum_desktop.exe": b"exe " + commit.encode(),
+        "vellum_setup.exe": b"setup " + commit.encode(),
         "data/card-store.tsv": b"cards",
     }
     for name, data in files.items():
@@ -629,7 +646,7 @@ def test_a_windows_push_lists_and_uploads_the_signed_dll(tmp_path: Path) -> None
     assert (store.get(f"files/{dll.sha256}") or (b"",))[0] == signed
 
 
-def test_a_windows_installer_offers_the_signed_host_it_installs(
+def test_only_a_named_replacement_changes_the_public_windows_installer(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(pack_windows, "pe_imports", lambda _: [])
@@ -657,24 +674,41 @@ def test_a_windows_installer_offers_the_signed_host_it_installs(
     r.runner = FakeGit(SHA_2)
     later = push(r, store)
     assert later.host == installed.host and host in later.files
+    # A fixed host of the same interface reaches players without a new installer.
+    fixed = push(r, store, new_host=True)
+    assert fixed.host == manifest.HostRelease(3, SHA_2, (2, 5))
+    assert store.objects["download/VellumSetup.exe"][0] == stable
 
     # A newer interface needs the host of its own build, and no Apple notary profile.
     r.runner, r.facts = FakeGit(SHA), lambda _: ((2, 6), 16)
     newer = push(r, store)
-    assert newer.host == manifest.HostRelease(3, SHA, (2, 6))
+    assert newer.host == manifest.HostRelease(4, SHA, (2, 6))
     (host,) = [f for f in newer.files if f.group == manifest.HOST_GROUP]
     assert store.exists(f"files/{host.sha256}")
     # That push leaves the public installer, and what points at it, exactly as they were.
     assert store.objects["download/VellumSetup.exe"][0] == stable
     assert json.loads(store.objects[release.latest_key("windows-x64")][0]) == latest
     newest = history.parse(store.objects["releases.json"][0])[0]
-    assert (newest.serial, newest.installer) == (3, None)
+    assert (newest.serial, newest.installer) == (4, None)
 
-    # The old installer's host can never load a new major, so that needs a new installer.
+    # The installed hosts can never load a new major, so it takes a command of its own. The public
+    # installer still works, because its manifest now names the new major's host.
     r.runner, r.facts = FakeGit(SHA_2), lambda _: ((3, 0), 16)
     with pytest.raises(release.Stop, match="installer --platform windows-x64"):
         push(r, store)
     assert store.objects["download/VellumSetup.exe"][0] == stable
+    key = "channel/public/windows-x64-setup.json"
+    assert manifest.parse(store.objects[key][0]) == newer
+    majored = push(r, store, new_host=True)
+    assert store.objects["download/VellumSetup.exe"][0] == stable
+    assert manifest.parse(store.objects[key][0]) == majored
+    assert majored.host == manifest.HostRelease(majored.serial, SHA_2, (3, 0))
+    # A fix for the old major's installs is not what a new player should get.
+    r.runner, r.facts = FakeGit(SHA), lambda _: ((2, 6), 16)
+    push(r, store)
+    assert manifest.parse(store.objects[key][0]) == majored
+
+    r.runner = FakeGit(SHA_2)
     push(r, store, installer=True)
     assert store.objects["download/VellumSetup.exe"][0] != stable
 

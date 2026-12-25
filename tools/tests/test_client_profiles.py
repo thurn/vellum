@@ -201,6 +201,7 @@ def test_client_test_profile_keeps_hot_crates_optimized_and_upper_crates_unoptim
         "vellum_desktop",
         "vellum_inspect_tests",
         "vellum_record",
+        "vellum_setup",
         "vellum_telemetry",
         "vellum_update",
     ):

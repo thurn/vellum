@@ -276,7 +276,6 @@ def pack_windows_command(args: argparse.Namespace) -> int:
             args.commit,
             Path(args.built),
             Path(args.manifest).read_bytes(),
-            Path(args.signature).read_bytes(),
             out_dir=Path(args.out) if args.out else None,
             unsigned=args.unsigned,
             library_signed=args.library_signed,
@@ -406,7 +405,6 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     v.add_argument("commit")
     v.add_argument("built")
     v.add_argument("--manifest", required=True)
-    v.add_argument("--signature", required=True)
     v.add_argument("--out")
     mode = v.add_mutually_exclusive_group()
     mode.add_argument(

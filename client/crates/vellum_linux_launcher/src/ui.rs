@@ -21,12 +21,12 @@ use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::platform::run_on_demand::EventLoopExtRunOnDemand;
 use winit::window::{Window, WindowId};
 
-use crate::install::Progress;
 use crate::preflight;
 pub use draw::window_icon;
 use draw::{Assets, Canvas};
 pub(super) use screen::Location;
 use screen::{Action, HEIGHT, Screen, Status, WIDTH};
+use vellum_update::setup::Progress;
 
 mod browse;
 mod draw;

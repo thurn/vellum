@@ -47,6 +47,8 @@ pub mod paths;
 pub mod recovery;
 pub mod select;
 #[cfg(feature = "updater")]
+pub mod setup;
+#[cfg(feature = "updater")]
 pub mod updater;
 pub mod verify;
 
