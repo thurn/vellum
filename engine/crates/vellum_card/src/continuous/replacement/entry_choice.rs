@@ -72,6 +72,13 @@ impl Replacement {
     pub const LOOK_AT_OPPONENTS_HAND: Replacement =
         Replacement::this_enters(Rewrite::LookAtHand(Players::EachOpponent));
 
+    /// "As this enters, you may reveal a [card `filter` accepts] from your hand. This enters
+    /// tapped unless you revealed a [card] this way or you control a [permanent `filter`
+    /// accepts]" (Fortified Beachhead). One who controls such a permanent is not asked.
+    pub const fn enters_tapped_unless_reveal_or_control(filter: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::EntersTappedUnlessRevealOrControl(filter))
+    }
+
     /// Devour N [quality] ([`EntryAction::Sacrifice`]): "As this enters, you may sacrifice any
     /// number of [permanents `filter` accepts]. It enters with N +1/+1 counters on it for each
     /// one sacrificed this way." A card with devour [quality] keeps it in a static and hands it
@@ -160,6 +167,7 @@ impl Rewrite {
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
                 | Rewrite::EntersUnless { .. }
+                | Rewrite::EntersTappedUnlessRevealOrControl(_)
                 | Rewrite::ForEach { .. }
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::Tribute(_)

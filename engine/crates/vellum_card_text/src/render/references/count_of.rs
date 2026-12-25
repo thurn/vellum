@@ -22,6 +22,13 @@ impl Ctx {
         if amount == Amount::Carried && matches!(self.carried_as, Some(Amount::ManaValue(_))) {
             return format!("{plural} equal to its mana value");
         }
+        // Bladecoil Serpent's "for each {U}{U} spent to cast it, draw a card".
+        if let Some((times, group)) = super::super::words::spent_groups(amount) {
+            return format!(
+                "{} for each {group} spent to cast it",
+                counted(times, singular, plural)
+            );
+        }
         if let Some((n, each)) = self.counters_beyond_the_first(amount) {
             let what = match n {
                 1 => super::super::words::with_article(singular),
@@ -267,6 +274,7 @@ impl Ctx {
             | Amount::CountersPaid
             | Amount::KeptOnTop
             | Amount::ManaSpentOnEntrants
+            | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)) => {
                 // "Draw cards equal to its power", "mills cards equal to ...'s toughness",
                 // but "draw a number of cards equal to the number of ...".

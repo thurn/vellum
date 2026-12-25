@@ -38,6 +38,20 @@ was not found and fixed in the same session. Newest first.
   now asks for no X, and the kernel refuses such a permission whose filter reads
   the mana value (`paid_beside`). Guard: the scenario "Falco Spara asks no more
   of X than the spell does beside another permission".
+- A land that says "you may reveal a Soldier card from your hand" would have
+  entered tapped without asking when played from a hand. A land being played is
+  asked its entering questions before it moves, and the new replacement was on
+  neither that path nor `Rewrite::asks_as_enters`, which is a `matches!` that no
+  new variant fails to compile. It asks where a land asks what it copies. Guard:
+  the Fortified Beachhead scenarios, which answer the question; nothing makes a
+  new `Rewrite` declare whether it asks.
+
+- A permanent that entered as a copy of one counting the mana of a color spent
+  to cast it ("for each {U}{U}") would have counted none, because the colors
+  were recorded only for a spell whose own face read them. In a game with such a
+  card every spell now records and carries them, as it does the total mana
+  spent. Guard: none; the reader is found by the face being cast at two sites,
+  and no type ties them to a reader that arrives by copying.
 
 - A game crashed with "derived characteristics of a permanent" when a player
   activated an ability of a card in a hand, such as a discard ability on a land

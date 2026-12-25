@@ -204,6 +204,7 @@ impl Change {
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)
             | Rewrite::EntersTappedUnlessYouControl(..)
+            | Rewrite::EntersTappedUnlessRevealOrControl(_)
             | Rewrite::EntersTappedUnlessPayLife(_)
             | Rewrite::EntersWithCounters(..)
             | Rewrite::MaySkipTurnToUntap

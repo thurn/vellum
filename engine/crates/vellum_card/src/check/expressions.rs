@@ -132,6 +132,25 @@ impl Scope<'_> {
             {
                 Err(Malformed::CastCondition)
             }
+            // What was spent of one color is remembered by the spell and the permanent it
+            // becomes, and read of no other object.
+            Amount::ColorSpent(Objects::This, _)
+                if !self.casting()
+                    && (self.ability.replacement().is_some()
+                        || matches!(
+                            self.ability.trigger(),
+                            Some(Trigger {
+                                event: TriggerEvent::Enters,
+                                subject: Subject::This,
+                                ..
+                            })
+                        )) =>
+            {
+                Ok(())
+            }
+            Amount::ColorSpent(..) => Err(Malformed::NotYet(
+                "Amount::ColorSpent outside the object's own entering",
+            )),
             // Only a permanent's own memo says what it devoured.
             Amount::Fixed(_)
             | Amount::CrewersThisTurn

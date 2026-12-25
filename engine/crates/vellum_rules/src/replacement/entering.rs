@@ -202,6 +202,15 @@ pub(super) fn entering<L: Layout>(
                     entry.tapped = true;
                 }
             }
+            // CR 614.1c: "Effects that read ... 'As [this permanent] enters . . . ' ... are
+            // replacement effects." A player who controls one is not asked to reveal.
+            Rewrite::EntersTappedUnlessRevealOrControl(filter) => {
+                if !controls_at_least(s, t, controller, 1, filter)
+                    && !super::entry_choice::revealed_to_enter(s, t, sink, slot, controller, filter)?
+                {
+                    entry.tapped = true;
+                }
+            }
             Rewrite::EntersTappedUnlessPayLife(_) => {
                 pays_life = entry.pay_life;
                 if !entry.pay_life {
@@ -237,6 +246,10 @@ pub(super) fn entering<L: Layout>(
                 &amount @ (Amount::Tally(..)
                 | Amount::PlayersWho(..)
                 | Amount::Greatest(..)
+                // What was spent of one color on the spell still in this slot, halved for
+                // each pair and multiplied: the check admits no other product here.
+                | Amount::Times(..)
+                | Amount::DividedBy { .. }
                 | Amount::Count(
                     Objects::All {
                         zone: vellum_card::Zone::Battlefield,
@@ -532,6 +545,7 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)
             | Rewrite::EntersTappedUnlessYouControl(..)
+            | Rewrite::EntersTappedUnlessRevealOrControl(_)
             | Rewrite::EntersWithCounters(..)
             | Rewrite::Instead
             | Rewrite::Also
@@ -713,6 +727,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)
             | Rewrite::EntersTappedUnlessYouControl(..)
+            | Rewrite::EntersTappedUnlessRevealOrControl(_)
             | Rewrite::EntersTappedUnlessPayLife(_)
             | Rewrite::EntersWithCounters(..)
             | Rewrite::Instead

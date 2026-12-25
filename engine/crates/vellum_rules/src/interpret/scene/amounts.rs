@@ -291,6 +291,11 @@ impl<L: Layout> Scene<'_, L> {
             Amount::ManaSpentFromType { objects, from } => {
                 self.mana_spent_from(objects, ManaMark::Types(from))
             }
+            // The check keeps it to "this".
+            Amount::ColorSpent(_, color) => match self.source() {
+                Some(this) => self.s.color_spent(this.slot, color).into(),
+                None => self.subject.info.amount.to_i64(),
+            },
             // Of those the instruction acted on, the ones each of the players controlled
             // as it set out to (CR 608.2h).
             Amount::ThoseOf(players) => self.those_of(players),

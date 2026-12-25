@@ -3,8 +3,8 @@
 use vellum_card::definition::card;
 use vellum_card::effect::build::{gain_life, you};
 use vellum_card::{
-    Ability, Amount, CardDef, Cost, CostPart, Face, Filter, ManaColor, ObjectAbility, Objects,
-    Players, Purpose, Supertypes, Types, mana,
+    Ability, Amount, CardDef, Cost, CostPart, Effect, Face, Filter, ManaColor, ObjectAbility,
+    Objects, Players, Purpose, Supertypes, Types, mana,
 };
 
 use super::LAND;
@@ -25,6 +25,11 @@ static OUTLET: CardDef = card(
                 Filter::Any,
             )))
             .effect(&gain_life(you(), 2)),
+            // "Discard X cards: You gain X life."
+            Ability::activated(Cost::part(&CostPart::discard_x())).effect(&Effect::GainLife {
+                player: you(),
+                amount: Amount::X,
+            }),
         ],
         has_mana_cost: true,
         ..Face::EMPTY
@@ -119,6 +124,42 @@ fn discard_activation_moves_only_the_chosen_card_from_the_players_hand() {
     assert_eq!(game.s.player(game.me).life(), 20);
     game.pass_both();
     assert_eq!(game.s.player(game.me).life(), 21);
+}
+
+/// X is announced up to the cards in hand (CR 107.3a), and that many are discarded.
+#[test]
+fn discard_x_takes_as_many_cards_as_the_announced_x() {
+    let (mut game, activate) = game(2);
+    let first = game.give(game.me, LAND.name, Zone::Hand);
+    let second = game.give(game.me, ISLAND.name, Zone::Hand);
+    game.pick(activate);
+    let announcing = game.current();
+    assert_eq!(announcing.kind, DecisionKind::X);
+    assert_eq!(
+        announcing.len(),
+        3,
+        "0, 1 or 2 of two cards: {announcing:?}"
+    );
+    game.pick(Opt::Number(2));
+    game.pick_object(first);
+    if game.current().kind == DecisionKind::ChooseObject {
+        game.pick_object(second);
+    }
+    assert_eq!(game.s.object(first).zone(), Zone::Graveyard);
+    assert_eq!(game.s.object(second).zone(), Zone::Graveyard);
+    game.pass_both();
+    assert_eq!(game.s.player(game.me).life(), 22);
+}
+
+#[test]
+fn discard_x_may_be_zero_and_discards_nothing() {
+    let (mut game, activate) = game(2);
+    let held = game.give(game.me, LAND.name, Zone::Hand);
+    game.pick(activate);
+    game.pick(Opt::Number(0));
+    game.pass_both();
+    assert_eq!(game.s.object(held).zone(), Zone::Hand);
+    assert_eq!(game.s.player(game.me).life(), 20);
 }
 
 #[test]

@@ -280,6 +280,17 @@ pub enum Amount {
     ///
     /// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
     ManaSpentOnEntrants,
+    /// "[For] each {U} spent to cast it": how much mana of one color was spent to cast the
+    /// spell, or the spell that became the permanent, read of [`Objects::This`] alone
+    /// ([CR 106.3], [CR 707.10]): a copy of a spell and a permanent that was not cast read 0.
+    /// "For each {U}{U}" is half of it, rounded down ([`Amount::DividedBy`]). An enters
+    /// trigger keeps the number as it triggers, since what was spent never changes
+    /// ([CR 608.2h]).
+    ///
+    /// [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    ColorSpent(Objects, crate::ManaColor),
     /// The nonnegative value of `of` divided by `by`, rounded down.
     DividedBy { of: &'static Amount, by: u8 },
     /// "For each time its replicate cost was paid", replicate's copy count ([CR 702.56a]):
@@ -598,6 +609,7 @@ impl Amount {
             | Amount::ManaSpent(objects)
             | Amount::ManaSpentFrom { objects, .. }
             | Amount::ManaSpentFromType { objects, .. }
+            | Amount::ColorSpent(objects, _)
             | Amount::Devoured(objects)
             | Amount::ColorsOf(objects)
             | Amount::CreatureTypesOf(objects) => objects.needs_a_resolution(),
@@ -674,6 +686,7 @@ impl Amount {
             | Amount::ManaSpent(objects)
             | Amount::ManaSpentFrom { objects, .. }
             | Amount::ManaSpentFromType { objects, .. }
+            | Amount::ColorSpent(objects, _)
             | Amount::Devoured(objects)
             | Amount::ExcessDamage(objects)
             | Amount::ColorsOf(objects)

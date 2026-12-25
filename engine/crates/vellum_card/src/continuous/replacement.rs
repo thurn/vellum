@@ -603,6 +603,8 @@ pub enum Rewrite {
     /// Its controller may pay N life as it enters; if they don't, it enters tapped. Whoever
     /// puts it onto the battlefield asks its controller first.
     EntersTappedUnlessPayLife(u8),
+    /// [`Replacement::enters_tapped_unless_reveal_or_control`].
+    EntersTappedUnlessRevealOrControl(&'static Filter),
     /// It enters with an amount of counters of a kind on it
     /// ([`Replacement::enters_with_counters`]).
     EntersWithCounters(CounterKind, &'static Amount),

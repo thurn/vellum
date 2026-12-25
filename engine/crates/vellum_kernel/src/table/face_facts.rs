@@ -300,7 +300,10 @@ fn reads_of_mana_spent(ability: &Ability) -> u8 {
         if matches!(node, Node::Amount(Amount::ManaSpent(Objects::This))) {
             reads |= READS_MANA_SPENT;
         }
-        if matches!(node, Node::Condition(Condition::SpentMana(_))) {
+        if matches!(
+            node,
+            Node::Condition(Condition::SpentMana(_)) | Node::Amount(Amount::ColorSpent(..))
+        ) {
             reads |= READS_MANA_SPENT | READS_COLOR_SPENT;
         }
     });

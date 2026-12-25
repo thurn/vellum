@@ -292,6 +292,7 @@ impl Ctx {
             | Amount::AtMost(..)
             | Amount::BasePower(_)
             | Amount::OfEach(_)
+            | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }

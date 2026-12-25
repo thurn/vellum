@@ -249,6 +249,7 @@ fn kinds(
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)
                 | Rewrite::EntersTappedUnlessPayLife(_)
+                | Rewrite::EntersTappedUnlessRevealOrControl(_)
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::Choose(..)
                 | Rewrite::ChoosePermanent(_)
@@ -575,6 +576,7 @@ fn kinds(
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)
                 | Rewrite::EntersTappedUnlessPayLife(_)
+                | Rewrite::EntersTappedUnlessRevealOrControl(_)
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::RemoveCounterToUntap(_)

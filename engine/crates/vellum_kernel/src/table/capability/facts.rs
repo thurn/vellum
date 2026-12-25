@@ -269,8 +269,10 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
                 | Capability::ReadsDepartedTriggeringSpell.bit()
         }
         // Of every permanent that entered together, whichever spells they were, so each spell
-        // records what was spent on it and the permanent it becomes remembers that.
-        Node::Amount(Amount::ManaSpentOnEntrants) => {
+        // records what was spent on it and the permanent it becomes remembers that. So too of one
+        // color: a permanent that enters as a copy counts what was spent on the card that became
+        // it, which does not read it itself.
+        Node::Amount(Amount::ManaSpentOnEntrants | Amount::ColorSpent(..)) => {
             Capability::ManaSpent.bit()
                 | Capability::ManaSpentOnAnySpell.bit()
                 | Capability::EntersReadingManaSpent.bit()

@@ -21,6 +21,18 @@ impl Ctx {
         if let (Amount::OfEach(amount), Objects::All { zone, filter }) = (count, objects) {
             return self.counters_of_each(zone, filter, kind, *amount);
         }
+        // Clay Champion's "choose up to two other target creatures you control. For each {W}{W}
+        // spent to cast this creature, put a +1/+1 counter on each of them".
+        if let Objects::Target(_) = objects
+            && let Some((times, group)) = super::super::words::spent_groups(count)
+        {
+            let what = self.objects(objects);
+            let counter = format!("{} counter", kind.name());
+            let counters = super::super::words::counted(times, &counter, &format!("{counter}s"));
+            return vec![format!(
+                "choose {what}. for each {group} spent to cast it, put {counters} on each of them"
+            )];
+        }
         let name = kind.name();
         let mut each = String::new();
         let counters = if let Some(total) = self.two_zone_total(count) {

@@ -41,6 +41,7 @@ impl Scope<'_> {
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)
                 | Rewrite::EntersTappedUnlessPayLife(_)
+                | Rewrite::EntersTappedUnlessRevealOrControl(_)
                 | Rewrite::EntersWithCounters(
                     _,
                     Amount::Fixed(_)
@@ -79,6 +80,18 @@ impl Scope<'_> {
                         crate::Span::ThisTurn,
                     )
                     | Amount::ManaSpent(Objects::This)
+                    // "Three +1/+1 counters on it for each {G}{G} spent to cast it".
+                    | Amount::DividedBy {
+                        of: Amount::ColorSpent(Objects::This, _),
+                        by: 1..,
+                    }
+                    | Amount::Times(
+                        _,
+                        Amount::DividedBy {
+                            of: Amount::ColorSpent(Objects::This, _),
+                            by: 1..,
+                        },
+                    )
                     // "The greatest mana value among cards in exile".
                     | Amount::Greatest(
                         crate::Stat::ManaValue,

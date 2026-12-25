@@ -266,6 +266,97 @@ pub(crate) fn for_each<L: Layout>(
     Ok(m)
 }
 
+/// Asks `player` to reveal a card `filter` accepts from their hand as the permanent in `slot`
+/// enters, if they hold one, and reveals the one picked
+/// ([`Rewrite::EntersTappedUnlessRevealOrControl`]). Whether one was revealed. The choice is made
+/// before the permanent enters ([CR 614.12a]): "If a replacement effect that modifies how a
+/// permanent enters the battlefield requires a choice, that choice is made before the permanent
+/// enters the battlefield."
+///
+/// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+#[cold]
+#[inline(never)]
+pub(crate) fn revealed_to_enter<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+    filter: &Filter,
+) -> Result<bool, Full> {
+    let Some(d) = reveal_decision(s, t, slot, player, filter)? else {
+        return Ok(false);
+    };
+    match d.candidates.option(answer(s, sink, &d)?) {
+        Some(Opt::Object(card)) => {
+            s.reveal(sink, player, card);
+            Ok(true)
+        }
+        _ => Ok(false),
+    }
+}
+
+/// The question of [`revealed_to_enter`], if `player` holds a card to reveal.
+fn reveal_decision<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+    filter: &Filter,
+) -> Result<Option<Decision<L>>, Full> {
+    let able = candidates(s, t, slot, player, EntryAction::RevealFromHand, filter, &[]);
+    if able.is_empty() {
+        return Ok(None);
+    }
+    let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+    options.push(Opt::Done)?;
+    Candidates::<L>::extend_options(&mut options, collapse(s, able), |out, p| {
+        out.push(Opt::Object(p))
+    })?;
+    let prompt = Prompt::new(Purpose::RevealForMana).most(1);
+    Ok(Some(
+        Decision::options(player, DecisionKind::ChooseUpTo, options, prompt)
+            .about(Bitboard::single(slot)),
+    ))
+}
+
+/// What the land in `slot`, being played by `player` with face `face`, asks to reveal before it
+/// enters ([`Rewrite::EntersTappedUnlessRevealOrControl`]): nothing if they control what
+/// it names or hold nothing to show.
+#[cold]
+#[inline(never)]
+pub(crate) fn reveal_question<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+    face: &crate::card::Face,
+) -> Result<Option<Decision<L>>, Full> {
+    for replacement in face.abilities.iter().filter_map(Ability::replacement) {
+        if let Rewrite::EntersTappedUnlessRevealOrControl(filter) = replacement.rewrite
+            && !super::controls_at_least(s, t, player, 1, filter)
+        {
+            return reveal_decision(s, t, slot, player, filter);
+        }
+    }
+    Ok(None)
+}
+
+/// Whether `player` holds a card `filter` accepts, which they could reveal to have a land enter
+/// untapped ([`Rewrite::EntersTappedUnlessRevealOrControl`]).
+pub(crate) fn holds_to_reveal<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    filter: &Filter,
+) -> bool {
+    let words = crate::card::Words::NONE;
+    let hand = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Hand)));
+    !hand
+        .filter(|card| filter.matches(s, t, card, player, &words))
+        .is_empty()
+}
+
 /// The objects `player` may choose for the [`Rewrite::ForEach`] of the permanent in `slot`:
 /// the other permanents they control that `filter` accepts, to sacrifice, the cards in their
 /// hand it accepts with the permanent as "this", to reveal, or the cards in their graveyard it

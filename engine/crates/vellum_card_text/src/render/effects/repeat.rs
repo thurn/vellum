@@ -62,6 +62,14 @@ impl Ctx {
             clauses.push(again);
             return clauses;
         }
+        // "For each {R}{R} spent to cast it, it gets +1/+0 and gains trample": the pass is
+        // said once, after what counts the passes.
+        if let Stop::Times(times) = stop
+            && let Some((1, group)) = super::super::words::spent_groups(*times)
+        {
+            let body = clauses.join(" and ");
+            return vec![format!("for each {group} spent to cast it, {body}")];
+        }
         if let Stop::Times(times) = stop {
             let times = format!("{} times", self.amount(*times));
             // What every pass acted on is what "those" means next.

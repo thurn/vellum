@@ -114,6 +114,10 @@ def compared(oracle: str, rendered: str) -> Diff:
             "When this enters, if it was cast, draw a card.",
             "When this enters, if you cast it, draw a card.",
         ),
+        (
+            "When this enters, for each {U}{U} spent to cast it, draw a card.",
+            "When this enters, draw a card for each {U}{U} spent to cast it.",
+        ),
     ],
 )
 def test_the_same_words_pass_except_for_a_card_that_needs_its_exact_text(

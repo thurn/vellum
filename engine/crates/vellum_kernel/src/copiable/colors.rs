@@ -59,6 +59,7 @@ impl<L: Layout> Copiable<L> {
                     colors.union((self.read.at(place)).unwrap_or_else(|| add.read(&Words::NONE)))
                 }
                 CopyChange::PowerToughness(..)
+                | CopyChange::SourcePowerToughness
                 | CopyChange::AddSubtype(_)
                 | CopyChange::AddCardTypes(_)
                 | CopyChange::SetCardTypes(_)

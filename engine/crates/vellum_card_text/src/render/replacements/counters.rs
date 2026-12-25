@@ -19,6 +19,12 @@ impl Ctx {
         n: Amount,
     ) -> String {
         let singular = format!("{} counter", kind.name());
+        if let Some((times, group)) = super::super::words::spent_groups(n) {
+            let counters = super::super::words::counted(times, &singular, &format!("{singular}s"));
+            return format!(
+                "{this} enters with {counters} on it for each {group} spent to cast it"
+            );
+        }
         if let Amount::Count(objects) = n {
             let each = self.one_of_counted(*objects);
             return format!(
