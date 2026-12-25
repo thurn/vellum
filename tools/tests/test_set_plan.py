@@ -54,7 +54,7 @@ def test_list_and_plan_partition_a_sets_first_printings(
         spell("Tokens A", "Create a Cat token."),
         spell("Tokens B", "Create a Bird token."),
         spell("Unparsed", "Scry 2."),
-        spell("No shape", "", layout="meld"),
+        spell("No shape", "", layout="flip"),
         spell("Escalated", "Draw a card."),
         spell("Census gap", "Sample keyword.", keywords=["Sample Keyword"]),
         spell("Old printing", "Draw a card.", first_set="lea", oracle_id="old"),
