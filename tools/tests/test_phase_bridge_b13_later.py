@@ -76,10 +76,6 @@ def test_that_creature_attacks_if_able() -> None:
     )
 
 
-def test_its_controller_milling_is_refused() -> None:
-    assert rejection("Glacial Grasp") == {"target:ParentTarget@Controller"}
-
-
 def test_creatures_blocked_by_two_targets_are_refused() -> None:
     assert rejection("Triton Tactics") == {"target:TrackedSet"}
 

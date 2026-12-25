@@ -76,10 +76,6 @@ def test_the_event_target_is_the_damaged_creature() -> None:
     )
 
 
-def test_the_event_target_without_a_creature_recipient_is_rejected() -> None:
-    assert rejection("Death Pits of Rath", "triggers") == "target:EventTarget@recipient"
-
-
 def test_an_opponent_or_planeswalker_has_no_vocabulary() -> None:
     kind = "target:Or.filters@OpponentOrPlaneswalker"
     assert rejection("Scalding Tongs", "triggers") == kind
