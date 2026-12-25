@@ -800,6 +800,11 @@
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b13-zoneall.json"
     ],
+    "tools/tests/test_phase_bridge_b15_reveal_hand.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b15-reveal-hand.json"
+    ],
     "tools/tests/test_phase_bridge_b1_any_counter.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b1-any-counter.json"

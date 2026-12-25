@@ -1,0 +1,1365 @@
+{
+ "baleful stare": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "declares_chosen_group": 2147483648,
+    "description": "Target opponent reveals their hand. You draw a card for each Mountain and red card in it.",
+    "duration": null,
+    "effect": {
+     "card_filter": {
+      "type": "None"
+     },
+     "count": null,
+     "reveal": true,
+     "target": {
+      "controller": "Opponent",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": []
+     },
+     "type": "RevealHand"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "qty": {
+        "filter": {
+         "filters": [
+          {
+           "controller": null,
+           "properties": [
+            {
+             "type": "InZone",
+             "zone": "Hand"
+            },
+            {
+             "controller": "TargetPlayer",
+             "type": "Owned"
+            }
+           ],
+           "type": "Typed",
+           "type_filters": [
+            {
+             "Subtype": "Mountain"
+            }
+           ]
+          },
+          {
+           "controller": null,
+           "properties": [
+            {
+             "color": "Red",
+             "type": "HasColor"
+            },
+            {
+             "type": "InZone",
+             "zone": "Hand"
+            },
+            {
+             "controller": "TargetPlayer",
+             "type": "Owned"
+            }
+           ],
+           "type": "Typed",
+           "type_filters": [
+            "Card"
+           ]
+          }
+         ],
+         "type": "Or"
+        },
+        "type": "ObjectCount"
+       },
+       "type": "Ref"
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "name": "Baleful Stare",
+  "non_ability_text": null,
+  "oracle_text": "Target opponent reveals their hand. You draw a card for each Mountain and red card in it.",
+  "power": null,
+  "printings": [
+   "7ED",
+   "9ED",
+   "POR"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "4135131d-4653-4767-ad1d-68c9bf393c3a",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "brain pry": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Choose a nonland card name. Target player reveals their hand. That player discards a card with that name. If they can't, you draw a card.",
+    "duration": null,
+    "effect": {
+     "choice_type": "CardName",
+     "persist": true,
+     "type": "Choose"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "declares_chosen_group": 2147483648,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "card_filter": {
+       "type": "None"
+      },
+      "count": null,
+      "reveal": true,
+      "target": {
+       "type": "Player"
+      },
+      "type": "RevealHand"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "filter": {
+        "type": "HasChosenName"
+       },
+       "target": {
+        "group": 2147483648,
+        "type": "DeclaredPlayer"
+       },
+       "type": "Discard"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": {
+        "condition": {
+         "filter": {
+          "type": "Any"
+         },
+         "type": "ZoneChangedThisWay"
+        },
+        "type": "Not"
+       },
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "target": {
+         "type": "Controller"
+        },
+        "type": "Draw"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "sub_link": "SequentialSibling",
+       "target_prompt": null
+      },
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "name": "Brain Pry",
+  "non_ability_text": null,
+  "oracle_text": "Choose a nonland card name. Target player reveals their hand. That player discards a card with that name. If they can't, you draw a card.",
+  "power": null,
+  "printings": [
+   "DIS"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2006-05-01",
+    "text": "You name the card during Brain Pry’s resolution, then the player reveals their hand and discards if appropriate. There is no way for the player to do anything between you naming the card and the player discarding."
+   },
+   {
+    "date": "2014-02-01",
+    "text": "If you target yourself with this spell, you must reveal your entire hand to the other players just as any other player would."
+   }
+  ],
+  "scryfall_oracle_id": "94dc9937-91e3-4c38-a544-c1cdb6989222",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "ignite memories": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "declares_chosen_group": 2147483648,
+    "description": "Target player reveals a card at random from their hand. ~ deals damage to that player equal to that card's mana value.",
+    "duration": null,
+    "effect": {
+     "card_filter": {
+      "type": "None"
+     },
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "random": true,
+     "reveal": true,
+     "target": {
+      "type": "Player"
+     },
+     "type": "RevealHand"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "qty": {
+        "scope": {
+         "type": "Demonstrative"
+        },
+        "type": "ObjectManaValue"
+       },
+       "type": "Ref"
+      },
+      "target": {
+       "group": 2147483648,
+       "type": "DeclaredPlayer"
+      },
+      "type": "DealDamage"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Storm"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "name": "Ignite Memories",
+  "non_ability_text": null,
+  "oracle_text": "Target player reveals a card at random from their hand. Ignite Memories deals damage to that player equal to that card's mana value.\nStorm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies.)",
+  "power": null,
+  "printings": [
+   "TSP"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2022-12-08",
+    "text": "A copy of a spell can be countered like any other spell, but it must be countered individually. Countering a spell with storm won't affect the copies."
+   },
+   {
+    "date": "2022-12-08",
+    "text": "Spells cast from zones other than a player's hand and spells that were countered are counted by the storm ability."
+   },
+   {
+    "date": "2022-12-08",
+    "text": "The copies are put directly onto the stack. They aren't cast and won't be counted by other spells with storm cast later in the turn."
+   },
+   {
+    "date": "2022-12-08",
+    "text": "The triggered ability that creates the copies can itself be countered by anything that can counter a triggered ability. If it is countered, no copies will be put onto the stack."
+   },
+   {
+    "date": "2022-12-08",
+    "text": "You may choose new targets for any of the copies. You can make different choices for each copy."
+   }
+  ],
+  "scryfall_oracle_id": "5f186092-0f87-4a0f-ac45-fff5359c93ae",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "kitesail freebooter": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Pirate"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "88496096-fd9a-451a-85d9-31ccc3580623",
+    "f62fd592-4910-417d-a500-e7029f3d119f"
+   ]
+  },
+  "name": "Kitesail Freebooter",
+  "non_ability_text": null,
+  "oracle_text": "Flying\nWhen this creature enters, target opponent reveals their hand. You choose a noncreature, nonland card from it. Exile that card until this creature leaves the battlefield.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "M21",
+   "XLN"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2020-06-23",
+    "text": "If Kitesail Freebooter leaves the battlefield before its enters-the-battlefield ability resolves, the opponent will reveal their hand, but no card will be exiled."
+   }
+  ],
+  "scryfall_oracle_id": "8aa1bbc9-b047-4d68-93f4-728e40dafc5e",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, target opponent reveals their hand. You choose a noncreature, nonland card from it. Exile that card until ~ leaves the battlefield.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "declares_chosen_group": 2147483648,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "card_filter": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Non": "Creature"
+        },
+        {
+         "Non": "Land"
+        }
+       ]
+      },
+      "count": null,
+      "reveal": true,
+      "target": {
+       "controller": "Opponent",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": []
+      },
+      "type": "RevealHand"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": "UntilHostLeavesPlay",
+      "effect": {
+       "destination": "Exile",
+       "enter_tapped": false,
+       "enter_transformed": false,
+       "enters_attacking": false,
+       "origin": null,
+       "owner_library": false,
+       "target": {
+        "type": "ParentTarget"
+       },
+       "type": "ChangeZone"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Player"
+    }
+   }
+  ]
+ },
+ "never happened": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "declares_chosen_group": 2147483648,
+    "description": "Target opponent reveals their hand. You choose a nonland card from that player's graveyard or hand and exile it.",
+    "duration": null,
+    "effect": {
+     "card_filter": {
+      "type": "None"
+     },
+     "count": null,
+     "reveal": true,
+     "target": {
+      "controller": "Opponent",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": []
+     },
+     "type": "RevealHand"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "additional_zones": [
+       "Hand"
+      ],
+      "candidate_source": "Direct",
+      "chooser": "Controller",
+      "count": 1,
+      "filter": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Card",
+        {
+         "Non": "Land"
+        }
+       ]
+      },
+      "type": "ChooseFromZone",
+      "up_to": false,
+      "zone": "Graveyard",
+      "zone_owner": "TargetedPlayer"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "destination": "Exile",
+       "enter_tapped": false,
+       "enter_transformed": false,
+       "enters_attacking": false,
+       "origin": null,
+       "owner_library": false,
+       "target": {
+        "type": "ParentTarget"
+       },
+       "type": "ChangeZone"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "289d3746-9e54-4983-9daa-f1a7afbdedad",
+    "edb2be3c-7a81-4a1c-9701-8446166b83e6"
+   ]
+  },
+  "name": "Never Happened",
+  "non_ability_text": null,
+  "oracle_text": "Target opponent reveals their hand. You choose a nonland card from that player's graveyard or hand and exile it.",
+  "power": null,
+  "printings": [
+   "GRN",
+   "PLST"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "ec4a1a8d-4071-40e9-812e-42c746180d99",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "port inspector": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "name": "Port Inspector",
+  "non_ability_text": null,
+  "oracle_text": "Whenever this creature becomes blocked, you may look at defending player's hand.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "MMQ"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "25450b06-3065-4b4f-975e-586d045e5815",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ becomes blocked, you may look at defending player's hand.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "card_filter": {
+       "type": "None"
+      },
+      "count": null,
+      "reveal": false,
+      "target": {
+       "type": "DefendingPlayer"
+      },
+      "type": "RevealHand"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "BecomesBlocked",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "silent-blade oni": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "mana_cost": {
+      "generic": 4,
+      "shards": [
+       "Blue",
+       "Black"
+      ],
+      "type": "Cost"
+     },
+     "type": "NinjutsuFamily",
+     "variant": "Ninjutsu"
+    },
+    "description": null,
+    "duration": null,
+    "effect": {
+     "handler": "NinjutsuFamily",
+     "type": "RuntimeHandled"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Demon",
+    "Ninja"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black",
+   "Blue"
+  ],
+  "color_override": [
+   "Black",
+   "Blue"
+  ],
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Ninjutsu": {
+     "generic": 4,
+     "shards": [
+      "Blue",
+      "Black"
+     ],
+     "type": "Cost"
+    }
+   }
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Blue",
+    "Blue",
+    "Black",
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "7ae71886-9e93-4d1c-b8f7-da7aafa83cf9",
+    "d1c403e6-03e1-4694-82eb-ed7186953c1e",
+    "dc4997f0-dd2e-4f68-8bc0-13d7b2455323",
+    "f0016f82-f428-4ee4-bf60-0199b22b8453"
+   ]
+  },
+  "name": "Silent-Blade Oni",
+  "non_ability_text": null,
+  "oracle_text": "Ninjutsu {4}{U}{B} ({4}{U}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)\nWhenever this creature deals combat damage to a player, look at that player's hand. You may cast a spell from among those cards without paying its mana cost.",
+  "power": {
+   "type": "Fixed",
+   "value": 6
+  },
+  "printings": [
+   "C18",
+   "NCC",
+   "OTC",
+   "PC2",
+   "PCA"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2012-06-01",
+    "text": "If you cast a card without paying its mana cost, you can't choose to cast it for any alternative costs, such as evoke or the alternative cost provided by the morph ability. If it has {X} in its mana cost, X must be 0. However, you can pay optional additional costs, such as kicker, and you must still pay mandatory additional costs, such as the one on Fling."
+   },
+   {
+    "date": "2012-06-01",
+    "text": "If you cast a permanent spell this way, it will enter under your control when it resolves. If you cast an instant or sorcery spell this way, that card will be put into its owner's graveyard when it resolves."
+   },
+   {
+    "date": "2012-06-01",
+    "text": "The nonland card you cast via the triggered ability is cast as part of the resolution of that ability. Timing restrictions based on the card's type are ignored. Other restrictions, such as \"Cast [this card] only during an opponent's turn,\" are not."
+   }
+  ],
+  "scryfall_oracle_id": "4f515250-0f1f-4fb7-aa75-b703b81ccd4a",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "CombatOnly",
+    "description": "Whenever ~ deals combat damage to a player, look at that player's hand. You may cast a spell from among those cards without paying its mana cost.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "card_filter": {
+       "type": "None"
+      },
+      "count": null,
+      "reveal": false,
+      "target": {
+       "type": "TriggeringPlayer"
+      },
+      "type": "RevealHand"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "mode": "Cast",
+       "target": {
+        "controller": "TriggeringPlayer",
+        "properties": [
+         {
+          "type": "InZone",
+          "zone": "Hand"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Card"
+        ]
+       },
+       "type": "CastFromZone",
+       "without_paying_mana_cost": true
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": true,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_choice_timing": "Resolution",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "DamageDone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": {
+     "type": "SelfRef"
+    },
+    "valid_target": {
+     "type": "Player"
+    }
+   }
+  ]
+ },
+ "sin collector": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Cleric"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black",
+   "White"
+  ],
+  "color_override": [
+   "Black",
+   "White"
+  ],
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "White",
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "305a3feb-df49-486c-a3b4-ff2721d60019",
+    "8cad9de8-91fc-435f-9b56-66210813aebd",
+    "b00e9e15-0f1c-4a40-9391-98a14eacc170"
+   ]
+  },
+  "name": "Sin Collector",
+  "non_ability_text": null,
+  "oracle_text": "When this creature enters, target opponent reveals their hand. You choose an instant or sorcery card from it and exile that card.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "DGM",
+   "F13",
+   "GK2",
+   "MM3",
+   "PIO",
+   "PRM"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2013-04-15",
+    "text": "No player can do anything between you choosing a card and that card being exiled. Notably, your opponent can’t cast the card once Sin Collector’s ability has started to resolve."
+   }
+  ],
+  "scryfall_oracle_id": "6bef2904-1ebe-4e7e-879a-79f4968174fb",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, target opponent reveals their hand. You choose an instant or sorcery card from it and exile that card.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "declares_chosen_group": 2147483648,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "card_filter": {
+       "filters": [
+        {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Instant"
+         ]
+        },
+        {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Sorcery"
+         ]
+        }
+       ],
+       "type": "Or"
+      },
+      "count": null,
+      "reveal": true,
+      "target": {
+       "controller": "Opponent",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": []
+      },
+      "type": "RevealHand"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "destination": "Exile",
+       "enter_tapped": false,
+       "enter_transformed": false,
+       "enters_attacking": false,
+       "origin": null,
+       "owner_library": false,
+       "target": {
+        "type": "ParentTarget"
+       },
+       "type": "ChangeZone"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Player"
+    }
+   }
+  ]
+ },
+ "thought distortion": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "declares_chosen_group": 2147483648,
+    "description": "Target opponent reveals their hand. Exile all noncreature, nonland cards from that player's hand and graveyard.",
+    "duration": null,
+    "effect": {
+     "card_filter": {
+      "type": "None"
+     },
+     "count": null,
+     "reveal": true,
+     "target": {
+      "controller": "Opponent",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": []
+     },
+     "type": "RevealHand"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Exile",
+      "origin": null,
+      "target": {
+       "controller": "TargetPlayer",
+       "properties": [
+        {
+         "type": "InAnyZone",
+         "zones": [
+          "Hand",
+          "Graveyard"
+         ]
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Card",
+        {
+         "Non": "Creature"
+        },
+        {
+         "Non": "Land"
+        }
+       ]
+      },
+      "type": "ChangeZoneAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "f4a9d636-6720-4d7e-8b81-12c20bce6495"
+   ]
+  },
+  "name": "Thought Distortion",
+  "non_ability_text": null,
+  "oracle_text": "This spell can't be countered.\nTarget opponent reveals their hand. Exile all noncreature, nonland cards from that player's hand and graveyard.",
+  "power": null,
+  "printings": [
+   "M20"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2019-07-12",
+    "text": "A spell or ability that counters spells can still target Thought Distortion. When that spell or ability resolves, Thought Distortion won’t be countered, but any additional effects of that spell or ability will still happen."
+   },
+   {
+    "date": "2019-07-12",
+    "text": "If the target player is an illegal target by the time Thought Distortion tries to resolve, the spell won’t resolve and will be put into its owner’s graveyard with no effect. This is true even though it can’t be countered."
+   }
+  ],
+  "scryfall_oracle_id": "5f089ac6-9e92-4ec2-bf46-a0b08d1e2979",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "This spell can't be countered.",
+    "effect_zone": null,
+    "mode": "CantBeCountered",
+    "modifications": []
+   }
+  ],
+  "toughness": null,
+  "triggers": []
+ }
+}
