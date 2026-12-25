@@ -223,6 +223,24 @@ const DEALS_AT_LEAST: &[Scenario] = &[
             THEM.life(17),
             ME.has(Zone::Exile, FOREST, 0),
         ]),
+    Scenario::new("Another creature dealing 4 or more damage is not Spinneret and Spiderling")
+        .permanents(
+            P0,
+            &[
+                Permanent::new(SPINNERET),
+                Permanent::new(GIANT).counters(CounterKind::PlusOne, 1),
+            ],
+        )
+        .library(P0, &[FOREST, ISLAND])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(GIANT),
+            ME.done_attacking(),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(16),
+            ME.has(Zone::Exile, FOREST, 0),
+        ]),
 ];
 
 /// "A creature an opponent controls with the greatest power among creatures that player controls

@@ -76,6 +76,7 @@ import forge.game.ability.ApiType;
 import forge.game.ability.effects.CharmEffect;
 import forge.game.replacement.ReplacementEffect;
 import forge.game.spellability.AbilitySub;
+import forge.game.spellability.OptionalCost;
 import forge.game.spellability.OptionalCostValue;
 import forge.game.spellability.SpellAbility;
 import forge.game.spellability.SpellAbilityStackInstance;
@@ -1672,6 +1673,16 @@ public final class VellumForgeHarness {
                 step.getAsJsonArray("splice").forEach(spliced -> splicing.add(spliced.getAsString()));
             }
             Integer divided = step.has("divided") ? step.get("divided").getAsInt() : null;
+            if (chosen.isOptionalCostPaid(OptionalCost.PromiseGift)) {
+                // The targets' "if the gift was promised" asks the card's casting spell,
+                // which Forge names only later.
+                chosen.getHostCard().setCastSA(chosen);
+                // Vellum chooses the recipient before the targets, so take its answer first.
+                JsonObject recipient = takeFollowingFor(player, "choose-player");
+                if (recipient != null) {
+                    scriptPromise(chosen, recipient);
+                }
+            }
             prepare(player, chosen, divided);
             if (step.has("exile-cost")) {
                 ZoneType from = escape ? ZoneType.Graveyard : ZoneType.Hand;
@@ -2216,6 +2227,15 @@ public final class VellumForgeHarness {
             public PlayerCollection getPotentialPlayers(Player payer, SpellAbility ability) {
                 return new PlayerCollection(recipient);
             }
+        }
+
+        /** Has `spell`'s payment promise its gift to the player that `pick` names. */
+        void scriptPromise(SpellAbility spell, JsonObject pick) {
+            Player recipient = game.getRegisteredPlayers().get(pick.get("player").getAsInt());
+            Cost payment = spell.getPayCosts().copy();
+            payment.getCostParts().replaceAll(part -> part instanceof CostPromiseGift
+                    ? new ScriptedPromise(recipient) : part);
+            spell.setPayCosts(payment);
         }
 
         PaymentDecision scriptedCostCards(CostPartWithList cost, SpellAbility ability, CardCollection candidates,
@@ -3242,18 +3262,14 @@ public final class VellumForgeHarness {
          * spell is cast when there are several opponents.
          */
         private void promiseGift(SpellAbility sa) {
-            if (sa.getPayCosts() == null || !sa.getPayCosts().hasSpecificCostType(CostPromiseGift.class)) {
+            if (sa.getPayCosts() == null || !sa.getPayCosts().hasSpecificCostType(CostPromiseGift.class)
+                    || sa.getPayCosts().getCostParts().stream().anyMatch(part -> part instanceof Run.ScriptedPromise)) {
                 return;
             }
             JsonObject pick = run.takeFor(player, "choose-player");
-            if (pick == null) {
-                return;
+            if (pick != null) {
+                run.scriptPromise(sa, pick);
             }
-            Player recipient = getGame().getRegisteredPlayers().get(pick.get("player").getAsInt());
-            Cost payment = sa.getPayCosts().copy();
-            payment.getCostParts().replaceAll(part -> part instanceof CostPromiseGift
-                    ? new Run.ScriptedPromise(recipient) : part);
-            sa.setPayCosts(payment);
         }
 
         /** How many objects were on Vellum's stack as it asked for the mode `step` chooses. */
