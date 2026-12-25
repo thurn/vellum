@@ -161,7 +161,7 @@ impl Ledger {
         let mut exists = false;
         if let Some(key) = &game.replay {
             for line in BufReader::new(&file).split(b'\n') {
-                if serde_json::from_slice::<FinishedGame>(&line?)
+                if crate::json::from_bytes::<FinishedGame>(&line?)
                     .is_ok_and(|entry| entry.replay.as_ref() == Some(key))
                 {
                     exists = true;
@@ -243,7 +243,7 @@ impl Ledger {
         let mut against_agent = 0;
         for line in BufReader::new(file).split(b'\n') {
             let line = line?;
-            if let Ok(game) = serde_json::from_slice::<FinishedGame>(&line) {
+            if let Ok(game) = crate::json::from_bytes::<FinishedGame>(&line) {
                 total += 1;
                 against_agent += usize::from(agent == Some(game.agent.as_str()));
             }
@@ -270,7 +270,7 @@ fn replay_key(path: &Path) -> Option<&str> {
 }
 
 fn read_pending(pending: &Path, replay: &Path) -> io::Result<FinishedGame> {
-    let game: FinishedGame = serde_json::from_slice(&fs::read(pending)?)?;
+    let game: FinishedGame = crate::json::from_bytes(&fs::read(pending)?)?;
     if game
         .replay
         .as_deref()

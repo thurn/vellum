@@ -2,6 +2,7 @@
 
 use vellum_card::definition::Shape;
 use vellum_engine::card::{FaceIx, Purpose};
+use vellum_engine::sorting;
 use vellum_engine::{Layout, Scratch, SlotId as _, Zone, observe};
 use vellum_messages::Msg;
 
@@ -443,7 +444,7 @@ fn inset_first<L: Layout>(
     let casts = |ways: &[Way], ix: FaceIx| ways.iter().any(|way| face(way) == Some(ix.get()));
     let both = casts(ways, FaceIx::BACK) && casts(ways, FaceIx::FRONT);
     if both {
-        ways.sort_by_key(|way| face(way) != Some(FaceIx::BACK.get()));
+        sorting::by_key(ways, |way| face(way) != Some(FaceIx::BACK.get()));
     }
     both && shape == Some(Shape::Omen)
 }

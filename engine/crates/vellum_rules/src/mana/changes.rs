@@ -16,6 +16,7 @@ use crate::objects::linked::exiled_colors;
 use crate::replacement::event::Sink;
 use crate::state::{ManaEffect, State};
 use crate::table::{Capability, GameTable, ManaFace, counted_removal, has_dynamic_kinds};
+use vellum_card::OneAtATime;
 use vellum_card::{
     Ability, AbilityKind, Added, Amount, Behavior, CostAction, Filter, Kinds, ManaChange,
     ManaColor, ManaSet, Prompt, Purpose, Tapped, Types, Words,
@@ -475,7 +476,7 @@ fn active<'a, L: Layout>(
                 source: Some(slot),
             })
         });
-    continuous.chain(abilities)
+    OneAtATime(continuous.chain(abilities))
 }
 
 /// Total additional fixed mana, [`Added::TypeProduced`] triggers, and multipliers contributed by

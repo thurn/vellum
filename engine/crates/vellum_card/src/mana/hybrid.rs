@@ -1,6 +1,7 @@
 //! The hybrid symbols of a cost, and how many of its symbols are Phyrexian, in four bytes.
 
 use super::Monocolored;
+use crate::iterate::OneAtATime;
 use crate::mana_notation::{HYBRID_PHYREXIAN, MODE_SHIFT, MONOCOLORED_MODE, PHYREXIAN_MODE};
 
 /// The hybrid symbols of a cost ([CR 107.4e]): "Each one represents a cost that can be paid in
@@ -382,9 +383,11 @@ impl Hybrid {
 
     /// Each pair it has symbols of, as a bit per [`super::ManaColor`] index, with how many.
     pub fn pairs(self) -> impl Iterator<Item = (u8, u8)> {
-        (0..Hybrid::PAIRS.len())
-            .map(move |i| (Hybrid::PAIRS[i], self.count(i)))
-            .filter(|&(_, n)| n > 0)
+        OneAtATime(
+            (0..Hybrid::PAIRS.len())
+                .map(move |i| (Hybrid::PAIRS[i], self.count(i)))
+                .filter(|&(_, n)| n > 0),
+        )
     }
 
     /// Subtracts the pair counts in `paid`.

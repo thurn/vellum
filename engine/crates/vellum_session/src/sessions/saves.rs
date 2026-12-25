@@ -139,7 +139,7 @@ pub fn list_saves(dir: &Path) -> Vec<SaveInfo> {
 /// Reads `(turn, decisions, edited)` from a replay JSON file without replaying it.
 fn read_summary(path: &Path) -> Option<(Option<u16>, usize, bool)> {
     let bytes = std::fs::read(path).ok()?;
-    let header: SaveHeader = serde_json::from_slice(&bytes).ok()?;
+    let header: SaveHeader = crate::json::from_bytes(&bytes).ok()?;
     let turn = header
         .log
         .iter()

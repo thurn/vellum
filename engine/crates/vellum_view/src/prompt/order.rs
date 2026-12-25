@@ -13,6 +13,7 @@
 
 use vellum_engine::card::{Part, Purpose};
 use vellum_engine::layout::Queue as _;
+use vellum_engine::sorting;
 use vellum_engine::{Candidates, Choice, Decision, GameTable, Layout, Opt, State};
 use vellum_messages::Msg;
 
@@ -154,7 +155,7 @@ fn resolving_order<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> V
     let mut order: Vec<u16> = (0..triggers.len())
         .map(|i| u16::try_from(i).expect("a choice names its candidate"))
         .collect();
-    order.sort_by_key(|&i| resolves(s, t, triggers[usize::from(i)]));
+    sorting::by_key(&mut order, |&i| resolves(s, t, triggers[usize::from(i)]));
     order
 }
 

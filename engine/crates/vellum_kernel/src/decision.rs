@@ -15,6 +15,7 @@ use crate::layout::{Layout, Number, Queue, Small, UnsignedNumber};
 use crate::observation::Observation;
 use crate::reference::Permanent;
 use crate::state::{StackEntry, State};
+use vellum_card::OneAtATime;
 use vellum_card::{Castings, Door, FaceIx, FilterIx, ManaColor, ObjectAbility, Prompt, Subtype};
 
 // The kinds are vocabulary: a scenario names the kind of question it answers, and a card's
@@ -402,11 +403,13 @@ impl<L: Layout> Candidates<L> {
             Candidates::NumberRange(max) => Some([Opt::Number(L::Count::ZERO), Opt::Number(*max)]),
             Candidates::Objects(_) | Candidates::Options(_) | Candidates::Catalog(_) => None,
         };
-        listed
-            .iter()
-            .copied()
-            .chain(catalog.into_iter().flatten())
-            .chain(bounds.into_iter().flatten())
+        OneAtATime(
+            listed
+                .iter()
+                .copied()
+                .chain(catalog.into_iter().flatten())
+                .chain(bounds.into_iter().flatten()),
+        )
     }
 }
 

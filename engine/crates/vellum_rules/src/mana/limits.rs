@@ -39,16 +39,29 @@ pub(super) fn allowed<L: Layout>(
     if rule_change::cant_be_sacrificed(s, t, slot) && a.cost().does(CostAction::Sacrifice) {
         return false;
     }
-    let (only_if_you_control, condition) = (a.only_if_you_control(), a.condition());
-    if only_if_you_control.is_none() && condition.is_none() {
+    if a.only_if_you_control().is_none() && a.condition().is_none() {
         return true;
     }
-    let words = words();
-    only_if_you_control.is_none_or(|f| {
+    restrictions_met(s, t, slot, a, player, words())
+}
+
+/// Whether the "Activate only if" clauses of `a` that [`allowed`] reads hold. Apart from it, so
+/// that this is compiled once for each layout and not for every caller's `words`.
+#[inline(never)]
+fn restrictions_met<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    a: &Ability,
+    player: Seat,
+    words: Words,
+) -> bool {
+    a.only_if_you_control().is_none_or(|f| {
         s.battlefield()
             .iter()
             .any(|&other| s.controller(other) == player && f.matches(s, t, other, player, &words))
-    }) && condition
+    }) && a
+        .condition()
         .is_none_or(|condition| crate::interpret::holds_for_source(s, t, slot, condition, words))
 }
 

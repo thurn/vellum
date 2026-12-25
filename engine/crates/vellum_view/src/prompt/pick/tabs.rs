@@ -5,6 +5,7 @@
 use vellum_card::Subtype;
 use vellum_card_text::{render_card_filter, render_optional_card_filter};
 use vellum_engine::Layout;
+use vellum_engine::sorting;
 use vellum_engine::state::Pending;
 use vellum_messages::Msg;
 
@@ -110,7 +111,7 @@ impl Tabs {
             let zone = ORDER.iter().position(|&z| z == lies.zone);
             (lies.player != Side::YOU, zone)
         };
-        piles.sort_by_key(|(lies, _)| rank(lies));
+        sorting::by_key(&mut piles, |(lies, _)| rank(lies));
         Some(Self {
             kind: Kind::Zones,
             active: 0,

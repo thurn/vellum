@@ -539,7 +539,45 @@ pub(crate) fn commit() -> (String, bool) {
 }
 
 fn pretty(value: &impl Serialize) -> String {
-    serde_json::to_string_pretty(value).expect("a report's parts serialize")
+    indented(&serde_json::to_string(value).expect("a report's parts serialize"))
+}
+
+/// `json`, which has no space between its tokens, laid out as `serde_json::to_string_pretty`
+/// would. That function would compile the serializer of every type in a report a second time.
+fn indented(json: &str) -> String {
+    let mut out = String::with_capacity(json.len() * 2);
+    let mut depth = 0;
+    let line = |out: &mut String, depth: usize| {
+        out.push('\n');
+        out.extend(std::iter::repeat_n("  ", depth));
+    };
+    let (mut quoted, mut escaped) = (false, false);
+    let mut before = ' ';
+    for c in json.chars() {
+        if quoted {
+            out.push(c);
+            quoted = escaped || c != '"';
+            escaped = !escaped && c == '\\';
+        } else {
+            if matches!(before, '[' | '{') && !matches!(c, ']' | '}') {
+                depth += 1;
+                line(&mut out, depth);
+            }
+            if matches!(c, ']' | '}') && !matches!(before, '[' | '{') {
+                depth -= 1;
+                line(&mut out, depth);
+            }
+            out.push(c);
+            match c {
+                '"' => quoted = true,
+                ',' => line(&mut out, depth),
+                ':' => out.push(' '),
+                _ => {}
+            }
+        }
+        before = c;
+    }
+    out
 }
 
 #[cfg(test)]
@@ -550,6 +588,21 @@ mod tests {
 
     /// The reports under test are written without a game, so the table has no cards.
     static NO_CARDS: CardTable = CardTable::new(&[]);
+
+    #[test]
+    fn a_report_is_laid_out_as_serde_json_lays_it_out() {
+        let value = serde_json::json!({
+            "empty": [[], {}, ""],
+            "nested": {"list": [1, -2.5, null, true], "one": [{"a": [[3]]}]},
+            "text": "a \"quoted\" [x, {y: z}], a \\ and \n",
+            "\\\"{[": "\\",
+        });
+        assert_eq!(
+            pretty(&value),
+            serde_json::to_string_pretty(&value).unwrap()
+        );
+        assert_eq!(pretty(&"[1,2]"), "\"[1,2]\"");
+    }
 
     #[test]
     fn titles_and_slugs() {

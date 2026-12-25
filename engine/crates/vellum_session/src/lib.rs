@@ -16,6 +16,7 @@ pub mod format;
 mod game;
 pub mod ipc;
 pub mod journal;
+mod json;
 mod ledger;
 pub mod migrate;
 pub mod perturb;

@@ -40,6 +40,7 @@ use crate::state::{
     Zone, ZoneKey, placed,
 };
 use crate::table::GameTable;
+use vellum_card::OneAtATime;
 
 /// What the effect still knows of a target it has moved
 /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "if it's no longer in
@@ -283,9 +284,9 @@ impl<L: Layout> Scene<'_, L> {
     /// The targets chosen for the `spec`th instance of the word "target" that were legal as
     /// the resolution began, with their places in the entry's list.
     fn targets(&self, spec: SpecIx) -> impl Iterator<Item = (TargetPlace, Target<L>)> + '_ {
-        placed(self.targets).filter(move |&(place, target)| {
+        OneAtATime(placed(self.targets).filter(move |&(place, target)| {
             target.spec() == spec && self.registers.legal.contains(place)
-        })
+        }))
     }
 
     /// The targets among [`Scene::targets`] the effect has moved, as they were last known.
@@ -329,7 +330,8 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::Paid(_)
             | Objects::Other(_) => None,
         };
-        spec.into_iter()
+        let moved = spec
+            .into_iter()
             .flat_map(|spec| self.targets(spec))
             .filter(|&(place, target)| {
                 self.registers.noted.contains(place)
@@ -337,7 +339,8 @@ impl<L: Layout> Scene<'_, L> {
                         .as_object()
                         .is_some_and(|object| !self.s.is_current(object))
             })
-            .map(|(place, _)| &self.registers.known.as_slice()[place.index()])
+            .map(|(place, _)| &self.registers.known.as_slice()[place.index()]);
+        OneAtATime(moved)
     }
 
     /// The abilities on the stack `objects` names, a bit for each place counted from the

@@ -17,7 +17,7 @@
 //!
 //! [CR 611.3a]: https://yawgatog.com/resources/magic-rules/#R6113a
 
-use vellum_card::{CounterKind, ExiledCasts, Governed, Types};
+use vellum_card::{CounterKind, ExiledCasts, Governed, OneAtATime, Types};
 use vellum_kernel::memos::LinkKind;
 use vellum_kernel::reference::Spell;
 
@@ -64,7 +64,7 @@ fn permitted<L: Layout>(
             }
             (cards, terms)
         });
-    linked.chain(playable(s, t, player))
+    OneAtATime(linked.chain(playable(s, t, player)))
 }
 
 /// The faces of the card in `slot` that can be cast as spells. A land card is never cast (see

@@ -14,6 +14,7 @@
 
 use crate::bounded::Quantity as _;
 use std::hash::{DefaultHasher, Hash, Hasher};
+use vellum_engine::sorting;
 
 use serde::{Deserialize, Serialize};
 
@@ -558,7 +559,7 @@ impl<L: Layout> LongSearch<L> {
                 .filter_map(|i| u16::try_from(i).ok().map(Choice))
                 .filter(|&c| threat::is_answer(d, c))
                 .collect();
-            answers.sort_by_key(|&c| {
+            sorting::by_key(&mut answers, |&c| {
                 std::cmp::Reverse(scores.get(usize::from(c.index())).copied().flatten())
             });
             answers

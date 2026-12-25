@@ -220,7 +220,9 @@ impl CardDef {
 
     /// Each set of characteristics the definition provides, starting with its printed faces.
     pub fn face_ixs(&self) -> impl Iterator<Item = FaceIx> {
-        (0..self.faces.len()).map(|i| FaceIx(u8::try_from(i).expect("a few faces")))
+        crate::OneAtATime(
+            (0..self.faces.len()).map(|i| FaceIx(u8::try_from(i).expect("a few faces"))),
+        )
     }
 
     /// The indices of the printed faces.

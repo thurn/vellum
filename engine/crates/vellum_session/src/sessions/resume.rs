@@ -370,7 +370,7 @@ impl LastResume {
             .into_owned();
         let last: LastResume = std::fs::read(&record)
             .ok()
-            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .and_then(|bytes| crate::json::from_bytes(&bytes).ok())
             .unwrap_or_default();
         let launches = if last.replay == replay && last.log == log {
             last.launches.saturating_add(1)

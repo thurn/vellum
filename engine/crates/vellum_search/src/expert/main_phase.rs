@@ -4,6 +4,7 @@ use super::{Expert, MAJOR, MAP_TOKEN, REMOVAL, through};
 use crate::bounded::Quantity as _;
 use vellum_card_names::names;
 use vellum_engine::card::{CastingOption, Castings, FaceIx, Keywords, ObjectAbility, Types};
+use vellum_engine::sorting;
 use vellum_engine::{Layout, Opt, Zone};
 
 impl<L: Layout> Expert<'_, L> {
@@ -63,7 +64,7 @@ impl<L: Layout> Expert<'_, L> {
             .filter(|&s| !self.tapped(s))
             .collect();
         // Summoning-sick creatures may crew; they could not attack anyway.
-        crew.sort_by_key(|&s| (!sick(s), power(s)));
+        sorting::by_key(&mut crew, |&s| (!sick(s), power(s)));
         let mut crewed = i64::from(extra);
         let mut attackers: Vec<(i64, bool, u64)> = Vec::new();
         for s in crew {

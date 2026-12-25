@@ -18,6 +18,7 @@
 //! is how many are paid with life, and a symbol switches only to a value the decision offers.
 
 use vellum_engine::card::{Prompt, Purpose};
+use vellum_engine::sorting;
 use vellum_messages::{Arg, Msg};
 
 use super::held::labelled;
@@ -79,7 +80,7 @@ impl Number {
                 })
             })
             .collect();
-        values.sort_by_key(|value| value.n);
+        sorting::by_key(&mut values, |value| value.n);
         let phyrexian = purpose == Purpose::PhyrexianCost;
         let range = match decision.prompt.body {
             ShapeBody::Number {

@@ -155,11 +155,11 @@ impl AgentMove {
     /// The decision in a few lines, as `just review` prints one: the candidates, the choice,
     /// and each candidate's root visits and mean, the chosen one marked.
     pub fn describe(&self) -> String {
-        let step = serde_json::to_value(self.step)
+        let step = crate::json::to_value(&self.step)
             .ok()
             .and_then(|v| v.as_str().map(str::to_owned))
             .unwrap_or_default();
-        let kind = serde_json::to_value(self.kind)
+        let kind = crate::json::to_value(&self.kind)
             .ok()
             .and_then(|v| v.as_str().map(str::to_owned))
             .unwrap_or_default();

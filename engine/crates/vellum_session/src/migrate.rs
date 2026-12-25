@@ -58,7 +58,7 @@ pub fn to_current(file: Value, cards: &'static CardTable) -> Result<ReplayFile, 
             }
         }
     }
-    serde_json::from_value(upgraded).map_err(|e| bad(&e))
+    crate::json::from_value(&upgraded).map_err(|e| bad(&e))
 }
 
 /// `file` run up `chain`, whose step `i` upgrades version `i + 1`, to the version after its
@@ -218,7 +218,7 @@ fn v6_to_v7(mut file: Value, cards: &'static CardTable) -> Result<Value, Session
         }
     }
     if let Some(start) = unfinished {
-        let old: ReplayFile = serde_json::from_value(file.clone()).map_err(|e| bad(&e))?;
+        let old: ReplayFile = crate::json::from_value(&file).map_err(|e| bad(&e))?;
         let (_, view) = Game::replay_exactly(cards, &old, SessionId(0))?;
         if matches!(view.status, crate::Status::Deciding { decision }
             if matches!(decision.kind, crate::protocol::Kind::PaymentPlan | crate::protocol::Kind::ManaPayment))
@@ -267,7 +267,7 @@ fn v9_to_v10(mut file: Value, _: &'static CardTable) -> Result<Value, SessionErr
                 else {
                     continue;
                 };
-                let now = serde_json::to_value(before.now()).map_err(|e| bad(&e))?;
+                let now = crate::json::to_value(&before.now()).map_err(|e| bad(&e))?;
                 let was = answer.insert("kind".to_owned(), now).expect("a kind");
                 answer.insert("kindBeforeV10".to_owned(), was);
             }
@@ -426,7 +426,7 @@ fn rerecord(
     let mut file = file;
     seats_to_lists(&mut file);
     humans_to_list(&mut file);
-    let old: ReplayFile = serde_json::from_value(file).map_err(|e| bad(&e))?;
+    let old: ReplayFile = crate::json::from_value(&file).map_err(|e| bad(&e))?;
     if old.format_version != from {
         return Err(SessionError::BadReplay {
             reason: Msg::error_replay_upgrade_mismatch(
@@ -456,7 +456,7 @@ fn rerecord(
         log: replayed.log.iter().filter(keep).cloned().collect(),
         ..old
     };
-    serde_json::to_value(new).map_err(|e| bad(&e))
+    crate::json::to_value(&new).map_err(|e| bad(&e))
 }
 
 fn set_version(file: &mut Value, version: u8) -> Result<(), SessionError> {

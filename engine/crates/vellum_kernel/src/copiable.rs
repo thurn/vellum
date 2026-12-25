@@ -28,6 +28,7 @@ use crate::rule_changes::Rules;
 use crate::static_ability::Inputs;
 use crate::table::{FaceFacts, GameTable};
 use additions::{Addition, AdditionList};
+use vellum_card::OneAtATime;
 
 /// An object's copiable values: what a copy of it would have, and what it has itself before any
 /// other effect applies ([CR 707.2]): "The copiable values are the values derived from the text
@@ -414,28 +415,32 @@ impl<L: Layout> Copiable<L> {
     ) -> impl Iterator<Item = (L::Card, FaceIx, GrantIx)> + '_ {
         let additions = self.additions;
         let count = additions.len();
-        (0..count)
-            .filter_map(move |i| additions.as_ref()[i])
-            .flat_map(move |addition| {
-                addition
-                    .changes(t)
-                    .iter()
-                    .filter_map(move |change| match *change {
-                        CopyChange::Has(grant) => Some((addition.card(), addition.face(), grant)),
-                        CopyChange::PowerToughness(..)
-                        | CopyChange::Colors(_)
-                        | CopyChange::AddColors(_)
-                        | CopyChange::WithoutSupertypes(_)
-                        | CopyChange::WithSupertypes(_)
-                        | CopyChange::CreatureType(_)
-                        | CopyChange::AddSubtype(_)
-                        | CopyChange::AddCardTypes(_)
-                        | CopyChange::SetCardTypes(_)
-                        | CopyChange::Name(_)
-                        | CopyChange::WithoutManaCost
-                        | CopyChange::AddKeywords(_) => None,
-                    })
-            })
+        OneAtATime(
+            (0..count)
+                .filter_map(move |i| additions.as_ref()[i])
+                .flat_map(move |addition| {
+                    addition
+                        .changes(t)
+                        .iter()
+                        .filter_map(move |change| match *change {
+                            CopyChange::Has(grant) => {
+                                Some((addition.card(), addition.face(), grant))
+                            }
+                            CopyChange::PowerToughness(..)
+                            | CopyChange::Colors(_)
+                            | CopyChange::AddColors(_)
+                            | CopyChange::WithoutSupertypes(_)
+                            | CopyChange::WithSupertypes(_)
+                            | CopyChange::CreatureType(_)
+                            | CopyChange::AddSubtype(_)
+                            | CopyChange::AddCardTypes(_)
+                            | CopyChange::SetCardTypes(_)
+                            | CopyChange::Name(_)
+                            | CopyChange::WithoutManaCost
+                            | CopyChange::AddKeywords(_) => None,
+                        })
+                }),
+        )
     }
 
     /// The faces whose every ability these values have besides those of the face that is up:
@@ -446,10 +451,12 @@ impl<L: Layout> Copiable<L> {
         let _ = t;
         let additions = self.additions;
         let count = additions.len();
-        (0..count)
-            .filter_map(move |i| additions.as_ref()[i])
-            .filter(|addition| addition.is_every_ability())
-            .map(|addition| (addition.card(), addition.face()))
+        OneAtATime(
+            (0..count)
+                .filter_map(move |i| additions.as_ref()[i])
+                .filter(|addition| addition.is_every_ability())
+                .map(|addition| (addition.card(), addition.face())),
+        )
     }
 
     /// Merged faces with whether each lost its power or toughness CDA when it was copied

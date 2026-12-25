@@ -7,6 +7,7 @@
 //! them all out in one tray.
 
 use std::collections::VecDeque;
+use vellum_engine::sorting;
 
 use vellum_engine::card::{Measure, Place, Purpose};
 use vellum_engine::state::Pending;
@@ -222,7 +223,7 @@ fn zone_tray<L: Layout>(
         // shuffle that follows leaves it so "that no player knows their order").
         let name = |&slot: &ObjectId| table.object(slot).and_then(|o| o.name.clone());
         let mut found = takes.to_vec();
-        found.sort_by_key(|slot| (name(slot), *slot));
+        sorting::by_key(&mut found, |slot| (name(slot), *slot));
         found
     } else {
         cards.to_vec()

@@ -28,6 +28,7 @@ use crate::profile::Stops;
 use crate::replacement::event::{Entry, ReplacementKind, Sink};
 use crate::state::{CounterKind, MoveReplacement, StackEntry, State, Zone};
 use crate::table::{Capability, GameTable};
+use vellum_card::OneAtATime;
 use vellum_kernel::Number as _;
 use vellum_kernel::listener::replaces_own_damage;
 use vellum_kernel::reference::Spell;
@@ -449,12 +450,12 @@ fn statics_unread<'a, L: Layout>(
     t: &'a GameTable,
     p: L::Slot,
 ) -> impl Iterator<Item = (ObjectAbility, &'static Ability, &'static Replacement)> + 'a {
-    s.abilities(t, p).filter_map(|(ability, a)| {
+    OneAtATime(s.abilities(t, p).filter_map(|(ability, a)| {
         if matches!(ability, ObjectAbility::Granted(_)) && !replaces_own_damage(a) {
             return None;
         }
         Some((ability, a, a.replacement()?))
-    })
+    }))
 }
 
 /// Whether the permanent in `p` may have a replacement ability of `kind`: one of the face that
@@ -515,19 +516,6 @@ pub(crate) fn replacements<'a, L: Layout, T: 'a>(
         let picked = pick(p, a, r)?;
         interpret::static_condition_holds(s, t, p, ability, a).then_some((p, ability, a, picked))
     })
-}
-
-/// An iterator that offers only `next` of the one it holds. The standard library's adapters
-/// compile their loops again for every closure passed to them, through every adapter inside.
-/// Behind this type the inner adapters are compiled once for all callers.
-struct OneAtATime<I>(I);
-
-impl<I: Iterator> Iterator for OneAtATime<I> {
-    type Item = I::Item;
-
-    fn next(&mut self) -> Option<I::Item> {
-        self.0.next()
-    }
 }
 
 /// Whether `spell`, about to move to `to`, is exiled instead by an entry of the Effects store

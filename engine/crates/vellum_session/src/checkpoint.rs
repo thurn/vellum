@@ -665,7 +665,7 @@ impl Checkpoint {
 }
 
 fn to_value(value: &impl Serialize) -> serde_json::Value {
-    serde_json::to_value(value).expect("a checkpoint serializes")
+    crate::json::to_value(value).expect("a checkpoint serializes")
 }
 
 /// The name of the card in `slot`.

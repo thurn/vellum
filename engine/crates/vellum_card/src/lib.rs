@@ -43,6 +43,7 @@ mod facts;
 pub mod filter;
 pub mod ids;
 pub mod index;
+mod iterate;
 pub mod mana;
 pub mod mana_notation;
 pub mod naming;
@@ -103,6 +104,7 @@ pub use facts::Quantities;
 pub use filter::{CombatSide, Filter, Stat, StatValue};
 pub use ids::{Seat, StepSet, TurnPhase, TurnStep, Zone, ZoneSet};
 pub use index::{AbilityIx, CastingIx, ExceptIx, GrantIx, ModeIx, SpecIx};
+pub use iterate::OneAtATime;
 pub use mana::Rider;
 pub use mana::{
     ActionSet, AlsoPays, Hybrid, INTRINSIC_MANA, Kinds, ManaColor, ManaCost, ManaRestriction,

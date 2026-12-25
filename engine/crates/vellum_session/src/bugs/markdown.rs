@@ -29,7 +29,7 @@ impl Game {
             seed: replay.map(|r| r.seed),
             turn: update.map(|u| u.view.turn.number),
             step: update.map(|u| {
-                serde_json::to_value(u.view.turn.step)
+                crate::json::to_value(&u.view.turn.step)
                     .ok()
                     .and_then(|v| v.as_str().map(str::to_owned))
                     .unwrap_or_default()

@@ -5,6 +5,7 @@
 use serde::{Deserialize, Serialize};
 use vellum_engine::edit::{Edit, EditError};
 use vellum_engine::ids::{CardId, SlotId};
+use vellum_engine::sorting;
 use vellum_engine::zone::Place;
 use vellum_engine::{GameTable, Large, Layout, Number, Seat, State, Zone, ZoneKey};
 
@@ -119,7 +120,9 @@ impl EditObject {
                         o.zone() == zone && o.owner() == owner
                     })
                     .collect();
-                slots.sort_by_key(|&s| (state.definition_name(table, s), s.index()));
+                sorting::by_key(&mut slots, |&s| {
+                    (state.definition_name(table, s), s.index())
+                });
                 slots
                     .iter()
                     .position(|&s| s == slot)
@@ -180,7 +183,9 @@ impl EditObject {
                         o.zone() == zone && o.owner() == owner
                     })
                     .collect();
-                slots.sort_by_key(|&s| (state.definition_name(table, s), s.index()));
+                sorting::by_key(&mut slots, |&s| {
+                    (state.definition_name(table, s), s.index())
+                });
                 slots.get(index).copied()
             }
             Zone::Nowhere => None,

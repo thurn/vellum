@@ -11,6 +11,7 @@
 
 use std::collections::BTreeMap;
 use std::fmt;
+use std::io::{Read as _, Write as _};
 use std::path::Path;
 use std::time::SystemTime;
 
@@ -201,9 +202,11 @@ pub fn check_listed(
 pub fn load(cards: &'static CardTable, path: &Path) -> Result<(ReplayFile, u8), String> {
     let failed = |e: &dyn fmt::Display| format!("{}: {e}", path.display());
     let gz = std::fs::File::open(path).map_err(|e| failed(&e))?;
-    let json: serde_json::Value =
-        serde_json::from_reader(GzDecoder::new(std::io::BufReader::new(gz)))
-            .map_err(|e| failed(&e))?;
+    let mut text = String::new();
+    GzDecoder::new(std::io::BufReader::new(gz))
+        .read_to_string(&mut text)
+        .map_err(|e| failed(&e))?;
+    let json: serde_json::Value = serde_json::from_str(&text).map_err(|e| failed(&e))?;
     let frozen = json
         .get("formatVersion")
         .and_then(serde_json::Value::as_u64)
@@ -233,7 +236,10 @@ pub fn freeze(dir: &Path, name: &str, file: &ReplayFile, ending: Ending) -> Resu
     let failed = |path: &Path, e: &dyn fmt::Display| format!("{}: {e}", path.display());
     std::fs::create_dir_all(dir).map_err(|e| failed(dir, &e))?;
     let mut gz = GzEncoder::new(Vec::new(), Compression::best());
-    serde_json::to_writer(&mut gz, file).expect("a replay serializes");
+    // Written whole, because a writer of another type compiles the serializer of every type in a
+    // replay again.
+    let json = serde_json::to_vec(file).expect("a replay serializes");
+    gz.write_all(&json).expect("gzip writes to memory");
     let bytes = gz.finish().expect("gzip writes to memory");
     std::fs::write(&path, bytes).map_err(|e| failed(&path, &e))?;
     all.insert(name.to_owned(), ending);
