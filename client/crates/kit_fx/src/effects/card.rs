@@ -110,8 +110,10 @@ pub fn look_with_face(
             Surface::Dissolve {} => look.dissolve = look.dissolve.max(value),
             Surface::Opacity {} => look.pose.opacity *= value,
             Surface::PreviousFace {} if value > 0.0 => {
-                if let Some(earlier_face) = earlier_face.take() {
-                    look.face = earlier_face();
+                if let Some(earlier_face) = earlier_face.take()
+                    && let Some(face) = earlier_face()
+                {
+                    look.face = Some(face);
                     look.full = None;
                 }
             }
