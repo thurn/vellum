@@ -78,16 +78,10 @@ def test_another_players_library() -> None:
     assert rejected("Bribery", "sub_ability", "effect")
 
 
-def test_one_card_of_each_colour() -> None:
-    colors = ", ".join(
-        f"Filter::Colors(Colors::{name})"
-        for name in ("WHITE", "BLUE", "BLACK", "RED", "GREEN")
-    )
-    assert effects("Conflux") == (
-        f"Effect::Search {{ player: Players::You, filter: Filter::AnyOf(&[{colors}]), "
-        "count: Amount::Fixed(5), found: Found::OneOfEach(PutTo::Hand { reveal: true }) "
-        "}",
-    )
+def test_one_card_of_each_colour_is_more_than_a_search_names() -> None:
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        effects("Conflux")
+    assert raised.value.node_kind == "SearchLibrary.selection_constraint"
 
 
 def test_two_lands_split_between_battlefield_and_hand() -> None:
