@@ -191,6 +191,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::SetSubtype(_)
         | LayerChange::DefinedPt(..)
         | LayerChange::AddProtection(_)
+        | LayerChange::Protect { .. }
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
         | LayerChange::GrantDredge

@@ -230,10 +230,15 @@ pub(super) fn granter<L: Layout>(
     s: &Rederive<'_, L>,
     a: &super::Apply<L>,
 ) -> Option<GrantSource<L>> {
-    a.grant_source.or_else(|| {
-        a.from
-            .map(|(from, _)| GrantSource::Permanent(s.battlefield()[super::position::<L>(from)]))
-    })
+    let from = (a.from)
+        .map(|(from, _)| GrantSource::Permanent(s.battlefield()[super::position::<L>(from)]));
+    // "Your" in a protection is the controller of the permanent with the ability, and its chosen
+    // value that permanent's, whatever granted it the ability.
+    if let crate::state::LayerChange::Protect { .. } = a.change {
+        from.or(a.grant_source)
+    } else {
+        a.grant_source.or(from)
+    }
 }
 
 /// The static ability `a`, a part of whose effect it is: an ability of its permanent's face,

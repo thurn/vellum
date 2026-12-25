@@ -75,6 +75,14 @@ pub(super) fn apply_to_members<L: Layout>(
         };
         return grant(s, members, row);
     }
+    if let LayerChange::Protect { number, .. } = change {
+        let giver = granter.expect("protection has an effect that gives it");
+        return grant(
+            s,
+            members,
+            vellum_kernel::protection::row(t, source, number, giver),
+        );
+    }
     if let LayerChange::Lend {
         face,
         ability,
@@ -225,6 +233,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::SetSubtype(_)
         | LayerChange::DefinedPt(..)
         | LayerChange::AddProtection(_)
+        | LayerChange::Protect { .. }
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
         | LayerChange::GrantDredge
@@ -405,6 +414,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::SetSubtype(_)
         | LayerChange::DefinedPt(..)
         | LayerChange::AddProtection(_)
+        | LayerChange::Protect { .. }
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
         | LayerChange::GrantDredge
@@ -513,7 +523,7 @@ fn modify<L: Layout>(
         | LayerChange::GrantFlashback
         // A name is read of the effect as it is asked for (see CR 612.8).
         | LayerChange::SetName(_) => {}
-        LayerChange::Grant(..) | LayerChange::Lend { .. } => {
+        LayerChange::Grant(..) | LayerChange::Lend { .. } | LayerChange::Protect { .. } => {
             unreachable!("applied by `apply_to_members`")
         }
         // CR 613.1e: "Layer 5: Color-changing effects are applied."

@@ -3,17 +3,34 @@
 //! Implements: none. Stores which qualities a permanent has protection from.
 //! `vellum_rules`' `replacement::protection` reads it for each part of the ability.
 
-use vellum_card::{Colors, SourceClass};
+use vellum_card::{
+    CardDef, Colors, Filter, LayerSpec, Modification, Objects, Protection, SparedAuras, Types,
+    Words,
+};
 
+use crate::effects::LayerChange;
+use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::object::{AbilityMask as _, GrantRow, GrantSource};
 use crate::reference::Permanent;
 use crate::state::State;
+use crate::table::GameTable;
 
-/// The colors and the classes of source a permanent has protection from, one bit each, as the
+/// The colors and the card types a permanent has protection from, one bit each, as the
 /// effects of layer 6 give them and as losing all abilities takes them away. The colors have
-/// the bits of [`Colors`], and the classes the four bits above them.
+/// the bits of [`Colors`], and four card types the bits above them. Any other quality is a row
+/// of the table of grants ([`State::protection_rows`]) or is read from the face that prints it
+/// ([`is_on_the_face`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Protections(u16);
+
+/// The card types with a bit in [`Protections`], and each one's bit.
+const TYPES: [(Types, u16); 4] = [
+    (Types::CREATURE, 1 << 5),
+    (Types::INSTANT, 1 << 6),
+    (Types::ARTIFACT, 1 << 7),
+    (Types::SORCERY, 1 << 8),
+];
 
 impl Protections {
     /// Protection from nothing.
@@ -26,22 +43,15 @@ impl Protections {
         Protections((colors.0 & Colors::ALL.0) as u16)
     }
 
-    /// Protection from `class`, or `None` for a class with no bit: a subtype, of which there
-    /// are too many, spells, permanents that were cast this turn, and everything. The rules
-    /// read those from the face that prints them, and the card table refuses an effect that gives them to anything else.
+    /// Protection from each source that `filter` accepts, or `None` where the bits can't say it.
     #[must_use]
-    pub const fn from_class(class: SourceClass) -> Option<Protections> {
-        match class {
-            SourceClass::Creatures => Some(Protections(1 << 5)),
-            SourceClass::Instants => Some(Protections(1 << 6)),
-            SourceClass::Artifacts => Some(Protections(1 << 7)),
-            SourceClass::Sorceries => Some(Protections(1 << 8)),
-            SourceClass::ColoredSpells
-            | SourceClass::Spells
-            | SourceClass::PermanentsCastThisTurn
-            | SourceClass::Subtype(_)
-            | SourceClass::Everything => None,
-        }
+    pub fn from_filter(filter: &Filter) -> Option<Protections> {
+        let Filter::Types(types) = filter else {
+            return None;
+        };
+        TYPES
+            .iter()
+            .find_map(|&(one, bit)| (one == *types).then_some(Protections(bit)))
     }
 
     /// Protection from everything in either.
@@ -62,17 +72,36 @@ impl Protections {
         Colors((self.0 & Colors::ALL.0 as u16) as u8)
     }
 
-    /// The classes of source among them.
-    pub fn classes(self) -> impl Iterator<Item = SourceClass> {
-        [
-            SourceClass::Creatures,
-            SourceClass::Instants,
-            SourceClass::Artifacts,
-            SourceClass::Sorceries,
-        ]
-        .into_iter()
-        .filter(move |&class| Protections::from_class(class).is_some_and(|bit| self.0 & bit.0 != 0))
+    /// The card types among them.
+    #[must_use]
+    pub fn types(self) -> Types {
+        (TYPES.iter())
+            .filter(|(_, bit)| self.0 & bit != 0)
+            .fold(Types::NONE, |types, &(one, _)| types.union(one))
     }
+}
+
+/// Whether the rules read the protection that a static ability of a face gives by `spec` from
+/// that face, for as long as the permanent has the ability: always, and to the permanent itself.
+/// Any other protection the bits of [`Protections`] can't say has a row of the table of grants.
+#[must_use]
+pub fn is_on_the_face(spec: &LayerSpec) -> bool {
+    matches!(spec.affected, Objects::This) && spec.condition.is_none()
+}
+
+/// One protection a permanent has from an effect, by a row of the table of grants.
+#[derive(Clone, Copy, Debug)]
+pub struct GivenProtection<L: Layout> {
+    /// What it is from, with no [`Protection::Sparing`].
+    pub from: Protection,
+    /// The Auras that the effect doesn't remove.
+    pub spared: Option<SparedAuras>,
+    /// The permanent whose static ability gives it, if one does.
+    pub giver: Option<L::Slot>,
+    /// Who "your" names: the controller of that permanent, or of the resolved effect.
+    pub you: Seat,
+    /// The text changes its words are read with.
+    pub words: Words,
 }
 
 impl<L: Layout> State<L> {
@@ -85,7 +114,7 @@ impl<L: Layout> State<L> {
         self.replacing.protects()
     }
 
-    /// The colors and classes of source this permanent has protection from (see [CR 702.16a]).
+    /// The colors and card types this permanent has protection from (see [CR 702.16a]).
     /// While no effect gives protection, this reads only [`crate::event::Replaces::PROTECTION`].
     ///
     /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
@@ -95,5 +124,154 @@ impl<L: Layout> State<L> {
             return Protections::NONE;
         }
         self.derived(permanent.slot()).protection
+    }
+
+    /// The protection the permanent in `slot` has from the rows of the table of grants that give
+    /// one ([`LayerChange::Protect`]), which the bits of [`State::protection`] can't say.
+    pub fn protection_rows<'s>(
+        &'s self,
+        t: &'s GameTable,
+        slot: L::Slot,
+    ) -> impl Iterator<Item = GivenProtection<L>> + 's {
+        let granted = self.granted_to(slot);
+        (self.grant_rows().iter().enumerate())
+            .filter(move |&(k, _)| granted.has_row(k))
+            .filter_map(|(_, &row)| self.given_protection(t, row))
+    }
+
+    /// Whether `row` names a protection that its source gives, for the invariants.
+    pub(crate) fn gives_protection(&self, t: &GameTable, row: GrantRow<L>) -> bool {
+        self.given_protection(t, row).is_some()
+    }
+
+    fn given_protection(&self, t: &GameTable, row: GrantRow<L>) -> Option<GivenProtection<L>> {
+        let place = row.protection()?;
+        let (from, giver, you, words) = match row.source {
+            GrantSource::Permanent(giver) => (
+                static_protections(t.def(row.card)).nth(usize::from(place))?,
+                Some(giver),
+                self.controller(giver),
+                self.words_of(giver),
+            ),
+            GrantSource::Effect(index) => {
+                let (_, _, change) = self.layer_effects().nth(index.into())?;
+                let LayerChange::Protect { number, you, words } = change else {
+                    return None;
+                };
+                (t.protection(number), None, you, words)
+            }
+            GrantSource::Counter => return None,
+        };
+        let (from, spared) = from.sparing();
+        Some(GivenProtection {
+            from,
+            spared,
+            giver,
+            you,
+            words,
+        })
+    }
+}
+
+/// The protections that effects of the game's cards give and [`Protections`] can't say, each
+/// once, in the order of the cards: a stored effect names one by its number
+/// ([`GameTable::protection`]).
+///
+/// # Panics
+///
+/// For a game with more than 256 of them.
+pub(crate) fn of(defs: &[&CardDef]) -> Vec<Protection> {
+    let found = std::cell::RefCell::new(Vec::new());
+    let note = |modifications: &[Modification]| {
+        for m in modifications {
+            if let Modification::AddProtection(from) = *m
+                && needs_a_row(from)
+                && !found.borrow().contains(&from)
+            {
+                found.borrow_mut().push(from);
+            }
+        }
+    };
+    for face in defs.iter().flat_map(|def| def.faces) {
+        for ability in face.abilities.iter().chain(face.grants) {
+            if let Some(spec) = ability.layer() {
+                note(spec.modifications);
+            }
+            for effect in ability.data_effects() {
+                effect.any(&|instruction| {
+                    note(instruction.modifications());
+                    false
+                });
+            }
+        }
+    }
+    let found = found.into_inner();
+    assert!(
+        found.len() <= 256,
+        "a stored effect numbers a protection in a byte"
+    );
+    found
+}
+
+/// The protections that static abilities of `def` give and [`Protections`] can't say, in the
+/// order its faces print them: a row of the table of grants names one by its place.
+fn static_protections(def: &CardDef) -> impl Iterator<Item = Protection> {
+    (def.faces.iter())
+        .flat_map(|face| face.abilities.iter().chain(face.grants))
+        .filter_map(vellum_card::Ability::layer)
+        .flat_map(|spec| spec.modifications)
+        .filter_map(|m| {
+            if let Modification::AddProtection(from) = *m
+                && needs_a_row(from)
+            {
+                Some(from)
+            } else {
+                None
+            }
+        })
+}
+
+/// The row of the table of grants for the protection with `number` among the game's, which an
+/// effect of `source` gives and `card` prints.
+#[cold]
+pub fn row<L: Layout>(
+    t: &GameTable,
+    card: L::Card,
+    number: u8,
+    source: GrantSource<L>,
+) -> GrantRow<L> {
+    let place = match source {
+        GrantSource::Permanent(_) => static_protections(t.def(card))
+            .position(|from| from == t.protection(number))
+            .and_then(|place| u8::try_from(place).ok())
+            .expect("a static ability of the card gives the protection"),
+        // The effect itself holds the number.
+        GrantSource::Effect(_) | GrantSource::Counter => 0,
+    };
+    GrantRow::protecting(card, place, source)
+}
+
+/// Whether [`Protections`] can't say `from` when it is on another permanent than the one that
+/// prints it: neither colors that are settled as the effect applies nor a card type with a bit.
+pub(crate) fn needs_a_row(from: Protection) -> bool {
+    match from {
+        Protection::ColorWords(_) | Protection::ChosenColor => false,
+        Protection::From(filter) => Protections::from_filter(filter).is_none(),
+        Protection::PermanentsCastThisTurn | Protection::ColorsOf(_) | Protection::Sparing(..) => {
+            true
+        }
+    }
+}
+
+impl GameTable {
+    /// The number of `from` among the protections that need a row ([`LayerChange::Protect`]).
+    pub(crate) fn number_of_protection(&self, from: Protection) -> Option<u8> {
+        let at = self.protections().iter().position(|&had| had == from)?;
+        u8::try_from(at).ok()
+    }
+
+    /// The protection with this number.
+    pub fn protection(&self, number: u8) -> Protection {
+        self.protections()[usize::from(number)]
     }
 }

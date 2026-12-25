@@ -4,7 +4,7 @@
 //!
 //! Flying, protection from creatures
 // End of the generated card header.
-// Provisional (unread 363617ee5197, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread b7d91cc737aa, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -14,7 +14,7 @@ pub static CARD: CardDef = Printed::CommanderEesha
         affected: this(),
         condition: None,
         modifications: &[Modification::AddProtection(Protection::From(
-            SourceClass::Creatures,
+            &Filter::Types(Types::CREATURE),
         ))],
     })])
     .card();

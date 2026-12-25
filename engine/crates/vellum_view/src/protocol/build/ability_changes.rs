@@ -115,9 +115,12 @@ pub(super) fn of<L: Layout>(
     if restricted.block {
         gain(MarkedAbility::CantBlock);
     }
-    // The layer results hold the colors and classes a permanent has protection from, its own
-    // printed protection included. Only a permanent that prints none has gained what they say.
-    if derived.protection != Protections::NONE && !face.is_some_and(prints_protection) {
+    // The layer results hold what a permanent has protection from, its own printed protection
+    // included, and the table of grants what they have no bit for. Only a permanent that prints
+    // none has gained what they say.
+    let protected = derived.protection != Protections::NONE
+        || obs.shown().protection_rows(t, slot).next().is_some();
+    if protected && !face.is_some_and(prints_protection) {
         gain(MarkedAbility::Protection);
     }
     // Ward is a triggered ability rather than a keyword bit

@@ -544,6 +544,7 @@ mod crewed;
 mod damaged;
 mod last_known;
 mod queries;
+mod source_quality;
 pub mod stat;
 
 pub use stat::{Stat, StatValue};

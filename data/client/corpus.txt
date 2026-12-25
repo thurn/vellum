@@ -3474,7 +3474,6 @@ flamecast-wheel/stops-their-end
 flamerush-rider/a-copy-created-tapped-and-attacking-deals-combat-damage-and-is-exiled-at-end-of-combat
 flamerush-rider/dashed-flamerush-rider-attacks-alone-and-returns-to-hand
 flamerush-rider/dashed-flamerush-rider-attacks-alone-and-returns-to-hand-0
-flashback
 fleecemane-lion/generated-1-cast-from-hand
 fleecemane-lion/generated-1-cast-from-hand-next-turn
 fleecemane-lion/generated-1-cast-from-hand-pass
@@ -4126,6 +4125,14 @@ grumgully-the-generous/grumgully-gives-an-entering-goblin-a-11-counter-and-a-hum
 gryff-rider/does-not-train-when-an-equal-power-attacker-is-pumped-after-declaration
 gryff-rider/trains-even-when-its-fellow-attacker-shrinks-in-response
 gryff-rider/trains-when-it-attacks-with-a-33
+guardian-of-the-guildpact/generated-1-cast-from-hand
+guardian-of-the-guildpact/generated-2-cast-from-hand-with-a-two-color-creature-and-a-one-color-creature
+guardian-of-the-guildpact/generated-3-cast-from-hand-with-filter-partners
+guardian-of-the-guildpact/generated-4-attack-past-grizzled-leotau-with-its-own-protection-on-the-battlefield
+guardian-of-the-guildpact/generated-5-attack-past-grizzled-leotau-with-its-own-protection-on-the-battlefield
+guardian-of-the-guildpact/generated-6-attack-past-grizzled-leotau-with-its-own-protection-on-the-battlefield
+guardian-of-the-guildpact/generated-7-attack-past-dryad-arbor-with-its-own-protection-on-the-battlefield
+guardian-of-the-guildpact/generated-8-attack-past-dryad-arbor-with-its-own-protection-on-the-battlefield
 guardian-scalelord/a-copy-of-guardian-scalelord-grants-the-printed-abilities
 guardian-scalelord/backup-gives-another-creature-the-attack-trigger-reading-that-creatures-power
 guardian-scalelord/backup-gives-another-creature-the-attack-trigger-reading-that-creatures-power-0

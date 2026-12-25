@@ -7,7 +7,7 @@ use super::designations::roman;
 use super::filters::Kind;
 use super::words::{
     a_types, capitalized, colors, keywords, land_types, list, mana_text, other_types, plural_types,
-    possessive, protection, pt_change, sentence, supertypes, types, with_article,
+    possessive, pt_change, sentence, supertypes, types, with_article,
 };
 use crate::ability::{Ability, AbilityKind, Behavior};
 use crate::continuous::{LayerSpec, Modification, Replacement, Rewrite};
@@ -338,7 +338,7 @@ impl Ctx {
     /// [CR 702.52a](https://yawgatog.com/resources/magic-rules/#R70252a)).
     /// Protection a permanent's own static ability gives it, as its keyword (CR 702.16a):
     /// "Protection is a static ability, written “Protection from [quality].”"
-    fn protection_line(&self, ability: &Ability) -> Option<String> {
+    fn protection_line(&mut self, ability: &Ability) -> Option<String> {
         let Some(LayerSpec {
             affected: Objects::This,
             condition: None,
@@ -356,7 +356,11 @@ impl Ctx {
             let Modification::AddProtection(quality) = modification else {
                 return None;
             };
-            let said = protection(*quality, &self.words);
+            // "This creature has protection from the chosen color" is a sentence.
+            if quality.is_read_from_the_game() {
+                return None;
+            }
+            let said = self.protection(*quality, super::protection::SaidBy::Static);
             from.push(said.strip_prefix("protection ").unwrap_or(&said).to_owned());
         }
         Some(format!("Protection {}", list(&from, "and")))
@@ -467,7 +471,10 @@ impl Ctx {
             }
             Modification::AddKeywords(set) => format!("{has} {}", list(&keywords(set), "and")),
             Modification::AddProtection(from) => {
-                format!("{has} {}", protection(from, &self.words))
+                format!(
+                    "{has} {}",
+                    self.protection(from, super::protection::SaidBy::Static)
+                )
             }
             Modification::Grant(ix) => format!("{has} {}", self.granted(ix)),
             Modification::GrantEscape => format!(

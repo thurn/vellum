@@ -12,7 +12,7 @@ pub static CARD: CardDef = Printed::WarrenScourgeElf
         affected: this(),
         condition: None,
         modifications: &[Modification::AddProtection(Protection::From(
-            SourceClass::Subtype(Subtype::Goblin),
+            &Filter::Subtype(Subtype::Goblin),
         ))],
     })])
     .card();

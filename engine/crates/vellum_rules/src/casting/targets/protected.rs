@@ -47,7 +47,7 @@ pub(super) fn targetable_objects<L: Layout>(
         Some(SpellPreview::Cast(face)) => Some(face),
         Some(SpellPreview::Copy(_)) | None => None,
     };
-    let objects = protection::targetable_by(s, t, objects, source, itself.spell, cast_face);
+    let objects = protection::targetable_by(s, t, objects, source, itself.spell, cast_face, you);
     let shroud = t.can(Capability::Shroud);
     let hexproof = t.can(Capability::Hexproof);
     if !shroud && !hexproof {

@@ -59,7 +59,7 @@ fn list_resolved<L: Layout>(
             // are read as it applies.
             Permanents::Set(set) => Target::Set(set),
         };
-        let grant_source = matches!(change, LayerChange::Grant(..))
+        let grant_source = matches!(change, LayerChange::Grant(..) | LayerChange::Protect { .. })
             .then(|| GrantSource::Effect(index::<L>(effect)));
         let pushed = push(list, e.timestamp, target, e.source, change, grant_source);
         listed = listed.and(pushed);

@@ -1,0 +1,213 @@
+//! Whether a source has the quality that a protection names ([`Protection::From`] and the
+//! others that the layer results have no bit for).
+//!
+//! Implements: CR 702.16k
+
+use vellum_card::{
+    ChosenKind, Colors, Filter, Objects, Players, Protection, Stat, StatValue, Supertypes, Types,
+    Words, Zone,
+};
+
+use super::Source;
+use crate::filter::Evaluate;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::state::State;
+use crate::table::GameTable;
+use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::query::face_mana_value;
+use vellum_kernel::subtypes::GameSubtypes;
+
+/// What a source is where protection asks: a permanent after the layers, a spell on the stack or
+/// about to go there, a card elsewhere, or a permanent that has left, as it last was.
+#[derive(Clone, Copy)]
+pub(super) struct Qualities {
+    types: Types,
+    supertypes: Supertypes,
+    subtypes: GameSubtypes,
+    colors: Colors,
+    mana_value: u64,
+    /// Whose object it is ([CR 702.16k]): "protection from each object that player controls and
+    /// protection from each object that player owns not controlled by another player". Of a spell
+    /// or ability that targets, the player who controls it.
+    ///
+    /// [CR 702.16k]: https://yawgatog.com/resources/magic-rules/#R70216k
+    player: Option<Seat>,
+    is_spell: bool,
+    cast_this_turn: bool,
+}
+
+/// Who reads the words of a protection, and what the permanent that gives it chose.
+#[derive(Clone, Copy)]
+pub(super) struct Reader<L: Layout> {
+    pub(super) you: Seat,
+    pub(super) words: Words,
+    pub(super) chosen: Option<ChosenValue<L>>,
+}
+
+impl Qualities {
+    pub(super) fn of<L: Layout>(s: &State<L>, t: &GameTable, source: Source<L>) -> Qualities {
+        let slot = source.slot;
+        let is_spell = source.is_spell(s);
+        let cast_this_turn = source.is_permanent_cast_this_turn(s);
+        if let Some(face) = source.face {
+            let spell = s.spell_characteristics(t, slot, face);
+            return Qualities {
+                types: spell.types,
+                supertypes: spell.supertypes,
+                subtypes: spell.subtypes,
+                colors: spell.colors,
+                // X is chosen once the spell is on the stack (see CR 601.2b).
+                mana_value: face_mana_value(t.def(s.definition(slot).record(t).0), face, 0),
+                player: source.player.or_else(|| s.controller_or_owner(slot)),
+                is_spell,
+                cast_this_turn,
+            };
+        }
+        let left = source.object.filter(|&object| !s.is_current(object));
+        if let Some(known) = left.and_then(|object| s.last_known(object)) {
+            let row = known.derived;
+            return Qualities {
+                types: row.types,
+                supertypes: row.supertypes,
+                subtypes: row.subtypes,
+                colors: row.colors,
+                mana_value: s.mana_value(t, slot),
+                player: source.player.or(Some(row.controller)),
+                is_spell: false,
+                cast_this_turn,
+            };
+        }
+        Qualities {
+            types: s.types(t, slot),
+            supertypes: s.supertypes(t, slot),
+            subtypes: s.subtypes_now(t, slot),
+            colors: s.colors(t, slot),
+            mana_value: s.mana_value(t, slot),
+            player: source.player.or_else(|| s.controller_or_owner(slot)),
+            is_spell,
+            cast_this_turn,
+        }
+    }
+
+    /// Whether `from`, read by `reader`, is protection from this source.
+    pub(super) fn are_in<L: Layout>(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        from: Protection,
+        reader: &Reader<L>,
+    ) -> bool {
+        match from {
+            Protection::ColorWords(colors) => self.colors.intersects(colors.read(&reader.words)),
+            Protection::ChosenColor => {
+                matches!(reader.chosen, Some(ChosenValue::Color(color)) if self.colors.intersects(color))
+            }
+            Protection::From(filter) => self.pass(t, filter, reader),
+            Protection::PermanentsCastThisTurn => self.cast_this_turn,
+            Protection::ColorsOf(objects) => {
+                self.colors.intersects(colors_among(s, t, *objects, reader))
+            }
+            Protection::Sparing(from, _) => self.are_in(s, t, *from, reader),
+        }
+    }
+
+    /// Whether the source passes `filter`, one of [`Filter::is_source_quality`], which the card
+    /// table asks of every protection. Any other passes nothing.
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "the card table refuses protection from any other filter"
+    )]
+    fn pass<L: Layout>(&self, t: &GameTable, filter: &Filter, reader: &Reader<L>) -> bool {
+        match *filter {
+            Filter::Any => true,
+            Filter::Types(types) => self.types.intersects(types),
+            Filter::Supertypes(supertypes) => self.supertypes.intersects(supertypes),
+            // A creature type is had by permanents and cards, and a changeling has every one (see
+            // CR 702.73a).
+            Filter::SubtypeWord(word) => {
+                (self.subtypes).contains(t.subtypes(), word.read(&reader.words))
+            }
+            Filter::ColorWords(colors) => self.colors.intersects(colors.read(&reader.words)),
+            Filter::Colorless => self.colors.is_empty(),
+            Filter::Colored => !self.colors.is_empty(),
+            Filter::Multicolored => self.colors.is_multicolored(),
+            Filter::InZone(Zone::Stack) => self.is_spell,
+            Filter::Whose(players) => self.is_of(players, reader),
+            Filter::Chosen(ChosenKind::CardType | ChosenKind::CreatureType) => (reader.chosen)
+                .is_some_and(|value| value.is_of(t, self.types, self.colors, self.subtypes)),
+            Filter::Stat {
+                stat: Stat::ManaValue,
+                cmp,
+                value: StatValue::Number(n),
+            } => {
+                let have = i64::try_from(self.mana_value).unwrap_or(i64::MAX);
+                cmp.holds_wide(have, n.into())
+            }
+            Filter::Not(filter) => !self.pass(t, filter, reader),
+            Filter::All(filters) => filters.iter().all(|f| self.pass(t, f, reader)),
+            Filter::AnyOf(filters) => filters.iter().any(|f| self.pass(t, f, reader)),
+            _ => false,
+        }
+    }
+
+    fn is_of<L: Layout>(&self, players: &Players, reader: &Reader<L>) -> bool {
+        self.player
+            .is_some_and(|player| names(players, player, reader))
+    }
+}
+
+/// Whether `players`, read by `reader`, names `player`: "your opponents" or "the chosen player".
+fn names<L: Layout>(players: &Players, player: Seat, reader: &Reader<L>) -> bool {
+    if let Players::Chosen = players {
+        matches!(reader.chosen, Some(ChosenValue::Player(chosen)) if chosen == player)
+    } else {
+        crate::filter::is_for(players, player, reader.you)
+    }
+}
+
+/// Whether `from`, read by `reader`, is protection from what `player` controls and has no object
+/// to read a quality from: an emblem's ability, or a copy of a spell that is not on the stack yet.
+/// Protection from everything asks for none (see [CR 702.16j]): "Such a permanent or player can’t
+/// be targeted by spells or abilities". Protection from a player asks who controls it.
+///
+/// [CR 702.16j]: https://yawgatog.com/resources/magic-rules/#R70216j
+pub(super) fn is_from_player<L: Layout>(
+    from: Protection,
+    player: Seat,
+    reader: &Reader<L>,
+) -> bool {
+    match from.sparing().0 {
+        Protection::From(Filter::Any) => true,
+        Protection::From(Filter::Whose(players)) => names(players, player, reader),
+        Protection::From(_)
+        | Protection::ColorWords(_)
+        | Protection::ChosenColor
+        | Protection::PermanentsCastThisTurn
+        | Protection::ColorsOf(_)
+        | Protection::Sparing(..) => false,
+    }
+}
+
+/// The colors of the permanents that `objects`, read by `reader`, accepts, as they are now
+/// (see [CR 611.3a]): "A continuous effect generated by a static ability isn’t “locked in”; it applies
+/// at any given moment to whatever its text indicates."
+///
+/// [CR 611.3a]: https://yawgatog.com/resources/magic-rules/#R6113a
+fn colors_among<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    objects: Objects,
+    reader: &Reader<L>,
+) -> Colors {
+    // The card table refuses any other set in a static ability, and a resolving effect settles
+    // the colors as it begins.
+    let Objects::All { filter, .. } = objects else {
+        return Colors::NONE;
+    };
+    (s.battlefield().iter())
+        .filter(|&&slot| filter.matches(s, t, slot, reader.you, &reader.words))
+        .fold(Colors::NONE, |colors, &slot| {
+            colors.union(s.colors(t, slot))
+        })
+}

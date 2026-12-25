@@ -4,7 +4,7 @@
 //!
 //! Protection from Elves
 // End of the generated card header.
-// Provisional (unread 9b3b3c301fba, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread b4876fc4799a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -13,7 +13,7 @@ pub static CARD: CardDef = Printed::NathsBuffoon
         affected: this(),
         condition: None,
         modifications: &[Modification::AddProtection(Protection::From(
-            SourceClass::Subtype(Subtype::Elf),
+            &Filter::Subtype(Subtype::Elf),
         ))],
     })])
     .card();

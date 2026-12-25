@@ -53,6 +53,7 @@ mod modifications;
 mod movement;
 mod players_who;
 mod prevention;
+mod protections;
 mod replacement;
 mod rooms;
 mod siege;

@@ -20,7 +20,7 @@ pub use duration::{Duration, SourceBound};
 pub use lent::{Lends, Lent, LentFrom};
 pub use mana_change::{Added, ManaChange, Tapped};
 pub use player_rules::{PlayerRules, UnspentMana};
-pub use protection::{Protection, SourceClass};
+pub use protection::{Protection, SparedAuras};
 pub use pt_signs::PtSigns;
 pub(crate) use rule_change::next_spell_has_rule;
 pub use rule_change::payment_keyword;
@@ -87,7 +87,6 @@ impl LayerSpec {
                 Some(condition) => condition.needs_a_resolution(),
                 None => false,
             }
-            || Modification::any_asks(self.modifications)
     }
 }
 
@@ -584,7 +583,8 @@ impl Modification {
     }
 
     /// Whether one of `modifications` asks a player to choose as its effect begins, which only
-    /// a resolving spell or ability can ([`Protection::ChosenColor`]).
+    /// a resolving spell or ability can ([`Protection::ChosenColor`]). A static ability with the
+    /// same modification reads the color its permanent chose, and asks nothing.
     pub const fn any_asks(modifications: &[Modification]) -> bool {
         let mut i = 0;
         while i < modifications.len() {

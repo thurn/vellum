@@ -38,6 +38,12 @@ pub(super) fn of(defs: &[&CardDef]) -> Vec<&'static str> {
 }
 
 impl super::GameTable {
+    /// The protections that stored effects name by number, in order.
+    #[inline]
+    pub(crate) fn protections(&self) -> &[vellum_card::Protection] {
+        &self.protections
+    }
+
     /// The number of `name` among the names resolving effects set, if one sets it.
     pub fn number_of_resolved_name(&self, name: &str) -> Option<u8> {
         let at = self.resolved_names.iter().position(|&n| n == name)?;

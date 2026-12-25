@@ -1,12 +1,12 @@
-//! Protection: what a permanent can have protection from ([`Protection`], [`SourceClass`]).
+//! Protection: what a permanent can have protection from ([`Protection`]).
 
-use crate::characteristics::{Colors, Subtype};
+use crate::characteristics::Colors;
+use crate::effect::{Objects, Players};
+use crate::filter::Filter;
 use crate::words::ColorWords;
 
 /// What a permanent has protection from: the quality of [CR 702.16a], "usually a color (as in
-/// “protection from black”) but can be any characteristic value or information." Colors and
-/// a few classes of source ([`SourceClass`]), everything among them, are the qualities the engine
-/// has; a player would be a variant here.
+/// “protection from black”) but can be any characteristic value or information."
 ///
 /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -25,65 +25,120 @@ pub enum Protection {
     ///
     /// [CR 105.4]: https://yawgatog.com/resources/magic-rules/#R1054
     ChosenColor,
-    /// From each source of a class, as "protection from creatures" or "protection from spells
-    /// that are one or more colors". An effect may give a permanent protection from creatures,
-    /// instants, artifacts or sorceries. The engine reads the other classes only on the face of
-    /// the permanent that prints them: the card table refuses an effect that gives one to
-    /// anything else.
-    From(SourceClass),
-}
-
-/// A class of source a permanent can have protection from ([`Protection::From`]). A card type
-/// applies to permanents of that type and to sources of that type elsewhere ([CR 702.16a]):
-/// "If the quality is a card type, subtype, or supertype, the ability applies to sources that
-/// are permanents with that card type, subtype, or supertype and to any sources not on the
-/// battlefield that are of that card type, subtype, or supertype."
-///
-/// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum SourceClass {
-    /// "Spells that are one or more colors": a spell on the stack with a color, as Emrakul,
-    /// the Aeons Torn says. A colored permanent, and its abilities, are no such source.
-    ColoredSpells,
-    /// "Spells", as Emrakul, the World Anew says: any spell on the stack, colorless ones,
-    /// copies and its controller's own among them. A permanent that a spell became, and an
-    /// ability on the stack, are no such source.
-    Spells,
-    /// "Permanents that were cast this turn", as Emrakul, the World Anew says: a permanent
+    /// From each source the filter accepts, whose parts are those of
+    /// [`Filter::is_source_quality`]: "protection from creatures" (Beloved Chaplain), "from
+    /// Goblins" (Warren-Scourge Elf), "from multicolored" (Stonecoil Serpent), "from mana value 3
+    /// or greater" (Mistmeadow Skulk), and "from everything", which is [`Filter::Any`]
+    /// (Progenitus). A card type, subtype or supertype applies to permanents and to sources
+    /// elsewhere ([CR 702.16a]): "If the quality is a card type, subtype, or supertype, the
+    /// ability applies to sources that are permanents with that card type, subtype, or supertype
+    /// and to any sources not on the battlefield that are of that card type, subtype, or
+    /// supertype."
+    ///
+    /// [`Filter::InZone`] of the stack is "spells" (Emrakul, the World Anew): any spell on the
+    /// stack, its controller's own among them, and neither the permanent a spell became nor an
+    /// ability on the stack.
+    ///
+    /// [`Filter::Whose`] is protection from players, "from each of your opponents" (Cliffside
+    /// Rescuer) or "from the chosen player" (True-Name Nemesis), and accepts what those players
+    /// control ([CR 702.16k]): "A permanent or player with protection from a specific player has
+    /// protection from each object that player controls and protection from each object that
+    /// player owns not controlled by another player, regardless of that object’s characteristic
+    /// values." For a resolving effect "your" is its controller, for as long as it lasts.
+    ///
+    /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
+    /// [CR 702.16k]: https://yawgatog.com/resources/magic-rules/#R70216k
+    From(&'static Filter),
+    /// From "permanents that were cast this turn", as Emrakul, the World Anew says: a permanent
     /// that was a spell and entered the battlefield this turn. One put onto the battlefield
     /// or created as a token was not cast, and one that left and came back is a new object
     /// ([CR 400.7]) that was not cast.
     ///
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     PermanentsCastThisTurn,
-    /// "Creatures", as Beloved Chaplain says.
-    Creatures,
-    /// "Instants", as Emrakul, the Promised End says.
-    Instants,
-    /// "Artifacts", as Tel-Jilad Chosen says.
-    Artifacts,
-    /// "Sorceries", as Sword of Wealth and Power says.
-    Sorceries,
-    /// A subtype, written in the plural: "protection from Goblins" (Warren-Scourge Elf),
-    /// "protection from Humans" (Yawgmoth, Thran Physician), "protection from Vampires"
-    /// (Midnight Duelist), and "protection from Demons and from Dragons" (Baneslayer Angel).
-    /// Only permanents and cards can have a creature type. A player has none, and a source
-    /// with changeling has every creature type.
-    Subtype(Subtype),
-    /// "Everything", as Progenitus says ([CR 702.16j]): "Such a permanent or player can’t be
+    /// From each color that one of these objects has ([CR 702.16i]): "“Protection from each [set
+    /// of characteristics, qualities, or players]” is shorthand for “protection from [A],”
+    /// “protection from [B],” and so on for each characteristic, quality, or player in the set."
+    /// A static ability reads the colors as they are, as Empty-Shrine Kannushi's "protection from
+    /// each color among permanents you control" does. A resolving effect settles them as it
+    /// begins, as Samite Elder's "protection from each of that permanent's colors" does.
+    ///
+    /// [CR 702.16i]: https://yawgatog.com/resources/magic-rules/#R70216i
+    ColorsOf(&'static Objects),
+    /// What the first says, by a static ability that says "this effect doesn't remove" the Auras
+    /// of the second, as Pledge of Loyalty and Spectra Ward do ([CR 702.16n]): "This means that
+    /// the specified Auras aren’t put into their owners’ graveyards as a state-based action. If
+    /// the creature has other instances of protection from the same quality, those instances
+    /// affect Auras as normal."
+    ///
+    /// [CR 702.16n]: https://yawgatog.com/resources/magic-rules/#R70216n
+    Sparing(&'static Protection, SparedAuras),
+}
+
+/// The Auras that an effect that gives protection doesn't remove ([`Protection::Sparing`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SparedAuras {
+    /// "This effect doesn't remove this Aura", as White Ward says.
+    This,
+    /// "This effect doesn't remove Auras", as Spectra Ward says.
+    All,
+}
+
+impl Protection {
+    /// Everything, as Progenitus says ([CR 702.16j]): "Such a permanent or player can’t be
     /// targeted by spells or abilities and can’t be enchanted by Auras. Such a permanent can’t
     /// be equipped by Equipment, fortified by Fortifications, or blocked by creatures. All
     /// damage that would be dealt to such a permanent or player is prevented." A player's is
     /// [`crate::PlayerRules::PROTECTION_FROM_EVERYTHING`].
     ///
     /// [CR 702.16j]: https://yawgatog.com/resources/magic-rules/#R70216j
-    Everything,
-}
+    pub const EVERYTHING: Protection = Protection::From(&Filter::Any);
 
-impl Protection {
+    /// "Protection from multicolored", as Stonecoil Serpent says.
+    pub const MULTICOLORED: Protection = Protection::From(&Filter::Multicolored);
+
+    /// "Protection from monocolored", as Guardian of the Guildpact says ([CR 105.2a]): "A
+    /// monocolored object is exactly one of the five colors."
+    ///
+    /// [CR 105.2a]: https://yawgatog.com/resources/magic-rules/#R1052a
+    pub const MONOCOLORED: Protection = Protection::From(&Filter::All(&[
+        Filter::Colored,
+        Filter::Not(&Filter::Multicolored),
+    ]));
+
+    /// "Protection from each of your opponents", as Cliffside Rescuer says.
+    pub const YOUR_OPPONENTS: Protection = Protection::From(&Filter::Whose(&Players::EachOpponent));
+
+    /// "Protection from the chosen player", as True-Name Nemesis says.
+    pub const CHOSEN_PLAYER: Protection = Protection::From(&Filter::Whose(&Players::Chosen));
+
     /// [`Protection::ColorWords`], as a card file writes it.
     #[allow(non_snake_case)]
     pub const fn Colors(colors: Colors) -> Protection {
         Protection::ColorWords(ColorWords::new(colors))
+    }
+
+    /// Whether what it is from can change while the permanent has it: a value its permanent chose,
+    /// or the colors of objects. Oracle text says such a protection in a sentence, "this creature
+    /// has protection from the chosen color", and any other as a keyword.
+    pub const fn is_read_from_the_game(&self) -> bool {
+        match self {
+            Protection::ChosenColor | Protection::ColorsOf(_) => true,
+            Protection::From(filter) => filter.reads_chosen(),
+            Protection::Sparing(from, _) => from.is_read_from_the_game(),
+            Protection::ColorWords(_) | Protection::PermanentsCastThisTurn => false,
+        }
+    }
+
+    /// The protection without the Auras its effect doesn't remove, and those.
+    pub const fn sparing(self) -> (Protection, Option<SparedAuras>) {
+        match self {
+            Protection::Sparing(from, spared) => (*from, Some(spared)),
+            Protection::ColorWords(_)
+            | Protection::ChosenColor
+            | Protection::From(_)
+            | Protection::PermanentsCastThisTurn
+            | Protection::ColorsOf(_) => (self, None),
+        }
     }
 }

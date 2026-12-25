@@ -15,9 +15,7 @@ pub static CARD: CardDef = Printed::Progenitus
         Ability::static_ability(&LayerSpec {
             affected: Objects::This,
             condition: None,
-            modifications: &[Modification::AddProtection(Protection::From(
-                SourceClass::Everything,
-            ))],
+            modifications: &[Modification::AddProtection(Protection::EVERYTHING)],
         }),
         Ability::replacing(&Replacement::this_shuffled_instead(Zone::Graveyard)).everywhere(),
     ])

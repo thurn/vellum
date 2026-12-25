@@ -227,12 +227,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "the mutant shuffles no library, so the card goes to its owner's library unshuffled (CR 401.3): only the order of a shuffled library differs, which is random, and no card in the pool reacts to a shuffle",
     ),
     (
-        "Emrakul, the Aeons Torn",
-        "ability 4",
-        "owner of Objects::AttachedTo",
-        "the mutant shuffles no library, so the card goes to its owner's library unshuffled (CR 401.3): only the order of a shuffled library differs, which is random, and no card in the pool reacts to a shuffle",
-    ),
-    (
         "Green Sun's Zenith",
         "ability 0, step 1",
         "owner of Objects::AttachedTo",

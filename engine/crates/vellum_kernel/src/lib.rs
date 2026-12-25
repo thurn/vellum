@@ -581,7 +581,7 @@
 //! | whether it has an ability of its face: a permanent may have lost it (see CR 613.1f); elsewhere it has them all | [`State::has_ability`], [`State::has_every_ability`] |
 //! | whether a card off the battlefield has escape from an effect that reaches it (see CR 702.138a) | [`State::escape_from`] |
 //! | the mana its basic land types make (see CR 305.6, 305.7) | [`State::intrinsic_mana`] |
-//! | the colors a permanent has protection from | [`State::protection`] |
+//! | the colors and card types a permanent has protection from | [`State::protection`], and the other qualities an effect gives it [`State::protection_rows`] |
 //! | what an object that left was as it last existed (see CR 603.10a) | [`State::last_known`] |
 //! | what the color words and subtypes its text names read as after text changes (see CR 612.1); every reader of such a word ([`vellum_card::words`]) takes them | [`State::words_of`] |
 //! | the objects another record of the state names, which no twin stands in for (architecture §7.2) | [`State::named`] |

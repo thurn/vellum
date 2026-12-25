@@ -22,9 +22,9 @@ static CANT_BE_COUNTERED: RuleChange = RuleChange {
 static PROTECTION: LayerSpec = LayerSpec {
     affected: this(),
     condition: None,
-    modifications: &[Modification::AddProtection(Protection::From(
-        SourceClass::ColoredSpells,
-    ))],
+    modifications: &[Modification::AddProtection(Protection::From(&Filter::All(
+        &[Filter::InZone(Zone::Stack), Filter::Colored],
+    )))],
 };
 
 /// Its owner, whoever that is, shuffles their graveyard into their library, wherever the card

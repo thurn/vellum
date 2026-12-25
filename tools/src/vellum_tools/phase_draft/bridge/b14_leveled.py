@@ -25,6 +25,7 @@ from ..node import Json, Node, Unsupported, items, number, tag
 from ..registry import CARD_FIELDS, KEYWORDS, MODIFICATIONS, RESTRICTIONS
 from ..statics import hoisted, static, union
 from ..triggers import abilities as triggered
+from .b13_protection import PREFIX, quality
 
 if TYPE_CHECKING:
     from ...draft_reading import Reading
@@ -226,7 +227,10 @@ def symbol_parts(
         keyword = node.fields.get("keyword")
         text = MODIFICATIONS.reader(kind)(node, build)
         node.finish()
-        spelled = re.sub(r"(?<!^)(?=[A-Z])", " ", str(keyword)).lower()
+        if isinstance(keyword, dict) and set(keyword) == {"Protection"}:
+            spelled = PREFIX + quality(keyword["Protection"])
+        else:
+            spelled = re.sub(r"(?<!^)(?=[A-Z])", " ", str(keyword)).lower()
         found.append((spelled, text))
     return found
 
@@ -254,7 +258,11 @@ def band(
         spelled = [keyword for keyword, _ in keywords[: len(words)]]
         if keywords and words == spelled:
             flags: list[str] = []
+            protections: list[str] = []
             for _, text in keywords[: len(words)]:
+                if text.startswith("Modification::AddProtection("):
+                    protections.append(text)
+                    continue
                 match = ADD_KEYWORDS.fullmatch(text)
                 if match is None:
                     raise Unsupported(
@@ -262,7 +270,9 @@ def band(
                         "leveler:band.keyword",
                     )
                 flags.append(match[1])
-            modifications.append(f"Modification::AddKeywords({union(flags)})")
+            if flags:
+                modifications.append(f"Modification::AddKeywords({union(flags)})")
+            modifications.extend(protections)
             del keywords[: len(words)]
             continue
         matches = [found for found in others if said(line, found[2], build, found[0])]

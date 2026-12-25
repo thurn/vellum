@@ -245,6 +245,9 @@ impl<L: Layout> State<L> {
         for &row in self.grant_rows() {
             let start = lent.len();
             let span = (|| {
+                if row.protection().is_some() {
+                    return Some(LentSpan::new(start, start, false));
+                }
                 // A cached graveyard effect reads only the donors. Another copy of that
                 // printed effect can use the same span without walking the card definition.
                 if let Some((card, part, span)) = graveyards

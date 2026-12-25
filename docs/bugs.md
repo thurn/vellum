@@ -7390,6 +7390,7 @@ was not found and fixed in the same session. Newest first.
   `Effect::AddCountersToBoth` now puts both counters on at once, and two on a
   permanent that both objects name. Guard: the scenarios of
   `engine/cards/cards_2024_h1/mkm/sumala_sentry.rs`.
+
 - A spell with convoke or delve could be cast without the color it needs while
   its caster could spend mana of any type on it. With Vizier of the Menagerie,
   five green creatures cast Venerated Loxodon, which costs {4}{W}, and with

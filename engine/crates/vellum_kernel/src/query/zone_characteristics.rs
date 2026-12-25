@@ -161,6 +161,16 @@ impl<L: Layout> State<L> {
         )
     }
 
+    /// The subtypes of the object in `slot`: a permanent's after the layers, and elsewhere those
+    /// it has where it is ([`State::has_subtype`] of each).
+    pub fn subtypes_now(&self, t: &GameTable, slot: L::Slot) -> GameSubtypes {
+        if self.object(slot).on_battlefield() {
+            self.derived(slot).subtypes
+        } else {
+            self.elsewhere(t, slot).subtypes
+        }
+    }
+
     /// The characteristics a spell would have if cast with `face`. The card's chosen face
     /// supplies its starting values (see [CR 601.2a]): "It has all the characteristics of
     /// the card (or the copy of a card) associated with it". Effects that reach the stack
@@ -646,6 +656,7 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         | LayerChange::Read { .. }
         | LayerChange::DefinedPt(..)
         | LayerChange::AddProtection(_)
+        | LayerChange::Protect { .. }
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
         | LayerChange::GrantDredge

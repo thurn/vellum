@@ -4,7 +4,7 @@
 //!
 //! Flying, protection from Dragons
 // End of the generated card header.
-// Provisional (unread 23a0fde178b8, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 1531f406756a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -14,7 +14,7 @@ pub static CARD: CardDef = Printed::Dragonstalker
         affected: this(),
         condition: None,
         modifications: &[Modification::AddProtection(Protection::From(
-            SourceClass::Subtype(Subtype::Dragon),
+            &Filter::Subtype(Subtype::Dragon),
         ))],
     })])
     .card();

@@ -12,7 +12,7 @@
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;
-use vellum_card::{Dealing, DealtTo, Protection, SourceClass, Subject};
+use vellum_card::{Dealing, DealtTo, Protection, Subject};
 
 pub static CARD: CardDef = Printed::SwordOfWealthAndPower
     .abilities(&[
@@ -21,8 +21,8 @@ pub static CARD: CardDef = Printed::SwordOfWealthAndPower
             condition: None,
             modifications: &[
                 Modification::ModifyPt(2, 2),
-                Modification::AddProtection(Protection::From(SourceClass::Instants)),
-                Modification::AddProtection(Protection::From(SourceClass::Sorceries)),
+                Modification::AddProtection(Protection::From(&Filter::Types(Types::INSTANT))),
+                Modification::AddProtection(Protection::From(&Filter::Types(Types::SORCERY))),
             ],
         }),
         Ability::triggered(&Trigger::deals_damage(

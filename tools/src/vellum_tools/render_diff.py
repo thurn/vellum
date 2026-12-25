@@ -450,11 +450,30 @@ EACH_YOU_CONTROL: re.Pattern[str] = re.compile(
 )
 
 
+IRREGULAR: dict[str, str] = {
+    "Fungus": "Fungi",
+    "Hero": "Heroes",
+    "Mouse": "Mice",
+    "Ox": "Oxen",
+}
+
+
 def plural(noun: str) -> str:
     """The plural of a card type or subtype, formed as `words::plural` in the renderer does."""
-    if noun in ("Equipment", "Fish", "Sheep", "Elk", "Plains", "Eldrazi"):
+    if noun in (
+        "Equipment",
+        "Fish",
+        "Sheep",
+        "Elk",
+        "Plains",
+        "Eldrazi",
+        "Merfolk",
+        "Kavu",
+    ):
         return noun
-    if noun in ("Elf", "Dwarf", "Wolf"):
+    if noun in IRREGULAR:
+        return IRREGULAR[noun]
+    if noun in ("Elf", "Dwarf", "Wolf", "Werewolf"):
         return noun[:-1] + "ves"
     if re.search(r"[^aeiou]y$", noun, flags=re.I):
         return noun[:-1] + "ies"

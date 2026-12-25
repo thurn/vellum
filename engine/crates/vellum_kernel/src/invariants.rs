@@ -84,7 +84,13 @@ impl<L: Layout> State<L> {
         let rows = self.grant_rows();
         for row in rows {
             check(row.card.index() < t.len(), "a grant of no such card", None)?;
-            if row.is_lent() {
+            if row.protection().is_some() {
+                check(
+                    self.gives_protection(t, *row),
+                    "a row that gives protection from an effect that gives none",
+                    None,
+                )?;
+            } else if row.is_lent() {
                 check(
                     row.lender()
                         .is_some_and(|s| self.object(s).on_battlefield()),

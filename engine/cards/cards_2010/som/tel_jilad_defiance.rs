@@ -5,7 +5,7 @@
 //! Target creature gains protection from artifacts until end of turn.
 //! Draw a card.
 // End of the generated card header.
-// Provisional (unread 8b807ddbd7dd, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread d76cc971c759, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::TelJiladDefiance
             modify(
                 target(),
                 &[Modification::AddProtection(Protection::From(
-                    SourceClass::Artifacts,
+                    &Filter::Types(Types::ARTIFACT),
                 ))],
                 Duration::EndOfTurn,
             ),

@@ -267,13 +267,41 @@ pub struct GrantRow<L: Layout = Small> {
 /// ([`vellum_card::Modification::Lend`]) rather than granting one from [`vellum_card::Face::grants`].
 const LENT_BIT: u8 = 0x80;
 
+/// Bit beside [`LENT_BIT`] that marks a row that lends no ability and gives the protection with
+/// the place in the bits below ([`GrantRow::protection`]). Every reader of lent rows finds no
+/// lending part with so high a place, so it finds nothing to lend.
+const PROTECTION_BIT: u8 = 0x40;
+
 impl<L: Layout> GrantRow<L> {
+    /// A row for an effect of `source`, printed on `card`, that gives the protection at `place`
+    /// among those that static abilities of the card give ([`crate::protection::row`]).
+    #[inline]
+    pub(crate) fn protecting(card: L::Card, place: u8, source: GrantSource<L>) -> Self {
+        assert!(place < PROTECTION_BIT, "at most 64 protections per card");
+        GrantRow {
+            card,
+            grant: GrantIx::new(LENT_BIT | PROTECTION_BIT | place),
+            source,
+        }
+    }
+
+    /// The place of the protection the row gives on its card, if it gives one: zero for a stored
+    /// effect, which says itself what it gives ([`crate::effects::LayerChange::Protect`]).
+    #[inline]
+    pub fn protection(self) -> Option<u8> {
+        let marks = LENT_BIT | PROTECTION_BIT;
+        (self.grant.get() & marks == marks).then_some(self.grant.get() & !marks)
+    }
+
     /// A row for a static ability of `lender`, printed on `card`, that lends abilities from
     /// other cards: `lent_ix` is its zero-based place among `card`'s [`vellum_card::Modification::Lend`]
     /// parts across all faces.
     #[inline]
     pub fn lent(card: L::Card, lender: L::Slot, lent_ix: u8) -> Self {
-        debug_assert!(lent_ix < LENT_BIT, "at most 128 lending parts per card");
+        debug_assert!(
+            lent_ix < PROTECTION_BIT,
+            "at most 64 lending parts per card"
+        );
         GrantRow {
             card,
             grant: GrantIx::new(LENT_BIT | lent_ix),
@@ -282,7 +310,8 @@ impl<L: Layout> GrantRow<L> {
     }
 
     /// Whether this row lends abilities from other cards ([`vellum_card::Modification::Lend`])
-    /// rather than granting one from [`vellum_card::Face::grants`].
+    /// rather than granting one from [`vellum_card::Face::grants`]. A row that gives protection
+    /// ([`GrantRow::protection`]) is one that lends nothing.
     #[inline]
     pub fn is_lent(self) -> bool {
         self.grant.get() & LENT_BIT != 0

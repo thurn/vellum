@@ -9,6 +9,7 @@ use crate::state::LayerChange;
 use crate::table::GameTable;
 use vellum_card::MODIFY_PARTS;
 use vellum_kernel::derive::Rederive;
+use vellum_kernel::protection::{Protections, is_on_the_face};
 use vellum_kernel::static_ability;
 
 use super::{Apply, Applying, GRANTED, Listed, Target, apply, granted, index, merged, text};
@@ -120,6 +121,13 @@ pub(super) fn list_static<L: Layout>(
                 vellum_kernel::effects::Resolved::Apply(LayerChange::Grant(index, words)) => {
                     let grant = crate::state::GrantRef::<L>::on_face(t, on.source, on.face, index);
                     Some(LayerChange::Grant(grant.grant, words))
+                }
+                // The rules read it from the face, and it only marks that the permanent may
+                // have protection.
+                vellum_kernel::effects::Resolved::Apply(LayerChange::Protect { .. })
+                    if on.order & (GRANTED | merged::MERGED) == 0 && is_on_the_face(spec) =>
+                {
+                    Some(LayerChange::AddProtection(Protections::NONE))
                 }
                 vellum_kernel::effects::Resolved::Apply(change) => Some(change),
                 vellum_kernel::effects::Resolved::ReadInLayers => {

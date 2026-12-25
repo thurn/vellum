@@ -259,6 +259,8 @@ pub struct GameTable {
     kept_by_counter: Vec<(usize, vellum_card::CounterKind)>,
     /// The names resolving effects set, numbered ([`GameTable::resolved_name`]).
     resolved_names: Vec<&'static str>,
+    /// The protections that stored effects name by number ([`GameTable::protection`]).
+    protections: Vec<vellum_card::Protection>,
     /// The players' win goals and each card's relevance to them ([`GameTable::has_win_goal`]).
     goals: goals::Goals,
 }
@@ -485,6 +487,7 @@ impl GameTable {
             .collect();
         let kept_by_counter = counter_durations::of(&defs);
         let resolved_names = resolved_names::of(&defs);
+        let protections = crate::protection::of(&defs);
         let (tally_reads, tally_layers) = capability::tallies_read(&defs);
         // The five first counts keep their own places through their capabilities; each other
         // count a card reads takes the lowest place left.
@@ -552,6 +555,7 @@ impl GameTable {
             batches: true,
             kept_by_counter,
             resolved_names,
+            protections,
             goals: goals::Goals::default(),
         };
         let shortcut_wins = goals::shortcut_wins(table.shortcuts());

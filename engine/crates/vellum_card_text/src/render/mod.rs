@@ -86,6 +86,7 @@ mod player_rules;
 mod plays;
 mod prevention;
 mod pronouns;
+mod protection;
 mod put_counters;
 mod references;
 mod removals;

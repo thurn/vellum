@@ -16,8 +16,8 @@ static PROTECTION: LayerSpec = LayerSpec {
     affected: this(),
     condition: None,
     modifications: &[
-        Modification::AddProtection(Protection::From(SourceClass::Spells)),
-        Modification::AddProtection(Protection::From(SourceClass::PermanentsCastThisTurn)),
+        Modification::AddProtection(Protection::From(&Filter::InZone(Zone::Stack))),
+        Modification::AddProtection(Protection::PermanentsCastThisTurn),
     ],
 };
 

@@ -102,10 +102,6 @@ pub enum Unapplied {
     /// An emblem has an ability nothing reads from the command zone: a replacement effect,
     /// or a rule change that is not for players ([`check_emblem`]).
     EmblemAbility,
-    /// Protection from a class of source the layer results have no room for, such as from
-    /// Goblins, given by anything but a static ability of the face of the permanent it protects
-    /// ([`refusals::class_protection`]).
-    ClassProtection,
 }
 
 /// Whether the layers apply a static ability's continuous effect, or why they cannot.
@@ -666,7 +662,6 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unapplied> {
     ) {
         return Err(Unapplied::SetPower);
     }
-    refusals::class_protection(def)?;
     abilities()
         .filter_map(vellum_card::Ability::layer)
         .try_for_each(applied)?;

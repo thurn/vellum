@@ -71,7 +71,7 @@ pub use continuous::{
     EntryAction, ExiledCasts, FlashbackCost, GOADED, Governed, GraveyardCasts, HandSize, Layer,
     LayerSpec, Lends, Lent, LentFrom, MODIFY_PARTS, ManaChange, Modification, NEXT_SPELL_HAS,
     Named, PlayerRules, Protection, PtSigns, Replaced, Replacement, Rewrite, RuleChange,
-    SourceClass, SpellCost, Tapped, TriggerCause, TriggerSources, UnspentMana, When, names_maker,
+    SparedAuras, SpellCost, Tapped, TriggerCause, TriggerSources, UnspentMana, When, names_maker,
 };
 pub use continuous::{AddedToken, SourceBound};
 pub use cost::{
@@ -175,7 +175,7 @@ pub mod prelude {
         Players, PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose, PutOnto, PutTo,
         Quality, Recipients, Replacement, Revealed, Rewrite, Room, RuleChange, SUSPEND_CAST,
         SUSPEND_UPKEEP, ShortcutAlternative, ShortcutAnswer, ShortcutDef, ShortcutOption,
-        ShortcutOutcome, ShortcutPick, ShortcutStep, SizedTokens, SourceClass, Span, SpellCost,
+        ShortcutOutcome, ShortcutPick, ShortcutStep, SizedTokens, Span, SparedAuras, SpellCost,
         StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes, Taken, Tally, Tapped,
         TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords, TimeOfDay, Trigger,
         TriggerCause, TriggerEvent, TriggerSources, TurnPhase, TurnPoint, TurnStep, Types, When,

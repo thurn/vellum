@@ -1669,15 +1669,18 @@ Combat is factored into single picks with legality-aware candidates:
 - **Shroud** (CR 702.18). A permanent or player with shroud cannot be targeted
   by any spell or ability, whoever controls it, when it is put on the stack and
   when it resolves. It is tested where protection is (`casting/targets.rs`).
-- **Protection from a class of source** (CR 702.16a). `Protection` can name a
-  `SourceClass` (spells that are one or more colors, creatures, instants,
-  artifacts) instead of a color, tested in `replacement/protection.rs` and
-  `casting/targets.rs` under `Capability::ClassProtection`. A colored spell is
-  the only colored source the first class stops. An effect can give another
-  permanent protection from creatures, instants or artifacts, which have bits in
-  the layer results (`vellum_kernel::protection`). The other classes are read
-  from the face that prints them, and the card table refuses them given to
-  anything else.
+- **Protection from a quality** (CR 702.16a). `Protection` names colors, or a
+  filter over the source (`Filter::is_source_quality`): a card type, a subtype,
+  "multicolored", a mana value, "spells", or whose object it is, which is
+  protection from a player (CR 702.16k). `replacement/protection.rs` tests it
+  for damage, attachment, blocks and targets, under
+  `Capability::ClassProtection` for anything but a color. The colors and four
+  card types have bits in the layer results (`vellum_kernel::protection`). Any
+  other quality is read from the face that always gives it to its own permanent,
+  or else from a row of the table of grants that names the effect which gives it
+  (`State::protection_rows`), so a static ability, a resolving effect and a
+  level can each give it, and losing all abilities removes it in order. An
+  emblem can give only what has a bit.
 - **Special actions.** Ninjutsu (CR 702.49) is an activated ability from the
   hand whose cost returns an unblocked attacker, offered to the attacking player
   in the declare blockers step while an unblocked attacker exists. As the cost

@@ -5,10 +5,9 @@
 use vellum_card::effect::build::{modify, permanents, target, this};
 use vellum_card::{
     Ability, Amount, CardDef, Colors, Cost, Duration, Effect, Face, LayerSpec, Modification,
-    ObjectAbility, Protection, Recipients, SourceClass, Subtype, SubtypeWords, Subtypes,
-    TargetKind, TargetSpec, Types,
+    ObjectAbility, Protection, Recipients, Subtype, SubtypeWords, Subtypes, TargetKind, TargetSpec,
+    Types,
 };
-use vellum_kernel::format::Format;
 
 use super::LAND;
 use super::cast::{Game, cast, object_index};
@@ -16,9 +15,7 @@ use crate::facade::filter::Filter;
 use crate::facade::ids::Slot;
 use crate::facade::state::Zone;
 use crate::facade::table::Capability;
-use crate::facade::{CardTable, Choice, DecisionKind, GameTable, Opt, Profile};
-use vellum_kernel::static_ability::Unapplied;
-use vellum_kernel::table::TableError;
+use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile};
 
 const CREATURE: Filter = Filter::Types(Types::CREATURE);
 const ANY_CREATURE: &[TargetSpec] = &[TargetSpec::one(TargetKind::Permanent, CREATURE)];
@@ -35,24 +32,22 @@ static TO_EACH: Effect = Effect::DealDamage {
     amount: Amount::Fixed(1),
 };
 
-/// "This creature has protection from [class]."
-const fn protected(class: SourceClass) -> LayerSpec {
+/// "This creature has protection from [quality]."
+const fn protected(modifications: &'static [Modification]) -> LayerSpec {
     LayerSpec {
         affected: this(),
         condition: None,
-        modifications: match class {
-            SourceClass::ColoredSpells => &[Modification::AddProtection(Protection::From(
-                SourceClass::ColoredSpells,
-            ))],
-            _ => &[Modification::AddProtection(Protection::From(
-                SourceClass::Creatures,
-            ))],
-        },
+        modifications,
     }
 }
 
-static FROM_COLORED_SPELLS: LayerSpec = protected(SourceClass::ColoredSpells);
-static FROM_CREATURES: LayerSpec = protected(SourceClass::Creatures);
+static FROM_COLORED_SPELLS: LayerSpec =
+    protected(&[Modification::AddProtection(Protection::From(&Filter::All(
+        &[Filter::InZone(Zone::Stack), Filter::Colored],
+    )))]);
+static FROM_CREATURES: LayerSpec = protected(&[Modification::AddProtection(Protection::From(
+    &Filter::Types(Types::CREATURE),
+))]);
 
 /// A colorless 2/4 with protection from spells that are one or more colors.
 static WARDEN: CardDef = CardDef {
@@ -336,7 +331,7 @@ static LECTERN: CardDef = CardDef {
             ])),
             condition: None,
             modifications: &[Modification::AddProtection(Protection::From(
-                SourceClass::Sorceries,
+                &Filter::Types(Types::SORCERY),
             ))],
         })],
         has_mana_cost: true,
@@ -413,7 +408,7 @@ static SHELTER: CardDef = CardDef {
         abilities: &[Ability::spell().targeting(ANY_CREATURE).effect(&modify(
             target(),
             &[Modification::AddProtection(Protection::From(
-                SourceClass::Creatures,
+                &Filter::Types(Types::CREATURE),
             ))],
             Duration::EndOfTurn,
         ))],
@@ -433,7 +428,7 @@ static BANNER: CardDef = CardDef {
             affected: vellum_card::Objects::Other(&permanents(CREATURE)),
             condition: None,
             modifications: &[Modification::AddProtection(Protection::From(
-                SourceClass::Creatures,
+                &Filter::Types(Types::CREATURE),
             ))],
         })],
         has_mana_cost: true,
@@ -441,47 +436,6 @@ static BANNER: CardDef = CardDef {
     }],
     tokens: &[],
 };
-
-/// "Target creature gains protection from Goblins until end of turn."
-static GOBLIN_SHELTER: CardDef = CardDef {
-    name: "Test Goblin Shelter",
-    shape: vellum_card::definition::Shape::Single,
-    faces: &[Face {
-        types: Types::INSTANT,
-        abilities: &[Ability::spell().targeting(ANY_CREATURE).effect(&modify(
-            target(),
-            &[Modification::AddProtection(Protection::From(
-                SourceClass::Subtype(Subtype::Goblin),
-            ))],
-            Duration::EndOfTurn,
-        ))],
-        has_mana_cost: true,
-        ..Face::EMPTY
-    }],
-    tokens: &[],
-};
-
-static GIVERS: CardTable = CardTable::new(&[&LAND, &SHELTER, &BANNER, &GOBLIN_SHELTER]);
-
-/// The layer results have no room for protection from a creature type, as Warren-Scourge Elf
-/// prints, so the rules read it from the face that prints it, and the card table refuses it
-/// given to anything else.
-#[test]
-fn a_table_refuses_a_granted_subtype_protection() {
-    let card = GOBLIN_SHELTER.name;
-    let table = GameTable::new(
-        Format::CONSTRUCTED,
-        &GIVERS,
-        [&[(1, card)], &[(1, LAND.name)]],
-    );
-    assert_eq!(
-        table.err(),
-        Some(TableError::Static {
-            card,
-            unapplied: Unapplied::ClassProtection
-        })
-    );
-}
 
 /// "Target creature loses all abilities until end of turn."
 static HUSH: CardDef = CardDef {

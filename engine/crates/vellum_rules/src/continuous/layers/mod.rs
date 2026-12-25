@@ -427,7 +427,10 @@ fn apply_layers<L: Layout>(
                         | LayerChange::AddEveryBasicLandType
                         | LayerChange::LoseLandTypes
                 );
-            applied.protection |= matches!(a.change, LayerChange::AddProtection(_));
+            applied.protection |= matches!(
+                a.change,
+                LayerChange::AddProtection(_) | LayerChange::Protect { .. }
+            );
         }
     } else {
         listed = listed.and(other_zones::reach(s, t, &[]));

@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Finds the mechanics a game's keywords can use.
 
-use vellum_card::{CounterKind, Keywords, Modification, Protection, SourceClass};
+use vellum_card::{CounterKind, Keywords, Modification, Protection};
 
 use super::{Capabilities, Capability};
 
@@ -90,8 +90,8 @@ pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
                 found | granted_keyword_capabilities(*keywords)
             } else if let Modification::CantHaveKeywords(_) = modification {
                 found | Capability::ForbidKeywords.bit()
-            } else if let Modification::AddProtection(Protection::From(class)) = modification {
-                found | Capability::ClassProtection.bit() | class_capabilities(*class)
+            } else if let Modification::AddProtection(from) = modification {
+                found | protection_capabilities(*from)
             } else if let Modification::GrantMayhem = modification {
                 found | Capability::Mayhem.bit()
             } else if let Modification::GrantDredge(_) = modification {
@@ -102,14 +102,20 @@ pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
         })
 }
 
-/// What a protection from `class` reads of its source: whether a permanent was cast this turn
-/// is that it was a spell its controller cast, and that it entered the battlefield this turn.
-fn class_capabilities(class: SourceClass) -> Capabilities {
-    Capabilities::when(
-        class == SourceClass::PermanentsCastThisTurn,
-        Capability::RemembersCast,
-    ) | Capabilities::when(
-        class == SourceClass::PermanentsCastThisTurn,
-        Capability::EnteredThisTurn,
-    )
+/// What `protection` reads apart from the colors a permanent has protection from: rows of the
+/// table of grants, or its face, and whether a permanent was cast this turn, which is that it
+/// was a spell its controller cast, and that it entered the battlefield this turn.
+fn protection_capabilities(protection: Protection) -> Capabilities {
+    match protection {
+        Protection::ColorWords(_) | Protection::ChosenColor => Capabilities::NONE,
+        Protection::From(_) | Protection::ColorsOf(_) => Capability::ClassProtection.bit(),
+        Protection::PermanentsCastThisTurn => {
+            Capability::ClassProtection.bit()
+                | Capability::RemembersCast.bit()
+                | Capability::EnteredThisTurn.bit()
+        }
+        Protection::Sparing(from, _) => {
+            Capability::ClassProtection.bit() | protection_capabilities(*from)
+        }
+    }
 }
