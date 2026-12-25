@@ -19,6 +19,9 @@ impl Ctx {
         if self.may || super::clauses::pairs::draws_kept_on_top(effects) {
             return None;
         }
+        if let Some(clause) = self.you_and_target_draw(effects) {
+            return Some((clause, 2));
+        }
         let (first, rest) = match effects {
             [
                 sacrifice @ Effect::SacrificeChosen {
@@ -72,6 +75,30 @@ impl Ctx {
             parts.extend(self.effect(effect));
         }
         Some((list(&parts, "and"), 1 + rest.len()))
+    }
+
+    /// "You and target opponent each draw two cards": the same number for both, more than one.
+    fn you_and_target_draw(&mut self, effects: &[Effect]) -> Option<String> {
+        let [
+            Effect::Draw {
+                player: Players::You,
+                count: Amount::Fixed(yours),
+            },
+            Effect::Draw {
+                player: other @ Players::Target(_),
+                count: Amount::Fixed(theirs),
+            },
+            ..,
+        ] = effects
+        else {
+            return None;
+        };
+        if yours != theirs || *yours < 2 {
+            return None;
+        }
+        let other = self.player(*other);
+        let cards = super::words::number(*yours);
+        Some(format!("you and {other} each draw {cards} cards"))
     }
 
     /// "You may cast spells from your graveyard this turn, and if a card would be put into

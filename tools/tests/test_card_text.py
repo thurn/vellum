@@ -499,6 +499,14 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
             "you may cast that card until end of turn . at the beginning of the next "
             "combat this turn , draw a card .",
         ),
+        (
+            "destroy target permanent . its controller may search their library for a land card .",
+            "destroy target permanent . that player may search their library for a land card .",
+        ),
+        (
+            "if the discarded card was an artifact card , exile it from your graveyard .",
+            "if it's an artifact card , exile it .",
+        ),
     ],
 )
 def test_phrases_that_oracle_text_uses_for_one_another(

@@ -1972,7 +1972,7 @@
   },
   "Unstable Glyphbridge // Sandswirl Wanderglyph": {
     "reason": "wording",
-    "note": "\"All creatures except creatures chosen this way\" and \"all creatures other than those\" leave out the same creatures, and \"during their turn\" and \"while it's that player's turn\" are the same time.",
+    "note": "\"All creatures except creatures chosen this way\" and \"all other creatures\" leave out the same creatures, and \"during their turn\" and \"while it's that player's turn\" are the same time.",
     "missing": [
       "chosen",
       "during",
@@ -1981,16 +1981,6 @@
     "extra": [
       "other",
       "while"
-    ]
-  },
-  "Assassin's Trophy": {
-    "reason": "wording",
-    "note": "The renderer says \"that player\" for the destroyed permanent's controller where Oracle says \"its controller\". The same player may search.",
-    "missing": [
-      "controller"
-    ],
-    "extra": [
-      "player"
     ]
   },
   "Galvanize": {

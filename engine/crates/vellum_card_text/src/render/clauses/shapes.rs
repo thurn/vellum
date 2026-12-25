@@ -24,6 +24,7 @@ impl Ctx {
             .or_else(|| self.look_then_take_if_you_do(effects))
             .or_else(|| self.copy_of_exiled_while_attached(effects))
             .or_else(|| self.copy_of_card_just_exiled(effects))
+            .or_else(|| self.same_is_true(effects))
     }
 
     /// "Up to two target players each manifest two cards from their hands. For each card manifested

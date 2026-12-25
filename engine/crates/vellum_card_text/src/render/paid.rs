@@ -11,6 +11,7 @@ use crate::cost::{CastingKind, CastingOption, CostAction, CostPart};
 use crate::effect::{Amount, Condition, Objects};
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::trigger::{DealtTo, Subject, TriggerEvent};
 use crate::words::Words;
 
 /// The words of a condition on a spell's own cost where they are not those it has once the spell
@@ -459,6 +460,11 @@ impl Ctx {
         if self.carried_x && amount == Amount::Carried {
             return true;
         }
+        if self.where_x && amount == Amount::Carried && self.damages_a_player_itself() {
+            let said = "the amount of damage it dealt to that player".to_owned();
+            self.x_is = Some(said);
+            return true;
+        }
         let measured = !matches!(
             amount,
             Amount::Fixed(_)
@@ -500,6 +506,21 @@ impl Ctx {
         }
         self.x_is = Some(said);
         true
+    }
+
+    /// Whether the ability triggers on its own source dealing damage to a player, whose amount
+    /// is then what it carries.
+    fn damages_a_player_itself(&self) -> bool {
+        self.ability.and_then(|a| a.trigger()).is_some_and(|t| {
+            matches!(t.subject, Subject::This)
+                && matches!(
+                    t.event,
+                    TriggerEvent::DealsDamage {
+                        to: DealtTo::Player,
+                        ..
+                    }
+                )
+        })
     }
 }
 

@@ -99,6 +99,7 @@ mod resources;
 mod revealed;
 mod ring;
 mod rules;
+mod same_is_true;
 mod several_targets;
 mod shared_subject;
 mod statics;

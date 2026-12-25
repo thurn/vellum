@@ -165,8 +165,8 @@ impl Ctx {
             // and the rest on the bottom of your library in a random order": any number is
             // already a choice, and one sentence moves every card.
             Taken::ChooseRevealed(&choose)
-                if choose.count == u8::MAX
-                    && matches!(choose.to, PutTo::Battlefield { .. })
+                if (choose.count == u8::MAX && matches!(choose.to, PutTo::Battlefield { .. })
+                    || !choose.up_to)
                     && top == 0
                     && matches!(rest, LibraryRest::Bottom(_)) =>
             {
@@ -176,7 +176,8 @@ impl Ctx {
                 return vec![looks, format!("{takes} and the rest {rest}")];
             }
             Taken::ChooseRevealed(&choose) => {
-                self.may = true;
+                // A pick that must be made has no "may".
+                self.may = choose.up_to;
                 let takes = self.dig_choose(player, choose);
                 if let PutTo::Battlefield { .. } = choose.to
                     && rest == LibraryRest::Graveyard
