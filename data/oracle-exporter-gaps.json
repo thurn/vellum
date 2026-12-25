@@ -3211,5 +3211,17 @@
     "scenario": "two activations of The Tomb of Aclazotz allow two spells",
     "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "XMage asks which of the two activations' permissions allows the first cast, although they are alike. Vellum uses the first without asking, so the exporter has no answer to this extra choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tinybones Joins Up",
+    "scenario": "generated 11: cast a matching spell on the battlefield",
+    "gap": "The legendary creature's entry triggers 'any number of target players' and Vellum chooses none. The exporter writes no answer for that empty choice, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tinybones Joins Up",
+    "scenario": "generated 15: cast from hand with filter partners",
+    "gap": "The legendary creature's entry triggers 'any number of target players' and Vellum chooses none. The exporter writes no answer for that empty choice, so XMage stops with a missing target."
   }
 ]
