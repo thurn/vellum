@@ -132,7 +132,10 @@ pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
 fn protection_capabilities(protection: Protection) -> Capabilities {
     match protection {
         Protection::ColorWords(_) | Protection::ChosenColor => Capabilities::NONE,
-        Protection::From(_) | Protection::ColorsOf(_) => Capability::ClassProtection.bit(),
+        // Colorless has a bit beside those of the card types, read with them.
+        Protection::From(_) | Protection::ColorsOf(_) | Protection::ColorlessOrChosenColor => {
+            Capability::ClassProtection.bit()
+        }
         Protection::PermanentsCastThisTurn => {
             Capability::ClassProtection.bit()
                 | Capability::RemembersCast.bit()

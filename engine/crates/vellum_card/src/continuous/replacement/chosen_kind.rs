@@ -12,6 +12,11 @@ pub enum ChosenKind {
     /// One of the five colors ([CR 105.4](https://yawgatog.com/resources/magic-rules/#R1054)):
     /// "If a player is asked to choose a color, they must choose one of the five colors."
     Color,
+    /// One of the five colors, or colorless, as a resolving effect that gives "protection from
+    /// colorless or from the color of your choice" asks
+    /// ([`crate::Protection::ColorlessOrChosenColor`]). Its last value is colorless, a set of no
+    /// colors. No permanent chooses one as it enters.
+    ColorOrColorless,
     /// A creature type ([CR 205.3e](https://yawgatog.com/resources/magic-rules/#R2053e)): "If
     /// an effect instructs a player to choose a subtype, that player must choose one, and
     /// only one, existing subtype".
@@ -82,6 +87,7 @@ impl ChosenKind {
     pub const fn purpose(self) -> Purpose {
         match self {
             ChosenKind::Color => Purpose::Color,
+            ChosenKind::ColorOrColorless => Purpose::ColorOrColorless,
             ChosenKind::CreatureType => Purpose::CreatureType,
             ChosenKind::PlaneswalkerType => Purpose::PlaneswalkerType,
             ChosenKind::CardName => Purpose::CardName,
@@ -100,6 +106,7 @@ impl ChosenKind {
     pub const fn of_purpose(purpose: Purpose) -> Option<ChosenKind> {
         match purpose {
             Purpose::Color | Purpose::ManaColor => Some(ChosenKind::Color),
+            Purpose::ColorOrColorless => Some(ChosenKind::ColorOrColorless),
             Purpose::CreatureType => Some(ChosenKind::CreatureType),
             Purpose::PlaneswalkerType => Some(ChosenKind::PlaneswalkerType),
             Purpose::CardName | Purpose::CardNameOfKind => Some(ChosenKind::CardName),

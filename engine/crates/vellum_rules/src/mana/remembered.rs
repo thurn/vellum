@@ -38,7 +38,7 @@ use super::sources::{allowed, can_tap};
 use super::toll::{Toll, energy_of};
 
 mod marked;
-use marked::asked_about;
+use marked::{asked_about, counted_as_cast};
 pub(super) use marked::{keep_source, spend_counted};
 pub(crate) use marked::{mark, marks_of, marks_read};
 mod pool;
@@ -182,7 +182,9 @@ impl<L: Layout> Paying<L> {
         }
         let (card, face) = s.copiable(slot).turned(t, face).record(t);
         Paying {
-            marks: marks_read(t, card, face) | asked_about(s, t, (card, face), None),
+            marks: marks_read(t, card, face)
+                | asked_about(s, t, (card, face), None)
+                | counted_as_cast(s, t, (card, face), None),
             from: Some(s.object(slot).zone()),
             contains_x: contains_x(t, t.def(card).face(face), Castings::NONE, false),
             spared,
@@ -309,7 +311,13 @@ impl<L: Layout> Paying<L> {
                 Paying {
                     object,
                     marks: marks_read(t, card, face)
-                        | asked_about(s, t, (card, face), object.zip(entry.controller().into())),
+                        | asked_about(s, t, (card, face), object.zip(entry.controller().into()))
+                        | counted_as_cast(
+                            s,
+                            t,
+                            (card, face),
+                            object.zip(entry.controller().into()),
+                        ),
                     // Kept for every spell in a game with a restriction that asks for it.
                     from: object.and_then(|spell| s.cast_from(spell.slot())),
                     ..Paying::card(card, face)

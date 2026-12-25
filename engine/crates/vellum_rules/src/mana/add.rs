@@ -319,6 +319,25 @@ pub(crate) fn add_in_any_combination_instruction<L: Layout>(
     Ok(outcome)
 }
 
+/// [`Effect::AddManaInAnyCombinationOf`](vellum_card::Effect::AddManaInAnyCombinationOf):
+/// [`add_in_any_combination_instruction`] of the colors an object has, or had as an earlier
+/// instruction moved it (see CR 608.2h). An object with no color adds none (see [CR 106.5]): "If
+/// an ability would produce one or more mana of an undefined type, it produces no mana instead."
+///
+/// [CR 106.5]: https://yawgatog.com/resources/magic-rules/#R1065
+#[cold]
+#[inline(never)]
+pub(crate) fn add_in_combination_of_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    mana: vellum_card::ManaInColorsOf,
+) -> Result<Outcome<L>, Stop> {
+    let colors = run.scene().colors_of(mana.colors_of);
+    if colors == Colors::NONE {
+        return Ok(Outcome::NOTHING);
+    }
+    add_in_any_combination_instruction(run, mana.player, mana.count, colors)
+}
+
 /// [`Effect::AddManaOfOneColor`](vellum_card::Effect::AddManaOfOneColor):
 /// each player chooses one color while the effect resolves (see [CR 608.2d]):
 /// "the player announces these while applying the effect."

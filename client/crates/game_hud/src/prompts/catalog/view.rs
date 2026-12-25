@@ -519,17 +519,18 @@ fn searchable_entry(
 }
 
 /// The icon of the entry `words` of a short catalog, as rules text writes it: a card type's, or
-/// the mana symbol of a color or a basic land type. Reads the entry itself, since a restricted
+/// the mana symbol of a color, colorless or a basic land type. Reads the entry itself, since a restricted
 /// choice can omit any of the five colors.
 fn icon(purpose: Purpose, words: &str) -> Option<String> {
     let symbol = match purpose {
         Purpose::CardType => return Some(format!("{{type:{words}}}")),
-        Purpose::Color | Purpose::BasicLandType => match words {
+        Purpose::Color | Purpose::ColorOrColorless | Purpose::BasicLandType => match words {
             "White" | "Plains" => "{W}",
             "Blue" | "Island" => "{U}",
             "Black" | "Swamp" => "{B}",
             "Red" | "Mountain" => "{R}",
             "Green" | "Forest" => "{G}",
+            "Colorless" => "{C}",
             _ => return None,
         },
         _ => return None,

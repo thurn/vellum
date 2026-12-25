@@ -25,6 +25,14 @@ pub enum Protection {
     ///
     /// [CR 105.4]: https://yawgatog.com/resources/magic-rules/#R1054
     ChosenColor,
+    /// "Protection from colorless or from the color of your choice", as Angelic Intervention gives:
+    /// as the effect begins, the controller of the resolving spell or ability chooses colorless
+    /// or one of the five colors ([`crate::Purpose::ColorOrColorless`]). Colorless is no color
+    /// ([CR 105.4]): "“Multicolored” is not a color. Neither is “colorless.”" No static ability
+    /// has it.
+    ///
+    /// [CR 105.4]: https://yawgatog.com/resources/magic-rules/#R1054
+    ColorlessOrChosenColor,
     /// From each source the filter accepts, whose parts are those of
     /// [`Filter::is_source_quality`]: "protection from creatures" (Beloved Chaplain), "from
     /// Goblins" (Warren-Scourge Elf), "from multicolored" (Stonecoil Serpent), "from mana value 3
@@ -94,6 +102,9 @@ impl Protection {
     /// [CR 702.16j]: https://yawgatog.com/resources/magic-rules/#R70216j
     pub const EVERYTHING: Protection = Protection::From(&Filter::Any);
 
+    /// "Protection from colorless", from each source with no color.
+    pub const COLORLESS: Protection = Protection::From(&Filter::Colorless);
+
     /// "Protection from multicolored", as Stonecoil Serpent says.
     pub const MULTICOLORED: Protection = Protection::From(&Filter::Multicolored);
 
@@ -123,7 +134,9 @@ impl Protection {
     /// has protection from the chosen color", and any other as a keyword.
     pub const fn is_read_from_the_game(&self) -> bool {
         match self {
-            Protection::ChosenColor | Protection::ColorsOf(_) => true,
+            Protection::ChosenColor
+            | Protection::ColorlessOrChosenColor
+            | Protection::ColorsOf(_) => true,
             Protection::From(filter) => filter.reads_chosen(),
             Protection::Sparing(from, _) => from.is_read_from_the_game(),
             Protection::ColorWords(_) | Protection::PermanentsCastThisTurn => false,
@@ -136,6 +149,7 @@ impl Protection {
             Protection::Sparing(from, spared) => (*from, Some(spared)),
             Protection::ColorWords(_)
             | Protection::ChosenColor
+            | Protection::ColorlessOrChosenColor
             | Protection::From(_)
             | Protection::PermanentsCastThisTurn
             | Protection::ColorsOf(_) => (self, None),

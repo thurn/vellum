@@ -1,13 +1,18 @@
-//! Mana made by a permanent of a subtype that a card asks about, as Bat Colony's "for each mana
-//! from a Cave spent to cast it" does (see [CR 106.3]): "If mana is produced by an
+//! Mana made by a permanent of a subtype or card type that a card asks about ([`ManaMark`]), as Bat
+//! Colony's "for each mana from a Cave spent to cast it" does (see [CR 106.3]): "If mana is produced by an
 //! ability, the source of that mana is the source of that ability".
 //!
-//! As a permanent of such a subtype makes mana, the mana is marked in its player's pool
+//! As such a permanent makes mana, the mana is marked in its player's pool
 //! (`vellum_kernel`'s `mana_memory::marks`). A payment for a spell whose face reads the marks
 //! spends the marked mana first, and the spell remembers how much of it was spent
 //! ([`State::add_mana_spent_from`]). Any other payment spends the unmarked mana first. Mana that
 //! another effect adds as the permanent is tapped is not the permanent's (see CR 605.1b), so it
 //! is not marked. A game without such a card has no marks ([`Capability::MarksMana`]).
+//!
+//! An ability that triggers as a spell is cast may ask it of that spell, as "Whenever you cast a
+//! creature spell, if three or more mana from creatures was spent to cast it" does. A payment for
+//! a spell such an ability is about reads the marks as one for a spell that asks itself
+//! ([`counted_as_cast`]).
 //!
 //! The mana of a permanent that asks which spells were cast with it is marked too
 //! ([`ASKED_ABOUT`]), and the permanent's ability triggers as such mana is spent on a spell it
@@ -17,10 +22,10 @@
 //!
 //! Implements: none. The module above declares the rules of mana that remembers.
 
-use vellum_card::{Amount, Node, Objects, Rewrite, Rider};
+use vellum_card::{Filter, Objects, Players, Rewrite, Rider, Subject, TriggerEvent};
 use vellum_kernel::Number as _;
 use vellum_kernel::mana_memory::RememberedMana;
-use vellum_kernel::mana_memory::marks::{ASKED_ABOUT, MANA_MARKS};
+use vellum_kernel::mana_memory::marks::{ASKED_ABOUT, MANA_MARKS, ManaMark};
 
 use super::{Paying, rider};
 use crate::bitboard::Bitboard;
@@ -35,8 +40,8 @@ use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::reference::{Permanent, Spell};
 
-/// The marks of the mana a permanent made as `source`: a bit for each subtype of it that a card
-/// of the game asks about, and [`ASKED_ABOUT`] if it asks about its mana itself: read now, or as it last existed on the battlefield if it was
+/// The marks of the mana a permanent made as `source`: a bit for each subtype and card type of it
+/// that a card of the game asks about, and [`ASKED_ABOUT`] if it asks about its mana itself: read now, or as it last existed on the battlefield if it was
 /// sacrificed for the mana ([`keep_source`]). A card in a hand or a spell that makes mana is no
 /// permanent, and "a Cave" means a permanent (see CR 109.2).
 #[inline]
@@ -65,11 +70,16 @@ fn permanent_marks<L: Layout>(s: &State<L>, t: &GameTable, source: ObjectRef<L>)
     };
     (0..)
         .zip(t.mana_marks())
-        .fold(asked, |marks, (bit, &subtype)| {
-            let has = if current {
-                s.has_subtype(t, source.slot, subtype)
-            } else {
-                row.is_some_and(|row| row.derived.subtypes.contains(t.subtypes(), subtype))
+        .fold(asked, |marks, (bit, &mark)| {
+            let has = match (mark, current) {
+                (ManaMark::Subtype(subtype), true) => s.has_subtype(t, source.slot, subtype),
+                (ManaMark::Subtype(subtype), false) => {
+                    row.is_some_and(|row| row.derived.subtypes.contains(t.subtypes(), subtype))
+                }
+                (ManaMark::Types(types), true) => s.types(t, source.slot).intersects(types),
+                (ManaMark::Types(types), false) => {
+                    row.is_some_and(|row| row.derived.types.intersects(types))
+                }
             };
             marks | u8::from(has) << bit
         })
@@ -256,17 +266,74 @@ fn read_by_face(t: &GameTable, card: impl CardId, face: FaceIx) -> u8 {
             return !ASKED_ABOUT;
         }
         ability.walk(&mut |node| {
-            if let Node::Amount(Amount::ManaSpentFrom {
-                objects: Objects::This,
-                from,
-            }) = node
-                && let Some(mark) = t.mana_marks().iter().position(|of| of == from)
+            if let Some((Objects::This, mark)) = ManaMark::asked(node)
+                && let Some(mark) = t.mana_mark(mark)
             {
                 read |= 1 << mark;
             }
         });
     }
     read
+}
+
+/// The marks of the mana that the triggered abilities of permanents count of a spell being cast, a
+/// bit each: the spell `object` with the player casting it, or while it is not yet on the stack,
+/// one cast as `face` of `card` by whoever controls such a permanent. Mana is spent as the cost is
+/// paid, before the abilities trigger (see CR 601.2h, see CR 601.2i).
+#[inline]
+pub(super) fn counted_as_cast<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    (card, face): (L::Card, FaceIx),
+    object: Option<(Spell<L>, Seat)>,
+) -> u8 {
+    if t.can(Capability::MarksMana) && t.mana_marks_of_spells_cast() != 0 {
+        counted_by_triggers(s, t, (card, face), object)
+    } else {
+        0
+    }
+}
+
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face of a spell that is not on the stack yet"
+)]
+fn counted_by_triggers<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    (card, face): (L::Card, FaceIx),
+    object: Option<(Spell<L>, Seat)>,
+) -> u8 {
+    // The definition check holds the spells to those of a card type.
+    let about = |spells: &Filter| match object {
+        Some((spell, player)) => spells.matches(s, t, spell.slot(), player, &Words::NONE),
+        None => rule_change::accepts(*spells, t.def(card).face(face), 0),
+    };
+    let mut marks = 0;
+    for &slot in s.battlefield() {
+        if object.is_some_and(|(_, player)| s.controller(slot) != player) {
+            continue;
+        }
+        for (_, ability) in s.abilities(t, slot) {
+            if let Some(trigger) = ability.trigger()
+                && trigger.event == TriggerEvent::Casts
+                && trigger.whose == Players::You
+                && let Subject::A(spells) = &trigger.subject
+                && about(spells)
+            {
+                ability.walk(&mut |node| {
+                    if let Some((Objects::TriggeredOn, mark)) = ManaMark::asked(node)
+                        && let Some(mark) = t.mana_mark(mark)
+                    {
+                        marks |= 1 << mark;
+                    }
+                });
+            }
+        }
+    }
+    marks
 }
 
 /// [`ASKED_ABOUT`] if some permanent's ability may trigger as the spell is cast with that

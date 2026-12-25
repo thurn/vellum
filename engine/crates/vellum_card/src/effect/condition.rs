@@ -371,6 +371,14 @@ pub enum Condition {
     ///
     /// [CR 702.112b]: https://yawgatog.com/resources/magic-rules/#R702112b
     Renowned(Objects),
+    /// "If it has three or more colored mana symbols in its mana cost": there is such an object,
+    /// and the mana cost of each has at least that many. A hybrid symbol counts once ([CR 107.4e]):
+    /// "A hybrid mana symbol is also a colored mana symbol, even if one of its components is
+    /// colorless." So does a Phyrexian one (see CR 107.4f). Generic, {X} and colorless symbols
+    /// don't count, and an object with no mana cost has none. Omnath, Locus of All.
+    ///
+    /// [CR 107.4e]: https://yawgatog.com/resources/magic-rules/#R1074e
+    ColoredManaSymbolsAtLeast(Objects, u8),
     /// "If it's night", "if it's day", "if it's neither day nor night": the game has that
     /// designation (see CR 732.1). The Celestus, Brimstone Vandal and Tovolar, Dire Overlord.
     ItIs(super::TimeOfDay),
@@ -592,6 +600,7 @@ impl Condition {
             | Condition::Monstrous(objects)
             | Condition::AttackingBattle(objects)
             | Condition::AttackedBattleThisTurn(objects)
+            | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
             | Condition::ShareCardType(objects)
@@ -671,6 +680,7 @@ impl Condition {
                 | Condition::Monstrous(_)
                 | Condition::AttackingBattle(_)
                 | Condition::AttackedBattleThisTurn(_)
+                | Condition::ColoredManaSymbolsAtLeast(..)
                 | Condition::Renowned(_)
                 | Condition::Paired(_)
                 | Condition::WasControlledBy(..)

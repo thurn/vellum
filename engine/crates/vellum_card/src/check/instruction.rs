@@ -636,6 +636,7 @@ impl Scope<'_> {
             | Effect::AddManaKept { .. }
             | Effect::AddManaKeptRestricted { .. }
             | Effect::AddManaInAnyCombination { .. }
+            | Effect::AddManaInAnyCombinationOf(_)
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
             | Effect::ChangeText { .. }

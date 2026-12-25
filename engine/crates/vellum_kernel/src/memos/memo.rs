@@ -421,8 +421,8 @@ pub enum Memo<L: Layout = Small> {
     /// when nothing reads it.
     TurnedFaceDown,
     /// How much of the mana spent to cast the spell or permanent was made by a permanent of the
-    /// subtype whose mark has this number ([`crate::GameTable::mana_marks`]), for
-    /// `Amount::ManaSpentFrom`. Never 0. Written only in a game with a card that reads it
+    /// subtype or card type whose mark has this number ([`crate::GameTable::mana_marks`]), for
+    /// `Amount::ManaSpentFrom` and `Amount::ManaSpentFromType`. Never 0. Written only in a game with a card that reads it
     /// ([`crate::Capability::MarksMana`]); a copy of the spell has none.
     ManaSpentFrom(u8, L::Count),
     /// The creature type a player secretly chose for this permanent, by the game's number for it

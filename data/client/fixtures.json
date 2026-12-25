@@ -2234,6 +2234,13 @@
       "clicks": ["entry 1"]
     },
     {
+      "name": "shape-catalog-colorless",
+      "board": "shape-stand",
+      "prop": "color-or-colorless",
+      "until": "first priority decision for seat 0",
+      "clicks": ["entry 5"]
+    },
+    {
       "name": "shape-catalog-theirs",
       "board": "shape-stand",
       "prop": "color",

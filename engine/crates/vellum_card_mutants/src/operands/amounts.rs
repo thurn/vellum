@@ -343,6 +343,24 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 ("mana from any source".to_owned(), Amount::ManaSpent(of)),
             ]
         }
+        Amount::ManaSpentFromType { objects: of, from } => {
+            let other = if from == Types::LAND {
+                Types::CREATURE
+            } else {
+                Types::LAND
+            };
+            vec![
+                (
+                    "mana from another card type".to_owned(),
+                    Amount::ManaSpentFromType {
+                        objects: of,
+                        from: other,
+                    },
+                ),
+                ("one, not mana spent".to_owned(), Amount::Fixed(1)),
+                ("mana from any source".to_owned(), Amount::ManaSpent(of)),
+            ]
+        }
         Amount::Distinct(quality, which) => {
             let mut out = match quality {
                 Quality::Power => vec![("count, not powers".to_owned(), Amount::Count(which))],

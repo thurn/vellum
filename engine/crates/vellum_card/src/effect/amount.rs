@@ -257,6 +257,20 @@ pub enum Amount {
         objects: Objects,
         from: crate::Subtype,
     },
+    /// "Three or more mana from creatures was spent to cast it": [`Amount::ManaSpentFrom`] of
+    /// permanents with one of the card types `from` ([CR 106.3]): "If mana is produced by an
+    /// ability, the source of that mana is the source of that ability". A permanent is judged as
+    /// it makes the mana, so an animated land's mana is mana from a creature.
+    ///
+    /// `objects` is the object itself, as there, or the spell that a "whenever you cast [a card
+    /// type] spell" ability triggered on. Such an ability carries the number, so that it is
+    /// known once the spell has left the stack (see CR 608.2h). Inga and Esika.
+    ///
+    /// [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
+    ManaSpentFromType {
+        objects: Objects,
+        from: crate::Types,
+    },
     /// The mana spent to cast the permanents a "one or more permanents enter" trigger is about,
     /// all of them together, as Satoru, the Infiltrator's "if none of them were cast or no mana
     /// was spent to cast them" asks: that is 0 when no mana was spent on any of them. One put onto
@@ -562,6 +576,7 @@ impl Amount {
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)
             | Amount::ManaSpentFrom { objects, .. }
+            | Amount::ManaSpentFromType { objects, .. }
             | Amount::Devoured(objects)
             | Amount::ColorsOf(objects)
             | Amount::CreatureTypesOf(objects) => objects.needs_a_resolution(),
@@ -635,6 +650,7 @@ impl Amount {
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)
             | Amount::ManaSpentFrom { objects, .. }
+            | Amount::ManaSpentFromType { objects, .. }
             | Amount::Devoured(objects)
             | Amount::ExcessDamage(objects)
             | Amount::ColorsOf(objects)

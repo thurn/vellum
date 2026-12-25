@@ -211,6 +211,7 @@ fn protected_from<L: Layout>(
         || (t.can(Capability::ClassProtection)
             && ((protection.types() != Types::NONE
                 && protection.types().intersects(source.types(s, t)))
+                || (protection.from_colorless() && source.colors(s, t) == Colors::NONE)
                 || protected_by_quality(s, t, permanent, source)))
 }
 

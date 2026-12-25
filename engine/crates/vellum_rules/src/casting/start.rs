@@ -36,7 +36,7 @@ use crate::table::{Capability, GameTable};
 use super::costs::{From, Only};
 use super::legal::special::{face_down_casts, transformed_casts};
 use super::legal::{Situation, cast_options, split_second};
-use super::permit::{allows_face, grant};
+use super::permit::{Beyond, allows_face, grant};
 use super::steps;
 
 mod any_number;
@@ -474,7 +474,15 @@ pub fn allow<L: Layout>(
         exiled_instead: exile,
         ..CastTerms::PLAIN
     };
-    grant(game, resolution, object, player, duration, terms, false)
+    grant(
+        game,
+        resolution,
+        object,
+        player,
+        duration,
+        terms,
+        Beyond::default(),
+    )
 }
 
 /// The permission that lets `player` cast the card in `slot`, if one does: an entry of the
@@ -487,13 +495,18 @@ pub(crate) fn permission<L: Layout>(
     face: FaceIx,
 ) -> Option<Permitted<L>> {
     let turn = s.turn();
-    let found = s.cast_permissions().find(|p| {
+    let mut fitting = s.cast_permissions().filter(|p| {
         p.card.slot == slot
             && p.terms.player == player
             && allows_face(s, t, &p.terms, slot, face)
             && p.terms.available_on(turn)
             && permission_met(s, t, p)
     });
+    let mut found = fitting.next();
+    // The player would rather not use up a permission that allows so many spells.
+    if found.is_some_and(|p| p.terms.limit().is_some()) {
+        found = fitting.find(|p| p.terms.limit().is_none()).or(found);
+    }
     match found {
         Some(p)
             if p.terms.is_flashback() && !p.terms.is_free()
@@ -557,13 +570,17 @@ pub(crate) fn foretold<L: Layout>(
 /// (see [CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)). The permission was
 /// about the card where it was and ended as it left
 /// (see [CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)); the spell is a new
-/// object, and these end with it.
+/// object, and these end with it. If it was one of several permissions that allow a number of
+/// spells between them, this is one of those spells.
 pub(crate) fn begin_on_spell<L: Layout>(
     s: &mut State<L>,
     spell: Spell<L>,
     permission: Permitted<L>,
 ) -> Result<(), Full> {
     let Permitted { terms, source, .. } = permission;
+    if let Some(limit) = terms.limit() {
+        s.use_up_cast_limit(limit);
+    }
     let bends = terms.waterbend();
     let generic = terms.generic() - bends;
     if generic > 0 {
@@ -770,6 +787,15 @@ pub(crate) fn permit_cards<L: Layout>(
     terms: CastTerms,
     free_matching: bool,
 ) -> Result<(), Full> {
+    // "You may cast an instant or sorcery spell from among those exiled cards": the permissions
+    // of all the cards share one limit.
+    let limit = (terms.max_casts)
+        .map(|most| run.state().new_cast_limit(most))
+        .transpose()?;
+    let beyond = Beyond {
+        free_matching,
+        limit,
+    };
     for &slot in run.in_game_order(cards)?.iter() {
         if run.state().card_behind(slot).is_none() {
             continue;
@@ -781,15 +807,7 @@ pub(crate) fn permit_cards<L: Layout>(
         // as a spell, whichever is appropriate." The permission records whether it plays a land.
         let card = run.state().object_ref(slot);
         let (game, resolution) = run.resolving();
-        grant(
-            game,
-            resolution,
-            card,
-            player,
-            duration,
-            terms,
-            free_matching,
-        )?;
+        grant(game, resolution, card, player, duration, terms, beyond)?;
     }
     Ok(())
 }

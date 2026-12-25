@@ -230,8 +230,8 @@ pub struct GameTable {
     rule_changes: RuleChanges,
     /// The mana restrictions the cards of the game name, numbered ([`crate::mana_memory`]).
     pub(crate) restrictions: Vec<&'static ManaRestriction>,
-    /// The subtypes the cards of the game ask of a mana's source ([`mana_memory::marks`]).
-    pub(crate) mana_marks: Vec<vellum_card::Subtype>,
+    /// What the cards of the game ask of a mana's source ([`mana_memory::marks`]).
+    pub(crate) mana_marks: mana_memory::marks::ManaMarks,
     /// The subtypes the cards of the game name, numbered.
     subtypes: SubtypeNumbers,
     /// Catalog numbers for the distinct names a player may choose ([`GameTable::names`]).
@@ -472,7 +472,7 @@ impl GameTable {
             .collect();
         let (names, additional_face_names) = names::card_names(&defs);
         let restrictions = mana_memory::number(&defs);
-        let mana_marks = mana_memory::marks::subtypes(&defs);
+        let mana_marks = mana_memory::marks::ManaMarks::of(&defs);
         capabilities |= listeners::block_declaration_rules(capabilities, listens_anywhere);
         capabilities |= capability::before_state_actions(capabilities, listens_anywhere);
         capabilities |= capability::life_gain_rules(capabilities, &rule_changes, replaces_any);

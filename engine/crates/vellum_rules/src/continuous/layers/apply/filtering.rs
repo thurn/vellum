@@ -328,6 +328,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
             | ChosenKind::Opponent
             | ChosenKind::Word
             | ChosenKind::Parity
+            | ChosenKind::ColorOrColorless
             | ChosenKind::Anchor
             | ChosenKind::Number { .. },
         )

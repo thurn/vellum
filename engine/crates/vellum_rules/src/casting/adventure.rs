@@ -8,7 +8,7 @@ use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::{Reason, Sink};
 use crate::state::{
-    Continuous, Duration, FacesPermitted, Free, Permission, SpendAs, StackEntry, State, Zone,
+    Continuous, Duration, FacesPermitted, Free, Permission, Plays, SpendAs, StackEntry, State, Zone,
 };
 use crate::table::GameTable;
 
@@ -48,8 +48,7 @@ pub(super) fn finish_adventure<L: Layout>(
         free: Free::No,
         instead: None,
         during_your_turn: false,
-        plays_land: land,
-        lands_tapped: false,
+        plays: Plays::lands_too(land),
         spends: SpendAs::Itself,
         status: vellum_card::PermitStatus::None,
         replacement: None,

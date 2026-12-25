@@ -1,7 +1,10 @@
+//! Mana in an object's colors that an effect adds ([`ManaInColorsOf`]).
+//!
 //! Who chooses the color of mana "of any one color" that an effect adds, and what that mana may
 //! be spent on ([`OneColorTerms`]).
 
 use crate::continuous::Duration;
+use crate::effect::{Amount, Objects, Players};
 use crate::mana::ManaRestriction;
 
 /// The terms of [`crate::Effect::AddManaOfOneColor`] beside its players and its amount.
@@ -80,4 +83,19 @@ impl OneColorTerms {
         spent_only: None,
         kept: None,
     };
+}
+
+/// "[Player] adds [count] mana in any combination of its colors"
+/// ([`crate::Effect::AddManaInAnyCombinationOf`]): the player chooses the color of each mana as
+/// the effect is applied (see CR 608.2d), among the colors that `colors_of` has, or had as an
+/// earlier instruction moved it. An object with no color adds no mana ([CR 106.5]): "If an ability
+/// would produce one or more mana of an undefined type, it produces no mana instead." Omnath,
+/// Locus of All.
+///
+/// [CR 106.5]: https://yawgatog.com/resources/magic-rules/#R1065
+#[derive(Clone, Copy, Debug)]
+pub struct ManaInColorsOf {
+    pub player: Players,
+    pub colors_of: Objects,
+    pub count: Amount,
 }

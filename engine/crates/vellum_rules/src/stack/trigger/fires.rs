@@ -6,7 +6,7 @@
 use vellum_kernel::Number as _;
 use vellum_kernel::listener::{CastTrigger, ClassifiedTrigger, EntersTrigger, TargetedTrigger};
 
-use super::entered::entered_amount;
+use super::entered::{self, entered_amount};
 use super::subject::MatchSubject;
 use super::{
     acts, attack, begins, blocked, cast_number, counters, damage, doors, graveyard, permanents,
@@ -376,7 +376,9 @@ pub(super) fn fires<L: Layout>(
                 {
                     of.controller = of.controller.with_cast_costs(paid);
                 }
-                let amount = if t.can_either(Capability::SpellsCast, Capability::Replicate) {
+                let amount = if let Some(spent) = entered::cast_amount(s, t, of, spell) {
+                    spent
+                } else if t.can_either(Capability::SpellsCast, Capability::Replicate) {
                     crate::casting::cast_amount(s, t, of, spell, replicates)?
                 } else {
                     L::Count::ZERO

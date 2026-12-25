@@ -684,4 +684,8 @@ purposes! {
     /// [`Prompt::cost`] is one payment's mana cost and [`Prompt::count`] is the cap `most`. An
     /// answer is a number from 0 to the most the player can afford (at most `most`).
     PayUpTo = "pay-up-to" => Number,
+    /// Colorless or a color, for "protection from colorless or from the color of your choice"
+    /// ([`crate::Protection::ColorlessOrChosenColor`]). The five colors are offered as
+    /// [`Purpose::Color`] offers them, and colorless after them.
+    ColorOrColorless = "color-or-colorless" => Catalog,
 }

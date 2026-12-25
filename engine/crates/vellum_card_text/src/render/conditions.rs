@@ -155,6 +155,9 @@ impl Ctx {
                 self.designated(objects, "attacking a battle", true)
             }
             Condition::AttackedBattleThisTurn(objects) => self.attacked_battle(objects, true),
+            Condition::ColoredManaSymbolsAtLeast(objects, least) => {
+                self.colored_symbols(objects, least, true)
+            }
             Condition::Paired(objects) => self.paired(objects, true),
             Condition::WasControlledBy(o, p) => self.was_controlled(o, p, true),
             Condition::AnyWasControlledBy(o, p) => self.any_was_controlled(o, p, true),
@@ -421,6 +424,9 @@ impl Ctx {
                 self.designated(objects, "attacking a battle", false)
             }
             Condition::AttackedBattleThisTurn(objects) => self.attacked_battle(objects, false),
+            Condition::ColoredManaSymbolsAtLeast(objects, least) => {
+                self.colored_symbols(objects, least, false)
+            }
             Condition::Paired(objects) => self.paired(objects, false),
             Condition::WasControlledBy(objects, players) => {
                 self.was_controlled(objects, players, false)

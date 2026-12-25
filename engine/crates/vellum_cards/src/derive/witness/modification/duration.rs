@@ -334,7 +334,9 @@ fn eot_protection_color(ability: &Ability) -> Option<Colors> {
             {
                 for m in *modifications {
                     match *m {
-                        Modification::AddProtection(Protection::ChosenColor) => {
+                        Modification::AddProtection(
+                            Protection::ChosenColor | Protection::ColorlessOrChosenColor,
+                        ) => {
                             // The generator picks White as the first chosen color.
                             found.set(Some(Colors::WHITE));
                         }

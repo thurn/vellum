@@ -45,6 +45,9 @@ impl Ctx {
                 SaidBy::Static => "the chosen color".to_owned(),
                 SaidBy::Resolving => "the color of your choice".to_owned(),
             },
+            Protection::ColorlessOrChosenColor => {
+                "colorless or from the color of your choice".to_owned()
+            }
             Protection::From(filter) => self.quality(filter),
             Protection::PermanentsCastThisTurn => "permanents that were cast this turn".to_owned(),
             Protection::ColorsOf(&objects @ Objects::All { .. }) => {

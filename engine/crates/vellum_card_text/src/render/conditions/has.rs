@@ -100,6 +100,7 @@ impl Ctx {
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
             | Amount::ManaSpentFrom { .. }
+            | Amount::ManaSpentFromType { .. }
             | Amount::ManaSpentOnEntrants
             | Amount::ManaSpent(_) => None,
         }

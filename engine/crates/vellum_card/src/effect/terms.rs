@@ -259,6 +259,9 @@ pub struct CastTerms {
     ///
     /// [CR 716.3]: https://yawgatog.com/resources/magic-rules/#R7163
     pub adventure_only: bool,
+    /// "You may cast an instant or sorcery spell from among those exiled cards": the most spells
+    /// cast under the permissions one instruction gives, over all its cards ([`CastTerms::once`]).
+    pub max_casts: Option<u8>,
 }
 
 impl CastTerms {
@@ -282,6 +285,7 @@ impl CastTerms {
         only_if: None,
         spell: None,
         adventure_only: false,
+        max_casts: None,
     };
 
     /// "Without paying its mana cost", and nothing more.

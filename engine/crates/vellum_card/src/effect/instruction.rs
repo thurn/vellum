@@ -749,9 +749,7 @@ pub enum Effect {
     Wish { filter: Filter },
     /// Makes the selected permanents prepared or unprepared (see CR 723.3a–b).
     SetPrepared { objects: Objects, prepared: bool },
-    /// The owners of the named cards discard them if they are still in their hands
-    /// ([CR 701.9a](https://yawgatog.com/resources/magic-rules/#R7019a)): "To discard a card,
-    /// move it from its owner's hand to that player's graveyard."
+    /// The owners of the named cards discard them if still in their hands (see CR 701.9a).
     DiscardCards(Objects),
     /// "[Player] may discard up to [count] cards", of that player's choice (see CR 701.9b).
     /// `Amount::Fixed(u8::MAX)` is "any number".
@@ -779,14 +777,15 @@ pub enum Effect {
     DiscardAtRandom { player: Players, count: Amount },
     /// "[Player] shuffles their library" (see CR 701.24a).
     Shuffle { player: Players },
-    /// "[Player] adds [amount] mana in any combination of [colors]", chosen on resolution
-    /// ([CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "the player announces
-    /// these while applying the effect." All five colors is "in any combination of colors".
+    /// "[Player] adds [amount] mana in any combination of [colors]", chosen on resolution (see
+    /// CR 608.2d). All five colors is "in any combination of colors".
     AddManaInAnyCombination {
         player: Players,
         amount: Amount,
         colors: crate::Colors,
     },
+    /// The same, in any combination of the colors of an object ([`super::ManaInColorsOf`]).
+    AddManaInAnyCombinationOf(super::ManaInColorsOf),
     /// Records this ability's use for the turn if the preceding instruction did anything.
     MarkAbilityUsed,
     /// Adds [amount] mana of one color chosen on resolution (CR 608.2d), on [`OneColorTerms`].

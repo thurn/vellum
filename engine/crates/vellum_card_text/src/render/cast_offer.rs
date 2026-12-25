@@ -391,6 +391,28 @@ impl Ctx {
         )
     }
 
+    /// "An instant or sorcery spell from among those exiled cards": one spell from among the cards
+    /// just exiled ([`CastTerms::once`]).
+    pub(super) fn one_from_among_them(
+        &mut self,
+        cards: Objects,
+        terms: CastTerms,
+    ) -> Option<String> {
+        let said = CastTerms {
+            spell: None,
+            ..terms
+        };
+        if cards != Objects::Those || said != CastTerms::PLAIN.once() {
+            return None;
+        }
+        let kind = super::filters::Kind::Spell;
+        let spell = match terms.spell {
+            Some(&spells) => self.noun(spells, kind).indefinite(kind),
+            None => "a spell".to_owned(),
+        };
+        Some(format!("{spell} from among those exiled cards"))
+    }
+
     /// "You may play that card this turn. You may cast Equipment spells this way without paying their
     /// mana costs."
     pub(super) fn permit_play_free_for(
@@ -451,6 +473,15 @@ impl Ctx {
         );
         clauses
     }
+}
+
+/// How many spells a permission allows, where [`Ctx::one_from_among_them`] doesn't say it. No card
+/// says a limit so yet, so the words are Vellum's own.
+pub(super) fn limited(terms: CastTerms) -> Option<String> {
+    let most = super::words::number(terms.max_casts?);
+    Some(format!(
+        "no more than {most} of those cards may be cast this way"
+    ))
 }
 
 /// The parts of `filter` other than "you own", and whether it has that part.

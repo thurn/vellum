@@ -6,6 +6,7 @@
 use vellum_card::mana::devotion_symbols;
 use vellum_card::{Amount, Colors, CostAction, CounterKind, Objects, Players};
 use vellum_kernel::Number as _;
+use vellum_kernel::mana_memory::marks::ManaMark;
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -74,21 +75,22 @@ impl<L: Layout> Scene<'_, L> {
             })
     }
 
-    /// How much of the mana spent to cast this spell or permanent a permanent of the subtype
-    /// `from` made. The enters ability of a permanent that has left carries the number
-    /// (`stack::trigger`'s `entered`; see CR 608.2h).
+    /// How much of the mana spent to cast `objects`, this spell or permanent or the spell the
+    /// ability triggered on, was made by what `mark` says. The enters ability of a permanent that
+    /// has left, and the ability of a spell that has, carry the number (`stack::trigger`'s
+    /// `entered`; see CR 608.2h).
     #[cold]
     #[inline(never)]
-    fn mana_spent_from(&self, from: vellum_card::Subtype) -> i64 {
-        let Some(this) = self.source() else {
+    fn mana_spent_from(&self, objects: Objects, mark: ManaMark) -> i64 {
+        let of = if objects == Objects::TriggeredOn {
+            self.triggered_on()
+        } else {
+            self.source()
+        };
+        let Some(of) = of else {
             return self.subject.info.amount.to_i64();
         };
-        let mark = (0u8..)
-            .zip(self.t.mana_marks())
-            .find(|&(_, &of)| of == from);
-        mark.map_or(0, |(mark, _)| {
-            self.s.mana_spent_from(this.slot, mark).to_i64()
-        })
+        (self.t.mana_mark(mark)).map_or(0, |mark| self.s.mana_spent_from(of.slot, mark).to_i64())
     }
 
     /// The mana spent to cast the object in `slot`, in a game with a card that reads it of
@@ -280,7 +282,12 @@ impl<L: Layout> Scene<'_, L> {
                 |scene, slot| i64::from(scene.s.mana_spent(slot)),
                 |known| i64::from(known.mana_spent),
             ),
-            Amount::ManaSpentFrom { from, .. } => self.mana_spent_from(from),
+            Amount::ManaSpentFrom { objects, from } => {
+                self.mana_spent_from(objects, ManaMark::Subtype(from))
+            }
+            Amount::ManaSpentFromType { objects, from } => {
+                self.mana_spent_from(objects, ManaMark::Types(from))
+            }
             // Of those the instruction acted on, the ones each of the players controlled
             // as it set out to (CR 608.2h).
             Amount::ThoseOf(players) => self.those_of(players),

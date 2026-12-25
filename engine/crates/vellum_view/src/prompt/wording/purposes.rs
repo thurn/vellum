@@ -311,6 +311,7 @@ impl Holes<'_> {
                 ..Said::picks(Msg::prompt_color_entry_title())
             },
             Purpose::Color => Said::picks(Msg::prompt_color_title()),
+            Purpose::ColorOrColorless => Said::picks(Msg::prompt_color_or_colorless_title()),
             Purpose::CreatureType => Said::picks(Msg::prompt_creature_type_title()),
             Purpose::PlaneswalkerType => Said::picks(Msg::prompt_planeswalker_type_title()),
             // Arena shows just the instruction across the table (jD7VqaT8VC8 16:32.5).

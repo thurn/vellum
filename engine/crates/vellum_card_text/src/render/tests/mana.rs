@@ -380,3 +380,24 @@ fn a_change_to_unlock_costs_renders_as_its_oracle_text() {
         "Unlock costs you pay cost {1} less."
     );
 }
+
+/// Omnath, Locus of All's: the card looked at, how many colored symbols it has, and mana in its
+/// colors.
+#[test]
+fn mana_in_a_cards_own_colors_names_the_card() {
+    use crate::prelude::{
+        Condition, Players, add_mana_in_any_combination_of, if_then, look_at, those, top_of_library,
+    };
+    static EFFECT: crate::Effect = sequence(&[
+        look_at(you(), top_of_library(&Players::You, 1)),
+        if_then(
+            Condition::ColoredManaSymbolsAtLeast(those(), 3),
+            &add_mana_in_any_combination_of(you(), those(), Amount::Fixed(3)),
+        ),
+    ]);
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&EFFECT)),
+        "Look at the top card of your library. If it has three or more colored mana symbols in \
+         its mana cost, add three mana in any combination of its colors."
+    );
+}

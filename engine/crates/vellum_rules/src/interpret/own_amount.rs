@@ -76,6 +76,7 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::CrewersThisTurn
         | Amount::ColorsSpent
         | Amount::ManaSpentFrom { .. }
+        | Amount::ManaSpentFromType { .. }
         | Amount::ManaSpentOnEntrants
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)
@@ -141,6 +142,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
         | Condition::AttackedBattleThisTurn(_)
+        | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::Renowned(_)
         | Condition::Paired(_)
         | Condition::WasControlledBy(..)

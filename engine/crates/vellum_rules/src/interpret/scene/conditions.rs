@@ -5,7 +5,10 @@
 
 use std::cmp::Ordering;
 
-use vellum_card::{ColorWords, Condition, Filter, Objects, Players, TurnPhase, TurnPoint, Zone};
+use vellum_card::mana::devotion_symbols;
+use vellum_card::{
+    ColorWords, Colors, Condition, Filter, Objects, Players, TurnPhase, TurnPoint, Zone,
+};
 use vellum_kernel::Number as _;
 use vellum_kernel::memos::{AbilityKey, ObjectMarks};
 
@@ -300,6 +303,17 @@ impl<L: Layout> Scene<'_, L> {
                         (self.s.card_def(self.t, slot)).is_some_and(|card| {
                             matches_outside(&filter, card, you, &self.words(), 0)
                         })
+                    })
+            }
+            // See CR 709.4b: the mana cost of a split card off the stack is both halves'.
+            Condition::ColoredManaSymbolsAtLeast(names, least) => {
+                let objects = self.objects(names);
+                !objects.is_empty()
+                    && objects.all(|slot| {
+                        let values = self.s.copiable(slot);
+                        let cost = values.mana_cost(self.t);
+                        !values.lacks_mana_cost(self.t)
+                            && devotion_symbols(cost, Colors::ALL) >= u32::from(least)
                     })
             }
             // A permanent is tracked from the turn it enters to that turn's end, in a game

@@ -574,6 +574,9 @@ impl<L: Layout> Run<'_, '_, L> {
                 amount,
                 colors,
             } => mana::add_in_any_combination_instruction(self, player, amount, colors)?,
+            Effect::AddManaInAnyCombinationOf(mana) => {
+                mana::add_in_combination_of_instruction(self, mana)?
+            }
             Effect::Modify {
                 objects,
                 modifications,
@@ -835,6 +838,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::AddManaKept { .. }
             | Effect::AddManaKeptRestricted { .. }
             | Effect::AddManaInAnyCombination { .. }
+            | Effect::AddManaInAnyCombinationOf(_)
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
             | Effect::Untap(_)

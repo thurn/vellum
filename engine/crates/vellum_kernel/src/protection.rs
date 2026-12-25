@@ -18,7 +18,7 @@ use crate::table::GameTable;
 
 /// The colors and the card types a permanent has protection from, one bit each, as the
 /// effects of layer 6 give them and as losing all abilities takes them away. The colors have
-/// the bits of [`Colors`], and four card types the bits above them. Any other quality is a row
+/// the bits of [`Colors`], and four card types and colorless the bits above them. Any other quality is a row
 /// of the table of grants ([`State::protection_rows`]) or is read from the face that prints it
 /// ([`is_on_the_face`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -35,6 +35,18 @@ const TYPES: [(Types, u16); 4] = [
 impl Protections {
     /// Protection from nothing.
     pub const NONE: Protections = Protections(0);
+
+    /// Protection from colorless, as a player chooses it for
+    /// [`Protection::ColorlessOrChosenColor`]. It is a bit apart from the five colors, which it
+    /// is none of (see CR 105.4).
+    pub const COLORLESS: Protections = Protections(1 << 9);
+
+    /// Whether protection from colorless is among them.
+    #[inline]
+    #[must_use]
+    pub const fn from_colorless(self) -> bool {
+        self.0 & Protections::COLORLESS.0 != 0
+    }
 
     /// Protection from each of `colors`.
     #[inline]
@@ -255,7 +267,9 @@ pub fn row<L: Layout>(
 /// prints it: neither colors that are settled as the effect applies nor a card type with a bit.
 pub(crate) fn needs_a_row(from: Protection) -> bool {
     match from {
-        Protection::ColorWords(_) | Protection::ChosenColor => false,
+        Protection::ColorWords(_)
+        | Protection::ChosenColor
+        | Protection::ColorlessOrChosenColor => false,
         Protection::From(filter) => Protections::from_filter(filter).is_none(),
         Protection::PermanentsCastThisTurn | Protection::ColorsOf(_) | Protection::Sparing(..) => {
             true

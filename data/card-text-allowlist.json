@@ -3132,5 +3132,12 @@
       "graveyard"
     ],
     "extra": []
+  },
+  "Angelic Intervention": {
+    "reason": "wording",
+    "note": "The renderer repeats the target's full name, \"that creature or planeswalker\", where the card says \"it\": both name the one target.",
+    "diff": [
+      "Angelic Intervention: target creature or planeswalker you control gains protection from colorless or from the color of your choice until end of turn . if [-it's-] {+that creature or planeswalker is+} a creature , put a +1/+1 counter on it ."
+    ]
   }
 }

@@ -4331,5 +4331,29 @@
     "card": "Thrun, Breaker of Silence",
     "scenario": "Thrun can't be the target of an ability of an opponent's colorless source",
     "gap": "XMage enforces Thrun's restriction only as a target is chosen (`ThrunBreakerOfSilenceEffect` watches the TARGET event), so the harness's check that the activation is not available, which chooses nothing, fails. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "forge",
+    "card": "Angelic Intervention",
+    "scenario": "generated 19: cast from hand with exclusive partners",
+    "gap": "Vellum asks once for colorless or a color. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
+  },
+  {
+    "oracle": "forge",
+    "card": "Angelic Intervention",
+    "scenario": "generated 33: cast temporary protection then target on next turn from hand",
+    "gap": "Vellum asks once for colorless or a color. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
+  },
+  {
+    "oracle": "forge",
+    "card": "Angelic Intervention",
+    "scenario": "protection from white doesn't stop the counter",
+    "gap": "Vellum asks once for colorless or a color. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
+  },
+  {
+    "oracle": "forge",
+    "card": "Angelic Intervention",
+    "scenario": "a creature may gain protection from colorless",
+    "gap": "Vellum asks once for colorless or a color. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
   }
 ]

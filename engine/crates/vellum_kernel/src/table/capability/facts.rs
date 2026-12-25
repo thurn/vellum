@@ -254,7 +254,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::UnspentMana(_)) => Capability::ReadsUnspentMana.bit(),
         Node::Amount(Amount::ExcessDamage(_)) => Capability::ExcessDamage.bit(),
         Node::Amount(Amount::ColorsSpent) => Capability::ColorsSpent.bit(),
-        Node::Amount(Amount::ManaSpentFrom { .. }) => Capability::MarksMana.bit(),
+        Node::Amount(Amount::ManaSpentFrom { .. } | Amount::ManaSpentFromType { .. }) => {
+            Capability::MarksMana.bit()
+        }
         Node::Amount(Amount::ManaSpent(Objects::This))
         | Node::Condition(Condition::SpentMana(_)) => Capability::ManaSpent.bit(),
         // Read of a spell countered in response: the kernel keeps what was spent on it as

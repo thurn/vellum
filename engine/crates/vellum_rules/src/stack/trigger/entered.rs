@@ -1,10 +1,12 @@
-//! The amount an enters ability carries from its creature's spell.
+//! The amount an enters ability carries from its creature's spell, and the amount an ability that
+//! triggers on the casting of a spell carries from it.
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (see CR 603.2).
 
+use vellum_card::FaceIx;
 use vellum_card::definition::Shape;
-use vellum_card::{Amount, FaceIx, Node};
 use vellum_kernel::Number as _;
+use vellum_kernel::mana_memory::marks::ManaMark;
 
 use crate::layout::Layout;
 use crate::state::{AbilityRef, ObjectRef, State, TriggeredAbility, Zone};
@@ -85,17 +87,37 @@ pub(super) fn came_from<L: Layout>(s: &State<L>, slot: L::Slot, from: Zone, zone
     from == zone || (from == Zone::Stack && s.cast_from(slot) == Some(zone))
 }
 
+/// How much of the mana spent to cast `spell` the ability `of`, which triggered on the casting of
+/// it, counts by what made it ([`Amount::ManaSpentFromType`]), and 0 where it counts none. The
+/// number no longer changes, so it is the last known one of a spell that leaves the stack before
+/// the ability resolves (see CR 608.2h). One AND in a game with no such ability.
+///
+/// [`Amount::ManaSpentFromType`]: vellum_card::Amount::ManaSpentFromType
+#[inline]
+pub(super) fn cast_amount<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+    spell: ObjectRef<L>,
+) -> Option<L::Count> {
+    if t.can(Capability::MarksMana) && t.mana_marks_of_spells_cast() != 0 {
+        mark_read(t, of).map(|mark| s.mana_spent_from(spell.slot, mark))
+    } else {
+        None
+    }
+}
+
 /// The number of the mark that the ability counts mana by, as "for each mana from a Cave spent to
-/// cast it" does ([`Amount::ManaSpentFrom`]). What was spent never changes, so the number read
+/// cast it" does ([`ManaMark`]). What was spent never changes, so the number read
 /// as the permanent enters is its last known one (see CR 608.2h).
 #[cold]
 #[inline(never)]
 fn mark_read<L: Layout>(t: &GameTable, of: &AbilityRef<L, TriggeredAbility>) -> Option<u8> {
     let mut read = None;
     super::ability(t, of).walk(&mut |node| {
-        if let Node::Amount(Amount::ManaSpentFrom { from, .. }) = node {
-            read = (0u8..).zip(t.mana_marks()).find(|&(_, of)| of == from);
+        if let Some((_, mark)) = ManaMark::asked(node) {
+            read = t.mana_mark(mark);
         }
     });
-    read.map(|(mark, _)| mark)
+    read
 }

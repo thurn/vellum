@@ -136,6 +136,7 @@ fn chooses_among(kind: ChosenKind, among: &Filter) -> bool {
         | ChosenKind::PlaneswalkerType
         | ChosenKind::Word
         | ChosenKind::Parity
+        | ChosenKind::ColorOrColorless
         | ChosenKind::Anchor
         | ChosenKind::Player
         | ChosenKind::Opponent

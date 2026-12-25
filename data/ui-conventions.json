@@ -5967,6 +5967,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Words: choosing colorless or a color",
+      "rule": "A spell that gives \"protection from colorless or from the color of your choice\" asks \"Choose colorless or a color\" over the color chooser. Colorless is a sixth entry after the five colors, with the colorless mana symbol beside it."
+    },
+    {
+      "kind": "not-seen",
       "name": "Words: choosing what an entering Aura enchants",
       "rule": "When an Aura enters the battlefield without being cast, as one returning from exile does, its controller picks what it enchants on the table. The title names the Aura: \"Choose what {source} enchants.\", or \"Choose what to enchant.\" where the player may not see its name.",
       "arena": {

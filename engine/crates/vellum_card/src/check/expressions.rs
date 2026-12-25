@@ -123,6 +123,7 @@ impl Scope<'_> {
             | Amount::DamageTakenThisTurn(_)
             | Amount::ColorsSpent
             | Amount::ManaSpentFrom { .. }
+            | Amount::ManaSpentFromType { .. }
             | Amount::X
             | Amount::ChosenNumber
                 if self.casting() =>
@@ -162,6 +163,10 @@ impl Scope<'_> {
             Amount::ManaSpentFrom {
                 objects: Objects::This,
                 ..
+            }
+            | Amount::ManaSpentFromType {
+                objects: Objects::This,
+                ..
             } if matches!(self.ability.kind(), crate::AbilityKind::Spell)
                 || self.ability.triggers_as_this_enters() =>
             {
@@ -169,6 +174,27 @@ impl Scope<'_> {
             }
             Amount::ManaSpentFrom { .. } => Err(Malformed::NotYet(
                 "Amount::ManaSpentFrom outside the object's own spell or enters ability",
+            )),
+            // Such a trigger carries the number too, and the payment asks which spells it is
+            // about, of a face, before the spell is on the stack.
+            Amount::ManaSpentFromType {
+                objects: Objects::TriggeredOn,
+                ..
+            } if matches!(
+                self.ability.trigger(),
+                Some(Trigger {
+                    event: TriggerEvent::Casts,
+                    subject: Subject::A(crate::Filter::Any | crate::Filter::Types(_)),
+                    whose: Players::You,
+                    ..
+                })
+            ) =>
+            {
+                Ok(())
+            }
+            Amount::ManaSpentFromType { .. } => Err(Malformed::NotYet(
+                "Amount::ManaSpentFromType outside the object's own spell or enters ability, or a \
+                 \"whenever you cast a [card type] spell\" trigger",
             )),
             Amount::Devoured(_) => Err(Malformed::NotYet("Amount::Devoured of another object")),
             // The damage prevented (see CR 615.5).

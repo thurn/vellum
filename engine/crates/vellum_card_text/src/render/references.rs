@@ -631,6 +631,11 @@ impl Ctx {
                     self.cast_object(objects)
                 )
             }
+            Amount::ManaSpentFromType { objects, from } => format!(
+                "the amount of mana from {} spent to cast {}",
+                super::words::plural_types(from),
+                self.cast_object(objects)
+            ),
             Amount::ThoseOf(players) => {
                 let who = self.player(players);
                 format!("the number of them {who} controlled")

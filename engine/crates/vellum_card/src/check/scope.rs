@@ -616,6 +616,7 @@ impl Scope<'_> {
             | Condition::Monstrous(objects)
             | Condition::AttackingBattle(objects)
             | Condition::AttackedBattleThisTurn(objects)
+            | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::Paired(objects)
             | Condition::Renowned(objects) => both(self.unmoved(objects), self.objects(objects)),
             Condition::EnteredOrCastFromYour(_) => both(
