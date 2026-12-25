@@ -133,9 +133,10 @@ pub enum AlsoPays {
     /// mana only to cast an Equipment spell or activate an equip ability." says.
     EquipAbilities,
     /// The costs of some special actions (see CR 116.2): unlocking a door of a Room, turning a
-    /// face-down permanent face up, or either. Smoky Lounge's "Spend this mana only to cast
-    /// Room spells and unlock doors." and Overgrown Zealot's "Spend this mana only to turn
-    /// permanents face up.", whose `cast` accepts no spell.
+    /// face-down permanent or creature face up, or several of these. Smoky Lounge's "Spend this
+    /// mana only to cast Room spells and unlock doors.", Tin Street Gossip's "Spend this mana
+    /// only to cast face-down spells or to turn creatures face up." and Overgrown Zealot's "Spend
+    /// this mana only to turn permanents face up.", whose `cast` accepts no spell.
     SpecialActions(ActionSet),
     /// Any cost with an {X} symbol in it: "Spend this mana only on costs that contain {X}."
     /// (Rosheen, Roaring Prophet). That is the cost of a spell whose mana cost, additional cost
@@ -158,6 +159,10 @@ impl ActionSet {
     pub const UNLOCK_DOOR: ActionSet = ActionSet(1);
     /// Paying to turn a face-down permanent face up (see CR 116.2b).
     pub const TURN_FACE_UP: ActionSet = ActionSet(1 << 1);
+    /// Paying to turn a face-down creature face up (see CR 116.2b), and no other permanent: a
+    /// face-down permanent may be a land and no creature, as one that Imprisoned in the Moon
+    /// enchants is.
+    pub const TURN_CREATURE_FACE_UP: ActionSet = ActionSet(1 << 2);
 
     /// The actions of either set.
     #[must_use]
@@ -168,6 +173,11 @@ impl ActionSet {
     /// Whether every action of `other` is one of these.
     pub const fn contains(self, other: ActionSet) -> bool {
         self.0 & other.0 == other.0
+    }
+
+    /// Whether some action of `other` is one of these.
+    pub const fn intersects(self, other: ActionSet) -> bool {
+        self.0 & other.0 != 0
     }
 }
 

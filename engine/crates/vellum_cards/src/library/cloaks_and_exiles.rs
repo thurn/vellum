@@ -1,9 +1,10 @@
 //! Face-down spells that cost less, cards cloaked from a look, and cards exiled face down: with
-//! Goblin Maskmaker, Hide in Plain Sight, Connecting the Dots and Outrageous Robbery.
+//! Goblin Maskmaker, Hide in Plain Sight, Connecting the Dots and Outrageous Robbery. Also mana
+//! kept for face-down spells and for turning creatures face up, with Tin Street Gossip.
 
 use vellum_card::{FaceIx, Zone};
 use vellum_engine::TurnStep;
-use vellum_scenario::{Action, P0, P1, Scenario};
+use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
@@ -12,6 +13,12 @@ const MASKMAKER: &str = names::GOBLIN_MASKMAKER;
 const HIDE: &str = names::HIDE_IN_PLAIN_SIGHT;
 const DOTS: &str = names::CONNECTING_THE_DOTS;
 const ROBBERY: &str = names::OUTRAGEOUS_ROBBERY;
+const GOSSIP: &str = names::TIN_STREET_GOSSIP;
+/// An Aura that makes the permanent it enchants a land and nothing else.
+const MOON: &str = names::IMPRISONED_IN_THE_MOON;
+const DREAD: &str = names::MANIFEST_DREAD;
+/// A creature with the mana cost {R}{G}, which one activation of Tin Street Gossip would pay.
+const CRASHER: &str = names::RIP_CLAN_CRASHER;
 /// A creature with morph, cast face down as a 2/2.
 const MORPH: &str = names::ABZAN_GUIDE;
 /// A creature with disguise, cast face down as a 2/2 with ward {2}.
@@ -324,6 +331,97 @@ pub const EXILED_AND_SEEN: &[Scenario] = &[
         ]),
 ];
 
+/// "Spend this mana only to cast face-down spells or to turn creatures face up." ([CR 106.6]):
+/// "Some spells or abilities that produce mana restrict how that mana can be spent". A spell cast
+/// face up is no face-down spell, whatever it could have been ([CR 708.4]), and a face-down
+/// permanent that is no creature takes other mana to turn face up.
+///
+/// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
+/// [CR 708.4]: https://yawgatog.com/resources/magic-rules/#R7084
+pub const FACE_DOWN_MANA: &[Scenario] = &[
+    Scenario::new("Tin Street Gossip's mana casts a spell face down for morph")
+        .interaction(&[MORPH])
+        .battlefield(P0, &[GOSSIP, names::FOREST])
+        .hand(P0, &[MORPH])
+        .actions(&[
+            ME.casts_face(MORPH, FaceIx::DOWN),
+            ME.tapped(GOSSIP, 1),
+            ME.tapped(names::FOREST, 1),
+            Resolve,
+            ME.face_down(MORPH, 1),
+        ]),
+    Scenario::new("Tin Street Gossip's mana casts a spell face down for disguise")
+        .interaction(&[DISGUISE])
+        .battlefield(P0, &[GOSSIP, names::PLAINS])
+        .hand(P0, &[DISGUISE])
+        .actions(&[
+            ME.casts_face(DISGUISE, FaceIx::DOWN_WARD),
+            ME.tapped(GOSSIP, 1),
+            ME.tapped(names::PLAINS, 1),
+            Resolve,
+            ME.face_down(DISGUISE, 1),
+        ]),
+    Scenario::new("Tin Street Gossip's mana casts no creature spell face up")
+        .permanents(P0, &[Permanent::new(GOSSIP)])
+        .hand(P0, &[BEARS, names::FOREST])
+        .actions(&[Action::assert(Assertion::CastAvailable {
+            player: P0,
+            zone: Zone::Hand,
+            card: BEARS,
+            available: false,
+        })]),
+    Scenario::new("Tin Street Gossip's mana turns a manifested creature face up")
+        .interaction(&[DREAD])
+        .battlefield(P0, &[GOSSIP, names::FOREST, names::FOREST])
+        .hand(P0, &[DREAD])
+        .library(P0, &[BEARS, INSTANT, names::ISLAND])
+        .actions(&[
+            ME.casts(DREAD),
+            Resolve,
+            ME.picks(BEARS),
+            ME.tapped(GOSSIP, 0),
+            Action::TurnFaceUp {
+                player: P0,
+                card: BEARS,
+            },
+            ME.face_down(BEARS, 0),
+            ME.tapped(GOSSIP, 1),
+            advance_to(1, TurnStep::BeginningOfCombat),
+        ]),
+    // The land makes {C} itself, which pays none of {R}{G}.
+    Scenario::new("Tin Street Gossip's mana turns no face-down land face up")
+        .interaction(&[DREAD, MOON, CRASHER])
+        .battlefield(P0, &[GOSSIP, names::FOREST, names::FOREST, names::FOREST])
+        .hand(P0, &[DREAD, names::MOUNTAIN])
+        .library(P0, &[CRASHER, INSTANT, names::ISLAND])
+        .battlefield(P1, &[names::ISLAND; 3])
+        .hand(P1, &[MOON])
+        .actions(&[
+            ME.casts(DREAD),
+            Resolve,
+            ME.picks(CRASHER),
+            ME.plays(names::MOUNTAIN),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.casts(MOON),
+            THEM.targets(CRASHER),
+            Resolve,
+            THEM.passes(),
+            ME.creature(CRASHER, false),
+            Action::TurnFaceUp {
+                player: P0,
+                card: CRASHER,
+            },
+            ME.face_down(CRASHER, 0),
+            ME.tapped(names::FOREST, 3),
+            ME.tapped(names::MOUNTAIN, 1),
+            ME.tapped(GOSSIP, 0),
+            advance_to(2, TurnStep::BeginningOfCombat),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -331,4 +429,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (HIDE, CLOAKED_FROM_A_LOOK),
     (DOTS, EXILED_FACE_DOWN),
     (ROBBERY, EXILED_AND_SEEN),
+    (GOSSIP, FACE_DOWN_MANA),
 ];

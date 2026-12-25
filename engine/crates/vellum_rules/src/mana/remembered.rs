@@ -130,7 +130,8 @@ impl<L: Layout> Paying<L> {
 
     /// A payment of the cost of a special action, such as a door's unlock cost or a cost to
     /// turn a permanent face up (see CR 116.2): in a game whose cards make no restricted mana,
-    /// one for nothing.
+    /// one for nothing. `action` holds each description the action answers to, any of which lets
+    /// the mana pay: a creature turned face up is also a permanent turned face up.
     #[inline]
     pub(crate) fn taking(t: &GameTable, action: ActionSet) -> Paying<L> {
         if !t.can(Capability::RemembersMana) {
@@ -139,7 +140,7 @@ impl<L: Layout> Paying<L> {
         let accepts = (t.restrictions().iter().enumerate())
             .take_while(|(_, restriction)| restriction.also.pays_abilities())
             .filter(|(_, restriction)| {
-                matches!(restriction.also, AlsoPays::SpecialActions(set) if set.contains(action))
+                matches!(restriction.also, AlsoPays::SpecialActions(set) if set.intersects(action))
             });
         Paying {
             abilities: accepts.fold(0, |bits, (i, _)| bits | 1 << i),

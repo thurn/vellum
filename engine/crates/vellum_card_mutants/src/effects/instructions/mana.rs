@@ -388,7 +388,11 @@ fn other_uses(
         // Each one action alone, where the mana pays for both or for the other.
         for (action, name) in [
             (ActionSet::UNLOCK_DOOR, "unlocking doors"),
-            (ActionSet::TURN_FACE_UP, "turning face up"),
+            (ActionSet::TURN_FACE_UP, "turning permanents face up"),
+            (
+                ActionSet::TURN_CREATURE_FACE_UP,
+                "turning creatures face up",
+            ),
         ] {
             if actions != action {
                 out.push((

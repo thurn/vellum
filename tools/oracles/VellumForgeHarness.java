@@ -3683,8 +3683,12 @@ public final class VellumForgeHarness {
                     }
                     boolean kind = Run.remembers(part) == restricted;
                     // An ability that makes two of a color offers it as "U U".
-                    boolean ofColor = java.util.Arrays.stream(option.getValue().split(" "))
-                            .allMatch(color::equals);
+                    List<String> product = List.of(option.getValue().split(" "));
+                    boolean ofColor = product.stream().allMatch(color::equals);
+                    // "Add {R}{G}." offers "R G", and the trace names one of its colors.
+                    if (kind && !ofColor && other == null && product.contains(color)) {
+                        other = Map.entry(option.getKey(), color);
+                    }
                     if (kind && (ofColor || part.isAnyMana() && !color.equals("C"))) {
                         // Prefer the ability that makes as much mana as was recorded.
                         if (!made.has("units")

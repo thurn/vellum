@@ -101,7 +101,7 @@ fn choices<L: Layout>(
 ) -> Result<(L::Queue<Opt<L>, OPTIONS>, ManaCost), Full> {
     let none = Bitboard::EMPTY;
     Ok(match paying {
-        ColorForLife::FacingUp { cost, .. } => {
+        ColorForLife::FacingUp { slot, cost } => {
             let beside = life_beside(&cost);
             let mana = cost.mana.with_x(0);
             let found = numbers(
@@ -111,7 +111,7 @@ fn choices<L: Layout>(
                 (color, mana),
                 beside.into(),
                 &mut |_, left, life| {
-                    let paying = face_down::turning_up(t)
+                    let paying = face_down::turning_up(s, t, slot)
                         .owing(beside.saturating_add(life))
                         .with_x(cost.mana.x > 0);
                     mana::payable_without_outlets(s, t, player, left, none, paying)

@@ -316,7 +316,7 @@ fn one_color_mana_renders_fixed_and_variable_amounts() {
     );
 }
 
-/// Creeping Peeper's, Overgrown Zealot's and Smoky Lounge's mana kept for special actions.
+/// Creeping Peeper's, Overgrown Zealot's, Smoky Lounge's and Tin Street Gossip's mana kept for special actions.
 #[test]
 fn mana_for_special_actions_renders_as_its_oracle_text() {
     use crate::prelude::{
@@ -336,6 +336,11 @@ fn mana_for_special_actions_renders_as_its_oracle_text() {
     static LOUNGE: ManaRestriction = ManaRestriction {
         cast: Filter::Subtype(Subtype::Room),
         also: AlsoPays::SpecialActions(ActionSet::UNLOCK_DOOR),
+        ..PEEPER
+    };
+    static GOSSIP: ManaRestriction = ManaRestriction {
+        cast: Filter::FaceDown,
+        also: AlsoPays::SpecialActions(ActionSet::TURN_CREATURE_FACE_UP),
         ..PEEPER
     };
     let renders = |amount, restriction, spent| {
@@ -358,6 +363,11 @@ fn mana_for_special_actions_renders_as_its_oracle_text() {
         2,
         &LOUNGE,
         "Spend this mana only to cast Room spells and unlock doors.",
+    );
+    renders(
+        2,
+        &GOSSIP,
+        "Spend this mana only to cast face-down spells or to turn creatures face up.",
     );
 }
 

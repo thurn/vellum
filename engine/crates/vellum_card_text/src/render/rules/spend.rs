@@ -230,8 +230,9 @@ impl Ctx {
 
     /// The words for mana that pays for special actions: "Spend this mana only to cast Room
     /// spells and unlock doors.", "Spend this mana only to cast an enchantment spell, unlock a
-    /// door, or turn a permanent face up." and, where `cast` accepts no spell, "Spend this mana
-    /// only to turn permanents face up."
+    /// door, or turn a permanent face up.", "Spend this mana only to cast face-down spells or to
+    /// turn creatures face up." and, where `cast` accepts no spell, "Spend this mana only to turn
+    /// permanents face up."
     fn spent_on_actions(
         &mut self,
         cast: Filter,
@@ -242,6 +243,12 @@ impl Ctx {
         let unlock = actions.contains(ActionSet::UNLOCK_DOOR);
         let turn = actions.contains(ActionSet::TURN_FACE_UP);
         let spells = !matches!(cast, Filter::AnyOf([]));
+        if spells && actions == ActionSet::TURN_CREATURE_FACE_UP {
+            let spells = self.noun(cast, Kind::Spell).plural(Kind::Spell);
+            return format!(
+                "Spend this mana only to cast {spells} or to turn creatures face up{rider}."
+            );
+        }
         // With one action, Oracle text speaks of the spells and of what it acts on in the
         // plural; in a list of three, of one each.
         if spells && unlock && turn {
@@ -260,6 +267,9 @@ impl Ctx {
         }
         if turn {
             uses.push("turn permanents face up".to_owned());
+        }
+        if actions.contains(ActionSet::TURN_CREATURE_FACE_UP) {
+            uses.push("turn creatures face up".to_owned());
         }
         format!(
             "Spend this mana only to {}{rider}.",

@@ -36,7 +36,7 @@ use crate::mana;
 use crate::profile::Payment;
 use crate::replacement::event::Sink;
 use crate::state::{AbilityMask, ColorForLife, FaceUpPayment, PayingObjects, Pending, State};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 mod turn_up;
 
@@ -208,10 +208,19 @@ pub(crate) fn face_up_options<L: Layout>(
     Ok(())
 }
 
-/// What paying to turn a face-down permanent face up is a payment for, which mana kept for
-/// that action may pay (see CR 106.6).
-pub(crate) fn turning_up<L: Layout>(t: &GameTable) -> mana::Paying<L> {
-    mana::Paying::taking(t, ActionSet::TURN_FACE_UP)
+/// What paying to turn the face-down permanent in `slot` face up is a payment for, which mana
+/// kept for that action may pay (see CR 106.6), some of it only while the permanent is a creature.
+/// A game whose cards make no restricted mana reads nothing of the permanent.
+pub(crate) fn turning_up<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> mana::Paying<L> {
+    if !t.can(Capability::RemembersMana) {
+        return mana::Paying::NOTHING;
+    }
+    let action = if s.types(t, slot).contains(Types::CREATURE) {
+        ActionSet::TURN_FACE_UP.union(ActionSet::TURN_CREATURE_FACE_UP)
+    } else {
+        ActionSet::TURN_FACE_UP
+    };
+    mana::Paying::taking(t, action)
 }
 
 fn available_costs<L: Layout>(
@@ -224,7 +233,7 @@ fn available_costs<L: Layout>(
     for option in &mut costs {
         if let Some(cost) = *option
             && (!other_parts_payable(s, t, player, permanent, cost)
-                || !mana_payable(s, t, player, cost)?)
+                || !mana_payable(s, t, player, permanent.slot(), cost)?)
         {
             *option = None;
         }
@@ -238,6 +247,7 @@ fn mana_payable<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    slot: L::Slot,
     cost: Cost,
 ) -> Result<bool, Full> {
     let beside = special::life_beside(&cost);
@@ -248,7 +258,7 @@ fn mana_payable<L: Layout>(
         cost.mana.with_x(0),
         beside.into(),
         |mana, life| {
-            let paying = turning_up(t)
+            let paying = turning_up(s, t, slot)
                 .owing(beside.saturating_add(life))
                 .with_x(cost.mana.x > 0);
             mana::payable_without_outlets(s, t, player, mana, Bitboard::EMPTY, paying)
@@ -320,12 +330,13 @@ fn x_options<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    slot: L::Slot,
     cost: Cost,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     affordable_x_options::<L>(0, |x| {
         let generic =
             (u64::from(cost.mana.x).saturating_mul(x)).saturating_add(u64::from(cost.mana.generic));
-        Ok(u8::try_from(generic).is_ok() && mana_payable(s, t, player, with_x(cost, x))?)
+        Ok(u8::try_from(generic).is_ok() && mana_payable(s, t, player, slot, with_x(cost, x))?)
     })
 }
 
@@ -345,7 +356,7 @@ fn announce_x<L: Layout>(
     cost: Cost,
 ) -> Result<(), Full> {
     let slot = permanent.slot();
-    if cost.mana.x != 0 && x_options(s, t, s.controller(slot), cost)?.len() > 1 {
+    if cost.mana.x != 0 && x_options(s, t, s.controller(slot), slot, cost)?.len() > 1 {
         s.ask(Pending::TurningFaceUp {
             slot,
             cost,
@@ -405,7 +416,7 @@ pub(crate) fn pay_rest<L: Layout>(
     if remaining.is_zero() {
         return pay_other_parts(s, t, sink, permanent, cost, 0);
     }
-    let paying = turning_up(t).with_x(cost.mana.x > 0);
+    let paying = turning_up(s, t, slot).with_x(cost.mana.x > 0);
     if s.profile().payment != Payment::Manual {
         let greedy = s.profile().payment == Payment::Greedy;
         let mut as_paid = remaining;
@@ -457,7 +468,7 @@ pub(crate) fn decision<L: Layout>(
                 player,
                 decider: player,
                 kind: DecisionKind::X,
-                candidates: Candidates::Options(x_options(s, t, player, cost)?),
+                candidates: Candidates::Options(x_options(s, t, player, slot, cost)?),
                 prompt: Prompt::new(Purpose::X),
                 about: Bitboard::single(slot),
                 filter: None,
@@ -478,7 +489,7 @@ pub(crate) fn decision<L: Layout>(
             });
         }
     };
-    let paying = turning_up(t).with_x(cost.mana.x > 0);
+    let paying = turning_up(s, t, slot).with_x(cost.mana.x > 0);
     special_action_payment(s, t, sink, player, remaining, paying)
 }
 
@@ -587,7 +598,7 @@ pub(crate) fn perform<L: Layout>(
             return pay_other_parts(s, t, sink, permanent, cost, paying.part + 1);
         }
     };
-    let paying = turning_up(t).with_x(cost.mana.x > 0);
+    let paying = turning_up(s, t, slot).with_x(cost.mana.x > 0);
     let remaining = pay_mana(s, t, sink, player, remaining, option, paying)?;
     if remaining.is_zero() {
         pay_other_parts(s, t, sink, permanent, cost, 0)

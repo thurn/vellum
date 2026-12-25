@@ -5,9 +5,9 @@
 //! [CR 116.2b]: https://yawgatog.com/resources/magic-rules/#R1162b
 //! [CR 116.2m]: https://yawgatog.com/resources/magic-rules/#R1162m
 
-use vellum_engine::Zone;
+use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Scenario};
-use vellum_scenario_types::{ME, Resolve};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
 use crate::names;
 
@@ -19,6 +19,7 @@ const TOKEN: &str = "Glimmer Token";
 const PEEPER: &str = names::CREEPING_PEEPER;
 const ZEALOT: &str = names::OVERGROWN_ZEALOT;
 const BEARS: &str = names::GRIZZLY_BEARS;
+const MOON: &str = names::IMPRISONED_IN_THE_MOON;
 const ANTHEM: &str = names::GLORIOUS_ANTHEM;
 const LANCER: &str = names::DARU_LANCER;
 const PLAINS: Permanent = Permanent::new(names::PLAINS);
@@ -136,6 +137,33 @@ pub const PEEPER_MANA: &[Scenario] = &[
             ME.face_down(LANCER, 0),
             ME.tapped(PEEPER, 1),
         ]),
+    Scenario::new("mana for special actions turns a manifested land face up")
+        .at(1, P1, TurnStep::PrecombatMain)
+        .interaction(&[MOON])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(names::FOREST),
+                Permanent::new(PEEPER),
+                Permanent::new(BEARS).manifested().tapped(),
+            ],
+        )
+        .battlefield(P1, &[names::ISLAND; 3])
+        .hand(P1, &[MOON])
+        .actions(&[
+            THEM.casts(MOON),
+            THEM.targets(BEARS),
+            Resolve,
+            THEM.passes(),
+            ME.creature(BEARS, false),
+            Action::TurnFaceUp {
+                player: P0,
+                card: BEARS,
+            },
+            ME.face_down(BEARS, 0),
+            ME.tapped(PEEPER, 1),
+            advance_to(1, TurnStep::BeginningOfCombat),
+        ]),
     Scenario::new("mana for enchantment spells casts one")
         .interaction(&[ANTHEM])
         .permanents(P0, &[PLAINS, PLAINS, Permanent::new(PEEPER)])
@@ -172,6 +200,32 @@ pub const ZEALOT_MANA: &[Scenario] = &[
             },
             ME.face_down(BEARS, 0),
             ME.tapped(ZEALOT, 1),
+        ]),
+    Scenario::new("mana kept for turning permanents face up pays for a manifested land")
+        .at(1, P1, TurnStep::PrecombatMain)
+        .interaction(&[MOON])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(ZEALOT),
+                Permanent::new(BEARS).manifested().tapped(),
+            ],
+        )
+        .battlefield(P1, &[names::ISLAND; 3])
+        .hand(P1, &[MOON])
+        .actions(&[
+            THEM.casts(MOON),
+            THEM.targets(BEARS),
+            Resolve,
+            THEM.passes(),
+            ME.creature(BEARS, false),
+            Action::TurnFaceUp {
+                player: P0,
+                card: BEARS,
+            },
+            ME.face_down(BEARS, 0),
+            ME.tapped(ZEALOT, 1),
+            advance_to(1, TurnStep::BeginningOfCombat),
         ]),
     Scenario::new("mana kept for turning face up casts no spell")
         .permanents(P0, &[Permanent::new(ZEALOT)])
