@@ -37,6 +37,7 @@ pub mod scenarios {
             .library(P0, &[Card::GrizzlyBears, Card::Mountain])
             .actions(&[
                 ME.casts(TIDE),
+                ME.target_count(1),
                 ME.targets(SPIRIT),
                 Resolve,
                 ME.deciding(DecisionKind::ChooseObject, 3),
