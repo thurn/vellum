@@ -621,6 +621,10 @@ impl Ctx {
             {
                 Some(self.total_at_least(left, objects, n))
             }
+            // "If its power is exactly 20".
+            Amount::Power(_) | Amount::Toughness(_) if comparison == Comparison::Equal => {
+                Some(format!("{} is exactly {n}", self.amount(left)))
+            }
             Amount::Power(_) | Amount::Toughness(_) if comparison == Comparison::AtLeast => {
                 Some(format!("{} is {n} or greater", self.amount(left)))
             }

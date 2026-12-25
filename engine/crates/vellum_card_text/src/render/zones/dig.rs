@@ -153,6 +153,20 @@ impl Ctx {
                 return self.dig_offered(player, looks, choose, rest);
             }
             Taken::Choose(&choose) => self.dig_choose(player, choose),
+            // "Put any number of Dinosaur creature cards from among them onto the battlefield
+            // and the rest on the bottom of your library in a random order": any number is
+            // already a choice, and one sentence moves every card.
+            Taken::ChooseRevealed(&choose)
+                if choose.count == u8::MAX
+                    && matches!(choose.to, PutTo::Battlefield { .. })
+                    && top == 0
+                    && matches!(rest, LibraryRest::Bottom(_)) =>
+            {
+                let takes = self.dig_choose(player, choose);
+                let library = self.possessive(player);
+                let rest = dig_rest_place(rest, &library);
+                return vec![looks, format!("{takes} and the rest {rest}")];
+            }
             Taken::ChooseRevealed(&choose) => {
                 self.may = true;
                 let takes = self.dig_choose(player, choose);

@@ -51,6 +51,11 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str]] = [
+    # One permanent of a kind is enough: "if you control one or more Eggs" is "if you control
+    # an Egg".
+    (r"\bif you control one or more (\w+?)s\b", r"if you control a \1"),
+    # A comparison with one number says "exactly" or not.
+    (r"\bis exactly (\d+)\b", r"is \1"),
     # One player attacks, so "a player attacks with three or more creatures" (Aurelia) and
     # "three or more creatures attack" (Argent Dais) say the same.
     (

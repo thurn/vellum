@@ -3259,5 +3259,11 @@
     "card": "Ashiok, Wicked Manipulator",
     "scenario": "Any amount of life may be paid with as many cards of the library",
     "gap": "Forge's script for Necrodominance pays this as a PayLife<X> cost whose X its AI cost decision picks without asking the harness, so the script cannot give the amount Vellum chose. XMage plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ghalta, Stampede Tyrant",
+    "scenario": "generated 2: cast from hand",
+    "gap": "XMage still asks for any number of creature cards when the hand holds none, and Vellum asks nothing, so the exporter has no answer to the choice."
   }
 ]

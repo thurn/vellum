@@ -428,6 +428,16 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
             "~ can't be blocked if you've committed a crime this turn.",
             "~ can't be blocked as long as you've committed a crime this turn.",
         ),
+        (
+            "At the beginning of combat on your turn, if you control one or more Eggs,"
+            " sacrifice an Egg.",
+            "At the beginning of combat on your turn, if you control an Egg,"
+            " sacrifice an Egg.",
+        ),
+        (
+            "Destroy it if its power is exactly 20.",
+            "Destroy it if its power is 20.",
+        ),
     ],
 )
 def test_phrases_that_oracle_text_uses_for_one_another(

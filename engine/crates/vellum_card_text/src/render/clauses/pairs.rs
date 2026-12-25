@@ -1,7 +1,10 @@
 //! Which two adjacent instructions are written together.
 
 use super::super::Ctx;
-use crate::effect::Effect;
+use super::super::filters::Kind;
+use super::super::words::number;
+use crate::effect::{Amount, Effect, Objects, PickLimit, Players};
+use crate::ids::Zone;
 
 impl Ctx {
     /// Renders two adjacent instructions when their combined wording depends on both.
@@ -12,6 +15,8 @@ impl Ctx {
         next: &Effect,
     ) -> Option<String> {
         self.hidden_put(effect, next)
+            .or_else(|| self.explored_twice(previous, effect, next))
+            .or_else(|| self.chosen_cards_returned(previous, effect, next))
             .or_else(|| self.chosen_attach(effect, next))
             .or_else(|| self.chapter_self_return(effect, next))
             .or_else(|| self.any_number_and(effect, next))
@@ -35,5 +40,83 @@ impl Ctx {
             .or_else(|| self.chosen_then_countered(effect, next))
             .or_else(|| super::chosen::exiled_from_graveyard_with_counter(effect, next))
             .or_else(|| self.this_way_pair(effect, next))
+    }
+}
+
+impl Ctx {
+    /// "Target creature you control explores, then it explores again": the same object
+    /// exploring twice in a row. One that the instruction before returned to the battlefield
+    /// is "that creature".
+    fn explored_twice(
+        &mut self,
+        previous: Option<&Effect>,
+        effect: &Effect,
+        next: &Effect,
+    ) -> Option<String> {
+        let (&Effect::Explore(first), &Effect::Explore(second)) = (effect, next) else {
+            return None;
+        };
+        if first != second || self.is_plural(first) {
+            return None;
+        }
+        let returned = matches!(
+            previous,
+            Some(Effect::ReturnToBattlefield(Objects::Target(_)))
+        );
+        let who = if returned && first == Objects::Those {
+            "that creature".to_owned()
+        } else {
+            self.objects(first)
+        };
+        Some(format!("{who} explores, then it explores again"))
+    }
+
+    /// "Then return up to two creature cards from your graveyard to your hand": a choice whose
+    /// cards are only returned is said with the verb of the move.
+    fn chosen_cards_returned(
+        &mut self,
+        previous: Option<&Effect>,
+        choose: &Effect,
+        bounce: &Effect,
+    ) -> Option<String> {
+        let &Effect::ChooseCards {
+            player: Players::You,
+            among:
+                Objects::InZoneOf {
+                    zone: Zone::Graveyard,
+                    players: &Players::You,
+                    filter,
+                },
+            count: Amount::Fixed(count),
+            limit: PickLimit::UpTo,
+            ..
+        } = choose
+        else {
+            return None;
+        };
+        if count == u8::MAX || !matches!(bounce, Effect::ReturnToHand(Objects::Those)) {
+            return None;
+        }
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = count != 1;
+        let clause = self.clause(Players::You, ("return", "returns"), |ctx| {
+            let kind = Kind::Card(None);
+            let noun = ctx.noun(filter, kind);
+            let cards = if count == 1 {
+                noun.singular(kind)
+            } else {
+                noun.plural(kind)
+            };
+            format!(
+                "up to {} {cards} from your graveyard to your hand",
+                number(count)
+            )
+        });
+        Some(if previous.is_some() {
+            format!("then {clause}")
+        } else {
+            clause
+        })
     }
 }

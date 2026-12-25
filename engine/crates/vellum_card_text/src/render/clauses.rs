@@ -812,7 +812,9 @@ fn trails(condition: Condition, otherwise: Option<&Effect>) -> bool {
     } else {
         matches!(
             condition,
-            Condition::CastSpellOfColor(..) | Condition::Compare(Amount::Fewest(..), ..)
+            Condition::CastSpellOfColor(..)
+                | Condition::Compare(Amount::Fewest(..), ..)
+                | Condition::Compare(Amount::Power(Objects::This), Comparison::Equal, _)
         )
     }
 }
