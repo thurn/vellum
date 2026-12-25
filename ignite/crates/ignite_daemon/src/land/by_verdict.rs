@@ -276,7 +276,7 @@ impl Landing {
         let mut excused = Excused::new();
         let doubted = Doubted::default();
         let mut protection = self.protection(ctx, &ticket);
-        let left_to_replay;
+        let mut left_to_replay;
         let mut gate_cause = String::new();
         let judged = loop {
             timeline.next_pass(ctx, &gate_cause);
@@ -610,7 +610,8 @@ impl Landing {
                 match self.check_replay(
                     ctx, &holder, &candidate, &recheck, &options, &switch_on, &mut turns,
                 )? {
-                    recheck::Checked::Ready(lines, passes) => {
+                    recheck::Checked::Ready(lines, passes, cleared) => {
+                        left_to_replay.retain(|check| !cleared.contains(check));
                         (replay_lines, replay_passes) = (lines, passes);
                     }
                     recheck::Checked::Moved(now) => {

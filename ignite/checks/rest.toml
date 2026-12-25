@@ -467,6 +467,9 @@ platforms = ["macos", "linux"]
 defer_platforms = ["linux"]
 needs = ["python-env"]
 always = true
+# Run beside `ignite-tests` instead of blocking it in the fast pre-pass, and still refuse early
+# when Clippy fails.
+early = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rest list ignite-clippy"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rest run ignite-clippy {checks}"
 # The run is one Cargo build started from Python, and Cargo's jobserver follows the grant. So

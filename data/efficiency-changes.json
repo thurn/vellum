@@ -3990,5 +3990,10 @@
     "label": "Compiling `vellum_search` takes about 35% less CPU and `vellum_session` about 10% less. The rollout policy's candidate loops take `dyn` closures, so they are compiled once for each layout and not for each place that scores candidates. Iterators that many callers share are returned as `vellum_card::OneAtATime`, short lists are sorted with `vellum_kernel::sorting`, and the session reads and writes JSON through text alone, so each save type's reader is compiled once and not for text, bytes, streams and JSON trees. Before the change, in the four hours to 3:30 AM Pacific on December 25, 2026, landing gates spent 227 CPU-seconds on each compile of `vellum_engine`, 71 on `vellum_session` and 76 on `vellum_search`. In six alternating pairs of non-incremental compiles in one cloud container, `vellum_search` fell from 154 to 99 CPU-seconds and `vellum_session` from 160 to 145, while `vellum_engine` (355 to 342) stayed within the noise. Judge it by the CPU-seconds of these three units over 10 landings of engine edits, and by the median and ninth in ten of all landings, which must not rise.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Shortened two causes of landing rechecks exceeding the 240-second turn cap. First, `Checks::is_fast_prepass` now excludes families with `compiles_in_adapter = true` and `ignite-clippy` sets `early = true`, so `ignite-clippy` runs beside `ignite-tests` instead of blocking it serially for 45 to 92 s in the fast pre-pass. Second, `Landing::land_by_verdict` drops a `left_to_replay` check once it passes on a replay, so losing the tip does not re-run non-build checks such as `client-validation` (419 to 794 s plus 216 to 447 s for `client-headless`) on every later pass. In the 24 hours to 8:30 AM Pacific on December 25, 2026, 72 of 106 second-or-later landing passes took over 240 s (11.67 hours lost): 14 exact-tip `ignite` passes took 2.55 hours and 4 `client-validation` replay passes took 1.10 hours. Judge it by the share of second-or-later passes taking over 240 s.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

@@ -300,3 +300,40 @@ fn lints_beside_the_listing_take_no_core_beyond_one_commands() {
     let after = ledger.step(at(23));
     assert_eq!(after.granted[0].id, more);
 }
+
+/// An always-set family with `compiles_in_adapter = true` compiles inside its adapter, so the
+/// fast pre-pass does not run it serially before other families' listing builds. With
+/// `early = true`, it runs beside the listing build instead.
+#[test]
+fn a_compiling_adapter_lint_skips_the_fast_prepass_and_runs_beside_listing() {
+    let manifest = [
+        "[product.deps]\nbuild = \"make deps\"\ninputs = [\"src\"]\noutputs = [\"deps\"]\n",
+        &family(
+            "lint",
+            "",
+            "compiles_in_adapter = true\nearly = true\n",
+        ),
+        &family("unit", "\"deps\"", ""),
+    ]
+    .join("\n");
+    let world = world(&manifest, &["src/a.rs"], FakeHistory::default());
+    let lint = &world.checks.settings.manifest.families["lint"].family;
+    assert!(
+        !world
+            .checks
+            .is_fast_prepass(lint, &["src/a.rs".to_owned()], &BTreeSet::new()),
+        "a compiles_in_adapter family must not block builds in the fast pre-pass"
+    );
+    "{\"check\": \"lint:a\"}\n{\"check\": \"unit:c\"}\n"
+        .clone_into(&mut world.launcher.listing.lock().unwrap());
+    world.git.set_tree_id(&world.dir, "tree-1");
+    let gated = world.checks.gate(&world.ctx, &tree(), &landing());
+    assert!(gated.run.passed(), "{gated:?}");
+    let stages: Vec<_> = gated
+        .run
+        .stages
+        .iter()
+        .map(|stage| format!("{stage:?}"))
+        .collect();
+    assert!(stages.iter().any(|s| s.contains("linting")), "{stages:?}");
+}

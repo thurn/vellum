@@ -3622,10 +3622,13 @@ The steps, in order:
    Otherwise rebase the commits onto the tip in Git's object database
    (`Git::replay`). If the ticket and the changes from its gated base to the tip
    touch a common file, run `[land] recheck_on_overlap` on the replayed commit
-   in a landing tree. The checks that step 3 left to the replay run there on
-   every pass, except one that an open regression says fails on `staging`, which
-   runs only when the change edits its own file (see
+   in a landing tree. The checks that step 3 left to the replay run there until
+   they pass on a replay, except one that an open regression says fails on
+   `staging`, which runs only when the change edits its own file (see
    [Comparing a failure with staging once](#comparing-a-failure-with-staging-once)).
+   Once a check left to the replay passes on a replayed commit, later passes do
+   not run it again unless `recheck_on_overlap`, `repairs`, or `recheck_builds`
+   selects it.
    The list defaults to empty. In this repository it contains
    `source:file-length` because separate edits to one file can each pass that
    check and exceed its limit when combined. (Source files should be written
@@ -4178,7 +4181,8 @@ for listing faults, but runs every selected check after check failures:
   2026, that was 6 of the 105 landings the fleet's three machines refused for
   failed checks.
 - A landing's gate runs its lint checks beside its listing. A family of the
-  always set with `early = true` (Vellum's `clippy`, `client-clippy` and `pyre`)
+  always set with `early = true` (Vellum's `clippy`, `client-clippy`,
+  `ignite-clippy` and `pyre`)
   is listed and run while the other families are listed and the products that
   needs are built. When one of its checks fails, the gate ends the listing and
   its builds, except a build that another command waits for, and lists and runs

@@ -30,8 +30,9 @@ use crate::server::{Context, error_reply};
 use crate::steps;
 
 pub(super) enum Checked {
-    /// The replay may be pushed: the reply's lines, and the exact passes of the held checks.
-    Ready(Vec<(String, String)>, Vec<ResultKey>),
+    /// The replay may be pushed: the reply's lines, the exact passes of the held checks, and the
+    /// checks that passed on the replay.
+    Ready(Vec<(String, String)>, Vec<ResultKey>, Vec<CheckName>),
     Moved(Commit),
     /// The landing's turn ended before the recheck did, for this reason (see [`super::turn`]).
     TurnOver(String),
@@ -324,7 +325,7 @@ impl Landing {
             if !turns.keeps_tree() && !self.trees.lends_only_tree() {
                 turns.kept.free();
             }
-            return Ok(Checked::Ready(lines, Vec::new()));
+            return Ok(Checked::Ready(lines, Vec::new(), Vec::new()));
         }
         let (replay, held) =
             match self.replay_verdicts(ctx, holder, candidate, recheck, options, turns)? {
@@ -354,7 +355,7 @@ impl Landing {
                     short(&candidate.head)
                 ),
             ));
-            return Ok(Checked::Ready(lines, held));
+            return Ok(Checked::Ready(lines, held, checks.clone()));
         }
 
         turns.end();
@@ -484,7 +485,7 @@ impl Landing {
             switch_on,
             lines,
         )
-        .map(|lines| Checked::Ready(lines, held))
+        .map(|lines| Checked::Ready(lines, held, passed_checks(checks, &replay)))
     }
 }
 
@@ -685,6 +686,20 @@ fn all_passed(checks: &[CheckName], verdicts: &[CheckVerdict]) -> bool {
             Some(Outcome::Pass | Outcome::Flaky)
         )
     })
+}
+
+/// The checks among `checks` that passed, or were flaky, in `verdicts`.
+fn passed_checks(checks: &[CheckName], verdicts: &[CheckVerdict]) -> Vec<CheckName> {
+    checks
+        .iter()
+        .filter(|check| {
+            matches!(
+                verdict(verdicts, check),
+                Some(Outcome::Pass | Outcome::Flaky)
+            )
+        })
+        .cloned()
+        .collect()
 }
 
 /// The refusal of a landing whose recheck could not run because of `error`.

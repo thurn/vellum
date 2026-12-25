@@ -288,6 +288,33 @@ fn a_check_incomplete_at_the_base_runs_on_the_replay_and_the_gate_is_kept() {
     assert!(world.hub.hub.stored_verdicts().is_empty());
 }
 
+/// Once a check left to the replay passes on a replay, losing the tip before push does not run
+/// that check again on the next pass.
+#[test]
+fn a_check_left_to_the_replay_is_not_run_again_after_passing_on_a_replay() {
+    let world = incomplete_at_base(&[("b.txt", "fixed")]);
+    // Advance staging once during pass 1's replay, so pass 1 loses the tip and pass 2 starts.
+    let git = world.git.clone();
+    let moved = std::sync::atomic::AtomicBool::new(false);
+    world.gate.during_recheck(move || {
+        if !moved.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            git.land_other(&[("c.txt", "moved-tip")]);
+        }
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let runs = world.gate.checks_runs.lock().unwrap().clone();
+    let ran: Vec<_> = runs.iter().map(|(_, ran)| ran.clone()).collect();
+    assert_eq!(
+        ran,
+        vec![vec!["unit:both".to_owned()]],
+        "unit:both passed on pass 1's replay and must not run again on pass 2: {ran:?}"
+    );
+    assert_eq!(world.git.pushes().len(), 1);
+}
+
 /// The check cannot run on the replayed commit either, so nothing says that the change is right
 /// and nothing is pushed.
 #[test]

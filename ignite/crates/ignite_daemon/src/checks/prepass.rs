@@ -106,8 +106,8 @@ fn product_needs_work(product: &Product, changed: &[String]) -> bool {
 
 impl Checks {
     /// Whether `family` belongs to the fast pre-pass: it is in the always set for `changed`,
-    /// does not compile (`builds`), needs no shared resource, and every product it needs is
-    /// already built, non-compiled, and untouched by `changed`.
+    /// does not compile (`builds` or `compiles_in_adapter`), needs no shared resource, and every
+    /// product it needs is already built, non-compiled, and untouched by `changed`.
     pub(super) fn is_fast_prepass(
         &self,
         family: &Family,
@@ -116,6 +116,7 @@ impl Checks {
     ) -> bool {
         family.always_for(changed)
             && !family.builds
+            && !family.compiles_in_adapter
             && family.resources.is_empty()
             && family
                 .needs
