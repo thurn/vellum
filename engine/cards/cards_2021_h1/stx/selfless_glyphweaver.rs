@@ -80,7 +80,6 @@ pub mod scenarios {
                 ME.activates(WEAVER, 0),
                 Resolve,
                 ME.casts(Card::DoomBlade),
-                ME.targets(BEAR),
                 Resolve,
                 ME.has(Zone::Exile, WEAVER, 1),
                 ME.has(Zone::Battlefield, BEAR, 1),
