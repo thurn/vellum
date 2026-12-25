@@ -4,6 +4,7 @@
 use super::super::filters::Kind;
 use super::super::words::with_article;
 use super::{Ctx, kind_of};
+use crate::Players;
 use crate::target::TargetKind;
 use crate::{Amount, Comparison, Condition, Effect, Filter, Objects, Zone};
 
@@ -16,6 +17,14 @@ impl Ctx {
         comparison: Comparison,
         right: Amount,
     ) -> Option<String> {
+        if let (
+            Amount::Life(Players::You),
+            Comparison::AtLeast,
+            Amount::Most(Players::EachPlayer, &Amount::Life(Players::You)),
+        ) = (left, comparison, right)
+        {
+            return Some("you have the most life or are tied for most life".to_owned());
+        }
         let tally = self.tally_condition(left, comparison, right);
         tally
             .or_else(|| self.put_on_this_way(left, comparison, right))

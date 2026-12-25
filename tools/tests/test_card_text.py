@@ -461,6 +461,25 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
             "When ~ enters, whenever a creature you control attacks this turn, draw a"
             " card.",
         ),
+        (
+            "Whenever ~ attacks while you don't control another Dinosaur, draw a card.",
+            "Whenever ~ attacks while you control no other Dinosaurs, draw a card.",
+        ),
+        (
+            "~'s power is equal to the number of creatures you control that are Fungi"
+            " and/or Saprolings.",
+            "~'s power is equal to the number of Fungus or Saproling creatures you"
+            " control.",
+        ),
+        (
+            "Search your library for a card, then shuffle. You create a Treasure token.",
+            "Search your library for a card, then shuffle. Create a Treasure token.",
+        ),
+        ("You draw a card and you lose 1 life.", "You draw a card and lose 1 life."),
+        (
+            "If you exiled a land card this way, draw a card.",
+            "If at least one land card was exiled this way, draw a card.",
+        ),
     ],
 )
 def test_phrases_that_oracle_text_uses_for_one_another(

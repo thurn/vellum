@@ -82,7 +82,11 @@ impl Ctx {
             });
         // A power carried into the ability is named by what it is: "damage equal to its power".
         self.carried_as = carrying
-            .filter(|amount| matches!(amount, Amount::Power(_)))
+            .filter(|amount| {
+                matches!(amount, Amount::Power(_))
+                    || self.discarded == Some(false)
+                        && matches!(amount, Amount::ManaValue(Objects::Those))
+            })
             .copied();
         // "Where X is the greatest mana value among cards discarded this way": measured from
         // the discarded cards before the ability is put on the stack.

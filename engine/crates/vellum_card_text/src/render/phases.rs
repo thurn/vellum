@@ -244,6 +244,16 @@ impl Ctx {
             let noun = self.noun(*filter, kind).plural(kind);
             return format!("you discard one or more {noun} this way");
         }
+        // "When you discard a card this way", of the one card just discarded.
+        if let Condition::Compare(
+            Amount::Count(Objects::Those),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ) = condition
+            && self.discarded == Some(false)
+        {
+            return "you discard a card this way".to_owned();
+        }
         self.condition(condition)
     }
 

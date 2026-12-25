@@ -12,7 +12,7 @@ use super::words::{
 use crate::ability::{Ability, AbilityKind, Behavior};
 use crate::continuous::{LayerSpec, Modification, Replacement, Rewrite};
 use crate::cost::{CastingKind, Cost, CostPart, ESCAPE_EXILES, Measure};
-use crate::effect::{Amount, Condition, Effect, Objects};
+use crate::effect::{Amount, Comparison, Condition, Effect, Objects};
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
 use crate::index::GrantIx;
@@ -647,6 +647,24 @@ fn lead_names_this(trigger: &crate::Trigger, ability: &Ability) -> bool {
         ) || (matches!(trigger.subject, Subject::This)
             && matches!(ability.condition(), Some(Condition::Paid(_)))
             && matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. })))
+            // "Whenever this creature attacks while you don't control another Dinosaur, put a
+            // stun counter on it."
+            || (matches!(trigger.subject, Subject::This)
+                && matches!(
+                    ability.condition(),
+                    Some(Condition::Compare(
+                        Amount::Count(Objects::Other(_)),
+                        Comparison::Equal,
+                        Amount::Fixed(0)
+                    ))
+                )
+                && matches!(
+                    ability.body(),
+                    Behavior::Data(Effect::AddCounters {
+                        objects: Objects::This,
+                        ..
+                    })
+                ))
             // "Whenever this creature is dealt damage, it deals that much damage to any target."
             || (matches!(trigger.subject, Subject::This)
                 && matches!(

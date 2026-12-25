@@ -18,6 +18,10 @@ impl Ctx {
         if self.says_x(amount) {
             return format!("X {plural}");
         }
+        // The discarded card is "it" in the ability that its discard made.
+        if amount == Amount::Carried && matches!(self.carried_as, Some(Amount::ManaValue(_))) {
+            return format!("{plural} equal to its mana value");
+        }
         if let Some((n, each)) = self.counters_beyond_the_first(amount) {
             let what = match n {
                 1 => super::super::words::with_article(singular),

@@ -3514,5 +3514,11 @@
     "card": "Rosheen, Roaring Prophet",
     "scenario": "The spell being cast is not in the hand to be revealed for its own X",
     "gap": "The payment taps Rosheen, and Forge's mana ability first chooses which cards to reveal. The exported payment names a source and its mana, not the cards, so the script cannot tap Rosheen. The scenarios that tap Rosheen by hand play in Forge, and XMage plays this one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wail of the Forgotten",
+    "scenario": "generated 11: cast from hand with filter partners",
+    "gap": "XMage asks the targeted opponent which card to discard for this mode of the modal spell. The exporter queues that discard where XMage does not look for it, so the choice has no answer."
   }
 ]

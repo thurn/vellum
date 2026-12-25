@@ -481,6 +481,10 @@ impl Ctx {
     }
 
     /// One amount held against another, in the words a card uses for the common shapes.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one template per shape of comparison"
+    )]
     fn compare(&mut self, left: Amount, comparison: Comparison, right: Amount) -> String {
         if let (Amount::TimesResolvedThisTurn, Comparison::Equal, Amount::Fixed(n)) =
             (left, comparison, right)
