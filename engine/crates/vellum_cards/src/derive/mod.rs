@@ -527,7 +527,19 @@ impl Generator<'_> {
         self.told_apart_openings();
         self.unreached_openings();
         self.temporary_openings();
-        if let Some(opening) = recipe::named_copies(self.def) {
+        self.named_copies();
+    }
+
+    /// Play a card that counts permanents with its own name beside copies of itself, unless a
+    /// scenario above already starts with a tapped copy.
+    fn named_copies(&mut self) {
+        let name = self.def.name;
+        let beside_a_copy = self.generated.scenarios.iter().any(|scenario| {
+            (scenario.setup.players.iter())
+                .flat_map(|player| player.permanents)
+                .any(|p| p.card == name && p.tapped)
+        });
+        if !beside_a_copy && let Some(opening) = recipe::named_copies(self.def) {
             self.play_recipe(&opening);
         }
     }

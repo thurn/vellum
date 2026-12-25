@@ -12,6 +12,7 @@ use vellum_scenario_types::{ME, Resolve, THEM};
 
 use super::opening::{Opening, matches, source_name};
 use crate::derive::play::Stimulus;
+use crate::derive::position::partners::{matches as partner_matches, sides};
 use crate::derive::position::{Place, TURN};
 use crate::derive::{Generator, PREFIX};
 use crate::{CARDS, names, props::Prop};
@@ -353,25 +354,34 @@ pub(in crate::derive) fn counted_permanents(
     }
 }
 
-/// Play a card that counts the other permanents named as it is ("the number of other creatures
-/// you control named [this card]") beside two copies of itself, which no other card can stand
-/// for.
+/// Play a card that counts the permanents named as it is ("the number of other creatures you
+/// control named [this card]") beside two copies of itself, which no other card can stand for.
+/// When it counts every player's, the opponent has a copy too.
 pub(in crate::derive) fn named_copies(def: &'static CardDef) -> Option<Opening> {
-    let mut counts = false;
+    let mut counted = [false; 2];
     def.walk(&mut |node| {
-        if let Node::Objects(Objects::Other(Objects::All {
+        if let Node::Objects(Objects::All {
             zone: Zone::Battlefield,
-            filter: Filter::All(parts),
-        })) = node
+            filter: filter @ Filter::All(parts),
+        }) = node
+            && parts.contains(&Filter::Named(def.name))
         {
-            counts |= parts.contains(&Filter::Named(def.name));
+            for seat in sides(*filter) {
+                counted[seat.index()] |= partner_matches(*filter, seat, &|_| None) != Some(false);
+            }
         }
     });
-    counts.then(|| {
+    counted.contains(&true).then(|| {
         let mut opening = Opening::new(def, Place::Hand, "beside two copies of itself");
-        let mine = &mut opening.start.setup.players[P0.index()];
-        mine.permanents =
-            Vec::leak([mine.permanents, &[Permanent::new(def.name).tapped(); 2]].concat());
+        let copy = Permanent::new(def.name).tapped();
+        for (seat, copies) in [(P0, 2), (P1, 1)] {
+            if counted[seat.index()] {
+                let player = &mut opening.start.setup.players[seat.index()];
+                let mut board = player.permanents.to_vec();
+                board.extend(std::iter::repeat_n(copy, copies));
+                player.permanents = Vec::leak(board);
+            }
+        }
         opening.cast(def, P0, def.name);
         opening
     })
