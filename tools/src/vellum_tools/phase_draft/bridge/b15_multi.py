@@ -106,8 +106,10 @@ def up_to_one_chain(chain: list[Node], build: Build) -> str | None:
             link.fields.get("multi_target") is not None and not one
             for link, one in zip(links, counted)
         )
+        # Without "another target", the ordinary path counts each link's targets.
+        or not any(marked)
         or marked[0]
-        or (any(marked) and not b1_distinct_targets.is_spell(build))
+        or not b1_distinct_targets.is_spell(build)
         or build.description.lower().count("up to one ") != sum(counted)
     ):
         return None
@@ -212,6 +214,8 @@ def choose_several(previous: Choice) -> Choice:
                 or counts.distribute is not None
                 or counts.least
                 or build.optional
+                # "Until this leaves the battlefield" is `b14_choices`' own.
+                or build.scope.duration is not None
                 or not CHOSEN_UP_TO.search(build.description)
             ):
                 return one_object(code, build)
