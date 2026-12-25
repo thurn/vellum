@@ -19,9 +19,15 @@ was not found and fixed in the same session. Newest first.
   stack, a player could not be offered a cost such as {3} that the three tokens pay. The cached
   funds a cost is checked against added a source of restricted mana once, not once per token in
   its stack (`restricted_units` in `engine/crates/vellum_rules/src/mana/pool.rs`). Guard: the
+- **A stack of Powerstone tokens paid as one token.** With three Powerstones
+  kept as one stack, a player could not be offered a cost such as {3} that the
+  three tokens pay. The cached funds a cost is checked against added a source of
+  restricted mana once, not once per token in its stack (`restricted_units` in
+  `engine/crates/vellum_rules/src/mana/pool.rs`). Guard: the
   `a_stack_of_powerstone_tokens_makes_one_mana_for_each_token` test in
-  `engine/crates/vellum_cards/tests/million_tokens.rs`, and the reference check that random
-  games run.
+  `engine/crates/vellum_cards/tests/million_tokens.rs`, and the reference check
+  that random games run.
+
 - **A second reflexive ability did not see the coin flip the first one saw.** In
   "flip a coin. When you win the flip, ... When you lose the flip, ...", a won
   flip triggered both abilities, because the first reflexive instruction cleared
