@@ -504,6 +504,12 @@ def test_drop_additional_counter_reads_it_as_a_counter_on_a_card_put_there() -> 
             "Exile target card in a graveyard that was put there from anywhere this turn.",
             "Exile target card in a graveyard that was put there this turn.",
         ),
+        (
+            "Target land becomes a 5/5 green Plant Boar creature with haste.",
+            "Target land has base power and toughness 5/5, becomes green, gains haste, "
+            "becomes a creature in addition to its other types, and becomes a Plant Boar "
+            "in addition to its other types.",
+        ),
     ],
 )
 def test_phrases_oracle_uses_both_ways_read_alike(oracle: str, rendered: str) -> None:

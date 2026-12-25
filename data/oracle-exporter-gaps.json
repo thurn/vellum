@@ -3410,5 +3410,17 @@
     "card": "Brass's Tunnel-Grinder",
     "scenario": "Two mana from Tecutlan spent on one spell discover once",
     "gap": "With Mana Reflection in play, Forge never puts the {R}{R} spell on the stack, and the harness reports only the empty stack. Forge plays the same scenario of Thousand Moons Smithy's land and Tecutlan's other scenarios, and XMage plays this one. Why the payment fails was not found."
+  },
+  {
+    "oracle": "forge",
+    "card": "Crimestopper Sprite",
+    "scenario": "generated 15: cast with options 1 from hand with one mana value short of the evidence it collects",
+    "gap": "Forge never pays the optional collect evidence cost from the script's answers, so no card is exiled from the graveyard and the target gets no stun counter."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vitu-Ghazi Inspector",
+    "scenario": "generated 10: cast with options 1 from hand with one mana value short of the evidence it collects",
+    "gap": "Forge moves past the optional collect evidence cost without the script's answers, so the game ends before the script's target answer is used."
   }
 ]

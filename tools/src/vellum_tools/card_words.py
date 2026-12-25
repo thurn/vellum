@@ -21,7 +21,7 @@ from __future__ import annotations
 import functools
 import re
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import cast
 
@@ -50,7 +50,7 @@ NUMBERS: dict[str, str] = {
 EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
-PHRASES: list[tuple[str, str]] = [
+PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     # One permanent of a kind is enough: "if you control one or more Eggs" is "if you control
     # an Egg".
     (r"\bif you control one or more (\w+?)s\b", r"if you control a \1"),
@@ -139,6 +139,25 @@ PHRASES: list[tuple[str, str]] = [
     ),
     (r"\ba creature you controlled died\b", "a creature died under your control"),
     (r"\b(?:that|those) (?:card|creature|permanent|spell|token)s?\b", "it"),
+    # A permanent that "becomes a 5/5 green Plant Boar creature with haste" is rendered one
+    # characteristic at a time, each type added to the ones it has (CR 205.1b).
+    (
+        r"\bhas base power and toughness (\w+/\w+) ?, (?:becomes (\w+) ?, )?"
+        r"(gains haste ?, )?becomes a creature in addition to its other types ?, and "
+        r"becomes an? ([a-z ]+?) in addition to its other types\b",
+        lambda match: " ".join(
+            word
+            for word in (
+                "becomes a",
+                match[1],
+                match[2],
+                match[4],
+                "creature",
+                "with haste" if match[3] else None,
+            )
+            if word
+        ),
+    ),
     # "Becomes a 3/3 Monk creature" is rendered only of types added to the permanent's own,
     # which keeps the others (CR 205.1b). A type that is set renders in other words.
     (
