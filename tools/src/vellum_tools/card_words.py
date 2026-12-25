@@ -259,11 +259,23 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     (r"\beach player's end step\b", "each end step"),
     # Without teams, each other player is an opponent.
     (r"\bfor each other player\b", "for each opponent"),
+    # Several targets of several opponents are controlled by "an opponent" or by "your
+    # opponents".
+    (
+        r"(\btarget (?:[\w-]+ )?(?:creatures|permanents|planeswalkers)) your opponents control\b",
+        r"\1 an opponent controls",
+    ),
+    # Oracle text once said "a permanent entering the battlefield causes" a trigger, and now
+    # says "entering".
+    (r"\bentering the battlefield causes\b", "entering causes"),
     # Every opponent is not the same as one of them ("target opponent", "an opponent"). The two
     # agree only in a game of two players, so XMage and Forge cannot tell them apart in one.
     (r"\b(?:each opponent|(?:your )?opponents)\b", EVERY_OPPONENT),
     # "And/or" says no more than "and" or "or", which are filler.
     (r"\band/or\b", "and"),
+    # One counter of a kind is enough: "has one or more +1/+1 counters on it" is "has a +1/+1
+    # counter on it".
+    (r"\bhas one or more (\S+) counters on (it\b|~)", r"has a \1 counter on \2"),
     # Attacking with creatures and their attacking are one event. "Two or more" is another.
     (
         r"\bwhenever you attack with one or more ([^,.]+?),",

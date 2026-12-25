@@ -3651,5 +3651,47 @@
     "scenario": "generated 10: activate ability 1 on the battlefield with filter partners",
     "gap": "The exporter finds \"you may pay {2}\" by the card's name, so it takes the delayed end step trigger that makes the token for the trigger that asks for the payment. It queues a decline that XMage never asks for, and the choice is left over at the end.",
     "failure": "(Choices of PlayerA) Count are not equal (found [vellum:optional:1:END_TURN:No]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lich-Knights' Conquest",
+    "scenario": "generated 2: cast from hand with filter partners",
+    "gap": "XMage asks for a target that Vellum never asks for, since the returned cards are chosen as the spell resolves, so the exporter has no answer. Forge passes the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rowan's Grim Search",
+    "scenario": "Bargained Rowan's Grim Search may put back only one card",
+    "gap": "XMage takes the cards put back in one choice and does not ask before each one as Vellum does, so it leaves the answers of the script unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rowan's Grim Search",
+    "scenario": "Bargained Rowan's Grim Search may put back only one card",
+    "gap": "Forge takes the cards put back in one choice and does not ask before each one as Vellum does, so the game ends before the script's answers are used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rowan's Grim Search",
+    "scenario": "generated 10: cast with options 1 from hand with filter partners",
+    "gap": "XMage takes the cards put back in one choice and does not ask before each one as Vellum does, so the script's answers move a different number of cards."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rowan's Grim Search",
+    "scenario": "generated 10: cast with options 1 from hand with filter partners",
+    "gap": "Forge takes the cards put back in one choice and does not ask before each one as Vellum does, so the game ends before the script's answers are used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Specter of Mortality",
+    "scenario": "Specter of Mortality that exiles nothing has no second trigger",
+    "gap": "XMage does not use the choice of no cards that the exporter writes and reports it as left over."
+  },
+  {
+    "oracle": "forge",
+    "card": "Specter of Mortality",
+    "scenario": "Specter of Mortality that exiles nothing has no second trigger",
+    "gap": "Forge does not ask which cards to exile as Vellum does, so the game ends before the script's answer is used."
   }
 ]

@@ -56,6 +56,13 @@ was not found and fixed in the same session. Newest first.
   `a_vehicle_that_has_left_remembers_its_assassin` and
   `an_assassin_tapped_past_the_crew_cost_counts` in
   `engine/crates/vellum_rules_tests/tests/all/crew_triggers.rs`.
+- **A counted payment with a fixed part was treated as a cost with {X}.** For
+  "counter target spell unless its controller pays {2} plus an additional {1}
+  for each Faerie you control", mana to be spent only on costs that contain {X}
+  could pay. `asks_for_x` in
+  `engine/crates/vellum_rules/src/casting/payment/unless_amounts.rs` exempted a
+  count and a multiple of a count, but not a number plus a count. Guard:
+  `a_fixed_number_plus_a_count_has_no_x` beside it.
 
 - **A delayed ability could not copy a permanent that had left the
   battlefield.** Esoteric Duplicator's "at the beginning of the next end step,

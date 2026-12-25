@@ -353,6 +353,8 @@ impl Ctx {
             .or_else(|| self.discard_any_number_then_investigate(effects))
             .or_else(|| self.reveal_from_hand_or_top(effects))
             .or_else(|| self.any_number_from_milled(effects))
+            .or_else(|| self.any_number_sacrificed_then_matched(effects))
+            .or_else(|| self.any_number_exiled_then_reflexive(effects))
             .or_else(|| self.draw_for_each_who_did_not_discard(effects))
             .or_else(|| self.said_together(effects))
             .or_else(|| self.two_tokens(effects))
@@ -566,6 +568,18 @@ impl Ctx {
             return clauses;
         }
         match (previous, effect) {
+            // "Draw a card, then discard a card. When you discard a card this way, ...".
+            (
+                Some(Effect::Discard { .. }),
+                &Effect::Reflexive {
+                    condition: Some(Condition::Did),
+                    ability,
+                    carrying: None,
+                    ..
+                },
+            ) if self.discarded == Some(false) => {
+                self.reflexive_led("you discard a card this way", ability, false)
+            }
             // "Target creature gets -2/-2 until end of turn. It gets an additional -1/-1 until
             // end of turn for each Desert you control."
             (

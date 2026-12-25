@@ -18,12 +18,18 @@ use vellum_card::Effect;
 
 /// The mana of an [`Effect::Unless`] whose amount is known only as the instruction is reached:
 /// Whether the words of `cost` have {X} in them: "{X}", or "{X}, where X is this creature's power" for
-/// an amount, but not "{1} for each card in your graveyard".
+/// an amount, but not "{1} for each card in your graveyard" or "{2} plus an additional {1} for
+/// each Faerie you control".
 fn asks_for_x(cost: &Cost) -> bool {
     cost.mana.x > 0
         || (cost.parts().iter()).any(|part| {
             matches!(part, CostPart::GenericFor(amount)
-                if !matches!(amount, Amount::Count(_) | Amount::Times(_, Amount::Count(_))))
+                if !matches!(
+                    amount,
+                    Amount::Count(_)
+                        | Amount::Times(_, Amount::Count(_))
+                        | Amount::Plus(_, Amount::Count(_))
+                ))
         })
 }
 
@@ -100,4 +106,18 @@ pub(super) fn unless_counters<L: Layout>(
         unreachable!("the instruction asks only for a payment of counters");
     };
     Ok(outcome.did)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::asks_for_x;
+    use vellum_card::{Amount, Cost, CostPart, Objects};
+
+    // Mana to be spent only on costs with {X} can't pay a counted generic cost.
+    #[test]
+    fn a_fixed_number_plus_a_count_has_no_x() {
+        static COUNT: Amount = Amount::Count(&Objects::This);
+        static PRICE: Amount = Amount::Plus(2, &COUNT);
+        assert!(!asks_for_x(&Cost::part(&CostPart::GenericFor(&PRICE))));
+    }
 }
