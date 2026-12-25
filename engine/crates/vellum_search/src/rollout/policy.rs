@@ -542,6 +542,15 @@ impl<L: Layout> Policy<'_, L> {
             return 0;
         }
         let cost = a.cost();
+        // Untapping an untapped source does nothing, and where the source's own {T} mana can pay
+        // for it, as Basalt Monolith's {3} can, it could be activated again and again: a loop of
+        // optional actions, which no rule ends (see CR 104.4b). The engine still offers it.
+        if cost.parts().is_empty()
+            && !o.is_tapped()
+            && matches!(a.body(), Behavior::Data(Effect::Untap(Objects::This)))
+        {
+            return 0;
+        }
         if let Some(worth) = Self::milling_cost_worth(a) {
             return worth;
         }
