@@ -238,8 +238,8 @@ def constraints(value: object, build: Build, link: Link) -> Wrapper | None:
         # A single target has no total or second owner to limit.
         if not re.search(r"up_to|exactly|\.range\(|for_each", build.targets[0]):
             raise refused("ability.target_constraints@target", "one target only")
-        # CR 601.2c: "from a single graveyard" holds only among targets that may be
-        # chosen one at a time down to none, so X of them cannot be required.
+        # The engine limits targets to one graveyard only where none is required, so
+        # "exile X target cards from a single graveyard" cannot be said.
         if suffix == ".same_owner()" and not re.search(
             r"up_to|\.range\(0,", build.targets[0]
         ):
