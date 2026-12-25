@@ -12,10 +12,7 @@
 use crate::prelude::*;
 
 /// "A creature card and/or a land card."
-const KINDS: Filter = Filter::AnyOf(&[
-    Filter::Types(Types::CREATURE),
-    Filter::Types(Types::LAND),
-]);
+const KINDS: Filter = Filter::AnyOf(&[Filter::Types(Types::CREATURE), Filter::Types(Types::LAND)]);
 
 /// "Reveal the top X plus one cards of your library. Choose ... Put those cards [to] and the
 /// rest on the bottom of your library in a random order."

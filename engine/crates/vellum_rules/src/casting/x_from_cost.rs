@@ -20,10 +20,10 @@
 //! [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
 
 use crate::bitboard::Bitboard;
+use crate::card::Face;
 use crate::card::{Ability, AbilityKind, Chosen, CostAction, CostPart, Prompt, Purpose, Words};
 use crate::decision::{Candidates, Decision, DecisionKind, Opt};
 use crate::engine::collapse;
-use crate::card::Face;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;

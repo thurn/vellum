@@ -442,6 +442,10 @@ was not found and fixed in the same session. Newest first.
   targets "any target" cost less only for some creature, and its controller
   could not pay the full cost: the players were still offered as targets. Only
   the permanents offered were tested for payability (`affordable_activation`).
+- A game stopped with "a spell offered is payable" when an ability that targets
+  "any target" cost less only for some creature, and its controller could not
+  pay the full cost: the players were still offered as targets. Only the
+  permanents offered were tested for payability (`affordable_activation`).
   Guard: the scenario "Bladegraft Aspirant makes an Equipment ability that
   targets it cheaper", whose moments the interface plays; no type separates the
   targets a reduction reads from the others.

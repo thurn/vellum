@@ -455,7 +455,12 @@ fn said_last(all_colors: bool) -> (&'static str, &'static str) {
 fn x_size(token: &CardDef) -> String {
     let power_only = token.faces.first().and_then(|face| {
         let sized = face.abilities.iter().find(|a| a.is_sized_by_x())?;
-        let [Modification::DefinePt { toughness: None, .. }] = sized.layer()?.modifications else {
+        let [
+            Modification::DefinePt {
+                toughness: None, ..
+            },
+        ] = sized.layer()?.modifications
+        else {
             return None;
         };
         face.toughness
