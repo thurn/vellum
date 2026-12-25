@@ -67,6 +67,7 @@ was not found and fixed in the same session. Newest first.
   `engine/cards/cards_2024_h1/big/esoteric_duplicator.rs`, and
   `SACRIFICED_SIZED_TOKEN` in
   `engine/crates/vellum_cards/src/library/departed_values.rs`.
+
 - **A permanent that a cost sacrifices could not be tapped for that cost's
   mana.** With Urza, Lord High Artificer and two Islands, a creature wearing
   Deconstruction Hammer was not offered "{3}, {T}, Sacrifice Deconstruction
