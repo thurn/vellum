@@ -5,7 +5,7 @@
 //! Draw X cards. If X is 5 or more, you may cast a Hero spell from your hand without paying its
 //! mana cost.
 // End of the generated card header.
-// Provisional (unread 81a37c0ead88, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

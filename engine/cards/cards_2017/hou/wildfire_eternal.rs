@@ -6,7 +6,7 @@
 //! Whenever this creature attacks and isn't blocked, you may cast an instant or sorcery spell from
 //! your hand without paying its mana cost.
 // End of the generated card header.
-// Provisional (unread 5358bbdb8eed, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

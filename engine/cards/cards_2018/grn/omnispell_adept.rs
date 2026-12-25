@@ -5,7 +5,7 @@
 //! {2}{U}, {T}: You may cast an instant or sorcery spell from your hand without paying its mana
 //! cost.
 // End of the generated card header.
-// Provisional (unread 41c3366978ae, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

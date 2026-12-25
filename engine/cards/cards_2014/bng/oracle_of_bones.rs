@@ -8,7 +8,7 @@
 //! When this creature enters, if tribute wasn't paid, you may cast an instant or sorcery spell from
 //! your hand without paying its mana cost.
 // End of the generated card header.
-// Provisional (unread 5580653165ed, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
