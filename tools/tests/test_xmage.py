@@ -21,6 +21,7 @@ from vellum_tools import (
     payment_trace,
     xmage_answer,
     xmage_classes,
+    xmage_commander,
     xmage_costs,
     xmage_devour,
     xmage_exile,
@@ -4788,3 +4789,94 @@ def test_a_room_is_chosen_by_its_unlocked_doors(face: int, name: str) -> None:
     permanent: card_facts.Json = {"card": "Attic // Cellar", "face": face}
     setup: card_facts.Json = {"players": [{"battlefield": [permanent]}]}
     assert xmage_rooms.chosen_name(setup, 0, "Attic // Cellar") == name
+
+
+def test_a_setup_permanent_choosing_a_card_type_is_answered_with_land() -> None:
+    entry: card_facts.Json = {
+        "setup": {
+            "turn": 3,
+            "active": 0,
+            "step": "PrecombatMain",
+            "players": [{"battlefield": []}, {"battlefield": []}],
+        },
+        "actions": [],
+        "cards": {},
+    }
+    export = xmage_java.Export(card="Arachne", scenario="types", method="types")
+    writer = xmage.Exporter(entry, fixture_faces(), export)
+    writer.cards.oracle["Arachne, Psionic Weaver"] = (
+        "As Arachne enters, look at an opponent's hand, then choose a card type other"
+        " than creature."
+    )
+    xmage_commander.choose_type_at_setup(
+        writer, "playerB", {"card": "Arachne, Psionic Weaver"}
+    )
+    assert writer.lines == [
+        'setChoice(playerB, "PlayerA");',
+        'setChoice(playerB, "Land");',
+    ]
+
+
+@pytest.mark.parametrize(("costs", "picks"), [(0, "Island"), (1, "Island^Island")])
+def test_a_silent_take_of_identical_cards_is_queued(costs: int, picks: str) -> None:
+    card = "Consult the Star Charts"
+    entry: card_facts.Json = {
+        "setup": {
+            "turn": 3,
+            "active": 0,
+            "step": "PrecombatMain",
+            "players": [{"battlefield": []}, {"battlefield": []}],
+        },
+        "actions": [
+            {"action": "Cast", "player": 0, "card": card, "face": 0, "costs": costs},
+            {"action": "Resolve"},
+            {"action": "Assert"},
+        ],
+        "cards": {
+            card: {
+                "faces": [
+                    {
+                        "name": card,
+                        "abilities": [
+                            {
+                                "kind": "Spell",
+                                "instructions": [
+                                    {
+                                        "kind": "Dig",
+                                        "take": {"base": 1, "instead": 2},
+                                        "rest": "Random",
+                                    }
+                                ],
+                            }
+                        ],
+                        "casting": [{"bit": 0, "keyword": "Kicker"}],
+                    }
+                ]
+            }
+        },
+    }
+    export = xmage_java.Export(card=card, scenario="take", method="take")
+    writer = xmage.Exporter(entry, fixture_faces(), export)
+    writer.cards.oracle[card] = (
+        "If this spell was kicked, put two of those cards into your hand instead."
+    )
+    before = xmage_trace.Position(
+        turn=3,
+        step="PrecombatMain",
+        decider=0,
+        kind="Priority",
+        purpose="priority",
+        stack=[{"name": card}],
+        flips=[],
+        taps=[],
+        forced=[],
+        flashback=[],
+        face_down=[],
+        creatures=[0, 0],
+    )
+    arranged: card_facts.Json = {"purpose": "arrange", "pick": {"card": "Island"}}
+    after = replace(before, stack=[], forced=[arranged])
+    writer.trace = [before, before, after]
+    writer.index = 2
+    xmage_forced.identical_kicked_take(writer, after)
+    assert writer.lines == [f'addTarget(playerA, "{picks}");']

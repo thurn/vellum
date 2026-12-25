@@ -27,6 +27,7 @@ from . import (
     xmage_craft,
     xmage_evidence,
     xmage_exile,
+    xmage_forced,
     xmage_guards,
     xmage_modes,
     xmage_devour,
@@ -810,6 +811,7 @@ def forced_answers(exporter: Exporter, p: Position) -> None:
     order, then the old target of each spell that had to change a target and could not.
     """
     forced = 0
+    xmage_forced.identical_kicked_take(exporter, p)
     for take in p.automatic_takes:
         for answer in p.forced[forced : take.after_forced]:
             exporter.forced(answer, p)

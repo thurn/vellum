@@ -175,3 +175,21 @@ def queue_looked_at_opponent(exporter: Exporter, who: str, source: str | None) -
     if "enters, look at an opponent's hand" in text:
         opponent = "PlayerB" if who == "playerA" else "PlayerA"
         exporter.emit(f"setChoice({who}, {xmage_java.java_string(opponent)});")
+
+
+def choose_type_at_setup(exporter: Exporter, who: str, permanent: Json) -> None:
+    """Answers the choices XMage asks as a setup permanent "look[s] at an opponent's hand, then
+    choose[s] a card type other than creature" (Arachne, Psionic Weaver). XMage's setup applies
+    the replacement effect and asks before turn 1, where Vellum's setup puts the permanent there
+    with no chosen type. Land is the answer that matches: no land is a spell, so nothing
+    costs more.
+    """
+    card = cast(str, permanent["card"])
+    text = exporter.cards.oracle.get(card, "")
+    if (
+        "enters, look at an opponent's hand, then choose a card type other than creature"
+        in text
+    ):
+        queue_looked_at_opponent(exporter, who, card)
+        exporter.emit(f'setChoice({who}, "Land");')
+
