@@ -1,6 +1,8 @@
 //! Neighbouring values of [`Condition`]s: negation and inner operand mutations.
 
-use vellum_card::{Amount, CastingKind, Comparison, Condition, Filter, Objects, Players, Zone};
+use vellum_card::{
+    Amount, CastingKind, Comparison, Condition, Filter, Objects, Players, Subtype, Zone,
+};
 
 use super::super::targets::{self, Scope};
 use super::super::{Neighbours, here, leak, leak_slice, noted};
@@ -167,6 +169,19 @@ fn parts_with(
         }
         Condition::WasControlledBy(which, who) => {
             was_controlled_by_parts(which, who, rebuild, valid)
+        }
+        Condition::ActivationSpentFrom(from) => {
+            let other = if from == Subtype::Clue {
+                Subtype::Treasure
+            } else {
+                Subtype::Clue
+            };
+            let changed = Condition::ActivationSpentFrom(other);
+            if valid(rebuild(changed)) {
+                vec![(format!("mana from {}", other.name()), changed)]
+            } else {
+                Vec::new()
+            }
         }
         Condition::MeldPair(partner) => {
             targets::filters_matching(partner, Scope::Battlefield, &|f| {

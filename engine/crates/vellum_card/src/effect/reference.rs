@@ -260,10 +260,9 @@ pub enum Objects {
     /// object has changed characteristics." What a cost moved is known as it last was
     /// (CR 608.2h).
     ///
-    /// The engine does not keep what a cost took, so a card table refuses a definition that
-    /// names it (`vellum_kernel`'s `Unpayable::Named`). When a card needs it, the step that
-    /// pays a part with objects has each one remember, as a memo, the spell or the source
-    /// it paid for, and this reads the objects that remember the one resolving.
+    /// The stack entry of the spell or ability keeps the one object its cost chose. A card table
+    /// refuses a definition that names what a cost took where the engine keeps nothing
+    /// (`vellum_kernel`'s `Unpayable::Named`).
     Paid(CostAction),
     /// The objects of a set but the one the ability is on: "each other creature", "other
     /// enchantments you control" ([CR 109.1]): "An object is an ability on the stack, a card,

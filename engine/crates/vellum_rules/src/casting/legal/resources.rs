@@ -6,7 +6,7 @@
 //!
 //! [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 
-use crate::card::{CostPart, Words};
+use crate::card::{CostAction, CostPart, Words};
 use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -27,13 +27,16 @@ pub(super) fn ability_payable<L: Layout>(
     words: Words,
 ) -> bool {
     parts.iter().all(|part| match part {
-        CostPart::Chosen(action, chosen) => {
+        CostPart::Chosen(action, chosen) if *action != CostAction::Untap => {
             let chosen = parts::beside_source(*action, chosen, parts);
             parts::payable_through(s, t, player, slot, *action, &chosen, words)
         }
         CostPart::Materials(chosen) => parts::materials_payable(s, t, player, slot, chosen, words),
         CostPart::Behold(quality) => parts::behold_payable(s, t, player, slot, quality, words),
-        CostPart::This(_)
+        // Its mana abilities may tap the permanents an untap part untaps, so that is asked with
+        // the mana ([`super::activation`]).
+        CostPart::Chosen(..)
+        | CostPart::This(_)
         | CostPart::Loyalty(_)
         | CostPart::LoyaltyX
         | CostPart::Life(_)

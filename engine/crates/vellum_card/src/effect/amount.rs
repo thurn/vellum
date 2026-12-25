@@ -229,6 +229,12 @@ pub enum Amount {
     /// [CR 702.44a]: https://yawgatog.com/resources/magic-rules/#R70244a
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     ColorsSpent,
+    /// "The number of colors of mana spent to activate this ability", as "if exactly three colors
+    /// of mana were spent to activate this ability" asks: [`Amount::ColorsSpent`] of the activated
+    /// ability that reads it. Colorless is no color. A copy of the ability was put on the stack
+    /// and not activated, so it reads 0. Only an ability with no X reads it, because the ability's
+    /// stack entry keeps the colors where it would keep X. Paragon of Modernity.
+    ActivationColorsSpent,
     /// "The amount of mana spent to cast [objects]": the total amount of mana spent to cast
     /// the spell, or the spell that became that permanent, regardless of color. A copy of a
     /// spell was not cast and reads 0 ([CR 707.10]): "a copy of a spell isn't cast". A spell
@@ -544,6 +550,7 @@ impl Amount {
             | Amount::ModesChosen
             | Amount::ChosenNumber
             | Amount::ColorsSpent
+            | Amount::ActivationColorsSpent
             | Amount::ManaSpentOnEntrants
             | Amount::Divided { .. }
             | Amount::ExcessDamage(_)
@@ -624,6 +631,7 @@ impl Amount {
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ActivationColorsSpent
             | Amount::ManaSpentOnEntrants
             | Amount::Divided { .. }
             | Amount::PlayersAttacked => false,

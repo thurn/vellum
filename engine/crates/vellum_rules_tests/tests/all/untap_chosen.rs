@@ -1,0 +1,288 @@
+//! "Untap a tapped creature you control" as a cost ([CR 701.26b]): "Only tapped permanents can be
+//! untapped." A creature tapped for mana while the ability is activated counts, since "mana
+//! abilities must be activated before costs are paid" ([CR 601.2g]).
+//!
+//! [CR 601.2g]: https://yawgatog.com/resources/magic-rules/#R6012g
+//! [CR 701.26b]: https://yawgatog.com/resources/magic-rules/#R70126b
+
+use vellum_card::effect::build::{gain_life, you};
+
+use super::cast::{Game, index_of};
+use super::events::resolve_all;
+use crate::facade::card::{
+    Ability, CardDef, Cost, CostPart, Effect, Face, Filter, ManaSet, ObjectAbility, Trigger, Types,
+};
+use crate::facade::ids::Slot;
+use crate::facade::state::Zone;
+use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Payment, PlayerSet, Profile};
+
+const GAIN: Effect = gain_life(you(), 1);
+const CREATURE: Filter = Filter::Types(Types::CREATURE);
+const ONE: CostPart = CostPart::untap_n(CREATURE, 1);
+const TWO: CostPart = CostPart::untap_n(CREATURE, 2);
+const WHITE: Ability = Ability::tap_for_mana(ManaSet::one(vellum_card::ManaColor::White));
+
+/// "{W}, {T}, Untap a tapped creature you control: You gain 1 life. / {W}{W}, {T}, Untap two tapped
+/// creatures you control: You gain 1 life. / Untap a tapped creature you control: You gain 1 life."
+static FOUNTAIN: CardDef = vellum_card::card(
+    "Test Fountain",
+    &[Face::EMPTY.types(Types::ARTIFACT).abilities(&[
+        Ability::activated(Cost::of(vellum_card::mana("{W}"), &[CostPart::TAP, ONE])).effect(&GAIN),
+        Ability::activated(Cost::of(vellum_card::mana("{W}{W}"), &[CostPart::TAP, TWO]))
+            .effect(&GAIN),
+        Ability::activated(Cost::of_parts(&[ONE])).effect(&GAIN),
+    ])],
+);
+
+/// A 1/1 creature with "{W}, {T}, Untap a tapped creature you control: You gain 1 life."
+static LIVING: CardDef = vellum_card::card(
+    "Test Living Fountain",
+    &[Face {
+        types: Types::ARTIFACT.union(Types::CREATURE),
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[
+            Ability::activated(Cost::of(vellum_card::mana("{W}"), &[CostPart::TAP, ONE]))
+                .effect(&GAIN),
+        ],
+        ..Face::EMPTY
+    }],
+);
+
+/// A 1/1 with "{T}: Add {W}." and "Whenever this creature becomes untapped, you gain 10 life."
+static PILGRIM: CardDef = vellum_card::card(
+    "Test Pilgrim",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[
+            WHITE,
+            Ability::triggered(&Trigger::BECOMES_UNTAPPED).effect(&gain_life(you(), 10)),
+        ],
+        ..Face::EMPTY
+    }],
+);
+
+/// A 1/1 with no ability.
+static BEAR: CardDef = vellum_card::card(
+    "Test Bear",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        ..Face::EMPTY
+    }],
+);
+
+static PLAIN: CardDef = vellum_card::card(
+    "Test White Land",
+    &[Face::EMPTY.types(Types::LAND).abilities(&[WHITE])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&FOUNTAIN, &LIVING, &PILGRIM, &BEAR, &PLAIN]);
+const DECK: &Decklist = &[
+    (4, "Test Fountain"),
+    (4, "Test Living Fountain"),
+    (10, "Test Pilgrim"),
+    (10, "Test Bear"),
+    (20, "Test White Land"),
+];
+
+const HUMAN: Profile = Profile {
+    taps_mana: PlayerSet::EVERYONE,
+    ..Profile::EXACT
+};
+const GREEDY: Profile = Profile {
+    payment: Payment::Greedy,
+    ..Profile::EXACT
+};
+const PROFILES: [Profile; 3] = [Profile::EXACT, GREEDY, HUMAN];
+
+fn activate(slot: Slot, ability: u8) -> Opt {
+    Opt::Activate {
+        slot,
+        ability: ObjectAbility::own(ability),
+    }
+}
+
+fn offered(g: &mut Game, opt: Opt) -> bool {
+    let d = g.current();
+    index_of(&d, opt).is_some()
+}
+
+/// A game in which the starting player controls `source` and `others`, each tapped or not.
+fn with(profile: Profile, source: &str, others: &[(&str, bool)]) -> (Game, Slot, Vec<Slot>) {
+    let mut g = Game::with(&CARDS, DECK, profile);
+    let source = g.give(g.me, source, Zone::Battlefield);
+    let others = (others.iter())
+        .map(|&(name, tapped)| {
+            let slot = g.give(g.me, name, Zone::Battlefield);
+            g.s.board().set_tapped(slot, tapped);
+            slot
+        })
+        .collect();
+    (g, source, others)
+}
+
+/// Activates ability `ability` of `source`, answering each question with the first option but where
+/// `picks` names the object to pick.
+fn activates(g: &mut Game, source: Slot, ability: u8, picks: &[Slot]) {
+    g.pick(activate(source, ability));
+    let mut picks = picks.iter();
+    while g.current().kind != DecisionKind::Priority {
+        if g.current().kind == DecisionKind::ChooseObject {
+            match picks.next() {
+                Some(&slot) => g.pick_object(slot),
+                None => g.choose(crate::facade::Choice(0)),
+            }
+        } else {
+            g.choose(crate::facade::Choice(0));
+        }
+    }
+}
+
+#[test]
+fn an_untapped_creature_never_pays_and_a_tapped_one_does() {
+    for profile in PROFILES {
+        for tapped in [false, true] {
+            let (mut g, source, others) = with(
+                profile,
+                FOUNTAIN.name,
+                &[(BEAR.name, tapped), (PLAIN.name, false)],
+            );
+            assert_eq!(offered(&mut g, activate(source, 0)), tapped, "{profile:?}");
+            assert_eq!(offered(&mut g, activate(source, 2)), tapped, "{profile:?}");
+            if tapped {
+                activates(&mut g, source, 0, &[]);
+                assert!(!g.s.object(others[0]).is_tapped());
+                assert!(g.s.object(others[1]).is_tapped());
+            }
+        }
+    }
+}
+
+/// The only tapped creature is the one that makes the mana. It becomes untapped, so what triggers
+/// on that does.
+#[test]
+fn a_creature_tapped_for_the_mana_pays() {
+    for profile in PROFILES {
+        let (mut g, source, others) = with(profile, FOUNTAIN.name, &[(PILGRIM.name, false)]);
+        // With no mana to pay, nothing taps it.
+        assert!(!offered(&mut g, activate(source, 2)));
+        let life = g.s.player(g.me).life();
+        activates(&mut g, source, 0, &[]);
+        assert!(!g.s.object(others[0]).is_tapped());
+        assert!(g.s.object(source).is_tapped());
+        resolve_all(&g.t, &mut g.s, &mut g.x);
+        assert_eq!(i64::from(g.s.player(g.me).life() - life), 11);
+    }
+}
+
+/// Beside a land that makes the same mana, the creature must be the one tapped, whoever pays.
+#[test]
+fn the_payment_taps_a_creature_rather_than_a_land_where_the_cost_needs_it() {
+    for profile in PROFILES {
+        let (mut g, source, others) = with(
+            profile,
+            FOUNTAIN.name,
+            &[
+                (PLAIN.name, false),
+                (PLAIN.name, false),
+                (PILGRIM.name, false),
+                (BEAR.name, true),
+            ],
+        );
+        activates(&mut g, source, 1, &[]);
+        assert!(!g.s.object(others[2]).is_tapped(), "{profile:?}");
+        assert!(!g.s.object(others[3]).is_tapped(), "{profile:?}");
+        let lands = [others[0], others[1]];
+        assert_eq!(
+            lands.iter().filter(|&&l| g.s.object(l).is_tapped()).count(),
+            1,
+            "{profile:?}"
+        );
+    }
+}
+
+#[test]
+fn two_are_asked_for_one_at_a_time_among_the_tapped() {
+    let (mut g, source, others) = with(
+        Profile::EXACT,
+        FOUNTAIN.name,
+        &[
+            (PLAIN.name, false),
+            (PLAIN.name, false),
+            (PILGRIM.name, true),
+            (PILGRIM.name, false),
+            (BEAR.name, true),
+            (BEAR.name, false),
+        ],
+    );
+    activates(&mut g, source, 1, &[others[4], others[2]]);
+    for slot in &others[2..] {
+        assert!(!g.s.object(*slot).is_tapped());
+    }
+    // One tapped creature, and lands for the mana, are not enough for two.
+    let (mut g, source, _) = with(
+        Profile::EXACT,
+        FOUNTAIN.name,
+        &[
+            (PLAIN.name, false),
+            (PLAIN.name, false),
+            (BEAR.name, true),
+            (BEAR.name, false),
+        ],
+    );
+    assert!(!offered(&mut g, activate(source, 1)));
+}
+
+/// An opponent's tapped creature is not one "you control".
+#[test]
+fn another_players_creature_does_not_pay() {
+    let (mut g, source, _) = with(Profile::EXACT, FOUNTAIN.name, &[(PLAIN.name, false)]);
+    let theirs = g.give(g.them, BEAR.name, Zone::Battlefield);
+    g.s.board().set_tapped(theirs, true);
+    assert!(!offered(&mut g, activate(source, 0)));
+    assert!(!offered(&mut g, activate(source, 2)));
+}
+
+/// The parts of a cost are paid in any order ([CR 601.2h]), so a source that is a creature and taps
+/// for {T} may be the tapped creature it untaps.
+///
+/// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
+#[test]
+fn the_source_tapped_for_its_own_cost_pays() {
+    for profile in PROFILES {
+        let (mut g, source, _) = with(profile, LIVING.name, &[(PLAIN.name, false)]);
+        activates(&mut g, source, 0, &[]);
+        assert!(!g.s.object(source).is_tapped(), "{profile:?}");
+    }
+}
+
+/// With {W} floating and a tapped creature, a player who pays {W}{W} by hand must tap
+/// the creature that makes mana before spending what floats, so that two are tapped to untap.
+#[test]
+fn a_player_paying_by_hand_is_offered_only_what_leaves_the_untap_payable() {
+    let (mut g, source, others) = with(
+        Profile {
+            payment: Payment::Manual,
+            ..Profile::EXACT
+        },
+        FOUNTAIN.name,
+        &[
+            (PLAIN.name, false),
+            (PLAIN.name, false),
+            (PILGRIM.name, false),
+            (BEAR.name, true),
+        ],
+    );
+    g.current();
+    let land = g.s.permanent_at(others[0]).unwrap();
+    let white = vellum_card::ManaColor::White;
+    crate::facade::mana::activate(&mut g.s, &g.t, &mut g.x.events, land, white).unwrap();
+    activates(&mut g, source, 1, &[]);
+    assert!(!g.s.object(others[2]).is_tapped());
+    assert!(!g.s.object(others[3]).is_tapped());
+    assert!(g.s.object(source).is_tapped());
+}

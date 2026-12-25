@@ -278,6 +278,16 @@ impl<L: Layout> Copies<L> {
                 StackItem::Activated { of, .. } => of.controller = self.controller.into(),
                 StackItem::Spell { .. } => return Ok(()),
             }
+            // A copy of an ability is put on the stack, not activated, so no mana was spent on it.
+            if game
+                .table
+                .can_either(Capability::MarksMana, Capability::ColorsSpent)
+                && matches!(copy.item, StackItem::Activated { .. })
+                && (copy.ability_in(game.table))
+                    .is_some_and(vellum_card::Ability::reads_activation_mana)
+            {
+                copy.forget_activation_spent();
+            }
             copy.batch = L::Batch::ONE;
             if self.new_targets && !copy.targets.is_empty() {
                 retarget_copy(game, resolution, self.controller, &mut copy, modes, None)?;

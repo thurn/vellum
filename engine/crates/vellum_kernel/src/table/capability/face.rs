@@ -715,6 +715,9 @@ fn casting_capabilities(face: &Face) -> Capabilities {
         found |= Capability::PaysWithObjects.bit();
     }
     for option in face.casting {
+        if option.mana_from().is_some() {
+            found |= Capability::MarksMana.bit();
+        }
         if let CastingOption::Alternative {
             condition: Some(condition),
             ..
@@ -821,6 +824,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 | CastingOption::Rewritten { .. }
                 | CastingOption::Evoke { .. }
                 | CastingOption::Alternative { .. }
+                | CastingOption::AlternativeFrom { .. }
                 | CastingOption::Fuse
                 | CastingOption::Prototype { .. }
                 | CastingOption::Dash(_)

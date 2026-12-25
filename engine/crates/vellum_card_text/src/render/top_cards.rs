@@ -207,6 +207,7 @@ impl Ctx {
             | Amount::AsCast(_)
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::ManaSpentOnEntrants

@@ -6,6 +6,9 @@
 //! Prismatic Ending's "if its mana value is less than or equal to the number of colors of mana
 //! spent to cast this spell".
 //!
+//! And the colors of mana spent to activate an ability (`Amount::ActivationColorsSpent`): Paragon of
+//! Modernity's "If exactly three colors of mana were spent to activate this ability".
+//!
 //! Implements: none. Records the mana an activation spent and compares a mana cost with it.
 //!
 //! The record is kept only in a game with such a card ([`Capability::SpentOnX`]), only for an
@@ -80,8 +83,8 @@ pub(crate) fn colors_of<N: Copy + Default + PartialEq>(spent: &[N; 6]) -> u8 {
 
 /// Records `spent`, mana just spent paying the cost of what `c` casts or activates, on its
 /// stack entry, if it is an ability whose effect reads it, and its colors, if it is a spell
-/// whose face reads them. The ability's mana cost is its {X} alone, so all of it was spent
-/// on X. One AND in a game whose cards never read either.
+/// whose face or an ability that reads them. The mana cost of an ability that reads the mana
+/// spent on its X is its {X} alone, so all of it was spent on X. One AND in a game whose cards never read either.
 #[inline]
 pub(super) fn record<L: Layout>(
     s: &mut State<L>,
@@ -154,6 +157,13 @@ fn record_read<L: Layout>(
         {
             super::expend::record(s, t, sink, c.player, &spent)?;
         }
+        return Ok(());
+    }
+    if t.can(Capability::ColorsSpent)
+        && c.kind == CastKind::Activation
+        && (entry.ability_in(t)).is_some_and(vellum_card::Ability::reads_activation_colors)
+    {
+        s.record_activation_spent(colors_of(&spent));
         return Ok(());
     }
     if !t.can(Capability::SpentOnX) {

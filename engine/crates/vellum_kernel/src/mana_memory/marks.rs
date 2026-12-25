@@ -22,7 +22,7 @@
 //!
 //! Implements: none. Stores which mana the rules marked.
 
-use vellum_card::{Amount, CardDef, ManaColor, Node, Objects, Subtype, Types};
+use vellum_card::{Amount, CardDef, Condition, ManaColor, Node, Objects, Subtype, Types};
 
 use super::{RememberedMana, RestrictionId, marked_len, restricted_len};
 use crate::fixed::Full;
@@ -50,7 +50,9 @@ pub fn maker<L: Layout>(marks: u8, source: ObjectRef<L>) -> Option<ObjectRef<L>>
 
 /// What a card asks of the source of mana, which has a mark of its own: a subtype, "mana from a
 /// Cave" ([`Amount::ManaSpentFrom`]), or one of some card types, "mana from creatures"
-/// ([`Amount::ManaSpentFromType`]).
+/// ([`Amount::ManaSpentFromType`]). A subtype is also what an activated ability asks of the mana spent
+/// on it ([`Condition::ActivationSpentFrom`]) and what a cost limits its mana to
+/// ([`vellum_card::CastingOption::AlternativeFrom`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ManaMark {
     Subtype(Subtype),
@@ -83,26 +85,41 @@ pub(crate) struct ManaMarks {
 }
 
 impl ManaMarks {
+    /// The place of `mark` in the marks, a new one if no card asked for it before.
+    fn place(&mut self, mark: ManaMark) -> usize {
+        let place = self.asked.iter().position(|&of| of == mark);
+        let place = place.unwrap_or_else(|| {
+            self.asked.push(mark);
+            self.asked.len() - 1
+        });
+        assert!(
+            place < MANA_MARKS,
+            "a game's cards ask about mana from at most {MANA_MARKS} kinds of source"
+        );
+        place
+    }
+
     pub(crate) fn of(defs: &[&'static CardDef]) -> ManaMarks {
         let mut marks = ManaMarks::default();
         let abilities = defs
             .iter()
             .flat_map(|def| def.faces)
             .flat_map(|face| face.abilities.iter().chain(face.grants));
+        for from in (defs.iter().flat_map(|def| def.faces))
+            .flat_map(|face| face.casting)
+            .filter_map(|option| option.mana_from())
+        {
+            marks.place(ManaMark::Subtype(from));
+        }
         for ability in abilities {
             ability.walk(&mut |node| {
+                if let Node::Condition(Condition::ActivationSpentFrom(from)) = node {
+                    marks.place(ManaMark::Subtype(*from));
+                }
                 let Some((objects, mark)) = ManaMark::asked(node) else {
                     return;
                 };
-                let place = marks.asked.iter().position(|&of| of == mark);
-                let place = place.unwrap_or_else(|| {
-                    marks.asked.push(mark);
-                    marks.asked.len() - 1
-                });
-                assert!(
-                    place < MANA_MARKS,
-                    "a game's cards ask about mana from at most {MANA_MARKS} kinds of source"
-                );
+                let place = marks.place(mark);
                 if objects == Objects::TriggeredOn {
                     marks.of_spells_cast |= 1 << place;
                 }

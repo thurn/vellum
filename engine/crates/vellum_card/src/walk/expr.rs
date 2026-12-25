@@ -236,6 +236,7 @@ impl Amount {
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ActivationColorsSpent
             | Amount::ManaSpentOnEntrants
             | Amount::Divided {
                 total: crate::effect::DividedTotal::Fixed(_) | crate::effect::DividedTotal::X,
@@ -336,6 +337,7 @@ impl Condition {
             | Condition::ItIs(_)
             | Condition::Paid(_)
             | Condition::SpentMana(_)
+            | Condition::ActivationSpentFrom(_)
             | Condition::FirstOfTurn(_)
             | Condition::During { turn: None, .. } => {}
             Condition::During {

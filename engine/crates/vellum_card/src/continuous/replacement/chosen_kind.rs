@@ -138,6 +138,7 @@ impl ChosenKind {
             | Purpose::Pair
             | Purpose::TapCost
             | Purpose::TapX
+            | Purpose::UntapCost
             | Purpose::UnlessDiscardsAtRandom
             | Purpose::ChooseKeyword
             | Purpose::MaySacrifice

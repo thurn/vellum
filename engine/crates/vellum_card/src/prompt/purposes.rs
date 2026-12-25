@@ -483,6 +483,10 @@ purposes! {
     /// (see [CR 107.3a](https://yawgatog.com/resources/magic-rules/#R1073a)): exactly
     /// [`Prompt::count`] of them, with no way to decline. Secluded Starforge asks it.
     TapX = "tap-x" => Pick,
+    /// The tapped permanents an "Untap N tapped ... you control" cost untaps
+    /// ([`crate::CostPart::untap_n`], CR 601.2h), as many as [`Prompt::most`] says are left. Halo
+    /// Fountain asks it.
+    UntapCost = "untap-cost" => Pick,
     /// The keyword an effect gives, of those it offers, chosen as it resolves (CR 608.2d). Each
     /// option is the bit of one keyword in `Keywords`.
     ChooseKeyword = "choose-keyword" => Mode,

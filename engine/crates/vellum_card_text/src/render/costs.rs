@@ -786,6 +786,17 @@ pub fn render_tapped_permanents(filter: Filter, n: u8, words: &Words) -> String 
     })
 }
 
+/// What a cost that untaps permanents untaps, read through text changes: "two tapped creatures you
+/// control".
+pub fn render_untapped_permanents(chosen: Chosen, words: &Words) -> Option<String> {
+    let mut ctx = Ctx {
+        words: *words,
+        ..Ctx::bare(AbilityKind::Activated)
+    };
+    let untaps = ctx.chosen(CostAction::Untap, chosen)?;
+    untaps.strip_prefix("untap ").map(ToOwned::to_owned)
+}
+
 /// What craft's materials are, whichever zone they lie in, read through text changes: "a
 /// creature", "one or more Dinosaurs". Materials of any kind are cards ("one or more cards").
 pub fn render_materials(chosen: Chosen, words: &Words) -> Option<String> {

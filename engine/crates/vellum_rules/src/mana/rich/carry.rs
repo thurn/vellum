@@ -49,7 +49,7 @@ pub(in crate::mana) fn pay<L: Layout>(
             }
         }
     }
-    let order = order(sources, plan, seq, s.player(player).mana().amounts());
+    let order = order(sources, plan, seq, sources.pool(s, player));
     let Some(order) = order else {
         debug_assert!(false, "a planned payment has an order");
         return Err(Full::here());
@@ -97,7 +97,7 @@ pub(in crate::mana) fn pay<L: Layout>(
             remembered::spend_counted(s, t, player, ManaColor::ALL[k], n, &paying)?;
         }
     }
-    debug_assert_eq!(s.player(player).mana().amounts(), plan.left);
+    debug_assert!(sources.is_limited() || s.player(player).mana().amounts() == plan.left);
     Ok(spent)
 }
 

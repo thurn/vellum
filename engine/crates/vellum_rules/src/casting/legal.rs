@@ -289,8 +289,9 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             let Some(funds) = now.funds(s, t) else {
                 return Some(Refusal::Mana);
             };
-            let pays = funds.pays(s, t, cost, Bitboard::EMPTY)
+            let pays = payment::pays_plainly(s, t, funds, cost, face, costs)
                 || (t.can_any([
+                    Capability::MarksMana,
                     Capability::RemembersMana,
                     Capability::PricedMana,
                     Capability::ManaChanges,

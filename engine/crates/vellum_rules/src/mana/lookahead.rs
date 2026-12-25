@@ -581,7 +581,7 @@ pub(super) fn looking_ahead<L: Layout>(
             }
         }
     };
-    each_plan(cost, s.player(player).mana().amounts(), sources, &mut |p| {
+    each_plan(cost, sources.pool(s, player), sources, &mut |p| {
         consider(p, None);
         true
     })?;

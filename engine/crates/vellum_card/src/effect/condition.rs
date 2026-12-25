@@ -291,6 +291,15 @@ pub enum Condition {
     /// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     SpentMana(ManaCost),
+    /// "If mana from a [subtype] was spent to activate this ability", of the activated ability that
+    /// asks. The permanent is judged as it makes the mana ([CR 106.3]): "If mana is produced by an
+    /// ability, the source of that mana is the source of that ability". So a Treasure sacrificed
+    /// for the mana counts. A copy of the ability was put on the stack and not activated, so the
+    /// condition fails for it. Only an ability with no X asks it, because the ability's stack
+    /// entry keeps the answer where it would keep X. Jetmir's Fixer.
+    ///
+    /// [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
+    ActivationSpentFrom(crate::Subtype),
     Not(&'static Condition),
     /// Every one of them: "if ... and ...".
     All(&'static [Condition]),
@@ -552,6 +561,7 @@ impl Condition {
             | Condition::AsCast(_) => true,
             Condition::Paid(_)
             | Condition::SpentMana(_)
+            | Condition::ActivationSpentFrom(_)
             | Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::EchoDue
@@ -669,6 +679,7 @@ impl Condition {
                 | Condition::DealtDamageToPlayer
                 | Condition::Paid(_)
                 | Condition::SpentMana(_)
+                | Condition::ActivationSpentFrom(_)
                 | Condition::AbilityNotUsedThisTurn
                 | Condition::EchoDue
                 | Condition::HasAnotherActivatedAbility

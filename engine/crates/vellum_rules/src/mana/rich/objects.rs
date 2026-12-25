@@ -82,7 +82,7 @@ pub(in crate::mana) fn pays_with_objects<L: Layout>(
         },
     );
     let both = &both[..len];
-    let pool = s.player(player).mana().amounts();
+    let pool = all.pool(s, player);
     (0u32..1 << len).any(|tapped| {
         let mut out = exclude;
         let mut spare = spare;

@@ -2231,5 +2231,12 @@
     "scenario": "generated 2: cast from hand with regeneration shields",
     "cr": "CR 601.2c (https://yawgatog.com/resources/magic-rules/#R6012c): \"The player announces their choice of an appropriate object or player for each target the spell requires.\"",
     "reason": "XMage cannot cast The Fall of Kroog at all: TheFallOfKroogTarget.possibleTargets reads the chosen opponent from the spell on the stack, and returns nothing while the card is still in hand, so the cast is never offered. Forge plays it as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Corpse Explosion",
+    "scenario": "Corpse Explosion reads Tarmogoyf's power as it was in the graveyard",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"the effect uses the object's last known information.\"",
+    "reason": "XMage's CorpseExplosionEffect reads the power printed on the exiled card, which is 0 for Tarmogoyf, and not the power it had in the graveyard, 2 for a creature card and a land card. The card's ruling says to use the card's power as it last existed in the graveyard. Forge deals 2 damage as Vellum does."
   }
 ]

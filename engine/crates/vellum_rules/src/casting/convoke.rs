@@ -215,7 +215,7 @@ pub(super) fn convoke_pays<L: Layout>(
     let kinds = |o| kinds(s, index, o);
     if kept.is_empty()
         && !cost.differs()
-        && let Some(supply) = funds.with_free_substitutes(t, objects, kinds)
+        && let Some(supply) = funds.with_free_substitutes(t, &paying, objects, kinds)
     {
         return supply.pays(cost.cost);
     }
@@ -388,7 +388,7 @@ pub(super) fn options<L: Layout>(
     let supply = match &funds {
         // Mana that pays more symbols than creatures do can't be counted with them.
         Some(_) if left_to_pay.differs() => None,
-        Some(funds) => funds.with_free_substitutes(t, able, kinds),
+        Some(funds) => funds.with_free_substitutes(t, &paying, able, kinds),
         None => Some(FreeSubstitutes::objects_only(s, able, kinds)),
     };
     let left = colors_left(&cost);

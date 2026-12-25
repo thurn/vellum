@@ -2,16 +2,19 @@
 //! reads it as it resolves, as Illusionary Mask's "a creature card in your hand whose mana cost
 //! could be paid by some amount of, or all of, the mana you spent on {X}".
 //!
-//! Implements: none. Stores the amounts of each kind of mana spent on an ability's X.
+//! Implements: none. Stores the mana spent on an ability for its effect.
 //!
 //! Only [`crate::Large`] holds it: [`crate::Small`]'s record is `()`, which holds only
 //! "nothing spent" and refuses anything else with [`Full`], so a game records it by moving to
 //! `Large` and a game whose cards never ask stores nothing in any stack entry.
+//!
+//! An ability with no X that reads what was spent to activate it keeps that in the place of its X
+//! ([`StackEntry::activation_spent`]).
 
 use vellum_card::ManaColor;
 
 use crate::fixed::Full;
-use crate::layout::{Layout, Queue};
+use crate::layout::{Layout, Number as _, Queue, UnsignedNumber as _};
 use crate::state::{StackEntry, State};
 
 /// How much of each kind of mana was spent, by [`ManaColor`] index: W, U, B, R, G, C.
@@ -71,7 +74,37 @@ impl<L: Layout> StackEntry<L> {
     }
 }
 
+impl<L: Layout> StackEntry<L> {
+    /// What an activated ability with no X reads of the mana spent to activate it: a bit for each
+    /// color spent ([`vellum_card::Amount::ActivationColorsSpent`]), or for each subtype of
+    /// [`crate::GameTable::mana_marks`] that made some of it
+    /// ([`vellum_card::Condition::ActivationSpentFrom`]). The card table allows an ability only
+    /// one of the two, and only where nothing else uses the entry's X, which holds it.
+    #[inline]
+    pub fn activation_spent(&self) -> u8 {
+        self.x.to_u8_saturating()
+    }
+
+    /// Forgets the mana spent, of a copy of the ability, which was not activated.
+    pub fn forget_activation_spent(&mut self) {
+        self.x = L::Count::ZERO;
+    }
+}
+
 impl<L: Layout> State<L> {
+    /// Adds `spent` to what the ability being activated, the top of the stack, keeps of the mana
+    /// spent on it ([`StackEntry::activation_spent`]): a manual payment spends one mana at a time.
+    #[cold]
+    #[inline(never)]
+    pub fn record_activation_spent(&mut self, spent: u8) {
+        let entry = self
+            .stack
+            .as_mut_slice()
+            .last_mut()
+            .expect("the ability being activated");
+        entry.x = L::Count::from(entry.activation_spent() | spent);
+    }
+
     /// Records that `amount` mana of the kind `color` was spent on the X of the ability being
     /// activated, the top of the stack, as its cost is paid.
     ///

@@ -16,6 +16,7 @@ impl Condition {
             | Condition::WonClash
             | Condition::Paid(_)
             | Condition::SpentMana(_)
+            | Condition::ActivationSpentFrom(_)
             | Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::EchoDue

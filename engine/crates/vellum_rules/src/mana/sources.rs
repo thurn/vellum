@@ -7,6 +7,7 @@ mod alternative;
 mod changes;
 mod costly;
 mod fixed;
+mod limited;
 mod production;
 mod restricted;
 mod riders;
@@ -220,6 +221,9 @@ pub(crate) struct Sources<L: Layout = Small> {
     /// Which sources make mana that the spell paid for counts by what made it
     /// ([`Paying::marks`]). `None` for any other payment.
     pub(super) watched: Option<Box<watched::Watched>>,
+    /// The floating mana the payment may spend, where only some of the player's mana pays for it
+    /// ([`limited`]). `None` for any other payment.
+    limited: Option<Box<[L::Mana; KINDS]>>,
 }
 
 pub(super) use super::limits::allowed;
@@ -367,6 +371,12 @@ impl<L: Layout> Sources<L> {
     ) -> Result<Self, Full> {
         // Built in place: a copy of its classes costs every payment.
         let mut out = Sources::<L>::default();
+        let exclude = if paying.is_limited() {
+            out.limit(s, player, paying);
+            exclude | paying.refused_sources(s, t, player)
+        } else {
+            exclude
+        };
         let alternatives = t.can(Capability::SacrificeAlternative);
         let scan = SourceScan::new(s, t, player, paying);
         let mut restricted_slots: L::Queue<_, 16> = Default::default();
@@ -389,7 +399,12 @@ impl<L: Layout> Sources<L> {
             if exclude.stops(slot, d) {
                 continue;
             }
-            let (plain, makes_restricted) = match scan.classify(slot, d) {
+            let found = if paying.is_limited() {
+                limited::classify(&scan, slot, d)?
+            } else {
+                scan.classify(slot, d)
+            };
+            let (plain, makes_restricted) = match found {
                 Production::Sequence => {
                     let changes = scan.changes.as_ref().map(|c| c.matching(s, t, slot));
                     out.memory |= super::rich::collect_extra(

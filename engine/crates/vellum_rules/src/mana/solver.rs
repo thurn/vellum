@@ -441,6 +441,9 @@ pub(super) fn plans_from<L: Layout>(
     // See CR 118.3: "a permanent that's already tapped can't be tapped to pay a cost".
     let check_all = check_all || (check && paying.tap_cost.is_some());
     let mut accepted = |p: PlanRef<'_, L>| {
+        if !sources.keeps_limit(p, cost.total(0)) {
+            return false;
+        }
         if !check_all && (!check || (sources.sacrificed(p) == 0 && !sources.untaps(p))) {
             return true;
         }
@@ -451,7 +454,7 @@ pub(super) fn plans_from<L: Layout>(
             false
         }
     };
-    let pool = s.player(player).mana().amounts();
+    let pool = sources.pool(s, player);
     let rich = t.can_either(Capability::PricedMana, Capability::ManaChanges);
     // A mandatory tap can distinguish plans with identical mana and sacrifices.
     let by_outcome = || !check_all && (!check || (!sources.has_consumed && !sources.has_untap));

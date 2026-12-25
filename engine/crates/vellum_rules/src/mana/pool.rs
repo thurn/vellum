@@ -417,10 +417,29 @@ impl<L: Layout> Funds<L> {
         paying: Paying<L>,
     ) -> bool {
         let cost = L::payment_cost(cost);
+        if paying.is_limited() {
+            return self.pays_limited(s, t, cost, exclude, paying);
+        }
         self.pays(s, t, cost, exclude)
             || (paying.reads_restrictions(t) && self.pays_restricted(s, t, cost, exclude, paying))
             || (self.may_have_rich
                 && super::rich::pays(self, s, t, cost, exclude, paying, Outlets::Count))
+    }
+
+    /// [`Funds::pays_for`] where only some of the player's mana may pay
+    /// ([`Paying::is_limited`]): these funds count all of it, so the payment's own sources answer.
+    #[cold]
+    #[inline(never)]
+    fn pays_limited(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+        exclude: Bitboard<L::Slot>,
+        paying: Paying<L>,
+    ) -> bool {
+        payable(s, t, self.player, cost, exclude, paying)
+            .unwrap_or_else(|_| super::approximate::assumed_payable())
     }
 
     /// [`Funds::pays_for`] for a payment that offers no outlet (a mana ability whose cost
@@ -437,6 +456,9 @@ impl<L: Layout> Funds<L> {
         paying: Paying<L>,
     ) -> bool {
         let cost = L::payment_cost(cost);
+        if paying.is_limited() {
+            return self.pays_limited(s, t, cost, exclude, paying);
+        }
         self.pays(s, t, cost, exclude)
             || (paying.reads_restrictions(t) && self.pays_restricted(s, t, cost, exclude, paying))
             || (self.may_have_rich
@@ -458,6 +480,9 @@ impl<L: Layout> Funds<L> {
     ) -> bool {
         if !self.may_have_rich {
             return false;
+        }
+        if paying.is_limited() {
+            return self.pays_for(s, t, cost, Bitboard::EMPTY, paying);
         }
         // A mana ability that exiles cards from a graveyard may not take the card being cast from
         // there, which is on the stack by the time mana is paid (see CR 601.2a).
@@ -531,6 +556,9 @@ impl<L: Layout> Funds<L> {
         paying: Paying<L>,
         restricted: &[remembered::Restricted<L>],
     ) -> bool {
+        if paying.is_limited() {
+            return self.pays_for(s, t, cost, exclude, paying);
+        }
         let entries = remembered::accepted_entries(s, t, self.player, paying);
         let any_source = restricted.iter().any(|r| {
             !exclude.contains(r.slot) && paying.accepts(s, t, r.restriction, r.chosen_type)
@@ -600,10 +628,12 @@ impl<L: Layout> Funds<L> {
     pub(crate) fn with_free_substitutes(
         &self,
         t: &GameTable,
+        paying: &Paying<L>,
         objects: Bitboard<L::Slot>,
         kinds: impl Fn(L::Slot) -> u8,
     ) -> Option<FreeSubstitutes<L>> {
         if self.may_have_rich
+            || paying.is_limited()
             || self.amounts
             || t.can(Capability::RemembersMana)
             || !(objects & self.slots).is_empty()
@@ -654,6 +684,10 @@ impl<L: Layout> Funds<L> {
             let player = self.player;
             super::rich::pays_with_objects(s, t, player, cost, exclude, paying, objects, kinds)
         };
+        // These funds count mana that may not pay, and the rich path scans only what may.
+        if paying.is_limited() {
+            return rich();
+        }
         // More restricted sources than a small layout holds, as in [`Funds::pays_restricted`].
         // In a game whose cards make no restricted mana the list is empty.
         let Ok(restricted) = remembered::restricted_sources(s, t, self.player) else {
@@ -747,6 +781,13 @@ impl<L: Layout> Funds<L> {
         t: &GameTable,
         paying: Paying<L>,
     ) -> Result<Bitboard<L::Slot>, Full> {
+        if paying.is_limited() {
+            let all = Sources::of(s, t, self.player, Bitboard::EMPTY, paying)?;
+            let classes = all.classes().iter().map(|c| c.members);
+            return Ok(classes
+                .chain(all.extras.iter().map(|extra| extra.members))
+                .fold(Bitboard::EMPTY, |found, members| found | members));
+        }
         let mut sources = self.slots;
         if self.may_have_rich {
             for extra in Sources::of(s, t, self.player, Bitboard::EMPTY, paying)?.extras {

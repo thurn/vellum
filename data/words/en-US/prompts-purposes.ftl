@@ -448,6 +448,11 @@ prompt-tap-two =
 prompt-tap-named =
     .title = Tap { $what }.
 
+# Composed: the pick of the permanents a cost untaps, as Arena words the pick of those a cost
+# sacrifices. $what is card text: "two tapped creatures you control".
+prompt-untap-named =
+    .title = Untap { $what }.
+
 # Composed: ward's "Discard a card at random." asked of the player who targeted, in the words of
 # the other costs they may decline.
 prompt-unless-discards-at-random =

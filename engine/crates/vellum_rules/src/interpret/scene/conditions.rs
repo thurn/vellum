@@ -29,6 +29,18 @@ impl<L: Layout> Scene<'_, L> {
             && objects.all(|slot| self.s.marks(slot).contains(ObjectMarks::ECHO_DUE))
     }
 
+    /// Whether some of the mana spent to activate this ability was made by a permanent of the
+    /// subtype `from`, by the marks its entry keeps where it would keep its X
+    /// (`StackEntry::activation_spent`).
+    #[cold]
+    #[inline(never)]
+    fn activation_spent_from(&self, from: vellum_card::Subtype) -> bool {
+        let mark = self
+            .t
+            .mana_mark(vellum_kernel::mana_memory::marks::ManaMark::Subtype(from));
+        mark.is_some_and(|mark| self.x.to_i64() & (1 << mark) != 0)
+    }
+
     /// Whether `condition` holds.
     pub(crate) fn holds(&self, condition: &Condition) -> bool {
         self.try_holds(condition).unwrap_or(false)
@@ -64,6 +76,7 @@ impl<L: Layout> Scene<'_, L> {
             // See CR 732.1: the game has day or night, or neither.
             Condition::ItIs(time) => self.s.day_night() == crate::turn::day_night::of_time(time),
             Condition::SpentMana(cost) => self.spent_mana(cost),
+            Condition::ActivationSpentFrom(from) => self.activation_spent_from(from),
             // Each side is never less than zero (CR 107.1b).
             // A tally kept as yes or no is read from its flag (`scene::amounts::tally`).
             Condition::Compare(left, comparison, right)

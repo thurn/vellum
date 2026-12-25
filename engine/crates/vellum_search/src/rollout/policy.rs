@@ -418,6 +418,7 @@ impl<L: Layout> Policy<'_, L> {
                 // another cost.
                 | CastingOption::Keyed { .. }
                 | CastingOption::KeyedParts { .. }
+                | CastingOption::AlternativeFrom { .. }
                 | CastingOption::Aftermath => 0,
                 // Dash trades a lasting blocker for an immediate attacker and keeps the card.
                 CastingOption::Impending { .. }

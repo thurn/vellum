@@ -71,9 +71,9 @@ pub(in crate::casting) fn casualty_x<L: Layout>(
 /// (`vellum_kernel`'s `payable::keeps_paid_object`). Every spell keeps the permanent it
 /// returned to its owner's hand, since the permanent it becomes may enter as a copy of a card
 /// that reads it. It keeps what its cost chose too ([`CostAction::Choose`]), and the permanent
-/// its own additional cost `part` sacrificed, or the card it discarded, where its effect reads it,
-/// as "If the sacrificed permanent was a Vehicle" and "If the discarded card wasn't a land card"
-/// do. The part of a keyword, such as bargain's
+/// its own additional cost `part` sacrificed, or the card it discarded or exiled, where its effect
+/// reads it, as "If the sacrificed permanent was a Vehicle", "If the discarded card wasn't a land
+/// card" and "damage equal to the exiled card's power" do. The part of a keyword, such as bargain's
 /// sacrifice, is none that an effect names, but casualty X's, whose copy reads the power of what
 /// it sacrificed ([`casualty_x`]).
 #[inline]
@@ -89,7 +89,10 @@ pub(in crate::casting) fn keeps_paid<L: Layout>(
             StackItem::Spell { card, face, .. } => {
                 matches!(action, CostAction::ReturnToHand | CostAction::Choose)
                     || part.is_some_and(is_casualty_x)
-                    || matches!(action, CostAction::Sacrifice | CostAction::Discard) && {
+                    || matches!(
+                        action,
+                        CostAction::Sacrifice | CostAction::Discard | CostAction::Exile
+                    ) && {
                         let face = t.def(card).face(face);
                         (face.additional_cost.iter())
                             .any(|own| part.is_some_and(|part| std::ptr::eq(own, part)))
@@ -109,7 +112,7 @@ pub(in crate::casting) fn keeps_paid<L: Layout>(
 /// untargeted object that has been previously referred to by that ability's cost or trigger
 /// condition, it still affects that object even if the object has changed characteristics."
 /// A permanent about to be sacrificed or returned to a hand keeps its last-known information,
-/// which its effect reads once it is gone (see CR 608.2h). A card about to be discarded, and one
+/// which its effect reads once it is gone (see CR 608.2h). A card about to be discarded or exiled, and one
 /// chosen where it lies, keeps it as it moves (`State::record_departing_sources`).
 ///
 /// [CR 608.2k]: https://yawgatog.com/resources/magic-rules/#R6082k

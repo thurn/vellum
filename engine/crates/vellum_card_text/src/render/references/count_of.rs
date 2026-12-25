@@ -99,6 +99,10 @@ impl Ctx {
                 super::super::words::with_article(singular),
                 self.this
             ),
+            Amount::ActivationColorsSpent => format!(
+                "{} for each color of mana spent to activate this ability",
+                super::super::words::with_article(singular)
+            ),
             Amount::Distinct(crate::Quality::Color, objects) => format!(
                 "{} for each color among {}",
                 super::super::words::with_article(singular),

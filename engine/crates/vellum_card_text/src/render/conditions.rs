@@ -15,6 +15,7 @@ use turn_history::cast_zone;
 const ECHO_DUE: &str =
     "this permanent came under your control since the beginning of your last upkeep";
 
+mod activation;
 pub(in crate::render) mod controls;
 mod counters;
 mod designations;
@@ -74,6 +75,13 @@ impl Ctx {
                     "{} was spent to cast {object}",
                     super::words::mana_text(cost)
                 )
+            }
+            Condition::ActivationSpentFrom(from) => format!(
+                "mana from {} was spent to activate this ability",
+                super::words::with_article(from.name())
+            ),
+            Condition::Compare(Amount::ActivationColorsSpent, comparison, right) => {
+                self.activation_colors(comparison, right)
             }
             Condition::Compare(left, comparison, right) => self
                 .one_is_attacking(left, comparison, right)
@@ -378,6 +386,10 @@ impl Ctx {
             Condition::SpentMana(cost) => {
                 format!("{} wasn't spent to cast it", super::words::mana_text(cost))
             }
+            Condition::ActivationSpentFrom(from) => format!(
+                "no mana from {} was spent to activate this ability",
+                super::words::with_article(from.name())
+            ),
             Condition::Is(objects, filter) => self.is_not_condition(objects, filter),
             Condition::CardIs(objects, filter) => self.card_is(objects, filter, false),
             Condition::FirstCountersThisTurn(_) => {

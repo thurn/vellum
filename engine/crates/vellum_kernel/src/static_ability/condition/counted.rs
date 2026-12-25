@@ -204,6 +204,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::AsCast(_)
         | Amount::CrewersThisTurn
         | Amount::ColorsSpent
+        | Amount::ActivationColorsSpent
         | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentFromType { .. }
         | Amount::ManaSpentOnEntrants

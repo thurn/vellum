@@ -162,12 +162,7 @@ fn cheapest<L: Layout, N: UnsignedNumber, S: SymbolCount>(
     let sources = Sources::of(s, t, player, exclude, paying)?;
     // With no floating mana and no source of several mana, each mana takes one source, so a
     // cost of more mana than one that is payable never uses fewer.
-    let one_each = s
-        .player(player)
-        .mana()
-        .amounts()
-        .iter()
-        .all(|n| n.to_u64() == 0)
+    let one_each = sources.pool(s, player).iter().all(|n| n.to_u64() == 0)
         && sources.extras.is_empty()
         && !sources.has_memory()
         && sources.classes().iter().all(|c| c.amount == 1);

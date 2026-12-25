@@ -77,6 +77,7 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::AsCast(_)
         | Amount::CrewersThisTurn
         | Amount::ColorsSpent
+        | Amount::ActivationColorsSpent
         | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentFromType { .. }
         | Amount::ManaSpentOnEntrants
@@ -127,6 +128,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::ItIs(_)
         | Condition::Paid(_)
         | Condition::SpentMana(_)
+        | Condition::ActivationSpentFrom(_)
         | Condition::Is(..)
         | Condition::CardIs(..)
         | Condition::WasCastWith(..)

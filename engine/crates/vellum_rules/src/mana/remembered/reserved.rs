@@ -6,11 +6,11 @@
 
 use super::Paying;
 use crate::bitboard::Bitboard;
-use crate::card::{Castings, CostAction, CostPart, Face, FaceIx, Keywords};
+use crate::card::{Castings, CostAction, CostPart, Face, FaceIx, Keywords, Types};
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{State, Zone, ZoneKey};
-use crate::table::GameTable;
+use crate::state::{StackEntry, StackItem, State, Zone, ZoneKey};
+use crate::table::{Capability, GameTable};
 
 /// What no mana ability activated for a payment may take or reveal, in a game with one that
 /// could: cards of the payer's graveyard or hand ([`crate::table::Capability::CardOutlet`],
@@ -27,6 +27,14 @@ pub(super) enum Spared<L: Layout> {
     /// one twice where there is only one ([`crate::casting::spare_moved`]). They may still be
     /// tapped for that mana.
     Moved(L::Slot, L::Slot),
+}
+
+/// Whether `entry` is an ability whose cost untaps permanents its payer chooses.
+#[inline]
+pub(super) fn untaps<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
+    t.can(Capability::ActivationSacrifice)
+        && matches!(entry.item, StackItem::Activated { .. })
+        && (entry.ability_in(t)).is_some_and(|a| a.cost().chosen_untap().is_some())
 }
 
 impl<L: Layout> Spared<L> {
@@ -102,6 +110,25 @@ impl<L: Layout> Paying<L> {
         self
     }
 
+    /// The same payment, of a cost that then untaps permanents its payer chooses if `untaps`
+    /// (`CostPart::untap_n`). A payment that taps one of those for its mana may leave the cost
+    /// payable where one that taps a land for the same mana does not.
+    #[inline]
+    pub(crate) fn setting_permanents_apart(self, untaps: bool) -> Self {
+        Paying { untaps, ..self }
+    }
+
+    /// The permanents of `player` that are more than lands, which a cost that untaps permanents
+    /// may tell from the lands that make the same mana.
+    #[cold]
+    #[inline(never)]
+    fn untap_candidates(s: &State<L>, player: Seat) -> Bitboard<L::Slot> {
+        crate::mana::sources::controlled(s, player)
+            .filter(|(_, d)| d.types != Types::LAND)
+            .map(|(slot, _)| slot)
+            .collect()
+    }
+
     /// Sources that could also pay one of the spell's mandatory taps (see CR 118.3).
     #[allow(
         clippy::disallowed_methods,
@@ -113,6 +140,9 @@ impl<L: Layout> Paying<L> {
         t: &GameTable,
         player: Seat,
     ) -> Option<Bitboard<L::Slot>> {
+        if self.untaps {
+            return Some(Self::untap_candidates(s, player));
+        }
         let (slot, face, costs) = self.tap_cost?;
         let def = s.copiable(slot).turned(t, face).face(t);
         let mut eligible = Bitboard::EMPTY;

@@ -211,6 +211,7 @@ impl Ctx {
             | Amount::AsCast(_)
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::ManaSpentOnEntrants
@@ -286,6 +287,7 @@ impl Ctx {
             | Amount::AsCast(_)
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::ManaSpentOnEntrants
@@ -341,6 +343,7 @@ impl Ctx {
 
     /// "Add {W}{U}", "add {B} for each Swamp you control" or "add {W}{W}, {W}{U}, or {U}{U}":
     /// the terms of the mana ability being written ([`crate::Ability::product`]).
+    #[allow(clippy::too_many_lines, reason = "one form of words after another")]
     pub(super) fn add_product(&mut self, player: Players) -> Vec<String> {
         let terms = self.ability.map_or(&[][..], |a| a.product());
         // A product whose amounts say "instead" ([`Amount::If`]): what it makes without the
@@ -412,6 +415,7 @@ impl Ctx {
                         | Amount::AsCast(_)
                         | Amount::CrewersThisTurn
                         | Amount::ColorsSpent
+                        | Amount::ActivationColorsSpent
                         | Amount::ManaSpentFrom { .. }
                         | Amount::ManaSpentFromType { .. }
                         | Amount::ManaSpentOnEntrants
@@ -688,6 +692,7 @@ impl Ctx {
                 | Amount::AsCast(_)
                 | Amount::CrewersThisTurn
                 | Amount::ColorsSpent
+                | Amount::ActivationColorsSpent
                 | Amount::ManaSpentFrom { .. }
                 | Amount::ManaSpentFromType { .. }
                 | Amount::ManaSpentOnEntrants
@@ -766,6 +771,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::AsCast(_)
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::ManaSpentOnEntrants

@@ -12,6 +12,7 @@ pub(super) fn waits_for_button(purpose: Purpose, cancellable: bool) -> bool {
         || matches!(
             purpose,
             Purpose::ReturnToHandCost
+                | Purpose::UntapCost
                 | Purpose::RemoveCountersAmong
                 | Purpose::Behold
                 | Purpose::ExileCost
@@ -26,6 +27,7 @@ pub(super) fn may_cancel(purpose: Purpose) -> bool {
     matches!(
         purpose,
         Purpose::ReturnToHandCost
+            | Purpose::UntapCost
             | Purpose::RemoveCountersAmong
             | Purpose::Behold
             | Purpose::ExileCost

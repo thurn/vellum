@@ -59,6 +59,19 @@ pub enum CastingOption {
         cost: ManaCost,
         parts: &'static [CostPart],
     },
+    /// An alternative cost of mana that only mana from a permanent of the subtype `from` pays:
+    /// "You may pay {R}{G} rather than pay this spell's mana cost. Spend only mana produced by
+    /// Treasures to cast it this way." The permanent is judged as it makes the mana, which it
+    /// may be sacrificed for ([CR 106.3]): "If mana is produced by an ability, the source of that
+    /// mana is the source of that ability". What is added to the cost, such as a tax, is part of
+    /// casting the spell and is paid with that mana too. Kept only in a game with such a card
+    /// (`vellum_kernel`'s `Capability::MarksMana`). Security Rhox.
+    ///
+    /// [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
+    AlternativeFrom {
+        cost: ManaCost,
+        from: crate::Subtype,
+    },
     /// Escape ([CR 702.138a]): "Escape represents a static ability that functions while the
     /// card with escape is in a player's graveyard. 'Escape [cost]' means 'You may cast this
     /// card from your graveyard by paying [cost] rather than paying its mana cost.'" A face
@@ -446,6 +459,16 @@ impl CastingOption {
         }
     }
 
+    /// The subtype of permanent whose mana alone pays for a spell cast with this option
+    /// ([`CastingOption::AlternativeFrom`]), if it limits its mana.
+    pub const fn mana_from(self) -> Option<crate::Subtype> {
+        if let CastingOption::AlternativeFrom { from, .. } = self {
+            Some(from)
+        } else {
+            None
+        }
+    }
+
     /// The ability the paid option supplies, and when it triggers. Madness supplies its cast
     /// as the card is exiled instead of being discarded ([`crate::MADNESS_CAST`]), and blitz
     /// its sacrifice at the next end step ([`Ability::BLITZ_SACRIFICE`]).
@@ -475,6 +498,7 @@ impl CastingOption {
             | CastingOption::Rewritten { .. }
             | CastingOption::Evoke { .. }
             | CastingOption::Alternative { .. }
+            | CastingOption::AlternativeFrom { .. }
             | CastingOption::Escape { .. }
             | CastingOption::Mutate { .. }
             | CastingOption::Morph(_)
@@ -541,6 +565,7 @@ impl CastingOption {
             | CastingOption::Dash(_)
             | CastingOption::Warp { .. }
             | CastingOption::Alternative { .. }
+            | CastingOption::AlternativeFrom { .. }
             | CastingOption::Escape { .. }
             | CastingOption::Morph(_)
             | CastingOption::Megamorph(_)
@@ -599,7 +624,9 @@ impl CastingOption {
             CastingOption::Evoke { .. } => CastingKind::Evoke,
             CastingOption::Dash(_) => CastingKind::Dash,
             CastingOption::Warp { .. } => CastingKind::Warp,
-            CastingOption::Alternative { .. } => CastingKind::Alternative,
+            CastingOption::Alternative { .. } | CastingOption::AlternativeFrom { .. } => {
+                CastingKind::Alternative
+            }
             CastingOption::Escape { .. } => CastingKind::Escape,
             CastingOption::Mutate { .. } => CastingKind::Mutate,
             CastingOption::Miracle(_) => CastingKind::Miracle,
@@ -665,6 +692,7 @@ impl CastingOption {
             | CastingOption::Rewritten { .. }
             | CastingOption::Evoke { .. }
             | CastingOption::Alternative { .. }
+            | CastingOption::AlternativeFrom { .. }
             | CastingOption::Escape { .. }
             | CastingOption::Mutate { .. }
             | CastingOption::Fuse
@@ -712,6 +740,7 @@ impl CastingOption {
                 | CastingOption::Dash(_)
                 | CastingOption::Warp { .. }
                 | CastingOption::Alternative { .. }
+                | CastingOption::AlternativeFrom { .. }
                 | CastingOption::Escape { .. }
                 | CastingOption::Mutate { .. }
                 | CastingOption::Morph(_)

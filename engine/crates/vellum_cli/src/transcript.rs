@@ -399,7 +399,9 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::Evoke { .. } => " for evoke",
         CastingOption::Dash(_) => " for dash",
         CastingOption::Warp { .. } => " for warp",
-        CastingOption::Alternative { .. } => " for its alternative cost",
+        CastingOption::Alternative { .. } | CastingOption::AlternativeFrom { .. } => {
+            " for its alternative cost"
+        }
         CastingOption::Escape { .. } => " with escape",
         CastingOption::Flashback { .. } => " with flashback",
         CastingOption::Mutate { .. } => " for mutate",

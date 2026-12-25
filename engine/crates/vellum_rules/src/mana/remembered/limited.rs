@@ -1,0 +1,101 @@
+//! A cost that only mana from permanents of one subtype pays, as "You may pay {R}{G} rather than pay
+//! this spell's mana cost. Spend only mana produced by Treasures to cast it this way" does
+//! (`CastingOption::AlternativeFrom`, see [CR 106.3]): "If mana is produced by an ability, the source
+//! of that mana is the source of that ability".
+//!
+//! The mana such a payment may spend is the mana a mark says such a permanent made ([`super::marked`]).
+//! Its sources are the permanents that would mark theirs, and of the pool it sees only the marked mana.
+//!
+//! [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
+//!
+//! Implements: none. The module above declares the rules of mana that remembers.
+
+use super::Paying;
+use super::marked::marks_of;
+use crate::bitboard::Bitboard;
+use crate::card::{Castings, Face};
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::mana::KINDS;
+use crate::state::{State, Zone, ZoneKey};
+use crate::table::{Capability, GameTable};
+use vellum_kernel::Number as _;
+use vellum_kernel::mana_memory::marks::ManaMark;
+
+/// Whether only some mana pays for a spell cast as `face` with the options `costs`, so that the
+/// mana the player could make for anything does not say whether they can cast it.
+#[inline]
+pub(crate) fn limits_mana(t: &GameTable, face: &Face, costs: Castings) -> bool {
+    t.can(Capability::MarksMana) && only_marks(t, face, costs) != 0
+}
+
+/// The mark of the mana that alone pays for casting `face` with the options `costs`, or 0.
+#[cold]
+#[inline(never)]
+fn only_marks(t: &GameTable, face: &Face, costs: Castings) -> u8 {
+    (costs.listed(face))
+        .filter_map(vellum_card::CastingOption::mana_from)
+        .filter_map(|from| t.mana_mark(ManaMark::Subtype(from)))
+        .fold(0, |marks, mark| marks | 1 << mark)
+}
+
+impl<L: Layout> Paying<L> {
+    /// The same payment, for casting `face` with the options `costs`, which may say what makes the
+    /// only mana that pays for it.
+    #[inline]
+    pub(super) fn limited_by(self, t: &GameTable, face: &Face, costs: Castings) -> Self {
+        if !t.can(Capability::MarksMana) {
+            return self;
+        }
+        let only = only_marks(t, face, costs);
+        Paying { only, ..self }
+    }
+
+    /// Whether only some of the player's mana may pay for it.
+    #[inline]
+    pub(crate) fn is_limited(&self) -> bool {
+        self.only != 0
+    }
+
+    /// What `player` has that makes no mana this payment may spend: the permanents they control
+    /// whose mana would not have its mark, and the cards in their hand, which are no permanents.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::mana) fn refused_sources(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+    ) -> Bitboard<L::Slot> {
+        let mut refused = s.zone(ZoneKey::Of(player, Zone::Hand));
+        for (slot, _) in crate::mana::sources::controlled(s, player) {
+            if marks_of(s, t, s.object_ref(slot)) & self.only == 0 {
+                refused.insert(slot);
+            }
+        }
+        refused
+    }
+
+    /// How much floating mana of each kind this payment may spend of `player`'s, but for the mana
+    /// that remembers a restriction.
+    #[inline]
+    pub(in crate::mana) fn pool(&self, s: &State<L>, player: Seat) -> [L::Mana; KINDS] {
+        if self.only == 0 {
+            s.player(player).mana().amounts()
+        } else {
+            self.marked_pool(s, player)
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn marked_pool(&self, s: &State<L>, player: Seat) -> [L::Mana; KINDS] {
+        let mut pool = [L::Mana::ZERO; KINDS];
+        for m in s.player(player).marked_mana() {
+            if m.marks & self.only != 0 {
+                pool[m.color.index()] += L::Mana::from(m.chosen_type);
+            }
+        }
+        pool
+    }
+}
