@@ -11,6 +11,7 @@ use super::*;
 use crate::events::{CommitId, EventQueue, LogRow};
 use crate::fixture::FixtureBuilder;
 use crate::scenario::{ReadyFloor, Supply};
+use crate::snapshot::Allocation;
 use crate::state::{GateFailure, GateReport, OpenRegression};
 use crate::world::World;
 
@@ -593,4 +594,47 @@ fn a_regression_ticket_closed_without_a_fix_closes_its_regression() {
     assert!(ended.contains(&(filed, ClaimEnd::Closed)), "{ended:?}");
     // Its check's next failure files a regression again.
     assert!(h.state.regressions.is_empty());
+}
+
+/// Allocation-1000 tickets `U` and `V` outside the epics, and `E` in an epic that weighs far
+/// more than the general pool. Four sessions may work at once, so one urgent ticket goes ahead.
+#[test]
+fn an_urgent_ticket_outside_the_epics_goes_first_up_to_a_quarter_of_the_workers() {
+    let mut fixture = FixtureBuilder::new().machine("m1", 32, 4);
+    for (i, name) in ["U", "V", "E1", "E2", "E3", "E4"].into_iter().enumerate() {
+        let session = format!("s{i}");
+        fixture = fixture
+            .ticket(name, true, &["core"])
+            .claim(name, &session, "m1", (0.0, 1.0), "landed")
+            .command(
+                "m1",
+                name,
+                &session,
+                "test",
+                "agent",
+                None,
+                0.1,
+                (300.0, 600.0),
+            );
+    }
+    let at = fixture.at(0.0);
+    let snapshot = fixture.snapshot_mut();
+    for ticket in &mut snapshot.tickets {
+        if ticket.id.starts_with('E') {
+            ticket.epic = Some("EPIC".to_owned());
+        } else {
+            ticket.allocation = Some(1000.0);
+        }
+    }
+    snapshot.allocations.push(Allocation {
+        epic: "EPIC".to_owned(),
+        at,
+        allocation: 8000.0,
+    });
+    let snapshot = snapshot.clone();
+    let mut h = Harness::new(&snapshot, historical(), &[]);
+    h.run(10.0);
+    let claimed = h.claimed();
+    assert_eq!(claimed[0], h.ticket("U"));
+    assert!(!claimed.contains(&h.ticket("V")), "{claimed:?}");
 }

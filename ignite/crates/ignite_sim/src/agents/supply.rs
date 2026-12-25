@@ -44,7 +44,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use crate::events::{ClaimEnd, Effects, Event, FiledKind, Logged, TicketId};
 use crate::rng::Rng;
 use crate::scenario::{ReadyFloor, Supply};
-use crate::snapshot::Snapshot;
+use crate::snapshot::{Allocation, Snapshot};
 use crate::state::{SimTicket, State, TicketStatus};
 use crate::time::{SimTime, Span};
 
@@ -61,6 +61,8 @@ pub(super) struct Info {
     /// The longest chain of tickets waiting behind it.
     pub chain: u32,
     pub deps: Vec<TicketId>,
+    /// Its own allocation, when the snapshot has one.
+    pub allocation: Option<u32>,
 }
 
 /// The ticket kinds whose recorded tickets filed tickets draw from.
@@ -294,6 +296,11 @@ impl Book {
                     regression: regression_names.contains(row.id.as_str()),
                     chain: chain(t, &dependents, &mut memo, 0),
                     deps: deps.get(&t).cloned().unwrap_or_default(),
+                    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                    allocation: row
+                        .allocation
+                        .filter(|&a| a > 0.0)
+                        .map(|a| a.round() as u32),
                 },
             );
             let closed = row.closed.map(SimTime::from_timestamp);
@@ -440,6 +447,7 @@ impl Book {
             .iter()
             .rev()
             .find(|(at, _)| *at <= now)
+            .filter(|(_, a)| *a != Allocation::NONE)
             .map(|(_, a)| a.max(0.0).round() as u32)
     }
 

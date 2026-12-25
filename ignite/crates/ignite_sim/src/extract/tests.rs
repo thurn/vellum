@@ -311,12 +311,21 @@ fn a_long_warm_up_reads_only_the_last_fourteen_days_of_run_counts() {
 
 /// Extracts the seeded hub in a folder of its own, `name`, and writes the snapshot there.
 fn extracted(name: &str) -> (Snapshot, PathBuf, String, String) {
+    extracted_with(name, "")
+}
+
+/// [`extracted`], with `more` run on the seeded hub first.
+fn extracted_with(name: &str, more: &str) -> (Snapshot, PathBuf, String, String) {
     let dir = ignite_core::test_files::temp_dir().join(name);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let (repo, product, test) = repository(&dir);
     let hub = dir.join("hub.db");
     seed(&hub, &product, &test);
+    ignite_store::hub::open(&hub)
+        .unwrap()
+        .execute_batch(more)
+        .unwrap();
     let args = ExtractArgs {
         hub,
         repo,
@@ -607,4 +616,62 @@ fn the_snapshot_holds_no_ticket_text_and_reads_back_as_written() {
     assert!(!String::from_utf8_lossy(&bytes).contains("SECRET"));
     assert_eq!(Snapshot::open(&out).unwrap(), s);
     assert_eq!(counts(&s).len(), 26);
+}
+
+/// Adds a queue of the epics Q1, Q2 and Q3, each with a child ticket, and a parked Q4 in Q2's
+/// place. Q1 closes in the window.
+const QUEUE: &str = r#"
+INSERT INTO tickets (id, parent, title, body, type, labels, created_at, created_by, updated_at,
+                     closed_at, status, allocation, workers, version) VALUES
+  ('Q1', NULL, 'q', '', 'epic', '[]', '2026-11-20T00:00:00.000Z', 'p',
+   '2026-12-05T00:00:00.000Z', '2026-12-05T00:00:00.000Z', 'closed', NULL, NULL, 1),
+  ('Q2', NULL, 'q', '', 'epic', '[]', '2026-11-20T00:00:00.000Z', 'p',
+   '2026-11-20T00:00:00.000Z', NULL, 'open', NULL, NULL, 1),
+  ('Q3', NULL, 'q', '', 'epic', '[]', '2026-11-20T00:00:00.000Z', 'p',
+   '2026-11-20T00:00:00.000Z', NULL, 'open', NULL, NULL, 1),
+  ('Q4', NULL, 'q', '', 'epic', '[]', '2026-11-20T00:00:00.000Z', 'p',
+   '2026-11-20T00:00:00.000Z', NULL, 'open', 0, 0, 1);
+INSERT INTO tickets (id, parent, title, body, type, labels, created_at, created_by, updated_at,
+                     version) VALUES
+  ('C1', 'Q1', 'c', '', 'task', '[]', '2026-12-02T00:00:00.000Z', 'p',
+   '2026-12-02T00:00:00.000Z', 1),
+  ('C2', 'Q2', 'c', '', 'task', '[]', '2026-12-02T00:00:00.000Z', 'p',
+   '2026-12-02T00:00:00.000Z', 1),
+  ('C3', 'Q3', 'c', '', 'task', '[]', '2026-12-02T00:00:00.000Z', 'p',
+   '2026-12-02T00:00:00.000Z', 1),
+  ('C4', 'Q4', 'c', '', 'task', '[]', '2026-12-02T00:00:00.000Z', 'p',
+   '2026-12-02T00:00:00.000Z', 1);
+INSERT INTO history (ticket, seq, actor, at, change) VALUES
+  ('Q1', 40, 'p', '2026-12-05T00:00:00.000Z', '{"status":["open","closed"]}');
+UPDATE fleet_changes SET settings = json_set(settings, '$.queues', json(
+  '{"sets":{"top":8000,"step":75,"floor":1000,"places":[["Q1"],["Q2","Q4"],["Q3"]]}}'));
+"#;
+
+#[test]
+fn a_queued_epic_takes_the_weight_of_its_place_and_moves_up_when_one_before_it_closes() {
+    let (s, ..) = extracted_with("sim-extract-queue", QUEUE);
+    let rows = |epic: &str| {
+        lines(
+            &s.allocations
+                .iter()
+                .filter(|a| a.epic == epic)
+                .collect::<Vec<_>>(),
+            |a| format!("{} {}", a.at, a.allocation),
+        )
+    };
+    assert_eq!(
+        rows("Q2"),
+        [
+            "2026-12-01T08:00:00.000Z 6000",
+            "2026-12-05T00:00:00.000Z 8000"
+        ]
+    );
+    assert_eq!(
+        rows("Q3"),
+        [
+            "2026-12-01T08:00:00.000Z 4500",
+            "2026-12-05T00:00:00.000Z 6000"
+        ]
+    );
+    assert_eq!(rows("Q4"), ["2026-12-01T08:00:00.000Z 0"]);
 }

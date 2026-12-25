@@ -27,9 +27,14 @@ use ignite_core::time::Timestamp;
 use rusqlite::params;
 use serde_json::Value;
 
+use ignite_core::allocation::TEMPORARY_KEY;
+use ignite_core::epic_queue::EpicQueue;
+use ignite_core::ids::TicketId;
+
 use crate::snapshot::{Allocation, Claim, Edge, SnapshotError, Ticket};
 
 use super::classify::{Classifier, Landed};
+use super::fleet::Queues;
 use super::{Source, before, time};
 
 /// A ticket as the hub holds it now, without its text.
@@ -47,6 +52,9 @@ pub(super) struct HubTicket {
     pub commits: Vec<String>,
     pub files: Vec<String>,
     pub allocation: Option<f64>,
+    pub status: String,
+    /// Whether it has a temporary allocation, which replaces the weight of its queue place.
+    pub temporary: bool,
 }
 
 /// Every ticket by id.
@@ -56,9 +64,10 @@ pub(super) fn read(src: &Source<'_>) -> Result<All, SnapshotError> {
     let rows = src.all(
         "SELECT id, parent, type, labels, priority, created_at, closed_at, estimate_minutes,
                 landed_at, json_extract(landed, '$.commits'), json_extract(landed, '$.files'),
-                COALESCE(allocation, workers)
+                COALESCE(allocation, workers), status,
+                json_type(metadata, ?1) IS NOT NULL
          FROM tickets",
-        [],
+        [format!("$.{TEMPORARY_KEY}")],
         |r| {
             Ok((
                 [
@@ -77,6 +86,7 @@ pub(super) fn read(src: &Source<'_>) -> Result<All, SnapshotError> {
                 ],
                 r.get::<_, Option<f64>>(7)?,
                 r.get::<_, Option<f64>>(11)?,
+                (r.get::<_, String>(12)?, r.get::<_, bool>(13)?),
             ))
         },
     )?;
@@ -94,6 +104,7 @@ pub(super) fn read(src: &Source<'_>) -> Result<All, SnapshotError> {
         [closed, landed_at, commits, files],
         estimate,
         allocation,
+        (status, temporary),
     ) in rows
     {
         let ticket = HubTicket {
@@ -108,6 +119,8 @@ pub(super) fn read(src: &Source<'_>) -> Result<All, SnapshotError> {
             commits: list(commits.as_deref())?,
             files: list(files.as_deref())?,
             allocation,
+            status,
+            temporary,
             id: id.clone(),
         };
         all.insert(id, ticket);
@@ -166,6 +179,7 @@ pub(super) fn tickets(
             created: t.created,
             closed: t.closed.filter(|&c| c < to),
             estimate_minutes: t.estimate,
+            allocation: t.allocation,
             product: classifier.is_product(&t.labels, &landings),
             commits,
             files,
@@ -214,6 +228,9 @@ impl Change {
     }
 }
 
+/// The [`Change`] field that says whether the ticket has a temporary allocation.
+const TEMPORARY: &str = "temporary";
+
 /// The fields of `history.change` the claims and allocations read, in column order.
 const FIELDS: [&str; 8] = [
     "claimed_at",
@@ -226,17 +243,22 @@ const FIELDS: [&str; 8] = [
     "workers",
 ];
 
-/// Every change before the window's end to the snapshot's tickets that touches a field of
-/// [`FIELDS`] or lands the ticket, grouped by ticket and time, in order.
-pub(super) fn history(src: &Source<'_>, tickets: &[Ticket]) -> Result<Vec<Change>, SnapshotError> {
-    let ids: BTreeSet<&str> = tickets.iter().map(|t| t.id.as_str()).collect();
+/// Every change before the window's end to the tickets `ids` that touches a field of
+/// [`FIELDS`] or a temporary allocation, or lands the ticket, grouped by ticket and time, in
+/// order.
+pub(super) fn history(
+    src: &Source<'_>,
+    ids: &BTreeSet<&str>,
+) -> Result<Vec<Change>, SnapshotError> {
     let (_, to) = src.bounds();
     let columns: Vec<String> = FIELDS
         .iter()
         .map(|f| format!("CASE WHEN json_type(change, '$.{f}') = 'array' THEN json_extract(change, '$.{f}') END"))
         .collect();
     let sql = format!(
-        "SELECT ticket, at, json_type(change, '$.landed[1]') = 'object', {}
+        "SELECT ticket, at, json_type(change, '$.landed[1]') = 'object', {},
+                json_type(change, '$.metadata[0].{TEMPORARY_KEY}'),
+                json_type(change, '$.metadata[1].{TEMPORARY_KEY}')
          FROM history WHERE at < ?1 ORDER BY ticket, seq",
         columns.join(", ")
     );
@@ -250,11 +272,15 @@ pub(super) fn history(src: &Source<'_>, tickets: &[Ticket]) -> Result<Vec<Change
             r.get::<_, String>(1)?,
             r.get::<_, Option<bool>>(2)?.unwrap_or(false),
             values,
+            // The JSON type of the old and new value, `null` for none, when the change has one.
+            r.get::<_, Option<String>>(FIELDS.len() + 3)?
+                .zip(r.get::<_, Option<String>>(FIELDS.len() + 4)?),
         ))
     })?;
     let mut out: Vec<Change> = Vec::new();
-    for (ticket, at, lands, values) in rows {
-        if !ids.contains(ticket.as_str()) || (!lands && values.iter().all(Option::is_none)) {
+    for (ticket, at, lands, values, temporary) in rows {
+        let untouched = !lands && temporary.is_none() && values.iter().all(Option::is_none);
+        if !ids.contains(ticket.as_str()) || untouched {
             continue;
         }
         let at = time(&at)?;
@@ -270,6 +296,10 @@ pub(super) fn history(src: &Source<'_>, tickets: &[Ticket]) -> Result<Vec<Change
             change
                 .fields
                 .insert("landed", (Value::Null, Value::Bool(true)));
+        }
+        if let Some((old, new)) = temporary {
+            let has = |kind: String| Value::Bool(kind != "null");
+            change.fields.insert(TEMPORARY, (has(old), has(new)));
         }
         for (field, value) in FIELDS.iter().zip(values) {
             let Some(text) = value else { continue };
@@ -287,43 +317,162 @@ pub(super) fn history(src: &Source<'_>, tickets: &[Ticket]) -> Result<Vec<Change
     Ok(out)
 }
 
+/// The values one field of one ticket has had, from its changes.
+struct Field<'a> {
+    changes: Vec<(Timestamp, &'a Value, &'a Value)>,
+    /// The value now, for a ticket whose history never changed the field.
+    now: Value,
+}
+
+impl<'a> Field<'a> {
+    fn of(changes: &[&'a Change], names: &[&str], now: Value) -> Self {
+        let changes = changes
+            .iter()
+            .filter_map(|c| {
+                let (old, new) = names.iter().find_map(|&n| c.fields.get(n))?;
+                Some((c.at, old, new))
+            })
+            .collect();
+        Self { changes, now }
+    }
+
+    fn at(&self, at: Timestamp) -> &Value {
+        match self.changes.iter().rev().find(|(when, ..)| *when <= at) {
+            Some((.., new)) => new,
+            None => self.changes.first().map_or(&self.now, |(_, old, _)| *old),
+        }
+    }
+}
+
+/// What a queue reads of one ticket over the window.
+struct Member<'a> {
+    created: Timestamp,
+    status: Field<'a>,
+    allocation: Field<'a>,
+    temporary: Field<'a>,
+}
+
+impl<'a> Member<'a> {
+    fn new(src: &Source<'_>, t: &HubTicket, changes: &[&'a Change]) -> Self {
+        // A ticket first closed after the window was still open in it.
+        let status = if t.closed.is_some_and(|c| c >= src.args.to) {
+            "open"
+        } else {
+            &t.status
+        };
+        Self {
+            created: t.created,
+            status: Field::of(changes, &["status"], status.into()),
+            allocation: Field::of(changes, &["allocation", "workers"], t.allocation.into()),
+            temporary: Field::of(changes, &[TEMPORARY], t.temporary.into()),
+        }
+    }
+
+    /// Whether it takes a place in a queue, as `ignite_store`'s `epic_queues::Weights` says: a
+    /// closed, parked or unreleased epic takes none.
+    fn active(&self, at: Timestamp) -> bool {
+        self.created <= at
+            && !matches!(
+                self.status.at(at).as_str(),
+                Some("closed" | "pending_approval")
+            )
+            && self.allocation.at(at).as_f64() != Some(0.0)
+    }
+
+    /// Every time it may start or stop taking a place, or change its own allocation.
+    fn moments(&self) -> impl Iterator<Item = Timestamp> + '_ {
+        [&self.status, &self.allocation, &self.temporary]
+            .into_iter()
+            .flat_map(|f| f.changes.iter().map(|&(at, ..)| at))
+            .chain([self.created])
+    }
+}
+
+/// The weights the queues give their epics at `at`.
+fn queued(
+    queues: &Queues,
+    members: &BTreeMap<&str, Member<'_>>,
+    at: Timestamp,
+) -> BTreeMap<String, u32> {
+    let mut weights = BTreeMap::new();
+    let Some((_, in_force)) = queues.iter().rev().find(|(when, _)| *when <= at) else {
+        return weights;
+    };
+    for queue in in_force.values() {
+        let places = queue.weights(|e| members.get(e.as_str()).is_some_and(|m| m.active(at)));
+        for (epic, place) in places {
+            let temporary = members[epic.as_str()].temporary.at(at).as_bool();
+            if temporary != Some(true) {
+                weights.insert(epic.as_str().to_owned(), place.weight);
+            }
+        }
+    }
+    weights
+}
+
+/// Every epic in any of the queues the window saw.
+pub(super) fn queue_members(queues: &Queues) -> BTreeSet<&str> {
+    queues
+        .iter()
+        .flat_map(|(_, named)| named.values())
+        .flat_map(EpicQueue::members)
+        .map(TicketId::as_str)
+        .collect()
+}
+
+/// The allocation in force for each epic of the snapshot's tickets: the weight of its place in
+/// a queue while it has one, and otherwise its own.
 pub(super) fn allocations(
     src: &Source<'_>,
     all: &All,
     tickets: &[Ticket],
+    queues: &Queues,
     changes: &[Change],
 ) -> Vec<Allocation> {
     let warm = src.args.warmup_from;
     let epics: BTreeSet<&str> = tickets.iter().filter_map(|t| t.epic.as_deref()).collect();
-    let number = |v: &Value| v.as_f64();
+    let mut by_ticket: BTreeMap<&str, Vec<&Change>> = BTreeMap::new();
+    for change in changes {
+        by_ticket.entry(&change.ticket).or_default().push(change);
+    }
+    let members: BTreeMap<&str, Member<'_>> = queue_members(queues)
+        .into_iter()
+        .chain(epics.iter().copied())
+        .filter_map(|id| {
+            let mine = by_ticket.get(id).map_or(&[][..], Vec::as_slice);
+            Some((id, Member::new(src, all.get(id)?, mine)))
+        })
+        .collect();
+    let moments: BTreeSet<Timestamp> = members
+        .values()
+        .flat_map(Member::moments)
+        .chain(queues.iter().map(|(at, _)| *at))
+        .filter(|&at| at > warm && at < src.args.to)
+        .chain([warm])
+        .collect();
+    let weights: Vec<(Timestamp, BTreeMap<String, u32>)> = moments
+        .into_iter()
+        .map(|at| (at, queued(queues, &members, at)))
+        .collect();
     let mut out = Vec::new();
     for epic in epics {
-        let mine: Vec<(Timestamp, Option<f64>, Option<f64>)> = changes
-            .iter()
-            .filter(|c| c.ticket == epic)
-            .filter_map(|c| {
-                let (old, new) = c
-                    .fields
-                    .get("allocation")
-                    .or_else(|| c.fields.get("workers"))?;
-                Some((c.at, number(old), number(new)))
-            })
-            .collect();
-        let at_start = match mine.iter().rev().find(|(at, ..)| *at <= warm) {
-            Some((_, _, new)) => *new,
-            None => match mine.first() {
-                Some((_, old, _)) => *old,
-                None => all.get(epic).and_then(|t| t.allocation),
-            },
+        let Some(member) = members.get(epic) else {
+            continue;
         };
-        let row = |at, allocation| Allocation {
-            epic: epic.to_owned(),
-            at,
-            allocation,
-        };
-        out.extend(at_start.map(|a| row(warm, a)));
-        for (at, _, new) in mine.iter().filter(|(at, ..)| *at > warm) {
-            out.extend(new.map(|a| row(*at, a)));
+        let mut last = None;
+        for (at, queued) in &weights {
+            let now = queued
+                .get(epic)
+                .map(|&w| f64::from(w))
+                .or_else(|| member.allocation.at(*at).as_f64());
+            if now != last {
+                last = now;
+                out.push(Allocation {
+                    epic: epic.to_owned(),
+                    at: *at,
+                    allocation: now.unwrap_or(Allocation::NONE),
+                });
+            }
         }
     }
     out

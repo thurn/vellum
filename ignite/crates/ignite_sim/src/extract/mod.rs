@@ -116,8 +116,11 @@ pub fn extract(
     let all = tickets::read(&src)?;
     snapshot.tickets = tickets::tickets(&src, &all, &classifier, &landed)?;
     snapshot.edges = tickets::edges(&src, &snapshot.tickets)?;
-    let changes = tickets::history(&src, &snapshot.tickets)?;
-    snapshot.allocations = tickets::allocations(&src, &all, &snapshot.tickets, &changes);
+    let queues = fleet::queues(&src)?;
+    let mut ids = tickets::queue_members(&queues);
+    ids.extend(snapshot.tickets.iter().map(|t| t.id.as_str()));
+    let changes = tickets::history(&src, &ids)?;
+    snapshot.allocations = tickets::allocations(&src, &all, &snapshot.tickets, &queues, &changes);
     snapshot.claims = tickets::claims(&src, &changes)?;
     lap("tickets", &mut timings);
     tips::fill(&src, &all, &mut snapshot)?;

@@ -87,6 +87,11 @@ macro_rules! rows {
     )*};
 }
 
+impl Allocation {
+    /// The `allocation` of a row from which the epic has none.
+    pub const NONE: f64 = -1.0;
+}
+
 rows! {
     "meta" =>
     /// The snapshot's one row of facts about itself.
@@ -152,6 +157,8 @@ rows! {
         pub created: Timestamp,
         pub closed: Option<Timestamp>,
         pub estimate_minutes: Option<f64>,
+        /// Its own allocation at extraction.
+        pub allocation: Option<f64>,
         /// Product work, by the scenario's `[classify]` rules at extraction.
         #[serde(with = "flag")]
         pub product: bool,
@@ -163,7 +170,8 @@ rows! {
         pub areas: Vec<String>,
     }
     "allocations" =>
-    /// An epic's worker allocation from `at` on.
+    /// An epic's worker allocation from `at` on: the weight of its place in an epic queue while
+    /// it has one, and otherwise its own; [`Allocation::NONE`] when it has neither.
     Allocation {
         pub epic: String,
         pub at: Timestamp,

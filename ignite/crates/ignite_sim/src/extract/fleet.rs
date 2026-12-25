@@ -24,6 +24,7 @@ use std::collections::BTreeMap;
 
 use ignite_core::capacity::{self, MachineFacts};
 use ignite_core::config::{Config, Os};
+use ignite_core::epic_queue::EpicQueue;
 use ignite_core::machine_speed::{self, Run};
 use ignite_core::time::Timestamp;
 use rusqlite::params;
@@ -286,6 +287,33 @@ fn cloud(commands: &[Command], speed: f64) -> Vec<Machine> {
                 first,
                 last,
             }
+        })
+        .collect()
+}
+
+/// The epic queues (`ignite_core::epic_queue`) by name, from each time the fleet settings were
+/// saved on, in order.
+pub(super) type Queues = Vec<(Timestamp, BTreeMap<String, EpicQueue>)>;
+
+pub(super) fn queues(src: &Source<'_>) -> Result<Queues, SnapshotError> {
+    let (_, to) = src.bounds();
+    let changes = src.all(
+        "SELECT at, json_extract(settings, '$.queues') FROM fleet_changes
+         WHERE at < ?1 ORDER BY seq",
+        [to],
+        |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?)),
+    )?;
+    changes
+        .into_iter()
+        .map(|(at, text)| {
+            let queues = text.map_or_else(
+                || Ok(BTreeMap::new()),
+                |text| {
+                    serde_json::from_str(&text)
+                        .map_err(|e| SnapshotError(format!("fleet_changes.settings: {e}")))
+                },
+            )?;
+            Ok((time(&at)?, queues))
         })
         .collect()
 }

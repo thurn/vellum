@@ -6,7 +6,7 @@
 //! Every table keeps its rowid, so reading returns rows in the order they were written.
 
 /// The version of [`SCHEMA`], held in `meta.schema_version`.
-pub const SCHEMA_VERSION: i64 = 1;
+pub const SCHEMA_VERSION: i64 = 2;
 
 /// The tables, created in a new file by `Snapshot::write`.
 pub const SCHEMA: &str = r"
@@ -62,13 +62,14 @@ CREATE TABLE tickets (
   created TEXT NOT NULL,
   closed TEXT,
   estimate_minutes REAL,
+  allocation REAL,                 -- its own, at extraction
   product INTEGER NOT NULL,        -- by the [classify] rules
   commits TEXT NOT NULL,           -- JSON list of landed commits
   files TEXT NOT NULL,             -- JSON list of the files they changed
   areas TEXT NOT NULL              -- JSON list of those files' areas
 );
 
-CREATE TABLE allocations (         -- an epic's allocation from `at` on, from history
+CREATE TABLE allocations (         -- an epic's allocation from `at` on; -1 for none
   epic TEXT NOT NULL,
   at TEXT NOT NULL,
   allocation REAL NOT NULL

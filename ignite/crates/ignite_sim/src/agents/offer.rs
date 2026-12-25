@@ -24,7 +24,10 @@
 //!   shared the most files, as the hub does among idle workers.
 //! - An epic's allocation is its snapshot `allocations` row in force (the latest at or before
 //!   the moment), rounded; an epic with none counts as 1, as `shares` says. A ticket's
-//!   allocation within its group follows its priority (`shares::legacy_priority`).
+//!   allocation within its group is its snapshot `allocation`, and without one follows its
+//!   priority (`shares::legacy_priority`).
+//! - An urgent ticket in no weighted epic goes ahead of the shares as the hub's does. The
+//!   simulation keeps no time at which a ticket became ready, so the oldest goes first.
 
 use std::collections::BTreeMap;
 
@@ -194,7 +197,40 @@ impl Offer<'_> {
             && (!self.book.finished(ticket) || self.state.landing_allowed(ticket))
     }
 
-    fn ready_ticket(&self, ticket: TicketId) -> ReadyTicket {
+    /// The ticket's own allocation: the snapshot's, else the one its priority stands for.
+    fn own_allocation(&self, ticket: TicketId) -> Option<u32> {
+        let priority = u8::try_from(self.state.tickets[&ticket].priority.clamp(0, 4)).unwrap_or(2);
+        self.book
+            .info(ticket)
+            .and_then(|i| i.allocation)
+            .or_else(|| shares::legacy_priority(priority))
+    }
+
+    /// The weight of the ticket's epic, when it is in an epic that has one.
+    fn epic_weight(&self, ticket: TicketId) -> Option<u32> {
+        let epic = self.state.tickets[&ticket].epic.as_deref()?;
+        self.book
+            .allocation(*self.book.epics().get(epic)?, self.now)
+    }
+
+    fn urgent_outside_epics(&self, ticket: TicketId) -> bool {
+        self.own_allocation(ticket).is_some_and(shares::urgent)
+            && self.epic_weight(ticket).is_none()
+    }
+
+    /// How many more urgent tickets may go ahead of the groups' shares now.
+    fn urgent_ahead(&self) -> u32 {
+        let held = self
+            .state
+            .sessions
+            .values()
+            .filter(|s| self.urgent_outside_epics(s.ticket))
+            .count();
+        let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+        shares::urgent_ahead(count(held), count(self.state.sessions.len()))
+    }
+
+    fn ready_ticket(&self, ticket: TicketId, ahead: u32) -> ReadyTicket {
         let sim = &self.state.tickets[&ticket];
         let info = self.book.info(ticket);
         let filed = self.state.filed.get(&ticket).copied();
@@ -205,8 +241,8 @@ impl Offer<'_> {
         if matches!(filed, Some(FiledKind::Justiciar | FiledKind::MasterMover)) {
             labels.push(dispatch::JUSTICIAR.to_owned());
         }
-        let priority = u8::try_from(sim.priority.clamp(0, 4)).unwrap_or(2);
-        let own = shares::legacy_priority(priority);
+        let own = self.own_allocation(ticket);
+        let created = info.map_or(self.now, |i| i.created).timestamp();
         ReadyTicket {
             id: ticket_id(ticket),
             kind: if regression {
@@ -226,16 +262,12 @@ impl Offer<'_> {
             epic: group(sim.epic.as_deref(), self.book.epics()),
             allocation: own.unwrap_or(shares::DEFAULT_TICKET_ALLOCATION),
             inherited_weight: own.is_none().then(|| {
-                sim.epic
-                    .as_deref()
-                    .and_then(|e| self.book.epics().get(e))
-                    .and_then(|&i| self.book.allocation(i, self.now))
+                self.epic_weight(ticket)
                     .unwrap_or(shares::DEFAULT_GENERAL_ALLOCATION)
             }),
-            // A replayed ticket has only a priority, whose highest allocation is below urgent.
-            ahead_since: None,
+            ahead_since: (ahead > 0 && self.urgent_outside_epics(ticket)).then_some(created),
             chain: info.map_or(0, |i| i.chain),
-            created_at: info.map_or(self.now, |i| i.created).timestamp(),
+            created_at: created,
             labels,
             expected_cores: 0.0,
             needs_build_slot: false,
@@ -254,12 +286,13 @@ impl Offer<'_> {
     /// Every offerable ticket, in ticket order. No ticket keeps a `tier:` label the simulated
     /// workers could lack: every worker suits every ticket.
     pub fn ready(&self) -> Vec<ReadyTicket> {
+        let ahead = self.urgent_ahead();
         self.state
             .tickets
             .keys()
             .filter(|t| self.offerable(**t))
             .map(|t| {
-                let mut ready = self.ready_ticket(*t);
+                let mut ready = self.ready_ticket(*t, ahead);
                 ready.labels.retain(|l| !l.starts_with("tier:"));
                 ready
             })

@@ -96,6 +96,7 @@ impl FixtureBuilder {
             created,
             closed: None,
             estimate_minutes: None,
+            allocation: None,
             product,
             commits: Vec::new(),
             files: areas.iter().map(|a| format!("{a}/lib.rs")).collect(),
