@@ -28,6 +28,10 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
 }
 
 /// Whether `condition` asks how a flip came out.
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "no other condition reads a flip or holds one that does"
+)]
 const fn reads_flip(condition: &Condition) -> bool {
     match condition {
         Condition::WonFlip => true,
