@@ -426,6 +426,9 @@ class Payments:
                 # `made_text` can't tell the amount of Gaea's Cradle's own mana, and would
                 # name an opponent's grant in its place.
                 text = _counted_mana_text(self.cards, name, made) or text
+            if not own_grant and _any_type_mana(self.cards, name):
+                # An opponent's "any color" grant gives Reflecting Pool no ability.
+                text = "{T}: Add one mana of any type"
             if land_types_change and not grants_mana:
                 # The type changer could be in another zone. A fixed tap can match
                 # the trace even when the source has several printed mana abilities.
@@ -441,6 +444,16 @@ class Payments:
                 text = self.cards.other_mana_text(name, made)
                 if text is None and len(produced) == 1:
                     text = _counted_mana_text(self.cards, name, made)
+                # Gemstone Caverns' one ability names colorless mana first and another
+                # color only under its counter.
+                whole = (
+                    priced_mana_text(
+                        self.cards.abilities(name), self.cards.paragraphs(name)
+                    )
+                    or ""
+                )
+                if text is None and whole.startswith("{T}: Add {C}. "):
+                    text = whole if made["color"] == "Colorless" else None
                 if text is None and _any_type_mana(self.cards, name):
                     text = "{T}: Add one mana of any type"
             if (
@@ -480,8 +493,19 @@ class Payments:
                 for a in self.cards.abilities(name)
             )
             ends = "." if made["restricted"] and several > 1 else ""
+            # A gained land type's "{T}: Add {G}" also starts the card's own "{T}: Add {G}
+            # for each creature you control", which would make another amount.
+            if (
+                land_types_change
+                and made.get("amount", 1) == 1
+                and any(
+                    p.startswith(text + " for each ")
+                    for p in self.cards.paragraphs(name)
+                )
+            ):
+                ends = "."
             lines.append(self.cards.tap_source(at, who, name, text + ends))
-            if asks_which_color(text) or (
+            if (asks_which_color(text) and made["color"] != "Colorless") or (
                 text.endswith("any type")
                 and _multiple_land_mana_types(
                     self.cards, self.player_cards.get(who, set())

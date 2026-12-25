@@ -73,6 +73,7 @@ from .xmage_payment import (
     cast_choices,
 )
 from .xmage_meld import meld_partner
+from . import xmage_trace
 from .xmage_trace import (
     Combat,
     ObjectPayment,
@@ -520,6 +521,7 @@ class Exporter:
                     self.actions[self.index + 1 : self.index + 2],
                     self.at(p),
                     self.player,
+                    self.actions[: self.index],
                 )
             )
         elif kind == "PlayLand":
@@ -709,6 +711,10 @@ class Exporter:
         """Replay the trace's payment for the action at hand (`Payments.pay`), excluding
         `source`, an activated ability's own tap."""
         position = self.payment(source)
+        if position is not None and position.purpose == "waterbend":
+            position = xmage_trace.waterbend_payment(
+                self.actions, self.trace, self.index
+            )
         if position is None:
             self.payments.as_made = False
             return

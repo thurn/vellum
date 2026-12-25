@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import ESCAPE, Cards, Json, Unsupported, as_their_own
@@ -15,7 +15,7 @@ from .xmage_commander import PLAYERS
 from .xmage_automatic import AutomaticTake
 from .xmage_combat_costs import attack_costs, block_costs
 from .casting_facts import GRANTED_HARMONIZE
-from .payment_trace import mana_taps
+from .payment_trace import mana_taps, paying_position
 from .xmage_java import REPEATED, Faces, java_string
 from .xmage_trample import attacker_now, blocking_name, division_amounts, queued_amount
 
@@ -396,6 +396,51 @@ class ObjectPayment:
         return ObjectPayment(purposes.pop(), answers, objects, taps, mana, delve)
 
 
+def _resolving_abilities(
+    cards: Cards, top: Json, earlier: Sequence[Json]
+) -> list[Json]:
+    """The abilities that the stack object `top` may be. The trace names only its source, so
+    an ability is the one of that card's last activation among `earlier`, where there is one:
+    a declined "learn" queued for another ability would answer the real one's questions.
+    """
+    name = cast(str, top["name"])
+    abilities = [
+        a
+        for a in cards.abilities(name)
+        if (a["kind"] == "Spell") == bool(top["spell"])
+    ]
+    if top["spell"] or any(a["kind"] == "Triggered" for a in abilities):
+        return abilities
+    for action in reversed(earlier):
+        ability = action.get("ability")
+        if action["action"] != "Activate" or action.get("card") != name:
+            continue
+        if isinstance(ability, dict) and "Own" in ability:
+            index = f"Own {cast(Json, ability)['Own']}"
+            return [a for a in abilities if a.get("index") == index]
+        break
+    return abilities
+
+
+def waterbend_payment(
+    actions: Sequence[Json], trace: Sequence[Position], index: int
+) -> Position | None:
+    """The position that says how the waterbend cost (CR 701.67a) of the ability at
+    `actions[index]` was paid, joined over the permanents picked one at a time: the mana
+    paid beside them follows the last pick, and left to XMage it could come from sources
+    that a later command taps.
+    """
+    found = paying_position(actions, [vars(p) for p in trace], index)
+    if found is None:
+        return None
+    at, paid = found
+    return replace(
+        trace[at],
+        taps=cast(list[str], paid["taps"]),
+        mana=cast(list[Json], paid["mana"]),
+    )
+
+
 def resolution_skips(
     cards: Cards,
     before: Position,
@@ -403,8 +448,10 @@ def resolution_skips(
     actions: Sequence[Json],
     at: str,
     player: Callable[[object], str],
+    earlier: Sequence[Json] = (),
 ) -> Iterable[str]:
-    """Supply declines that XMage can ask for even when Vellum has no choice to offer."""
+    """Supply declines that XMage can ask for even when Vellum has no choice to offer.
+    `earlier` is the scenario's actions before the one that resolves the object."""
     if not before.stack:
         return
     top = before.stack[-1]
@@ -417,11 +464,8 @@ def resolution_skips(
     # one, where Vellum asks nothing when it has neither to offer.
     # The spell of a permanent resolves without it; its triggered ability is what learns.
     learns = any(
-        (a["kind"] == "Spell") == cast(bool, top["spell"])
-        and any(
-            i["kind"] == "Learn" for i in cast(list[Json], a.get("instructions", []))
-        )
-        for a in cards.abilities(name)
+        any(i["kind"] == "Learn" for i in cast(list[Json], a.get("instructions", [])))
+        for a in _resolving_abilities(cards, top, earlier)
     )
     if learns and (not following or following[0].purpose != "learn"):
         for _ in range(2):
@@ -433,8 +477,7 @@ def resolution_skips(
     may_pay = next(
         (
             i
-            for a in cards.abilities(name)
-            if (a["kind"] == "Spell") == bool(top["spell"])
+            for a in _resolving_abilities(cards, top, earlier)
             for i in cast(list[Json], a.get("instructions", []))
             if i["kind"] == "MayPay"
         ),

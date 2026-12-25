@@ -547,13 +547,20 @@ def refuse_unanswered_scry(trace: Sequence[Position]) -> None:
 
 def has_tapped_for_mana_trigger(cards: Cards, taps: list[str]) -> bool:
     """Whether any card in the scenario has a non-mana trigger that tapping `taps` for mana
-    could set off (e.g. Burning Earth, Manabarbs). A land that triggers only on its own tap,
+    could set off (e.g. Burning Earth, Manabarbs, or Gideon's Avenger's "Whenever a creature
+    an opponent controls becomes tapped", which a creature tapped for mana sets off). A land that triggers only on its own tap,
     as Forbidden Orchard, matters only when it is one of `taps`. Pre-tapping lands at
     priority before `castSpell` would resolve those triggers before the spell is cast
     instead of stacking them above it.
     """
     for name in cards.faces:
-        if any(a.get("kind") == "Triggered" for a in cards.abilities(name)) and any(
+        triggered = any(a.get("kind") == "Triggered" for a in cards.abilities(name))
+        if triggered and any(
+            p.startswith("Whenever a creature") and "becomes tapped" in p
+            for p in cards.paragraphs(name)
+        ):
+            return True
+        if triggered and any(
             "for mana," in p
             and "adds " not in p
             and "add " not in p.lower()

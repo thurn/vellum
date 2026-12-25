@@ -15,7 +15,10 @@ from vellum_tools.forge_abilities import activate_step, ability_selector
 from vellum_tools.forge_payment import record_payment_pick, refuse_unexported_pick
 from vellum_tools.mana_symbols import priced_ability_text
 from vellum_tools.oracle_tokens import token_script, xmage_token
+from vellum_tools.xmage_guards import has_tapped_for_mana_trigger
 from vellum_tools.xmage_mana_choice import tapped_as_cost
+from vellum_tools.xmage_payment import Payments
+from vellum_tools.xmage_trace import Position, resolution_skips, waterbend_payment
 
 Json = dict[str, object]
 
@@ -216,3 +219,113 @@ def test_a_token_is_placed_as_the_one_the_scenarios_cards_make() -> None:
         )
         == "T:b_2_2_zombie|NoETBTrigs|Tapped"
     )
+
+
+def test_learn_is_declined_only_for_the_ability_that_learns() -> None:
+    # A decline queued as the other ability resolves would answer the real learn's questions.
+    arch = cards(
+        "Arch",
+        "",
+        {"kind": "Activated", "instructions": [{"kind": "GainLife"}]},
+        {"kind": "Activated", "instructions": [{"kind": "Learn"}]},
+    )
+    top: Json = {"name": "Arch", "spell": False, "controller": 0}
+    before = cast(Position, SimpleNamespace(stack=[top]))
+
+    def declines(own: int) -> list[str]:
+        earlier: list[Json] = [
+            {"action": "Activate", "card": "Arch", "ability": {"Own": own}}
+        ]
+        return list(
+            resolution_skips(arch, before, [], [], "1", lambda _: "playerA", earlier)
+        )
+
+    assert declines(0) == []
+    assert len(declines(1)) == 2
+
+
+def test_a_waterbend_abilitys_mana_is_tapped_by_name() -> None:
+    # Left to XMage, the mana paid beside the permanent picked could come from any land.
+    def position(taps: list[str], purpose: str) -> Position:
+        return Position(1, "PrecombatMain", 0, None, purpose, [], [], taps, [], [], [], [])
+
+    pick: Json = {
+        "action": "Answer",
+        "kind": "ManaPayment",
+        "pick": {"pick": "Card", "card": "Sub"},
+    }
+    done: Json = {"action": "Answer", "kind": "ManaPayment", "pick": {"pick": "Done"}}
+    paid = waterbend_payment(
+        [{"action": "Activate"}, pick, done],
+        [
+            position([], "priority"),
+            position([], "waterbend"),
+            position(["Sub"], "waterbend"),
+            position(["Island"], "priority"),
+        ],
+        0,
+    )
+    assert paid is not None and paid.taps == ["Island"]
+
+
+def test_a_creature_tapped_for_mana_sets_off_a_tap_trigger() -> None:
+    text = "Whenever a creature an opponent controls becomes tapped, draw a card."
+    avenger = cards("Avenger", text, {"kind": "Triggered"})
+    assert has_tapped_for_mana_trigger(avenger, ["Newt"])
+
+
+def test_a_payment_names_the_taps_of_cradle_and_caverns() -> None:
+    tap: Json = {"parts": [{"action": "Tap", "of": "This"}]}
+    green: Json = {"colors": ["Green"], "amount": 1}
+    made: Json = {"color": "Green", "amount": 1, "restricted": False}
+
+    def lines(facts: Cards, source: str, color: str) -> list[str]:
+        mana: list[Json] = [{**made, "source": source, "color": color}]
+        return Payments(facts).as_made_taps("playerA", "X", [source], mana)
+
+    # A gained Forest type's ability also starts Gaea's Cradle's own, so the period ends it.
+    cradle = cards(
+        "Cradle",
+        "{T}: Add {G} for each creature you control.",
+        {"kind": "Mana", "cost": tap, "produces": green},
+        {"kind": "Static", "changes_land_types": True},
+    )
+    assert 'tapSource(X, playerA, "Cradle", "{T}: Add {G}.");' in lines(
+        cradle, "Cradle", "Green"
+    )
+    # Without its counter XMage asks no color of Gemstone Caverns.
+    text = "{T}: Add {C}. If Caverns has a luck counter on it, instead add one mana of any color."
+    caverns = cards(
+        "Caverns",
+        text,
+        {
+            "kind": "Mana",
+            "cost": tap,
+            "produces": {"colors": [], "amount": 0},
+        },
+    )
+    said = lines(caverns, "Caverns", "Colorless")
+    assert len(said) == 1 and "{T}: Add {C}. If Caverns" in said[0]
+
+
+def test_an_opponents_grant_does_not_rename_a_lands_own_mana_ability() -> None:
+    # Named by the grant's text, Reflecting Pool has no such ability in XMage.
+    tap: Json = {"parts": [{"action": "Tap", "of": "This"}]}
+    colors = ["White", "Blue", "Black", "Red", "Green"]
+    grant: Json = {
+        "kind": "Mana",
+        "cost": tap,
+        "produces": {"colors": colors, "amount": 1},
+    }
+    facts = Cards(
+        {
+            "Pool": {"faces": [{"name": "Pool", "abilities": []}]},
+            "Guide": {"faces": [{"name": "Guide", "abilities": [], "grants": [grant]}]},
+        },
+        {"Pool": "{T}: Add one mana of any type that a land you control could produce."},
+    )
+    mana: list[Json] = [
+        {"source": "Pool", "color": "Green", "amount": 1, "restricted": False}
+    ]
+    lines = Payments(facts).as_made_taps("playerA", "X", ["Pool"], mana)
+    assert 'tapSource(X, playerA, "Pool", "{T}: Add one mana of any type");' in lines
