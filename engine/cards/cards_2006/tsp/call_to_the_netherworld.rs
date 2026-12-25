@@ -26,3 +26,28 @@ pub static CARD: CardDef = Printed::CallToTheNetherworld
     ])
     .casting(&[CastingOption::Madness(ManaCost::NONE)])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const CALL: &str = Card::CallToTheNetherworld;
+    const CORPSE: &str = Card::WalkingCorpse;
+    const THRILL: &str = Card::ThrillOfPossibility;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::setup()
+        .titled("Call to the Netherworld discarded is cast for its madness cost")
+        .interaction(&[CORPSE, THRILL])
+        .hand(P0, &[THRILL, CALL])
+        .battlefield(P0, &[Card::Mountain, Card::Mountain])
+        .graveyard(P0, &[CORPSE])
+        .library(P0, &[Card::Forest, Card::Island])
+        .actions(&[
+            ME.casts(THRILL),
+            ME.yes(),
+            ME.targets(CORPSE),
+            Resolve,
+            ME.has(Zone::Hand, CORPSE, 1),
+            ME.has(Zone::Graveyard, CALL, 1),
+        ])];
+}
