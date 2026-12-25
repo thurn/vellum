@@ -3495,5 +3495,12 @@
     "scenario": "generated 69: pay the whole cost of ability 1 on the battlefield",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "The only Island is tapped for mana and then exiled to craft. XMage asks for a target that the exporter has not queued. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Unscrupulous Agent",
+    "scenario": "generated 1: cast from hand",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerB",
+    "gap": "XMage asks the targeted opponent which card to exile, and the exporter does not answer the opponent's choice."
   }
 ]
