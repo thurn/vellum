@@ -1723,5 +1723,24 @@
       "greater",
       "most"
     ]
+  },
+  "Hope-Ender Coatl": {
+    "reason": "wording",
+    "note": "\"They\" in \"unless they pay {1}\" is the targeted spell's controller.",
+    "missing": [],
+    "extra": [
+      "controller"
+    ]
+  },
+  "Wumpus Aberration": {
+    "reason": "wording",
+    "note": "The opponent may choose a creature card in their own hand, which then enters under their control as its owner.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
   }
 }
