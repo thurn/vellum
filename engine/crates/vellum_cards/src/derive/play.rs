@@ -192,6 +192,7 @@ fn main_phase(def: &CardDef, action: Action, preamble: &[Stimulus]) -> Stimulus 
 /// response to a spell of theirs that they could not take there, and each event a triggered
 /// ability of the card's waits for that the position can bring about. As mana, each spell
 /// its owner can cast.
+#[allow(clippy::too_many_lines)]
 pub(super) fn openings(
     cards: &'static CardTable,
     def: &'static CardDef,
@@ -199,7 +200,7 @@ pub(super) fn openings(
     start: &Scenario,
     prelude: &[Action],
     preamble: &[Stimulus],
-) -> Vec<(String, Vec<Stimulus>)> {
+) -> (Option<Walk>, Vec<(String, Vec<Stimulus>)>) {
     let main_phase = |def, action| main_phase(def, action, preamble);
     let with = |more: &[Stimulus]| preamble.iter().chain(more).copied().collect::<Vec<_>>();
     let wait = wait_for_step_trigger(def, place);
@@ -217,6 +218,13 @@ pub(super) fn openings(
     let mut out: Vec<(String, Vec<Stimulus>)> = Vec::new();
     let top = super::witness::library_top(def, start);
     let mut leads = leads(def, place, targets_abilities);
+    // Build the starting walk once when no fixed rolls are consumed, and clone it for each
+    // lead and for the caller's openings instead of rebuilding GameTable and State each time.
+    let base = if start.setup.rolls.is_empty() {
+        Walk::new(cards, start, prelude).ok()
+    } else {
+        None
+    };
     let mut i = 0;
     let mut targeted = false;
     while i < leads.len() {
@@ -236,7 +244,11 @@ pub(super) fn openings(
             .map(|&a| Stimulus::Act(a))
             .collect();
         to.push(Stimulus::Hold);
-        let ran = Walk::new(cards, start, prelude).and_then(|w| {
+        let initial = match &base {
+            Some(walk) => Ok(walk.clone()),
+            None => Walk::new(cards, start, prelude),
+        };
+        let ran = initial.and_then(|w| {
             walk(
                 def,
                 &with(&to),
@@ -301,7 +313,7 @@ pub(super) fn openings(
     if !matches!(place, Place::Mana(..)) {
         with_extra_stops(def, &mut out);
     }
-    out
+    (base, out)
 }
 
 /// A run in progress: the game, what it did so far, and the index of the stimulus it is on.

@@ -1,0 +1,421 @@
+//! Direct structural SHA-256 hashing of generated [`Scenario`]s for `vellum_scenario sources`.
+//!
+//! Hashing fields directly avoids allocating JSON trees, formatting strings, and copying
+//! `all_permanents` vectors for every generated scenario on every listing, while destructuring
+//! every type exhaustively so any new field or variant must be hashed.
+
+use std::fmt::Write as _;
+
+use sha2::{Digest as _, Sha256};
+use vellum_card::{
+    Castings, CounterKind, DecisionKind, FaceIx, ObjectAbility, Seat, TimeOfDay, TurnStep,
+};
+use vellum_scenario::{
+    Action, Counters, GameFormat, Permanent, Pick, PlayerSetup, Scenario, Setup, SharedSetup,
+};
+
+/// The SHA-256 hex digest of `scenarios`, covering every field that affects scenario playback.
+pub(crate) fn scenarios(scenarios: &[Scenario]) -> String {
+    let mut h = Hasher(Sha256::new());
+    h.usize(scenarios.len());
+    for scenario in scenarios {
+        h.scenario(scenario);
+    }
+    let mut hex = String::with_capacity(64);
+    for byte in h.0.finalize() {
+        let _ = write!(hex, "{byte:02x}");
+    }
+    hex
+}
+
+struct Hasher(Sha256);
+
+impl std::fmt::Write for Hasher {
+    fn write_str(&mut self, s: &str) -> std::fmt::Result {
+        self.0.update(s.as_bytes());
+        Ok(())
+    }
+}
+
+impl Hasher {
+    fn u8(&mut self, v: u8) {
+        self.0.update([v]);
+    }
+
+    fn bool(&mut self, v: bool) {
+        self.u8(u8::from(v));
+    }
+
+    fn u16(&mut self, v: u16) {
+        self.0.update(v.to_le_bytes());
+    }
+
+    fn i16(&mut self, v: i16) {
+        self.0.update(v.to_le_bytes());
+    }
+
+    fn u64(&mut self, v: u64) {
+        self.0.update(v.to_le_bytes());
+    }
+
+    fn usize(&mut self, v: usize) {
+        self.u64(v as u64);
+    }
+
+    fn str(&mut self, s: &str) {
+        self.usize(s.len());
+        self.0.update(s.as_bytes());
+    }
+
+    fn opt_str(&mut self, s: Option<&str>) {
+        match s {
+            None => self.u8(0),
+            Some(s) => {
+                self.u8(1);
+                self.str(s);
+            }
+        }
+    }
+
+    fn strs(&mut self, slice: &[&str]) {
+        self.usize(slice.len());
+        for s in slice {
+            self.str(s);
+        }
+    }
+
+    fn seat(&mut self, seat: Seat) {
+        self.u8(seat.get());
+    }
+
+    fn face(&mut self, face: FaceIx) {
+        self.u8(face.get());
+    }
+
+    fn castings(&mut self, costs: Castings) {
+        self.u64(u64::from(costs.bits()));
+    }
+
+    fn counters(&mut self, counters: Counters) {
+        let Counters { kind, count } = counters;
+        self.u16(counter_kind_discriminant(kind));
+        self.u8(count);
+    }
+
+    fn scenario(&mut self, scenario: &Scenario) {
+        let Scenario {
+            name,
+            setup,
+            actions,
+            interaction: _,
+        } = *scenario;
+        self.str(name);
+        self.setup(&setup);
+        self.usize(actions.len());
+        for action in actions {
+            self.action(*action);
+        }
+    }
+
+    fn setup(&mut self, setup: &Setup) {
+        let Setup {
+            seed,
+            turn,
+            active,
+            step,
+            seats,
+            players: _,
+            format,
+            shared,
+            day_night,
+            rolls,
+        } = *setup;
+        self.u64(seed);
+        self.u16(turn);
+        self.seat(active);
+        self.u8(step as u8);
+        self.u8(seats);
+        for player in setup.players() {
+            self.player_setup(player);
+        }
+        self.u8(match format {
+            GameFormat::Constructed => 0,
+            GameFormat::Commander => 1,
+        });
+        match shared {
+            None => self.u8(0),
+            Some(SharedSetup { library, graveyard }) => {
+                self.u8(1);
+                self.strs(library);
+                self.strs(graveyard);
+            }
+        }
+        self.u8(match day_night {
+            TimeOfDay::Neither => 0,
+            TimeOfDay::Day => 1,
+            TimeOfDay::Night => 2,
+        });
+        self.usize(rolls.len());
+        self.0.update(rolls);
+    }
+
+    fn player_setup(&mut self, player: &PlayerSetup) {
+        let PlayerSetup {
+            life,
+            speed,
+            counters,
+            hand,
+            battlefield,
+            permanents,
+            graveyard,
+            exile,
+            sideboard,
+            companion,
+            library,
+            commanders,
+            command,
+            commander_casts,
+            commander_damage,
+            ring_level,
+            ring_bearer,
+        } = *player;
+        self.i16(life);
+        self.u8(speed);
+        self.usize(counters.len());
+        for &c in counters {
+            self.counters(c);
+        }
+        self.strs(hand);
+        self.strs(battlefield);
+        self.usize(permanents.len());
+        for &p in permanents {
+            self.permanent(p);
+        }
+        self.strs(graveyard);
+        self.strs(exile);
+        self.strs(sideboard);
+        self.opt_str(companion);
+        self.strs(library);
+        for c in commanders {
+            self.opt_str(c);
+        }
+        self.strs(command);
+        self.u8(commander_casts);
+        self.0.update(commander_damage);
+        self.u8(ring_level);
+        self.opt_str(ring_bearer);
+    }
+
+    fn permanent(&mut self, permanent: Permanent) {
+        let Permanent {
+            card,
+            tapped,
+            face,
+            counters,
+            exiled_with,
+            token,
+            sick,
+            manifested,
+        } = permanent;
+        self.str(card);
+        self.bool(tapped);
+        self.face(face);
+        match counters {
+            None => self.u8(0),
+            Some(c) => {
+                self.u8(1);
+                self.counters(c);
+            }
+        }
+        self.strs(exiled_with);
+        self.bool(token);
+        self.bool(sick);
+        self.bool(manifested);
+    }
+
+    fn action(&mut self, action: Action) {
+        match action {
+            Action::PlayLand { player, card } => {
+                self.u8(0);
+                self.seat(player);
+                self.str(card);
+            }
+            Action::Cast {
+                player,
+                card,
+                face,
+                costs,
+            } => {
+                self.u8(1);
+                self.seat(player);
+                self.str(card);
+                self.face(face);
+                self.castings(costs);
+            }
+            Action::Activate {
+                player,
+                card,
+                ability,
+            } => {
+                self.u8(2);
+                self.seat(player);
+                self.str(card);
+                self.object_ability(ability);
+            }
+            Action::TurnFaceUp { player, card } => {
+                self.u8(3);
+                self.seat(player);
+                self.str(card);
+            }
+            Action::Unlock { player, card, door } => {
+                self.u8(4);
+                self.seat(player);
+                self.str(card);
+                self.str(door);
+            }
+            Action::Companion { player } => {
+                self.u8(5);
+                self.seat(player);
+            }
+            Action::PlotTop { player, card } => {
+                self.u8(6);
+                self.seat(player);
+                self.str(card);
+            }
+            Action::Resolve => self.u8(7),
+            Action::Concede { player } => {
+                self.u8(8);
+                self.seat(player);
+            }
+            Action::Answer { player, kind, pick } => {
+                self.u8(9);
+                self.seat(player);
+                self.u8(decision_kind_discriminant(kind));
+                self.pick(pick);
+            }
+            Action::AdvanceTo { turn, step } => {
+                self.u8(10);
+                self.u16(turn);
+                self.u8(turn_step_discriminant(step));
+            }
+            Action::Assert { assertion } => {
+                self.u8(11);
+                let _ = write!(self, "{assertion:?}");
+            }
+        }
+    }
+
+    fn object_ability(&mut self, ability: ObjectAbility) {
+        match ability {
+            ObjectAbility::Own(ix) => {
+                self.u8(0);
+                self.u8(ix.get());
+            }
+            ObjectAbility::Granted(k) => {
+                self.u8(1);
+                self.u8(k);
+            }
+            ObjectAbility::Merged(place, index) => {
+                self.u8(2);
+                self.u8(place);
+                self.u8(index.get());
+            }
+            ObjectAbility::CardGrant(k) => {
+                self.u8(3);
+                self.u8(k);
+            }
+            ObjectAbility::Lent(row, index) => {
+                self.u8(4);
+                self.u8(row);
+                self.u8(index);
+            }
+        }
+    }
+
+    fn pick(&mut self, pick: Pick) {
+        match pick {
+            Pick::Pass => self.u8(0),
+            Pick::Card { card } => {
+                self.u8(1);
+                self.str(card);
+            }
+            Pick::Trigger { card, ability } => {
+                self.u8(2);
+                self.str(card);
+                self.u8(ability);
+            }
+            Pick::Band { card, first } => {
+                self.u8(3);
+                self.str(card);
+                self.opt_str(first);
+            }
+            Pick::AttackAll { card } => {
+                self.u8(4);
+                self.str(card);
+            }
+            Pick::Cast { card, face, costs } => {
+                self.u8(5);
+                self.str(card);
+                self.face(face);
+                self.castings(costs);
+            }
+            Pick::Number { n } => {
+                self.u8(6);
+                self.u64(n);
+            }
+            Pick::Yes => self.u8(7),
+            Pick::No => self.u8(8),
+            Pick::Keep => self.u8(9),
+            Pick::Mulligan => self.u8(10),
+            Pick::FreeMulligan => self.u8(11),
+            Pick::Done => self.u8(12),
+            Pick::Player { player } => {
+                self.u8(13);
+                self.seat(player);
+            }
+            Pick::DefendingPlayer => self.u8(14),
+            Pick::Plan { i } => {
+                self.u8(15);
+                self.u16(i);
+            }
+            Pick::Named { name } => {
+                self.u8(16);
+                self.str(name);
+            }
+        }
+    }
+}
+
+fn counter_kind_discriminant(kind: CounterKind) -> u16 {
+    kind as u16
+}
+
+fn decision_kind_discriminant(kind: DecisionKind) -> u8 {
+    kind as u8
+}
+
+fn turn_step_discriminant(step: TurnStep) -> u8 {
+    step as u8
+}
+
+#[cfg(test)]
+mod tests {
+    use vellum_scenario::{Action, P0, Scenario};
+
+    #[test]
+    fn digest_is_deterministic_and_sensitive_to_changes() {
+        const PASS: &[Action] = &[Action::pass(P0)];
+        const RESOLVE: &[Action] = &[Action::Resolve];
+        let base = Scenario::new("base").actions(PASS);
+        let renamed = Scenario::new("renamed").actions(PASS);
+        let different_action = Scenario::new("base").actions(RESOLVE);
+        let different_life = Scenario::new("base").life(P0, 19).actions(PASS);
+
+        let d_base = super::scenarios(&[base]);
+        assert_eq!(d_base.len(), 64);
+        assert_eq!(d_base, super::scenarios(&[base]));
+        assert_ne!(d_base, super::scenarios(&[renamed]));
+        assert_ne!(d_base, super::scenarios(&[different_action]));
+        assert_ne!(d_base, super::scenarios(&[different_life]));
+    }
+}

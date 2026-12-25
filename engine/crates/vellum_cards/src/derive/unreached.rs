@@ -95,13 +95,92 @@ impl Generator<'_> {
                 continue;
             };
             let mut seen = BTreeSet::new();
-            for (label, stimuli) in openings(self.cards, def, place, &start, &[], &[]) {
+            let (base, list) = openings(self.cards, def, place, &start, &[], &[]);
+            self.base = base;
+            for (label, stimuli) in list {
                 let label = format!("{label} {} with what it needs", place.words());
                 self.opening(place, &start, &[], &label, &stimuli, &mut seen);
             }
+            self.base = None;
             if let Some(bare) = without_targets(def, place, &start) {
                 self.push_unavailable(place, &start, &bare);
             }
+        }
+        self.generated.failures.truncate(failures);
+    }
+    /// Play a card that counts permanents with its own name beside copies of itself, unless a
+    /// scenario above already starts with a tapped copy.
+    pub(super) fn named_copies(&mut self) {
+        let name = self.def.name;
+        let beside_a_copy = self.generated.scenarios.iter().any(|scenario| {
+            (scenario.setup.players.iter())
+                .flat_map(|player| player.permanents)
+                .any(|p| p.card == name && p.tapped)
+        });
+        if !beside_a_copy && let Some(opening) = recipe::named_copies(self.def) {
+            self.play_recipe(&opening);
+        }
+    }
+
+    /// Play the openings added after every other one, so the numbers of the scenarios before
+    /// them stay the same.
+    pub(super) fn last_openings(&mut self) {
+        for opening in witness::expiry::openings(self.def)
+            .into_iter()
+            .chain(witness::standing::openings(self.def))
+            .chain(witness::crews::openings(self.def))
+        {
+            self.play_recipe(&opening);
+        }
+    }
+
+    /// Play the openings that show each part of a cost and what the mana of a card's tokens and
+    /// of its counted or chosen abilities pays for. As in `target_positions`, a run that the
+    /// added objects make unplayable says nothing about the card.
+    pub(super) fn cost_openings(&mut self) {
+        let failures = self.generated.failures.len();
+        for opening in recipe::whole_cost_openings(self.def)
+            .into_iter()
+            .chain(recipe::last_mana_openings(self.cards, self.def))
+        {
+            self.play_recipe(&opening);
+        }
+        self.token_mana();
+        let number = self.generated.scenarios.len() + 1;
+        (self.generated.scenarios).extend(recipe::commander_mana(self.def, number));
+        self.generated.failures.truncate(failures);
+    }
+
+    /// Play the openings that tell a recipient or an amount apart ([`witness::apart_openings`]).
+    /// As in `target_positions`, a run that the added objects make unplayable says nothing
+    /// about the card.
+    pub(super) fn apart_openings(&mut self) {
+        let failures = self.generated.failures.len();
+        for opening in witness::apart_openings(self.def) {
+            self.play_recipe(&opening);
+        }
+        self.generated.failures.truncate(failures);
+    }
+
+    /// Play the openings that tell a trigger, a copy of a spell or an alternative cost from its
+    /// nearest neighbour. They come after every other one, so no scenario's number changes.
+    pub(super) fn variant_openings(&mut self) {
+        for opening in witness::variant_openings(self.def)
+            .into_iter()
+            .chain(witness::copy_openings(self.def))
+            .chain(recipe::exact_alternative_openings(self.def))
+        {
+            self.play_recipe(&opening);
+        }
+    }
+
+    /// Play the openings for static abilities and combat bans ([`witness::standing`]) after all
+    /// others. As in `target_positions`, a run that the added objects make unplayable says
+    /// nothing about the card.
+    pub(super) fn standing_openings(&mut self) {
+        let failures = self.generated.failures.len();
+        for opening in witness::standing::last_openings(self.def) {
+            self.play_recipe(&opening);
         }
         self.generated.failures.truncate(failures);
     }

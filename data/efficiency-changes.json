@@ -3935,5 +3935,10 @@
     "label": "The pyre and black check families block only landings that change tools/, efficiency/ or their manifest, so a Rust or card landing that rebases over a Python commit no longer type-checks staging's Python at the gate and on the replay. In the 24 hours to 12:33 AM Pacific on December 25, pyre took 7.81 wall-hours of landing gates against a seven-day average of 1.73. Judge it by pyre's time and run count in land and replay passes.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Cut `card-scenarios list` and `vellum_scenario sources` wall and CPU time by over 50%. `vellum_scenario sources` now hashes generated scenarios structurally with SHA-256 instead of serializing JSON, pre-indexes rules library scenarios, reuses starting walks across leads and openings, caches `GameTable` per thread in `vellum_scenario::setup`, pools per-thread `Scratch` instances instead of allocating `Box<State>` on every `Runner::new` / `Runner::clone`, boxes `Runner` inside `Live`, clones `Small` decisions with one `memcpy` via `Layout::clone_decision`, memoizes repeated O(N^2) card scans in `derive` (`add_near_misses`, `spell_for_restriction`, `cost_partner`, `pick_lead`, `library_matches`, `pick_unused_graveyard_target`), and compiles `vellum_scenario` and `vellum_card_mutants` at opt-level 1. `card_scenarios.py` removes an O(N^2) `set(built)` rebuild inside `built_name` and avoids scanning the card store twice. Measured on macOS with `IGNITE_CORES=4` (`--profile test`): `vellum_scenario sources` dropped from 53.50s wall / 82.86 CPU-s (13,924 cards) to 17.17s wall / 39.87 CPU-s (15,110 cards, -67.9% wall / -51.9% CPU); `card-scenarios list` dropped from 66.70s+ wall / 90.2 CPU-s to 17.34s wall / 42.76 CPU-s (-74.0% wall / -52.6% CPU). Judge it 24 hours after landing by `card-scenarios` listing wall and CPU time across land, agent and tip runs (baseline 32.3 wall-hours and 54.1 CPU-hours in the 24 hours to 1:30 AM Pacific on December 25, 2026).",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

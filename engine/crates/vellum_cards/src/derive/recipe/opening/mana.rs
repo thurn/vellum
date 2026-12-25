@@ -232,26 +232,55 @@ fn spell_for_restriction(
     generic: u8,
     restriction: Option<&ManaRestriction>,
 ) -> Option<&'static str> {
+    if restriction.is_some_and(|r| !r.from.contains(Zone::Hand)) {
+        return None;
+    }
     let mut symbols = [0; 6];
     symbols[color.index()] = 1;
     let cost = ManaCost::new(generic, symbols);
-    let fallback = if std::ptr::eq(cards, &raw const CARDS) {
-        &[][..]
-    } else {
-        CARDS.cards()
-    };
+    if std::ptr::eq(cards, &raw const CARDS) {
+        static SORTED: std::sync::OnceLock<Vec<&'static CardDef>> = std::sync::OnceLock::new();
+        static SEARCHES: crate::derive::searches::Searches<
+            (ManaCost, Option<Filter>),
+            &'static str,
+        > = crate::derive::searches::Searches::new();
+        let sorted = SORTED.get_or_init(|| {
+            let mut single: Vec<_> = CARDS
+                .cards()
+                .iter()
+                .copied()
+                .filter(|card| card.faces.len() == 1)
+                .collect();
+            single.sort_by_key(|card| {
+                let front = card.front();
+                (
+                    !front.types.contains(Types::CREATURE),
+                    front.abilities.len(),
+                )
+            });
+            single
+        });
+        let cast_filter = restriction.map(|r| r.cast);
+        return SEARCHES.first(
+            (cost, cast_filter),
+            sorted,
+            |card| {
+                (card.front().cost == cost
+                    && cast_filter.is_none_or(|filter| matches(filter, card, P0, Zone::Hand)))
+                .then_some(card.name)
+            },
+            |&name| name != def.name,
+        );
+    }
     cards
         .cards()
         .iter()
-        .chain(fallback)
+        .chain(CARDS.cards())
         .filter(|card| {
             card.name != def.name
                 && card.faces.len() == 1
                 && card.front().cost == cost
-                && restriction.is_none_or(|r| {
-                    // The opening casts the spell from the hand.
-                    r.from.contains(Zone::Hand) && matches(r.cast, card, P0, Zone::Hand)
-                })
+                && restriction.is_none_or(|r| matches(r.cast, card, P0, Zone::Hand))
         })
         .min_by_key(|card| {
             let front = card.front();

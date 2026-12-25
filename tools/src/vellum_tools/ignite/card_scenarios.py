@@ -42,7 +42,7 @@ if TYPE_CHECKING:
 
 FAMILY = "card-scenarios"
 # Part of every digest, so that a change to what a digest covers changes them all.
-DIGEST_VERSION = "card-scenarios-v2"
+DIGEST_VERSION = "card-scenarios-v3"
 SCENARIO_PROGRAM = "engine/target/debug/vellum_scenario"
 # The check of the rules library's scenarios no card's check plays, and the name
 # `vellum_scenario check` runs it under (`card_check::LIBRARY`).
@@ -66,7 +66,7 @@ def built_name(name: str, built: Iterable[str]) -> str | None:
     """The name Vellum builds the card the store calls `name` under: the store's, or, for a
     card with two faces, the front face's, the name a double-faced card has (CR 712.6a).
     """
-    known = set(built)
+    known = built if isinstance(built, (set, frozenset, Mapping)) else set(built)
     front = name.split(" // ")[0]
     return name if name in known else front if front in known else None
 
@@ -143,11 +143,13 @@ def card_names() -> dict[str, str | None]:
 
 
 def card_scenarios_list() -> list[Listed]:
-    from .. import card_store
-
-    with card_store.Store(card_store.STORE) as store:
-        files = files_by_name(store)
-    return [*listing(card_names(), sources(), files), Listed(LIBRARY_CHECK)]
+    named = card_names()
+    files: dict[str, str] = {}
+    for rel, name in named.items():
+        if name is not None:
+            files[name] = rel
+            files.setdefault(name.split(" // ")[0], rel)
+    return [*listing(named, sources(), files), Listed(LIBRARY_CHECK)]
 
 
 def card_scenarios_names() -> list[Listed]:

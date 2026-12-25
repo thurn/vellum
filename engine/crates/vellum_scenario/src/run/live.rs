@@ -11,14 +11,14 @@ use crate::{Action, Assertion, Failure, Scenario};
 /// next action that is not one.
 #[derive(Clone)]
 pub struct Live<L: Layout = Small> {
-    runner: Runner<L>,
+    runner: Box<Runner<L>>,
     actions: Vec<Action>,
 }
 
 impl Live {
     /// The setup of `scenario` in Small, before any action; its own actions are not run.
     pub fn new(cards: &'static CardTable, scenario: &Scenario) -> Result<Live, Failure> {
-        let mut runner = Runner::new(cards, scenario, Slots::Dealt)?;
+        let mut runner = Box::new(Runner::new(cards, scenario, Slots::Dealt)?);
         runner.fix_rolls(scenario);
         Ok(Live {
             runner,
@@ -32,7 +32,7 @@ impl<L: Layout> Live<L> {
     /// a scenario's setup cannot say.
     pub fn from_position(table: GameTable, state: State<L>) -> Self {
         Self {
-            runner: Runner::from_position(table, state),
+            runner: Box::new(Runner::from_position(table, state)),
             actions: Vec::new(),
         }
     }

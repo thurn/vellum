@@ -64,16 +64,17 @@
 //! ([`vellum_cards::agree`]). Each line also holds both abilities as `Debug` prints them, under
 //! `"draft_debug"` and `"audited_debug"`. An unknown card or index exits 2.
 
+#[path = "vellum_scenario/digest.rs"]
+mod digest;
 #[path = "vellum_scenario/selectors.rs"]
 mod selectors;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::process::ExitCode;
 
 use selectors::{Cards, Page, take_lines_flag};
 
-use sha2::{Digest as _, Sha256};
 use vellum_cards::crew::Crew;
 use vellum_cards::{derive, generate};
 use vellum_scenario::Scenario;
@@ -454,65 +455,66 @@ fn check_cards(names: &[String]) -> ExitCode {
 
 /// Each card file's `sources` line, the cards shared among threads.
 fn sources() -> ExitCode {
+    let mut library_by_card: BTreeMap<&'static str, Vec<&'static [Scenario]>> = BTreeMap::new();
+    for (card, scenarios) in vellum_cards::library::by_card() {
+        library_by_card.entry(card).or_default().push(scenarios);
+    }
+    let out = std::io::stdout();
+    let mut out = std::io::BufWriter::new(out.lock());
     for line in crew().map(vellum_cards::CARDS.cards(), |&def| {
         // `check` plays the scenarios again with the engine checks this skips.
-        vellum_scenario::without_engine_checks(|| sources_of(def)).to_string()
+        vellum_scenario::without_engine_checks(|| sources_of(def, &library_by_card))
     }) {
-        println!("{line}");
+        use std::io::Write as _;
+        if writeln!(out, "{line}").is_err() {
+            return ExitCode::FAILURE;
+        }
     }
     ExitCode::SUCCESS
 }
 
 /// The `sources` line of `def`: the cards named as `interaction` by the scenarios its check
 /// plays, the rules library's among them, and the digest of its generated scenarios.
-fn sources_of(def: &'static vellum_card::CardDef) -> serde_json::Value {
+fn sources_of(
+    def: &'static vellum_card::CardDef,
+    library_by_card: &BTreeMap<&'static str, Vec<&'static [Scenario]>>,
+) -> String {
     let generated = derive_card(def).map(|d| d.scenarios).unwrap_or_default();
-    let library = vellum_cards::library::by_card()
-        .filter(|&(card, _)| card == def.name || def.tokens.iter().any(|t| t.name == card))
-        .flat_map(|(_, scenarios)| scenarios);
     let mut interaction: Vec<&str> = vellum_cards::written_scenarios_for(def.name)
         .iter()
-        .chain(library)
+        .chain(
+            library_by_card
+                .get(def.name)
+                .into_iter()
+                .flat_map(|lists| lists.iter().flat_map(|s| s.iter())),
+        )
+        .chain(def.tokens.iter().flat_map(|t| {
+            library_by_card
+                .get(t.name)
+                .into_iter()
+                .flat_map(|lists| lists.iter().flat_map(|s| s.iter()))
+        }))
         .chain(&generated)
         .flat_map(|s| s.interaction.iter().copied())
         .filter(|&card| card != def.name)
         .collect();
     interaction.sort_unstable();
     interaction.dedup();
-    serde_json::json!({
-        "card": def.name,
-        "interaction": interaction,
-        "digest": digest(&generated),
-    })
-}
-
-/// The SHA-256 of `scenarios`, each hashed as the dump writes its setup and actions.
-fn digest(scenarios: &[Scenario]) -> String {
-    /// Hashes what is written to it.
-    struct Hashing(Sha256);
-    impl std::io::Write for Hashing {
-        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-            self.0.update(bytes);
-            Ok(bytes.len())
+    let digest = digest::scenarios(&generated);
+    let mut line = String::with_capacity(128 + interaction.len() * 24);
+    line.push_str("{\"card\":");
+    line.push_str(&json_string(def.name));
+    line.push_str(",\"digest\":\"");
+    line.push_str(&digest);
+    line.push_str("\",\"interaction\":[");
+    for (i, card) in interaction.iter().enumerate() {
+        if i > 0 {
+            line.push(',');
         }
-        fn flush(&mut self) -> std::io::Result<()> {
-            Ok(())
-        }
+        line.push_str(&json_string(card));
     }
-    let mut hashing = std::io::BufWriter::new(Hashing(Sha256::new()));
-    for scenario in scenarios {
-        serde_json::to_writer(&mut hashing, &vellum_scenario::Json(scenario))
-            .expect("a scenario is JSON, and hashing it cannot fail");
-    }
-    let hash = hashing
-        .into_inner()
-        .map_err(std::io::IntoInnerError::into_error);
-    let mut hex = String::new();
-    for byte in hash.expect("hashing cannot fail").0.finalize() {
-        // Writing to a String cannot fail.
-        let _ = write!(hex, "{byte:02x}");
-    }
-    hex
+    line.push_str("]}");
+    line
 }
 
 /// What the check of the card called `name` found, a panic among it.

@@ -16,6 +16,7 @@ use vellum_card::mana::SymbolCount;
 
 use crate::bitboard::Bitboard;
 use crate::copiable::additions::{Addition, AdditionList};
+use crate::decision::Decision;
 use crate::fixed::{Fixed, Full};
 use crate::ids::{CardId, CardIx, LargeCardIx, LargeSlot, Seat, Slot, SlotId};
 use crate::object::Object;
@@ -272,6 +273,9 @@ pub trait Layout: Copy + Debug + Default + Eq + Hash + Send + Sync + 'static {
     /// Copies an object and its combat relations using this layout's storage.
     fn clone_object(object: &Object<Self>) -> Object<Self>;
 
+    /// A copy of `decision`: for [`Small`], one `memcpy`.
+    fn clone_decision(decision: &Decision<Self>) -> Decision<Self>;
+
     /// Of a value written once for each layout, this layout's: how code generic over the
     /// layout reads static data, which holds one concrete value per layout.
     fn of<F: PerLayout>(small: F::Of<Small>, large: F::Of<Large>) -> F::Of<Self>;
@@ -347,6 +351,11 @@ impl Layout for Small {
     #[inline]
     fn clone_object(object: &Object<Self>) -> Object<Self> {
         *object
+    }
+
+    #[inline]
+    fn clone_decision(decision: &Decision<Self>) -> Decision<Self> {
+        *decision
     }
 
     #[inline]
@@ -536,6 +545,19 @@ impl Layout for Large {
         Object {
             combat: object.combat.clone(),
             ..*object
+        }
+    }
+
+    #[inline]
+    fn clone_decision(decision: &Decision<Self>) -> Decision<Self> {
+        Decision {
+            player: decision.player,
+            decider: decision.decider,
+            kind: decision.kind,
+            candidates: decision.candidates.clone(),
+            prompt: decision.prompt,
+            about: decision.about,
+            filter: decision.filter,
         }
     }
 

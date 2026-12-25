@@ -108,7 +108,7 @@ impl Choice {
 /// objects."
 ///
 /// [CR 724.5]: https://yawgatog.com/resources/magic-rules/#R7245
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct Decision<L: Layout = Small> {
     /// The player the decision belongs to: whose resources it spends, whose turn's choice it
     /// is, what a card's "you" or "that player" means for it.
@@ -135,6 +135,17 @@ pub struct Decision<L: Layout = Small> {
 }
 
 impl Copy for Decision<Small> {}
+
+#[allow(
+    clippy::expl_impl_clone_on_copy,
+    reason = "delegates to Layout::clone_decision so Small copies in one memcpy"
+)]
+impl<L: Layout> Clone for Decision<L> {
+    #[inline]
+    fn clone(&self) -> Self {
+        L::clone_decision(self)
+    }
+}
 
 /// Every field, but the decider only where it is not the player: a decision its own player
 /// answers hashes as it did before decisions had a decider, so the states the benchmark

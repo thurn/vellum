@@ -245,7 +245,7 @@ opt-level = 1
 [profile.dev.package.vellum_card]
 opt-level = 1
 [profile.dev.package.vellum_card_mutants]
-opt-level = 0
+opt-level = 1
 [profile.dev.package.vellum_card_names]
 opt-level = 1
 [profile.dev.package.vellum_card_records]
@@ -296,11 +296,11 @@ opt-level = 1
 opt-level = 1
 [profile.dev.package.vellum_words]
 opt-level = 1
-# Compiling `vellum_scenario` unoptimized without line tables avoids rebuilding its JSON,
-# script and setup code at opt-level 1 on every engine edit while keeping game execution
-# fast in `vellum_rules` and `vellum_engine`.
+# Keep `vellum_scenario` at opt-level 1 without line tables: `card-scenarios list` runs
+# `vellum_scenario sources` on every card landing and tip round, and its runner/setup code is a
+# large share of listing CPU, while cold rebuilds cost only ~7 CPU-seconds more than opt-level 0.
 [profile.dev.package.vellum_scenario]
-opt-level = 0
+opt-level = 1
 debug = 0
 # The face encoders and the scaler they use, at opt-level 3. `just client png` compresses a
 # placeholder on every run for each face whose scan is missing, since placeholders are never
@@ -471,9 +471,10 @@ codegen-units = 16
 [profile.test.package.vellum_cards]
 debug = 0
 codegen-units = 1
-# Only makes the mutants that the mutation check plays, which is little of that check's time.
+# Kept at the test profile's opt-level 1: at opt-level 0 its monomorphized `core::slice::Iter`
+# and `RefCell` drop symbols were picked by the linker over `vellum_cards`'s optimized copies,
+# adding ~5% CPU to `vellum_scenario sources`.
 [profile.test.package.vellum_card_mutants]
-opt-level = 0
 debug = 0
 # `vellum_cli` is the only one of them at opt-level 0. Every edit to an engine crate compiles it
 # again, and at opt-level 1 it was about 60 of the 1,007 CPU-seconds of such a build of
@@ -644,15 +645,12 @@ debug = "line-tables-only"
 # tables into every test binary. Keep the callers' own line tables.
 [profile.test.package.vellum_engine]
 debug = 0
-# Most of `vellum_scenario` is setup, script parsing, JSON export and reporting, while game
-# execution runs in `vellum_rules` and `vellum_engine` (which stay at opt-level 1). On arm64
-# macOS, setting opt-level 0 cut a cold rebuild of `vellum_scenario` from 9.49 to 2.35
-# CPU-seconds with incremental compilation off (9.38 to 3.34 with a fresh incremental cache),
-# left `vellum_cli specs-check --digests` nearly unchanged (158.63 to 160.41 CPU-seconds) and
-# added 9.78 CPU-seconds to the binary-cached `vellum_scenario dump --generated 100`
-# (52.11 to 61.89 CPU-seconds). Keep `debug = 0` to match `[profile.dev.package.vellum_scenario]`.
+# Keep `vellum_scenario` at opt-level 1 without line tables (matching
+# `[profile.dev.package.vellum_scenario]`): `card-scenarios list` runs `vellum_scenario sources`
+# on every card landing and tip round, where unoptimized runner and setup code added significant
+# CPU per listing for only ~7 CPU-seconds saved on a cold rebuild of this crate.
 [profile.test.package.vellum_scenario]
-opt-level = 0
+opt-level = 1
 debug = 0
 
 # The client's crates keep line tables in `test`, as `dev` gives them, unless a table below says

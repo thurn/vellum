@@ -15,7 +15,7 @@ mod live;
 mod snapshot;
 mod trace_position;
 
-use crate::setup::{Slots, setup, with_layout};
+use crate::setup::{Slots, setup_shared, with_layout};
 use crate::{Action, AutomaticTake, Failure, Forced, Pick, Position, Scenario};
 pub use answer::{answer, describe};
 use answer::{option_index, pick_in, takes, taking};
@@ -88,7 +88,7 @@ fn trace_from<L: Layout>(
     scenario: &Scenario,
 ) -> Result<Vec<Position>, Failure> {
     let mut runner = Runner::from_position(t, s);
-    runner.x.events = Sink::recording_with_automatic_looks();
+    runner.events = Sink::recording_with_automatic_looks();
     runner.trace_stack = Some(runner.stack_items().map(|entry| entry.name).collect());
     walk(runner, scenario, &mut |_, _, _| {}, &mut |_, _, _| {})
 }
@@ -217,7 +217,7 @@ fn walk<L: Layout>(
         {
             visit(&runner.t, &runner.s, d);
         }
-        watch(&runner.s, runner.x.events.events(), runner.x.events.tags());
+        watch(&runner.s, runner.events.events(), runner.events.tags());
         let mut position = runner.describe_position(&step);
         if let Step::Decide(d) = &step
             && matches!(d.prompt.purpose, Purpose::Convoke | Purpose::Target)
@@ -234,7 +234,7 @@ fn walk<L: Layout>(
         positions.push(position);
         runner.act(action).map_err(|m| fail(Some(i), m))?;
     }
-    watch(&runner.s, runner.x.events.events(), runner.x.events.tags());
+    watch(&runner.s, runner.events.events(), runner.events.tags());
     Ok(positions)
 }
 
@@ -262,9 +262,9 @@ fn upcoming(actions: &[Action]) -> Option<Action> {
 }
 
 struct Runner<L: Layout = vellum_engine::Small> {
-    t: GameTable,
+    t: std::sync::Arc<GameTable>,
     s: State<L>,
-    x: Scratch<L>,
+    events: Sink<L>,
     /// The large game that follows this runner in the layout comparison test.
     comparison: Option<Box<LayoutComparison>>,
     /// The next action that is not an assertion, if any, which decides where the game stops
@@ -304,9 +304,9 @@ struct Runner<L: Layout = vellum_engine::Small> {
 impl<L: Layout> Clone for Runner<L> {
     fn clone(&self) -> Self {
         Runner {
-            t: self.t.clone(),
+            t: std::sync::Arc::clone(&self.t),
             s: self.s.clone(),
-            x: recording(),
+            events: Sink::recording(),
             comparison: None,
             upcoming: self.upcoming,
             mana_priority: self.mana_priority,
@@ -323,14 +323,50 @@ impl<L: Layout> Clone for Runner<L> {
     }
 }
 
-/// Working memory that records every event, for the coin flips each position reports.
-fn recording<L: Layout>() -> Scratch<L> {
-    if CHECKS_ENGINE.get() {
-        return Scratch::recording();
+thread_local! {
+    /// Per-thread reusable [`Scratch`] instances (small checked, small unchecked, large checked,
+    /// large unchecked) so creating or cloning a [`Runner`] does not allocate a fresh `Box<State>`.
+    static SCRATCHES: std::cell::RefCell<[Option<Box<dyn std::any::Any>>; 4]> =
+        const { std::cell::RefCell::new([None, None, None, None]) };
+}
+
+struct RestoreEvents<'a, L: Layout> {
+    events: &'a mut Sink<L>,
+    scratch: &'a mut Scratch<L>,
+}
+
+impl<L: Layout> Drop for RestoreEvents<'_, L> {
+    fn drop(&mut self) {
+        std::mem::swap(&mut self.scratch.events, self.events);
     }
-    let mut scratch = Scratch::unchecked();
-    scratch.events = Sink::recording();
-    scratch
+}
+
+pub(super) fn with_scratch<L: Layout + 'static, R>(
+    events: &mut Sink<L>,
+    f: impl FnOnce(&mut Scratch<L>) -> R,
+) -> R {
+    let checked = CHECKS_ENGINE.get();
+    let idx =
+        usize::from(std::any::TypeId::of::<L>() != std::any::TypeId::of::<vellum_engine::Small>())
+            * 2
+            + usize::from(!checked);
+    SCRATCHES.with(|cell| {
+        let mut slots = cell.borrow_mut();
+        let entry = slots[idx].get_or_insert_with(|| {
+            let scratch = if checked {
+                Scratch::<L>::new()
+            } else {
+                Scratch::<L>::unchecked()
+            };
+            Box::new(scratch)
+        });
+        let scratch = entry
+            .downcast_mut::<Scratch<L>>()
+            .expect("slot matches layout");
+        std::mem::swap(&mut scratch.events, events);
+        let guard = RestoreEvents { events, scratch };
+        f(guard.scratch)
+    })
 }
 
 struct LibraryLook<L: Layout> {
@@ -347,8 +383,8 @@ impl Runner {
         scenario: &Scenario,
         slots: Slots,
     ) -> Result<Runner, Failure> {
-        let (t, s) = setup(cards, scenario, slots)?;
-        Ok(Self::from_position(t, s))
+        let (t, s) = setup_shared(cards, scenario, slots)?;
+        Ok(Self::from_shared_position(t, s))
     }
 }
 
@@ -358,20 +394,24 @@ impl<L: Layout> Runner<L> {
     /// none still records the rolls it makes, so the trace tells an oracle which die results
     /// Vellum's random play rolled.
     fn fix_rolls(&mut self, scenario: &Scenario) {
-        let chance = self.x.events.take_chance().unwrap_or_default();
+        let chance = self.events.take_chance().unwrap_or_default();
         let chance = chance.with_rolls(scenario.setup.rolls);
         if let Some(comparison) = &mut self.comparison {
             comparison.set_chance(chance.clone());
         }
-        self.x.events.set_chance(Some(chance));
+        self.events.set_chance(Some(chance));
     }
 
     fn from_position(t: GameTable, s: State<L>) -> Self {
+        Self::from_shared_position(std::sync::Arc::new(t), s)
+    }
+
+    fn from_shared_position(t: std::sync::Arc<GameTable>, s: State<L>) -> Self {
         Self {
             t,
             s,
             comparison: None,
-            x: recording(),
+            events: Sink::recording(),
             upcoming: None,
             mana_priority: None,
             position: None,
@@ -423,12 +463,14 @@ impl<L: Layout> Runner<L> {
             ..TRACED
         });
         loop {
-            let step = next(&mut self.s, &self.t, &mut self.x, &mut Replay);
+            let step = with_scratch(&mut self.events, |x| {
+                next(&mut self.s, &self.t, x, &mut Replay)
+            });
             if let Some(comparison) = &mut self.comparison {
                 comparison.check_next(&self.s, &step)?;
             }
             // A land being played asks what to copy before it enters, as a question of its own.
-            self.enter_as_copy = self.x.events.asking.take_enter_as_copy()
+            self.enter_as_copy = self.events.asking.take_enter_as_copy()
                 || matches!(
                     self.s.pending(),
                     vellum_engine::state::Pending::EnterCopying { .. }
@@ -461,7 +503,7 @@ impl<L: Layout> Runner<L> {
             return result;
         };
         let mut look: Option<LibraryLook<L>> = None;
-        let events = &self.x.events;
+        let events = &self.events;
         for (i, (event, tag)) in events.events().iter().zip(events.tags()).enumerate() {
             match event {
                 Event::StackArrival { entry } => {
@@ -563,7 +605,9 @@ impl<L: Layout> Runner<L> {
         ) {
             self.mana_priority = Some(self.s.turn().priority());
         }
-        apply(&mut self.s, &self.t, &mut self.x, &mut Replay, c);
+        with_scratch(&mut self.events, |x| {
+            apply(&mut self.s, &self.t, x, &mut Replay, c);
+        });
         self.note_mana_sources();
         if let Some(comparison) = &mut self.comparison {
             comparison.apply(c);
@@ -614,7 +658,9 @@ impl<L: Layout> Runner<L> {
                 if self.s.outcome().is_some() {
                     return Err("the active game has already ended".to_owned());
                 }
-                concede(&mut self.s, &self.t, &mut self.x, player);
+                with_scratch(&mut self.events, |x| {
+                    concede(&mut self.s, &self.t, x, player);
+                });
                 self.position = None;
             }
             Action::Answer { player, kind, pick } => {

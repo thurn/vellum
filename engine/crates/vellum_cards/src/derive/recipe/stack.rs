@@ -411,6 +411,8 @@ fn castable_lead(def: &CardDef, card: &CardDef, untargeted_only: bool) -> bool {
     })
 }
 
+static LEADS_BY_MV: std::sync::OnceLock<Vec<&'static CardDef>> = std::sync::OnceLock::new();
+
 /// Find a castable spell `(caster, lead)` satisfying `wanted`, preferring `P1` as caster and
 /// props before general implemented cards.
 fn pick_lead(
@@ -440,28 +442,29 @@ fn pick_lead(
         {
             return Some((seat, card));
         }
+        let by_mv = LEADS_BY_MV.get_or_init(|| {
+            let mut list = CARDS.cards().to_vec();
+            list.sort_by_key(|c| (c.front().cost.mana_value(), c.name));
+            list
+        });
         let non_aura = |c: &&CardDef| {
             !c.front()
                 .subtypes
                 .read(&Words::NONE)
                 .contains(Subtype::Aura)
         };
-        if let Some(card) = CARDS
-            .cards()
+        if let Some(card) = by_mv
             .iter()
             .copied()
-            .filter(|c| castable_lead(def, c, untargeted_only) && non_aura(c) && wanted(seat, c))
-            .min_by_key(|c| (c.front().cost.mana_value(), c.name))
+            .find(|c| castable_lead(def, c, untargeted_only) && non_aura(c) && wanted(seat, c))
         {
             return Some((seat, card));
         }
         if !untargeted_only
-            && let Some(card) = CARDS
-                .cards()
+            && let Some(card) = by_mv
                 .iter()
                 .copied()
-                .filter(|c| castable_lead(def, c, false) && wanted(seat, c))
-                .min_by_key(|c| (c.front().cost.mana_value(), c.name))
+                .find(|c| castable_lead(def, c, false) && wanted(seat, c))
         {
             return Some((seat, card));
         }

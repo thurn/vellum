@@ -330,19 +330,21 @@ impl<L: Layout> Runner<L> {
         }
         // A cast offer can follow a move inside the enclosing resolution.
         // Count cards where they are at the question the script will answer.
-        let shown = view(&self.s, &self.t, &mut self.x);
-        // The command zone is one zone for the whole game, not kept by owner: the
-        // cards in it that `player` owns.
-        let cards = if zone == Zone::Command {
-            shown
-                .command_zone()
-                .filter(|slot| shown.object(slot).owner() == Some(player))
-        } else {
-            shown.zone(ZoneKey::Of(player, zone))
-        };
-        let n: usize = cards
-            .filter(|slot| card.is_none_or(|c| shown.name(&self.t, slot) == c))
-            .sum(|slot| usize::try_from(shown.multiplicity(slot)).unwrap_or(usize::MAX));
+        let n: usize = super::with_scratch(&mut self.events, |x| {
+            let shown = view(&self.s, &self.t, x);
+            // The command zone is one zone for the whole game, not kept by owner: the
+            // cards in it that `player` owns.
+            let cards = if zone == Zone::Command {
+                shown
+                    .command_zone()
+                    .filter(|slot| shown.object(slot).owner() == Some(player))
+            } else {
+                shown.zone(ZoneKey::Of(player, zone))
+            };
+            cards
+                .filter(|slot| card.is_none_or(|c| shown.name(&self.t, slot) == c))
+                .sum(|slot| usize::try_from(shown.multiplicity(slot)).unwrap_or(usize::MAX))
+        });
         Ok((n.to_string(), count.to_string()))
     }
 

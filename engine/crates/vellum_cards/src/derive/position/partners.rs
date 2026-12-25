@@ -278,8 +278,13 @@ pub(super) fn add_near_misses(
                             }) != Some(false)
                     })
             };
+            let others: Vec<Filter> = filters
+                .iter()
+                .filter(|&&(_, other_zone, _)| other_zone == zone)
+                .map(|&(other_filter, _, _)| other_filter)
+                .collect();
             let find = |seat: Seat, can_tap: bool, used: &dyn Fn(&str) -> bool| {
-                pick(def, &used, can_tap, |&card| wanted(seat, card))
+                pick_near_miss(def, &used, can_tap, miss, &others, seat, zone)
             };
             changed |= add_one(
                 def,
@@ -754,7 +759,7 @@ fn permanent_card(source: &CardDef, permanent: Permanent) -> Option<&'static Car
 
 #[path = "partners_pick.rs"]
 mod pick;
-use pick::{Wanted, pick, pick_wanted};
+use pick::{Wanted, pick, pick_near_miss, pick_wanted};
 
 #[path = "partners_search.rs"]
 mod search;

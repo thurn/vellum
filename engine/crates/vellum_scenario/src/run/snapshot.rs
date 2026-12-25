@@ -67,7 +67,6 @@ pub(super) fn snapshot_from<L: Layout>(
 ) -> Result<Vec<Assertion>, Failure> {
     if oracle {
         runner
-            .x
             .events
             .set_chance(Some(Chance::tracking_discard_candidates()));
     }
@@ -119,7 +118,6 @@ impl<L: Layout> Runner<L> {
     /// how many of each name where every player knows them, for [`Self::snapshot`].
     fn zone_counts(&self, shown: &State<L>, out: &mut Vec<Assertion>) {
         let discard_candidates = self
-            .x
             .events
             .chance
             .as_deref()
@@ -186,7 +184,9 @@ impl<L: Layout> Runner<L> {
         // Cards are counted where the open question shows them, as [`Assertion::Count`] counts
         // them: a resolution paused at a question has moved cards that the committed state,
         // from before it began, still has where they were.
-        let shown = vellum_engine::view(&self.s, &self.t, &mut self.x).clone();
+        let shown = super::with_scratch(&mut self.events, |x| {
+            vellum_engine::view(&self.s, &self.t, x).clone()
+        });
         let s = &self.s;
         let mut out = Vec::new();
         let count = |n: usize| u8::try_from(n).unwrap_or(u8::MAX);
@@ -427,7 +427,7 @@ impl<L: Layout> Runner<L> {
     /// Notes, from the events recorded since the last call, each permanent that made mana
     /// ([`Runner::made_mana`]) and whether a copy was tapped ([`Runner::copy_tapped`]).
     pub(super) fn note_mana_sources(&mut self) {
-        for event in &self.x.events.events()[self.events_read..] {
+        for event in &self.events.events()[self.events_read..] {
             match *event {
                 Event::Mana {
                     source: Some(object),
@@ -439,7 +439,7 @@ impl<L: Layout> Runner<L> {
                 _ => {}
             }
         }
-        self.events_read = self.x.events.events().len();
+        self.events_read = self.events.events().len();
     }
 
     /// Whether the payments of the game may have tapped other sources in an oracle, in a way

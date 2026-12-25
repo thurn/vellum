@@ -207,6 +207,7 @@ pub fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Genera
     generated
 }
 
+#[allow(clippy::too_many_lines)]
 fn play_all(cards: &'static CardTable, def: &'static CardDef) -> Generated {
     let mut generated = Generated {
         scenarios: Vec::new(),
@@ -219,6 +220,7 @@ fn play_all(cards: &'static CardTable, def: &'static CardDef) -> Generated {
         counters: recipe::counter_payment_setup(def),
         generated: &mut generated,
         alike: Vec::new(),
+        base: None,
     };
     if def
         .faces
@@ -242,14 +244,18 @@ fn play_all(cards: &'static CardTable, def: &'static CardDef) -> Generated {
         if let Some(result) = rolled {
             words = format!("{words} rolling {result}");
         }
-        for (label, stimuli) in openings(cards, def, place, &start, prelude, &preamble) {
-            let label = format!("{label} {words}");
-            if generator.opening(place, &start, prelude, &label, &stimuli, &mut seen) {
-                break;
-            }
-        }
+        generator.play_openings(
+            place,
+            &start,
+            prelude,
+            &preamble,
+            true,
+            |l| format!("{l} {words}"),
+            &mut seen,
+        );
     }
-    for opening in &recipe::openings(def) {
+    let recipe_openings = recipe::openings(def);
+    for opening in &recipe_openings {
         generator.play_recipe(opening);
     }
     for place in Place::of(def) {
@@ -272,12 +278,16 @@ fn play_all(cards: &'static CardTable, def: &'static CardDef) -> Generated {
         ] {
             if let Some(start) = start {
                 let mut seen = BTreeSet::new();
-                for (label, stimuli) in
-                    openings(cards, def, place, &start, &[], &preamble(def, place))
-                {
-                    let label = format!("{label} {} with {detail}", place.words());
-                    generator.opening(place, &start, &[], &label, &stimuli, &mut seen);
-                }
+                let pre = preamble(def, place);
+                generator.play_openings(
+                    place,
+                    &start,
+                    &[],
+                    &pre,
+                    false,
+                    |l| format!("{l} {} with {detail}", place.words()),
+                    &mut seen,
+                );
             }
         }
     }
@@ -291,12 +301,15 @@ fn play_all(cards: &'static CardTable, def: &'static CardDef) -> Generated {
     }
     recipe::add_permanent_openings(&mut generator);
     // Later openings, after the ones whose numbers the exporter gaps name.
+    let trigger_openings = witness::trigger_openings(def);
     for opening in recipe::spent_kind_openings(cards, def)
         .into_iter()
         .chain(recipe::unblocked_return_openings(def))
-        .chain(witness::trigger_openings(def))
     {
         generator.play_recipe(&opening);
+    }
+    for opening in &trigger_openings {
+        generator.play_recipe(opening);
     }
     // Append new plays so the existing scenario numbers stay the same.
     generator.target_positions();
@@ -307,7 +320,7 @@ fn play_all(cards: &'static CardTable, def: &'static CardDef) -> Generated {
         generator.play_recipe(&opening);
     }
     generator.followed_positions();
-    generator.late_openings();
+    generator.late_openings(&recipe_openings, &trigger_openings);
     witness::condition_contrasts(&mut generator);
     generator.closing_openings();
     generator.final_openings();
@@ -322,6 +335,8 @@ struct Generator<'a> {
     /// The openings that stopped at a question whose candidates share their names, each with
     /// the failure it recorded.
     alike: Vec<Alike>,
+    /// Reusable starting walk for the position currently being explored.
+    base: Option<Walk>,
 }
 
 impl Generator<'_> {
@@ -354,12 +369,14 @@ impl Generator<'_> {
                 ));
                 let mut seen = BTreeSet::new();
                 let preamble = preamble(venturer, place);
-                for (label, stimuli) in
-                    openings(self.cards, venturer, place, &start, &[], &preamble)
-                {
+                let (base_walk, list) =
+                    openings(self.cards, venturer, place, &start, &[], &preamble);
+                self.base = base_walk;
+                for (label, stimuli) in list {
                     let label = format!("{label} {} by {}", place.words(), venturer.name);
                     self.opening(place, &start, &[], &label, &stimuli, &mut seen);
                 }
+                self.base = None;
             }
         }
     }
@@ -389,12 +406,16 @@ impl Generator<'_> {
                 // it says nothing about the card.
                 let failures = self.generated.failures.len();
                 let mut seen = BTreeSet::new();
-                for (label, stimuli) in
-                    openings(self.cards, def, place, &start, &[], &preamble(def, place))
-                {
-                    let label = format!("{label} {} with {detail}", place.words());
-                    self.opening(place, &start, &[], &label, &stimuli, &mut seen);
-                }
+                let pre = preamble(def, place);
+                self.play_openings(
+                    place,
+                    &start,
+                    &[],
+                    &pre,
+                    false,
+                    |l| format!("{l} {} with {detail}", place.words()),
+                    &mut seen,
+                );
                 self.generated.failures.truncate(failures);
             }
         }
@@ -443,9 +464,10 @@ impl Generator<'_> {
                 let failures = self.generated.failures.len();
                 let mut seen = BTreeSet::new();
                 let preamble = preamble(def, place);
-                for (label, mut stimuli) in
-                    openings(self.cards, def, place, &start, witness.prelude, &preamble)
-                {
+                let (base_walk, list) =
+                    openings(self.cards, def, place, &start, witness.prelude, &preamble);
+                self.base = base_walk;
+                for (label, mut stimuli) in list {
                     if (followed.only.as_ref()).is_some_and(|only| !only.contains(&label)) {
                         continue;
                     }
@@ -453,6 +475,7 @@ impl Generator<'_> {
                     let label = format!("{label} {} {}", place.words(), witness.words);
                     self.opening(place, &start, witness.prelude, &label, &stimuli, &mut seen);
                 }
+                self.base = None;
                 self.generated.failures.truncate(failures);
             }
         }
@@ -462,25 +485,28 @@ impl Generator<'_> {
     /// rule openings (`recipe::rule_openings`), triggered temporary modifications played past
     /// expiry, effect openings, graveyard-target triggers, created-token activations,
     /// trigger contrasts and sequences.
-    fn late_openings(&mut self) {
+    fn late_openings(
+        &mut self,
+        recipe_openings: &[recipe::Opening],
+        trigger_openings: &[recipe::Opening],
+    ) {
         let def = self.def;
         for opening in recipe::rule_openings(def) {
             self.play_recipe(&opening);
         }
-        for opening in recipe::openings(def)
-            .into_iter()
-            .chain(witness::trigger_openings(def))
-        {
+        for opening in recipe_openings.iter().chain(trigger_openings) {
             for (words, stimuli) in play::past_triggered_modifications(def, &opening.stimuli) {
                 self.play_recipe(&recipe::Opening {
+                    place: opening.place,
+                    start: opening.start,
                     label: format!("{} {words}", opening.label),
                     stimuli,
-                    ..opening
                 });
             }
         }
-        for opening in witness::effect_openings(def) {
-            self.play_recipe(&opening);
+        let effect_openings = witness::effect_openings(def);
+        for opening in &effect_openings {
+            self.play_recipe(opening);
         }
         self.graveyard_target_positions();
         for opening in recipe::token_activation_openings(def)
@@ -492,28 +518,27 @@ impl Generator<'_> {
         // Extend recipe, trigger and effect openings past non-triggered temporary modification
         // durations (such as activated combat buffs) after earlier openings so existing scenario
         // numbers stay unchanged.
-        for opening in recipe::openings(def)
-            .into_iter()
-            .chain(witness::trigger_openings(def))
-        {
+        for opening in recipe_openings.iter().chain(trigger_openings) {
             let triggered = play::past_triggered_modifications(def, &opening.stimuli);
             for (words, stimuli) in play::past_temporary_modifications(def, &opening.stimuli) {
                 if triggered.iter().any(|(w, _)| *w == words) {
                     continue;
                 }
                 self.play_recipe(&recipe::Opening {
+                    place: opening.place,
+                    start: opening.start,
                     label: format!("{} {words}", opening.label),
                     stimuli,
-                    ..opening
                 });
             }
         }
-        for opening in witness::effect_openings(def) {
+        for opening in &effect_openings {
             for (words, stimuli) in play::past_effect_modifications(def, &opening.stimuli) {
                 self.play_recipe(&recipe::Opening {
+                    place: opening.place,
+                    start: opening.start,
                     label: format!("{} {words}", opening.label),
                     stimuli,
-                    ..opening
                 });
             }
         }
@@ -565,49 +590,6 @@ impl Generator<'_> {
         self.named_copies();
     }
 
-    /// Play a card that counts permanents with its own name beside copies of itself, unless a
-    /// scenario above already starts with a tapped copy.
-    fn named_copies(&mut self) {
-        let name = self.def.name;
-        let beside_a_copy = self.generated.scenarios.iter().any(|scenario| {
-            (scenario.setup.players.iter())
-                .flat_map(|player| player.permanents)
-                .any(|p| p.card == name && p.tapped)
-        });
-        if !beside_a_copy && let Some(opening) = recipe::named_copies(self.def) {
-            self.play_recipe(&opening);
-        }
-    }
-
-    /// Play the openings added after every other one, so the numbers of the scenarios before
-    /// them stay the same.
-    fn last_openings(&mut self) {
-        for opening in witness::expiry::openings(self.def)
-            .into_iter()
-            .chain(witness::standing::openings(self.def))
-            .chain(witness::crews::openings(self.def))
-        {
-            self.play_recipe(&opening);
-        }
-    }
-
-    /// Play the openings that show each part of a cost and what the mana of a card's tokens and
-    /// of its counted or chosen abilities pays for. As in `target_positions`, a run that the
-    /// added objects make unplayable says nothing about the card.
-    fn cost_openings(&mut self) {
-        let failures = self.generated.failures.len();
-        for opening in recipe::whole_cost_openings(self.def)
-            .into_iter()
-            .chain(recipe::last_mana_openings(self.cards, self.def))
-        {
-            self.play_recipe(&opening);
-        }
-        self.token_mana();
-        let number = self.generated.scenarios.len() + 1;
-        (self.generated.scenarios).extend(recipe::commander_mana(self.def, number));
-        self.generated.failures.truncate(failures);
-    }
-
     /// For a card that nothing above could play, such as a spell that sacrifices a creature to
     /// return another from a graveyard: play the openings from a position with both a target
     /// of each alternative and an object for each cost. Only such a card gets these, so no
@@ -634,12 +616,16 @@ impl Generator<'_> {
             // nothing about the card.
             let failures = self.generated.failures.len();
             let mut seen = BTreeSet::new();
-            for (label, stimuli) in
-                openings(self.cards, def, place, &start, &[], &preamble(def, place))
-            {
-                let label = format!("{label} {} with paid targets", place.words());
-                self.opening(place, &start, &[], &label, &stimuli, &mut seen);
-            }
+            let pre = preamble(def, place);
+            self.play_openings(
+                place,
+                &start,
+                &[],
+                &pre,
+                false,
+                |l| format!("{l} {} with paid targets", place.words()),
+                &mut seen,
+            );
             self.generated.failures.truncate(failures);
         }
     }
@@ -658,47 +644,18 @@ impl Generator<'_> {
             // nothing about the card.
             let failures = self.generated.failures.len();
             let mut seen = BTreeSet::new();
-            for (label, stimuli) in
-                openings(self.cards, def, place, &start, &[], &preamble(def, place))
-            {
-                let label = format!("{label} {} with a graveyard target", place.words());
-                self.opening(place, &start, &[], &label, &stimuli, &mut seen);
-            }
+            let pre = preamble(def, place);
+            self.play_openings(
+                place,
+                &start,
+                &[],
+                &pre,
+                false,
+                |l| format!("{l} {} with a graveyard target", place.words()),
+                &mut seen,
+            );
             self.generated.failures.truncate(failures);
         }
-    }
-    /// Play the openings that tell a recipient or an amount apart ([`witness::apart_openings`]).
-    /// As in `target_positions`, a run that the added objects make unplayable says nothing
-    /// about the card.
-    fn apart_openings(&mut self) {
-        let failures = self.generated.failures.len();
-        for opening in witness::apart_openings(self.def) {
-            self.play_recipe(&opening);
-        }
-        self.generated.failures.truncate(failures);
-    }
-
-    /// Play the openings that tell a trigger, a copy of a spell or an alternative cost from its
-    /// nearest neighbour. They come after every other one, so no scenario's number changes.
-    fn variant_openings(&mut self) {
-        for opening in witness::variant_openings(self.def)
-            .into_iter()
-            .chain(witness::copy_openings(self.def))
-            .chain(recipe::exact_alternative_openings(self.def))
-        {
-            self.play_recipe(&opening);
-        }
-    }
-
-    /// Play the openings for static abilities and combat bans ([`witness::standing`]) after all
-    /// others. As in `target_positions`, a run that the added objects make unplayable says
-    /// nothing about the card.
-    fn standing_openings(&mut self) {
-        let failures = self.generated.failures.len();
-        for opening in witness::standing::last_openings(self.def) {
-            self.play_recipe(&opening);
-        }
-        self.generated.failures.truncate(failures);
     }
 
     /// Play the openings for numbers, players, targets and filters that nothing above tells
@@ -737,6 +694,30 @@ impl Generator<'_> {
         );
     }
 
+    /// Discover and play every opening from `start`, reusing the starting walk built for
+    /// discovery across all openings.
+    #[allow(clippy::too_many_arguments)]
+    fn play_openings(
+        &mut self,
+        place: Place,
+        start: &Scenario,
+        prelude: &[Action],
+        preamble: &[play::Stimulus],
+        stop_early: bool,
+        mut make_label: impl FnMut(String) -> String,
+        seen: &mut BTreeSet<String>,
+    ) {
+        let (base, list) = openings(self.cards, self.def, place, start, prelude, preamble);
+        self.base = base;
+        for (label, stimuli) in list {
+            let label = make_label(label);
+            if self.opening(place, start, prelude, &label, &stimuli, seen) && stop_early {
+                break;
+            }
+        }
+        self.base = None;
+    }
+
     /// Play one opening and its alternate answers. Return whether a mana opening has
     /// already shown the source paying for a spell.
     fn opening(
@@ -758,14 +739,17 @@ impl Generator<'_> {
         for (setup, counters) in start.setup.players.iter_mut().zip(self.counters) {
             setup.counters = counters;
         }
-        self.play_opening(
+        let saved = self.base.take();
+        let shown = self.play_opening(
             place,
             &start,
             prelude,
             &format!("{label} with player counters"),
             stimuli,
             seen,
-        )
+        );
+        self.base = saved;
+        shown
     }
 
     fn play_opening(
@@ -780,7 +764,11 @@ impl Generator<'_> {
         // The runs still to play, each a walk to go on with and the answer it is to give
         // the question it stopped at, and the answers some run gave or will give.
         let mut pending: VecDeque<(Walk, Option<usize>)> = VecDeque::new();
-        match Walk::new(self.cards, start, prelude) {
+        let initial = match &self.base {
+            Some(walk) => Ok(walk.clone()),
+            None => Walk::new(self.cards, start, prelude),
+        };
+        match initial {
             Ok(first) => pending.push_back((first, None)),
             Err(e) => self.generated.failures.push(format!("{label}: {e}")),
         }

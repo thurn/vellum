@@ -546,22 +546,35 @@ pub(in crate::derive) fn cost_partner(
     filter: Filter,
     generic: u8,
 ) -> Option<&'static str> {
-    let fits = |card: &&'static CardDef| {
-        let face = card.front();
-        card.name != def.name
-            && !face.types.contains(Types::LAND)
-            && face.cost.generic >= generic
-            && face.cost.x == 0
-            && face.cast_condition.is_none()
-            && face.additional_cost.is_empty()
-            && !face.subtypes.read(&Words::NONE).contains(Subtype::Aura)
-            && matches(filter, card, player, Zone::Stack)
-    };
-    (props::ALL.iter().filter_map(|prop| CARDS.get(prop.card)))
-        .chain(CARDS.cards().iter().copied())
-        .filter(fits)
-        .min_by_key(|card| (card.front().abilities.len(), card.front().cost.mana_value()))
-        .map(|card| card.name)
+    static SORTED: std::sync::OnceLock<Vec<&'static CardDef>> = std::sync::OnceLock::new();
+    static SEARCHES: crate::derive::searches::Searches<
+        (vellum_card::Seat, Filter, u8),
+        &'static str,
+    > = crate::derive::searches::Searches::new();
+    let sorted = SORTED.get_or_init(|| {
+        let mut list: Vec<_> = (props::ALL.iter().filter_map(|prop| CARDS.get(prop.card)))
+            .chain(CARDS.cards().iter().copied())
+            .filter(|card| {
+                let face = card.front();
+                !face.types.contains(Types::LAND)
+                    && face.cost.x == 0
+                    && face.cast_condition.is_none()
+                    && face.additional_cost.is_empty()
+                    && !face.subtypes.read(&Words::NONE).contains(Subtype::Aura)
+            })
+            .collect();
+        list.sort_by_key(|card| (card.front().abilities.len(), card.front().cost.mana_value()));
+        list
+    });
+    SEARCHES.first(
+        (player, filter, generic),
+        sorted,
+        |card| {
+            (card.front().cost.generic >= generic && matches(filter, card, player, Zone::Stack))
+                .then_some(card.name)
+        },
+        |&name| name != def.name,
+    )
 }
 
 /// A rule that lets a set of creatures other than its own permanent attack as though they

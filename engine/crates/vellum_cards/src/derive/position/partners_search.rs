@@ -8,6 +8,8 @@ use vellum_scenario::{P0, P1, Permanent};
 use super::{matches, narrowed, printed, rebuilt, type_other, type_swapped};
 use crate::{CARDS, names, props};
 
+static SINGLE_FACE_LIBRARY: std::sync::OnceLock<Vec<&'static CardDef>> = std::sync::OnceLock::new();
+
 /// Up to `count` distinct single-face cards (excluding `def`) matching `filter` in
 /// `Zone::Library`, preferring cards that reject type-swapped, supertype-swapped, and narrowed
 /// filter neighbours so both search-count and `SearchFilter` mutants differ.
@@ -44,16 +46,19 @@ pub(in crate::derive) fn library_matches(
         .into_iter()
         .chain(narrowed(filter))
         .collect();
-    let mut candidates: Vec<&'static CardDef> = CARDS
-        .cards()
-        .iter()
-        .chain(CARDS.from_store())
-        .copied()
-        .filter(|c| c.name != def.name && c.faces.len() == 1 && accepts(c, filter) == Some(true))
-        .collect();
-    candidates.sort_by_key(|c| {
-        let f = c.front();
-        (f.abilities.len(), f.cost.mana_value(), c.name)
+    let single_face = SINGLE_FACE_LIBRARY.get_or_init(|| {
+        let mut list: Vec<&'static CardDef> = CARDS
+            .cards()
+            .iter()
+            .chain(CARDS.from_store())
+            .copied()
+            .filter(|c| c.faces.len() == 1)
+            .collect();
+        list.sort_by_key(|c| {
+            let f = c.front();
+            (f.abilities.len(), f.cost.mana_value(), c.name)
+        });
+        list
     });
     let mut out = Vec::new();
     for require_exclusive in [true, false] {
@@ -63,11 +68,14 @@ pub(in crate::derive) fn library_matches(
         if out.len() >= count {
             break;
         }
-        for card in &candidates {
+        for &card in single_face {
             if out.len() >= count {
                 break;
             }
-            if out.contains(&card.name) {
+            if card.name == def.name || out.contains(&card.name) {
+                continue;
+            }
+            if accepts(card, filter) != Some(true) {
                 continue;
             }
             if require_exclusive && !exclusive.iter().all(|&ex| accepts(card, ex) == Some(false)) {
@@ -209,27 +217,29 @@ pub(in crate::derive) fn pick_unused_graveyard_target(
     filter: Filter,
     used: &impl Fn(&str) -> bool,
 ) -> Option<(Seat, &'static str)> {
-    let candidates = || {
+    static CANDIDATES: std::sync::OnceLock<Vec<&'static CardDef>> = std::sync::OnceLock::new();
+    static SEARCHES: crate::derive::searches::Searches<(Seat, Filter, bool), &'static str> =
+        crate::derive::searches::Searches::new();
+    let candidates = CANDIDATES.get_or_init(|| {
         props::ALL
             .iter()
             .filter_map(|prop| CARDS.get(prop.card))
             .chain(CARDS.cards().iter().copied())
-    };
+            .collect()
+    });
     let swapped = type_swapped(filter);
     for player in [P1, P0] {
-        let fits = |card: &&CardDef| {
-            card.name != def.name
-                && !used(card.name)
-                && matches(filter, player, &|part| {
-                    printed(
-                        part,
-                        Permanent::new(card.name),
-                        card.front(),
-                        Zone::Graveyard,
-                    )
-                }) == Some(true)
+        let fits = |card: &'static CardDef| {
+            matches(filter, player, &|part| {
+                printed(
+                    part,
+                    Permanent::new(card.name),
+                    card.front(),
+                    Zone::Graveyard,
+                )
+            }) == Some(true)
         };
-        let exclusive = |card: &&CardDef| {
+        let exclusive = |card: &'static CardDef| {
             fits(card)
                 && swapped.iter().all(|&alt| {
                     matches(alt, player, &|part| {
@@ -242,11 +252,24 @@ pub(in crate::derive) fn pick_unused_graveyard_target(
                     }) != Some(true)
                 })
         };
-        if let Some(card) = candidates()
-            .find(exclusive)
-            .or_else(|| candidates().find(fits))
+        let allowed = |&name: &&'static str| name != def.name && !used(name);
+        if let Some(name) = SEARCHES
+            .first(
+                (player, filter, true),
+                candidates,
+                |card| exclusive(card).then_some(card.name),
+                allowed,
+            )
+            .or_else(|| {
+                SEARCHES.first(
+                    (player, filter, false),
+                    candidates,
+                    |card| fits(card).then_some(card.name),
+                    allowed,
+                )
+            })
         {
-            return Some((player, card.name));
+            return Some((player, name));
         }
     }
     None

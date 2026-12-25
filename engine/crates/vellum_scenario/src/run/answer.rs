@@ -400,12 +400,12 @@ impl<L: Layout> Runner<L> {
     pub(super) fn record_forced(&mut self, d: &Decision<L>, pick: Pick) {
         let turn = self.s.turn();
         let mode_cost = match pick {
-            Pick::Number { n } if d.prompt.purpose == Purpose::Modes => mode_costs(
-                view(&self.s, &self.t, &mut self.x),
-                &self.t,
-                Some(d.prompt.purpose),
-            )
-            .nth(usize::try_from(n).unwrap_or(usize::MAX)),
+            Pick::Number { n } if d.prompt.purpose == Purpose::Modes => {
+                super::with_scratch(&mut self.events, |x| {
+                    mode_costs(view(&self.s, &self.t, x), &self.t, Some(d.prompt.purpose))
+                        .nth(usize::try_from(n).unwrap_or(usize::MAX))
+                })
+            }
             _ => None,
         };
         let keep_by_type_source = if d.prompt.purpose == Purpose::KeepByType {
@@ -429,16 +429,14 @@ impl<L: Layout> Runner<L> {
             mode_max: (d.prompt.purpose == Purpose::Modes)
                 .then(|| u8::try_from(d.prompt.count).unwrap_or(u8::MAX)),
             mode_cost,
-            modes_gone: modes_gone(
-                view(&self.s, &self.t, &mut self.x),
-                &self.t,
-                Some(d.prompt.purpose),
-            ),
+            modes_gone: super::with_scratch(&mut self.events, |x| {
+                modes_gone(view(&self.s, &self.t, x), &self.t, Some(d.prompt.purpose))
+            }),
             keep_by_type_source,
             decides_for: (d.player != d.decider).then_some(d.player),
             answer: Action::answer(d.decider, d.kind, pick),
         };
-        self.forced.push((self.x.events.len(), answer));
+        self.forced.push((self.events.len(), answer));
     }
 }
 

@@ -34,7 +34,7 @@ impl<L: Layout> Runner<L> {
         let mut counters = Vec::new();
         self.note_mana_sources();
         self.events_read = 0;
-        for e in self.x.events.drain() {
+        for e in self.events.drain() {
             match e {
                 Event::Tap { object } => taps.push(object),
                 Event::CountersAdded { object, amount, .. } => counters.push((object, amount)),
@@ -56,7 +56,7 @@ impl<L: Layout> Runner<L> {
                 _ => {}
             }
         }
-        if let Some(chance) = self.x.events.chance.as_deref() {
+        if let Some(chance) = self.events.chance.as_deref() {
             let happened = chance
                 .happened()
                 .get(self.outcomes_read..)
@@ -160,6 +160,7 @@ impl<L: Layout> Runner<L> {
 
     /// The position an action begins from, for [`super::trace`]. It takes the coin flips, taps and
     /// mana since the last position from the recorded events.
+    #[allow(clippy::too_many_lines)]
     pub(super) fn describe_position(&mut self, step: &Step<L>) -> Position {
         let automatic_takes = self.automatic_takes();
         let events = self.take_events();
@@ -183,13 +184,32 @@ impl<L: Layout> Runner<L> {
         // Only optional retargeting offers the old target first. When an effect
         // changes one of several targets, the first option is merely one of
         // the targets the player can change. Its position can depend on slots.
-        let shown = view(&self.s, &self.t, &mut self.x);
-        let shown_pending = shown.pending().clone();
-        let (mode_costs, modes_gone) = answer::modes(shown, &self.t, prompt.map(|p| p.purpose));
-        let mode_pawprints = answer::mode_pawprints(shown, &self.t, prompt.map(|p| p.purpose));
-        let surveil_look = Self::surveil_look(shown, &self.t, step);
-        let discards_hand = Self::discards_hand(shown, step);
-        let behold_hand = Self::behold_hand(shown, &self.t, step);
+        let (
+            shown_pending,
+            mode_costs,
+            modes_gone,
+            mode_pawprints,
+            surveil_look,
+            discards_hand,
+            behold_hand,
+        ) = super::with_scratch(&mut self.events, |x| {
+            let shown = view(&self.s, &self.t, x);
+            let shown_pending = shown.pending().clone();
+            let (mode_costs, modes_gone) = answer::modes(shown, &self.t, prompt.map(|p| p.purpose));
+            let mode_pawprints = answer::mode_pawprints(shown, &self.t, prompt.map(|p| p.purpose));
+            let surveil_look = Self::surveil_look(shown, &self.t, step);
+            let discards_hand = Self::discards_hand(shown, step);
+            let behold_hand = Self::behold_hand(shown, &self.t, step);
+            (
+                shown_pending,
+                mode_costs,
+                modes_gone,
+                mode_pawprints,
+                surveil_look,
+                discards_hand,
+                behold_hand,
+            )
+        });
         let kept = match step {
             Step::Decide(d)
                 if d.kind == DecisionKind::Target

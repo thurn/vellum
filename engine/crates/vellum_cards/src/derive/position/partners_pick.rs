@@ -100,6 +100,36 @@ pub(super) fn pick_wanted(
     })
 }
 
+type NearMissKey = (Filter, Vec<Filter>, Seat, Zone, bool);
+
+/// [`pick`] for a near-miss permanent: matches `miss` while missing every filter in `others`
+/// in `zone`, shared across cards via [`Searches`].
+pub(super) fn pick_near_miss(
+    source: &CardDef,
+    used: &impl Fn(&str) -> bool,
+    can_tap: bool,
+    miss: Filter,
+    others: &[Filter],
+    seat: Seat,
+    zone: Zone,
+) -> Option<(Permanent, &'static Face)> {
+    static SEARCHES: Searches<NearMissKey, (Permanent, &'static Face)> = Searches::new();
+    let accepts = |&(permanent, face): &(Permanent, &Face)| {
+        matches(miss, seat, &|part| printed(part, permanent, face, zone)) == Some(true)
+            && !others.iter().any(|&other| {
+                matches(other, seat, &|part| printed(part, permanent, face, zone)) != Some(false)
+            })
+    };
+    pick_among(source, used, can_tap, &accepts, || {
+        SEARCHES.first(
+            (miss, others.to_vec(), seat, zone, can_tap),
+            simplest_permanents(),
+            |card| as_permanent(card, false, can_tap, &accepts),
+            |(permanent, _)| permanent.card != source.name && !used(permanent.card),
+        )
+    })
+}
+
 /// `card` as a permanent that `matches` accepts, unless it is `source` or `used` refuses it.
 fn eligible(
     source: &CardDef,

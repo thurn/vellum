@@ -68,6 +68,20 @@ pub(crate) fn setup(
     Ok((t, s))
 }
 
+/// Like [`setup`], returning a shared [`GameTable`] cached per thread for identical constructed
+/// decklists so repeated scenarios of one card do not rebuild the same table.
+pub(crate) fn setup_shared(
+    cards: &'static CardTable,
+    scenario: &Scenario,
+    slots: Slots,
+) -> Result<(std::sync::Arc<GameTable>, State), Failure> {
+    let t = table_shared(cards, scenario)?;
+    let s = State::new(&t, scenario.setup.seed, Profile::EXACT)
+        .map_err(|error| setup_failure(scenario, error.to_string()))?;
+    let s = arrange(&t, s, scenario, slots)?;
+    Ok((t, s))
+}
+
 /// Starts in Small if the deal fits, the cards cannot start a subgame, none records the mana
 /// spent on an ability's X, which only Large holds ([`Capability::SpentOnX`]), and none changes a
 /// power or toughness past Small's numbers ([`Modification::ModifyPtLarge`]). A game in a
@@ -131,6 +145,80 @@ fn setup_failure(scenario: &Scenario, message: String) -> Failure {
         action: None,
         message,
     }
+}
+
+type TableCacheKey = (
+    usize,
+    bool,
+    Vec<Vec<(u8, &'static str)>>,
+    Vec<Vec<(u8, &'static str)>>,
+);
+
+thread_local! {
+    static TABLE_CACHE: std::cell::RefCell<Vec<(TableCacheKey, std::sync::Arc<GameTable>)>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn table_shared(
+    cards: &'static CardTable,
+    scenario: &Scenario,
+) -> Result<std::sync::Arc<GameTable>, Failure> {
+    if scenario.setup.shared.is_some() || scenario.setup.format == GameFormat::Commander {
+        return table(cards, scenario).map(std::sync::Arc::new);
+    }
+    let players = scenario.setup.players();
+    if players.iter().any(|p| {
+        p.commanders.iter().any(Option::is_some)
+            || !p.command.is_empty()
+            || p.commander_casts > 0
+            || p.commander_damage.iter().any(|&n| n > 0)
+    }) {
+        return Err(setup_failure(
+            scenario,
+            "only a Commander setup has commanders or a command zone".to_owned(),
+        ));
+    }
+    let decks = decks(scenario);
+    let sideboards: Vec<Vec<(u8, &'static str)>> = players
+        .iter()
+        .map(|p| p.sideboard.iter().map(|&name| (1, name)).collect())
+        .collect();
+    let counters = players.iter().any(|p| !p.counters.is_empty());
+    let key = (
+        std::ptr::from_ref(cards) as usize,
+        counters,
+        decks,
+        sideboards,
+    );
+    if let Some(found) = TABLE_CACHE.with(|cell| {
+        let mut cache = cell.borrow_mut();
+        if let Some(pos) = cache.iter().position(|(k, _)| *k == key) {
+            let entry = cache.remove(pos);
+            let arc = std::sync::Arc::clone(&entry.1);
+            cache.push(entry);
+            Some(arc)
+        } else {
+            None
+        }
+    }) {
+        return Ok(found);
+    }
+    let deck_slices: Vec<&[(u8, &str)]> = key.2.iter().map(Vec::as_slice).collect();
+    let side_slices: Vec<&[(u8, &str)]> = key.3.iter().map(Vec::as_slice).collect();
+    let mut built = GameTable::for_seats(Format::CONSTRUCTED, cards, &deck_slices, &side_slices)
+        .map_err(|error| setup_failure(scenario, format!("{error:?}")))?;
+    if counters {
+        built.enable_starting_player_counters();
+    }
+    let arc = std::sync::Arc::new(built);
+    TABLE_CACHE.with(|cell| {
+        let mut cache = cell.borrow_mut();
+        if cache.len() >= 16 {
+            cache.remove(0);
+        }
+        cache.push((key, std::sync::Arc::clone(&arc)));
+    });
+    Ok(arc)
 }
 
 fn table(cards: &'static CardTable, scenario: &Scenario) -> Result<GameTable, Failure> {
