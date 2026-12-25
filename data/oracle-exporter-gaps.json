@@ -4595,5 +4595,17 @@
     "card": "Generated",
     "scenario": "Generated 769839164575694",
     "gap": "Two sources make more mana than the cost needs, and which color stays floating is the player's choice (CR 601.2h). XMage picks which floating mana pays the generic part itself, and the exporter has no way to script that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Argentum Masticore",
+    "scenario": "generated 102: attack past Grizzled Leotau with its own protection on the battlefield",
+    "gap": "XMage asks a yes/no \"Discard a card?\" before the discard, and the exporter sends only Vellum's optional card choice or its skip, so XMage's answers do not line up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Argentum Masticore",
+    "scenario": "generated 44: wait for a step on the battlefield",
+    "gap": "XMage asks a yes/no \"Discard a card?\" before the discard, and the exporter sends only Vellum's optional card choice or its skip, so XMage's answers do not line up."
   }
 ]

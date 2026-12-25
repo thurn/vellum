@@ -3742,5 +3742,22 @@
     "extra": [
       "instead"
     ]
+  },
+  "Argentum Masticore": {
+    "reason": "wording",
+    "note": "Choosing a card and discarding it, or else sacrificing, is \"sacrifice this creature unless you discard a card\" (CR 118.12a); the definition writes the discard first so the reflexive ability can carry the discarded card, and \"when you do\" is \"when you discard a card this way\".",
+    "missing": [
+      "discarded",
+      "unless"
+    ],
+    "extra": [
+      "hand",
+      "if-done",
+      "may",
+      "otherwise",
+      "owner",
+      "when-done"
+    ],
+    "order": "sacrifice, discard, discard, destroy -> discard, destroy, sacrifice"
   }
 }
