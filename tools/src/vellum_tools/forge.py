@@ -6,6 +6,7 @@ a reason for unsupported scenarios.
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -445,6 +446,16 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
     raise Unsupported(f"action {kind}")
 
 
+def forge_spelled(entry: JsonObject) -> JsonObject:
+    """`entry` with every card named as Forge writes it, which has a colon for the saltillo
+    (꞉) of `Ratonhnhaké꞉ton`. Its `card` and `name` label the result, so they stay."""
+    text = json.dumps(entry, ensure_ascii=False)
+    if "\ua789" not in text:
+        return entry
+    spelled = cast(JsonObject, json.loads(text.replace("\ua789", ":")))
+    return {**spelled, "card": entry["card"], "name": entry["name"]}
+
+
 def export(
     entries: Sequence[JsonObject], store: Path
 ) -> tuple[list[JsonObject], list[JsonObject]]:
@@ -810,7 +821,7 @@ def export(
                     for position in positions
                     for roll in cast(list[JsonObject], position.get("rolls", []))
                 ]
-            exported.append(scenario)
+            exported.append(forge_spelled(scenario))
         except Unsupported as e:
             skipped.append(
                 {"card": entry["card"], "name": entry["name"], "reason": str(e)}

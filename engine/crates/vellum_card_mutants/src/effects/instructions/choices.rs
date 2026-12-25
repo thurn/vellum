@@ -1,8 +1,8 @@
 //! Neighbours of the choices an instruction makes ([`ChoiceEffect`]): what may be chosen in
-//! secret, for which players a permanent is chosen and which permanents, and which tokens may be
-//! created.
+//! secret, for which players a permanent is chosen and which permanents, which tokens may be
+//! created, and which half of putting or removing a counter is done.
 
-use vellum_card::{ChoiceEffect, Effect, Filter, Players};
+use vellum_card::{Amount, ChoiceEffect, Effect, Filter, Players};
 
 use super::super::super::leak_slice;
 use super::super::super::targets::{Scope, filters_matching};
@@ -70,6 +70,26 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             let valid = |filter: Filter| accepted(build(players, filter));
             for (name, changed) in filters_matching(among, Scope::Battlefield, &valid) {
                 add(Kind::SearchFilter, name, build(players, changed));
+            }
+        }
+        // Each half of the choice made without asking.
+        ChoiceEffect::PutOrRemoveCounter { on, kind } => {
+            let count = Amount::Fixed(1);
+            let put = Effect::AddCounters {
+                objects: on,
+                kind,
+                count,
+            };
+            let remove = Effect::RemoveCounters {
+                objects: on,
+                kind: Some(kind),
+                count,
+                up_to: false,
+            };
+            for (name, half) in [("put only", put), ("removed only", remove)] {
+                if accepted(half) {
+                    add(Kind::SearchFilter, name.to_owned(), half);
+                }
             }
         }
         // One token fewer to choose, each in turn.

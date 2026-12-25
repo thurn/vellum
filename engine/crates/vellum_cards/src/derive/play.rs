@@ -463,6 +463,14 @@ pub(super) fn walk(
             }
             (false, _) => Action::Resolve,
         };
+        // In combat with an empty stack, the probe can run on to the damage step, when nobody
+        // is asked anything on the way (nobody can block), past where a replay's resolve
+        // stops. The walk then goes back and has the replay told to go on to that step.
+        let fighting = matches!(
+            s.turn().step(),
+            TurnStep::DeclareAttackers | TurnStep::DeclareBlockers
+        );
+        let back = (fighting && s.stack().is_empty()).then(|| walk.live.clone());
         let Step::Decide(d) = walk.live.position(probe)? else {
             break;
         };
@@ -495,6 +503,13 @@ pub(super) fn walk(
             let (action, done) = match pending {
                 Some(Stimulus::Respond(action)) if stack && d.player == P0 => (action, true),
                 Some(Stimulus::TryRespond(..)) => (Action::pass(d.decider), false),
+                _ if stack && back.as_ref().is_some_and(|b| b.state().turn().step() != now.step()) => {
+                    walk.live = back.expect("a walk to go back to");
+                    let (turn, step) = (now.number(), now.step());
+                    let advance = Action::AdvanceTo { turn, step };
+                    act(&mut walk.live, &mut walk.run.actions, advance)?;
+                    continue;
+                }
                 _ if stack => (Action::Resolve, false),
                 Some(Stimulus::Act(Action::Answer { .. })) => {
                     walk.next += 1;
@@ -707,105 +722,4 @@ fn act(live: &mut Live, actions: &mut Vec<Action>, action: Action) -> Result<boo
 }
 
 #[cfg(test)]
-mod tests {
-    use vellum_card::prelude::*;
-    use vellum_engine::{CardTable, DecisionKind};
-    use vellum_scenario::{Action, Live, P0, P1, Pick, Scenario, prelude::ME};
-
-    use super::{Answers, Run, Stimulus, TURN, Walk, props, walk};
-    use crate::CARDS;
-
-    const ATTACKER_NAME: &str = "Graveyard Attacker";
-    static ATTACKER: CardDef = Face::EMPTY
-        .named(ATTACKER_NAME)
-        .types(Types::CREATURE)
-        .power_toughness(5, 5)
-        .abilities(&[whenever_attacks(&sequence(&[
-            may_choose(
-                you(),
-                cards_in(
-                    Zone::Graveyard,
-                    &Players::You,
-                    Filter::Types(Types::CREATURE),
-                ),
-                Prompt::new(Purpose::Choose).most(1),
-            ),
-            return_to_hand(those()),
-        ]))])
-        .card();
-
-    #[test]
-    fn generated_combat_replays_opponent_priority_after_a_forced_pick() {
-        const CREATURE: &str = props::VANILLA.card;
-        const LAND: &str = props::NONBASIC_LAND.card;
-        static TEST_CARDS: &[&CardDef] = &[&ATTACKER];
-        let cards = Box::leak(Box::new(CardTable::overriding(&CARDS, TEST_CARDS)));
-        let scenario = Scenario::new("An attack trigger returns a creature before blockers")
-            .at(TURN, P0, TurnStep::BeginningOfCombat)
-            .battlefield(P0, &[ATTACKER_NAME])
-            .graveyard(P0, &[CREATURE])
-            .battlefield(P1, &[CREATURE, LAND, LAND, LAND])
-            .hand(P1, &[props::REMOVAL.card]);
-        let mut live = Live::new(cards, &scenario).unwrap();
-        for action in [
-            Action::pass(P1),
-            ME.attacks_with(ATTACKER.name),
-            Action::Resolve,
-            ME.yes(),
-        ] {
-            live.act(action).unwrap();
-        }
-        let prefix = live.actions().len();
-        let to_end = Stimulus::PassUntil(TURN, TurnStep::EndOfCombat);
-        // The second script is already at its first stop when the trigger has resolved.
-        let reached = Stimulus::PassUntil(TURN, TurnStep::DeclareAttackers);
-        for stimuli in [&[to_end][..], &[reached, to_end]] {
-            let live = live.clone();
-            let from = Walk {
-                run: Run {
-                    actions: live.actions().to_vec(),
-                    touched: true,
-                    unordered: false,
-                    unavailable: false,
-                },
-                live,
-                next: 0,
-                last_turn: super::LAST_TURN,
-                trigger_order: Vec::new(),
-            };
-            let mut actions = walk(
-                &ATTACKER,
-                stimuli,
-                from,
-                None,
-                &mut Answers::new(),
-                &mut Vec::new(),
-            )
-            .unwrap()
-            .run
-            .actions;
-            actions.push(ME.has(Zone::Hand, CREATURE, 1));
-            let actions = actions.leak();
-            vellum_scenario::run(cards, &scenario.actions(actions)).unwrap();
-            assert!(
-                matches!(
-                    actions[prefix..],
-                    [
-                        Action::Answer {
-                            player: P1,
-                            kind: DecisionKind::Priority,
-                            pick: Pick::Pass
-                        },
-                        Action::Answer {
-                            player: P1,
-                            kind: DecisionKind::Blocker,
-                            ..
-                        },
-                        ..
-                    ]
-                ),
-                "{actions:?}"
-            );
-        }
-    }
-}
+mod tests;

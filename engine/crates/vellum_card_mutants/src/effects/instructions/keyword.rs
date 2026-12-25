@@ -111,6 +111,9 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             status(objects, KeywordEffect::BecomeRenowned, add);
         }
         KeywordEffect::BecomeSaddled(objects) => status(objects, KeywordEffect::BecomeSaddled, add),
+        KeywordEffect::RemoveFromCombat(objects) => {
+            status(objects, KeywordEffect::RemoveFromCombat, add);
+        }
         KeywordEffect::Populate { player } => {
             other_players(player, |player| KeywordEffect::Populate { player }, add);
         }

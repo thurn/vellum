@@ -13,6 +13,7 @@ pub mod amount_costs;
 pub mod amount_into_hand;
 pub mod amounts;
 pub mod announced_costs;
+mod attach_and_instruct;
 pub mod attached_bans;
 mod attacked_players;
 pub mod attackers_count;
@@ -296,6 +297,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     combat_roles::BY_CARD,
     continuous::BY_CARD,
     become_treasures::BY_CARD,
+    attach_and_instruct::BY_CARD,
     becoming_attached::BY_CARD,
     control_changes::BY_CARD,
     copied_from_exile::BY_CARD,

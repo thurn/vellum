@@ -383,6 +383,8 @@ fn attach_one<L: Layout>(
     if (game.table.listens_anywhere()).hears(vellum_kernel::event::EventKind::BecomesAttached) {
         crate::stack::trigger::attached(game, attached, host)?;
     }
+    // An instruction after this one may read the layer results of either permanent.
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
     Ok(Outcome::acted_on(
         game.state,
         crate::bitboard::Bitboard::single(attached),
@@ -398,7 +400,7 @@ fn attach_one<L: Layout>(
 pub(crate) fn unattach_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
-) -> Outcome<L> {
+) -> Result<Outcome<L>, Full> {
     let mut left = run.permanents(objects);
     let mut moved = crate::bitboard::Bitboard::EMPTY;
     while let Some(permanent) = run.state().next_permanent(&mut left) {
@@ -408,5 +410,8 @@ pub(crate) fn unattach_instruction<L: Layout>(
         unattach(run.game().state, permanent);
         moved.insert(permanent.slot());
     }
-    Outcome::acted_on(run.state(), moved)
+    // An instruction after this one may read the layer results of either permanent.
+    let game = run.game();
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    Ok(Outcome::acted_on(run.state(), moved))
 }

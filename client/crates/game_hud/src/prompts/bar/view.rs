@@ -75,6 +75,7 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
             | Purpose::CreateTokenKind
             | Purpose::Fabricate
             | Purpose::Endure
+            | Purpose::PutOrRemoveCounter
             | Purpose::Form
             | Purpose::Door
             | Purpose::OneOf

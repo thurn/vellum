@@ -10,9 +10,10 @@
 //! to those of cards it accepts as printed and "another card" ("a nonland card name"), or
 //! restricts card types ("artifact or land").
 
-use super::Players;
+use super::{Objects, Players};
 use crate::characteristics::Subtype;
 use crate::continuous::ChosenKind;
+use crate::counter::CounterKind;
 use crate::definition::CardDef;
 use crate::filter::Filter;
 use crate::prompt::Prompt;
@@ -74,4 +75,13 @@ pub enum ChoiceEffect {
     ///
     /// [CR 205.3m]: https://yawgatog.com/resources/magic-rules/#R2053m
     NoteUnnotedCreatureType,
+    /// "Put a lore counter on [permanent] or remove one from it": the ability's controller
+    /// chooses as the instruction is reached ([CR 608.2d]), for the one permanent `on` names.
+    /// The removal is offered only if it has a counter of `kind`, and with one option nothing
+    /// is asked. The text has no "choose one", so the ability is not modal ([CR 700.2]).
+    /// Sigurd, Jarl of Ravensthorpe.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    /// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
+    PutOrRemoveCounter { on: Objects, kind: CounterKind },
 }

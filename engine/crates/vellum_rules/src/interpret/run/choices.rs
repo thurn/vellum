@@ -1,13 +1,14 @@
 //! The choices of [`vellum_card::ChoiceEffect`]: a creature type chosen in secret, which the
-//! source remembers and a cost reveals later, up to one permanent for each player, and which token
-//! to create.
+//! source remembers and a cost reveals later, up to one permanent for each player, which token
+//! to create, and whether to put a counter or remove one.
 //!
 //! Implements: none. The rule on choices made on resolution belongs to the choices module.
 
 use vellum_card::{
-    Amount, Arrival, CardDef, ChoiceEffect, ChosenKind, CostAction, Filter, Players, Prompt,
-    Purpose, Subtype,
+    Amount, Arrival, CardDef, ChoiceEffect, ChosenKind, CostAction, CounterKind, Filter, Objects,
+    Players, Prompt, Purpose, Subtype,
 };
+use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::event::Event;
 
@@ -17,7 +18,10 @@ use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::state::StackEntry;
 use crate::table::GameTable;
-use crate::zones::tokens;
+use crate::zones::{
+    counters::{self, Putter},
+    tokens,
+};
 
 /// Carries out an [`Effect::Choice`](vellum_card::Effect::Choice). Out of line: a game without a
 /// card that chooses so never comes here.
@@ -41,6 +45,7 @@ pub(super) fn instruction<L: Layout>(
         } => for_each_player(run, players, among, prompt, true),
         ChoiceEffect::CreateOneOf { tokens } => create_one_of(run, tokens),
         ChoiceEffect::NoteUnnotedCreatureType => note_type(run),
+        ChoiceEffect::PutOrRemoveCounter { on, kind } => put_or_remove(run, on, kind),
     }
 }
 
@@ -157,6 +162,36 @@ fn create_one_of<L: Layout>(
     let chosen = choices::number_among(game, resolution, you, numbers, prompt)?;
     let (_, token) = (t.token_choice::<L::Card>(chosen)).expect("a number that was offered");
     tokens::create_instruction(run, Players::You, token, Amount::Fixed(1), Arrival::NONE)
+}
+
+/// "Put a lore counter on target Saga you control or remove one from it." The ability's
+/// controller chooses as the instruction is reached (see [CR 608.2d]): "the player announces
+/// these while applying the effect." The same text says they "can’t choose an option that’s
+/// illegal or impossible", so a permanent with no such counter just gets one, unasked. A yes
+/// puts it and a no removes one. A permanent that has left the battlefield gets neither. The
+/// outcome is the permanent.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+fn put_or_remove<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    on: Objects,
+    kind: CounterKind,
+) -> Result<Outcome<L>, Stop> {
+    let you = run.you();
+    let mut named = run.permanents(on);
+    let Some(permanent) = run.state().next_permanent(&mut named) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let about = Bitboard::single(permanent.slot());
+    let has = !run.state().counters_of(permanent.slot(), kind).is_zero();
+    let (game, resolution) = run.resolving();
+    let prompt = Prompt::new(Purpose::PutOrRemoveCounter).most(kind as u16);
+    if !has || choices::yes_no(game, resolution, you, prompt, about)? {
+        counters::add(game, permanent, kind, L::Count::ONE, Putter::effect(you))?;
+    } else {
+        counters::remove(game, permanent, kind, L::Count::ONE)?;
+    }
+    Ok(Outcome::acted_on(run.state(), about))
 }
 
 /// The value the cost of the activated ability `entry` revealed

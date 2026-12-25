@@ -666,4 +666,9 @@ purposes! {
     /// [CR 715.3b](https://yawgatog.com/resources/magic-rules/#R7153b)). The prompt is about the
     /// Saga, and an answer is a number from 1 to its final chapter number.
     ReadAhead = "read-ahead" => Mode,
+    /// Whether to put a counter on a permanent or remove one from it
+    /// ([`crate::ChoiceEffect::PutOrRemoveCounter`]), chosen as the ability resolves
+    /// (see CR 608.2d): yes puts it and no removes it. The question is about the permanent, and
+    /// [`Prompt::most`] is the place of the counter's kind in [`crate::CounterKind::ALL`].
+    PutOrRemoveCounter = "put-or-remove-counter" => YesNo,
 }

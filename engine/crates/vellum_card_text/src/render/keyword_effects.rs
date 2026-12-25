@@ -35,6 +35,17 @@ impl Ctx {
         format!("the next spell {who} {casts} this turn")
     }
 
+    /// "[Objects] becomes [state]", as renown and saddle word it.
+    fn becomes_state(&mut self, objects: Objects, state: &str) -> String {
+        let what = self.objects(objects);
+        let verb = if self.is_plural(objects) {
+            "become"
+        } else {
+            "becomes"
+        };
+        format!("{what} {verb} {state}")
+    }
+
     /// The clauses a keyword-defined instruction says.
     #[allow(
         clippy::too_many_lines,
@@ -85,23 +96,9 @@ impl Ctx {
                 };
                 vec![format!("you may pair {this} with {with}")]
             }
-            KeywordEffect::BecomeRenowned(objects) => {
-                let what = self.objects(objects);
-                let verb = if self.is_plural(objects) {
-                    "become"
-                } else {
-                    "becomes"
-                };
-                vec![format!("{what} {verb} renowned")]
-            }
+            KeywordEffect::BecomeRenowned(objects) => vec![self.becomes_state(objects, "renowned")],
             KeywordEffect::BecomeSaddled(objects) => {
-                let what = self.objects(objects);
-                let verb = if self.is_plural(objects) {
-                    "become"
-                } else {
-                    "becomes"
-                };
-                vec![format!("{what} {verb} saddled until end of turn")]
+                vec![self.becomes_state(objects, "saddled until end of turn")]
             }
             // "Suspect up to one target creature. (A suspected creature has menace and can't
             // block.)"
@@ -114,6 +111,9 @@ impl Ctx {
                 let what = self.objects(objects);
                 let verb = if self.is_plural(objects) { "are" } else { "is" };
                 vec![format!("{what} {verb} no longer suspected")]
+            }
+            KeywordEffect::RemoveFromCombat(objects) => {
+                vec![format!("remove {} from combat", self.objects(objects))]
             }
             KeywordEffect::Harness => vec![format!(
                 "harness {}. (Once harnessed, its ∞ ability is active.)",

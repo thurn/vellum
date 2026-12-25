@@ -3984,6 +3984,21 @@ public final class VellumForgeHarness {
             return enlisted;
         }
 
+        /**
+         * "Put a lore counter on target Saga you control or remove one from it": Forge asks it
+         * yes to put, as Vellum does (purpose "put-or-remove-counter").
+         */
+        @Override
+        public boolean chooseBinary(SpellAbility sa, String question, BinaryChoiceType kind, Map<String, Object> params) {
+            if (kind == BinaryChoiceType.AddOrRemove) {
+                JsonObject counter = run.takeFollowingFor(player, "put-or-remove-counter");
+                if (counter != null) {
+                    return counter.get("pick").getAsString().equals("Yes");
+                }
+            }
+            return super.chooseBinary(sa, question, kind, params);
+        }
+
         @Override
         public boolean chooseBinary(SpellAbility sa, String question, BinaryChoiceType kind, Boolean defaultVal) {
             if (kind == BinaryChoiceType.HeadsOrTails) {

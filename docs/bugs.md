@@ -88,6 +88,16 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/shared_qualities.rs` reaches. No type
   stops a new mutator from leaving the layers stale.
 
+- **An instruction that followed "attach it to target creature" stopped the
+  engine.** With Assassin Gauntlet, Hidden Blade or Hunter's Bow, the next
+  instruction of the ability reads the creature, and the engine panicked with
+  "derived read while dirty": attaching and unattaching changed what the layers
+  give and did not compute them again. Both now do, in
+  `engine/crates/vellum_rules/src/actions/attach.rs`. No type stops a new
+  instruction from leaving the layers stale. Guard:
+  `an_instruction_after_an_attach_or_an_unattach_reads_the_new_power` in
+  `engine/crates/vellum_rules_tests/tests/all/attach_then_read.rs`.
+
 - **A spell's costs and restricted mana ignored the types it had on the stack.**
   A creature spell cast by The Tomb of Aclazotz is a Vampire, but Voldaren
   Estate's mana for Vampire spells could not pay for it, and cost changes for

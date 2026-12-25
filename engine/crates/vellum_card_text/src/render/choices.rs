@@ -1,5 +1,5 @@
 //! Templates for the choices of [`ChoiceEffect`]: one made in secret, and one permanent for each
-//! player with what happens to them, or a token to create.
+//! player with what happens to them, a token to create, or a counter put or removed.
 
 use super::Ctx;
 use super::filters::Kind;
@@ -35,6 +35,11 @@ impl Ctx {
                 let one = |token| self.created_tokens(token, Amount::Fixed(1), Arrival::NONE);
                 let tokens: Vec<String> = tokens.iter().copied().map(one).collect();
                 format!("create your choice of {}", list(&tokens, "or"))
+            }
+            &ChoiceEffect::PutOrRemoveCounter { on, kind } => {
+                let on = self.objects(on);
+                let counter = with_article(&format!("{} counter", kind.name()));
+                format!("put {counter} on {on} or remove one from it")
             }
         }
     }

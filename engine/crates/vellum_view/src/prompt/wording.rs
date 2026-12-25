@@ -180,9 +180,10 @@ pub(crate) fn counters_asked(kind: CounterKind, count: u8) -> String {
     }
 }
 
-/// What the yes and then the no of a fabricate or endure question do, each as the sentence on its
-/// face in the chooser: put `most` +1/+1 counters on the permanent called `name`, or create the
-/// tokens. None for any other purpose.
+/// What the yes and then the no of a question whose answers are a chooser's options do, each as
+/// the sentence on its face: for fabricate and endure, put `most` +1/+1 counters on the permanent
+/// called `name` or create the tokens, and for a counter of the kind `most` indexes, put one or
+/// remove one. None for any other purpose.
 pub(super) fn counters_or_tokens(purpose: Purpose, most: u16, name: &str) -> Option<[Msg; 2]> {
     let most = i64::from(most);
     match purpose {
@@ -194,6 +195,13 @@ pub(super) fn counters_or_tokens(purpose: Purpose, most: u16, name: &str) -> Opt
             Msg::prompt_endure_counters(most, name),
             Msg::prompt_endure_token(most),
         ]),
+        Purpose::PutOrRemoveCounter => {
+            let kind = purposes::counter_name(u16::try_from(most).unwrap_or(u16::MAX));
+            Some([
+                Msg::prompt_put_or_remove_counter_put(kind),
+                Msg::prompt_put_or_remove_counter_remove(kind),
+            ])
+        }
         _ => None,
     }
 }

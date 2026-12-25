@@ -4018,5 +4018,23 @@
     "card": "What Must Be Done",
     "scenario": "Grist returns as a planeswalker without +1/+1 counters",
     "gap": "Forge gives Grist two +1/+1 counters, because it still finds it a creature as it enters. CR 614.12 asks about \"the permanent as it would exist on the battlefield\", and the ruling of 2021-06-18 says that \"once it enters the battlefield, it is no longer a creature\". data/oracle-divergences.json can't record it, since it needs the other oracle to pass and both fail here."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sigurd, Jarl of Ravensthorpe",
+    "scenario": "Sigurd puts a lore counter on a Saga that has none",
+    "gap": "The exported XMage test queues the Saga as the boast ability's target and XMage never takes it: \"Targets list was setup by addTarget with [History of Benalia], but not used\". The cause in the exported script was not found. Forge passes the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sigurd, Jarl of Ravensthorpe",
+    "scenario": "Sigurd removes a lore counter from a Saga",
+    "gap": "The exported XMage test queues the Saga as the boast ability's target and XMage never takes it: \"Targets list was setup by addTarget with [History of Benalia], but not used\". The cause in the exported script was not found. Forge passes the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sigurd, Jarl of Ravensthorpe",
+    "scenario": "generated 12: attack, then boast with ability 0 on the battlefield with filter partners",
+    "gap": "XMage runs none of the exported test's scripted actions: \"Player PlayerA must have 0 actions but found 118\". The cause in the exported script was not found. Forge passes the scenario."
   }
 ]

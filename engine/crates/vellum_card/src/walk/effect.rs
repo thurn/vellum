@@ -245,6 +245,7 @@ impl Effect {
             | Effect::AddCountersUpTo { kind, .. }
             | Effect::AddCountersToBoth { kind, .. }
             | Effect::EntersWithAdditional { kind, .. }
+            | Effect::Choice(crate::ChoiceEffect::PutOrRemoveCounter { kind, .. })
             // Counters a permanent is given as it enters, as a stun counter on a found land.
             | Effect::Search {
                 found: crate::Found::TappedWithCounters { kind, .. },

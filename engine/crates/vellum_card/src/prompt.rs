@@ -173,6 +173,15 @@ impl Purpose {
         matches!(self, Self::Separate | Self::SeparateRevealed)
     }
 
+    /// Whether it is a yes or no whose two answers a player reads as the options of a modal
+    /// ability, each naming what it does.
+    pub const fn answers_are_modes(self) -> bool {
+        matches!(
+            self,
+            Self::Fabricate | Self::Endure | Self::PutOrRemoveCounter
+        )
+    }
+
     /// Whether it asks for one of two piles ([`Purpose::ChoosePile`],
     /// [`Purpose::ChooseRevealedPile`]).
     pub const fn chooses_pile(self) -> bool {

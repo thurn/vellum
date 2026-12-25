@@ -221,7 +221,7 @@ impl Mode {
         // and puts neither forward: the player weighs the counters against the tokens.
         // Nor is one of several additional costs put forward (`g_Oit-lEcs4` 12:05.5).
         let which_cost = matches!(purpose, Purpose::CostChoice | Purpose::MayPayEither);
-        let answers = matches!(purpose, Purpose::Fabricate | Purpose::Endure);
+        let answers = purpose.answers_are_modes();
         let answer = |index: u16| {
             (selection.iter().flat_map(|selection| &selection.options))
                 .find(|option| answers && option.candidate == Some(index))
@@ -532,7 +532,7 @@ impl Mode {
     /// (`SsXhLYvN2gk` 34:20): it need not be the source of the ability that asks. So is the player
     /// a counter is removed from.
     pub fn show(&self, view: &mut PromptView) {
-        let marked = matches!(self.answers, Purpose::Fabricate | Purpose::Endure);
+        let marked = self.answers.answers_are_modes();
         view.marks = (self.about.iter().filter(|_| marked))
             .map(|&slot| Marked {
                 on: Subject::Object { slot },

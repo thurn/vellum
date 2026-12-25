@@ -103,6 +103,7 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::Suspect(objects) => suspect::instruction(run, objects),
         KeywordEffect::Unsuspect(objects) => Ok(suspect::end(run, objects)?),
         KeywordEffect::GainSuspend(objects) => gain_suspend::instruction(run, objects),
+        KeywordEffect::RemoveFromCombat(objects) => Ok(remove_from_combat(run, objects)?),
         KeywordEffect::NextSpellCantBeCountered(players) => next_spell::instruction(run, players),
         KeywordEffect::NextSpellHas(players, keyword) => next_spell::give(run, players, keyword),
         KeywordEffect::Behold { filter } => behold::instruction(run, *filter),
@@ -118,6 +119,24 @@ pub(crate) fn keyword<L: Layout>(
             Ok(run.outcome())
         }
     }
+}
+
+/// [`KeywordEffect::RemoveFromCombat`]: "Remove [objects] from combat" (see CR 506.4). One that
+/// is neither attacking nor blocking is left as it is. The outcome is those removed.
+fn remove_from_combat<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Result<Outcome<L>, Full> {
+    let mut left = run.permanents(objects);
+    let mut removed = Bitboard::EMPTY;
+    while let Some(permanent) = run.state().next_permanent(&mut left) {
+        run.game().state.remove_from_combat(permanent);
+        removed.insert(permanent.slot());
+    }
+    let game = run.game();
+    // What a layer gives an attacking or blocking creature ends here.
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    Ok(Outcome::acted_on(run.state(), removed))
 }
 
 /// Tells a player who watches that the resolving instruction changed what the permanents in

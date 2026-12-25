@@ -222,7 +222,7 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::Tap(objects) => crate::actions::tap::instruction(self, objects)?,
             Effect::Untap(objects) => tap::untap_instruction(self, objects)?,
             Effect::SkipNextUntap(objects) => tap::skip_next_untap_instruction(self, objects)?,
-            Effect::Unattach(objects) => attach::unattach_instruction(self, objects),
+            Effect::Unattach(objects) => attach::unattach_instruction(self, objects)?,
             Effect::ExiledInstead { objects, of } => {
                 crate::interpret::instead::instruction(self, objects, of)?
             }

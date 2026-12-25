@@ -240,6 +240,14 @@ pub enum KeywordEffect {
     ///
     /// [CR 701.60a]: https://yawgatog.com/resources/magic-rules/#R70160a
     Unsuspect(Objects),
+    /// "Remove [objects] from combat" ([CR 506.4]): "A creature that’s removed from combat stops
+    /// being an attacking, blocking, blocked, and/or unblocked creature." It deals no combat
+    /// damage from then on, and what blocked it stays blocking. It stays tapped or untapped
+    /// ([CR 506.4b]). Reconnaissance.
+    ///
+    /// [CR 506.4]: https://yawgatog.com/resources/magic-rules/#R5064
+    /// [CR 506.4b]: https://yawgatog.com/resources/magic-rules/#R5064b
+    RemoveFromCombat(Objects),
     /// "Harness [this permanent]" ([CR 701.64a]): "If this permanent isn’t harnessed, it becomes
     /// harnessed." It then has its ∞ abilities ([`crate::Ability::infinity`]). The Soul Stone.
     ///
@@ -336,6 +344,7 @@ impl KeywordEffect {
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
@@ -383,6 +392,7 @@ impl KeywordEffect {
             | KeywordEffect::Pair { with: objects }
             | KeywordEffect::Suspect(objects)
             | KeywordEffect::Unsuspect(objects)
+            | KeywordEffect::RemoveFromCombat(objects)
             | KeywordEffect::GainSuspend(objects)
             | KeywordEffect::BecomeSaddled(objects)
             | KeywordEffect::ExileAndCollectEvidence { card: objects, .. } => Operands {
@@ -443,6 +453,7 @@ impl KeywordEffect {
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
@@ -481,6 +492,7 @@ impl KeywordEffect {
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
@@ -553,6 +565,7 @@ impl KeywordEffect {
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
@@ -592,6 +605,7 @@ impl KeywordEffect {
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
@@ -637,6 +651,7 @@ impl KeywordEffect {
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
@@ -677,6 +692,7 @@ impl KeywordEffect {
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
