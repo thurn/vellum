@@ -4,14 +4,12 @@ use std::collections::BTreeMap;
 
 use vellum_card::words::Words;
 use vellum_card::{
-    CardDef, CastingOption, Condition, CostAction, CostPart, CounterKind, Face, FaceIx, Filter,
-    Node, Objects, Players, Seat, Stat, StatValue, Subtype, TargetKind, Types, Zone,
+    CardDef, CastingOption, Condition, CostAction, CostPart, CounterKind, Face, Filter, Node,
+    Objects, Players, Seat, Stat, StatValue, TargetKind, Types, Zone,
 };
 use vellum_scenario::{P0, P1, Permanent};
 
-use crate::{CARDS, props};
-
-use super::is_permanent;
+use crate::CARDS;
 
 /// The kind of counter an ability of `face` needs its own permanent to have ("as long as it
 /// has a +1/+1 counter on it", unleash's "can't block"), so that the permanent starts with one
@@ -206,13 +204,28 @@ pub(super) fn add_exclusive(
     let mut changed = false;
     for (filter, zone, _) in target_filters(def) {
         for narrow in type_swapped(filter).into_iter().chain(narrowed(filter)) {
-            let wanted = |seat: Seat, (permanent, face): (Permanent, &Face)| {
-                let applies = |filter: Filter| {
-                    matches(filter, seat, &|part| printed(part, permanent, face, zone))
-                };
-                applies(filter) == Some(true) && applies(narrow) == Some(false)
+            let wanted = |seat: Seat| Wanted {
+                meets: Some(filter),
+                misses: Some(narrow),
+                types: None,
+                seat,
+                zone,
             };
-            changed |= add_one(def, battlefield, graveyards, zone, early, filter, &wanted);
+            let accepts = |seat: Seat, (permanent, face): (Permanent, &Face)| {
+                wanted(seat).accepts(permanent, face)
+            };
+            let find = |seat: Seat, can_tap: bool, used: &dyn Fn(&str) -> bool| {
+                pick_wanted(def, &used, can_tap, wanted(seat))
+            };
+            changed |= add_one(
+                def,
+                battlefield,
+                graveyards,
+                (filter, zone),
+                early,
+                &accepts,
+                &find,
+            );
         }
     }
     changed
@@ -241,22 +254,38 @@ pub(super) fn add_near_misses(
                             }) != Some(false)
                     })
             };
-            changed |= add_one(def, battlefield, graveyards, zone, early, miss, &wanted);
+            let find = |seat: Seat, can_tap: bool, used: &dyn Fn(&str) -> bool| {
+                pick(def, &used, can_tap, |&card| wanted(seat, card))
+            };
+            changed |= add_one(
+                def,
+                battlefield,
+                graveyards,
+                (miss, zone),
+                early,
+                &wanted,
+                &find,
+            );
         }
     }
     changed
 }
 
+/// Finds a permanent for a player, tapped only if the flag lets it be, whose name the function
+/// does not refuse.
+type Find<'a> =
+    dyn Fn(Seat, bool, &dyn Fn(&str) -> bool) -> Option<(Permanent, &'static Face)> + 'a;
+
 /// Add one object that `wanted` accepts on a side `filter` can see, in `zone`, unless an
-/// object there is one already. Whether it added one.
+/// object there is one already. `find` looks for it among every card. Whether it added one.
 fn add_one(
     def: &CardDef,
     battlefield: &mut [Vec<Permanent>; 2],
     graveyards: &mut [Vec<&'static str>; 2],
-    zone: Zone,
+    (filter, zone): (Filter, Zone),
     early: bool,
-    filter: Filter,
     wanted: &impl Fn(Seat, (Permanent, &Face)) -> bool,
+    find: &Find<'_>,
 ) -> bool {
     let present = |seat: Seat| -> Vec<Permanent> {
         match zone {
@@ -285,11 +314,11 @@ fn add_one(
     };
     for seat in sides(filter) {
         let can_tap = zone == Zone::Battlefield && (seat == P0 || !early);
-        // A token never rests in a graveyard.
-        let fits = |&(permanent, face): &(Permanent, &Face)| {
-            (zone == Zone::Battlefield || !permanent.token) && wanted(seat, (permanent, face))
-        };
-        if let Some((permanent, _)) = pick(def, &used, can_tap, fits) {
+        // A token never rests in a graveyard. `find` looks at the tokens last, so one it gives
+        // means that no card fits.
+        if let Some((permanent, _)) = find(seat, can_tap, &used)
+            && (zone == Zone::Battlefield || !permanent.token)
+        {
             match zone {
                 Zone::Battlefield => battlefield[seat.index()].push(permanent),
                 _ => graveyards[seat.index()].push(permanent.card),
@@ -362,35 +391,46 @@ fn pair(
             (card.name != def.name).then_some((permanent, card.face(permanent.face)))
         })
     };
-    let applies = |(permanent, face): (Permanent, &Face)| {
-        matches(filter, seat, &|part| {
-            printed(part, permanent, face, Zone::Battlefield)
-        })
+    let anything = Wanted {
+        meets: None,
+        misses: None,
+        types: None,
+        seat,
+        zone: Zone::Battlefield,
     };
-    let positive = |&card: &(Permanent, &Face)| applies(card) == Some(true);
-    let negative = |&card: &(Permanent, &Face)| applies(card) == Some(false);
-    let existing = known().find(positive);
-    let matching = existing.or_else(|| pick(def, used, can_tap, positive));
+    let positive = Wanted {
+        meets: Some(filter),
+        ..anything
+    };
+    let negative = Wanted {
+        misses: Some(filter),
+        ..anything
+    };
+    let existing = known().find(|&(permanent, face)| positive.accepts(permanent, face));
+    let matching = existing.or_else(|| pick_wanted(def, used, can_tap, positive));
     let Some((permanent, face)) = matching else {
         // A pure controller predicate wants an example on the other player's board.
         let contrast = (matches(filter, seat, &|_| None) == Some(false)
-            && !known().any(|card| negative(&card)))
-        .then(|| pick(def, used, can_tap, negative))
+            && !known().any(|(permanent, face)| negative.accepts(permanent, face)))
+        .then(|| pick_wanted(def, used, can_tap, negative))
         .flatten()
         .map(|card| card.0);
         return [None, contrast];
     };
 
-    let same_type = |card: &(Permanent, &Face)| card.1.types == face.types && negative(card);
-    let contrasting = if known().any(|card| same_type(&card)) {
+    let same_type = Wanted {
+        types: Some(face.types),
+        ..negative
+    };
+    let contrasting = if known().any(|(permanent, face)| same_type.accepts(permanent, face)) {
         None
     } else {
         let used = |name: &str| name == permanent.card || used(name);
-        pick(def, &used, can_tap, same_type).or_else(|| {
-            if known().any(|card| negative(&card)) {
+        pick_wanted(def, &used, can_tap, same_type).or_else(|| {
+            if known().any(|(permanent, face)| negative.accepts(permanent, face)) {
                 return None;
             }
-            pick(def, &used, can_tap, negative)
+            pick_wanted(def, &used, can_tap, negative)
         })
     };
     [
@@ -566,12 +606,14 @@ pub(in crate::derive) fn candidate(
 ) -> Option<(Seat, Permanent)> {
     let seats: Vec<Seat> = sides(filter).collect();
     seats.into_iter().rev().find_map(|seat| {
-        let accepts = |&(permanent, face): &(Permanent, &Face)| {
-            matches(filter, seat, &|part| {
-                printed(part, permanent, face, Zone::Battlefield)
-            }) == Some(true)
+        let wanted = Wanted {
+            meets: Some(filter),
+            misses: None,
+            types: None,
+            seat,
+            zone: Zone::Battlefield,
         };
-        pick(source, used, true, accepts).map(|(permanent, _)| (seat, permanent))
+        pick_wanted(source, used, true, wanted).map(|(permanent, _)| (seat, permanent))
     })
 }
 
@@ -674,80 +716,9 @@ fn permanent_card(source: &CardDef, permanent: Permanent) -> Option<&'static Car
     }
 }
 
-/// The cards a position may start with on the battlefield, but the Auras, which need something
-/// to enchant: those with the fewest abilities first, then the cheapest, then by name. The
-/// list is made once, because [`pick`] looks for a card in it several times for each card
-/// that scenarios are generated for.
-fn simplest_permanents() -> &'static [&'static CardDef] {
-    static SIMPLEST: std::sync::OnceLock<Vec<&'static CardDef>> = std::sync::OnceLock::new();
-    SIMPLEST.get_or_init(|| {
-        let mut cards: Vec<_> = CARDS
-            .cards()
-            .iter()
-            .chain(CARDS.from_store())
-            .copied()
-            .filter(|card| starts_alone(card.face(FaceIx::FRONT)))
-            .collect();
-        cards.sort_by_key(|card| {
-            let face = card.face(FaceIx::FRONT);
-            (face.abilities.len(), face.cost.mana_value(), card.name)
-        });
-        cards
-    })
-}
-
-/// Whether a permanent with this face can start on the battlefield attached to nothing.
-fn starts_alone(face: &Face) -> bool {
-    is_permanent(face) && !face.subtypes.read(&Words::NONE).contains(Subtype::Aura)
-}
-
-fn pick(
-    source: &CardDef,
-    used: &impl Fn(&str) -> bool,
-    can_tap: bool,
-    matches: impl Fn(&(Permanent, &Face)) -> bool,
-) -> Option<(Permanent, &'static Face)> {
-    let eligible = |card: &'static CardDef, token: bool| {
-        let face = card.face(FaceIx::FRONT);
-        let permanent = if token {
-            Permanent::token(card.name)
-        } else {
-            Permanent::new(card.name)
-        };
-        // The names are compared last: a scan of every card meets few that match.
-        [Some(permanent), can_tap.then_some(permanent.tapped())]
-            .into_iter()
-            .flatten()
-            .find(|&permanent| matches(&(permanent, face)))
-            .filter(|_| card.name != source.name && !used(card.name))
-            .map(|permanent| (permanent, face))
-    };
-    let alone = |card: &&'static CardDef| starts_alone(card.face(FaceIx::FRONT));
-    // A prop can stand for any characteristic its contract fixes. A printed-only
-    // characteristic, such as a supertype, falls back to the definition below.
-    // A trait that only appears on a token the card creates falls back to `source.tokens`.
-    props::ALL
-        .iter()
-        .filter_map(|prop| CARDS.get(prop.card))
-        .filter(alone)
-        .find_map(|card| eligible(card, false))
-        .or_else(|| {
-            simplest_permanents()
-                .iter()
-                .find_map(|card| eligible(card, false))
-        })
-        .or_else(|| {
-            source
-                .tokens
-                .iter()
-                .copied()
-                .filter(alone)
-                .filter_map(|token| eligible(token, true))
-                .min_by_key(|(permanent, face)| {
-                    (face.abilities.len(), face.cost.mana_value(), permanent.card)
-                })
-        })
-}
+#[path = "partners_pick.rs"]
+mod pick;
+use pick::{Wanted, pick, pick_wanted};
 
 #[path = "partners_search.rs"]
 mod search;

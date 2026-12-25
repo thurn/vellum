@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from vellum_tools import ignite
+from vellum_tools import card_files, ignite, paths
 from vellum_tools.ignite import card_scenarios, rust
 from vellum_tools.render_diff import Diff
 
@@ -371,6 +371,22 @@ def test_a_change_to_one_cards_generated_scenarios_changes_only_its_digest() -> 
     after = card_scenarios.listing(named, sources("bend again"), CARD_FILES)
     assert before[0].digest == after[0].digest
     assert before[1].digest != after[1].digest
+
+
+def test_the_names_are_the_checks_of_the_whole_listing_without_digests(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    named: dict[str, str | None] = {BOLT: "Lightning Bolt", BEND: "Bolt Bend"}
+    monkeypatch.setattr(
+        card_files, "files", lambda: [paths.REPO / rel for rel in named]
+    )
+    whole = card_scenarios.listing(named, sources("bend"), CARD_FILES)
+    names = card_scenarios.card_scenarios_names()
+    assert [entry.check for entry in names] == [
+        *(entry.check for entry in whole),
+        card_scenarios.LIBRARY_CHECK,
+    ]
+    assert not any(entry.digest for entry in names)
 
 
 def test_a_double_faced_card_is_found_by_its_front_face() -> None:
