@@ -3374,5 +3374,17 @@
     "card": "Tough Cookie",
     "scenario": "generated 51: pay exact targeted cost for ability 2 on the battlefield",
     "gap": "Forge words the ability without its leading \"Until end of turn\" and names the sacrificed permanent Tough Cookie, so the script's command finds no ability."
+  },
+  {
+    "oracle": "forge",
+    "card": "Granite Witness",
+    "scenario": "generated 10: cast back face and turn face up from hand with filter partners",
+    "gap": "Forge's trigger is not optional: it asks tap or untap as its own choice and never asks the may, so the script's yes to the may has nothing to answer. Vellum asks the may and then taps an untapped creature or untaps a tapped one."
+  },
+  {
+    "oracle": "forge",
+    "card": "Granite Witness",
+    "scenario": "generated 11: cast back face and turn face up from hand with filter partners",
+    "gap": "Forge's trigger is not optional: it asks tap or untap as its own choice and never asks the may, so the script's yes to the may has nothing to answer. Vellum asks the may and then taps an untapped creature or untaps a tapped one."
   }
 ]

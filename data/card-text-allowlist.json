@@ -2028,5 +2028,15 @@
     ],
     "extra": [],
     "order": "discard, sacrifice, deal -> discard, sacrifice, deal, discard, sacrifice"
+  },
+  "Granite Witness": {
+    "reason": "wording",
+    "note": "The definition untaps a tapped creature and taps an untapped one. The other choice would do nothing, which is the same as declining the \"may\".",
+    "missing": [],
+    "extra": [
+      "otherwise",
+      "tapped"
+    ],
+    "order": "tap, untap -> untap, tap"
   }
 }
