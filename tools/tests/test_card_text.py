@@ -220,9 +220,7 @@ def test_each_opponent_and_your_opponents_are_the_same_words() -> None:
 def test_cards_your_opponents_drew_are_those_each_opponent_drew() -> None:
     assert card_words.spoken(
         "1 less to cast for each card your opponents have drawn this turn."
-    ) == card_words.spoken(
-        "1 less to cast for each card each opponent drew this turn."
-    )
+    ) == card_words.spoken("1 less to cast for each card each opponent drew this turn.")
 
 
 def test_drafts_and_cards_no_oracle_confirmed_need_their_exact_text(

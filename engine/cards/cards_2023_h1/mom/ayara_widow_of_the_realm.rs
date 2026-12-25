@@ -29,9 +29,7 @@ pub static CARD: CardDef = card_with_shape(
         Printed::AyaraWidowOfTheRealm.abilities(&[
             Ability::activated(Cost::of_parts(&[
                 CostPart::TAP,
-                CostPart::sacrifice_another(Filter::Types(
-                    Types::CREATURE.union(Types::ARTIFACT),
-                )),
+                CostPart::sacrifice_another(Filter::Types(Types::CREATURE.union(Types::ARTIFACT))),
             ]))
             .target(&TargetSpec::one(
                 TargetKind::PermanentOrOpponent,
