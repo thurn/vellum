@@ -1514,6 +1514,10 @@
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b14-unless.json"
     ],
+    "tools/tests/test_phase_bridge_b14_recipients.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b14-recipients.json"
+    ],
     "tools/tests/test_phase_bridge_b14_replcond.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b14-replcond.json"
