@@ -11,7 +11,7 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ArgivianPhalanx
     .keywords(Keywords::VIGILANCE)
-    .abilities(&[Ability::affinity(&RuleChange::costs_less_for_each(&Amount::Count(
-        &permanents(creature_you_control()),
-    )))])
+    .abilities(&[Ability::affinity(&RuleChange::costs_less_for_each(
+        &Amount::Count(&permanents(creature_you_control())),
+    ))])
     .card();

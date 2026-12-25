@@ -30,11 +30,7 @@ pub static CARD: CardDef = Printed::DjinnOfTheFountain
             .effect(&return_to_battlefield(carried_object())),
     ])
     .wordings(&[
-        Wording::of(0).refers(&[
-            (1, Reference::Name),
-            (2, Reference::It),
-            (3, Reference::It),
-        ]),
+        Wording::of(0).refers(&[(1, Reference::Name), (2, Reference::It), (3, Reference::It)]),
         Wording::of(1).refers(&[(0, Reference::That(ReferenceNoun::Card))]),
     ])
     .card();

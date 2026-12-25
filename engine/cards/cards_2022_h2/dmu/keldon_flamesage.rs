@@ -49,19 +49,20 @@ pub mod scenarios {
     const SAGE: &str = Card::KeldonFlamesage;
     const SPELL: &str = Prop::Sorcery;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "attacking exiles a cheap instant from the top cards and casts it free",
-    )
-    .battlefield(P0, &[SAGE])
-    .battlefield(P1, &[Prop::Vanilla])
-    .library(P0, &[SPELL, Card::Island])
-    .actions(&[
-        ME.attacks_with(SAGE),
-        Resolve,
-        ME.yes(),
-        ME.chooses(DecisionKind::CastOffer, SPELL),
-        ME.targets(Prop::Vanilla),
-        Resolve,
-        THEM.life(23),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("attacking exiles a cheap instant from the top cards and casts it free")
+                .battlefield(P0, &[SAGE])
+                .battlefield(P1, &[Prop::Vanilla])
+                .library(P0, &[SPELL, Card::Island])
+                .actions(&[
+                    ME.attacks_with(SAGE),
+                    Resolve,
+                    ME.yes(),
+                    ME.chooses(DecisionKind::CastOffer, SPELL),
+                    ME.targets(Prop::Vanilla),
+                    Resolve,
+                    THEM.life(23),
+                ]),
+        ];
 }
