@@ -15,6 +15,7 @@ pub mod full_pack;
 pub mod gate;
 pub mod limits;
 pub mod locale;
+pub mod manifest;
 pub mod pack;
 pub mod pages;
 pub mod recordings;

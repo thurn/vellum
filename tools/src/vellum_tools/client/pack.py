@@ -29,9 +29,12 @@ from . import paths
 # The pack format this reader knows, `vellum_inspect::pack::VERSION`.
 VERSION = 2
 PACK_ENV = "VELLUM_CLIENT_PACK"
-# The recorder's switch, and the inspector's option, for part of the corpus
-# (`vellum_inspect::full_pack::GROUPS`).
+MANIFEST_ENV = "VELLUM_CLIENT_MANIFEST"
+# The recorder's switches for part of the corpus or its static manifest
+# (`vellum_inspect::full_pack::{GROUPS, RECORDINGS, MANIFEST}`).
 GROUPS = "--groups"
+RECORDINGS = "--recordings"
+MANIFEST = "--manifest"
 
 
 def record(binary: Path, *selection: str) -> Path:
@@ -48,6 +51,20 @@ def record(binary: Path, *selection: str) -> Path:
     if done.returncode:
         raise subprocess.CalledProcessError(done.returncode, done.args)
     return Path(done.stdout.strip().splitlines()[-1])
+
+
+def manifest(binary: Path) -> str:
+    """Print each full-pack recording's name, seat and player count without playing any games."""
+    done = subprocess.run(
+        [str(binary), MANIFEST],
+        cwd=paths.WORKSPACE,
+        stdout=subprocess.PIPE,
+        encoding="utf-8",
+        check=False,
+    )
+    if done.returncode:
+        raise subprocess.CalledProcessError(done.returncode, done.args)
+    return done.stdout
 
 
 def _prune() -> None:
@@ -75,6 +92,20 @@ def using(pack_file: Path) -> Iterator[None]:
             del os.environ[PACK_ENV]
         else:
             os.environ[PACK_ENV] = before
+
+
+@contextmanager
+def using_manifest(manifest_file: Path) -> Iterator[None]:
+    """Have the inspector list tests from `manifest_file` instead of opening a pack."""
+    before = os.environ.get(MANIFEST_ENV)
+    os.environ[MANIFEST_ENV] = str(manifest_file)
+    try:
+        yield
+    finally:
+        if before is None:
+            del os.environ[MANIFEST_ENV]
+        else:
+            os.environ[MANIFEST_ENV] = before
 
 
 @contextmanager

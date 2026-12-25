@@ -78,12 +78,16 @@ def build(to_stderr: bool = False, *, headless: bool = False) -> int:
 
 
 @cache
-def recordings(debug: Path, *groups: str) -> Path:
-    """Share one lookup per command. The recorder locks each source hash across processes.
-    With `groups`, the pack needs to hold only the recordings in them."""
-    selection = [pack.GROUPS, *groups] if groups else []
+def recordings_selection(debug: Path, *selection: str) -> Path:
+    """Share one lookup per command. The recorder locks each source hash across processes."""
     with timed("recording pack"):
         return pack.record(exe(debug / "record"), *selection)
+
+
+@cache
+def recordings(debug: Path, *groups: str) -> Path:
+    """With `groups`, the pack needs to hold only the recordings in them."""
+    return recordings_selection(debug, *([pack.GROUPS, *groups] if groups else []))
 
 
 def nextest(debug: Path, command: list[str]) -> int:
@@ -97,6 +101,7 @@ def nextest(debug: Path, command: list[str]) -> int:
     def find() -> Path:
         # A path from an earlier lookup can name a pack that the cache has since evicted.
         recordings.cache_clear()
+        recordings_selection.cache_clear()
         return recordings(debug)
 
     with pack.pinned(find) as recorded:

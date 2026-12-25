@@ -89,3 +89,60 @@ def test_the_scheduled_listing_is_a_slice_and_all_lists_the_matrix(
     }
     assert listing() == expected
     assert listing("--all") == {row.check for row in ROWS}
+
+
+def test_gate_listing_uses_manifest_without_building_the_full_pack(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import os
+
+    recorded: list[tuple[str, ...]] = []
+    manifests: list[Path] = []
+    seen_env: list[str | None] = []
+
+    def fail_record(_: Path, *selection: str) -> Path:
+        recorded.append(selection)
+        raise AssertionError("gate listing must not build the full pack")
+
+    def fake_manifest(binary: Path) -> str:
+        manifests.append(binary)
+        return "lightning-bolt/cast\t0\t2\n"
+
+    def fake_names(*groups: str) -> list[str]:
+        seen_env.append(os.environ.get(pack.MANIFEST_ENV))
+        return ["lightning-bolt/cast/you/375x647", "lightning-bolt/cast/you/1600x900@2"]
+
+    history = tmp_path / "history.json"
+    history.write_text(
+        json.dumps(
+            {
+                "failed_30d": [],
+                "changed_paths": ["engine/crates/vellum_rules/src/lib.rs"],
+            }
+        )
+    )
+    monkeypatch.setenv("IGNITE_STAGE_HISTORY", str(history))
+    monkeypatch.setattr(pack, "record", fail_record)
+    monkeypatch.setattr(pack, "manifest", fake_manifest)
+    monkeypatch.setattr(adapter, "build", lambda *_, **__: 0)
+    monkeypatch.setattr(adapter, "test_names", fake_names)
+    monkeypatch.setattr(
+        adapter,
+        "card_names",
+        lambda: {"Lightning Bolt": "engine/cards/cards_1993/lea/lightning_bolt.rs"},
+    )
+    monkeypatch.setattr(adapter, "fixture_deck_cards", lambda _: {})
+
+    assert adapter.main(["client-interface", "list", "--stage", "gate"]) == 0
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert recorded == []
+    assert len(manifests) == 1
+    assert seen_env[0] is not None
+    assert pack.MANIFEST_ENV not in os.environ
+    assert [row["check"] for row in rows] == [
+        "client-interface:lightning-bolt/cast/you/375x647",
+        "client-interface:lightning-bolt/cast/you/1600x900@2",
+    ]
+    assert rows[0]["inputs"] == ["engine/cards/cards_1993/lea/lightning_bolt.rs"]

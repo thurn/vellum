@@ -112,6 +112,14 @@ impl Definition {
         Ok(vec![seat, other_of_two(seat)])
     }
 
+    /// How many players are seated at this fixture's table.
+    pub fn player_count(&self) -> Result<usize, String> {
+        if let Some(board) = &self.board {
+            return Ok(usize::from(boards::named(board)?.setup.seats));
+        }
+        Ok(2)
+    }
+
     fn stop(&self) -> Result<&str, String> {
         self.until
             .as_deref()

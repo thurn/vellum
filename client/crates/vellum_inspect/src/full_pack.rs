@@ -45,6 +45,13 @@ pub(crate) fn files(root: &Path) -> Result<Vec<PathBuf>, String> {
 /// groups it names.
 pub const GROUPS: &str = "--groups";
 
+/// The recorder's switch that builds a pack holding only the exact recordings it names.
+pub const RECORDINGS: &str = "--recordings";
+
+/// The recorder's switch that prints each full-pack recording's name, seat and player count
+/// without playing any games.
+pub const MANIFEST: &str = "--manifest";
+
 /// The group of the recording `name`.
 #[must_use]
 pub fn group(name: &str) -> &str {

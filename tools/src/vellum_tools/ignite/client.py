@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -17,7 +19,7 @@ from ..client import paths as client_paths
 from ..system import WINDOWS, exe, write_atomic_text
 from . import Listed, Result, listed, report
 from .client_build import SHARED_BUILD as SHARED_BUILD
-from .client_build import build, nextest, recordings, run_out
+from .client_build import build, nextest, recordings, recordings_selection, run_out
 from .rust import CLIENT_CLIPPY as CLIPPY
 from .rust import asked, clippy_command, clippy_env, parse_packages, unformatted
 from .rust import clippy_run as run_clippy
@@ -125,6 +127,16 @@ def pack_name() -> str:
     return pack_path().name
 
 
+def fixture_deck_cards(names: dict[str, str]) -> dict[str, set[str]]:
+    defined = json.loads(
+        (paths.REPO / client_paths.FIXTURE_DEFINITIONS).read_text(encoding="utf-8")
+    )["fixtures"]
+    decks = {d.name: d.read_text(encoding="utf-8") for d in sorted(DECKS.glob("*.txt"))}
+    for key in TEST_DECKS:
+        decks[key] = (DECKS / f"{key}.txt").read_text(encoding="utf-8")
+    return pack.fixture_decks(defined, decks, sorted(set(names.values())))
+
+
 def cards_by_recording(*groups: str) -> dict[str, list[str]]:
     """[`recording_cards`] for every recording in the pack [`pack_path`] gives. The pack's name is a hash
     of everything a recording reads, so the result is kept beside it in The client's cache, as
@@ -136,14 +148,8 @@ def cards_by_recording(*groups: str) -> dict[str, list[str]]:
     kept = client_paths.cache() / f"ignite-cards-{path.name}.json"
     if kept.exists():
         return json.loads(kept.read_text())
-    defined = json.loads(
-        (paths.REPO / client_paths.FIXTURE_DEFINITIONS).read_text(encoding="utf-8")
-    )["fixtures"]
-    decks = {d.name: d.read_text(encoding="utf-8") for d in sorted(DECKS.glob("*.txt"))}
-    for key in TEST_DECKS:
-        decks[key] = (DECKS / f"{key}.txt").read_text(encoding="utf-8")
     names = card_names()
-    by_deck = pack.fixture_decks(defined, decks, sorted(set(names.values())))
+    by_deck = fixture_deck_cards(names)
     try:
         entries = pack.read(path.read_bytes())
     except ValueError as error:
@@ -219,13 +225,21 @@ def interface_list(
     """List each scene, or each one in `groups`, with its card inputs and a digest of its
     allowance and layout."""
     from .client_profile_digests import ProfileDigests
-    from .interface_matrix import Replay, rule_sample, select
+    from .interface_matrix import Replay, rule_sample, select, static_cards_by_recording
 
-    cards = cards_by_recording(*groups)
     faults = load_test_faults()
     profiles = ProfileDigests(paths.REPO / "data/client/profiles")
     rows: list[Listed] = []
     names = test_names(*groups)
+    if os.environ.get(pack.MANIFEST_ENV) and not groups:
+        all_cards = card_names()
+        cards = static_cards_by_recording(
+            {recording_of(name) for name in names},
+            all_cards,
+            fixture_deck_cards(all_cards),
+        )
+    else:
+        cards = cards_by_recording(*groups)
     sample = rule_sample(names, split_variant) if stage == "gate" else frozenset()
     chosen = select(names, stage, paths.REPO, split_variant, cards, sample)
     for name, required in chosen:
@@ -670,30 +684,63 @@ RUNS: dict[str, Callable[[list[str]], list[Result]]] = {
 
 def main(args: list[str]) -> int:
     recordings.cache_clear()
+    recordings_selection.cache_clear()
     try:
         return dispatch(args)
     finally:
         recordings.cache_clear()
+        recordings_selection.cache_clear()
 
 
 def dispatch(args: list[str]) -> int:
     # A trend listing only reads the current revision and calibration.
     # Corpus sweeps select their own packs.
     lists_recordings = args[1:2] == ["list"] and args[0] in LIST_NEEDS_BUILD
-    if lists_recordings or (
+    runs_recordings = (
         args[1:2] == ["run"]
         and args[0] in RECORDING_FAMILIES
         and args[0] not in ("client-corpus", "client-corpus-coverage")
-    ):
+    )
+    if lists_recordings or runs_recordings:
         if lists_recordings and not exe(DEBUG / "record").is_file():
             built = build(to_stderr=True, headless=True)
             if built != 0:
                 return built
-        groups: tuple[str, ...] = ()
         if args[0] in (INTERFACE_FAMILY, NIGHTLY_INTERFACE):
-            from .interface_matrix import requested_groups
+            from .interface_matrix import (
+                requested_groups,
+                requested_recordings,
+                uses_manifest,
+            )
 
+            if uses_manifest(args):
+                try:
+                    manifest_text = pack.manifest(exe(DEBUG / "record"))
+                except (OSError, subprocess.CalledProcessError) as error:
+                    print(f"Cannot list recordings: {error}", file=sys.stderr)
+                    return 1
+                with tempfile.TemporaryDirectory(prefix="vellum-manifest-") as tmp:
+                    manifest_file = Path(tmp) / "manifest.tsv"
+                    manifest_file.write_text(manifest_text, encoding="utf-8")
+                    with pack.using_manifest(manifest_file):
+                        return command(args)
+            if runs_recordings:
+                recs = requested_recordings(args, recording_of)
+                if recs == ():
+                    return command(args)
+                selection = (pack.RECORDINGS, *recs) if recs is not None else ()
+                try:
+                    selected = recordings_selection(DEBUG, *selection)
+                except (OSError, subprocess.CalledProcessError, IndexError) as error:
+                    print(f"Cannot prepare recordings: {error}", file=sys.stderr)
+                    return 1
+                if recs is not None:
+                    with pack.using(selected):
+                        return command(args)
+                return command(args)
             groups = requested_groups(args)
+        else:
+            groups = ()
         try:
             selected = pack_path(*groups)
         except (OSError, subprocess.CalledProcessError, IndexError) as error:

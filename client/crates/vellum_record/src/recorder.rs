@@ -1,6 +1,7 @@
 //! Builds the native recordings pack with `vellum_cli`'s fixture and card spec recorders.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -41,6 +42,8 @@ pub enum Selection {
     Corpus(BTreeSet<String>),
     /// The part of the corpus that these groups make up (`full_pack::group`), and the groups.
     Groups(BTreeSet<String>, BTreeSet<String>),
+    /// Exact recording names from the full pack (fixtures or `<slug>/<moment>`).
+    Recordings(BTreeSet<String>),
     All,
     Prefix(String),
     Cards(BTreeSet<String>),
@@ -59,6 +62,9 @@ impl Selection {
                 let mut names = full_pack::names(root)?;
                 names.retain(|name| groups.contains(full_pack::group(name)));
                 Ok(Self::Groups(names, groups))
+            }
+            [switch, names @ ..] if switch == full_pack::RECORDINGS && !names.is_empty() => {
+                Ok(Self::Recordings(names.iter().cloned().collect()))
             }
             [switch, prefix] if switch == "--prefix" && !prefix.is_empty() => Ok(Self::Prefix(
                 prefix.trim_start_matches("client:").to_owned(),
@@ -81,6 +87,7 @@ impl Selection {
         match self {
             Self::All | Self::Corpus(_) => true,
             Self::Groups(_, groups) => groups.contains(full_pack::group(name)),
+            Self::Recordings(names) => names.contains(name),
             Self::Prefix(prefix) => matches_prefix(name, prefix),
             Self::Cards(_) => false,
             Self::Names(names) => names.iter().any(|each| corpus::matches_prefix(name, each)),
@@ -90,7 +97,7 @@ impl Selection {
     fn card(&self, spec: &specs::Spec) -> bool {
         match self {
             Self::All => true,
-            Self::Corpus(names) | Self::Groups(names, _) => {
+            Self::Corpus(names) | Self::Groups(names, _) | Self::Recordings(names) => {
                 let prefix = format!("{}/", spec.slug);
                 names
                     .range(prefix.clone()..)
@@ -110,12 +117,43 @@ impl Selection {
 
     fn moment(&self, name: &str) -> bool {
         match self {
-            Self::Corpus(names) | Self::Groups(names, _) => names.contains(name),
+            Self::Corpus(names) | Self::Groups(names, _) | Self::Recordings(names) => {
+                names.contains(name)
+            }
             Self::Prefix(prefix) => matches_prefix(name, prefix),
             Self::All | Self::Cards(_) => true,
             Self::Names(names) => names.iter().any(|each| corpus::matches_prefix(name, each)),
         }
     }
+}
+
+/// Prints each full-pack recording's `(name, seat, players)` as tab-separated lines, sorted by
+/// `(name, seat)`, without playing any games.
+pub fn manifest(root: &Path) -> Result<String, String> {
+    let source = root.join(FIXTURE_DEFINITIONS);
+    let definitions = fixture::definitions(&source)?;
+    let mut entries: BTreeMap<(String, u8), usize> = BTreeMap::new();
+    let mut fixture_names: BTreeSet<String> = BTreeSet::new();
+    for def in &definitions {
+        fixture_names.insert(def.name().to_owned());
+        let players = def.player_count().unwrap_or(2);
+        let seats = def.seats().unwrap_or_else(|_| vec![Seat::P0]);
+        for seat in seats {
+            entries.insert((def.name().to_owned(), seat.get()), players);
+        }
+    }
+    for name in full_pack::names(root)? {
+        if !fixture_names.contains(&name) {
+            for view in View::ALL {
+                entries.insert((name.clone(), view.seat().get()), 2);
+            }
+        }
+    }
+    let mut out = String::new();
+    for ((name, seat), players) in entries {
+        let _ = writeln!(out, "{name}\t{seat}\t{players}");
+    }
+    Ok(out)
 }
 
 /// The card a name belongs to: its first part.
@@ -206,7 +244,9 @@ impl Recorder for Cli {
         });
         // A listed generated name that no card makes any more is stood in for.
         let listed = match &self.selection {
-            Selection::Corpus(names) | Selection::Groups(names, _) => {
+            Selection::Corpus(names)
+            | Selection::Groups(names, _)
+            | Selection::Recordings(names) => {
                 let played: Vec<(&str, Vec<String>)> = cards
                     .iter()
                     .map(|spec| {

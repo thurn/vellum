@@ -143,6 +143,18 @@ pub(crate) fn entries() -> Result<&'static [Entry<'static>], String> {
     Ok(&opened()?.entries)
 }
 
+/// Every pack entry's `(name, seat)`, from the manifest when [`crate::manifest::ENV`] is set.
+pub(crate) fn entry_names() -> Result<Vec<(String, Seat)>, String> {
+    if let Some(entries) = crate::manifest::entries() {
+        return entries;
+    }
+    Ok(opened()?
+        .entries
+        .iter()
+        .map(|entry| (entry.name.to_owned(), entry.seat()))
+        .collect())
+}
+
 /// The name and seat of every recording, stress boards included, sorted by name and seat,
 /// without playing any.
 ///
@@ -150,14 +162,9 @@ pub(crate) fn entries() -> Result<&'static [Entry<'static>], String> {
 ///
 /// When the pack cannot be built or read.
 pub fn names() -> Result<Vec<(String, Seat)>, String> {
-    let opened = opened()?;
-    let mut names: Vec<(String, Seat)> = opened
-        .entries
-        .iter()
-        .map(|entry| (entry.name.to_owned(), entry.seat()))
-        .chain(Board::ALL.map(|board| (board.name().to_owned(), Seat::P0)))
-        .chain(screens::ALIASES.map(|(name, _)| (name.to_owned(), Seat::P0)))
-        .collect();
+    let mut names = entry_names()?;
+    names.extend(Board::ALL.map(|board| (board.name().to_owned(), Seat::P0)));
+    names.extend(screens::ALIASES.map(|(name, _)| (name.to_owned(), Seat::P0)));
     names.sort_by(|a, b| (&a.0, a.1.get()).cmp(&(&b.0, b.1.get())));
     Ok(names)
 }
@@ -183,6 +190,9 @@ pub(crate) fn standalone(name: &str) -> bool {
 /// decoded messages. Standalone scenes, failed recordings and missing views count as two.
 #[must_use]
 pub fn seats(name: &str, seat: Seat) -> usize {
+    if let Some(players) = crate::manifest::seats(name, seat) {
+        return players;
+    }
     let Ok(pack) = opened() else {
         return 2;
     };

@@ -180,13 +180,13 @@ pub(crate) fn read() -> Result<BTreeSet<String>, String> {
 /// [`read`] for the recordings of `groups` alone when it is given, from a pack that may hold no
 /// others.
 pub(crate) fn read_groups(groups: Option<&BTreeSet<String>>) -> Result<BTreeSet<String>, String> {
-    let available = recordings::entries()?;
+    let available = recordings::entry_names()?;
     let mut listed = names(&recordings::root())?;
     listed.extend(fixtures()?);
     if let Some(groups) = groups {
         listed.retain(|name| groups.contains(crate::full_pack::group(name)));
     }
-    let selected = stand_ins(&listed, available.iter().map(|entry| entry.name));
+    let selected = stand_ins(&listed, available.iter().map(|(name, _)| name.as_str()));
     for warning in [
         stale_warning(&selected.stale),
         unknown_warning(&selected.unknown),

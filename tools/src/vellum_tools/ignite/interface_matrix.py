@@ -236,12 +236,80 @@ def commit_day(root: Path) -> int:
 MADE_GROUPS: tuple[str, ...] = ("screen", "story")
 # The stress boards, which the inspector also makes (`vellum_inspect::stress::Board`).
 STRESS_GROUPS: tuple[str, ...] = ("stress-1024", "stress-stack", "stress-verbs")
+ALL_MADE_GROUPS: frozenset[str] = frozenset((*MADE_GROUPS, *STRESS_GROUPS))
 # A run of tests from more groups than this plays them from the full pack.
 MOST_GROUPS = 32
+# A run of tests from up to this many recordings builds a partial pack with `--recordings`
+# instead of the full corpus pack.
+MOST_RECORDINGS = 256
 
 
 def group_of(name: str) -> str:
     return name.partition("/")[0]
+
+
+def card_slug(name: str) -> str:
+    """Match `vellum_cli::specs::slug` so a recording's prefix maps back to its card file."""
+    out: list[str] = []
+    for ch in name:
+        if ch.isascii() and ch.isalnum():
+            out.append(ch.lower())
+        elif out and out[-1] != "-" and ch in (" ", "-"):
+            out.append("-")
+    return "".join(out).rstrip("-")
+
+
+def static_cards_by_recording(
+    recordings: Iterable[str],
+    names: dict[str, str],
+    by_deck: dict[str, set[str]],
+) -> dict[str, list[str]]:
+    """Card inputs for each recording without building or reading a recordings pack: each card
+    spec recording maps to its own card file, and each deck fixture maps to its deck's cards.
+    """
+    by_slug: dict[str, str] = {}
+    for card_name, path in names.items():
+        by_slug.setdefault(card_slug(card_name), path)
+    found: dict[str, list[str]] = {}
+    for recording in recordings:
+        cards: set[str] = set(by_deck.get(recording, set()))
+        if "/" in recording:
+            slug = group_of(recording)
+            if slug in by_slug:
+                cards.add(by_slug[slug])
+        if cards:
+            found[recording] = sorted(cards)
+    return found
+
+
+def uses_manifest(args: list[str]) -> bool:
+    """Whether an interface listing can read `record --manifest` instead of building a full
+    recordings pack: ungrouped gate listings only (tip, candidate and nightly build the pack).
+    """
+    return args == ["client-interface", "list", "--stage", "gate"]
+
+
+def requested_recordings(
+    args: list[str], recording_of: Callable[[str], str]
+) -> tuple[str, ...] | None:
+    """The exact pack recordings a `run` command needs, `()` when every requested check is
+    standalone (stories, screens, stress boards) and needs no pack, or `None` when the run
+    spans more than `MOST_RECORDINGS` recordings and should use the full pack."""
+    family, verb, *names = args
+    if names[:1] == ["--stage"]:
+        names = names[2:]
+    if verb != "run":
+        return None
+    recs = tuple(
+        sorted(
+            {
+                recording_of(name)
+                for name in asked(family, names)
+                if group_of(name) not in ALL_MADE_GROUPS
+            }
+        )
+    )
+    return recs if len(recs) <= MOST_RECORDINGS else None
 
 
 def interface_groups(root: Path) -> dict[str, list[str]]:

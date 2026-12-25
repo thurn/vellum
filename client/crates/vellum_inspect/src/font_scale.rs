@@ -131,10 +131,12 @@ pub(crate) fn locale_tests(
             Windows::All | Windows::Profile(_) => true,
         })
         .collect();
-    let names: Vec<_> = crate::recordings::entries()?
-        .iter()
-        .filter(|entry| among.is_none_or(|among| among.contains(entry.name)))
-        .map(|entry| (entry.name.to_owned(), entry.seat()))
+    if among.is_some_and(|among| among.iter().all(|name| crate::recordings::standalone(name))) {
+        return Ok(Vec::new());
+    }
+    let names: Vec<_> = crate::recordings::entry_names()?
+        .into_iter()
+        .filter(|(name, _)| among.is_none_or(|among| among.contains(name)))
         .collect();
     let mut tests = Vec::new();
     for (recording, seat) in names {

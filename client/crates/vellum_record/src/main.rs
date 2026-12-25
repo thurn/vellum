@@ -8,17 +8,19 @@ mod recorder;
 
 use std::process::ExitCode;
 
-use vellum_inspect::full_pack::GROUPS;
+use vellum_inspect::full_pack::{GROUPS, MANIFEST, RECORDINGS};
 
 fn main() -> ExitCode {
     let arguments: Vec<_> = std::env::args().skip(1).collect();
     if arguments == ["--help"] || arguments == ["-h"] {
         println!(
-            "just client record [--all | --groups <group>... | --prefix <recording> | --cards <card>... \
-             | --names <prefix>...]"
+            "just client record [--all | --manifest | --groups <group>... | --recordings <name>... \
+             | --prefix <recording> | --cards <card>... | --names <prefix>...]"
         );
         println!("With no arguments, record the checked-in corpus and every fixture.");
+        println!("--manifest prints each full-pack recording's name, seat and player count.");
         println!("--groups records the part of that whose names start with a group.");
+        println!("--recordings records only the exact recordings named.");
         return ExitCode::SUCCESS;
     }
     if let Err(why) = vellum_inspect::data::checkout() {
@@ -26,8 +28,23 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     let root = vellum_inspect::recordings::root();
-    // The full pack holds every group, so one that is built already serves.
-    if arguments.first().is_some_and(|first| first == GROUPS) {
+    if arguments.len() == 1 && arguments[0] == MANIFEST {
+        return match recorder::manifest(&root) {
+            Ok(text) => {
+                print!("{text}");
+                ExitCode::SUCCESS
+            }
+            Err(why) => {
+                eprintln!("record: {why}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+    // The full pack holds every group and corpus/fixture recording, so one already built serves.
+    if arguments
+        .first()
+        .is_some_and(|first| first == GROUPS || first == RECORDINGS)
+    {
         match vellum_inspect::full_pack::present() {
             Ok(Some(path)) => {
                 println!("{}", path.display());

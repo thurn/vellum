@@ -463,7 +463,9 @@
     ],
     "tools/tests/test_ignite_interface.py": [
       "client/crates/game_probe/src/agent",
+      "data/card-store.tsv",
       "data/client",
+      "docs/sample-decks",
       "ignite.toml",
       "ignite/checks/client.toml"
     ],
@@ -1716,6 +1718,13 @@
       "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b15-zone-tallies.json"
+    ],
+    "tools/tests/test_ignite_interface_slice.py": [
+      "data/client/profiles/desktop.json",
+      "data/client/profiles/landscape.json",
+      "data/client/profiles/phone.json",
+      "data/client/test-faults",
+      "ignite/checks/client.toml"
     ]
   }
 }

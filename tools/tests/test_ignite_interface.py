@@ -30,6 +30,7 @@ def manifest() -> dict[str, dict[str, dict[str, object]]]:
 @pytest.fixture(autouse=True)
 def fake_pack_for_replay_commands(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(pack, "record", lambda *_: Path("stub-pack"))
+    monkeypatch.setattr(pack, "manifest", lambda *_: "")
     # A listing builds the headless binaries when `record` is missing. No test compiles them.
     monkeypatch.setattr(adapter, "build", lambda *_, **__: 0)
 
@@ -742,14 +743,16 @@ def test_a_command_that_names_checks_records_and_lists_only_their_groups(
     monkeypatch.setattr(adapter, "replay_output", replay)
     run = ["client-interface", "run", "--stage", "author"]
     few = ["client-interface:b/moment/you/375x647", "client-interface:a/you/375x647"]
+    standalone = ["client-interface:story/kit_ui/sample/you/375x647"]
     many = [
         f"client-interface:card-{n}/moment/you/375x647"
-        for n in range(interface_matrix.MOST_GROUPS + 1)
+        for n in range(interface_matrix.MOST_RECORDINGS + 1)
     ]
     assert adapter.main([*run, *few]) == 0
+    assert adapter.main([*run, *standalone]) == 0
     assert adapter.main([*run, *many]) == 0
-    assert recorded[2:] == [("--groups", "a", "b"), ()]
-    assert played == ["part-pack", None]
+    assert recorded[2:] == [("--recordings", "a", "b/moment"), ()]
+    assert played == ["part-pack", None, None]
 
 
 def test_the_interface_groups_cover_every_list_of_the_full_pack(tmp_path: Path) -> None:

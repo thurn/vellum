@@ -199,6 +199,8 @@ pub fn tests_with_options(
             .filter(|(recording, _)| fixtures.contains(recording))
             .collect();
         (Some(profile), names)
+    } else if among.is_some_and(only_made) {
+        (None, made_names()?)
     } else {
         (None, crate::scene::names(prefix)?)
     };
@@ -268,6 +270,31 @@ pub fn tests_with_options(
         }
     }
     Ok(tests)
+}
+
+fn only_made(among: &BTreeSet<String>) -> bool {
+    among.iter().all(|name| {
+        recordings::standalone(name)
+            || crate::stress::Board::parse(name).is_some()
+            || crate::screens::ALIASES
+                .iter()
+                .any(|(alias, _)| *alias == name)
+    })
+}
+
+fn made_names() -> Result<Vec<(String, Seat)>, String> {
+    let mut names: Vec<(String, Seat)> = crate::stress::Board::ALL
+        .into_iter()
+        .map(|board| (board.name().to_owned(), Seat::P0))
+        .chain(
+            crate::screens::ALIASES
+                .into_iter()
+                .map(|(name, _)| (name.to_owned(), Seat::P0)),
+        )
+        .chain(crate::stories::names()?.map(|name| (name.to_owned(), Seat::P0)))
+        .collect();
+    names.sort_by(|a, b| (&a.0, a.1.get()).cmp(&(&b.0, b.1.get())));
+    Ok(names)
 }
 
 /// `filter` with the `client:` prefix, which a filter may leave out.
