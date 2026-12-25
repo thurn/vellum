@@ -32,7 +32,7 @@ pub static CARD: CardDef = Printed::GideonAllyOfZendikar
                     Modification::SetBasePt(&Amount::Fixed(5), &Amount::Fixed(5)),
                     Modification::AddKeywords(Keywords::INDESTRUCTIBLE),
                     Modification::AddTypes(Types::CREATURE),
-                    Modification::SetSubtype(Subtype::Human),
+                    Modification::AddSubtype(Subtype::Human),
                     Modification::AddSubtype(Subtype::Soldier),
                     Modification::AddSubtype(Subtype::Ally),
                 ],
@@ -51,3 +51,27 @@ pub static CARD: CardDef = Printed::GideonAllyOfZendikar
     ])
     .card()
     .creating(&[&KNIGHT_ALLY, &EMBLEM]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const GIDEON: &str = Card::GideonAllyOfZendikar;
+    const PINGER: &str = Card::CunningSparkmage;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::setup()
+        .titled("Gideon stays protected from a second source of damage")
+        .interaction(&[PINGER])
+        .battlefield(P0, &[GIDEON, PINGER, PINGER])
+        .actions(&[
+            ME.activates(GIDEON, 0),
+            Resolve,
+            ME.activates(PINGER, 0),
+            ME.targets(GIDEON),
+            Resolve,
+            ME.activates(PINGER, 0),
+            ME.targets(GIDEON),
+            Resolve,
+            ME.has_loyalty(GIDEON, 5),
+        ])];
+}
