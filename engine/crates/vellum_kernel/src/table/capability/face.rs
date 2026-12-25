@@ -6,8 +6,8 @@
 
 use vellum_card::definition::Shape;
 use vellum_card::{
-    Ability, AbilityKind, Behavior, CardDef, CostAction, CostPart, Designation, Draws, Face,
-    Modification, Node, Objects, Replaced, Replacement, Rewrite, Subtype, Words, Zone, FACE_DOWN,
+    Ability, AbilityKind, Behavior, CardDef, CostAction, CostPart, Designation, Draws, FACE_DOWN,
+    Face, Modification, Node, Objects, Replaced, Replacement, Rewrite, Subtype, Words, Zone,
 };
 
 use super::body::{body_capabilities, restriction_capabilities};
@@ -16,7 +16,7 @@ use super::facts::{
     is_counter_payment,
 };
 use super::keywords::{counter_capabilities, keyword_capabilities, keyword_grants};
-use super::{granted_trigger, Capabilities, Capability};
+use super::{Capabilities, Capability, granted_trigger};
 use crate::rule_changes::RuleKind;
 use crate::static_ability::Inputs;
 use crate::subtypes::SubtypeNumbers;
