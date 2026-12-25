@@ -409,12 +409,12 @@ impl Scope<'_> {
     /// the face's grants and an activated ability of a card in a graveyard, which is the one kind
     /// the engine offers there.
     pub(super) const fn card_grant(self, grant: &crate::effect::CardGrant) -> Checked {
-        self.given_to_cards(grant.grant)
+        self.given_to_cards(grant.grant, crate::ZoneSet::GRAVEYARD)
     }
 
     /// [`Scope::card_grant`] of the ability `grant` names, which a static ability may give cards
-    /// too ([`Modification::GrantToCards`]).
-    const fn given_to_cards(self, grant: crate::GrantIx) -> Checked {
+    /// too ([`Modification::GrantToCards`]), for an ability that works only in `zone`.
+    const fn given_to_cards(self, grant: crate::GrantIx, zone: crate::ZoneSet) -> Checked {
         let index = grant.index();
         if index >= self.face.grants.len() {
             return Err(Malformed::NotYet(CARD_GRANT));
@@ -422,8 +422,8 @@ impl Scope<'_> {
         let ability = &self.face.grants[index];
         let zones = ability.zones();
         if matches!(ability.kind(), crate::AbilityKind::Activated)
-            && zones.includes(crate::ZoneSet::GRAVEYARD)
-            && crate::ZoneSet::GRAVEYARD.includes(zones)
+            && zones.includes(zone)
+            && zone.includes(zones)
         {
             Ok(())
         } else {
@@ -544,7 +544,14 @@ impl Scope<'_> {
             | Modification::AddEveryBasicLandType
             | Modification::GrantFlashback { .. }
             | Modification::AddEveryCreatureType => Ok(()),
-            Modification::GrantToCards(grant) => self.given_to_cards(*grant),
+            Modification::GrantToCards(grant) => {
+                let in_hand = crate::ZoneSet::HAND;
+                if self.given_to_cards(*grant, in_hand).is_ok() {
+                    Ok(())
+                } else {
+                    self.given_to_cards(*grant, crate::ZoneSet::GRAVEYARD)
+                }
+            }
             Modification::Chosen { .. } => Err(Malformed::ChosenColor),
             Modification::HexproofFromChosenColor => Err(Malformed::NotYet(
                 "a static ability that gives hexproof from the color chosen as its permanent entered",

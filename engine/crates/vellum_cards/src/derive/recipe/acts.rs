@@ -14,7 +14,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::{names, props};
 
 /// Each act that some opening performs, here or in [`super::spells::act`].
-pub(super) const ALL: [Act; 20] = [
+pub(super) const ALL: [Act; 21] = [
     Act::Scry,
     Act::Surveil,
     Act::SearchOwnLibrary,
@@ -35,6 +35,7 @@ pub(super) const ALL: [Act; 20] = [
     Act::Discovers,
     Act::Proliferates,
     Act::ShuffleLibrary,
+    Act::ActivatesNinjutsu,
 ];
 
 /// `player`'s permanent performs `act`, or day becomes night: `None` for a player's act
@@ -111,6 +112,13 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
             out.aim(player, props::VANILLA.card);
             Some(out)
         }
+        // Higure, the Still Wind's first ability is ninjutsu {2}{U}{U}.
+        Act::ActivatesNinjutsu => Some(super::opening::ninjutsu_opening(
+            def,
+            place,
+            player,
+            "activate a ninjutsu ability",
+        )),
         // Case of the Crimson Pulse is solved at the end of a turn its controller ends with no
         // cards in hand.
         Act::SolvesCase => {

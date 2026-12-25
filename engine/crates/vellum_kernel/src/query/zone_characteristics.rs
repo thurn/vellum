@@ -543,7 +543,7 @@ impl<L: Layout> State<L> {
         )
     }
 
-    /// The abilities that static abilities give the card in `slot` in its graveyard now
+    /// The abilities that static abilities give the card in `slot` in its graveyard or hand now
     /// ([`Modification::GrantToCards`]), in the order those effects apply: each printed among the
     /// grants of the face whose static ability gives it. The filter sees the card after any changes
     /// to its types or colors, since layer 6 gives abilities (see CR 613.1f).
@@ -553,12 +553,10 @@ impl<L: Layout> State<L> {
         slot: L::Slot,
     ) -> impl Iterator<Item = GrantRef<L>> + 's {
         let granted = |m| matches!(m, Modification::GrantToCards(_));
-        let in_graveyard = self.object(slot).zone() == Zone::Graveyard;
+        let given = matches!(self.object(slot).zone(), Zone::Graveyard | Zone::Hand);
         let mut so_far = None;
         (self.elsewhere.iter().copied())
-            .filter(move |&reach| {
-                in_graveyard && self.reach_grants(t, slot, reach, &granted, &mut so_far)
-            })
+            .filter(move |&reach| given && self.reach_grants(t, slot, reach, &granted, &mut so_far))
             .map(move |reach| {
                 let part = self.reach_spec(t, reach).modifications[usize::from(reach.part)];
                 let Modification::GrantToCards(grant) = part else {

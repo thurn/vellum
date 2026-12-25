@@ -3927,5 +3927,13 @@
       "chosen"
     ],
     "order": "exile, exile -> exile"
+  },
+  "Tezzeret, Betrayer of Flesh": {
+    "reason": "wording",
+    "note": "\"If it isn't a Vehicle card\" is Oracle's \"if it isn't a Vehicle\": both ask it of the one artifact the ability targets.",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
   }
 }

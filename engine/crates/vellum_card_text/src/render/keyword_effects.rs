@@ -142,6 +142,13 @@ impl Ctx {
                 let name = crate::continuous::payment_keyword(keyword);
                 vec![format!("{} has {name}", self.next_spell(player))]
             }
+            KeywordEffect::NextSpellCostsLess(player, less) => {
+                let less = super::words::mana_text(crate::ManaCost::generic(less));
+                vec![format!(
+                    "{} costs {less} less to cast",
+                    self.next_spell(player)
+                )]
+            }
             KeywordEffect::Connive { objects, count } => vec![self.connive(objects, count)],
             KeywordEffect::Endure { objects, count, .. } => vec![self.endure(objects, count)],
             KeywordEffect::Learn(player) => vec![self.learn(player)],

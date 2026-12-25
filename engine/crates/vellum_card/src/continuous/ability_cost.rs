@@ -1,6 +1,7 @@
 //! A change to what activating some activated abilities costs ([`AbilityCost`]).
 
 use super::rule_change::{AbilitySources, Governed, RuleChange, When};
+use crate::characteristics::Types;
 use crate::effect::{Amount, Players};
 use crate::filter::Filter;
 
@@ -26,6 +27,18 @@ pub enum CostedAbilities {
     ///
     /// [CR 702.170a]: https://yawgatog.com/resources/magic-rules/#R702170a
     Plot,
+    /// Ninjutsu abilities ([CR 702.49a]): "Ninjutsu is an activated ability that functions only
+    /// while the card with ninjutsu is in a player's hand." Their sources are cards in a hand, so
+    /// the sources are [`AbilitySources::Any`].
+    ///
+    /// [CR 702.49a]: https://yawgatog.com/resources/magic-rules/#R70249a
+    Ninjutsu,
+    /// The first activated ability of an artifact that the player begins to activate each turn,
+    /// whatever it is: the player's later ones cost what they say, even if the first cost no mana,
+    /// was activated before the permanent that says this arrived, or was a mana ability. The
+    /// sources are the artifacts on the battlefield, the one kind the game counts activations of
+    /// ([`AbilityCost::OF_ARTIFACTS`]).
+    FirstEachTurn,
 }
 
 /// "[Sources'] activated abilities cost {N} less to activate", or more: a cost reduction of
@@ -61,6 +74,11 @@ pub enum CostedAbilities {
 ///
 /// - Doc Aurlock, Grizzled Genius' "Plotting cards from your hand costs {2} less." is
 ///   [`AbilitySources::Any`] for you, with `only` [`CostedAbilities::Plot`].
+///
+/// - Silver-Fur Master's "Ninjutsu abilities you activate cost {1} less to activate." is
+///   [`AbilitySources::Any`] for you, with `only` [`CostedAbilities::Ninjutsu`].
+/// - Tezzeret, Betrayer of Flesh's "The first activated ability of an artifact you activate each
+///   turn costs {2} less to activate." is [`AbilityCost::first_each_turn`] for you.
 ///
 /// A reduction by an amount rather than a number, as Agatha of the Vile Cauldron's by her power,
 /// is [`RuleChange::ability_costs_less_by`] with `less` 0 here.
@@ -98,16 +116,44 @@ pub struct AbilityCost {
 }
 
 impl AbilityCost {
+    /// "An artifact", as the sources of [`CostedAbilities::FirstEachTurn`].
+    pub const OF_ARTIFACTS: AbilitySources =
+        AbilitySources::Matching(Filter::Types(Types::ARTIFACT));
+
+    /// This change, made only to the first activated ability of an artifact that a player
+    /// activates each turn ([`CostedAbilities::FirstEachTurn`]).
+    #[must_use]
+    pub const fn first_each_turn(self) -> Self {
+        AbilityCost {
+            sources: Self::OF_ARTIFACTS,
+            only: CostedAbilities::FirstEachTurn,
+            ..self
+        }
+    }
+
     /// Whether its fields say one change, a reduction or an increase, that the engine can find.
     /// `by_amount` is whether it is a reduction by an amount
     /// ([`RuleChange::ability_costs_less_by`]), which has no other number and reads no targets.
     /// Only a reduction reads targets or has a floor, and one read from the targets has none.
-    /// A change to plotting is of the cards in a hand, whatever they are, and plotting targets
-    /// nothing.
+    /// A change to plotting or to ninjutsu is of the cards in a hand, whatever they are, and
+    /// neither targets anything. One to the first ability of a turn is of artifacts.
     pub(crate) const fn is_one_change(&self, by_amount: bool) -> bool {
         let targets = self.targeting.is_some();
         if matches!(self.only, CostedAbilities::Plot)
             && (targets || !matches!(self.sources, AbilitySources::Any))
+        {
+            return false;
+        }
+        if matches!(self.only, CostedAbilities::Ninjutsu)
+            && (targets || !matches!(self.sources, AbilitySources::Any))
+        {
+            return false;
+        }
+        // The game counts the activations of artifacts' abilities alone.
+        if matches!(self.only, CostedAbilities::FirstEachTurn)
+            && (targets
+                || !matches!(self.sources, AbilitySources::Matching(Filter::Types(types))
+                    if types.0 == Types::ARTIFACT.0))
         {
             return false;
         }

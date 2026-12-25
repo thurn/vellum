@@ -289,8 +289,10 @@ with_first_capabilities! {
     FirstCounters = 165,
     /// An effect gives an exiled card suspend ([`vellum_card::KeywordEffect::GainSuspend`]).
     GivesSuspend = 166,
-    /// An effect protects the next spell a player casts
-    /// ([`vellum_card::KeywordEffect::NextSpellCantBeCountered`]).
+    /// An effect is about the next spell a player casts, which ends it: it can't be countered, has
+    /// a keyword or costs less ([`vellum_card::KeywordEffect::NextSpellCantBeCountered`],
+    /// [`vellum_card::KeywordEffect::NextSpellHas`],
+    /// [`vellum_card::KeywordEffect::NextSpellCostsLess`]).
     ProtectsNextSpell = 167,
     /// An effect gives a card in a graveyard harmonize
     /// ([`vellum_card::GraveyardKeyword::Harmonize`]).
@@ -377,7 +379,7 @@ with_first_capabilities! {
     /// [`vellum_card::Amount::BasePower`]), so each run of the layers keeps the power every
     /// permanent has before counters and other changes apply ([`crate::State::base_power`]).
     ReadsBasePower = 198,
-    /// An effect gives a card that is no permanent an activated ability
+    /// An effect gives a card in a graveyard or a hand an activated ability
     /// ([`vellum_card::Effect::GrantCardAbility`],
     /// [`vellum_card::Modification::GrantToCards`]), which priority looks for and which may cost
     /// the card's mana cost ([`vellum_card::CostPart::ItsManaCost`]).

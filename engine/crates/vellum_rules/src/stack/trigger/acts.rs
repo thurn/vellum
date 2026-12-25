@@ -123,7 +123,7 @@ pub(crate) fn permanent_acted<L: Layout>(
 }
 
 /// The top of the stack has just been activated, its costs paid: its controller activates an
-/// exhaust ability ([`Act::ActivatesExhaust`]) or, in a game that watches every activation
+/// exhaust ability ([`Act::ActivatesExhaust`]), a ninjutsu ability ([`Act::ActivatesNinjutsu`]) or, in a game that watches every activation
 /// ([`Capability::WatchesActivations`]), any other ([`Act::ActivatesAbility`]). The ability is on
 /// the stack and the triggered abilities are not, so they go on above it and resolve first. Its
 /// source is the object of the event, and the trigger records the ability's place too
@@ -140,8 +140,11 @@ pub(crate) fn ability_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> R
     if !matches!(entry.item, StackItem::Activated { .. }) {
         return Ok(());
     }
-    let act = if (entry.ability_in(t)).is_some_and(|a| a.limit() == Limit::Exhaust) {
+    let ability = entry.ability_in(t);
+    let act = if ability.is_some_and(|a| a.limit() == Limit::Exhaust) {
         Act::ActivatesExhaust
+    } else if t.can(Capability::Ninjutsu) && ability.is_some_and(Ability::is_ninjutsu) {
+        Act::ActivatesNinjutsu
     } else if t.can(Capability::WatchesActivations) {
         Act::ActivatesAbility
     } else {
@@ -194,8 +197,9 @@ pub(super) fn acted<L: Layout>(
     let ClassifiedTrigger::Acted(acts) = *classified else {
         return None;
     };
-    // An exhaust ability is an activated ability too.
-    let any = act == Act::ActivatesExhaust && acts.has(Act::ActivatesAbility);
+    // An exhaust ability is an activated ability too, and so is ninjutsu.
+    let any = matches!(act, Act::ActivatesExhaust | Act::ActivatesNinjutsu)
+        && acts.has(Act::ActivatesAbility);
     if !acts.has(act) && !any {
         return None;
     }
@@ -204,7 +208,9 @@ pub(super) fn acted<L: Layout>(
         Act::BecomesCrewed | Act::BecomesSaddled => {
             object.is_some_and(|object| subject.matches(object, words))
         }
-        Act::ActivatesExhaust | Act::ActivatesAbility => aimed_at_subject(subject, words),
+        Act::ActivatesExhaust | Act::ActivatesNinjutsu | Act::ActivatesAbility => {
+            aimed_at_subject(subject, words)
+        }
         Act::Scry
         | Act::ScryBottom
         | Act::Surveil
@@ -232,7 +238,10 @@ pub(super) fn acted<L: Layout>(
         let info = TriggerInfo::new(object, player, amount);
         // The activated ability is on top of the stack, and is no object: the trigger records its
         // place, for "copy it".
-        if matches!(act, Act::ActivatesExhaust | Act::ActivatesAbility) {
+        if matches!(
+            act,
+            Act::ActivatesExhaust | Act::ActivatesNinjutsu | Act::ActivatesAbility
+        ) {
             info.with_stack_entry(subject.state.stack().len() - 1)
         } else {
             info

@@ -33,11 +33,32 @@ impl Ctx {
             let change = mana_text(crate::ManaCost::generic(n));
             return format!("plotting cards from {whose} costs {change} {way}");
         }
+        if cost.only == CostedAbilities::FirstEachTurn {
+            let change = if let Some(amount) = by {
+                self.less_by(amount, "activate")
+            } else if cost.more > 0 {
+                let more = mana_text(crate::ManaCost::generic(cost.more));
+                format!("{more} more to activate")
+            } else {
+                let less = mana_text(crate::ManaCost::generic(cost.less));
+                format!("{less} less to activate")
+            };
+            let activate = if who == "you" {
+                "activate"
+            } else {
+                "activates"
+            };
+            return format!(
+                "the first activated ability of an artifact {who} {activate} each turn costs \
+                 {change}"
+            );
+        }
         let mut abilities = self.activated_abilities_of(cost.sources, who);
         let kind = match cost.only {
-            CostedAbilities::Any | CostedAbilities::Plot => None,
+            CostedAbilities::Any | CostedAbilities::Plot | CostedAbilities::FirstEachTurn => None,
             CostedAbilities::Equip => Some("equip abilities"),
             CostedAbilities::Exhaust => Some("exhaust abilities"),
+            CostedAbilities::Ninjutsu => Some("ninjutsu abilities"),
         };
         if let Some(kind) = kind {
             abilities = abilities
@@ -53,8 +74,12 @@ impl Ctx {
             };
             let _ = write!(abilities, " that target {target}");
         }
-        // An equip ability is no mana ability, so nothing is said of those.
-        if !cost.mana_abilities && cost.only != CostedAbilities::Equip {
+        // An equip or ninjutsu ability is no mana ability, so nothing is said of those.
+        let never_mana = matches!(
+            cost.only,
+            CostedAbilities::Equip | CostedAbilities::Ninjutsu
+        );
+        if !cost.mana_abilities && !never_mana {
             abilities.push_str(" that aren't mana abilities");
         }
         let mut text = if let Some(amount) = by {

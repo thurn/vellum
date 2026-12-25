@@ -279,6 +279,15 @@ pub enum KeywordEffect {
     ///
     /// [CR 611.2f]: https://yawgatog.com/resources/magic-rules/#R6112f
     NextSpellHas(Players, Keywords),
+    /// "The next spell [player] casts this turn costs {N} less to cast": until end of turn or until
+    /// they cast a spell, the player is under the rule change of
+    /// [`crate::NEXT_SPELL_COSTS_LESS`] for N, so that it is among the reductions of that spell's
+    /// total cost ([CR 601.2f]). It ends as the spell becomes cast, whether or not the spell had
+    /// generic mana to reduce. Two such effects both reduce the same spell. A copy of a spell is
+    /// not cast. Peerless Samurai.
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    NextSpellCostsLess(Players, u8),
     /// "Behold a [quality]" ([CR 701.4a]): "Reveal a [quality] card from your hand or choose a
     /// [quality] permanent you control on the battlefield." The controller picks one object that
     /// `filter` accepts from both together, which is no target, and nothing else happens to it.
@@ -349,6 +358,7 @@ impl KeywordEffect {
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
+            | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_) => false,
         }
     }
@@ -359,6 +369,7 @@ impl KeywordEffect {
             KeywordEffect::Learn(player)
             | KeywordEffect::NextSpellCantBeCountered(player)
             | KeywordEffect::NextSpellHas(player, _)
+            | KeywordEffect::NextSpellCostsLess(player, _)
             | KeywordEffect::CollectEvidenceX(player)
             | KeywordEffect::Investigate { player, .. }
             | KeywordEffect::Populate { player } => Operands {
@@ -458,6 +469,7 @@ impl KeywordEffect {
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
+            | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
@@ -497,6 +509,7 @@ impl KeywordEffect {
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
+            | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
@@ -529,6 +542,8 @@ impl KeywordEffect {
             Some(&crate::CANT_BE_COUNTERED)
         } else if let KeywordEffect::NextSpellHas(_, keyword) = self {
             crate::continuous::next_spell_has_rule(*keyword)
+        } else if let KeywordEffect::NextSpellCostsLess(_, less) = self {
+            crate::continuous::next_spell_costs_less_rule(*less)
         } else {
             None
         }
@@ -570,6 +585,7 @@ impl KeywordEffect {
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
+            | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_) => None,
         }
     }
@@ -577,7 +593,7 @@ impl KeywordEffect {
     /// What the definition check asks of the entry alone, apart from its operands
     /// ([`crate::Malformed`]). Bolster, face-down exile, connive, learn, clash, populate,
     /// incubate, investigate and attached creation ask nothing more. The next spell is given one
-    /// keyword that pays with objects.
+    /// keyword that pays with objects, or costs less by a number the engine has a rule for.
     pub const fn check(&self) -> Result<(), crate::Malformed> {
         match self {
             KeywordEffect::Bolster { .. }
@@ -613,8 +629,8 @@ impl KeywordEffect {
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => Ok(()),
-            KeywordEffect::NextSpellHas(_, keyword) => {
-                if crate::continuous::next_spell_has_rule(*keyword).is_some() {
+            KeywordEffect::NextSpellHas(..) | KeywordEffect::NextSpellCostsLess(..) => {
+                if self.started_rule().is_some() {
                     Ok(())
                 } else {
                     Err(crate::Malformed::Rules)
@@ -656,6 +672,7 @@ impl KeywordEffect {
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
+            | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
@@ -697,6 +714,7 @@ impl KeywordEffect {
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
+            | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)

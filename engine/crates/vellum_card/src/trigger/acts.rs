@@ -176,8 +176,8 @@ crate::bit_kinds! {
         /// resolves first. The trigger records that ability, which "copy that ability" names
         /// ([`crate::Objects::TriggeredOn`]). Equip, crew and loyalty abilities count, and a copy
         /// put on the stack does not ([CR 707.10]): "a copy of an activated ability isn’t
-        /// activated". An exhaust ability is raised as [`Act::ActivatesExhaust`] alone, which a
-        /// trigger on this act hears too. Ertha Jo, Frontier Mentor's.
+        /// activated". An exhaust ability is raised as [`Act::ActivatesExhaust`] alone, and a
+        /// ninjutsu ability as [`Act::ActivatesNinjutsu`], which a trigger on this act hears too. Ertha Jo, Frontier Mentor's.
         ///
         /// [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
         /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
@@ -234,6 +234,14 @@ crate::bit_kinds! {
         ///
         /// [CR 702.154c]: https://yawgatog.com/resources/magic-rules/#R702154c
         Enlists,
+        /// A player activates a ninjutsu ability ([CR 702.49a]), one its card prints or one an
+        /// effect gives it: "Ninjutsu is an activated ability that functions only while the card
+        /// with ninjutsu is in a player's hand." It happens once the costs are paid, as
+        /// [`Act::ActivatesAbility`] says, and is raised alone: a trigger on that act hears it
+        /// too. Satoru Umezawa's.
+        ///
+        /// [CR 702.49a]: https://yawgatog.com/resources/magic-rules/#R70249a
+        ActivatesNinjutsu,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u32;
@@ -272,7 +280,8 @@ impl Act {
             | Act::Discovers
             | Act::Proliferates
             | Act::ShuffleLibrary
-            | Act::Enlists => None,
+            | Act::Enlists
+            | Act::ActivatesNinjutsu => None,
         }
     }
 
@@ -303,6 +312,7 @@ impl Acts {
         .or(Acts::of(Act::Discovers))
         .or(Acts::of(Act::Proliferates))
         .or(Acts::of(Act::ShuffleLibrary))
+        .or(Acts::of(Act::ActivatesNinjutsu))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =
@@ -448,6 +458,12 @@ impl Trigger {
     /// isn't a mana ability, copy it", where "it" is [`crate::Objects::TriggeredOn`].
     pub const fn activates(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::ActivatesAbility))
+    }
+
+    /// "Whenever [whose] activate a ninjutsu ability" ([`Act::ActivatesNinjutsu`]): Satoru
+    /// Umezawa's.
+    pub const fn activates_ninjutsu(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::ActivatesNinjutsu))
     }
 
     /// "Whenever [whose] activate an ability that targets [what]" ([`Act::ActivatesAbility`]):

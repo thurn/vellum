@@ -119,7 +119,11 @@ pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
             } else if let Modification::GrantDredge(_) = modification {
                 found | Capability::Dredge.bit()
             } else if let Modification::GrantToCards(_) = modification {
-                found | Capability::GivesCardAbilities.bit()
+                // The scan for activations in seldom used zones is where these are looked for,
+                // in a hand too.
+                found
+                    | Capability::GivesCardAbilities.bit()
+                    | Capability::ActivatesFromGraveyardOrExile.bit()
             } else {
                 found
             }

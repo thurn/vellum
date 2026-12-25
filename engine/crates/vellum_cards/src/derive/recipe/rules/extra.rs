@@ -12,6 +12,7 @@ use vellum_engine::{DecisionKind, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1};
 use vellum_scenario_types::{ME, THEM};
 
+use super::super::opening::ninjutsu_opening;
 use super::super::{Opening, Recipe, open_recipe, source_name};
 use super::{
     add_lands_for, cost_partner, grants_unblockable, unblockable_attack, unblockable_attacker,
@@ -296,6 +297,16 @@ fn ability_cost_openings(
     only: CostedAbilities,
     out: &mut Vec<Opening>,
 ) {
+    if only == CostedAbilities::Ninjutsu {
+        for player in [P0, P1] {
+            let label = format!("activate a ninjutsu ability as {player}");
+            out.push(ninjutsu_opening(def, place, player, &label));
+        }
+        return;
+    }
+    if only == CostedAbilities::FirstEachTurn {
+        first_artifact_ability_openings(def, place, out);
+    }
     // Exhaust abilities of {3} and {5}, for a change to what those alone cost.
     let exhausts = [
         (
@@ -377,6 +388,32 @@ fn ability_cost_openings(
         opening
             .stimuli
             .push(Stimulus::Try(Action::activate(player, card, ability_ix)));
+        opening.stimuli.push(Stimulus::Hold);
+        out.push(opening);
+    }
+}
+
+/// Exercise [`CostedAbilities::FirstEachTurn`]: each player activates Jayemdae Tome's "{4}, {T}",
+/// and player 0 also does so after another artifact's ability, which was the first of the turn.
+fn first_artifact_ability_openings(def: &'static CardDef, place: Place, out: &mut Vec<Opening>) {
+    for (player, before) in [(P0, false), (P1, false), (P0, true)] {
+        let which = if before { "second" } else { "first" };
+        let label = format!("activate a {{4}} artifact ability {which} as {player}");
+        let mut opening = Opening::new(def, place, label);
+        opening.own_turn(player);
+        opening.permanent(player, names::JAYEMDAE_TOME);
+        opening.admit(def, names::JAYEMDAE_TOME);
+        for _ in 0..5 {
+            opening.permanent(player, names::ISLAND);
+        }
+        if before {
+            opening.permanent(player, names::SHADOWSPEAR);
+            opening.admit(def, names::SHADOWSPEAR);
+            let first = Action::activate(player, names::SHADOWSPEAR, 0);
+            opening.stimuli.push(Stimulus::Try(first));
+        }
+        let tome = Action::activate(player, names::JAYEMDAE_TOME, 0);
+        opening.stimuli.push(Stimulus::Try(tome));
         opening.stimuli.push(Stimulus::Hold);
         out.push(opening);
     }

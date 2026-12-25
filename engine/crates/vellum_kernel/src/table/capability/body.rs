@@ -351,7 +351,7 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
 }
 
 /// What a game needs for an instruction about the next spell a player casts: the mark is taken off
-/// the player as that spell becomes cast, and one that gives the spell delve, convoke or improvise
+/// the player as that spell becomes cast, or stops lowering its cost, and one that gives the spell delve, convoke or improvise
 /// lets it be paid for with objects.
 fn next_spell_capabilities(instruction: &Effect) -> Capabilities {
     let Effect::Keyword(keyword) = instruction else {
@@ -361,6 +361,7 @@ fn next_spell_capabilities(instruction: &Effect) -> Capabilities {
     let protects = matches!(
         keyword,
         vellum_card::KeywordEffect::NextSpellCantBeCountered(_)
+            | vellum_card::KeywordEffect::NextSpellCostsLess(..)
     );
     Capabilities::when(gives || protects, Capability::ProtectsNextSpell)
         | Capabilities::when(gives, Capability::PaysWithObjects)

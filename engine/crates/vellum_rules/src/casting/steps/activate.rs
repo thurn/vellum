@@ -79,6 +79,9 @@ pub(crate) fn begin_activate<L: Layout>(
     let pays_nothing = rule_change::first_equip_is_free(s, t, player, a);
     let lent_any_color = s.lent_any_color(t, ability);
     rule_change::equip_begun(s, t, player, a)?;
+    if !a.is_special_action() {
+        crate::continuous::ability_cost::artifact_ability_begun(s, t, player, slot)?;
+    }
     let words = s.ability_words(t, slot, ability);
     let captured = s.capture_ability_words(words)?;
     s.put_on_stack_with_words(

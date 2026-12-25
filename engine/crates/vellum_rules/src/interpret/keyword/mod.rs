@@ -106,6 +106,9 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::RemoveFromCombat(objects) => Ok(remove_from_combat(run, objects)?),
         KeywordEffect::NextSpellCantBeCountered(players) => next_spell::instruction(run, players),
         KeywordEffect::NextSpellHas(players, keyword) => next_spell::give(run, players, keyword),
+        KeywordEffect::NextSpellCostsLess(players, less) => {
+            next_spell::costs_less(run, players, less)
+        }
         KeywordEffect::Behold { filter } => behold::instruction(run, *filter),
         KeywordEffect::Harness => Ok(harness::instruction(run)?),
         KeywordEffect::CollectEvidenceX(player) => {

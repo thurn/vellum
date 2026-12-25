@@ -1,15 +1,20 @@
-//! "The next spell you cast this turn can't be countered", and "... has improvise".
+//! "The next spell you cast this turn can't be countered", "... has improvise", and "... costs {1}
+//! less to cast".
 //!
 //! Each is an entry of the Effects store on the player until end of turn, which the player's next
 //! spell ends as it becomes cast ([`protect`]). The protection changes nothing while it is there,
 //! since a player is no spell: the spell takes [`CANT_BE_COUNTERED`] on itself, so what happens
 //! to it later reads it as any other spell that can't be countered. A keyword that pays with
 //! objects ([`NEXT_SPELL_HAS`]) is in force for the player while the spell is paid for, as
-//! "spells you cast have improvise" is, and ends with nothing more to do.
+//! "spells you cast have improvise" is, and ends with nothing more to do. A reduction of its cost
+//! ([`NEXT_SPELL_COSTS_LESS`]) is in force in the same way while its total cost is determined, and
+//! two of them both reduce it.
 //!
 //! Implements: none. Whether a spell can be countered is asked in `continuous::rule_change`.
 
-use vellum_card::{CANT_BE_COUNTERED, Governed, Keywords, NEXT_SPELL_HAS, Players};
+use vellum_card::{
+    CANT_BE_COUNTERED, Governed, Keywords, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS, Players,
+};
 use vellum_kernel::reference::Spell;
 
 use crate::card::Stop;
@@ -53,6 +58,19 @@ pub(super) fn give<L: Layout>(
     mark(run, players, rule)
 }
 
+/// [`KeywordEffect::NextSpellCostsLess`](vellum_card::KeywordEffect::NextSpellCostsLess): the next spell this turn of each player `players` names
+/// costs `less` generic mana less.
+pub(super) fn costs_less<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    less: u8,
+) -> Result<Outcome<L>, Stop> {
+    let rule = (NEXT_SPELL_COSTS_LESS.get(usize::from(less).wrapping_sub(1)))
+        .and_then(|rule| run.game().table.rule_id(rule))
+        .expect("the card table numbers the rule change of every reduction of a next spell");
+    mark(run, players, rule)
+}
+
 /// Starts `rule` on each player `players` names until end of turn.
 fn mark<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -71,7 +89,7 @@ fn mark<L: Layout>(
 
 /// Ends the marks on `player`, who is casting `spell`, as it becomes cast (see CR 601.2i),
 /// whether or not the spell used them. The protection moves onto the spell and ends with it. A
-/// keyword was read as the spell was paid for. Several marks of one kind all end with this spell
+/// keyword or a reduction was read as the spell was paid for (see CR 601.2f). Several marks of one kind all end with this spell
 /// (see CR 611.2f): [`State::take_rule_from`] ends every holder of the rule.
 #[cold]
 #[inline(never)]
@@ -81,7 +99,7 @@ pub(crate) fn protect<L: Layout>(
     player: Seat,
     spell: Spell<L>,
 ) -> Result<(), Full> {
-    for rule in &NEXT_SPELL_HAS {
+    for rule in NEXT_SPELL_HAS.iter().chain(&NEXT_SPELL_COSTS_LESS) {
         if let Some(rule) = t.rule_id(rule) {
             s.take_rule_from(player, rule);
         }

@@ -91,7 +91,7 @@ fn current_reduction<L: Layout>(
         return Ok(c.activation_reduction.to_u64());
     };
     let own = own_reduction(s, t, c.player, source.slot, a)?;
-    let rules = ability_cost::reductions(s, t, c.player, source.slot, a);
+    let rules = ability_cost::reductions_of_begun(s, t, c.player, source.slot, a);
     Ok(ability_cost::reduction_of(cost, own, rules))
 }
 
@@ -185,7 +185,7 @@ pub(in crate::casting) fn lock_activation_changes<L: Layout>(
     c: &mut Casting<L>,
 ) -> Result<(), Full> {
     let player = c.player;
-    let rules = ability_cost::reductions(s, t, player, slot, ability);
+    let rules = ability_cost::reductions_of_begun(s, t, player, slot, ability);
     if rules.more > 0 {
         let more = L::Count::try_from_u64(rules.more.into()).ok_or(Full::here())?;
         c.set_activation_increase(more);

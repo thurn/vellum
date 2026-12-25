@@ -243,6 +243,12 @@ kinds! {
         /// you activate during each of your turns". Kept only in a game with a
         /// [`crate::rule_changes::RuleKind::FirstEquipIsFree`] rule, which reads whether it is 0.
         EquipActivations = "equip abilities activated this turn" => None,
+        /// The activated abilities of artifacts on the battlefield the player began to activate
+        /// this turn, mana abilities included, for "the first activated ability of an artifact you
+        /// activate each turn" (`vellum_card`'s `CostedAbilities::FirstEachTurn`). Kept only in a
+        /// game with a card that says so. A mana ability with a price may be counted twice: the
+        /// rules ask only whether one came before.
+        ArtifactActivations = "abilities of artifacts activated this turn" => None,
         /// The creatures the player controlled that were exiled from the battlefield this turn,
         /// tokens included. A description by card type alone "means a permanent of that card
         /// type or subtype on the battlefield" (see [CR 109.2]). Vren, the Relentless's "the

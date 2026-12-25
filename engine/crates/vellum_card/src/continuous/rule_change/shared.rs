@@ -1,7 +1,7 @@
 //! The rule changes that instructions of many cards start, each one `static` that the game numbers by
 //! its address.
 
-use super::{Governed, RuleChange, When};
+use super::{Governed, RuleChange, SpellCost, When};
 use crate::characteristics::Keywords;
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
@@ -62,6 +62,29 @@ const fn next_spell_has(keyword: Keywords) -> RuleChange {
         },
         when: When::AsUsual,
     }
+}
+
+/// "The next spell you cast this turn costs {N} less to cast", for each N from 1 to 5: what
+/// [`crate::KeywordEffect::NextSpellCostsLess`] starts on a player, in this order. The player
+/// keeps it until their next spell becomes cast. Its filter is every spell.
+pub static NEXT_SPELL_COSTS_LESS: [RuleChange; 5] = [
+    next_spell_costs_less(1),
+    next_spell_costs_less(2),
+    next_spell_costs_less(3),
+    next_spell_costs_less(4),
+    next_spell_costs_less(5),
+];
+
+const fn next_spell_costs_less(less: u8) -> RuleChange {
+    RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::Less(less))
+}
+
+/// The rule of [`NEXT_SPELL_COSTS_LESS`] that takes off `less`, if there is one.
+pub(crate) const fn next_spell_costs_less_rule(less: u8) -> Option<&'static RuleChange> {
+    if less == 0 || less as usize > NEXT_SPELL_COSTS_LESS.len() {
+        return None;
+    }
+    Some(&NEXT_SPELL_COSTS_LESS[less as usize - 1])
 }
 
 /// The rule of [`NEXT_SPELL_HAS`] that gives `keyword`, if it is one of the three.

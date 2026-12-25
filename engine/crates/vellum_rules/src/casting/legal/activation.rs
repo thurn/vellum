@@ -773,7 +773,8 @@ fn extra_activation_options<L: Layout, const TARGETS: bool>(
 
 /// The cards `player` owns in the graveyard and exile, in a game with an ability that works in one
 /// of these zones (see [CR 113.6b]): "An ability that states which zones it functions in functions
-/// only from those zones." And the top card of their library, where an effect lets them plot it.
+/// only from those zones." A game with an effect that gives cards such an ability is one too. And
+/// the top card of their library, where an effect lets them plot it.
 ///
 /// [CR 113.6b]: https://yawgatog.com/resources/magic-rules/#R1136b
 #[cold]

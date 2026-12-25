@@ -61,6 +61,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::GainSuspend(objects) => suspend(objects, add),
         KeywordEffect::NextSpellCantBeCountered(player) => protection(player, add),
         KeywordEffect::NextSpellHas(player, keyword) => next_spell(player, keyword, add),
+        KeywordEffect::NextSpellCostsLess(player, less) => next_spell_cost(player, less, add),
         KeywordEffect::Echo => add(Kind::Keyword, "no echo".to_owned(), Effect::NOTHING),
         KeywordEffect::CollectEvidenceX(_) | KeywordEffect::ExileAndCollectEvidence { .. } => {
             evidence(effect, add);
@@ -330,6 +331,28 @@ fn suspend(objects: Objects, add: &mut impl FnMut(Kind, String, Effect)) {
 fn protection(player: Players, add: &mut impl FnMut(Kind, String, Effect)) {
     add(Kind::Keyword, "no protection".to_owned(), Effect::NOTHING);
     other_players(player, KeywordEffect::NextSpellCantBeCountered, add);
+}
+
+/// The next spell costs what any other does, another player's next spell costs less, and the next
+/// spell costs one more or one less than the card says.
+fn next_spell_cost(player: Players, less: u8, add: &mut impl FnMut(Kind, String, Effect)) {
+    add(
+        Kind::Keyword,
+        "next spell costs as any other".to_owned(),
+        Effect::NOTHING,
+    );
+    let costs = |player| KeywordEffect::NextSpellCostsLess(player, less);
+    other_players(player, costs, add);
+    for other in [less - 1, less + 1] {
+        let changed = KeywordEffect::NextSpellCostsLess(player, other);
+        if changed.check().is_ok() {
+            add(
+                Kind::Keyword,
+                format!("next spell costs {{{other}}} less"),
+                Effect::Keyword(leak(changed)),
+            );
+        }
+    }
 }
 
 /// The next spell given nothing, other players' next spells, and the other keywords that pay

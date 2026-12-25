@@ -284,13 +284,14 @@ pub(super) fn found_where_they_work(def: &CardDef) -> Result<(), TableError> {
     Ok(())
 }
 
-/// Whether `face` gives the granted ability `grant` to cards in a graveyard
-/// ([`Effect::GrantCardAbility`], [`Modification::GrantToCards`]), and it is one the graveyard's activations offer
+/// Whether `face` gives the granted ability `grant` to cards in a graveyard or a hand
+/// ([`Effect::GrantCardAbility`], [`Modification::GrantToCards`]), and it is one that the activations of those zones offer
 /// ([`crate::State::card_grant`]).
 fn given_to_cards(face: &Face, grant: usize) -> bool {
     let ability = &face.grants[grant];
     ability.kind() == AbilityKind::Activated
-        && ability.zones() == vellum_card::ZoneSet::GRAVEYARD
+        && (ability.zones() == vellum_card::ZoneSet::GRAVEYARD
+            || ability.zones() == vellum_card::ZoneSet::HAND)
         && (face.abilities.iter()).any(|giver| {
             if let Some(layer) = giver.layer() {
                 return (layer.modifications.iter()).any(

@@ -6,7 +6,7 @@
 use crate::card::{
     Ability, AbilityKind, Act, CostAction, INTRINSIC_MANA, Limit, ObjectAbility, Types, Words,
 };
-use crate::continuous::ability_cost::is_raised;
+use crate::continuous::ability_cost::{is_raised, mana_ability_begun};
 use crate::continuous::rule_change;
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
@@ -182,7 +182,9 @@ impl ExhaustUse {
     }
 }
 
-/// Records that a mana ability of the planeswalker in `slot` was activated, in a game with a card
+/// Records that a mana ability of the permanent in `slot` began to be activated: of an artifact, in
+/// a game with a card about the first activated ability of an artifact each turn
+/// ([`vellum_card::CostedAbilities::FirstEachTurn`]), and of a planeswalker, in a game with a card
 /// that asks ([`vellum_card::Filter::ActivatedThisTurn`]). Any other permanent is left out, since a
 /// land is tapped for mana every turn and no card asks it of one.
 #[inline]
@@ -191,6 +193,7 @@ pub(super) fn note_activated<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
 ) -> Result<(), Full> {
+    mana_ability_begun(s, t, slot)?;
     if t.can(Capability::ReadsActivated)
         && s.object(slot).on_battlefield()
         && s.types(t, slot).intersects(Types::PLANESWALKER)

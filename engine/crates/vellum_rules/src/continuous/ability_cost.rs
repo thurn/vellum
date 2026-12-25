@@ -6,12 +6,17 @@
 //! Implements: none. Finds the cost changes that an activation's total cost counts.
 
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
-use vellum_card::{AbilitySources, CostedAbilities, Limit, ManaCost, Zone, names_maker};
+use vellum_card::{
+    AbilitySources, CostedAbilities, Limit, ManaCost, Span, Types, Zone, names_maker,
+};
+use vellum_kernel::Number as _;
 use vellum_kernel::layout::UnsignedNumber;
+use vellum_kernel::trackers::Count;
 
 use super::rule_change::{maker_of, object_rules, own_condition_holds};
 use crate::card::{Ability, AbilityKind};
 use crate::filter::{self, Evaluate};
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
@@ -33,7 +38,73 @@ pub(crate) fn reductions<L: Layout>(
     if rules.is_empty() {
         return Reductions::NONE;
     }
-    reductions_in_force(s, t, player, source, ability, None)
+    reductions_in_force(s, t, player, source, ability, None, false)
+}
+
+/// [`reductions`] of an ability that `player` has begun to activate, which [`artifact_ability_begun`]
+/// has counted already.
+#[inline]
+pub(crate) fn reductions_of_begun<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    source: L::Slot,
+    ability: &Ability,
+) -> Reductions {
+    if t.rules_of(RuleKind::AbilityCost).is_empty() {
+        return Reductions::NONE;
+    }
+    reductions_in_force(s, t, player, source, ability, None, true)
+}
+
+/// Counts an activated ability of the object in `source`, a mana ability or not, that `player`
+/// begins to activate, if the object is an artifact on the battlefield: "an artifact" alone means
+/// a permanent (see CR 109.2). In a game with no card about the first of a turn
+/// ([`CostedAbilities::FirstEachTurn`]), one load of the table.
+#[inline]
+pub(crate) fn artifact_ability_begun<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    source: L::Slot,
+) -> Result<(), Full> {
+    if t.tally_place(Count::ArtifactActivations, Span::ThisTurn)
+        .is_none()
+    {
+        return Ok(());
+    }
+    count_artifact_ability(s, t, player, source)
+}
+
+/// [`artifact_ability_begun`] for a mana ability of the object in `source`, which its controller
+/// activates. The player is read only in a game that counts, since lands are tapped all the time.
+#[inline]
+pub(crate) fn mana_ability_begun<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    source: L::Slot,
+) -> Result<(), Full> {
+    if t.tally_place(Count::ArtifactActivations, Span::ThisTurn)
+        .is_some()
+        && let Some(player) = s.controller_or_owner(source)
+    {
+        count_artifact_ability(s, t, player, source)?;
+    }
+    Ok(())
+}
+
+#[cold]
+#[inline(never)]
+fn count_artifact_ability<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    source: L::Slot,
+) -> Result<(), Full> {
+    if s.object(source).on_battlefield() && s.types(t, source).intersects(Types::ARTIFACT) {
+        s.count(t, Count::ArtifactActivations, player)?;
+    }
+    Ok(())
 }
 
 /// Whether a card of the game reduces a cost by what an activation targets, so that targets
@@ -81,7 +152,7 @@ pub(crate) fn aimed_reduction<L: Layout>(
     if !ability.is_equip() || !any_aimed(t) {
         return own;
     }
-    let rules = reductions_in_force(s, t, player, source, ability, Some(target)).less;
+    let rules = reductions_in_force(s, t, player, source, ability, Some(target), true).less;
     own.saturating_add(rules)
 }
 
@@ -118,7 +189,8 @@ impl Reductions {
 /// [`reductions`] in a game whose cards make one. Each permanent whose static ability makes
 /// one reads "you" for its own controller (see [CR 109.5]: "For a static ability, this is the
 /// current controller of the object it's on."). A permanent that has lost that ability makes
-/// none (see [CR 613.1f]), and one whose condition fails makes none.
+/// none (see [CR 613.1f]), and one whose condition fails makes none. `begun` is whether the
+/// player has begun to activate the ability, so that it is counted itself among those of the turn.
 ///
 /// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
 /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
@@ -131,6 +203,7 @@ fn reductions_in_force<L: Layout>(
     source: L::Slot,
     ability: &Ability,
     aimed: Option<L::Slot>,
+    begun: bool,
 ) -> Reductions {
     let rules = t.rules_of(RuleKind::AbilityCost);
     let is_mana = ability.kind() == AbilityKind::Mana;
@@ -156,6 +229,16 @@ fn reductions_in_force<L: Layout>(
                     CostedAbilities::Equip => ability.is_equip(),
                     CostedAbilities::Exhaust => ability.limit() == Limit::Exhaust,
                     CostedAbilities::Plot => plots,
+                    CostedAbilities::Ninjutsu => ability.is_ninjutsu(),
+                    // A payment finds what each mana ability costs before it activates any, so
+                    // none of them is given the reduction, though each counts as the first.
+                    CostedAbilities::FirstEachTurn => {
+                        !is_mana && {
+                            let before =
+                                s.counted(t, Count::ArtifactActivations, Span::ThisTurn, player);
+                            before.to_i64() == i64::from(begun)
+                        }
+                    }
                 }
                 || (is_mana && !cost.mana_abilities)
                 || !filter::is_for(&rule.players, player, d.controller)
@@ -276,7 +359,7 @@ pub(crate) fn is_raised<L: Layout>(
 ) -> bool {
     t.can(Capability::ActivationTax)
         && !reduced_mana(s, t, player, source, ability).is_zero()
-        && reductions_in_force(s, t, player, source, ability, None).more > 0
+        && reductions_in_force(s, t, player, source, ability, None, false).more > 0
 }
 
 /// The mana in the cost of `ability` of the object in `source`, X as printed, once the
@@ -325,7 +408,7 @@ fn changed_mana<L: Layout>(
     {
         return mana;
     }
-    let rules = reductions_in_force(s, t, player, source, ability, None);
+    let rules = reductions_in_force(s, t, player, source, ability, None, false);
     let mana = rules.raised(mana);
     let less = reduction_of(mana, 0, rules);
     mana.map_generic(|n| n.saturating_sub(u8::try_from(less).unwrap_or(u8::MAX)))

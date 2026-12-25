@@ -4,8 +4,8 @@
 
 use vellum_card::{
     Ability, AbilityKind, Amount, CardDef, CastingOption, Condition, CostKeyword, CostPart,
-    EquipRule, FaceIx, Filter, Governed, Limit, Node, Objects, Players, Span, StatValue, Subject,
-    Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
+    CostedAbilities, EquipRule, FaceIx, Filter, Governed, Limit, Node, Objects, Players, Span,
+    StatValue, Subject, Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
 };
 
 mod triggers;
@@ -469,6 +469,15 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
                 && !reads.contains(&(Count::EquipActivations, Span::ThisTurn))
             {
                 reads.push((Count::EquipActivations, Span::ThisTurn));
+            }
+            let first_of_artifacts = |rule: &vellum_card::RuleChange| {
+                (rule.what.ability_cost())
+                    .is_some_and(|(cost, _)| cost.only == CostedAbilities::FirstEachTurn)
+            };
+            if ability.rule().is_some_and(first_of_artifacts)
+                && !reads.contains(&(Count::ArtifactActivations, Span::ThisTurn))
+            {
+                reads.push((Count::ArtifactActivations, Span::ThisTurn));
             }
             let mut seen = false;
             ability.walk(&mut tally_reader(&mut reads, &mut seen));

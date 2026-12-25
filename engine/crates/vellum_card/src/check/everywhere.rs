@@ -5,8 +5,8 @@ use crate::continuous::{LayerSpec, Modification};
 use crate::effect::{Condition, Players};
 
 /// Whether every one of `modifications` changes card types, subtypes or colors, grants
-/// keywords, or grants escape, retrace, dredge, mayhem, flashback or an activated ability to cards in
-/// a graveyard: the changes an effect on objects in every zone may make ([`Malformed::Everywhere`]).
+/// keywords, grants escape, retrace, dredge, mayhem or flashback to cards in a graveyard, or an
+/// activated ability to cards there or in a hand: the changes an effect on objects in every zone may make ([`Malformed::Everywhere`]).
 const fn reaches_every_zone(modifications: &[Modification]) -> bool {
     let mut i = 0;
     while i < modifications.len() {
@@ -46,7 +46,7 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
 }
 
 /// Whether every one of `modifications` grants a way to cast a card from a graveyard: escape,
-/// retrace, mayhem or flashback, or an ability to activate there. The rules read these of the card
+/// retrace, mayhem or flashback, or an ability to activate there or in a hand. The rules read these of the card
 /// as it could be cast or activated, so a condition on them is read then too.
 const fn grants_graveyard_casts(modifications: &[Modification]) -> bool {
     let mut i = 0;

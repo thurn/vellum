@@ -145,6 +145,13 @@ fn player_acts(acts: Acts, third: bool) -> String {
             "activate an exhaust ability that isn't a mana ability"
         });
     }
+    if acts.has(Act::ActivatesNinjutsu) {
+        verbs.push(if third {
+            "activates a ninjutsu ability"
+        } else {
+            "activate a ninjutsu ability"
+        });
+    }
     if acts.has(Act::ActivatesAbility) {
         verbs.push(if third {
             "activates an ability"

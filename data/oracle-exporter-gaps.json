@@ -4844,5 +4844,11 @@
     "card": "Joint Exploration",
     "scenario": "generated 11: cast with options 1 from hand",
     "gap": "XMage asks for the land card of the kicked spell's optional put as a target, and the exporter gives no answer to this choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Satoru Umezawa",
+    "scenario": "generated 12: activate an ability given to a card in hand after blockers on the battlefield",
+    "gap": "XMage asks for a target when Satoru's trigger looks at the top three cards, and the script gives it none, so XMage stops with \"Missing TARGET def\". Forge plays the scenario."
   }
 ]

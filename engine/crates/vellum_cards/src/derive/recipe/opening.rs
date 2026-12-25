@@ -27,6 +27,7 @@ pub(in crate::derive) use mana::{
     restricted_card, spent_kind_openings, spent_mana_openings, tapped_sacrifice_openings,
     token_activation_openings,
 };
+pub(super) use unblocked::ninjutsu_opening;
 pub(in crate::derive) use unblocked::unblocked_return_openings;
 
 pub(in crate::derive) struct Opening {

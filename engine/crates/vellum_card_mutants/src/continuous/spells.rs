@@ -242,6 +242,10 @@ pub(super) fn alternative_cost_neighbours(
 pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed> {
     // A change is an increase or a reduction, and only a reduction has a floor.
     let raises = cost.more > 0;
+    // Ninjutsu is no mana ability, and no payment lowers what a mana ability costs for being the
+    // first of the turn, so whether mana abilities cost less too changes nothing.
+    let first = cost.only == CostedAbilities::FirstEachTurn;
+    let never_of_mana = first || cost.only == CostedAbilities::Ninjutsu;
     let mut out: Neighbours<Governed> = costs::unsigned(cost.less)
         .filter(|_| !raises)
         .map(|less| (format!("{less} less"), AbilityCost { less, ..cost }))
@@ -260,18 +264,20 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
                     )
                 }),
         )
-        .chain(std::iter::once((
-            if cost.mana_abilities {
-                "not of mana abilities"
-            } else {
-                "of mana abilities too"
-            }
-            .to_owned(),
-            AbilityCost {
-                mana_abilities: !cost.mana_abilities,
-                ..cost
-            },
-        )))
+        .chain(
+            (!never_of_mana).then_some((
+                if cost.mana_abilities {
+                    "not of mana abilities"
+                } else {
+                    "of mana abilities too"
+                }
+                .to_owned(),
+                AbilityCost {
+                    mana_abilities: !cost.mana_abilities,
+                    ..cost
+                },
+            )),
+        )
         .chain(
             [
                 (CostedAbilities::Any, "of every activated ability"),
@@ -298,6 +304,10 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
         }))
         .map(|(name, cost)| (name, Governed::AbilityCosts(cost)))
         .collect();
+    // Only the abilities of artifacts are counted for the first of a turn.
+    if first {
+        return out;
+    }
     let others = matches!(cost.sources, AbilitySources::Others(_));
     if let AbilitySources::Matching(sources) | AbilitySources::Others(sources) = cost.sources {
         let of = if others {

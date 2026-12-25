@@ -23,14 +23,14 @@ pub use player_rules::{PlayerRules, UnspentMana};
 pub use protection::{Protection, SparedAuras};
 pub use pt_signs::PtSigns;
 pub use rule_change::combat_docs;
-pub(crate) use rule_change::next_spell_has_rule;
 pub use rule_change::payment_keyword;
 pub use rule_change::{
     AFFINITY_FOR_ARTIFACTS, AbilitySources, Assigns, BlockedBy, CANT_BE_COUNTERED, CrewPower,
     DETAINED, EquipRule, ExiledCasts, GOADED, Governed, GraveyardCasts, Group, HandSize,
-    NEXT_SPELL_HAS, Named, PermanentRule, RuleChange, SpellCost, TriggerCause, TriggerSources,
-    When,
+    NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS, Named, PermanentRule, RuleChange, SpellCost,
+    TriggerCause, TriggerSources, When,
 };
+pub(crate) use rule_change::{next_spell_costs_less_rule, next_spell_has_rule};
 
 mod replacement;
 pub use replacement::{
@@ -466,9 +466,10 @@ pub enum Modification {
         /// The flashback cost.
         cost: FlashbackCost,
     },
-    /// Layer 6: "[cards in a graveyard] have [ability]", an activated ability that works there, one
-    /// of the source's [`Face::grants`] ([CR 613.1f]), as "Each artifact card in your graveyard has
-    /// unearth {1}{B}{R}." Like [`Modification::GrantEscape`], only an effect on
+    /// Layer 6: "[cards in a graveyard or hand] have [ability]", an activated ability that works
+    /// there, one of the source's [`Face::grants`] ([CR 613.1f]), as "Each artifact card in your
+    /// graveyard has unearth {1}{B}{R}." and "Each creature card in your hand has ninjutsu
+    /// {2}{U}{B}." say. The filter names the zone ([`Filter::InZone`]). Like [`Modification::GrantEscape`], only an effect on
     /// [`crate::Objects::Everywhere`] reaches it, and it gives a permanent nothing. Activated, the
     /// ability is on the stack apart from what gave it ([CR 113.7a]). An index the ability
     /// names, such as the delayed exile of [`crate::Ability::unearth`], is one of the source's own
@@ -762,7 +763,7 @@ impl Modification {
         Modification::Grant(GrantIx::new(index))
     }
 
-    /// "[Cards in a graveyard] have [ability]", the ability at `index` of the source's
+    /// "[Cards in a graveyard or hand] have [ability]", the ability at `index` of the source's
     /// [`Face::grants`]: [`Modification::GrantToCards`], as a card file writes it.
     pub const fn grant_to_cards(index: u8) -> Modification {
         Modification::GrantToCards(GrantIx::new(index))
