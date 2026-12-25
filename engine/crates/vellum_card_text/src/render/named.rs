@@ -151,6 +151,14 @@ enum Kind {
     New,
 }
 
+/// Where `words` are the host in "attach ... to [words]", `words` moved back to the verb.
+fn attaching(text: &str, words: Words) -> Option<Words> {
+    let said = text[..words.start].strip_suffix(" to ")?;
+    let sentence = said.rfind('.').map_or(0, |end| end + 1);
+    let start = sentence + said[sentence..].find("attach ")?;
+    Some(Words { start, ..words })
+}
+
 /// An object the text named before the word being written.
 #[derive(Clone, Copy)]
 enum Earlier {
@@ -277,6 +285,12 @@ impl Ctx {
                 }
                 Some(noun)
             }
+        };
+        // Nothing is attached to itself (see CR 301.5c and CR 303.4d), so in "attach up to one
+        // target Equipment to it" the word reads past what is attached.
+        let words = match word {
+            Reference::It => attaching(text, words).unwrap_or(words),
+            _ => words,
         };
         // "That creature" is the last creature named, where the text has named one.
         noun.and_then(|noun| named.last_called(text, words, noun))

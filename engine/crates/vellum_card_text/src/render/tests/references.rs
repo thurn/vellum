@@ -4,8 +4,8 @@
 use crate::continuous::{Duration, Modification};
 use crate::effect::{Amount, Condition, Effect, Objects, Players, Recipients};
 use crate::prelude::{
-    Ability, TargetSpec, Trigger, Types, controller_of, creature, deal_damage_to_any_target,
-    destroy, may, modify, sequence, target, this, you,
+    Ability, Subtype, TargetSpec, Trigger, Types, attach, controller_of, creature,
+    deal_damage_to_any_target, destroy, may, modify, sequence, target, this, you,
 };
 use crate::render::{render_ability, render_worded};
 use crate::{Filter, Keywords, Reference, ReferenceNoun, Subject, TriggerEvent, Wording};
@@ -151,4 +151,17 @@ fn a_mark_past_the_end_of_the_text_is_ignored() {
         render_worded(&ability, Wording::of(0).refers(&[(9, Reference::It)])),
         render_ability(&ability)
     );
+}
+
+/// What is attached can't be its own host, so "it" there is the object named before the verb.
+#[test]
+fn the_host_of_an_attachment_may_be_it_after_what_is_attached() {
+    static ATTACKS: Trigger = Trigger::ATTACKS;
+    static EQUIPMENT: TargetSpec = TargetSpec::permanent(Filter::Subtype(Subtype::Equipment));
+    static ATTACH: Effect = attach(target(), this());
+    let ability = Ability::triggered(&ATTACKS)
+        .target(&EQUIPMENT)
+        .effect(&ATTACH);
+    let text = render_worded(&ability, Wording::of(0).refers(&[(1, Reference::It)]));
+    assert!(text.ends_with("target Equipment to it."), "{text}");
 }

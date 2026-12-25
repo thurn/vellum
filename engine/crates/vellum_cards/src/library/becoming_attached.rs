@@ -1,6 +1,7 @@
 //! An Aura or Equipment becoming attached to a permanent, an effect that lasts while it stays
 //! attached, and a card that enters attached to a permanent its controller chooses: Eriette, the
-//! Beguiler, One Last Job and Magnetic Snuffler.
+//! Beguiler, One Last Job and Magnetic Snuffler. Also an amass that counts what was attached just
+//! before it: Shagrat, Loot Bearer.
 
 use vellum_engine::card::Subtype;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
@@ -15,6 +16,7 @@ const PACIFISM: &str = names::PACIFISM;
 const FINESSE: &str = names::AURA_FINESSE;
 const RIPPLE: &str = names::REALITY_RIPPLE;
 const SASH: &str = names::LION_SASH;
+const SHAGRAT: &str = names::SHAGRAT_LOOT_BEARER;
 const SNUFFLER: &str = names::MAGNETIC_SNUFFLER;
 const SWORDS: &str = names::SWORDS_TO_PLOWSHARES;
 /// Mana value 2, as Pacifism's is.
@@ -360,10 +362,29 @@ const ATTACHED_TO_THIS: &[Scenario] = &[
         ]),
 ];
 
+/// "Attach up to one target Equipment to it. Then amass Orcs X, where X is the number of Equipment
+/// attached to" it. The instructions are followed in order ([CR 608.2c]), so the Equipment
+/// attached by the first is counted by the second.
+///
+/// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+const COUNTED_AFTER_ATTACHING: &[Scenario] =
+    &[
+        Scenario::new("an Equipment attached as it attacks is counted for the amass that follows")
+            .battlefield(P0, &[SHAGRAT, EQUIPMENT])
+            .actions(&[
+                ME.attacks_with(SHAGRAT),
+                ME.target_count(1),
+                Resolve,
+                ME.pt(SHAGRAT, 5, 5),
+                ME.token_pt("Orc Army Token", 1, 1),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ERIETTE, WHILE_ATTACHED),
     (JOB, ENTERS_ATTACHED),
     (SNUFFLER, ATTACHED_TO_THIS),
+    (SHAGRAT, COUNTED_AFTER_ATTACHING),
 ];
