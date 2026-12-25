@@ -13,6 +13,7 @@ mod inspection;
 mod keyword_costs;
 mod land_types;
 mod million_tokens;
+mod outlet_while_resolving;
 mod paid_targets;
 mod prompts;
 mod replay;
