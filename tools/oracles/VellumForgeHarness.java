@@ -1228,6 +1228,12 @@ public final class VellumForgeHarness {
                     // in an earlier step of that turn: pass here until Forge asks.
                     return null;
                 }
+                if (purpose.equals("discard") && head.get("kind").getAsString().equals("YesNo")) {
+                    // "You may discard a card" of an ability that triggers as a later step
+                    // begins, such as combat, where Vellum gives no priority that only passes
+                    // in the steps between: pass here until Forge asks.
+                    return null;
+                }
                 if (purpose.equals("cast-offer")) {
                     // The offer of a suspended card comes when its last time counter is removed
                     // in its owner's upkeep (CR 702.62a), which Vellum reaches without the
