@@ -1,3 +1,4 @@
+use crate::CounterKind;
 use crate::Join;
 use crate::Players;
 use crate::SpecIx;
@@ -5,8 +6,8 @@ use crate::Wording;
 use crate::effect::Recipients;
 use crate::prelude::creature_you_control;
 use crate::prelude::{
-    Ability, Amount, Effect, TargetSpec, counter, deal_damage_to_any_target, discard_at_random,
-    draw, gain_life, lose_life, may, mill, return_to_hand, scry, sequence, target, you,
+    Ability, Amount, Effect, TargetSpec, add_counters, counter, deal_damage_to_any_target, discard_at_random,
+    draw, gain_life, lose_life, may, mill, return_to_hand, scry, sequence, target, this, you,
 };
 use crate::render::{render_ability, render_worded};
 use crate::trigger::{Subject, Trigger};
@@ -157,4 +158,31 @@ fn a_joined_instruction_of_a_trigger_calls_the_object_it() {
     let ability = Ability::triggered(&ALONE).targeting(&TARGETS).effect(&SEQ);
     let text = render_worded(&ability, Wording::of(0).joined(&[Join::Then]));
     assert!(text.contains(", then it deals 1 damage"), "{text}");
+}
+
+/// Castle Locthwain: "Draw a card, then you lose 1 life." names "you" in one instruction only.
+#[test]
+fn you_is_said_in_the_listed_instructions_only() {
+    static SEQ: Effect = sequence(&[draw(you(), 1), lose_life(you(), 1)]);
+    assert_eq!(
+        render_worded(
+            &Ability::spell().effect(&SEQ),
+            Wording::of(0).says_you_at(&[1]).joined(&[Join::Then]),
+        ),
+        "Draw a card, then you lose 1 life."
+    );
+}
+
+/// River Heralds' Boon: one verb, "put", that two objects share.
+#[test]
+fn a_shared_verb_is_said_once() {
+    static SEQ: Effect = sequence(&[
+        add_counters(this(), CounterKind::PlusOne, 1),
+        add_counters(this(), CounterKind::Charge, 1),
+    ]);
+    let text = render_worded(
+        &Ability::spell().effect(&SEQ),
+        Wording::of(0).joined(&[Join::AndSharedVerb]),
+    );
+    assert!(text.contains(" and a charge counter on "), "{text}");
 }

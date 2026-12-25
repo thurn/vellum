@@ -31,6 +31,10 @@ impl Ability {
         let mut n = joins.len();
         while n > 0 {
             n -= 1;
+            assert!(
+                (joins[n] as u16) < CHOICES - 1,
+                "a join that only `Wording` records"
+            );
             code = code * CHOICES + joins[n] as u16 + 1;
         }
         Ability {

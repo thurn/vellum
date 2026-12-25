@@ -58,7 +58,13 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
         // "This creature can't block and can't be blocked." names the object once.
         let first = first.to_owned();
         let second = ctx.without_shared_subject(&first, second);
-        return Some(format!("{first} and {second}"));
+        // "Enchanted creature can't block, and its activated abilities can't be activated."
+        let comma = if second.starts_with("its ") && first.contains("can't") {
+            ","
+        } else {
+            ""
+        };
+        return Some(format!("{first}{comma} and {second}"));
     }
     if let Some(text) = (ctx.layer_and_rule(before, ability))
         .or_else(|| ctx.rule_and_layer(before, ability))

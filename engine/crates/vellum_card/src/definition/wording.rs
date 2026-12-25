@@ -15,6 +15,9 @@ pub enum Join {
     And,
     /// "Draw a card. Then scry 1."
     StopThen,
+    /// "Put a +1/+1 counter on this creature and a +1/+1 counter on target creature": "and",
+    /// with the verb said once.
+    AndSharedVerb,
 }
 
 /// The word Oracle text uses for an object that the ability has named. The text writes the
@@ -89,6 +92,7 @@ pub struct Wording {
     /// The ability, one the face has or one it grants.
     pub ability: FaceAbility,
     names_you: bool,
+    you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
 }
@@ -109,6 +113,7 @@ impl Wording {
         Wording {
             ability,
             names_you: false,
+            you_at: &[],
             joins: &[],
             references: &[],
         }
@@ -122,6 +127,18 @@ impl Wording {
             names_you: true,
             ..self
         }
+    }
+
+    /// The text names "you" in these instructions only, counted from 0 in the order it says
+    /// them, as "Draw a card, then you lose 1 life" does for instruction 1.
+    #[must_use]
+    pub const fn says_you_at(self, you_at: &'static [u8]) -> Wording {
+        Wording { you_at, ..self }
+    }
+
+    /// Whether the text names "you" in instruction `n` ([`Wording::says_you_at`]).
+    pub fn names_you_at(&self, n: usize) -> bool {
+        self.you_at.iter().any(|&at| usize::from(at) == n)
     }
 
     /// How the text joins each instruction to the one before it, in the order it says them.
