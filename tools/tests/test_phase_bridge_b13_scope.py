@@ -86,8 +86,8 @@ def test_each_player_creates_their_own_token() -> None:
 @pytest.mark.parametrize(
     ("card", "field", "kind"),
     [
-        # Each of them would choose a card to return, in turn.
-        ("deadly brew", "abilities", "ability.player_scope@then:ChangeZone"),
+        # You may return a card only if you sacrificed one this way.
+        ("deadly brew", "abilities", "ability.player_scope@then_condition"),
         ("polygraph orb", "abilities", "ability.unless_pay@player_scope"),
         # "Draws cards equal to the greatest number discarded this way".
         ("windfall", "abilities", "effect:Draw@theirs"),
