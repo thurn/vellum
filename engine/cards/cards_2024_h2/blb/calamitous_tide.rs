@@ -27,19 +27,19 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         // The returned token is in its owner's hand until the spell has resolved, and is no
-        // card to discard, so only the two drawn cards are offered.
+        // card to discard, so only Spiritual Visit and the two drawn cards are offered.
         Scenario::new("Calamitous Tide offers no returned token to discard")
             // Spiritual Visit declares the Spirit Token.
             .interaction(&[Card::SpiritualVisit])
             .battlefield(P0, &[Card::Island; 6])
             .permanents(P0, &[Permanent::token(SPIRIT)])
-            .hand(P0, &[TIDE])
+            .hand(P0, &[TIDE, Card::SpiritualVisit])
             .library(P0, &[Card::GrizzlyBears, Card::Mountain])
             .actions(&[
                 ME.casts(TIDE),
                 ME.targets(SPIRIT),
                 Resolve,
-                ME.deciding(DecisionKind::ChooseObject, 2),
+                ME.deciding(DecisionKind::ChooseObject, 3),
                 ME.picks(Card::Mountain),
                 ME.has(Zone::Hand, Card::GrizzlyBears, 1),
             ]),
