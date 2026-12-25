@@ -681,8 +681,10 @@ def queue_answer(
         command = "addTarget" if targets else "setChoice"
         exporter.emit(f"{command}({who}, {java_string(p.object_name(card))});")
     elif (kind in CHOICE_KINDS or bending) and card is not None:
-        name = java_string(p.object_name(card))
         purpose = action.get("purpose", p.purpose)
+        # A card searched for is in a library, so it goes by its own name even when a
+        # face-down permanent is the same card.
+        name = java_string(card if purpose in SEARCH_PURPOSES else p.object_name(card))
         # XMage's simultaneous discard effect uses TargetDiscard for each player.
         if purpose == "discard" and discards_together(exporter, resolving):
             queue_discard(exporter, who, p.object_name(card))

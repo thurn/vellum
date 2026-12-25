@@ -571,6 +571,11 @@ def battlefield_card(
         raise Unsupported(f"{card} set up on a face that is not its back face")
     name = faces.back[card] if setup_face(permanent) else card
     quoted = java_string(name)
+    if permanent["counters"] is None and cards.is_formless_without_choice(name):
+        # Vellum's setup makes no choice of form, so the creature is 0/0 and state-based
+        # actions put it into the graveyard before the scenario's first action (CR 704.5f).
+        # XMage's `addCard` would ask for a form and keep the creature.
+        return [f"addCard(Zone.GRAVEYARD, {who}, {quoted});"]
     # XMage plays turn 1 from its untap step, which untaps player A's permanents.
     retap = permanent["tapped"] and who == "playerA" and start != "Untap"
     tapped = "true" if permanent["tapped"] and not retap else "false"
@@ -633,6 +638,11 @@ def battlefield_card(
         lines.append(
             f"sickAtStart(playerA, {who}, PhaseStep.{STEPS[start]}, {quoted});"
         )
+    if "enters, look at an opponent's hand" in cards.oracle.get(name, ""):
+        # XMage asks which opponent, then for an OK once their hand is seen.
+        opponent = "PlayerB" if who == "playerA" else "PlayerA"
+        lines.append(f"setChoice({who}, {java_string(opponent)});")
+        lines.append(f"setChoice({who}, true);")
     if cards.chooses_as_it_enters(name, "card name", "nonland card name"):
         lines.append(f"setChoice({who}, {java_string(ANOTHER_CARD)});")
     elif cards.chooses_as_it_enters(
@@ -644,6 +654,11 @@ def battlefield_card(
         "card type",
     ):
         lines.append(f'setChoice({who}, "[choice_skip]");')
+    elif mode := cards.mode_chosen_as_it_enters(name):
+        # XMage asks for one of the two modes; Vellum's setup chooses neither, so the test
+        # player forgets the answer before any mode can do something.
+        lines.append(f"setChoice({who}, {java_string(mode)});")
+        lines.append(f"clearModeAtStart({who}, {quoted});")
     elif cards.enters_as_copy(name):
         # The scenario starts with the printed card already on the battlefield.
         lines.append(f"setChoice({who}, false);")
