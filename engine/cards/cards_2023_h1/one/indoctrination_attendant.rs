@@ -7,6 +7,7 @@
 //! you do, create a 1/1 colorless Phyrexian Mite artifact creature token with toxic 1 and "This
 //! token can't block."
 // End of the generated card header.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Indoctrination Attendant
