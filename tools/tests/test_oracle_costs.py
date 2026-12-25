@@ -269,7 +269,8 @@ def test_a_waterbend_abilitys_mana_is_tapped_by_name() -> None:
 
 def test_a_creature_tapped_for_mana_sets_off_a_tap_trigger() -> None:
     text = "Whenever a creature an opponent controls becomes tapped, draw a card."
-    avenger = cards("Avenger", text, {"kind": "Triggered"})
+    trigger: Json = {"kind": "Triggered"}
+    avenger = cards("Avenger", text, trigger)
     assert has_tapped_for_mana_trigger(avenger, ["Newt"])
 
 
@@ -283,26 +284,19 @@ def test_a_payment_names_the_taps_of_cradle_and_caverns() -> None:
         return Payments(facts).as_made_taps("playerA", "X", [source], mana)
 
     # A gained Forest type's ability also starts Gaea's Cradle's own, so the period ends it.
+    counted: Json = {"kind": "Mana", "cost": tap, "produces": green}
+    changer: Json = {"kind": "Static", "changes_land_types": True}
     cradle = cards(
-        "Cradle",
-        "{T}: Add {G} for each creature you control.",
-        {"kind": "Mana", "cost": tap, "produces": green},
-        {"kind": "Static", "changes_land_types": True},
+        "Cradle", "{T}: Add {G} for each creature you control.", counted, changer
     )
     assert 'tapSource(X, playerA, "Cradle", "{T}: Add {G}.");' in lines(
         cradle, "Cradle", "Green"
     )
     # Without its counter XMage asks no color of Gemstone Caverns.
     text = "{T}: Add {C}. If Caverns has a luck counter on it, instead add one mana of any color."
-    caverns = cards(
-        "Caverns",
-        text,
-        {
-            "kind": "Mana",
-            "cost": tap,
-            "produces": {"colors": [], "amount": 0},
-        },
-    )
+    nothing: Json = {"colors": [], "amount": 0}
+    either: Json = {"kind": "Mana", "cost": tap, "produces": nothing}
+    caverns = cards("Caverns", text, either)
     said = lines(caverns, "Caverns", "Colorless")
     assert len(said) == 1 and "{T}: Add {C}. If Caverns" in said[0]
 
