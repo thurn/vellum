@@ -51,6 +51,7 @@ use super::env::{CheckVerdict, GateTree};
 use super::evidence;
 use super::older_base::note_older_base;
 use super::passes::Passed;
+use super::possibly_fixed::{Doubted, may_have_fixed};
 use super::set_aside::SetAside;
 use super::turn::Turns;
 use super::{Landing, Rebased, short};
@@ -98,6 +99,8 @@ pub(super) struct Pass<'a> {
     /// Where the gate notes the checks it sets aside because `staging` moved before they could be
     /// filed, for a landing whose next pass judges them (see `super::set_aside`).
     pub set_aside: Option<&'a SetAside>,
+    /// Which checks the landing has compared again for a change inside their inputs.
+    pub doubted: &'a Doubted,
 }
 
 impl Landing {
@@ -206,7 +209,9 @@ impl Landing {
                     .filter(|verdict| verdict.outcome == Outcome::Fail)
                     .collect();
                 let keys = gated.run.failed_keys.iter();
-                match file_confirmed_failures(ctx, onto, &confirmed, keys, excused) {
+                let answer =
+                    file_confirmed_failures(ctx, onto, &confirmed, keys, pass.doubted, excused);
+                match answer {
                     Ok(unfiled) => gated.unfiled_regressions = unfiled,
                     // The base this gate judged the change on is now older than the tip.
                     Err(ConfirmError::Moved(_)) if pass.replays => {
@@ -513,10 +518,13 @@ pub(super) fn file_confirmed_failures<'a>(
     onto: &Commit,
     confirmed: &[&CheckVerdict],
     candidate_keys: impl Iterator<Item = &'a ResultKey>,
+    doubted: &Doubted,
     excused: &mut Excused,
 ) -> Result<BTreeMap<CheckName, UnfiledRegression>, ConfirmError> {
     match ctx.git.tip(&ctx.config.repository.staging) {
-        Ok(current) if current != *onto && may_have_fixed(ctx, onto, &current, confirmed) => {
+        Ok(current)
+            if current != *onto && may_have_fixed(ctx, onto, &current, confirmed, doubted) =>
+        {
             return Err(ConfirmError::Moved(current));
         }
         Ok(_) => {}
@@ -613,30 +621,6 @@ fn evidence(
         candidate_hash: candidate.hash.clone(),
         superseded: superseded || seen_at.is_some(),
         waiting: None,
-    })
-}
-
-/// Whether the commits landed between `onto` and `current` could have fixed any check in
-/// `confirmed`. Returns `true` conservatively if the diff fails or any failing check has no
-/// recorded input paths.
-fn may_have_fixed(
-    ctx: &Context,
-    onto: &Commit,
-    current: &Commit,
-    confirmed: &[&CheckVerdict],
-) -> bool {
-    let Ok(moved) = ctx.git.changed(onto, current) else {
-        return true;
-    };
-    if moved.is_empty() {
-        return false;
-    }
-    confirmed.iter().any(|verdict| {
-        verdict.inputs.is_empty()
-            || verdict
-                .inputs
-                .iter()
-                .any(|input| moved.iter().any(|path| path == input))
     })
 }
 

@@ -221,7 +221,15 @@ impl Landing {
             .collect();
         let mut unfiled = std::collections::BTreeMap::new();
         if !failing.is_empty() {
-            match file_confirmed_failures(ctx, onto, &failing, keys.iter(), &mut settled.known) {
+            let filed = file_confirmed_failures(
+                ctx,
+                onto,
+                &failing,
+                keys.iter(),
+                pass.doubted,
+                &mut settled.known,
+            );
+            match filed {
                 Ok(problems) => unfiled = problems,
                 Err(ConfirmError::Moved(_)) => {
                     match verify_superseded(ctx, onto, &failing, keys.iter()) {

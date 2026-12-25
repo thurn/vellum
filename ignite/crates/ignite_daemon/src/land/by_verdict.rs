@@ -62,6 +62,7 @@ use super::both_sides::Sides;
 use super::env::{GateTree, TicketTree};
 use super::older_base;
 use super::passes::Passed;
+use super::possibly_fixed::Doubted;
 use super::progress::SavedGate;
 use super::records::{LandingRecord, RecordState};
 use super::replies::{conflict, failed_gate, nothing_to_land, stopped};
@@ -273,6 +274,7 @@ impl Landing {
         let mut last_passed: Option<Passed> = None;
         let mut oldest_base = None;
         let mut excused = Excused::new();
+        let doubted = Doubted::default();
         let left_to_replay;
         let mut gate_cause = String::new();
         let judged = loop {
@@ -346,6 +348,7 @@ impl Landing {
                 own: off.open(),
                 turns: None,
                 set_aside: None,
+                doubted: &doubted,
             };
             let saved = saved.map(|saved| {
                 excused = saved.excused;
@@ -518,6 +521,7 @@ impl Landing {
         let mut last_cause = String::new();
         // A landing that keeps losing the tip holds the lease through a whole pass (see `turn`).
         let mut turns = turn::Turns::default();
+        turns.doubted = doubted;
         loop {
             timeline.next_pass(ctx, &last_cause);
             if let Some(gave_up) = turns.gives_up(passes, &staging, &last_cause) {

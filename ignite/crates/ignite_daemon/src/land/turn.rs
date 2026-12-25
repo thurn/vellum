@@ -95,6 +95,7 @@ use ignite_store::local::land_lost_passes;
 
 use super::kept_tree::Kept;
 use super::lease::{HeldLease, Want};
+use super::possibly_fixed::Doubted;
 use super::timeline::Timeline;
 use super::turn_cores::{self, Marked};
 use super::{Landing, Stop, line, stop};
@@ -195,6 +196,8 @@ pub(super) struct Turns {
     /// `staging` commit under it, in a pass that was lost before they could be filed. The next
     /// passes run them on `staging` first (see `Landing::judge_on_staging`).
     pub(super) fails_on_staging: Vec<ResultKey>,
+    /// Which checks the landing has compared again for a change inside their inputs.
+    pub(super) doubted: Doubted,
     /// Whether a turn was cut off at its limit and no pass has completed since. The next one
     /// finds the checks that the turn finished in the result cache, so its time says nothing.
     cut_off: bool,

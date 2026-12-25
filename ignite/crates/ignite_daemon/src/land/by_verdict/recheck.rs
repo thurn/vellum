@@ -16,6 +16,7 @@ use super::super::comparison::{Compared, Question, fails_by_regression};
 use super::super::env::{CheckVerdict, GateTree, WaitGuard};
 use super::super::evidence::{self, Passes};
 use super::super::kept_tree::KeptTree;
+use super::super::possibly_fixed::Doubted;
 use super::super::replies::{fleet_only_next, retry_regression_filing};
 use super::super::verification::{FLEET_CHECKS, hold_next, questions};
 use super::held;
@@ -283,6 +284,7 @@ impl Landing {
             ..options.clone()
         };
         let options = &replay_options;
+        let doubted = turns.doubted.clone();
         let ticket = options.ticket.as_ref();
         let must_pass = [recheck.repairs, switch_on];
         let open = self.known_on_replay(ctx, candidate, ticket, recheck.checks, &must_pass);
@@ -463,7 +465,7 @@ impl Landing {
             let keys = replay
                 .iter()
                 .filter_map(|verdict| verdict.failed_key.as_ref());
-            match file_regressions(ctx, &candidate.onto, &unfiled, keys)? {
+            match file_regressions(ctx, &candidate.onto, &unfiled, keys, &doubted)? {
                 Ok(answered) => {
                     regressions.excused.extend(answered.excused);
                     regressions.unfiled.extend(answered.unfiled);
@@ -493,9 +495,11 @@ pub(super) fn file_regressions<'a>(
     onto: &Commit,
     failing: &[&CheckVerdict],
     candidate_keys: impl Iterator<Item = &'a ResultKey>,
+    doubted: &Doubted,
 ) -> Result<Result<ReplayRegressions, Commit>, Stop> {
     let mut excused = Excused::new();
-    match file_confirmed_failures(ctx, onto, failing, candidate_keys, &mut excused) {
+    let filed = file_confirmed_failures(ctx, onto, failing, candidate_keys, doubted, &mut excused);
+    match filed {
         Ok(unfiled) => Ok(Ok(ReplayRegressions { excused, unfiled })),
         Err(ConfirmError::Moved(tip)) => Ok(Err(tip)),
         Err(ConfirmError::TipError(error)) => Err(Box::new(error_reply(&error))),

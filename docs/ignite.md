@@ -3588,7 +3588,11 @@ The steps, in order:
    failure or an incomplete result refuses the push and names the check. A check
    that also fails on the candidate's parent is attributed to staging as in the
    regular gate. It can be filed only while `staging` has not moved in a way
-   that may have fixed it. When `staging` moves first, the pass is lost, and the
+   that may have fixed it: a commit that changes a file that is itself one of the
+   check's inputs, or, once for each check in a landing, a file inside one of its
+   input directories. Most inputs are directories, and a landing that compared
+   again for every such commit would chase the tip, so after that one time it
+   files what the newer comparison found. When `staging` moves first, the pass is lost, and the
    next passes run that check on the `staging` commit before the replay (see
    [A landing's turn](#a-landings-turn)). A check that fails on the replay and
    passes on the candidate's parent refuses the landing even when `staging` has

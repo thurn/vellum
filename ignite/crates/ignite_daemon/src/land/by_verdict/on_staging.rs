@@ -118,7 +118,8 @@ impl Landing {
         let regressions = if failing.is_empty() {
             ReplayRegressions::default()
         } else {
-            match file_regressions(ctx, onto, &failing, turns.fails_on_staging.iter())? {
+            let keys = turns.fails_on_staging.iter();
+            match file_regressions(ctx, onto, &failing, keys, &turns.doubted)? {
                 Ok(filed) => filed,
                 Err(tip) => {
                     let keys = turns.fails_on_staging.iter();

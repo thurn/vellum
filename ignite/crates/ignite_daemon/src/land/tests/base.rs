@@ -4,7 +4,7 @@
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
@@ -375,6 +375,63 @@ fn a_fix_landed_during_the_gate_prevents_a_report_against_the_old_tip() {
 
         assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
         assert!(world.hub.hub.regressions().is_empty());
+        assert_eq!(world.git.pushes().len(), 1);
+    }
+}
+
+/// A world whose `unit:both` also reads the directory `lib`, and fails on `staging` through a
+/// file in it.
+fn broken_in_directory(mode: LandMode) -> World {
+    let mut world = world_with_checks(vec![("unit:both", vec!["a.txt", "lib"])]);
+    world.ctx.config.land.mode = mode;
+    let broken = ("unit:both", "lib/deep/b.txt", "broken");
+    world.gate.broken_by.lock().unwrap().push(broken);
+    world.git.land_other(&[("lib/deep/b.txt", "broken")]);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    world
+}
+
+#[test]
+fn a_fix_inside_an_input_directory_prevents_a_report_against_the_old_tip() {
+    for mode in [LandMode::Strict, LandMode::Verdict] {
+        let world = broken_in_directory(mode);
+        let git = world.git.clone();
+        world.queue_hook(move || git.land_other(&[("lib/deep/b.txt", "fixed")]));
+
+        let reply = world.land_as("tree-01", "local_a");
+
+        assert_eq!(reply.exit, Exit::Success, "{mode:?}: {}", reply.text);
+        assert!(world.hub.hub.regressions().is_empty(), "{mode:?}");
+        assert_eq!(world.git.pushes().len(), 1);
+    }
+}
+
+/// Every run of the check is met by a commit that changes another file of the directory it
+/// reads. The landing compares the check again for the first one only, and then files it.
+#[test]
+fn a_directory_that_every_commit_changes_does_not_make_the_landing_chase_the_tip() {
+    for mode in [LandMode::Strict, LandMode::Verdict] {
+        let world = broken_in_directory(mode);
+        let commits = Arc::new(AtomicU32::new(0));
+        let (hub, git, count) = (world.hub.clone(), world.git.clone(), commits.clone());
+        // Another machine cannot land while this landing holds the lease.
+        let land = move || {
+            hub.other_takes("staging", || {
+                let n = count.fetch_add(1, Ordering::SeqCst);
+                git.land_other(&[("lib/other.txt", &format!("edit {n}"))]);
+            });
+        };
+        world.queue_hook(land.clone());
+        world.gate.during_recheck(land);
+
+        let reply = world.land_as("tree-01", "local_a");
+
+        assert_eq!(reply.exit, Exit::Success, "{mode:?}: {}", reply.text);
+        assert_eq!(world.hub.hub.regressions().len(), 1, "{mode:?}");
+        // The gate, and the gate without the check. Strict mode runs it once more on the
+        // tip it pushes onto, carrying over what passed.
+        let gates = world.gate.judged.lock().unwrap().len();
+        assert!(gates <= 3, "{mode:?}: {gates} gates\n{}", reply.text);
         assert_eq!(world.git.pushes().len(), 1);
     }
 }

@@ -6,6 +6,7 @@ use ignite_core::protocol::hub::TrainRepairTarget;
 use ignite_core::protocol::tickets::{RepairTarget, Status};
 use ignite_core::tipround::shared::train::{Action, Append, TrainId};
 
+use super::possibly_fixed::Doubted;
 use super::{
     Class, Context, Error, Exit, GateTree, LandArgs, LandedWork, Landing, Push, Reply, Request,
     RunOptions, RunStage, Stop, TicketTree, base, by_verdict, error_reply, failed_gate, line,
@@ -83,6 +84,7 @@ impl Landing {
             own: &std::collections::BTreeSet::new(),
             turns: None,
             set_aside: None,
+            doubted: &Doubted::default(),
         };
         let Ok(gated) = self.gate_pass(ctx, &pass, &mut excused) else {
             return Ok(None);

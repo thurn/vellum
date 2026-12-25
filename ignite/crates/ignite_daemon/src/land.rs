@@ -75,6 +75,7 @@ mod message;
 mod moving;
 mod older_base;
 pub(crate) mod passes;
+mod possibly_fixed;
 mod progress;
 pub(crate) mod publish;
 mod recheck_first;
@@ -302,6 +303,7 @@ impl Landing {
         let mut formatted: Option<Formatted> = None;
         // Checks found failing at the tip as well, left out of every later gate (see `base`).
         let mut excused = crate::checks::Excused::new();
+        let doubted = possibly_fixed::Doubted::default();
         let mut timeline = Timeline::start(
             ctx,
             self.gate.as_ref(),
@@ -449,6 +451,7 @@ impl Landing {
                     own: off.open(),
                     turns: None,
                     set_aside: Some(&aside),
+                    doubted: &doubted,
                 };
                 // The checks that the last pass could not file run first, while the tip is new.
                 if set_aside {

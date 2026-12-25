@@ -136,9 +136,20 @@ impl Git for TestGit {
     fn object_ids(&self, tree: &Path, paths: &[String]) -> Result<Vec<(String, Oid)>> {
         let repo = self.repo.lock().unwrap();
         let files = &repo.files[&repo.checked_out[tree]];
+        // A directory has an ID too, which changes with any file below it, as in git.
+        let directory = |path: &str| {
+            let prefix = format!("{path}/");
+            let below: Vec<_> = (files.iter())
+                .filter(|(file, _)| file.starts_with(&prefix))
+                .collect();
+            (!below.is_empty()).then(|| Oid::new(hex(&format!("{below:?}"))).unwrap())
+        };
         Ok(paths
             .iter()
-            .filter_map(|p| files.get(p).map(|oid| (p.clone(), oid.clone())))
+            .filter_map(|p| {
+                let oid = files.get(p).cloned().or_else(|| directory(p))?;
+                Some((p.clone(), oid))
+            })
             .collect())
     }
 

@@ -19,6 +19,7 @@ use super::base::file_confirmed_failures;
 use super::comparison::Question;
 use super::evidence::Passes;
 use super::express::{ExpressRun, failed_express};
+use super::possibly_fixed::Doubted;
 use super::verification::hold_next;
 use super::{Landing, Rebased, line, short};
 use crate::checks::{Excused, RunOptions};
@@ -102,7 +103,9 @@ impl Landing {
         if !broken.is_empty() && !steps::stop_requested() {
             // One that cannot be filed, or that a newer tip may have fixed, is named without a
             // ticket.
-            let _ = file_confirmed_failures(ctx, onto, &broken, std::iter::empty(), &mut held);
+            let none = std::iter::empty();
+            let doubted = Doubted::default();
+            let _ = file_confirmed_failures(ctx, onto, &broken, none, &doubted, &mut held);
         }
         let mut lines = Vec::new();
         let mut all_older = true;

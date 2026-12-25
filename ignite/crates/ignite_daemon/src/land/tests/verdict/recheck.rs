@@ -15,6 +15,7 @@ use crate::land::Rebased;
 use crate::land::attribution;
 use crate::land::base::Pass;
 use crate::land::env::{GateTree, LandGate, LandTrees};
+use crate::land::possibly_fixed::Doubted;
 use crate::tip::{CheckTipWork, TipWork};
 
 const OTHER_EDIT: &str = "top\nseparator\nextra bottom\nbottom\n";
@@ -666,6 +667,7 @@ fn a_landing_that_holds_a_landing_tree_does_not_wait_for_another() {
         own: &std::collections::BTreeSet::new(),
         turns: None,
         set_aside: None,
+        doubted: &Doubted::default(),
     };
     let checks = ["unit:both".parse().unwrap()];
     let started = world.clock.now();
