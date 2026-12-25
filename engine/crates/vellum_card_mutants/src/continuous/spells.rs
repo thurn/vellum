@@ -323,6 +323,14 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
     out
 }
 
+/// The neighbours of a spell's limit on its own X: those of the amount it names.
+pub(super) fn x_limit_neighbours(max: &'static vellum_card::Amount) -> Neighbours<Governed> {
+    operands::amounts(*max)
+        .into_iter()
+        .map(|(name, max)| (name, Governed::SpellXAtMost(leak(max))))
+        .collect()
+}
+
 /// The neighbours of "[sources'] activated abilities cost {X} less to activate, where X is
 /// [`less`]": the amount's, and those of the rest of the change that give it no other number.
 pub(super) fn ability_costs_by_neighbours(
