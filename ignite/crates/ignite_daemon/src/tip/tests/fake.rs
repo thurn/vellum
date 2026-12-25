@@ -117,6 +117,8 @@ pub(super) struct FakeWork {
     /// round raises the family's stop flag or someone stops the round, as the real executor
     /// ends a batch's processes, and records nothing. One that is not stopped within [`UNTIL_STOPPED_LIMIT`] gives up.
     pub(super) until_stopped: Mutex<HashSet<Commit>>,
+    /// Called once, when a claimed batch at such a commit starts to wait to be stopped.
+    pub(super) once_waiting: Mutex<Option<BeforeBatches>>,
     /// Families whose whole listing is costly. A sweep that names edited files for one lists only
     /// its checks that read those files.
     pub(super) costly: Mutex<BTreeSet<String>>,
@@ -564,6 +566,10 @@ impl TipWork for FakeWork {
                 ran += 1;
                 if self.until_stopped.lock().unwrap().contains(at) {
                     let stop = callbacks.stop.expect("a round's batches carry a stop flag");
+                    let waiting = self.once_waiting.lock().unwrap().take();
+                    if let Some(waiting) = waiting {
+                        waiting();
+                    }
                     let started = std::time::Instant::now();
                     let stopped = || {
                         stop.load(std::sync::atomic::Ordering::SeqCst)

@@ -26,20 +26,18 @@ fn a_verifying_round_stops_within_one_tick_after_a_recut() {
         .lock()
         .unwrap()
         .insert(pin.head.clone());
-    // Once the round has claimed the generation and starts the family's batches, upkeep moves
-    // the train to the next generation on the same head.
+    // Once the round has claimed the generation and its batch runs, upkeep moves the train to
+    // the next generation on the same head. A recut before the batch's claim could stop the
+    // round first, and then no command would run for it to stop.
     let db = fleet.db.clone();
     let machine = fleet.linux.machine.clone();
     let recut_pin = pin.clone();
-    world.work.before_batches.lock().unwrap().insert(
-        "unit".into(),
-        Arc::new(move || {
-            let mut conn = db.lock().unwrap();
-            let tx = conn.transaction().unwrap();
-            switch_offs::recut(&tx, &recut_pin, &machine, "a recut", NOW).unwrap();
-            tx.commit().unwrap();
-        }),
-    );
+    *world.work.once_waiting.lock().unwrap() = Some(Arc::new(move || {
+        let mut conn = db.lock().unwrap();
+        let tx = conn.transaction().unwrap();
+        switch_offs::recut(&tx, &recut_pin, &machine, "a recut", NOW).unwrap();
+        tx.commit().unwrap();
+    }));
 
     // The hub's clock stands still, so the lease is never due for renewal: only the timer's
     // question whether the lease is still current can find that the generation changed.
@@ -75,21 +73,14 @@ fn the_tip_loop_stops_a_round_whose_generation_ended() {
         .lock()
         .unwrap()
         .insert(pin.head.clone());
-    // Upkeep recuts the train once the round has claimed the generation and starts its batches.
+    // Upkeep recuts the train once the round has claimed the generation and its batch runs.
     let (db, machine, recut_pin) = (fleet.db.clone(), fleet.linux.machine.clone(), pin.clone());
-    let once = std::sync::atomic::AtomicBool::new(false);
-    world.work.before_batches.lock().unwrap().insert(
-        "unit".into(),
-        Arc::new(move || {
-            if once.swap(true, Ordering::SeqCst) {
-                return;
-            }
-            let mut conn = db.lock().unwrap();
-            let tx = conn.transaction().unwrap();
-            switch_offs::recut(&tx, &recut_pin, &machine, "a recut", NOW).unwrap();
-            tx.commit().unwrap();
-        }),
-    );
+    *world.work.once_waiting.lock().unwrap() = Some(Arc::new(move || {
+        let mut conn = db.lock().unwrap();
+        let tx = conn.transaction().unwrap();
+        switch_offs::recut(&tx, &recut_pin, &machine, "a recut", NOW).unwrap();
+        tx.commit().unwrap();
+    }));
     let ctx = fleet.linux.clone();
     let server = Arc::new(
         crate::server::Server::new(ctx.clone(), crate::server::Registry::default(), None).unwrap(),
