@@ -4,7 +4,7 @@
 use super::render_ability;
 use crate::continuous::{LayerSpec, Modification};
 use crate::effect::build::{destroy, target};
-use crate::effect::{Comparison, Objects, Players};
+use crate::effect::Objects;
 use crate::ids::Zone;
 use crate::{Ability, Colors, Filter, Subtype, TargetKind, TargetSpec, Types};
 
