@@ -10,18 +10,19 @@ use super::words::{colors, list};
 use crate::Join;
 use crate::PlayerDesignation::CitysBlessing;
 use crate::effect::{
-    Amount, Comparison, Condition, Effect, Objects, Players, PutTo, Regeneration, Span, Taken,
-    Tally,
+    Amount, Condition, Effect, Objects, Players, PutTo, Regeneration, Span, Taken, Tally,
 };
 use crate::filter::Filter;
 use crate::ids::TurnStep;
 use crate::trigger::TriggerEvent;
 use crate::{Duration, Modification};
+use conditionals::trails;
 
 mod any_number;
 mod before_return;
 pub use any_number::render_any_number;
 mod chosen;
+mod conditionals;
 mod delayed_tokens;
 mod exchange;
 mod exile;
@@ -239,6 +240,7 @@ impl Ctx {
     }
 
     /// A conditional instruction, followed by its alternative when it has one.
+    #[allow(clippy::too_many_lines, reason = "one arm per shape of condition")]
     pub(super) fn conditional(
         &mut self,
         condition: Condition,
@@ -246,7 +248,10 @@ impl Ctx {
         otherwise: Option<&Effect>,
         previous: Option<&Effect>,
     ) -> Vec<String> {
-        if let Some(clauses) = self.unless_forms(condition, then, otherwise, previous) {
+        if let Some(clauses) = self
+            .two_conditions(condition, then, otherwise, previous)
+            .or_else(|| self.unless_forms(condition, then, otherwise, previous))
+        {
             return clauses;
         }
         // When the effect acts on the same target it checks, introduce the target first:
@@ -806,25 +811,6 @@ impl Ctx {
 pub(super) fn prefix(clauses: &mut [String], words: &str) {
     if let Some(first) = clauses.first_mut() {
         *first = format!("{words}{}", super::words::uncapitalized(first));
-    }
-}
-
-/// Whether Oracle text says `condition` after the instruction it holds for: "You may play the
-/// exiled card ... if a library has twenty or fewer cards in it.", and "Draw a card if it was
-/// attacking. Otherwise, [this] deals 1 damage to each opponent."
-fn trails(condition: Condition, otherwise: Option<&Effect>) -> bool {
-    if otherwise.is_some() {
-        matches!(
-            condition,
-            Condition::Is(Objects::TriggeredOn, Filter::Attacking)
-        )
-    } else {
-        matches!(
-            condition,
-            Condition::CastSpellOfColor(..)
-                | Condition::Compare(Amount::Fewest(..), ..)
-                | Condition::Compare(Amount::Power(Objects::This), Comparison::Equal, _)
-        )
     }
 }
 

@@ -181,14 +181,10 @@
   },
   "Let's Play a Game": {
     "reason": "wording",
-    "note": "There are three modes, so \"one or more\" is one and optionally up to three, and modes are chosen as the spell is cast.",
-    "missing": [
-      "1"
-    ],
+    "note": "Modes are chosen as the spell is cast, which Oracle text leaves out here.",
+    "missing": [],
     "extra": [
-      "3",
-      "cast",
-      "may"
+      "cast"
     ]
   },
   "Life and Limb": {

@@ -1,6 +1,7 @@
 //! Templates for what a player gets, loses or counts out: cards drawn, discarded and milled,
 //! life, mana, counters, tokens, and permanents untapped.
 
+mod amount_if;
 mod combination;
 mod counters;
 mod exiled;
@@ -561,21 +562,6 @@ impl Ctx {
         };
         let direction = if round_up { "up" } else { "down" };
         format!("half {whole}, rounded {direction}")
-    }
-
-    /// One of two amounts ([`Amount::If`]) where no sentence says "instead" around it.
-    pub(super) fn amount_if(&mut self, amount: Amount) -> String {
-        let Amount::If {
-            condition,
-            then,
-            otherwise,
-        } = amount
-        else {
-            return self.amount(amount);
-        };
-        let (then, otherwise) = (self.amount(*then), self.amount(*otherwise));
-        let condition = self.condition(*condition);
-        format!("{then} if {condition}, or {otherwise} otherwise")
     }
 
     /// The terms of a product as Oracle text lists them: "{W}{U}", "{C} and one mana of any

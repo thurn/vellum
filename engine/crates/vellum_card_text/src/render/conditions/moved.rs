@@ -4,10 +4,19 @@
 use super::super::filters::Kind;
 use super::super::words::with_article;
 use super::{Ctx, kind_of};
+use crate::Players;
 use crate::target::TargetKind;
 use crate::{Amount, Comparison, Condition, Effect, Filter, Objects, Zone};
 
 impl Ctx {
+    /// "You control a prime number of lands": the right amount says nothing.
+    pub(super) fn prime(&mut self, left: Amount) -> String {
+        match self.holding(left) {
+            Some((verb, noun)) => format!("you {verb} a prime number of {noun}"),
+            None => format!("{} is a prime number", self.amount(left)),
+        }
+    }
+
     /// A comparison that cards word in their own way: of a turn tally, of what an
     /// instruction did "this way", or of a creature that died.
     pub(super) fn compared_in_their_words(
@@ -16,6 +25,14 @@ impl Ctx {
         comparison: Comparison,
         right: Amount,
     ) -> Option<String> {
+        if let (
+            Amount::Life(Players::You),
+            Comparison::AtLeast,
+            Amount::Most(Players::EachPlayer, &Amount::Life(Players::You)),
+        ) = (left, comparison, right)
+        {
+            return Some("you have the most life or are tied for most life".to_owned());
+        }
         let tally = self.tally_condition(left, comparison, right);
         tally
             .or_else(|| self.put_on_this_way(left, comparison, right))

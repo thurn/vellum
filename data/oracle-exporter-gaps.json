@@ -3520,5 +3520,11 @@
     "card": "Venerated Loxodon",
     "scenario": "creatures convoke only their colors though mana of any type can be spent",
     "gap": "The script taps the Swamp and then the four creatures, and has recorded no white mana for {W}, which the Swamp's black mana pays under Vizier of the Menagerie. Told to spend that black mana, XMage has none left once the creatures have convoked. Why is not diagnosed. Forge plays the scenario as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wail of the Forgotten",
+    "scenario": "generated 11: cast from hand with filter partners",
+    "gap": "XMage asks the targeted opponent which card to discard for this mode of the modal spell. The exporter queues that discard where XMage does not look for it, so the choice has no answer."
   }
 ]

@@ -271,6 +271,16 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"add mana of any one color, the number of different \1 among \2",
     ),
     (r"\bcast the exiled card\b", "cast it"),
+    # "No other creatures of yours" is "you don't control another".
+    (r"\byou control no other (\w+?)s\b", r"you not control another \1"),
+    # After a search by another player, your own instruction may say "you" again.
+    (r"(\bthen shuffle ?\. )you create\b", r"\1create"),
+    (r"\byou draw a card and you lose\b", "you draw a card and lose"),
+    # The cards you just exiled "were exiled this way".
+    (
+        r"\bif you exiled an? (land|nonland) card this way\b",
+        r"if at least one \1 card was exiled this way",
+    ),
 ]
 
 # "2", "+1/+1", "-X/-X", "X" and "{2}".
@@ -290,6 +300,8 @@ COUNTED: frozenset[str] = frozenset("discard draw lose mill scry surveil".split(
 def singular(word: str) -> str:
     """Plain English plurals and verb endings: "cards", "draws" and "libraries" become "card",
     "draw" and "library"."""
+    if word in ("fungi", "fungus"):
+        return "fungus"
     if len(word) > 4 and word.endswith("ies"):
         return word[:-3] + "y"
     if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
