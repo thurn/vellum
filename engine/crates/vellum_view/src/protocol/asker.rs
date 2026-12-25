@@ -43,7 +43,7 @@ pub(super) fn decision_does<L: Layout>(
         {
             Does::StationWithToughness
         }
-        _ if vellum_engine::choosing_emerge_sacrifice(obs.shown()) => Does::Emerge,
+        _ if vellum_engine::choosing_emerge_sacrifice(obs.shown(), t) => Does::Emerge,
         Purpose::May => resolving
             .and_then(|entry| optional::does(entry.ability_in(t)?))
             .unwrap_or_else(|| asker_does(t, resolving)),

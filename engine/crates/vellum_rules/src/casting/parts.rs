@@ -297,6 +297,18 @@ fn spell_parts_payable<L: Layout>(
     {
         return Ok(false);
     }
+    // The permanent that settles X is compared with its own. It is the face's whole additional
+    // cost, so what is left to check is what the casting options add, as escape does.
+    if t.can(Capability::XTargets) && super::x_from_cost::settles(face) {
+        let bare = Face {
+            additional_cost: &[],
+            ..*face
+        };
+        return Ok(
+            super::x_from_cost::spell_part_payable(s, t, player, slot, face)
+                && spell_payable(s, t, player, slot, &bare, costs)?,
+        );
+    }
     if moving::has_moving_parts(t, face, costs) {
         return moving::payable(s, t, player, slot, face, costs);
     }

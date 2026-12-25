@@ -38,6 +38,7 @@ pub mod causes_and_batches;
 pub mod checks_and_targeting;
 pub mod choices;
 pub mod chosen;
+mod chosen_counters_and_x_sacrifices;
 pub mod cloaks_and_exiles;
 mod clues_and_found;
 pub mod coins;
@@ -300,6 +301,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     base_power::BY_CARD,
     battlefield_or_hand::BY_CARD,
     zones_colors_and_counters::BY_CARD,
+    chosen_counters_and_x_sacrifices::BY_CARD,
     bending::BY_CARD,
     blighted_lands::BY_CARD,
     block_triggers::BY_CARD,

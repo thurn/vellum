@@ -13,6 +13,10 @@ use crate::words::SubtypeWords;
 
 /// The characteristics printed on one face.
 #[derive(Clone, Copy, Debug)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each says one thing the card prints"
+)]
 pub struct Face {
     /// The name of a split half or a back face. Other front faces take [`CardDef::name`], which
     /// is the card's name wherever it is not a permanent or spell with another face up
@@ -62,6 +66,9 @@ pub struct Face {
     /// cost (see [CR 601.3](https://yawgatog.com/resources/magic-rules/#R6013)). Defiant
     /// Stand checks the current combat and Hewed Stone Retainers counts earlier spells.
     pub cast_condition: Option<&'static Condition>,
+    /// Whether [`Face::cast_condition`] limits only casting for the face's printed flashback
+    /// cost ([`Face::flashback_only_if`]).
+    pub cast_condition_of_flashback: bool,
     /// "If ..., you may cast this spell as though it had flash": while the condition holds for
     /// the player who would cast it, the spell may be cast any time they could cast an instant
     /// ([CR 702.8a](https://yawgatog.com/resources/magic-rules/#R7028a)): "'Flash' means 'You
@@ -220,6 +227,7 @@ impl Face {
                     has_adventure: self.has_adventure,
                     additional_cost: self.additional_cost,
                     cast_condition: self.cast_condition,
+                    cast_condition_of_flashback: self.cast_condition_of_flashback,
                     flash_if: self.flash_if,
                     grants: self.grants,
                     excepts: self.excepts,
@@ -612,6 +620,21 @@ impl Face {
             && self.types.intersects(Types::INSTANT.union(Types::SORCERY))
     }
 
+    /// "As long as [condition] and this card is in your graveyard, it has flashback [cost]."
+    /// (Viral Spawning): the flashback cost is among [`Face::casting`], and the card can be
+    /// cast for it only while the condition holds for the player who would cast it
+    /// ([CR 702.34a](https://yawgatog.com/resources/magic-rules/#R70234a)): "'Flashback
+    /// [cost]' means 'You may cast this card from your graveyard". Any other way of casting it
+    /// is not limited.
+    #[must_use]
+    pub const fn flashback_only_if(self, condition: &'static Condition) -> Face {
+        Face {
+            cast_condition: Some(condition),
+            cast_condition_of_flashback: true,
+            ..self
+        }
+    }
+
     /// "Cast this spell only …" ([`Face::cast_condition`]).
     #[must_use]
     pub const fn cast_only_if(self, condition: &'static Condition) -> Face {
@@ -723,6 +746,7 @@ impl Face {
         has_adventure: false,
         additional_cost: &[],
         cast_condition: None,
+        cast_condition_of_flashback: false,
         flash_if: None,
         grants: &[],
         excepts: &[],

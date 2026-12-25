@@ -85,10 +85,11 @@ pub enum CostedAbilities {
 ///
 /// With `mana_abilities` false, mana abilities are not reduced.
 ///
-/// With `only` [`CostedAbilities::Equip`], only equip abilities are reduced, and `targeting`
-/// narrows that to the activations that target an
-/// object the filter accepts, as "Equip abilities you activate that target Cloud cost {2}
-/// less to activate." does. Targets are chosen before the total cost is found
+/// With `only` [`CostedAbilities::Equip`], only equip abilities are reduced. `targeting`
+/// narrows a reduction to the activations that target an object the filter accepts, as "Equip
+/// abilities you activate that target Cloud cost {2} less to activate." does with that `only`,
+/// and Bladegraft Aspirant's "Activated abilities of Equipment you control that target this
+/// creature cost {1} less to activate." with every activated ability. Targets are chosen before the total cost is found
 /// ([CR 601.2c], [CR 601.2f]), so such a reduction is read from the chosen targets. A source
 /// that says `Filter::OneOf(&Objects::This)`, here or in `sources`, names the permanent
 /// with the static ability. A `targeting` reduction has no `min_mana`.

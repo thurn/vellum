@@ -409,13 +409,20 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
 /// Whether an ability whose X its cost settles ([`crate::Ability::x_from_cost`]) has the cost
 /// that says it, and no other ability's cost compares a sacrificed permanent with an X it does
 /// not announce ([`Malformed::XFromCost`]).
-pub(super) const fn x_from_cost(ability: &crate::Ability) -> Checked {
+pub(super) const fn x_from_cost(face: &Face, ability: &crate::Ability) -> Checked {
     let cost = ability.cost();
+    // A spell's part is in its face's additional cost.
+    let spell = matches!(ability.kind(), crate::AbilityKind::Spell) && ability.takes_x_from_cost();
+    let parts = if spell {
+        face.additional_cost
+    } else {
+        cost.parts()
+    };
     let mut settled = 0;
     let mut chosen = 0;
     let mut i = 0;
-    while i < cost.parts().len() {
-        let part = &cost.parts()[i];
+    while i < parts.len() {
+        let part = &parts[i];
         if let CostPart::Chosen(
             CostAction::Sacrifice,
             Chosen {
@@ -443,7 +450,11 @@ pub(super) const fn x_from_cost(ability: &crate::Ability) -> Checked {
     let fits = if ability.takes_x_from_cost() {
         settled == 1
             && chosen == 1
-            && no_mana(cost)
+            && (if spell {
+                face.cost.x == 0 && face.casting.is_empty() && parts.len() == 1
+            } else {
+                no_mana(cost)
+            })
             && !cost.pays_x_life()
             && cost.pays_x_counters().is_none()
             && cost.removes_counted().is_none()

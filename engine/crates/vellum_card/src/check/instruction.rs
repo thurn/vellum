@@ -216,7 +216,7 @@ impl Scope<'_> {
                     | Recipients::Both(_, Objects::All { filter, .. }),
                 ..
             } if filter.needs_a_resolution() => Err(Malformed::ShieldFilter),
-            Effect::AddCounterOfChoice { kinds, .. } if kinds.len() < 2 => {
+            Effect::AddCounterOfChoice { kinds, .. } if kinds.len() == 1 => {
                 Err(Malformed::NoCounters)
             }
             Effect::AddCounterKinds { kinds, .. } => super::counters::kinds_said(kinds),

@@ -21,7 +21,7 @@ use crate::fixed::Full;
 use crate::layout::{Layout, Queue, UnsignedNumber as _, index};
 use crate::replacement::event::Sink;
 use crate::state::{CastKind, CastStep, Casting, State, Target};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use vellum_card::PerPlayer;
 
 /// Records on `target`, the permanent at `slot`, the player it is chosen for, where its
@@ -76,9 +76,7 @@ pub(crate) fn decision<L: Layout>(
         CastStep::Replicate { most } => replicate::decision(s, t, c, most)?,
         CastStep::Splice => super::super::splice::decision(s, t, c)?,
         CastStep::GraveyardType => super::super::graveyard::decision(s, t, c)?,
-        CastStep::Reduced if c.kind == CastKind::Activation => {
-            super::super::x_from_cost::decision(s, t, c)
-        }
+        CastStep::Reduced if settles_x(s, t, c) => super::super::x_from_cost::decision(s, t, c)?,
         CastStep::Reduced => super::super::reduced::decision(s, t, c)?,
         CastStep::CostChoice => super::super::cost_choice::decision(s, t, c)?,
         CastStep::Gift => super::super::gift::decision(s, c)?,
@@ -136,6 +134,13 @@ pub(crate) fn decision<L: Layout>(
             payment,
         } => super::super::outlets::outlet_decision(s, t, c, slot, ability, paid, payment)?,
     })
+}
+
+/// Whether [`CastStep::Reduced`] asks for the permanent that settles X: of an activated ability,
+/// or of a spell whose additional cost says it.
+fn settles_x<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> bool {
+    c.kind == CastKind::Activation
+        || t.can(Capability::XTargets) && super::super::x_from_cost::of_entry(t, top(s))
 }
 
 /// Applies an answer to the machine's question: an option, or an object for a target.
@@ -203,9 +208,12 @@ pub(crate) fn perform<L: Layout>(
                 settle_optional_payment(s, t, &mut c)?;
             }
         }
-        CastStep::Reduced if c.kind == CastKind::Activation => {
+        CastStep::Reduced if settles_x(s, t, &c) => {
             super::super::x_from_cost::choose(s, t, sink, option, object)?;
-            c.step = phyrexian::after_x(s, t, top(s), false);
+            if c.kind != CastKind::Activation {
+                super::super::costs::lock_reduction(s, t, &mut c)?;
+            }
+            c.step = phyrexian::after_x(s, t, top(s), c.free());
             settle_optional_payment(s, t, &mut c)?;
         }
         CastStep::Reduced => {

@@ -476,7 +476,7 @@ pub fn chosen_cost_being_paid<L: Layout>(
     }
     let entry = top(s);
     if matches!(c.step, CastStep::Reduced) {
-        let (action, chosen) = super::x_from_cost::part(entry.ability_in(t)?)?;
+        let (action, chosen) = super::x_from_cost::part_of(t, entry)?;
         return Some((action, chosen, s.entry_words(entry)));
     }
     if !matches!(c.step, CastStep::Objects(_)) {
@@ -533,9 +533,10 @@ pub fn objects_being_chosen<L: Layout>(
 /// its harmonize cost (see CR 702.180b), or a permanent to sacrifice for a lower cost. See CR 702.119c, "You choose which
 /// permanent to sacrifice as you choose to pay a spell's emerge cost (see rule 601.2b), and you
 /// sacrifice that permanent as you pay the total cost (see rule 601.2h)."
-pub fn choosing_emerge_sacrifice<L: Layout>(s: &State<L>) -> bool {
+pub fn choosing_emerge_sacrifice<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     matches!(s.pending(), Pending::Casting(c)
-        if matches!(c.step, CastStep::Reduced) && c.kind != CastKind::Activation)
+        if matches!(c.step, CastStep::Reduced) && c.kind != CastKind::Activation
+            && !(t.can(Capability::XTargets) && super::x_from_cost::of_entry(t, top(s))))
 }
 
 /// The total mana cost of the spell or ability being cast were its X announced as `x`; none

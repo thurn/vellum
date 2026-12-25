@@ -516,7 +516,13 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
             let kinds = matches!(filter, Filter::AnyOf([_, _, ..]));
             let place = matches!(
                 to,
-                PutTo::Battlefield { .. } | PutTo::Hand { reveal: false }
+                PutTo::Battlefield { .. }
+                    | PutTo::Hand { reveal: false }
+                    | PutTo::BattlefieldOrHand {
+                        only: crate::Types::NONE,
+                        your_turn: false,
+                        ..
+                    }
             );
             if *top == 0 && kinds && place {
                 Ok(())

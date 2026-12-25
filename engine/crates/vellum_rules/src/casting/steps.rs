@@ -327,7 +327,9 @@ fn splice_or_announce<L: Layout>(
 pub(super) fn announcing<L: Layout>(s: &State<L>, t: &GameTable, free: bool) -> CastStep<L> {
     let entry = top(s);
     let def_face = t.def(entry.card()).face(entry.face());
-    if x_range_start(def_face, entry.costs(), t.keyed_grants(), free).is_some() {
+    if t.can(Capability::XTargets) && super::x_from_cost::of_entry(t, entry) {
+        CastStep::Reduced
+    } else if x_range_start(def_face, entry.costs(), t.keyed_grants(), free).is_some() {
         super::modal::before_x(t, entry)
     } else {
         phyrexian::after_x(s, t, entry, free)

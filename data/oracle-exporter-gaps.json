@@ -5937,5 +5937,71 @@
     "card": "Xanathar, Guild Kingpin",
     "scenario": "play a land and cast a spell from the top of an opponent's library, for mana of any color",
     "gap": "Forge lets the player play this card from the opponent's library, which the harness does not search when it looks for a card to play, so it finds none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Green Sun's Twilight",
+    "scenario": "Green Sun's Twilight with X 1 puts the chosen cards into the hand",
+    "gap": "Vellum asks whether to take a creature card and then a land card, one question each. XMage chooses both in one selection, which the exporter's commands don't match, so XMage stops with 'Found wrong choice command'."
+  },
+  {
+    "oracle": "forge",
+    "card": "Green Sun's Twilight",
+    "scenario": "Green Sun's Twilight with X 1 puts the chosen cards into the hand",
+    "gap": "Vellum asks whether to take a creature card and then a land card, one question each. Forge asks neither question in that form, so its game ends before the script's answer is used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Green Sun's Twilight",
+    "scenario": "Green Sun's Twilight with X 5 puts the chosen cards onto the battlefield",
+    "gap": "Vellum asks whether to take a creature card and then a land card, one question each. XMage chooses both in one selection, which the exporter's commands don't match, so XMage stops with 'Found wrong choice command'."
+  },
+  {
+    "oracle": "forge",
+    "card": "Green Sun's Twilight",
+    "scenario": "Green Sun's Twilight with X 5 puts the chosen cards onto the battlefield",
+    "gap": "Vellum asks whether to take a creature card and then a land card, one question each. Forge asks neither question in that form, so its game ends before the script's answer is used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Green Sun's Twilight",
+    "scenario": "generated 15: cast from hand with filter partners",
+    "gap": "Vellum asks whether to take a creature card and then a land card, one question each. XMage chooses both in one selection, which the exporter's commands don't match, so XMage stops with 'Found wrong choice command'."
+  },
+  {
+    "oracle": "forge",
+    "card": "Green Sun's Twilight",
+    "scenario": "generated 15: cast from hand with filter partners",
+    "gap": "Vellum asks whether to take a creature card and then a land card, one question each. Forge asks neither question in that form, so its game ends before the script's answer is used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Green Sun's Twilight",
+    "scenario": "generated 18: cast from hand with filter partners",
+    "gap": "Vellum asks whether to take a creature card and then a land card, one question each. XMage chooses both in one selection, which the exporter's commands don't match, so XMage stops with 'Found wrong choice command'."
+  },
+  {
+    "oracle": "forge",
+    "card": "Green Sun's Twilight",
+    "scenario": "generated 18: cast from hand with filter partners",
+    "gap": "Vellum asks whether to take a creature card and then a land card, one question each. Forge asks neither question in that form, so its game ends before the script's answer is used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ichormoon Gauntlet",
+    "scenario": "Ichormoon Gauntlet puts another counter of the kind chosen",
+    "gap": "The exporter capitalizes the kind of counter, and XMage's choice among the counters already on a permanent lists them in lower case, so 'Charge' is not found."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ichormoon Gauntlet",
+    "scenario": "Ichormoon Gauntlet puts another counter of the kind chosen",
+    "gap": "Forge asks for the kind among the counters already on the permanent (ExistingCounter), a choice the harness does not answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nahiri's Sacrifice",
+    "scenario": "Nahiri's Sacrifice deals damage equal to the mana value sacrificed",
+    "gap": "Forge did not cast the spell: the harness cannot script an X that the sacrificed permanent's mana value sets."
   }
 ]

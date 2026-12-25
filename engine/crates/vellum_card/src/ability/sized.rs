@@ -13,6 +13,16 @@ static SIZED_BY_X: LayerSpec = LayerSpec {
     modifications: &[crate::phrases::pt_are(&Amount::X, &Amount::X)],
 };
 
+/// "Its power is equal to X", of a token whose toughness is printed.
+static POWER_SIZED_BY_X: LayerSpec = LayerSpec {
+    affected: Objects::This,
+    condition: None,
+    modifications: &[Modification::DefinePt {
+        power: Some(&Amount::X),
+        toughness: None,
+    }],
+};
+
 impl Ability {
     /// The characteristic-defining ability of an X/X token ([CR 111.3]): "The spell or ability
     /// that creates a token may define the values of any number of characteristics for the
@@ -27,7 +37,13 @@ impl Ability {
         Ability::static_ability(&SIZED_BY_X)
     }
 
-    /// Whether this is [`Ability::sized_by_x`].
+    /// [`Ability::sized_by_x`] of an X/N token, whose power alone is the X its creator settled
+    /// and whose toughness is the printed one: Urabrask's Forge's X/1 Phyrexian Horror.
+    pub const fn power_sized_by_x() -> Ability {
+        Ability::static_ability(&POWER_SIZED_BY_X)
+    }
+
+    /// Whether this is [`Ability::sized_by_x`] or [`Ability::power_sized_by_x`].
     pub const fn is_sized_by_x(&self) -> bool {
         matches!(self.kind(), AbilityKind::Static)
             && matches!(
@@ -37,7 +53,7 @@ impl Ability {
                     condition: None,
                     modifications: [Modification::DefinePt {
                         power: Some(Amount::X),
-                        toughness: Some(Amount::X),
+                        toughness: Some(Amount::X) | None,
                     }],
                 })
             )

@@ -438,6 +438,21 @@ was not found and fixed in the same session. Newest first.
   the scenario "An ability removed for want of a target leaves the next one
   taxed once"; a place on the stack is a number, so no type tells an old one
   from a new one.
+- A game stopped with "a spell offered is payable" when an ability that
+  targets "any target" cost less only for some creature, and its controller
+  could not pay the full cost: the players were still offered as targets. Only
+  the permanents offered were tested for payability (`affordable_activation`).
+  Guard: the scenario "Bladegraft Aspirant makes an Equipment ability that
+  targets it cheaper", whose moments the interface plays; no type separates the
+  targets a reduction reads from the others.
+
+- Nahiri's Sacrifice, before it landed, could offer no permanent to sacrifice
+  when a sacrifice outlet could also take the only creature, and offered an
+  escape that could not pay its other cards. The chosen permanent was withheld
+  from every mana ability, not only from those that move it, and the early test
+  for its cost skipped the parts an escape adds. Guard: the scenarios "The
+  creature sacrificed for Nahiri's Sacrifice may make its mana first" and
+  "Nahiri's Sacrifice can't escape without three other cards to exile".
 
 - A land with an added basic land type tapped for that type's mana at its normal
   cost, though a static ability made the land's mana abilities cost more. Found

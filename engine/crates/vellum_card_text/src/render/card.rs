@@ -305,7 +305,12 @@ fn opening_paragraphs(
     let mut lines = Vec::new();
     let mut keyword_line = None;
     if let Some(condition) = face.cast_condition {
-        lines.push(ctx.cast_restriction(*condition));
+        lines.push(if face.cast_condition_of_flashback {
+            let condition = ctx.condition(*condition);
+            format!("This card has flashback only if {condition}.")
+        } else {
+            ctx.cast_restriction(*condition)
+        });
     }
     if let Some(condition) = face.flash_if {
         lines.push(ctx.flash_permission(*condition));

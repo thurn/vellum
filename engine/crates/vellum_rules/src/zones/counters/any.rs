@@ -80,7 +80,7 @@ pub(super) fn asking<L: Layout>(
     if up_to {
         list.push(Opt::Done)?;
     }
-    debug_assert_eq!(Purpose::RemoveCounterKind.shape(), Shape::Mode);
+    debug_assert_eq!(prompt.purpose.shape(), Shape::Mode);
     Ok(Some(Decision::options(
         player,
         DecisionKind::Mode,
@@ -225,21 +225,52 @@ pub(crate) fn add_of_choice_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let you = run.resolution().entry.controller();
-    let (game, resolution) = run.resolving();
-    let chosen = choices::number_among(
-        game,
-        resolution,
-        you,
-        offered.iter().map(|&kind| kind as u8),
-        Prompt::new(Purpose::AddCounterKind),
-    )?;
-    let kind = CounterKind::ALL[usize::from(chosen)];
+    let kind = if offered.is_empty() {
+        match kind_on(run, objects, you)? {
+            Some(kind) => kind,
+            None => return Ok(Outcome::NOTHING),
+        }
+    } else {
+        let (game, resolution) = run.resolving();
+        let chosen = choices::number_among(
+            game,
+            resolution,
+            you,
+            offered.iter().map(|&kind| kind as u8),
+            Prompt::new(Purpose::AddCounterKind),
+        )?;
+        CounterKind::ALL[usize::from(chosen)]
+    };
     Ok(super::add_instruction(
         run,
         objects,
         kind,
         Amount::Fixed(1),
     )?)
+}
+
+/// The kind of counter already on the permanent `objects` names that another is put of: the
+/// only one it has, or the one `player` chooses among several. `None` where it has none.
+fn kind_on<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    player: crate::ids::Seat,
+) -> Result<Option<CounterKind>, Stop> {
+    let Some(slot) = run.permanents(objects).slots().sole() else {
+        return Ok(None);
+    };
+    let (game, resolution) = run.resolving();
+    if let Some(only) = only_kind(game.state, slot, None) {
+        return Ok(Some(only));
+    }
+    let kinds = kinds(game.state, slot, None);
+    let prompt = Prompt::new(Purpose::AddCounterKind);
+    let Some(d) = asking(player, kinds, false, prompt)? else {
+        return Ok(None);
+    };
+    let d = d.about(Bitboard::single(slot));
+    let answer = resolution.answer(game, &d)?;
+    Ok(answered(d.candidates.option(answer)))
 }
 
 /// [`Effect::RemovePlayerCounters`](vellum_card::Effect::RemovePlayerCounters): from each player

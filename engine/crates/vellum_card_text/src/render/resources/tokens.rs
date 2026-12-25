@@ -46,11 +46,12 @@ impl Ctx {
             (true, false) => "tapped ",
             _ => "",
         };
+        let size_said = x_size(sized.token);
         // Only one card's owner can be meant: "the exiled card's owner creates ...".
         if sized.player == Players::OwnerOf(crate::Objects::ExiledWithThis) {
-            let tokens = self.sized_tokens(sized.token, sized.count, "", Some("X/X"));
-            let tokens = match tokens.strip_prefix("a X/X") {
-                Some(rest) => format!("an X/X{rest}"),
+            let tokens = self.sized_tokens(sized.token, sized.count, "", Some(&size_said));
+            let tokens = match tokens.strip_prefix("a X/") {
+                Some(rest) => format!("an X/{rest}"),
                 None => tokens,
             };
             let size = if sized.size == Amount::ManaValue(crate::Objects::ExiledWithThis) {
@@ -61,10 +62,10 @@ impl Ctx {
             return format!("the exiled card's owner creates {tokens}, where X is {size}");
         }
         self.clause(sized.player, ("create", "creates"), |c| {
-            let tokens = c.sized_tokens(sized.token, sized.count, adjectives, Some("X/X"));
+            let tokens = c.sized_tokens(sized.token, sized.count, adjectives, Some(&size_said));
             // "X" is said "ex": "an X/X".
-            let tokens = match tokens.strip_prefix("a X/X") {
-                Some(rest) => format!("an X/X{rest}"),
+            let tokens = match tokens.strip_prefix("a X/") {
+                Some(rest) => format!("an X/{rest}"),
                 None => tokens,
             };
             if sized.size == Amount::Carried
@@ -447,4 +448,17 @@ fn said_last(all_colors: bool) -> (&'static str, &'static str) {
     } else {
         ("", "")
     }
+}
+
+/// How the size of a token created with an X is said: "X/X", or "X/1" where only its power is
+/// that X.
+fn x_size(token: &CardDef) -> String {
+    let power_only = token.faces.first().and_then(|face| {
+        let sized = face.abilities.iter().find(|a| a.is_sized_by_x())?;
+        let [Modification::DefinePt { toughness: None, .. }] = sized.layer()?.modifications else {
+            return None;
+        };
+        face.toughness
+    });
+    power_only.map_or_else(|| "X/X".to_owned(), |toughness| format!("X/{toughness}"))
 }

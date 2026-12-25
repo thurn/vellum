@@ -104,6 +104,11 @@ impl Ctx {
         // one plus the mana value of the sacrificed artifact".
         if let Amount::Plus(n, amount) = count {
             let whose = self.possessive(player);
+            // "The top X plus one cards", where X is the spell's own.
+            if *amount == Amount::X {
+                let n = number(n);
+                return format!("the {end} X plus {n} cards of {whose} library");
+            }
             let amount = if let Amount::ManaValue(objects) = *amount {
                 format!("the mana value of {}", self.objects(objects))
             } else {

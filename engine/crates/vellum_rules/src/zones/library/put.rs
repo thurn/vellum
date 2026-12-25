@@ -283,7 +283,16 @@ pub(super) fn choose_each<L: Layout>(
             taken.insert(slot);
         }
     }
-    put_to(run.game(), player, taken, to)?;
+    // One choice of place for all of them.
+    if let PutTo::BattlefieldOrHand { tapped, .. } = to {
+        if !taken.is_empty() {
+            let (game, resolution) = run.resolving();
+            let may = Some(Filter::Any);
+            battlefield_or_hand(game, resolution, player, taken, tapped, may)?;
+        }
+    } else {
+        put_to(run.game(), player, taken, to)?;
+    }
     Ok(taken)
 }
 

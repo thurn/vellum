@@ -205,6 +205,11 @@ impl<L: Layout> Paying<L> {
         } else {
             Spared::None
         };
+        // The permanent whose sacrifice settles the spell's X is sacrificed after its mana.
+        let paid = (t.can(Capability::XTargets))
+            .then(|| crate::casting::spell_paid(s, t, slot))
+            .flatten();
+        let spared = paid.map_or(spared, |paid| Spared::Moved(paid, paid));
         if !t.can_either(Capability::RemembersMana, Capability::MarksMana) {
             return Paying {
                 spared,

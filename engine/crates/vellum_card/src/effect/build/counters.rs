@@ -466,3 +466,13 @@ pub const fn add_counter_of_choice(objects: Objects, kinds: &'static [CounterKin
 pub const fn put_each_kind_among(among: Objects, onto: Objects) -> Effect {
     Effect::Choice(crate::ChoiceEffect::PutEachKindAmong { among, onto })
 }
+
+/// "Choose a counter on [permanent]. Put an additional counter of that kind on that
+/// permanent.": [`Effect::AddCounterOfChoice`] that offers the kinds already on it, asked only
+/// where it has more than one. A permanent with no counter gets none.
+pub const fn add_counter_of_a_kind_on(objects: Objects) -> Effect {
+    Effect::AddCounterOfChoice {
+        objects,
+        kinds: &[],
+    }
+}

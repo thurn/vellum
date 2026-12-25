@@ -123,11 +123,11 @@ fn aimed_among(t: &GameTable, rules: Rules) -> bool {
     })
 }
 
-/// Whether what `ability` targets may lower its cost: by a rule about equip abilities
+/// Whether what `ability` targets may lower its cost: by a rule that reads the targets
 /// ([`any_aimed`]) or by its own words ([`Ability::aimed_cost_reduction`]).
 #[inline]
 pub(crate) fn may_be_aimed(t: &GameTable, ability: &Ability) -> bool {
-    ability.aimed_cost_reduction().is_some() || (any_aimed(t) && ability.is_equip())
+    ability.aimed_cost_reduction().is_some() || (any_aimed(t) && !ability.is_special_action())
 }
 
 /// The generic mana that reductions read from the targets ([`vellum_card::AbilityCost::targeting`])
@@ -149,7 +149,7 @@ pub(crate) fn aimed_reduction<L: Layout>(
     let own = ability.aimed_cost_reduction().map_or(0, |amount| {
         crate::interpret::amount_aimed(s, t, source, player, *amount, target).unwrap_or(u32::MAX)
     });
-    if !ability.is_equip() || !any_aimed(t) {
+    if ability.is_special_action() || !any_aimed(t) {
         return own;
     }
     let rules = reductions_in_force(s, t, player, source, ability, Some(target), true).less;

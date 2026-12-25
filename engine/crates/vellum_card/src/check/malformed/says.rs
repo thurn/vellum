@@ -90,7 +90,7 @@ impl Malformed {
                 "`TargetSpec::exactly_x` belongs on the own target of a spell, of an activated ability with {X} in its mana cost or of \"When this enters\", not on a mode's or on another triggered ability's, whose X nothing limits to the legal targets"
             }
             Malformed::XFromCost => {
-                "`Ability::x_from_cost` belongs on an activated ability with no mana in its cost and one chosen part, which sacrifices one permanent that a filter such as `mana_value_is_x()` compares with X, and a cost with such a part needs it"
+                "`Ability::x_from_cost` belongs on an activated ability with no mana in its cost, or on a spell with no {X} and no casting option, with one chosen part (the whole additional cost of a spell), which sacrifices one permanent that a filter such as `mana_value_is_x()` compares with X, and a cost with such a part needs it"
             }
             Malformed::PaidTarget => {
                 "`TargetSpec::if_paid` and `unless_paid` belong on a spell's own target, one of them at most: put `.only_if(&Condition::Paid(..))` on a triggered ability that asks what was paid"

@@ -179,6 +179,12 @@ fn affordable_activation<L: Layout>(
         }
     }
     set.objects = objects;
+    // A player and an ability are no object a reduction reads, so they cost the whole of it.
+    let others = !set.players.is_empty() || set.abilities != 0;
+    if others && !payability.covers(s, t, c, entry, cost)? {
+        set.players = vellum_kernel::PlayerSet::NOBODY;
+        set.abilities = 0;
+    }
     Ok(())
 }
 

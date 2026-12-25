@@ -34,8 +34,26 @@ pub(super) fn cast_condition_holds<L: Layout>(
     !t.can(Capability::CastConditions)
         || (face
             .cast_condition
+            .filter(|_| !face.cast_condition_of_flashback)
             .is_none_or(|condition| crate::interpret::holds_for(s, t, slot, player, condition))
             && (!face.is_legendary_spell() || may_cast_legendary(s, player)))
+}
+
+/// Whether casting `face` of the card in `slot` with the options `costs` is within the limit a
+/// card puts on its flashback alone ([`Face::flashback_only_if`], see
+/// [CR 601.3](https://yawgatog.com/resources/magic-rules/#R6013)): "A player can begin to cast a
+/// spell only if a rule or effect allows that player to cast it".
+pub(super) fn flashback_condition_holds<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+) -> bool {
+    face.cast_condition
+        .filter(|_| face.cast_condition_of_flashback && costs.pays_printed_flashback(face))
+        .is_none_or(|condition| crate::interpret::holds_for(s, t, slot, player, condition))
 }
 
 /// Whether `player` may cast a legendary instant or sorcery ([CR 205.4e]): "A player can’t cast a

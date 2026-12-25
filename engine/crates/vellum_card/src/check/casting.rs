@@ -18,6 +18,9 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
         moved: Moved::NONE,
         those: super::Those::Other,
     };
+    if face.cast_condition_of_flashback && !has_flashback(face.casting) {
+        return Err(Malformed::CastCondition);
+    }
     let as_it_is_cast = [face.cast_condition, face.flash_if];
     let mut i = 0;
     while i < as_it_is_cast.len() {
@@ -148,6 +151,18 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         i += 1;
     }
     Ok(())
+}
+
+/// Whether `casting` has a printed flashback cost.
+const fn has_flashback(casting: &[CastingOption]) -> bool {
+    let mut i = 0;
+    while i < casting.len() {
+        if matches!(casting[i], CastingOption::Flashback { .. }) {
+            return true;
+        }
+        i += 1;
+    }
+    false
 }
 
 /// Whether `parts` has a choice of costs.

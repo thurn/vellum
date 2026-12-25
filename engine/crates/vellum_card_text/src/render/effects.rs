@@ -559,6 +559,13 @@ impl Ctx {
             } => vec![self.create_tokens(player, token, count, arrival)],
             Effect::CreateSizedTokens(sized) => vec![self.create_sized_tokens(sized)],
             Effect::CreateTokensWithCounters(made) => vec![self.create_countered_tokens(made)],
+            Effect::AddCounterOfChoice { objects, kinds: [] } => {
+                let permanent = self.each_of(objects);
+                vec![
+                    format!("choose a counter on {permanent}"),
+                    "put an additional counter of that kind on that permanent".to_owned(),
+                ]
+            }
             Effect::AddCounterOfChoice { objects, kinds } => {
                 let names: Vec<String> = kinds.iter().map(|kind| kind.name().to_owned()).collect();
                 let which = super::words::list(&names, "or");

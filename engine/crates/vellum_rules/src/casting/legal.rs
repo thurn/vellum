@@ -29,7 +29,7 @@ use super::targets::costs as target_costs;
 use super::targets::{Itself, targetable};
 use super::timing::{others_give_instant_speed, sorcery_timing};
 use super::{convoke, waterbend};
-use cast_condition::{CAST_LIMITS, cast_condition_holds, in_time};
+use cast_condition::{CAST_LIMITS, cast_condition_holds, flashback_condition_holds, in_time};
 use vellum_kernel::layout::PaymentCost;
 
 mod activation;
@@ -248,6 +248,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     // that supplied the timing still has to satisfy the face's condition (CR 601.3).
     let no_mana = if t.can_any(CAST_LIMITS) {
         if !cast_condition_holds(s, t, player, slot, face)
+            || !flashback_condition_holds(s, t, player, slot, face, costs)
             || !cast_condition::pays_for_flash_if_needed(s, t, player, slot, face, costs, from)
         {
             return Some(Refusal::Timing { by: None });

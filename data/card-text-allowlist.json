@@ -5123,5 +5123,24 @@
       "among",
       "owner"
     ]
+  },
+  "Green Sun's Twilight": {
+    "reason": "wording",
+    "note": "The renderer says the card's two cases as one branch each: with X of 5 or more the two optional picks, then one choice of battlefield or hand for both cards, and otherwise the same picks into the hand. The rest goes to the bottom in a random order either way.",
+    "diff": [
+      "Green Sun's Twilight: {+if X is 5 or more ,+} reveal the top X plus one cards of your library . [-choose-] {+you may put+} a creature card and/or a land card from among them [-. put those cards-] {+onto the battlefield or+} into your hand [-and-] {+. put+} the rest on the bottom of your library in a random order . [-if-] {+otherwise , reveal the top+} X [-is 5 or more ,-] {+plus one cards of your library . you may+} put [-the chosen cards onto the battlefield or-] {+a creature card and/or a land card from among them+} into your hand [-and-] {+. put+} the rest on the bottom of your library in a random order [-instead-] ."
+    ]
+  },
+  "Viral Spawning": {
+    "reason": "wording",
+    "note": "The renderer says the flashback keyword apart from its condition. The condition limits only the flashback cost, which is castable only from the graveyard, so \"and this card is in your graveyard\" adds nothing.",
+    "missing": [
+      "graveyard",
+      "long",
+      "your"
+    ],
+    "extra": [
+      "only"
+    ]
   }
 }

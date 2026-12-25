@@ -68,6 +68,7 @@ mod terms;
 mod timing;
 mod waterbend;
 mod x_from_cost;
+pub(crate) use x_from_cost::spell_paid;
 mod x_options;
 pub(crate) use x_options::affordable_x_options;
 

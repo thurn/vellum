@@ -70,6 +70,7 @@ impl Face {
             has_adventure: self.has_adventure,
             additional_cost: self.additional_cost,
             cast_condition: self.cast_condition,
+            cast_condition_of_flashback: self.cast_condition_of_flashback,
             flash_if: self.flash_if,
             grants: self.grants,
             excepts: self.excepts,

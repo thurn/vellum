@@ -695,13 +695,17 @@ impl Ability {
     /// 601.2b–i." The cost has one part that sacrifices one permanent, whose filter says "with
     /// [characteristic] X" ([`crate::Filter::equal_to_x`]), and no mana.
     ///
+    /// Of a spell ability, the part is in the face's additional cost, as in "As an additional
+    /// cost to cast this spell, sacrifice an artifact or creature with mana value X." (Nahiri's
+    /// Sacrifice), and the spell has mana in its cost but no {X}.
+    ///
     /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
     /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
     #[must_use]
     pub const fn x_from_cost(self) -> Ability {
         assert!(
-            matches!(self.kind, AbilityKind::Activated),
-            "only an activated ability has an X that its cost settles"
+            matches!(self.kind, AbilityKind::Activated | AbilityKind::Spell),
+            "only an activated ability or a spell has an X that its cost settles"
         );
         Ability {
             flags: self.flags | X_FROM_COST,
