@@ -23,11 +23,9 @@ const DETECTIVE_TURNED_UP: Trigger = Trigger::of(
 
 /// "Whenever this creature or another Detective you control enters and whenever a Detective you
 /// control is turned face up."
-const DETECTIVE_ENTERS_OR_TURNS_UP: Trigger = Trigger::of(
-    TriggerEvent::Enters,
-    Subject::ThisOr(DETECTIVE_YOU_CONTROL),
-)
-.also(&DETECTIVE_TURNED_UP);
+const DETECTIVE_ENTERS_OR_TURNS_UP: Trigger =
+    Trigger::of(TriggerEvent::Enters, Subject::ThisOr(DETECTIVE_YOU_CONTROL))
+        .also(&DETECTIVE_TURNED_UP);
 
 pub static CARD: CardDef = Printed::ProjektorInspector
     .abilities(&[

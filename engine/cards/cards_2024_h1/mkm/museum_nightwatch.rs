@@ -10,7 +10,11 @@
 
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::MuseumNightwatch
-    .abilities(&[Ability::triggered(&Trigger::DIES).effect(&create_tokens(you(), &crate::tokens::DETECTIVE, 1))])
+    .abilities(&[Ability::triggered(&Trigger::DIES).effect(&create_tokens(
+        you(),
+        &crate::tokens::DETECTIVE,
+        1,
+    ))])
     .casting(&[CastingOption::Disguise(Cost::mana(mana("{1}{W}")))])
     .card()
     .creating(&[&crate::tokens::DETECTIVE]);
