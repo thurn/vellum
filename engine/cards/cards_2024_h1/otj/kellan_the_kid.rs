@@ -83,7 +83,14 @@ pub mod scenarios {
         ME.targets_player(ME),
         Resolve,
         ME.deciding(DecisionKind::CastOffer, 2),
-        ME.chooses(DecisionKind::CastOffer, GIANT),
+        ME.answers(
+            DecisionKind::CastOffer,
+            Pick::Cast {
+                card: GIANT,
+                face: FaceIx::FRONT,
+                costs: Castings::NONE,
+            },
+        ),
         Resolve,
         ME.controls(GIANT, 1),
     ])];
