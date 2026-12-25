@@ -386,6 +386,9 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
             answer_kind = "DistributeCounters"
         elif purpose == "add-counter-kind":
             pick = {"pick": "Named", "name": counter_kind_name(cast(int, pick["n"]))}
+        elif purpose == "create-token-kind":
+            # Forge names the choice after the token, without the word "Token".
+            pick = dict(pick, name=cast(str, pick["name"]).removesuffix(" Token"))
         elif purpose == "choose-keyword":
             pick = {
                 "pick": "Named",

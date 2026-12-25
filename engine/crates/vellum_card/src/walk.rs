@@ -12,7 +12,7 @@ use crate::characteristics::Subtypes;
 use crate::continuous::Modification;
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
-use crate::effect::{Amount, Condition, Effect, Objects, Players};
+use crate::effect::{Amount, ChoiceEffect, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::words::Words;
 
@@ -198,6 +198,31 @@ impl CardDef {
                         && let Some(made) = keyword.token()
                     {
                         (visit.borrow_mut())(made);
+                    } else if !emblems_only
+                        && let Effect::Choice(ChoiceEffect::CreateOneOf { tokens }) = *instruction
+                    {
+                        for made in tokens {
+                            (visit.borrow_mut())(made);
+                        }
+                    }
+                    false
+                });
+            }
+        }
+    }
+
+    /// Calls `visit` with every token that an instruction of the card's faces offers its
+    /// controller a choice of ([`ChoiceEffect::CreateOneOf`]), in the card's order.
+    pub fn offers_tokens(&self, visit: &mut dyn FnMut(&'static CardDef)) {
+        let visit = std::cell::RefCell::new(visit);
+        for face in self.faces {
+            let abilities = face.abilities.iter().chain(face.grants);
+            for effect in abilities.flat_map(crate::Ability::data_effects) {
+                effect.any(&|instruction| {
+                    if let Effect::Choice(ChoiceEffect::CreateOneOf { tokens }) = *instruction {
+                        for token in tokens {
+                            (visit.borrow_mut())(token);
+                        }
                     }
                     false
                 });

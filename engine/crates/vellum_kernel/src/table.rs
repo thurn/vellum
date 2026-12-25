@@ -40,6 +40,7 @@ mod resolved_names;
 mod reveal_mana;
 mod ring;
 mod rules;
+mod token_choices;
 
 pub use crate::payable::{ANY_COLOR, is_instant_mana, outlets::*};
 pub use capability::{Capabilities, Capability};
@@ -248,6 +249,9 @@ pub struct GameTable {
     speed: Option<(CardIx, LargeCardIx)>,
     /// The game indices of its dungeons, in order ([`GameTable::dungeon`]).
     dungeons: Vec<usize>,
+    /// The game indices of the tokens its cards offer a choice of, in order
+    /// ([`GameTable::token_choice`]).
+    token_choices: Vec<usize>,
     /// [`GameTable::batches`].
     batches: bool,
     /// Per game index of a card with an effect that lasts while what it affects has a counter,
@@ -505,6 +509,7 @@ impl GameTable {
         };
         let mut table = Self {
             dungeons: dungeons::numbered(&defs),
+            token_choices: token_choices::numbered(&defs),
             format,
             cards,
             defs,

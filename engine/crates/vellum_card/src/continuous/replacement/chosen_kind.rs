@@ -158,6 +158,7 @@ impl ChosenKind {
             | Purpose::PutCounters
             | Purpose::RemoveCounterKind
             | Purpose::AddCounterKind
+            | Purpose::CreateTokenKind
             | Purpose::MayPay
             | Purpose::UnlessPays
             | Purpose::UnlessPaysLife

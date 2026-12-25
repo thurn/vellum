@@ -145,6 +145,7 @@ const NUMBERED: &[&str] = &[
     "parity",
     "remove-counter-kind",
     "add-counter-kind",
+    "create-token-kind",
     "squad",
     "tap-cost",
     "tap-x",

@@ -125,9 +125,15 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
     resolution killed to the command zone (CR 903.9a)."""
     if before.get("purpose") == "pay-any-counters":
         return None
-    if before.get("purpose") in ("learn", "forage", "anchor", "form"):
-        # Forge asks learn's one card, whether to forage, or an entering permanent's anchor word
-        # or form, inside the Resolve that resolves the trigger or spell, so nothing is left on its stack
+    if before.get("purpose") in (
+        "learn",
+        "forage",
+        "anchor",
+        "form",
+        "create-token-kind",
+    ):
+        # Forge asks learn's one card, whether to forage, which token to create, or an entering
+        # permanent's anchor word or form, inside the Resolve that resolves the trigger or spell, so nothing is left on its stack
         # after Vellum's mode.
         return None
     if before.get("purpose") in ("choose-pile", "choose-revealed-pile", "search-zone"):

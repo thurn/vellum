@@ -229,6 +229,12 @@ impl Player {
         self.answers(DecisionKind::Mode, Pick::Number { n: kind as u64 })
     }
 
+    /// Creates the token named `token`, where an instruction offers several
+    /// ([`vellum_card::Purpose::CreateTokenKind`]).
+    pub const fn chooses_token(self, token: &'static str) -> Action {
+        self.answers(DecisionKind::Mode, Pick::Named { name: token })
+    }
+
     /// Chooses the anchor word `word` as a permanent enters ([`vellum_card::Purpose::Anchor`]).
     pub const fn chooses_anchor(self, word: &'static str) -> Action {
         self.answers(DecisionKind::Mode, Pick::Named { name: word })

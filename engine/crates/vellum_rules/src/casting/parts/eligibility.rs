@@ -173,6 +173,10 @@ pub(in crate::casting) fn payable_through<L: Layout>(
                 s, t, player, itself, action, chosen, words,
             )) >= u64::from(n)
         }
+        Measure::DifferentNames(n) => {
+            let able = candidates_through(s, t, player, itself, action, chosen, words);
+            super::different_names::payable(s, t, able, n)
+        }
         Measure::TotalPower(n) => {
             s.sum_objects(
                 candidates_through(s, t, player, itself, action, chosen, words),
@@ -233,7 +237,10 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             | Measure::TotalManaValueX,
         ) => Purpose::ExileCost,
         (CostAction::ReturnToHand, Measure::Count(_)) => Purpose::ReturnToHandCost,
-        (CostAction::Sacrifice, Measure::Count(_) | Measure::AtLeast(_)) => Purpose::Sacrifice,
+        (
+            CostAction::Sacrifice,
+            Measure::Count(_) | Measure::AtLeast(_) | Measure::DifferentNames(_),
+        ) => Purpose::Sacrifice,
         (CostAction::Tap, Measure::ExactlyX) => Purpose::TapX,
         (CostAction::RemoveCounter(_), Measure::Count(_)) => Purpose::RemoveCountersAmong,
         (CostAction::PutCounters(CounterKind::MinusOne, _), Measure::Count(_)) => Purpose::Blight,

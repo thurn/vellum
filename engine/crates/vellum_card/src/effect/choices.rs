@@ -13,6 +13,7 @@
 use super::Players;
 use crate::characteristics::Subtype;
 use crate::continuous::ChosenKind;
+use crate::definition::CardDef;
 use crate::filter::Filter;
 use crate::prompt::Prompt;
 
@@ -46,4 +47,12 @@ pub enum ChoiceEffect {
         among: Filter,
         prompt: Prompt,
     },
+    /// "Create your choice of a [token], a [token], or a [token]": the ability's controller
+    /// chooses one of `tokens` as the instruction is reached ([CR 608.2d]), and creates one.
+    /// The card's text has no "choose one", so the ability is not modal ([CR 700.2]) and
+    /// nothing is chosen as it is activated. Transmutation Font.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    /// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
+    CreateOneOf { tokens: &'static [&'static CardDef] },
 }

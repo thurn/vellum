@@ -202,32 +202,39 @@ pub(super) fn pick_in<L: Layout>(
         Pick::DefendingPlayer => Opt::Defender(None),
         // A plan past what the layout's index names is no option.
         Pick::Plan { i } => Opt::Plan(L::Index::try_from(usize::from(i)).ok()?),
-        Pick::Named { name } => {
-            if matches!(d.prompt.purpose, Purpose::Dungeon | Purpose::Room) {
-                return option_index(d, |o| match o {
-                    Opt::Number(n) => {
-                        crate::script::value_name(
-                            t,
-                            s,
-                            d,
-                            vellum_engine::UnsignedNumber::to_u8_saturating(n),
-                        ) == Some(name)
-                    }
-                    _ => false,
-                });
-            }
-            let kind = ChosenKind::of_purpose(d.prompt.purpose)?;
-            return option_index(d, |o| match o {
-                Opt::Number(n) => ChosenValue::<L>::of_number(
-                    kind,
-                    vellum_engine::UnsignedNumber::to_u8_saturating(n),
-                )
-                .is_some_and(|v| v.name(t) == *name),
-                _ => false,
-            });
-        }
+        Pick::Named { name } => return named_pick(t, s, d, name),
     };
     option_index(d, |o| o == wanted)
+}
+
+/// The option of `d` that stands for the value named `name`: a dungeon, a room, a token to create
+/// or a value of a catalog.
+fn named_pick<L: Layout>(
+    t: &GameTable,
+    s: &State<L>,
+    d: &Decision<L>,
+    name: &'static str,
+) -> Option<Choice> {
+    if matches!(
+        d.prompt.purpose,
+        Purpose::Dungeon | Purpose::Room | Purpose::CreateTokenKind
+    ) {
+        return option_index(d, |o| match o {
+            Opt::Number(n) => {
+                let n = vellum_engine::UnsignedNumber::to_u8_saturating(n);
+                crate::script::value_name(t, s, d, n) == Some(name)
+            }
+            _ => false,
+        });
+    }
+    let kind = ChosenKind::of_purpose(d.prompt.purpose)?;
+    option_index(d, |o| match o {
+        Opt::Number(n) => {
+            let n = vellum_engine::UnsignedNumber::to_u8_saturating(n);
+            ChosenValue::<L>::of_number(kind, n).is_some_and(|v| v.name(t) == *name)
+        }
+        _ => false,
+    })
 }
 
 /// The face and ability that define the trigger, even if its source has since changed.

@@ -13,6 +13,7 @@ use super::wording::{
     modal_target_title, mode_subtitle, pile_word, range_words, spree_words, tiered_words,
 };
 use super::{Lies, Pile, PromptView, ShapeBody, Words};
+use crate::card_records::token_record_key;
 use crate::protocol::ObjectId;
 use crate::protocol::{Side, ZoneName, division_targets, mana_text, shown, side, slots};
 use crate::script::Subject;
@@ -182,6 +183,7 @@ fn show_answers<L: Layout>(
         | Purpose::Form
         | Purpose::RemoveCounterKind
         | Purpose::AddCounterKind
+        | Purpose::CreateTokenKind
         | Purpose::ChooseKeyword
         | Purpose::Anchor => show_choices(view, t, obs, d),
         Purpose::ChoosePile | Purpose::ChooseRevealedPile => show_piles(view, obs, d),
@@ -399,6 +401,7 @@ fn show_modes<L: Layout>(
                         .then(|| mana_text(mode.cost)),
                     name: mode.label.map(str::to_owned),
                     pawprints: (mode.pawprints != 0).then_some(mode.pawprints),
+                    token_printing: None,
                 })
                 .collect(),
             spree,
@@ -413,8 +416,8 @@ fn show_modes<L: Layout>(
 
 /// A venture into a room that leads to more than one is chosen in the chooser a modal spell's
 /// modes use, one option for each room the venture marker may move to, each its name and text.
-/// The same chooser lists dungeons, learn actions, alternative costs, counter kinds, the forms a
-/// permanent may become and anchor words, each with the abilities it gives.
+/// The same chooser lists dungeons, learn actions, alternative costs, counter kinds, tokens to
+/// create, the forms a permanent may become and anchor words, each with the abilities it gives.
 fn show_choices<L: Layout>(
     view: &mut PromptView,
     t: &GameTable,
@@ -429,9 +432,15 @@ fn show_choices<L: Layout>(
                 return None;
             };
             let number = vellum_engine::UnsignedNumber::to_u8_saturating(room);
+            let token = (d.prompt.purpose == Purpose::CreateTokenKind)
+                .then(|| t.token_choice::<L::Card>(number))
+                .flatten()
+                .map(|(_, token)| token);
             // A dungeon is named with how many rooms its venture marker passes through to
             // complete it, the length of each path from its topmost room to its bottommost.
-            let label = if d.prompt.purpose == Purpose::Learn {
+            let label = if let Some(token) = token {
+                Msg::literal(token.name)
+            } else if d.prompt.purpose == Purpose::Learn {
                 crate::prompt::wording::learn_option(number)
             } else if d.prompt.purpose == Purpose::SearchZone {
                 crate::prompt::wording::search_zone_option(number)
@@ -474,6 +483,7 @@ fn show_choices<L: Layout>(
                 additional_cost: None,
                 name: None,
                 pawprints: None,
+                token_printing: token.and_then(|token| token_record_key(t.cards(), token)),
             })
         })
         .collect();
@@ -512,6 +522,7 @@ fn show_counters_or_tokens<L: Layout>(
                 additional_cost: None,
                 name: None,
                 pawprints: None,
+                token_printing: None,
             })
         })
         .collect();

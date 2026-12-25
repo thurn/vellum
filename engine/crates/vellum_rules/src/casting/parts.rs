@@ -49,6 +49,7 @@ mod decision;
 pub(super) use decision::decision;
 use decision::{after_delve, next_substitute, pay_with};
 mod crew;
+mod different_names;
 mod eligibility;
 mod exact_total;
 pub use exact_total::exact_total_being_paid;
@@ -535,7 +536,8 @@ pub(super) fn pay<L: Layout>(
                 | Measure::TotalPower(n)
                 | Measure::CardTypes(n)
                 | Measure::TotalManaValue(n)
-                | Measure::AtLeast(n) => {
+                | Measure::AtLeast(n)
+                | Measure::DifferentNames(n) => {
                     ask_for_objects(s, c, index, n);
                     return Ok(());
                 }

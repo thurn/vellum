@@ -242,7 +242,10 @@ impl Effect {
             | Effect::ItBecomes(_)
             | Effect::Proliferate
             | Effect::Adapt(_)
-            | Effect::Choice(crate::ChoiceEffect::ChooseSecretly { .. })
+            | Effect::Choice(
+                crate::ChoiceEffect::ChooseSecretly { .. }
+                | crate::ChoiceEffect::CreateOneOf { .. },
+            )
             | Effect::EndTurn => Operands::NONE,
             Effect::OnStack(crate::StackEffect::ChangeTargets { of, how }) => Operands {
                 to: match how {

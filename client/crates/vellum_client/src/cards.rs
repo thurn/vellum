@@ -23,7 +23,8 @@ use app_client::Input;
 use game_art::faces::{FaceList, stack_items};
 use vellum_host::Inbox;
 use vellum_protocol::GameUpdate;
-use vellum_protocol::protocol::{PlayerView, StackItem};
+use vellum_protocol::prompt::ShapeBody;
+use vellum_protocol::protocol::{PlayerView, StackItem, Status};
 use vellum_session::card_records::{CardRecords, CardRecordsRequest, card_records};
 
 /// The records last given to the client, shared by the session thread and the callback that
@@ -110,6 +111,9 @@ impl CardFeed {
             }
             Some(name.as_str())
         });
+        // So can a choice of a token to create, whose options show tokens that nobody has yet.
+        let offered = offered_tokens(view)
+            .filter(|key| (given.sent.as_ref()).is_none_or(|faces| faces.find(key).is_none()));
         let missing: BTreeSet<String> = view
             .objects
             .iter()
@@ -120,6 +124,7 @@ impl CardFeed {
                 (object.printed_name().into_iter()).chain(object.token_printing.as_deref())
             })
             .chain(abilities)
+            .chain(offered)
             .filter(|name| !name.is_empty() && !given.asked.contains(*name))
             .map(str::to_owned)
             .collect();
@@ -147,5 +152,104 @@ impl CardFeed {
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Given> {
         self.given.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// The record keys of the tokens that the open chooser of `view` offers to create.
+fn offered_tokens(view: &PlayerView) -> impl Iterator<Item = &str> {
+    let options = match &view.status {
+        Status::Deciding { decision } => match &decision.prompt.body {
+            ShapeBody::Mode {
+                selection: Some(selection),
+                ..
+            } => selection.options.as_slice(),
+            _ => &[],
+        },
+        _ => &[],
+    };
+    (options.iter()).filter_map(|option| option.token_printing.as_deref())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use vellum_messages::Msg;
+    use vellum_protocol::prompt::{ModeOption, ModeSelection, PartName, PromptView, Purpose};
+    use vellum_protocol::protocol::{DecisionId, DecisionView, Kind, PlayerState, SessionId};
+
+    /// In a game whose decklists the session doesn't know, the chooser of a token to create had
+    /// no card to draw: its options are tokens that no object of the view is yet.
+    #[test]
+    fn a_choice_of_a_token_brings_the_tokens_records() {
+        let link = vellum_card_store::STORE
+            .card("Bake into a Pie")
+            .and_then(|record| record.tokens.into_iter().next())
+            .expect("the store links the card's Food");
+        let key = vellum_session::card_records::token_printing_key(&link.name, &link.scryfall_id);
+        let option = ModeOption {
+            label: Msg::literal(link.name),
+            candidate: Some(0),
+            additional_cost: None,
+            name: None,
+            pawprints: None,
+            token_printing: Some(key.clone().into_boxed_str()),
+        };
+        let body = ShapeBody::Mode {
+            about: Vec::new(),
+            piles: Vec::new(),
+            selection: Some(ModeSelection {
+                remaining: 1,
+                repeat: false,
+                picked: vec![0],
+                options: vec![option],
+                spree: None,
+                shared: None,
+                range: false,
+                optional: false,
+                budget: None,
+            }),
+            displays: Vec::new(),
+        };
+        let title = Msg::literal("Choose One");
+        let prompt = PromptView::new(
+            Purpose::CreateTokenKind,
+            PartName::Pick,
+            title,
+            Vec::new(),
+            body,
+        );
+        let mut view = PlayerView::neutral(PlayerState::neutral(20), PlayerState::neutral(20));
+        view.status = Status::Deciding {
+            decision: DecisionView {
+                id: DecisionId {
+                    session: SessionId(1),
+                    seq: 1,
+                },
+                kind: Kind::Mode,
+                candidates: Vec::new(),
+                resolving: None,
+                prompt: Box::new(prompt),
+                pass_to: None,
+                pass_on: None,
+                source: None,
+                halt: false,
+                cancellable: false,
+                undo: 0,
+                undo_depth: 0,
+                refused: Vec::new(),
+                acting_for: None,
+                shortcuts: Vec::new(),
+            },
+        };
+
+        let (sender, inputs) = std::sync::mpsc::channel();
+        CardFeed::new(Inbox::new(sender, || true)).give(GameUpdate {
+            session: SessionId(1),
+            view,
+        });
+        let Ok(Input::Cards(records)) = inputs.recv() else {
+            panic!("the records come before the view");
+        };
+        assert!(records.tokens.contains_key(&key), "no record for {key}");
     }
 }

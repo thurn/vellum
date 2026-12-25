@@ -188,6 +188,7 @@ pub mod targets_together;
 pub mod temples;
 pub mod this_way;
 pub mod tokens;
+mod tokens_of_choice;
 pub mod tokens_pay;
 pub mod transforming;
 pub mod trigger_clauses;
@@ -424,6 +425,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     targets_together::BY_CARD,
     linked_search_and_attached::BY_CARD,
     tokens::BY_CARD,
+    tokens_of_choice::BY_CARD,
     tokens_pay::BY_CARD,
     transforming::BY_CARD,
     triggers::BY_CARD,

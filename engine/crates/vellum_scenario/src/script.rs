@@ -179,6 +179,9 @@ pub(crate) fn value_name<L: Layout>(
     if d.prompt.purpose == Purpose::Dungeon {
         return t.dungeon::<L::Card>(n).map(|(_, def)| def.name);
     }
+    if d.prompt.purpose == Purpose::CreateTokenKind {
+        return t.token_choice::<L::Card>(n).map(|(_, def)| def.name);
+    }
     if d.prompt.purpose == Purpose::Room {
         let (_, def) = t.dungeon::<L::Card>(s.dungeon_place(d.player).dungeon())?;
         return def.faces[0]

@@ -117,6 +117,7 @@ mod devoid;
 mod devotion_condition;
 mod dice;
 mod dies_keywords;
+mod different_names;
 mod discard;
 mod discard_batches;
 mod distinct_targets;

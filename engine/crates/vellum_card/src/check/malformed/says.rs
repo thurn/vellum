@@ -157,6 +157,9 @@ impl Malformed {
             Malformed::SecretChoice => {
                 "`ChoiceEffect::ChooseSecretly` chooses one of two or more creature types, and `CostAction::RevealChoice` needs an ability of the same face that chooses secretly"
             }
+            Malformed::TokenChoice => {
+                "`ChoiceEffect::CreateOneOf` offers two or more tokens, each with a name of its own"
+            }
             Malformed::TheirNextTurn => {
                 "`Duration::EndOfTheirNextTurn` is only for `Effect::PermitCast` to one player, who is \"they\": say `Duration::EndOfYourNextTurn` where the ability's controller is meant"
             }

@@ -461,6 +461,9 @@ fn paid_what(
     let left = vellum_card::Chosen {
         measure: match chosen.measure {
             measure @ (Measure::AtLeast(_) | Measure::TotalManaValueX) => measure,
+            Measure::DifferentNames(_) => {
+                Measure::DifferentNames(u8::try_from(prompt.most).unwrap_or(u8::MAX))
+            }
             _ => Measure::Count(u8::try_from(prompt.most).unwrap_or(u8::MAX)),
         },
         ..*chosen
