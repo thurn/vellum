@@ -86,9 +86,8 @@ def paying_position(
     """`payment_position` of the cast or activation at `actions[index]`, and the trace position
     that says how it was paid.
 
-    A waterbend cost (CR 701.67a: "While paying a waterbend cost, you may tap an untapped
-    artifact or creature you control rather than pay that mana.") is asked one permanent at a
-    time, and each answer's trace position has only the taps made since the one before. So the
+    A waterbend cost (CR 701.67a: "you may tap an untapped artifact or creature you control
+    rather than pay that mana.") is asked one permanent at a time, and each answer's trace position has only the taps made since the one before. So the
     position given for one joins the taps and mana of them all, less one tap for each permanent
     picked, which the harness taps as it answers that question.
     """
