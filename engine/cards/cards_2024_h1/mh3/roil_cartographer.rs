@@ -5,6 +5,7 @@
 //! Landfall — Whenever a land you control enters, you get {E} (an energy counter).
 //! {T}, Pay six {E}: Draw three cards.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

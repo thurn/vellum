@@ -7,6 +7,7 @@
 //! Whenever you attack, you may pay {E}{E}. When you do, target creature you control gains lifelink
 //! until end of turn.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

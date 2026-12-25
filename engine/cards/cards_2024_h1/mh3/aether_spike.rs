@@ -5,6 +5,7 @@
 //! Choose target spell. You get {E}{E} (two energy counters), then you may pay any amount of {E}.
 //! Counter that spell unless its controller pays {1} for each {E} paid this way.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

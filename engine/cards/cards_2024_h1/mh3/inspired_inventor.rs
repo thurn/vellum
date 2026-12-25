@@ -7,6 +7,7 @@
 //! • Put a +1/+1 counter on target creature.
 //! • Create a 1/1 colorless Servo artifact creature token.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

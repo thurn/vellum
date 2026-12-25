@@ -6,6 +6,7 @@
 //! At the beginning of combat on your turn, you may pay {E}. If you do, another target creature you
 //! control gets +1/+0 and gains haste until end of turn.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

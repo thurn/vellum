@@ -5,6 +5,7 @@
 //! When this creature enters, you get {E}{E} (two energy counters).
 //! {T}, Pay {E}: Draw a card, then discard a card.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

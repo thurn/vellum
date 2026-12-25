@@ -7,6 +7,7 @@
 //! of turn.
 //! Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

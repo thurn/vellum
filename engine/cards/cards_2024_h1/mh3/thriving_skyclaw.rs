@@ -6,6 +6,7 @@
 //! When this creature enters, you get {E}{E}{E} (three energy counters).
 //! Whenever this creature attacks, you may pay {E}{E}{E}. If you do, put a +1/+1 counter on it.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

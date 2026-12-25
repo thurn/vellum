@@ -7,6 +7,7 @@
 //! Whenever this creature attacks, you may pay {E}. If you do, another target attacking creature
 //! gets +1/+0 and gains menace until end of turn.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
