@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::YawgmothThranPhysician
             affected: this(),
             condition: None,
             modifications: &[Modification::AddProtection(Protection::From(
-                SourceClass::Subtype(Subtype::Human),
+                &Filter::Subtype(Subtype::Human),
             ))],
         }),
         Ability::activated(Cost::of_parts(&[

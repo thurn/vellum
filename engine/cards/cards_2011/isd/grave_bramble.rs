@@ -4,7 +4,7 @@
 //!
 //! Defender, protection from Zombies
 // End of the generated card header.
-// Provisional (unread be67b3134c67, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 9ce7d104bff3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -14,7 +14,7 @@ pub static CARD: CardDef = Printed::GraveBramble
         affected: this(),
         condition: None,
         modifications: &[Modification::AddProtection(Protection::From(
-            SourceClass::Subtype(Subtype::Zombie),
+            &Filter::Subtype(Subtype::Zombie),
         ))],
     })])
     .card();

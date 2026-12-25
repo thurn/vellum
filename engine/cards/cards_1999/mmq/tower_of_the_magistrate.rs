@@ -5,7 +5,7 @@
 //! {T}: Add {C}.
 //! {1}, {T}: Target creature gains protection from artifacts until end of turn.
 // End of the generated card header.
-// Provisional (unread 0032358bd620, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 4cd3a2e496a9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::TowerOfTheMagistrate
             .effect(&modify(
                 target(),
                 &[Modification::AddProtection(Protection::From(
-                    SourceClass::Artifacts,
+                    &Filter::Types(Types::ARTIFACT),
                 ))],
                 Duration::EndOfTurn,
             )),

@@ -5,7 +5,7 @@
 use vellum_card::effect::build::{fight, gain_life, may, nth_target, target, this, you};
 use vellum_card::{
     Ability, CardDef, Cost, Face, Keywords, LayerSpec, Modification, ObjectAbility, Protection,
-    SourceClass, TargetKind, TargetSpec, Trigger, Types,
+    TargetKind, TargetSpec, Trigger, Types,
 };
 use vellum_kernel::ids::LargeSlot;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -70,7 +70,7 @@ static FROM_CREATURES: LayerSpec = LayerSpec {
     affected: this(),
     condition: None,
     modifications: &[Modification::AddProtection(Protection::From(
-        SourceClass::Creatures,
+        &Filter::Types(Types::CREATURE),
     ))],
 };
 /// A 2/4 with protection from creatures.

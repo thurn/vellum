@@ -4,7 +4,7 @@
 //!
 //! Protection from Vampires
 // End of the generated card header.
-// Provisional (unread 5d13455dd3b3, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread c9084cece801, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -13,7 +13,7 @@ pub static CARD: CardDef = Printed::MidnightDuelist
         affected: this(),
         condition: None,
         modifications: &[Modification::AddProtection(Protection::From(
-            SourceClass::Subtype(Subtype::Vampire),
+            &Filter::Subtype(Subtype::Vampire),
         ))],
     })])
     .card();

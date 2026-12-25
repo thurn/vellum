@@ -258,6 +258,8 @@ impl Ctx {
                     format!("{p}/{t}")
                 } else if let Modification::AddKeywords(set) = modification {
                     capitalized(&keywords(set).join(", "))
+                } else if let Modification::AddProtection(from) = modification {
+                    capitalized(&self.protection(from, super::protection::SaidBy::Static))
                 } else if let Modification::Grant(ix) = modification {
                     // A level symbol's abilities are printed bare, each its own paragraph.
                     match self.face.and_then(|face| face.grants.get(ix.index())) {

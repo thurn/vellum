@@ -6,7 +6,7 @@
 //! When this Aura enters, draw a card.
 //! Enchanted creature has protection from creatures.
 // End of the generated card header.
-// Provisional (unread 7af89d2b91ee, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread c103b152cba6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::UnquestionedAuthority
             affected: Objects::AttachedTo,
             condition: None,
             modifications: &[Modification::AddProtection(Protection::From(
-                SourceClass::Creatures,
+                &Filter::Types(Types::CREATURE),
             ))],
         }),
     ])

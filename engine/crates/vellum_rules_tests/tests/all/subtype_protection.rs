@@ -7,8 +7,7 @@
 use vellum_card::effect::build::{permanents, target, this};
 use vellum_card::{
     Ability, Amount, CardDef, Cost, Effect, Face, Keywords, LayerSpec, Modification, ObjectAbility,
-    Protection, Recipients, SourceClass, Subtype, SubtypeWords, Subtypes, TargetKind, TargetSpec,
-    Types,
+    Protection, Recipients, Subtype, SubtypeWords, Subtypes, TargetKind, TargetSpec, Types,
 };
 
 use super::LAND;
@@ -35,7 +34,7 @@ static FROM_GOBLINS: LayerSpec = LayerSpec {
     affected: this(),
     condition: None,
     modifications: &[Modification::AddProtection(Protection::From(
-        SourceClass::Subtype(Subtype::Goblin),
+        &Filter::Subtype(Subtype::Goblin),
     ))],
 };
 

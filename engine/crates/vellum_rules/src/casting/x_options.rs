@@ -7,7 +7,7 @@
 
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use crate::card::{Ability, Cost, CostAction, CostPart, Face, Measure};
+use crate::card::{Ability, AbilityKind, Cost, CostAction, CostPart, Face, Measure};
 use crate::continuous::rule_change;
 use crate::continuous::spell_cost::{Raise, SpellCosts};
 use crate::decision::{OPTIONS, Opt};
@@ -22,7 +22,7 @@ use super::costs::{Payability, spent_by_entry, total_cost, x_range_start};
 use super::graveyard;
 use super::parts;
 use super::steps::top;
-use super::targets::{Itself, costs as target_costs, x::XTargets};
+use super::targets::{Itself, costs as target_costs, targetable, x::XTargets};
 
 /// Upper bound for X search in `Large`, matching `Large::ManaSupply`'s `i64::MAX` cap.
 const MAX_X_CAP: u64 = i64::MAX as u64;
@@ -153,6 +153,12 @@ pub(super) fn x_options<L: Layout>(
     }
     // An X that leaves too little for what every legal target adds can't be announced.
     let can_pay = |x| {
+        if s.may_protect()
+            && t.can(Capability::ClassProtection)
+            && !targets_beside_protection(s, t, c.player, entry, x)
+        {
+            return Ok(false);
+        }
         if target_costs::priced(t)
             && let StackItem::Spell { card, face, .. } = entry.item
         {
@@ -169,6 +175,37 @@ pub(super) fn x_options<L: Layout>(
         return x_options_under_rules(s, t, c, t.def(card).face(face), least, can_pay);
     }
     affordable_x_options::<L>(least, can_pay)
+}
+
+/// Whether the spell `entry` still has its required targets with this X. Its X is part of its mana
+/// value (see [CR 202.3e]): "X is treated as the number chosen for it while the object is on the
+/// stack", and a permanent can have protection from a mana value, as Mistmeadow Skulk has.
+///
+/// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+fn targets_beside_protection<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    entry: &StackEntry<L>,
+    x: u64,
+) -> bool {
+    let (StackItem::Spell { card, face, .. }, Some(count)) =
+        (entry.item, L::Count::try_from_u64(x))
+    else {
+        return true;
+    };
+    let mut probe = s.clone();
+    probe.announce_x(count);
+    let itself = Itself::top(top(&probe));
+    (t.def(card).face(face).abilities.iter())
+        .filter(|ability| ability.kind() == AbilityKind::Spell)
+        .all(|ability| targetable(&probe, t, Some(ability), player, itself, x, None))
 }
 
 /// The cost of the activated ability `entry` where a part of it pays X of its player's own

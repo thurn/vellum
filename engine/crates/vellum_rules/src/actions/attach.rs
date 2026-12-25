@@ -33,11 +33,33 @@ use crate::table::{Capability, GameTable};
 /// [CR 303.4d](https://yawgatog.com/resources/magic-rules/#R3034d): "An Aura can't enchant
 /// itself. ... An Aura that's also a creature can't enchant anything."
 pub fn may_enchant<L: Layout>(s: &State<L>, t: &GameTable, aura: L::Slot, host: L::Slot) -> bool {
+    enchants(s, t, aura, host, || protection::protected(s, t, host, aura))
+}
+
+/// Whether the Aura in `aura` may stay attached to the object in `host`: it may enchant it
+/// ([`may_enchant`]), but that an effect which gives the host protection may say that it doesn't
+/// remove the Aura (see CR 702.16n).
+pub(crate) fn may_stay_enchanting<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    aura: L::Slot,
+    host: L::Slot,
+) -> bool {
+    enchants(s, t, aura, host, || protection::removes(s, t, host, aura))
+}
+
+fn enchants<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    aura: L::Slot,
+    host: L::Slot,
+    protected: impl Fn() -> bool,
+) -> bool {
     if aura == host || is_creature(s, aura) {
         return false;
     }
     may_enchant_host(s, t, aura, |ability, spec| {
-        enchantable(s, t, spec, aura, host, ability)
+        enchantable(s, t, spec, aura, host, ability) && !protected()
     })
 }
 
@@ -113,9 +135,9 @@ fn bestowed_allows<L: Layout>(
 
 /// Whether one enchant ability, the target spec of an Aura's spell ability, allows the Aura in
 /// `aura` to enchant the object in `host`: an object in the zone the spec chooses from, which
-/// passes its filter read for the Aura's controller and is not protected from the Aura
-/// ([CR 702.16c]): "A permanent or player with protection can’t be enchanted by Auras that
-/// have the stated quality."
+/// passes its filter read for the Aura's controller. The caller asks whether the host has
+/// protection from the Aura ([CR 702.16c]): "A permanent or player with protection can’t be
+/// enchanted by Auras that have the stated quality."
 ///
 /// [CR 702.16c]: https://yawgatog.com/resources/magic-rules/#R70216c
 fn enchantable<L: Layout>(
@@ -167,7 +189,6 @@ fn enchantable<L: Layout>(
             &s.ability_words(t, aura, ability),
             0,
         )
-        && !protection::protected(s, t, host, aura)
 }
 
 /// Whether the Equipment in `equipment` may be attached to the permanent in `host`, both on

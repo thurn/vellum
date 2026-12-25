@@ -262,13 +262,6 @@ def placed(
     for text in [*listed, *(statics or [])]:
         refused.check(text)
     for text in listed:
-        # CR 702.16: the color a resolving effect's controller chooses; a static ability
-        # makes no such choice, and the engine refuses the definition.
-        if "static_ability(" in text and "Protection::ChosenColor" in text:
-            raise Unsupported(
-                "protection from the chosen color in a static ability",
-                "static:Protection.ChosenColor",
-            )
         for pattern in (FIRST_INDEX, LAST_INDEX):
             for found in pattern.finditer(text):
                 if int(found[1]) >= len(listed):

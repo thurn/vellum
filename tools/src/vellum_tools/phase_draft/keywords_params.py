@@ -42,13 +42,14 @@ def reject(key: str, field: str = "") -> Unsupported:
 
 def parts(build: Build) -> list[str]:
     """The keywords of the face's Oracle lines, one per entry, splitting a line such as
-    "Flying, prowess" the way Oracle groups them."""
+    "Flying, prowess" or "Protection from red; banding" the way Oracle groups them."""
     return [
         part
         for line in build.oracle_lines
         for part in (
-            line.split(", ")
-            if ", " in line and render_diff.KEYWORD_LINE.fullmatch(line.lower())
+            re.split(r"[,;] ", line)
+            if re.search(r"[,;] ", line)
+            and render_diff.KEYWORD_LINE.fullmatch(line.lower())
             else [line]
         )
     ]

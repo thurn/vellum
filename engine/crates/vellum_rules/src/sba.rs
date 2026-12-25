@@ -356,7 +356,7 @@ type Legendary<L> = PerPlayer<L, Bitboard<<L as Layout>::Slot>>;
 /// [CR 704.5m](https://yawgatog.com/resources/magic-rules/#R7045m): "If an Aura is attached to
 /// an illegal object or player, or is not attached to an object or player, that Aura is put
 /// into its owner's graveyard." What is legal is what the enchant abilities the Aura has now
-/// allow, with protection ([`attach::may_enchant`]): Animate Dead attached to a creature
+/// allow, with protection ([`attach::may_stay_enchanting`]): Animate Dead attached to a creature
 /// card that left its graveyard, or to a creature it did not put onto the battlefield, goes
 /// to the graveyard. An Aura whose object left the battlefield or a graveyard is attached to
 /// nothing (`zone::leave` detaches it from a permanent, `event::move_batch_to` from a card).
@@ -437,7 +437,7 @@ fn aura_to_graveyard<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> b
 fn illegal_aura<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     match s.object(slot).attachment() {
         None => true,
-        Some(Attachment::Object(host)) => !attach::may_enchant(s, t, slot, host),
+        Some(Attachment::Object(host)) => !attach::may_stay_enchanting(s, t, slot, host),
         Some(Attachment::Player(player)) => !attach::may_enchant_player(s, t, slot, player),
     }
 }

@@ -6,7 +6,7 @@
 //! Protection from artifacts
 //! Whenever an opponent casts an artifact spell, you may create a 1/1 green Insect creature token.
 // End of the generated card header.
-// Provisional (unread 2bb36f59b57a, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 4f7d4076a705, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Infested Roothold
@@ -19,7 +19,7 @@ pub static CARD: CardDef = Printed::InfestedRoothold
             affected: this(),
             condition: None,
             modifications: &[Modification::AddProtection(Protection::From(
-                SourceClass::Artifacts,
+                &Filter::Types(Types::ARTIFACT),
             ))],
         }),
         Ability::triggered(&Trigger::casts(

@@ -1,0 +1,1549 @@
+{
+  "guardian of the guildpact": {
+    "abilities": [],
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Spirit"
+      ]
+    },
+    "color_identity": [
+      "White"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [
+      {
+        "Protection": {
+          "Quality": "monocolored"
+        }
+      }
+    ],
+    "loyalty": null,
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 3
+    },
+    "name": "Guardian of the Guildpact",
+    "non_ability_text": null,
+    "oracle_text": "Protection from monocolored",
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "replacements": [],
+    "scryfall_oracle_id": "20822aa7-5f84-442d-add3-b56167e6eb38",
+    "static_abilities": [],
+    "toughness": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "triggers": []
+  },
+  "stonecoil serpent": {
+    "abilities": [],
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Artifact",
+        "Creature"
+      ],
+      "subtypes": [
+        "Snake"
+      ]
+    },
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [
+      "Reach",
+      "Trample",
+      {
+        "Protection": "Multicolored"
+      }
+    ],
+    "loyalty": null,
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "X"
+      ],
+      "generic": 0
+    },
+    "metadata": {
+      "source_printing_ids": [
+        "354456dc-81da-4cd1-b7b1-7ea1ce1bcc9f",
+        "44f7b125-46ab-4034-b96a-8cc0e6cc5103",
+        "4909ee20-f84e-480e-8215-78946cedf877",
+        "a47357be-9e4b-4581-94f5-0574754e2977",
+        "b34bf7fd-9fe3-43e2-8cfe-7ce7cff08afe",
+        "c1c184d7-0896-4ad2-b557-f02174af41e0"
+      ]
+    },
+    "name": "Stonecoil Serpent",
+    "non_ability_text": null,
+    "oracle_text": "Reach, trample, protection from multicolored\nThis creature enters with X +1/+1 counters on it.",
+    "power": {
+      "type": "Fixed",
+      "value": 0
+    },
+    "rarities": [
+      "rare"
+    ],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "P1P1",
+            "count": {
+              "type": "Ref",
+              "qty": {
+                "type": "CostXPaid"
+              }
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "~ enters with X +1/+1 counters on it.",
+        "condition": null,
+        "destination_zone": "Battlefield"
+      }
+    ],
+    "scryfall_oracle_id": "78124cd1-2658-43f3-a339-0755d84154d2",
+    "static_abilities": [],
+    "toughness": {
+      "type": "Fixed",
+      "value": 0
+    },
+    "triggers": []
+  },
+  "mistmeadow skulk": {
+    "abilities": [],
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Kithkin",
+        "Rogue"
+      ]
+    },
+    "color_identity": [
+      "White"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [
+      "Lifelink",
+      {
+        "Protection": {
+          "Filter": {
+            "type": "Typed",
+            "type_filters": [],
+            "controller": null,
+            "properties": [
+              {
+                "type": "Cmc",
+                "comparator": "GE",
+                "value": {
+                  "type": "Fixed",
+                  "value": 3
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "loyalty": null,
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 1
+    },
+    "metadata": {
+      "source_printing_ids": [
+        "a0941776-ee63-4769-b78a-a8febfb33112",
+        "b18ff12f-3b0e-404a-8e35-3f7d05d0c0a7",
+        "c652ce39-903c-466b-91d5-5b1d6e645b57"
+      ]
+    },
+    "name": "Mistmeadow Skulk",
+    "non_ability_text": null,
+    "oracle_text": "Lifelink, protection from mana value 3 or greater",
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "rarities": [
+      "uncommon"
+    ],
+    "replacements": [],
+    "scryfall_oracle_id": "490df3b5-ece2-45bb-af38-fcd7f83e37b0",
+    "static_abilities": [],
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "triggers": []
+  },
+  "kitsune riftwalker": {
+    "abilities": [],
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Fox",
+        "Wizard"
+      ]
+    },
+    "color_identity": [
+      "White"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [
+      {
+        "Protection": {
+          "CardType": "spirits"
+        }
+      },
+      {
+        "Protection": {
+          "CardType": "arcane"
+        }
+      }
+    ],
+    "loyalty": null,
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White",
+        "White"
+      ],
+      "generic": 1
+    },
+    "name": "Kitsune Riftwalker",
+    "non_ability_text": null,
+    "oracle_text": "Protection from Spirits and from Arcane",
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "replacements": [],
+    "scryfall_oracle_id": "87e44296-6c79-4065-aa54-33e508293a79",
+    "static_abilities": [],
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "triggers": []
+  },
+  "iridescent angel": {
+    "abilities": [],
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Angel"
+      ]
+    },
+    "color_identity": [
+      "Blue",
+      "White"
+    ],
+    "color_override": [
+      "Blue",
+      "White"
+    ],
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [
+      "Flying",
+      {
+        "Protection": {
+          "Color": "White"
+        }
+      },
+      {
+        "Protection": {
+          "Color": "Blue"
+        }
+      },
+      {
+        "Protection": {
+          "Color": "Black"
+        }
+      },
+      {
+        "Protection": {
+          "Color": "Red"
+        }
+      },
+      {
+        "Protection": {
+          "Color": "Green"
+        }
+      }
+    ],
+    "loyalty": null,
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White",
+        "Blue"
+      ],
+      "generic": 5
+    },
+    "name": "Iridescent Angel",
+    "non_ability_text": null,
+    "oracle_text": "Flying, protection from each color",
+    "power": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "replacements": [],
+    "scryfall_oracle_id": "28fa9211-96bb-4fef-81bf-8f58114a8df7",
+    "static_abilities": [],
+    "toughness": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "triggers": []
+  },
+  "knights of thorn": {
+    "abilities": [],
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Knight"
+      ]
+    },
+    "color_identity": [
+      "White"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [
+      "Banding",
+      {
+        "Protection": {
+          "Color": "Red"
+        }
+      }
+    ],
+    "loyalty": null,
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 3
+    },
+    "name": "Knights of Thorn",
+    "non_ability_text": null,
+    "oracle_text": "Protection from red; banding (Any creatures with banding, and up to one without, can attack in a band. Bands are blocked as a group. If any creatures with banding you control are blocking or being blocked by a creature, you divide that creature's combat damage, not its controller, among any of the creatures it's being blocked by or is blocking.)",
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "replacements": [],
+    "scryfall_oracle_id": "6d8e1a97-67bf-4260-888c-c10c498b98d8",
+    "static_abilities": [],
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "triggers": []
+  },
+  "ronom hulk": {
+    "abilities": [],
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Beast"
+      ]
+    },
+    "color_identity": [
+      "Green"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [
+      {
+        "Protection": {
+          "Filter": {
+            "type": "Typed",
+            "type_filters": [],
+            "controller": null,
+            "properties": [
+              {
+                "type": "HasSupertype",
+                "value": "Snow"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "CumulativeUpkeep": {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [],
+            "generic": 1
+          }
+        }
+      }
+    ],
+    "loyalty": null,
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 4
+    },
+    "name": "Ronom Hulk",
+    "non_ability_text": null,
+    "oracle_text": "Protection from snow\nCumulative upkeep {1} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)",
+    "power": {
+      "type": "Fixed",
+      "value": 5
+    },
+    "replacements": [],
+    "scryfall_oracle_id": "d3fb83af-8fc4-4f26-b2df-be5dd3ac56b2",
+    "static_abilities": [],
+    "toughness": {
+      "type": "Fixed",
+      "value": 6
+    },
+    "triggers": [
+      {
+        "mode": "PayCumulativeUpkeep",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "age",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "Sacrifice",
+              "target": {
+                "type": "SelfRef"
+              },
+              "count": {
+                "type": "Fixed",
+                "value": 1
+              }
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "unless_pay": {
+              "cost": {
+                "type": "PerCounter",
+                "counter": "age",
+                "target": {
+                  "type": "SelfRef"
+                },
+                "base": {
+                  "type": "Mana",
+                  "cost": {
+                    "type": "Cost",
+                    "shards": [],
+                    "generic": 1
+                  }
+                }
+              },
+              "payer": {
+                "type": "Controller"
+              }
+            },
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [],
+        "phase": "Upkeep",
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": {
+          "type": "Controller"
+        },
+        "valid_source": null,
+        "description": "CR 702.24a: At the beginning of your upkeep, if this permanent is on the battlefield, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.",
+        "constraint": null,
+        "condition": {
+          "type": "SourceInZone",
+          "zone": "Battlefield"
+        },
+        "batched": false
+      }
+    ]
+  },
+  "elite inquisitor": {
+    "abilities": [],
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Soldier"
+      ]
+    },
+    "color_identity": [
+      "White"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [
+      "FirstStrike",
+      "Vigilance",
+      {
+        "Protection": {
+          "CardType": "vampires"
+        }
+      },
+      {
+        "Protection": {
+          "CardType": "werewolves"
+        }
+      },
+      {
+        "Protection": {
+          "CardType": "zombies"
+        }
+      }
+    ],
+    "loyalty": null,
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White",
+        "White"
+      ],
+      "generic": 0
+    },
+    "metadata": {
+      "source_printing_ids": [
+        "c9411c44-92a8-4f5d-b3de-d80046649c8c"
+      ]
+    },
+    "name": "Elite Inquisitor",
+    "non_ability_text": null,
+    "oracle_text": "First strike, vigilance\nProtection from Vampires, from Werewolves, and from Zombies",
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "rarities": [
+      "rare"
+    ],
+    "replacements": [],
+    "scryfall_oracle_id": "4f7e865b-6ab0-4361-b864-63c38cdb2fed",
+    "static_abilities": [],
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "triggers": []
+  },
+  "tattoo ward": {
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Destroy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Enchantment"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "cant_regenerate": false
+        },
+        "cost": {
+          "type": "Sacrifice",
+          "target": {
+            "type": "SelfRef"
+          },
+          "count": 1
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "Sacrifice ~: Destroy target enchantment.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": [
+        "Aura"
+      ]
+    },
+    "color_identity": [
+      "White"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [
+      {
+        "Enchant": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": null,
+          "properties": []
+        }
+      }
+    ],
+    "loyalty": null,
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 2
+    },
+    "name": "Tattoo Ward",
+    "non_ability_text": null,
+    "oracle_text": "Enchant creature\nEnchanted creature gets +1/+1 and has protection from enchantments. This effect doesn't remove this Aura.\nSacrifice this Aura: Destroy target enchantment.",
+    "power": null,
+    "replacements": [],
+    "scryfall_oracle_id": "ddb44519-1345-4990-a8a5-30e91d274a35",
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": null,
+          "properties": [
+            {
+              "type": "EnchantedBy"
+            }
+          ]
+        },
+        "modifications": [
+          {
+            "type": "AddPower",
+            "value": 1
+          },
+          {
+            "type": "AddToughness",
+            "value": 1
+          },
+          {
+            "type": "AddKeyword",
+            "keyword": {
+              "Protection": {
+                "CardType": "enchantments"
+              }
+            }
+          }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Enchanted creature gets +1/+1 and has protection from enchantments. This effect doesn't remove ~.",
+        "protection_does_not_remove": "Source"
+      }
+    ],
+    "toughness": null,
+    "triggers": []
+  },
+  "spectra ward": {
+    "abilities": [],
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": [
+        "Aura"
+      ]
+    },
+    "color_identity": [
+      "White"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [
+      {
+        "Enchant": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": null,
+          "properties": []
+        }
+      }
+    ],
+    "loyalty": null,
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White",
+        "White"
+      ],
+      "generic": 3
+    },
+    "metadata": {
+      "source_printing_ids": [
+        "69c1b7a2-a4ff-485c-9fe5-04c88e5e8886"
+      ]
+    },
+    "name": "Spectra Ward",
+    "non_ability_text": null,
+    "oracle_text": "Enchant creature\nEnchanted creature gets +2/+2 and has protection from each color. This effect doesn't remove Auras. (It can't be blocked, targeted, or dealt damage by anything that's white, blue, black, red, or green.)",
+    "power": null,
+    "rarities": [
+      "rare"
+    ],
+    "replacements": [],
+    "scryfall_oracle_id": "effb99e6-db1b-4ada-879d-431d9d13d4b7",
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": null,
+          "properties": [
+            {
+              "type": "EnchantedBy"
+            }
+          ]
+        },
+        "modifications": [
+          {
+            "type": "AddPower",
+            "value": 2
+          },
+          {
+            "type": "AddToughness",
+            "value": 2
+          },
+          {
+            "type": "AddKeyword",
+            "keyword": {
+              "Protection": {
+                "CardType": "each color"
+              }
+            }
+          }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Enchanted creature gets +2/+2 and has protection from each color. This effect doesn't remove Auras.",
+        "protection_does_not_remove": "Auras"
+      }
+    ],
+    "toughness": null,
+    "triggers": []
+  },
+  "pledge of loyalty": {
+    "abilities": [],
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": [
+        "Aura"
+      ]
+    },
+    "color_identity": [
+      "White"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [
+      {
+        "Enchant": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": null,
+          "properties": []
+        }
+      }
+    ],
+    "loyalty": null,
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 1
+    },
+    "metadata": {
+      "source_printing_ids": [
+        "953cdd52-9331-4666-bcc8-56438147c697"
+      ]
+    },
+    "name": "Pledge of Loyalty",
+    "non_ability_text": null,
+    "oracle_text": "Enchant creature\nEnchanted creature has protection from each color among permanents you control. This effect doesn't remove this Aura.",
+    "power": null,
+    "rarities": [
+      "uncommon"
+    ],
+    "replacements": [],
+    "scryfall_oracle_id": "e88b3066-eb10-4ade-8207-af4de40facec",
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": null,
+          "properties": [
+            {
+              "type": "EnchantedBy"
+            }
+          ]
+        },
+        "modifications": [
+          {
+            "type": "AddKeyword",
+            "keyword": {
+              "Protection": {
+                "EachColor": "AmongPermanentsYouControl"
+              }
+            }
+          }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Enchanted creature has protection from each color among permanents you control. This effect doesn't remove ~.",
+        "protection_does_not_remove": "Source"
+      }
+    ],
+    "toughness": null,
+    "triggers": []
+  },
+  "cliffside rescuer": {
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "GenericEffect",
+          "static_abilities": [
+            {
+              "mode": "Continuous",
+              "affected": {
+                "type": "ParentTarget"
+              },
+              "modifications": [
+                {
+                  "type": "AddKeyword",
+                  "keyword": {
+                    "Protection": {
+                      "FromPlayer": "Opponent"
+                    }
+                  }
+                }
+              ],
+              "condition": null,
+              "affected_zone": null,
+              "effect_zone": null,
+              "active_zones": [],
+              "characteristic_defining": false,
+              "description": "gain protection from each of your opponents"
+            }
+          ],
+          "duration": "UntilEndOfTurn",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Permanent"
+            ],
+            "controller": "You",
+            "properties": []
+          }
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Tap"
+            },
+            {
+              "type": "Sacrifice",
+              "target": {
+                "type": "SelfRef"
+              },
+              "count": 1
+            }
+          ]
+        },
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "{T}, Sacrifice ~: Target permanent you control gains protection from each of your opponents until end of turn.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Kor",
+        "Soldier"
+      ]
+    },
+    "color_identity": [
+      "White"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [
+      "Vigilance"
+    ],
+    "loyalty": null,
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 1
+    },
+    "metadata": {
+      "source_printing_ids": [
+        "c998d2ba-d2ca-4a85-b22a-ce8f42bb0d2f"
+      ]
+    },
+    "name": "Cliffside Rescuer",
+    "non_ability_text": null,
+    "oracle_text": "Vigilance\n{T}, Sacrifice this creature: Target permanent you control gains protection from each of your opponents until end of turn. (It can't be blocked, targeted, dealt damage, enchanted, or equipped by anything controlled by those players.)",
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "rarities": [
+      "uncommon"
+    ],
+    "replacements": [],
+    "scryfall_oracle_id": "c53f2d1c-5a53-4020-aace-a1d9f75e47c7",
+    "static_abilities": [],
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "triggers": []
+  },
+  "samite elder": {
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "TargetOnly",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Permanent"
+            ],
+            "controller": "You",
+            "properties": []
+          }
+        },
+        "declares_chosen_group": 0,
+        "cost": {
+          "type": "Tap"
+        },
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GenericEffect",
+            "static_abilities": [
+              {
+                "mode": "Continuous",
+                "affected": {
+                  "type": "Typed",
+                  "type_filters": [
+                    "Creature"
+                  ],
+                  "controller": "You",
+                  "properties": []
+                },
+                "modifications": [
+                  {
+                    "type": "AddKeyword",
+                    "keyword": {
+                      "Protection": {
+                        "EachColor": {
+                          "ColorsOf": {
+                            "type": "ParentTarget"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
+                "condition": null,
+                "affected_zone": null,
+                "effect_zone": null,
+                "active_zones": [],
+                "characteristic_defining": false,
+                "description": "gain protection from each of that permanent's colors"
+              }
+            ],
+            "duration": "UntilEndOfTurn",
+            "target": null
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": "UntilEndOfTurn",
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false,
+          "sub_link": "SequentialSibling"
+        },
+        "duration": null,
+        "description": "{T}: Choose target permanent you control. Creatures you control gain protection from each of that permanent's colors until end of turn.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Cleric"
+      ]
+    },
+    "color_identity": [
+      "White"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [],
+    "loyalty": null,
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 2
+    },
+    "name": "Samite Elder",
+    "non_ability_text": null,
+    "oracle_text": "{T}: Choose target permanent you control. Creatures you control gain protection from each of that permanent's colors until end of turn.",
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "replacements": [],
+    "scryfall_oracle_id": "8feb27aa-1f62-46e5-ba20-72c712de0862",
+    "static_abilities": [],
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "triggers": []
+  },
+  "true-name nemesis": {
+    "abilities": [],
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Merfolk",
+        "Rogue"
+      ]
+    },
+    "color_identity": [
+      "Blue"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [],
+    "loyalty": null,
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue",
+        "Blue"
+      ],
+      "generic": 1
+    },
+    "metadata": {
+      "source_printing_ids": [
+        "14749e20-2f7e-4096-b113-d2d71365b960",
+        "2da0b45b-0ca9-40c4-bc7f-791039bc1876",
+        "33ad086b-9bf2-4086-b820-a4ff7854a674"
+      ]
+    },
+    "name": "True-Name Nemesis",
+    "non_ability_text": null,
+    "oracle_text": "As this creature enters, choose a player.\nThis creature has protection from the chosen player.",
+    "power": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "rarities": [
+      "rare",
+      "mythic",
+      "special"
+    ],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Choose",
+            "choice_type": "Player",
+            "persist": true
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "As ~ enters, choose a player.",
+        "condition": null,
+        "destination_zone": "Battlefield"
+      }
+    ],
+    "scryfall_oracle_id": "112322ad-8f66-4cd4-98a1-f425d61a69ce",
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "AddKeyword",
+            "keyword": {
+              "Protection": "ChosenPlayer"
+            }
+          }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "~ has protection from the chosen player."
+      }
+    ],
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "triggers": []
+  },
+  "voice of all": {
+    "abilities": [],
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Angel"
+      ]
+    },
+    "color_identity": [
+      "White"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [
+      "Flying"
+    ],
+    "loyalty": null,
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White",
+        "White"
+      ],
+      "generic": 2
+    },
+    "metadata": {
+      "source_printing_ids": [
+        "220feab0-b799-464e-b9bd-a47949067418",
+        "bc4673ac-4305-4fb2-9ba2-1c72f04574c3",
+        "d84b1c31-fb33-4f5c-b766-6ca8ad6e0976",
+        "db289ae0-b36a-43de-9e1b-56aaf6bf6ad8"
+      ]
+    },
+    "name": "Voice of All",
+    "non_ability_text": null,
+    "oracle_text": "Flying\nAs this creature enters, choose a color.\nThis creature has protection from the chosen color.",
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "rarities": [
+      "uncommon",
+      "rare"
+    ],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Choose",
+            "choice_type": "Color",
+            "persist": true
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "As ~ enters, choose a color.",
+        "condition": null,
+        "destination_zone": "Battlefield"
+      }
+    ],
+    "scryfall_oracle_id": "b1631e9c-a993-4d44-b009-b2624d79560c",
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "AddKeyword",
+            "keyword": {
+              "Protection": "ChosenColor"
+            }
+          }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "~ has protection from the chosen color."
+      }
+    ],
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "triggers": []
+  },
+  "hexdrinker": {
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "PutCounter",
+          "counter_type": "level",
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "target": {
+            "type": "SelfRef"
+          }
+        },
+        "cost": {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [],
+            "generic": 1
+          }
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "activation_restrictions": [
+          {
+            "type": "AsSorcery"
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Snake"
+      ]
+    },
+    "color_identity": [
+      "Green"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [
+      {
+        "LevelUp": {
+          "type": "Cost",
+          "shards": [],
+          "generic": 1
+        }
+      }
+    ],
+    "loyalty": null,
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 0
+    },
+    "metadata": {
+      "source_printing_ids": [
+        "89f5cc05-5d9d-4709-b3c5-a6249c294acc",
+        "b71c2044-328a-4e29-8b3a-0eeb75fee2bf"
+      ]
+    },
+    "name": "Hexdrinker",
+    "non_ability_text": null,
+    "oracle_text": "Level up {1} ({1}: Put a level counter on this. Level up only as a sorcery.)\nLEVEL 3-7\n4/4\nProtection from instants\nLEVEL 8+\n6/6\nProtection from everything",
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "rarities": [
+      "mythic"
+    ],
+    "replacements": [],
+    "scryfall_oracle_id": "69bc2afd-9f53-47f2-b9c8-f12732784e10",
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "SetPower",
+            "value": 4
+          },
+          {
+            "type": "SetToughness",
+            "value": 4
+          },
+          {
+            "type": "AddKeyword",
+            "keyword": {
+              "Protection": {
+                "CardType": "instants"
+              }
+            }
+          }
+        ],
+        "condition": {
+          "type": "HasCounters",
+          "counters": {
+            "type": "OfType",
+            "data": "level"
+          },
+          "minimum": 3,
+          "maximum": 7
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "LEVEL 3-7 / 4/4 / Protection from instants"
+      },
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "SetPower",
+            "value": 6
+          },
+          {
+            "type": "SetToughness",
+            "value": 6
+          },
+          {
+            "type": "AddKeyword",
+            "keyword": {
+              "Protection": "Everything"
+            }
+          }
+        ],
+        "condition": {
+          "type": "HasCounters",
+          "counters": {
+            "type": "OfType",
+            "data": "level"
+          },
+          "minimum": 8
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "LEVEL 8+ / 6/6 / Protection from everything"
+      }
+    ],
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "triggers": []
+  }
+}

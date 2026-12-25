@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::ResilientRoadrunner
             affected: this(),
             condition: None,
             modifications: &[Modification::AddProtection(Protection::From(
-                SourceClass::Subtype(Subtype::Coyote),
+                &Filter::Subtype(Subtype::Coyote),
             ))],
         }),
         Ability::activated(Cost::mana(mana("{3}"))).effect(&change_rule(

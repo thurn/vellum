@@ -3,11 +3,13 @@
 //! position where no creature attacks or is face down. The generator plays these after every
 //! other opening of the card, so the numbers of the scenarios before them stay the same.
 
+use vellum_card::filter::stat::mana_value_is;
 use vellum_card::{
-    Ability, Behavior, CardDef, Effect, FaceIx, Filter, Modification, Node, Objects, Players,
-    Protection, SourceClass, Types,
+    Ability, Behavior, CardDef, Colors, Effect, FaceIx, Filter, Modification, Node, Objects,
+    Players, Protection, Stat, StatValue, Types, Words,
 };
 use vellum_engine::TurnStep;
+use vellum_engine::filter::matches_outside;
 use vellum_scenario::{Action, P0, P1, Permanent};
 
 use super::standing::only_untapped_blocker;
@@ -41,8 +43,77 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
         if let Some(class) = class_given(ability) {
             protected_attacker(def, i, class, &mut out);
         }
+        printed_protection(def, ability, &mut out);
     }
     out
+}
+
+/// A creature that prints protection from a quality attacks into the opponent's only creature:
+/// one with the quality, which can't block it, and then each that only just lacks it, which can.
+fn printed_protection(def: &'static CardDef, ability: &Ability, out: &mut Vec<Opening>) {
+    let Some(layer) = ability.layer() else {
+        return;
+    };
+    if layer.affected != Objects::This
+        || layer.condition.is_some()
+        || !def.front().types.contains(Types::CREATURE)
+    {
+        return;
+    }
+    for modification in layer.modifications {
+        let Modification::AddProtection(from) = modification else {
+            continue;
+        };
+        for blocker in blockers(def, *from) {
+            let mut opening = Opening::new(
+                def,
+                Place::Battlefield(FaceIx::FRONT),
+                format!("attack past {blocker} with its own protection"),
+            );
+            only_untapped_blocker(def, &mut opening, Permanent::new(blocker));
+            opening.stimuli.extend([
+                Stimulus::PassUntil(TURN, TurnStep::EndOfCombat),
+                Stimulus::Keep,
+            ]);
+            out.push(opening);
+        }
+    }
+}
+
+/// Creatures that tell protection from this quality from none and from a neighbouring quality.
+fn blockers(def: &'static CardDef, from: Protection) -> Vec<&'static str> {
+    let near: Vec<Filter> = match from {
+        Protection::MULTICOLORED | Protection::MONOCOLORED => vec![
+            Filter::Multicolored,
+            Filter::All(&[Filter::Colored, Filter::Not(&Filter::Multicolored)]),
+        ],
+        Protection::From(Filter::Stat {
+            stat: Stat::ManaValue,
+            value: StatValue::Number(n),
+            ..
+        }) => [n.saturating_sub(1), *n, n.saturating_add(1)]
+            .into_iter()
+            .map(mana_value_is)
+            .collect(),
+        // Its own colors are among those of its controller's permanents.
+        Protection::ColorsOf(_) => {
+            let own = def.front().colors;
+            let other = if own.contains(Colors::GREEN) {
+                Colors::WHITE
+            } else {
+                Colors::GREEN
+            };
+            vec![Filter::Colors(own), Filter::Colors(other)]
+        }
+        Protection::From(filter) => return member(def, filter).into_iter().collect(),
+        Protection::ColorWords(_)
+        | Protection::ChosenColor
+        | Protection::PermanentsCastThisTurn
+        | Protection::Sparing(..) => Vec::new(),
+    };
+    near.iter()
+        .filter_map(|filter| vanilla(def, filter))
+        .collect()
 }
 
 /// Whether the filter of what a static ability affects has a part `wanted`.
@@ -109,12 +180,12 @@ fn beside_face_down(def: &'static CardDef, place: Place) -> Opening {
     opening
 }
 
-/// The class of source an ability gives a permanent other than its own protection from: an
+/// The quality of source an ability gives a permanent other than its own protection from: an
 /// Aura's static ability, or an effect of a spell or activated ability on its target.
-fn class_given(ability: &Ability) -> Option<SourceClass> {
+fn class_given(ability: &Ability) -> Option<&'static Filter> {
     let class = |modifications: &[Modification]| {
-        modifications.iter().find_map(|m| match *m {
-            Modification::AddProtection(Protection::From(class)) => Some(class),
+        modifications.iter().find_map(|m| match m {
+            Modification::AddProtection(from) => quality(*from),
             _ => None,
         })
     };
@@ -136,6 +207,18 @@ fn class_given(ability: &Ability) -> Option<SourceClass> {
     found.get()
 }
 
+/// The filter of a protection from one, where a creature could pass it.
+fn quality(from: Protection) -> Option<&'static Filter> {
+    match from.sparing().0 {
+        Protection::From(filter) => Some(filter),
+        Protection::ColorWords(_)
+        | Protection::ChosenColor
+        | Protection::PermanentsCastThisTurn
+        | Protection::ColorsOf(_)
+        | Protection::Sparing(..) => None,
+    }
+}
+
 /// Player 0 gives a creature the protection, and it attacks beside one without it into the
 /// opponent's only creature, which is in the class and can block only the other. For an effect
 /// that ends, the game also goes on to the opponent's turn, where that creature attacks and
@@ -143,7 +226,7 @@ fn class_given(ability: &Ability) -> Option<SourceClass> {
 fn protected_attacker(
     def: &'static CardDef,
     index: usize,
-    class: SourceClass,
+    class: &'static Filter,
     out: &mut Vec<Opening>,
 ) {
     let Some(rival) = member(def, class) else {
@@ -179,32 +262,31 @@ fn protected_attacker(
     }
 }
 
-/// A creature in `class` with power and no abilities. No creature is an instant, a sorcery or a
-/// spell.
-fn member(def: &CardDef, class: SourceClass) -> Option<&'static str> {
-    let types = match class {
-        SourceClass::Creatures | SourceClass::Everything => {
-            return Some(props::GREEN_CREATURE.card);
-        }
-        SourceClass::Artifacts => Types::ARTIFACT,
-        SourceClass::Instants
-        | SourceClass::Sorceries
-        | SourceClass::ColoredSpells
-        | SourceClass::Spells
-        | SourceClass::PermanentsCastThisTurn
-        | SourceClass::Subtype(_) => {
-            return None;
-        }
-    };
+/// A creature with the quality `class`, with power and no abilities. No creature is an instant or
+/// a spell. An opponent controls the one they block with.
+fn member(def: &CardDef, class: &'static Filter) -> Option<&'static str> {
+    if matches!(
+        class,
+        Filter::Any | Filter::Types(Types::CREATURE) | Filter::Whose(Players::EachOpponent)
+    ) {
+        return Some(props::GREEN_CREATURE.card);
+    }
+    vanilla(def, class)
+}
+
+/// The cheapest creature with no abilities whose printed characteristics pass `filter`, and whose
+/// damage could be prevented.
+fn vanilla(def: &CardDef, filter: &Filter) -> Option<&'static str> {
     (CARDS.cards().iter().chain(CARDS.from_store()))
         .filter(|card| {
             let face = card.front();
             card.name != def.name
                 && card.faces.len() == 1
-                && face.types.contains(types.union(Types::CREATURE))
+                && face.types.contains(Types::CREATURE)
                 && face.abilities.is_empty()
                 && face.keywords == vellum_card::Keywords::NONE
                 && face.power.is_some_and(|power| (1..=3).contains(&power))
+                && matches_outside(filter, card, P0, &Words::NONE, 0)
         })
         .min_by_key(|card| (card.front().cost.mana_value(), card.name))
         .map(|card| card.name)

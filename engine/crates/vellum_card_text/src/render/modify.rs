@@ -7,8 +7,8 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{
-    a_types, color_words, colors, keywords, land_types, list, other_types, possessive, protection,
-    pt_change, types, with_article,
+    a_types, color_words, colors, keywords, land_types, list, other_types, possessive, pt_change,
+    types, with_article,
 };
 use crate::characteristics::Types;
 use crate::continuous::{Duration, Modification, PtSigns};
@@ -416,7 +416,7 @@ impl Ctx {
                 format!(
                     "{} {}",
                     verb("gains", "gain"),
-                    protection(from, &self.words)
+                    self.protection(from, super::protection::SaidBy::Resolving)
                 )
             }
             Modification::Grant(ix) => format!("{} {}", verb("gains", "gain"), self.granted(ix)),

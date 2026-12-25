@@ -757,12 +757,17 @@ impl<L: Layout> State<L> {
 #[must_use]
 #[inline]
 pub fn spell_mana_value<L: Layout>(table: &GameTable, entry: &StackEntry<L>) -> u64 {
-    let def = table.def(entry.card());
-    let x = entry.x.to_u64();
-    if entry.face() == FaceIx::FRONT {
+    face_mana_value(table.def(entry.card()), entry.face(), entry.x.to_u64())
+}
+
+/// The mana value of a spell cast with this face of its card and this X ([`spell_mana_value`]).
+#[must_use]
+#[inline]
+pub fn face_mana_value(def: &CardDef, face: FaceIx, x: u64) -> u64 {
+    if face == FaceIx::FRONT {
         def.front().cost.mana_value_with_x(x)
     } else {
-        other_face_mana_value(def, entry.face(), x)
+        other_face_mana_value(def, face, x)
     }
 }
 

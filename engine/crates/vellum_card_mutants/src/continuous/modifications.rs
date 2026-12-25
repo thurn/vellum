@@ -63,6 +63,11 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
                 add(M::ControlBy(leak(player)));
             }
         }
+        M::AddProtection(from) => {
+            for from in super::protections::other_qualities(from) {
+                add(M::AddProtection(from));
+            }
+        }
         M::GrantDredge(n) => {
             for n in super::super::costs::unsigned(n) {
                 add(M::GrantDredge(n));

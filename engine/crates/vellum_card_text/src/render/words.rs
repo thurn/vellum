@@ -2,13 +2,11 @@
 //! characteristics.
 
 use crate::characteristics::{Colors, Keywords, Supertypes, Types};
-use crate::continuous::{Protection, SourceClass};
 use crate::effect::Comparison;
 use crate::ids::{TurnStep, Zone};
 use crate::mana::{HybridCounts as _, SymbolCount};
 use crate::mana::{ManaColor, ManaCost, ManaSet};
 pub(crate) use crate::naming::{colors, hexproof_from, list, mana_color, named};
-use crate::words::Words;
 
 /// The name of a zone each player has one of: "library", "hand"
 /// ([CR 400.1](https://yawgatog.com/resources/magic-rules/#R4001)).
@@ -109,7 +107,7 @@ pub(super) fn plural(noun: &str) -> String {
     // "Plains" is its own plural, as Oracle text writes "control no Plains".
     if matches!(
         noun,
-        "Equipment" | "Fish" | "Sheep" | "Elk" | "Plains" | "Eldrazi" | "Merfolk"
+        "Equipment" | "Fish" | "Sheep" | "Elk" | "Plains" | "Eldrazi" | "Merfolk" | "Kavu"
     ) {
         return noun.to_owned();
     }
@@ -122,7 +120,7 @@ pub(super) fn plural(noun: &str) -> String {
         _ => {}
     }
     // "Elves", "Dwarves", "Wolves": the creature types whose "f" becomes "ves".
-    if matches!(noun, "Elf" | "Dwarf" | "Wolf") {
+    if matches!(noun, "Elf" | "Dwarf" | "Wolf" | "Werewolf") {
         return format!("{}ves", &noun[..noun.len() - 1]);
     }
     // "Sorceries", "libraries", "Allies": a "y" after a consonant becomes "ies".
@@ -386,45 +384,6 @@ pub(super) fn color_words(set: Colors) -> String {
         "all colors".to_owned()
     } else {
         list(&colors_in_pair_order(set), "and")
-    }
-}
-
-/// What a spell with at least one color is in Oracle text: "spells that are one or more
-/// colors", "a spell that's one or more colors".
-pub(super) const ONE_OR_MORE_COLORS: &str = "one or more colors";
-
-/// A protection ability, "protection from red and from blue" or "protection from the color
-/// of your choice" ([CR 702.16g]): "“Protection from [quality A] and from [quality B]” is
-/// shorthand for “protection from [quality A]” and “protection from [quality B]”".
-///
-/// [CR 702.16g]: https://yawgatog.com/resources/magic-rules/#R70216g
-pub(super) fn protection(protection: Protection, words: &Words) -> String {
-    match protection {
-        Protection::ColorWords(set) => {
-            let from: Vec<String> = colors(set.read(words))
-                .iter()
-                .map(|c| format!("from {c}"))
-                .collect();
-            format!("protection {}", list(&from, "and"))
-        }
-        Protection::ChosenColor => "protection from the color of your choice".to_owned(),
-        Protection::From(class) => format!(
-            "protection from {}",
-            match class {
-                SourceClass::ColoredSpells => format!("spells that are {ONE_OR_MORE_COLORS}"),
-                SourceClass::Spells => "spells".to_owned(),
-                SourceClass::PermanentsCastThisTurn => {
-                    "permanents that were cast this turn".to_owned()
-                }
-                SourceClass::Creatures => "creatures".to_owned(),
-                SourceClass::Instants => "instants".to_owned(),
-                SourceClass::Artifacts => "artifacts".to_owned(),
-                SourceClass::Sorceries => "sorceries".to_owned(),
-                SourceClass::Everything => "everything".to_owned(),
-                // "Protection from Goblins": the subtype in the plural.
-                SourceClass::Subtype(subtype) => plural(subtype.name()),
-            }
-        ),
     }
 }
 

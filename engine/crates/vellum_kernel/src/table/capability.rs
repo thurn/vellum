@@ -309,8 +309,9 @@ vellum_card::bit_kinds! {
         Hexproof = 70,
         /// A card reads the life a player lost this turn, so that count is tracked.
         LifeLost = 71,
-        /// A face has protection from a class of source, such as from colored spells, so
-        /// protection reads the permanent's printed face.
+        /// A card gives protection from something other than a color, such as from colored spells
+        /// or from a player, so protection reads the permanent's printed face and the table of
+        /// grants.
         ClassProtection = 72,
         /// A card can make a player the monarch, give them the initiative or make them venture,
         /// so the store of what is marked on a player is written.

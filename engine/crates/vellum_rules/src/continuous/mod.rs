@@ -7,11 +7,9 @@
 use std::cmp::Ordering::{Equal, Greater, Less};
 
 use vellum_card::{
-    Amount, ChosenKind, ExceptIx, Governed, MODIFY_PARTS, Modification, Objects, Players,
-    Protection, RuleChange, Types,
+    Amount, ExceptIx, Governed, MODIFY_PARTS, Modification, Objects, Players, Protection,
+    RuleChange, Types,
 };
-use vellum_kernel::chosen::ChosenValue;
-use vellum_kernel::protection::Protections;
 use vellum_kernel::reference::{Permanent, Permanents};
 
 pub(crate) mod ability_cost;
@@ -26,6 +24,7 @@ pub(crate) mod land_plays;
 pub mod layers;
 mod multiply;
 pub mod rule_change;
+mod settled_protection;
 pub(crate) mod spell_cost;
 pub(crate) mod text;
 pub(crate) mod turns;
@@ -43,7 +42,6 @@ use crate::filter;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::interpret::choices;
 use crate::interpret::{Outcome, Run, no_primitive};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Event, Impact};
@@ -288,18 +286,9 @@ pub(crate) fn instruction<L: Layout>(
                 toughness,
                 signs,
             } => settle_pt_by(run, power, toughness, signs)?,
-            // "The color of your choice" is chosen as the effect begins, by the controller
-            // of what is resolving (see CR 608.2d), and the effect gives protection from that
-            // color for as long as it lasts.
-            Modification::AddProtection(Protection::ChosenColor) => {
-                let (game, resolution) = run.resolving();
-                let ChosenValue::Color(color) =
-                    choices::catalog(game, resolution, you, ChosenKind::Color, permanents.slots())?
-                else {
-                    unreachable!("a color is chosen as a color")
-                };
-                LayerChange::AddProtection(Protections::from_colors(color))
-            }
+            Modification::AddProtection(
+                from @ (Protection::ChosenColor | Protection::ColorsOf(_)),
+            ) => LayerChange::AddProtection(settled_protection::colors(run, from, permanents)?),
             // The card table refuses an effect that sets a power alone to an amount.
             modification @ (Modification::AddTypes(_)
             | Modification::AddSupertypes(_)
@@ -459,7 +448,9 @@ fn on_spells<L: Layout>(
                     | Modification::SetBaseToughness(_)
                     | Modification::ModifyPtBy { .. }
                     | Modification::MultiplyPt { .. }
-                    | Modification::AddProtection(Protection::ChosenColor)
+                    | Modification::AddProtection(
+                        Protection::ChosenColor | Protection::ColorsOf(_)
+                    )
                     | Modification::Chosen { .. }
             );
             if !simple {

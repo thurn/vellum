@@ -5,7 +5,7 @@
 //! Reach (This creature can block creatures with flying.)
 //! Protection from artifacts
 // End of the generated card header.
-// Provisional (unread 9e4f5ca5aa6f, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread cc44e05b2202, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::TelJiladArchers
         affected: this(),
         condition: None,
         modifications: &[Modification::AddProtection(Protection::From(
-            SourceClass::Artifacts,
+            &Filter::Types(Types::ARTIFACT),
         ))],
     })])
     .card();

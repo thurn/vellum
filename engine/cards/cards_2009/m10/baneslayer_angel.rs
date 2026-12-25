@@ -4,7 +4,7 @@
 //!
 //! Flying, first strike, lifelink, protection from Demons and from Dragons
 // End of the generated card header.
-// Provisional (unread 19533384845f, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 8b9483c4bc85, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,8 +18,8 @@ pub static CARD: CardDef = Printed::BaneslayerAngel
         affected: this(),
         condition: None,
         modifications: &[
-            Modification::AddProtection(Protection::From(SourceClass::Subtype(Subtype::Demon))),
-            Modification::AddProtection(Protection::From(SourceClass::Subtype(Subtype::Dragon))),
+            Modification::AddProtection(Protection::From(&Filter::Subtype(Subtype::Demon))),
+            Modification::AddProtection(Protection::From(&Filter::Subtype(Subtype::Dragon))),
         ],
     })])
     .card();

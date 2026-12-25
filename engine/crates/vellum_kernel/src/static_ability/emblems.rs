@@ -54,13 +54,17 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
             return Err(Unapplied::EmblemParts);
         }
         if !spec.modifications.iter().all(|&m| {
+            // A protection the layer results have no bit for is read through the permanent or
+            // the resolved effect that gives it, and an emblem is neither.
+            if let Modification::AddProtection(from) = m {
+                return !crate::protection::needs_a_row(from);
+            }
             matches!(
                 m,
                 Modification::ModifyPt(..)
                     | Modification::ModifyPtLarge(..)
                     | Modification::SetBasePt(Amount::Fixed(_), Amount::Fixed(_))
                     | Modification::AddKeywords(_)
-                    | Modification::AddProtection(_)
                     | Modification::AddSupertypes(_)
             )
         }) {

@@ -6,7 +6,7 @@
 //! Morph {W} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time
 //! for its morph cost.)
 // End of the generated card header.
-// Provisional (unread b2cf7b4e735a, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread c484f1cb46b6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::FoothillGuide
         affected: this(),
         condition: None,
         modifications: &[Modification::AddProtection(Protection::From(
-            SourceClass::Subtype(Subtype::Goblin),
+            &Filter::Subtype(Subtype::Goblin),
         ))],
     })])
     .casting(&[CastingOption::Morph(Cost::mana(mana("{W}")))])

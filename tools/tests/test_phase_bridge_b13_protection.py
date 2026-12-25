@@ -1,5 +1,6 @@
 """Read the protection a card prints as its own keyword from the pinned Phase entries."""
 
+import copy
 import json
 from pathlib import Path
 from typing import cast
@@ -55,12 +56,12 @@ def written(entry: Json) -> list[tuple[str, str]]:
         (
             "beloved chaplain",
             "Protection from creatures",
-            "Protection::From(SourceClass::Creatures)",
+            "Protection::From(&Filter::Types(Types::CREATURE))",
         ),
         (
             "foothill guide",
             "Protection from Goblins",
-            "Protection::From(SourceClass::Subtype(Subtype::Goblin))",
+            "Protection::From(&Filter::Subtype(Subtype::Goblin))",
         ),
     ),
 )
@@ -74,7 +75,7 @@ def test_each_subtype_of_a_line_is_one_modification(
     phase: dict[str, Json],
 ) -> None:
     demons, dragons = (
-        f"Protection::From(SourceClass::Subtype(Subtype::{name}))"
+        f"Protection::From(&Filter::Subtype(Subtype::{name}))"
         for name in ("Demon", "Dragon")
     )
     assert written(phase["baneslayer angel"]) == [
@@ -85,22 +86,16 @@ def test_each_subtype_of_a_line_is_one_modification(
     ]
 
 
-@pytest.mark.parametrize(
-    ("card", "kind"),
-    (
-        ("phyrexian crusader", "order"),
-        ("kitsune riftwalker", "quality"),
-        ("iridescent angel", "each"),
-        ("ronom hulk", "Filter"),
-    ),
-)
-def test_unsayable_protection_is_refused(
-    phase: dict[str, Json], card: str, kind: str
+def test_colors_in_another_order_than_oracle_prints_are_refused(
+    phase: dict[str, Json],
 ) -> None:
-    drafted = candidates(phase[card])
-    assert written(phase[card]) == []
-    assert [clause.node_kind for clause in drafted.rejected] == [
-        f"keyword:Protection.{kind}"
+    entry = copy.deepcopy(phase["phyrexian crusader"])
+    entry["oracle_text"] = str(entry["oracle_text"]).replace(
+        "from red and from white", "from white and from red"
+    )
+    assert written(entry) == []
+    assert [clause.node_kind for clause in candidates(entry).rejected] == [
+        "keyword:Protection.order"
     ]
 
 

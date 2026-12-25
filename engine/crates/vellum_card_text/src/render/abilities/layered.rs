@@ -4,7 +4,8 @@ use super::{Ctx, Kind, Part};
 use crate::continuous::{LayerSpec, Modification};
 use crate::effect::Objects;
 use crate::ids::Zone;
-use crate::render::words::{list, protection, with_article};
+use crate::render::protection::SaidBy;
+use crate::render::words::{list, with_article};
 
 impl Ctx {
     /// The objects `layer` affects, as the subject of its sentence, and whether they are plural.
@@ -84,6 +85,14 @@ impl Ctx {
     /// What a static ability's continuous effect does to its affected objects
     /// ([CR 611.3](https://yawgatog.com/resources/magic-rules/#R6113)).
     pub(in crate::render) fn layered(&mut self, layer: &LayerSpec) -> String {
+        let said = self.layered_sentence(layer);
+        match crate::render::protection::doesnt_remove(layer.modifications) {
+            Some(spared) => format!("{said}. {spared}"),
+            None => said,
+        }
+    }
+
+    fn layered_sentence(&mut self, layer: &LayerSpec) -> String {
         // Oracle text says an effect on your creatures wherever they are in two sentences, as
         // Leyline of Transformation does.
         let yours = crate::Filter::All(&[
@@ -166,15 +175,15 @@ impl Ctx {
                 *last = format!("{has}{}", list(&listed, "and"));
                 continue;
             }
-            // "Has protection from black and from red."
-            if matches!(modification, Modification::AddProtection(_))
+            // "Has flying, lifelink, and protection from Vampires."
+            if after_keywords
+                && matches!(modification, Modification::AddProtection(_))
                 && let Part::Predicate(predicate) = &part
                 && let Some(last) = predicates.last_mut()
-                && last.starts_with(&format!("{has}protection from "))
-                && let Some(from) = predicate.strip_prefix(&format!("{has}protection "))
             {
-                last.push_str(" and ");
-                last.push_str(from);
+                listed.push(predicate.strip_prefix(has).unwrap_or(predicate).to_owned());
+                *last = format!("{has}{}", list(&listed, "and"));
+                after_keywords = false;
                 continue;
             }
             if at > 0
@@ -203,7 +212,7 @@ impl Ctx {
     /// `said`, so that the two say the word once: "has protection from instants and from
     /// sorceries" (see CR 702.16g).
     fn joins_protection(
-        &self,
+        &mut self,
         before: Modification,
         modification: Modification,
         said: &mut String,
@@ -213,7 +222,7 @@ impl Ctx {
         else {
             return false;
         };
-        let from = protection(from, &self.words);
+        let from = self.protection(from, SaidBy::Static);
         said.push_str(" and ");
         said.push_str(from.strip_prefix("protection ").unwrap_or(&from));
         true

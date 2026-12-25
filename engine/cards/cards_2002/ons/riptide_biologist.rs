@@ -6,7 +6,7 @@
 //! Morph {2}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any
 //! time for its morph cost.)
 // End of the generated card header.
-// Provisional (unread f8a9dc68518b, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread c2b8f9e3b724, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::RiptideBiologist
         affected: this(),
         condition: None,
         modifications: &[Modification::AddProtection(Protection::From(
-            SourceClass::Subtype(Subtype::Beast),
+            &Filter::Subtype(Subtype::Beast),
         ))],
     })])
     .casting(&[CastingOption::Morph(Cost::mana(mana("{2}{U}")))])

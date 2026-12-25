@@ -4,7 +4,7 @@
 //!
 //! Protection from creatures
 // End of the generated card header.
-// Provisional (unread fa5b278e6676, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 3157ab764cae, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -13,7 +13,7 @@ pub static CARD: CardDef = Printed::BelovedChaplain
         affected: this(),
         condition: None,
         modifications: &[Modification::AddProtection(Protection::From(
-            SourceClass::Creatures,
+            &Filter::Types(Types::CREATURE),
         ))],
     })])
     .card();

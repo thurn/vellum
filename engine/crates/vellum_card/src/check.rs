@@ -54,6 +54,7 @@ mod movement;
 mod one_of;
 mod players_who;
 mod prevention;
+mod protections;
 mod replacement;
 mod rooms;
 mod siege;

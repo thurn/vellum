@@ -160,6 +160,12 @@ pub enum LayerChange<L: Layout = Small> {
     /// it: the state reads it as a name is asked for ([`crate::State::name_set`]). Last, for the
     /// same reason as [`LayerChange::SetSubtype`].
     SetName(u8),
+    /// Layer 6: "gains protection from [quality]", a quality that [`Protections`] has no bit for:
+    /// the protection with this number among the game's ([`GameTable::protection`]), read for
+    /// `you` through `words`. Each permanent it is on has the bit of a row of the table of grants
+    /// that names it ([`crate::object::GrantRow::protection`]). Last, for the same reason as
+    /// [`LayerChange::SetSubtype`].
+    Protect { number: u8, you: Seat, words: Words },
 }
 
 /// The outcome of resolving a [`Modification`] into a [`LayerChange`].
@@ -298,13 +304,25 @@ impl<L: Layout> LayerChange<L> {
             Modification::AddProtection(Protection::ColorWords(colors)) => {
                 LayerChange::AddProtection(Protections::from_colors(colors.read(words)))
             }
-            // A class of source the layer results have no room for adds nothing to them.
-            // Applied, it still marks that a permanent may have protection, and the rules read
-            // the class from the face of the permanent that prints it, the only place the card
-            // table allows it.
-            Modification::AddProtection(Protection::From(class)) => LayerChange::AddProtection(
-                Protections::from_class(class).unwrap_or(Protections::NONE),
-            ),
+            Modification::AddProtection(from) => match from {
+                Protection::From(filter) if let Some(bits) = Protections::from_filter(filter) => {
+                    LayerChange::AddProtection(bits)
+                }
+                Protection::From(_)
+                | Protection::PermanentsCastThisTurn
+                | Protection::ColorsOf(_)
+                | Protection::Sparing(..) => match t.number_of_protection(from) {
+                    Some(number) => LayerChange::Protect {
+                        number,
+                        you,
+                        words: *words,
+                    },
+                    None => return Ok(Resolved::Skip),
+                },
+                Protection::ColorWords(_) | Protection::ChosenColor => {
+                    unreachable!("the colors were settled above")
+                }
+            },
             Modification::GrantOthers | Modification::MultiplyPt { .. } => {
                 unreachable!("a resolving effect settles each one by itself")
             }
@@ -340,6 +358,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::SetColors(_) | LayerChange::AddColors(_) => Layer::Color,
             LayerChange::AddKeywords(_)
             | LayerChange::AddProtection(_)
+            | LayerChange::Protect { .. }
             | LayerChange::Grant(..)
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
@@ -400,6 +419,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::SwitchPt
             | LayerChange::Read { .. }
             | LayerChange::AddProtection(_)
+            | LayerChange::Protect { .. }
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
             | LayerChange::GrantDredge
@@ -454,6 +474,9 @@ impl<L: Layout> LayerChange<L> {
             },
             LayerChange::DefinedPt(p, t) => LayerChange::DefinedPt(number(p), number(t)),
             LayerChange::AddProtection(c) => LayerChange::AddProtection(c),
+            LayerChange::Protect { number, you, words } => {
+                LayerChange::Protect { number, you, words }
+            }
             LayerChange::GrantEscape => LayerChange::GrantEscape,
             LayerChange::GrantRetrace => LayerChange::GrantRetrace,
             LayerChange::GrantMayhem => LayerChange::GrantMayhem,
@@ -502,6 +525,7 @@ impl<L: Layout> LayerChange<L> {
                     | LayerChange::AddSubtype(_)
                     | LayerChange::AddKeywords(_)
                     | LayerChange::AddProtection(_)
+                    | LayerChange::Protect { .. }
                     | LayerChange::Grant(..)
                     | LayerChange::GrantEscape
                     | LayerChange::GrantRetrace
@@ -555,6 +579,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::SetColors(_) | LayerChange::AddColors(_) => Characteristics::COLORS,
             LayerChange::AddKeywords(_)
             | LayerChange::AddProtection(_)
+            | LayerChange::Protect { .. }
             | LayerChange::Grant(..)
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace

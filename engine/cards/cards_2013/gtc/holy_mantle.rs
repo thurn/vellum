@@ -5,7 +5,7 @@
 //! Enchant creature
 //! Enchanted creature gets +2/+2 and has protection from creatures.
 // End of the generated card header.
-// Provisional (unread 53e1078e7b36, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 457a2adfe09f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::HolyMantle
             condition: None,
             modifications: &[
                 Modification::ModifyPt(2, 2),
-                Modification::AddProtection(Protection::From(SourceClass::Creatures)),
+                Modification::AddProtection(Protection::From(&Filter::Types(Types::CREATURE))),
             ],
         }),
     ])

@@ -107,7 +107,7 @@ def test_a_condition_goes_in_the_layer_spec() -> None:
 
 
 def test_a_keyword_that_is_not_a_flag_is_refused() -> None:
-    modifications = [{"type": "AddKeyword", "keyword": {"Protection": "Everything"}}]
+    modifications = [{"type": "AddKeyword", "keyword": {"Protection": "NoSuchKind"}}]
     assert (
         rejected("Holy Strength", modifications=modifications)
         == "AddKeyword:Protection"
@@ -253,13 +253,13 @@ def test_granted_protection_from_a_color_a_chosen_color_or_a_class_of_source() -
     assert chosen_color("Alseid of Life's Bounty") == chosen
     assert protection("Holy Mantle") == (
         "Modification::ModifyPt(2, 2), Modification::AddProtection("
-        "Protection::From(SourceClass::Creatures))"
+        "Protection::From(&Filter::Types(Types::CREATURE)))"
     )
     artifacts = [
         {"type": "AddKeyword", "keyword": {"Protection": {"CardType": "artifacts"}}}
     ]
     assert protection_of(artifacts) == (
-        "Modification::AddProtection(Protection::From(SourceClass::Artifacts))"
+        "Modification::AddProtection(Protection::From(&Filter::Types(Types::ARTIFACT)))"
     )
 
 
@@ -281,12 +281,11 @@ def protection_of(modifications: list[dict[str, Any]]) -> str:
     )
 
 
-def test_a_protection_that_is_a_phrase_or_a_combination_is_refused() -> None:
-    assert rejected("Pristine Angel") == "AddKeyword:Protection"
+def test_a_protection_that_is_a_combination_is_refused() -> None:
     for phrase in (
         "colorless or from the color of your choice",
         "artifacts or from the color of your choice",
-        "each of your opponents",
+        "no such quality",
     ):
         modifications = [
             {"type": "AddKeyword", "keyword": {"Protection": {"CardType": phrase}}}
@@ -299,6 +298,16 @@ def test_a_protection_that_is_a_phrase_or_a_combination_is_refused() -> None:
 def test_the_color_of_your_choice_needs_the_ability_to_say_so() -> None:
     with pytest.raises(phase_draft.Unsupported) as error:
         chosen_color("Alseid of Life's Bounty", "gain protection from red")
+    assert error.value.node_kind == "AddKeyword:Protection"
+
+
+def test_a_resolving_effect_does_not_read_the_color_its_permanent_chose() -> None:
+    build = Build(oracle_lines=["As this Aura enters, choose a color."])
+    build.description = (
+        "Target creature gains protection from the chosen color until end of turn."
+    )
+    with pytest.raises(phase_draft.Unsupported) as error:
+        GRANTED_KEYWORDS.reader("Protection")("ChosenColor", build)
     assert error.value.node_kind == "AddKeyword:Protection"
 
 

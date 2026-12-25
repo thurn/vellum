@@ -4,7 +4,7 @@
 //!
 //! Protection from artifacts
 // End of the generated card header.
-// Provisional (unread e5c19e5d8421, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread e0d1cce89f0a, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -13,7 +13,7 @@ pub static CARD: CardDef = Printed::YavimayaScion
         affected: this(),
         condition: None,
         modifications: &[Modification::AddProtection(Protection::From(
-            SourceClass::Artifacts,
+            &Filter::Types(Types::ARTIFACT),
         ))],
     })])
     .card();

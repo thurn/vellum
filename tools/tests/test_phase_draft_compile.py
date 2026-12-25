@@ -36,16 +36,6 @@ def test_a_reflexive_names_the_ability_after_its_own() -> None:
     assert listed[1] == "up.effect(&reflexive(Condition::Did, 2))"
 
 
-def test_a_static_ability_cannot_choose_a_color() -> None:
-    static = (
-        "Ability::static_ability(&LayerSpec { modifications: "
-        "&[Modification::AddProtection(Protection::ChosenColor)] })"
-    )
-    with pytest.raises(phase_draft.Unsupported) as error:
-        delayed.placed([static], [])
-    assert error.value.node_kind == "static:Protection.ChosenColor"
-
-
 def test_an_unused_hoisted_trigger_is_left_out() -> None:
     statics = ["const TRIGGER_0: Trigger = a;", "const TRIGGER_1: Trigger = b;"]
     assert hoist.referenced(statics, "triggered(&TRIGGER_1)") == statics[1:]

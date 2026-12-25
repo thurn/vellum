@@ -317,6 +317,7 @@ impl Scope<'_> {
                 // An object has a name to set, never none.
                 Modification::SetName(name) if name.is_empty() => Err(Malformed::NameOrControl),
                 Modification::SetName(_) => Ok(()),
+                Modification::AddProtection(protection) => self.resolved_protection(&protection),
                 Modification::Control
                 | Modification::AddTypes(_)
                 | Modification::AddSupertypes(_)
@@ -339,7 +340,6 @@ impl Scope<'_> {
                 | Modification::AddColorWords(_)
                 | Modification::SetBasePt(..)
                 | Modification::SwitchPt
-                | Modification::AddProtection(_)
                 | Modification::GrantEscape
                 | Modification::GrantRetrace
                 | Modification::GrantDredge(_)
@@ -416,6 +416,7 @@ impl Scope<'_> {
             // A resolving effect names an ability of its own permanent's face only of that
             // permanent (`resolved_modifications`).
             Modification::LoseAbility(_) => Err(Malformed::Lost),
+            Modification::AddProtection(protection) => self.static_protection(protection),
             Modification::LoseKeywords(keywords) | Modification::CantHaveKeywords(keywords)
                 if keywords.is_empty() || keywords.0 & Keywords::INTRINSIC_MANA.0 != 0 =>
             {
@@ -461,7 +462,6 @@ impl Scope<'_> {
                 ..
             }
             | Modification::SwitchPt
-            | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
             | Modification::GrantDredge(_)

@@ -4,7 +4,7 @@
 //!
 //! Protection from artifacts
 // End of the generated card header.
-// Provisional (unread 8af4547f244a, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread f2874b20104e, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -13,7 +13,7 @@ pub static CARD: CardDef = Printed::TelJiladOutrider
         affected: this(),
         condition: None,
         modifications: &[Modification::AddProtection(Protection::From(
-            SourceClass::Artifacts,
+            &Filter::Types(Types::ARTIFACT),
         ))],
     })])
     .card();

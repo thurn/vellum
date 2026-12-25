@@ -1,7 +1,7 @@
 //! Object details and priority checks shared by the console and offline saves.
 
 use std::time::Duration;
-use vellum_card::{Colors, Keywords, Layer, ManaCost, SourceClass, Supertypes, Types};
+use vellum_card::{Colors, Keywords, Layer, ManaCost, Supertypes, Types};
 use vellum_card_text::{mana_text, render_ability_read};
 use vellum_console::{
     Line, ObjectFilter, ObjectRef, ParsedArg, ParsedCommand, Registry, Reply, Span, TokenClass,
@@ -327,22 +327,16 @@ fn characteristics<L: Layout>(
             parts.push(format!("protection from {}", names(name)));
         }
     }
-    parts.extend(d.protection.classes().map(|class| {
-        let class = match class {
-            SourceClass::Creatures => "creatures",
-            SourceClass::Instants => "instants",
-            SourceClass::Artifacts => "artifacts",
-            SourceClass::Sorceries => "sorceries",
-            SourceClass::ColoredSpells
-            | SourceClass::Spells
-            | SourceClass::PermanentsCastThisTurn
-            | SourceClass::Subtype(_)
-            | SourceClass::Everything => {
-                unreachable!("the layer results have no room for this class")
-            }
-        };
-        format!("protection from {class}")
-    }));
+    for &(flag, name) in Types::NAMED {
+        if d.protection.types().contains(flag) {
+            let class = names(name);
+            let plural = match class.strip_suffix('y') {
+                Some(stem) => format!("{stem}ies"),
+                None => format!("{class}s"),
+            };
+            parts.push(format!("protection from {plural}"));
+        }
+    }
     if d.types.intersects(Types::CREATURE) {
         let (p, tough) = (d.power, d.toughness);
         parts.push(format!("{p}/{tough}"));

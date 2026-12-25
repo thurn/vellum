@@ -5,8 +5,7 @@
 
 use vellum_card::prelude::*;
 use vellum_card::{
-    CardDef, Face, Protection, Recipients, SourceClass, Subject, Subtype, Subtypes, TargetKind,
-    TriggerEvent,
+    CardDef, Face, Protection, Recipients, Subject, Subtype, Subtypes, TargetKind, TriggerEvent,
 };
 use vellum_engine::CardTable;
 
@@ -21,8 +20,8 @@ const fn face(name: &'static str, types: Types, cost: &str) -> Face {
     Face::EMPTY.named(name).types(types).cost(mana(cost))
 }
 
-const fn protected_from(class: SourceClass) -> Modification {
-    Modification::AddProtection(Protection::From(class))
+const fn protected_from(types: &'static Filter) -> Modification {
+    Modification::AddProtection(Protection::From(types))
 }
 
 /// Needs a Goblin card in its caster's graveyard.
@@ -121,10 +120,7 @@ static SPIRIT_MANTLE: CardDef = face("Spirit Mantle", Types::ENCHANTMENT, "{1}{W
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
             condition: None,
-            modifications: &[
-                Modification::ModifyPt(1, 1),
-                protected_from(SourceClass::Creatures),
-            ],
+            modifications: &[Modification::ModifyPt(1, 1), protected_from(&CREATURE)],
         }),
     ])
     .card();
@@ -136,7 +132,7 @@ static TEL_JILAD_DEFIANCE: CardDef = face("Tel-Jilad Defiance", Types::INSTANT, 
         .effect(&sequence(&[
             modify(
                 target(),
-                &[protected_from(SourceClass::Artifacts)],
+                &[protected_from(&Filter::Types(Types::ARTIFACT))],
                 Duration::EndOfTurn,
             ),
             draw(you(), 1),

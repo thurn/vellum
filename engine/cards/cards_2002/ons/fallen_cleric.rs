@@ -6,7 +6,7 @@
 //! Morph {4}{B} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any
 //! time for its morph cost.)
 // End of the generated card header.
-// Provisional (unread 6bb21feceedf, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 713b8de8e3b3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::FallenCleric
         affected: this(),
         condition: None,
         modifications: &[Modification::AddProtection(Protection::From(
-            SourceClass::Subtype(Subtype::Cleric),
+            &Filter::Subtype(Subtype::Cleric),
         ))],
     })])
     .casting(&[CastingOption::Morph(Cost::mana(mana("{4}{B}")))])
