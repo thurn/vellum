@@ -3,15 +3,16 @@
 use vellum_card_names::names::{
     ADELINE_RESPLENDENT_CATHAR, AERIAL_FORMATION, AETHER_SPELLBOMB, BITE_DOWN_ON_CRIME, BRAINSTORM,
     BUSHY_BODYGUARD, CAMELLIA_THE_SEEDMISER, CAPSIZE, CONTROL_MAGIC, COUNTERSPELL,
-    CRUSH_OF_TENTACLES, CUT_RIBBONS, DIRGUR_ISLAND_DRAGON, DISRUPTOR_FLUTE, ELDRAZI_OBLIGATOR,
-    ELITE_SPELLBINDER, EXTRACT_A_CONFESSION, FABRICATION_FOUNDRY, FATAL_PUSH,
+    CRUSH_OF_TENTACLES, CUT_RIBBONS, DIRGUR_ISLAND_DRAGON, DISRUPTOR_FLUTE, EAGLE_VISION,
+    ELDRAZI_OBLIGATOR, ELITE_SPELLBINDER, EXTRACT_A_CONFESSION, FABRICATION_FOUNDRY, FATAL_PUSH,
     FBLTHP_LOST_ON_THE_RANGE, FEED_THE_CYCLE, FORCE_OF_NEGATION, FORENSIC_RESEARCHER, FOREST,
-    GLACIAL_RAY, GOLDEN_EGG, GRIZZLY_BEARS, HILL_GIANT, ISLAND, JACE_VRYNS_PRODIGY,
-    KAYAS_ONSLAUGHT, LEONIN_SCIMITAR, LONGHORN_SHARPSHOOTER, MALCOLM_ALLURING_SCOUNDREL,
-    MIND_STONE, MOUNTAIN, NOCTURNAL_HUNGER, ONCE_UPON_A_TIME, ORNITHOPTER, OTAWARA_SOARING_CITY,
-    PLAINS, RELIQUARY_TOWER, ROD_OF_RUIN, ROLLING_THUNDER, SKY_SKIFF, SLICKSHOT_SHOW_OFF,
-    SNUFF_OUT, SPIDER_MAN_WEB_SLINGER, STOCK_UP, STRIP_MINE, SWAMP, THORNVAULT_FORAGER,
-    THROUGH_THE_BREACH, UNDERWORLD_BREACH, UNYIELDING_GATEKEEPER, WASTESCAPE_BATTLEMAGE,
+    GLACIAL_RAY, GOLDEN_EGG, GRIZZLY_BEARS, HILL_GIANT, HOOKBLADE_VETERAN, ISLAND,
+    JACE_VRYNS_PRODIGY, KAYAS_ONSLAUGHT, LEONIN_SCIMITAR, LONGHORN_SHARPSHOOTER,
+    MALCOLM_ALLURING_SCOUNDREL, MIND_STONE, MONASTERY_RAID, MOUNTAIN, NOCTURNAL_HUNGER,
+    ONCE_UPON_A_TIME, ORNITHOPTER, OTAWARA_SOARING_CITY, PLAINS, RELIQUARY_TOWER, ROD_OF_RUIN,
+    ROLLING_THUNDER, SKY_SKIFF, SLICKSHOT_SHOW_OFF, SNUFF_OUT, SPIDER_MAN_WEB_SLINGER, STOCK_UP,
+    STRIP_MINE, SWAMP, THORNVAULT_FORAGER, THROUGH_THE_BREACH, UNDERWORLD_BREACH,
+    UNYIELDING_GATEKEEPER, WASTESCAPE_BATTLEMAGE,
 };
 use vellum_engine::card::FaceIx;
 use vellum_engine::{DecisionKind, Seat, TurnStep};
@@ -71,6 +72,40 @@ const fn web_slinging(name: &'static str, returned: &'static [Permanent]) -> Sce
         .library(P0, LANDS)
         .library(P1, LANDS)
 }
+
+/// `caster` has an Assassin on the battlefield and two spells with freerunning in hand, one of
+/// them with {X} in that cost, and `lands` to cast them with. The other player can answer.
+const fn freerunning(
+    name: &'static str,
+    caster: Seat,
+    other: Seat,
+    lands: &'static [&'static str],
+) -> Scenario {
+    const ASSASSIN: &[Permanent] = &[Permanent::new(HOOKBLADE_VETERAN)];
+    Scenario::new(name)
+        .at(3, caster, TurnStep::PrecombatMain)
+        .hand(caster, &[EAGLE_VISION, MONASTERY_RAID])
+        .permanents(caster, ASSASSIN)
+        .battlefield(caster, lands)
+        .hand(other, &[COUNTERSPELL])
+        .battlefield(other, &[ISLAND, ISLAND])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+}
+
+/// `player`'s Assassin deals combat damage, and their second main phase begins.
+const fn assassin_connects(player: Seat) -> [Action; 2] {
+    [
+        choose(player, DecisionKind::Attacker, HOOKBLADE_VETERAN),
+        advance_to(3, TurnStep::PostcombatMain),
+    ]
+}
+
+const YOU_CONNECT: &[Action] = &assassin_connects(P0);
+const THEY_CAST_FOR_FREERUNNING: &[Action] = &{
+    let [attack, main] = assassin_connects(P1);
+    [attack, main, cast_with_option(P1, EAGLE_VISION)]
+};
 
 /// A card with disguise in hand, and `lands` to cast it with.
 const fn disguise(name: &'static str, lands: &'static [&'static str]) -> Scenario {
@@ -227,6 +262,20 @@ pub(super) const COSTS: &[Scenario] = &[
             choose(P0, DecisionKind::Target, GRIZZLY_BEARS),
             Action::Resolve,
         ]),
+    freerunning(
+        "freerunning",
+        P0,
+        P1,
+        &[ISLAND, ISLAND, MOUNTAIN, MOUNTAIN, MOUNTAIN],
+    )
+    .actions(YOU_CONNECT),
+    // Eagle Vision costs {4}{U}, so only its freerunning cost can be paid.
+    freerunning("freerunning-alone", P0, P1, &[ISLAND, ISLAND]).actions(YOU_CONNECT),
+    // The same Assassin has not attacked, so Eagle Vision can't be cast with these lands, and
+    // Monastery Raid only for its mana cost.
+    freerunning("freerunning-unmet", P0, P1, &[ISLAND, ISLAND, MOUNTAIN]),
+    freerunning("freerunning-stack-opponent", P1, P0, &[ISLAND, ISLAND])
+        .actions(THEY_CAST_FOR_FREERUNNING),
     Scenario::new("evidence-payment")
         .battlefield(P0, &[FORENSIC_RESEARCHER, ISLAND])
         .battlefield(P1, &[ADELINE_RESPLENDENT_CATHAR, ISLAND])

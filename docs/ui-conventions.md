@@ -3437,14 +3437,15 @@ recordings do not show them.
   the sacrifice when the last counter goes are the existing trigger and
   sacrifice motion. No recording shows vanishing.
 - **Ways to cast with a keyword Arena's recordings do not show.** Disturb,
-  retrace, blitz, foretell, madness, multikicker, buyback, entwine and casualty
-  each open the way chooser ("Choose options." over the options, or "Choose One"
-  where they are alternatives) with the option captioned "Cast With" and the
-  keyword's name, in the shape Arena shows for bestow, emerge and bargain. The
-  sacrifice that casualty asks reads "Sacrifice a creature with power 1 or
-  greater." on the pattern of bargain's "Sacrifice an artifact, enchantment, or
-  token.", and a retrace cast asks "Discard a land card." as Arena does after
-  Six. No recording shows a cast with these keywords chosen from the chooser.
+  retrace, blitz, foretell, madness, multikicker, buyback, entwine, casualty and
+  freerunning each open the way chooser ("Choose options." over the options, or
+  "Choose One" where they are alternatives) with the option captioned "Cast
+  With" and the keyword's name, in the shape Arena shows for bestow, emerge and
+  bargain. The sacrifice that casualty asks reads "Sacrifice a creature with
+  power 1 or greater." on the pattern of bargain's "Sacrifice an artifact,
+  enchantment, or token.", and a retrace cast asks "Discard a land card." as
+  Arena does after Six. No recording shows a cast with these keywords chosen
+  from the chooser.
 - **Why a creature can't attack.** During Choose attackers, clicking or tapping
   a creature you control that cannot attack plays the refusal sound and opens
   the inspector with the reason under its face: "Tapped", "Summoning sickness",

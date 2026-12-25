@@ -3790,6 +3790,12 @@ fractured-identity/on-its-casters-own-token-1
 frantic-purification/discarded-is-cast-for-its-madness-cost
 frantic-purification/discarded-is-cast-for-its-madness-cost-ask-2
 frantic-purification/discarded-is-cast-for-its-madness-cost-no-2
+freerunning-alone
+freerunning-cast
+freerunning-chooser
+freerunning-stack-opponent
+freerunning-unmet
+freerunning-x
 frost-breath/generated-1-cast-from-hand
 frost-breath/generated-10-cast-from-hand-with-filter-partners
 frost-breath/generated-11-cast-from-hand-with-filter-partners

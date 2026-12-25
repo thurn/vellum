@@ -420,3 +420,66 @@ fn cancelling_an_activation_restores_the_cards_available_to_pay_it() {
         before = restored;
     }
 }
+
+/// Monastery Raid's freerunning cost has an {X}, which is asked for once that way to cast it is
+/// chosen.
+#[test]
+fn a_freerunning_cast_taken_back_at_its_x_pays_nothing() {
+    use vellum_engine::TurnStep;
+    use vellum_search::Budget;
+    use vellum_session::Prepared;
+
+    const SETUP: Scenario = Scenario::new("a freerunning cost with X after combat damage")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                names::HOOKBLADE_VETERAN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .hand(P0, &[names::MONASTERY_RAID])
+        .library(P0, &[names::ISLAND; 4])
+        .library(P1, &[names::ISLAND; 4]);
+    let (table, state) = vellum_scenario::position(&CARDS, &SETUP).unwrap();
+    let random = vellum_search::agent("random").unwrap();
+    let mut game = Game::prepared(
+        Prepared {
+            rolls: Vec::new(),
+            agents: Prepared::across(Seat::P0, (random.new)(&table, 1, Budget::DEFAULT)),
+            stand_in: (random.new)(&table, 2, Budget::DEFAULT),
+            scripted: false,
+            hand_over: None,
+            table,
+            state,
+            human: Seat::P0,
+            stops: StopsSetting::EXACT,
+        },
+        SESSION,
+    );
+    let freerunning = |c: &vellum_session::protocol::CandidateView| matches!(&c.option, Candidate::Cast { costs, .. } if !costs.is_empty());
+    // The Assassin attacks, and the player passes until the second main phase.
+    let mut before = to_human(&mut game);
+    let cast = loop {
+        let decision = deciding(&before).expect("the turn goes on to its second main phase");
+        if let Some(cast) = decision.candidates.iter().position(freerunning) {
+            break cast;
+        }
+        let on = (decision.candidates.iter())
+            .position(|c| matches!(c.option, Candidate::Attack { .. } | Candidate::Pass))
+            .unwrap_or(0);
+        before = answer(&mut game, &before, on);
+    };
+    let state = *game.state();
+    let choosing = answer(&mut game, &before, cast);
+    let x = deciding(&choosing).unwrap();
+    assert_eq!(x.kind, Kind::X);
+    assert!(x.prompt.buttons.iter().any(|b| b.id == ButtonId::Cancel));
+    let restored = game.cancel().unwrap();
+    assert_eq!(*game.state(), state);
+    assert_eq!(restored.objects, before.objects);
+    assert!(restored.stack.is_empty());
+    assert!((deciding(&restored).unwrap().candidates.iter()).any(freerunning));
+}
