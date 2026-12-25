@@ -1,5 +1,5 @@
-//! A value a permanent chose as it entered: a color, a creature type, a card name, a player,
-//! a basic land type or a card type ([`vellum_card::Replacement::choose_as_enters`]).
+//! A value a permanent chose as it entered: a color, a creature type, a planeswalker type, a card
+//! name, a player, a basic land type or a card type ([`vellum_card::Replacement::choose_as_enters`]).
 //!
 //! See [CR 614.12a](https://yawgatog.com/resources/magic-rules/#R61412a): "If a replacement effect
 //! that modifies how a permanent enters the battlefield requires a choice, that choice is made
@@ -9,7 +9,7 @@
 //!
 //! Each kind of value but a player is a catalog, numbered so that a prompt's candidate is a
 //! number ([`ChosenValue::candidates`]): a color by its place in [`Colors::EACH`], a creature
-//! type by the game's number for it, a card name by its number in the game table, a basic land
+//! type or planeswalker type by the game's number for it, a card name by its number in the game table, a basic land
 //! type by its place in [`BASIC_LAND_TYPES`] and a card type by its place in [`CARD_TYPES`]. A
 //! player is offered as a player ([`ChosenValue::players`]) and numbered by its seat. A creature type
 //! or a name no card of the game has would have the same consequences as every other such
@@ -24,10 +24,11 @@ use crate::ids::{CardId, Seat};
 use crate::layout::{Layout, Small};
 use crate::relayout::card;
 use crate::state::State;
+use crate::subtypes::CREATURE_TYPES;
 use crate::table::GameTable;
 
-/// The number of the candidate that stands for every creature type or card name the game has
-/// no card of. No subtype number is this high, and no game index a name is offered by
+/// The number of the candidate that stands for every creature type, planeswalker type or card name
+/// the game has no card of. No subtype number is this high, and no game index a name is offered by
 /// ([`ChosenValue::candidates`]).
 pub const ANOTHER: u8 = u8::MAX;
 
@@ -77,6 +78,9 @@ pub enum ChosenValue<L: Layout = Small> {
     /// A creature type, by the game's number for it, or `None` for a type no card of the game
     /// names.
     CreatureType(Option<u8>),
+    /// A planeswalker type, by the game's number for it, or `None` for a type no card of the game
+    /// names.
+    PlaneswalkerType(Option<u8>),
     /// A card name, numbered by the game table, or `None` for a name no card of the game has.
     /// Front faces keep their card's index. Second faces or halves have their own numbers
     /// after the card indices.
@@ -115,7 +119,7 @@ impl<L: Layout> Default for ChosenValue<L> {
 
 /// The numbers of the values of `kind` a player may choose in the game of `t`, in the
 /// order a prompt lists them: the five colors; the creature types the game numbers, then
-/// [`ANOTHER`]; the names of the game's cards in game order, then [`ANOTHER`]; the ten
+/// [`ANOTHER`], and the planeswalker types likewise; the names of the game's cards in game order, then [`ANOTHER`]; the ten
 /// words of [`TextWord`]; the five basic land types; the nine card types; the anchor words of
 /// every card of the game. A player is no
 /// catalog, and offers none here ([`ChosenValue::players`]). It reads nothing of a state, so it is
@@ -132,6 +136,7 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
         ChosenKind::Anchor => Some(0..t.anchor_count()),
         ChosenKind::Color
         | ChosenKind::CreatureType
+        | ChosenKind::PlaneswalkerType
         | ChosenKind::CardName
         | ChosenKind::Player
         | ChosenKind::Opponent
@@ -142,17 +147,26 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
     } else {
         None
     };
-    let creature_types =
-        (kind == ChosenKind::CreatureType).then(|| t.subtypes().creature_types().map(|(n, _)| n));
+    let types = if kind == ChosenKind::CreatureType {
+        Some(CREATURE_TYPES)
+    } else if kind == ChosenKind::PlaneswalkerType {
+        Some(Types::PLANESWALKER)
+    } else {
+        None
+    };
+    let subtypes = types.map(|types| t.subtypes().numbered(types).map(|(n, _)| n));
     // The prompt uses byte values and reserves ANOTHER for the generic choice.
     let names = (kind == ChosenKind::CardName)
         .then(|| (t.names().iter()).filter_map(|&i| u8::try_from(i).ok().filter(|&n| n < ANOTHER)));
-    let another =
-        matches!(kind, ChosenKind::CreatureType | ChosenKind::CardName).then_some(ANOTHER);
+    let another = matches!(
+        kind,
+        ChosenKind::CreatureType | ChosenKind::PlaneswalkerType | ChosenKind::CardName
+    )
+    .then_some(ANOTHER);
     (colors.into_iter().flatten())
         .chain(words.into_iter().flatten())
         .chain(range.into_iter().flatten())
-        .chain(creature_types.into_iter().flatten())
+        .chain(subtypes.into_iter().flatten())
         .chain(names.into_iter().flatten())
         .chain(another)
 }
@@ -164,6 +178,7 @@ impl<L: Layout> ChosenValue<L> {
         match self {
             ChosenValue::Color(_) => ChosenKind::Color,
             ChosenValue::CreatureType(_) => ChosenKind::CreatureType,
+            ChosenValue::PlaneswalkerType(_) => ChosenKind::PlaneswalkerType,
             ChosenValue::Name(_) => ChosenKind::CardName,
             ChosenValue::Word(_) => ChosenKind::Word,
             ChosenValue::Player(_) => ChosenKind::Player,
@@ -196,6 +211,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenKind::Opponent => s.opponents_of(chooser),
             ChosenKind::Color
             | ChosenKind::CreatureType
+            | ChosenKind::PlaneswalkerType
             | ChosenKind::CardName
             | ChosenKind::Word
             | ChosenKind::BasicLandType
@@ -218,6 +234,7 @@ impl<L: Layout> ChosenValue<L> {
                 ChosenValue::Word(n)
             }
             ChosenKind::CreatureType => ChosenValue::CreatureType(named),
+            ChosenKind::PlaneswalkerType => ChosenValue::PlaneswalkerType(named),
             ChosenKind::Player | ChosenKind::Opponent => ChosenValue::Player(Seat::try_new(n)?),
             ChosenKind::BasicLandType => {
                 BASIC_LAND_TYPES.get(usize::from(n))?;
@@ -251,7 +268,7 @@ impl<L: Layout> ChosenValue<L> {
                     .position(|&c| c == color)
                     .expect("one color"),
             ),
-            ChosenValue::CreatureType(n) => n.unwrap_or(ANOTHER),
+            ChosenValue::CreatureType(n) | ChosenValue::PlaneswalkerType(n) => n.unwrap_or(ANOTHER),
             ChosenValue::Name(card) => card.map_or(ANOTHER, |c| byte(c.index())),
             ChosenValue::Word(n)
             | ChosenValue::BasicLandType(n)
@@ -264,8 +281,8 @@ impl<L: Layout> ChosenValue<L> {
     }
 
     /// What it is called: "Red", "Goblin", "Counterspell", "Swamp", "Creature", or for a value
-    /// no card of the game has, "Another creature type" or "Another card". A player is called
-    /// by seat, "Player 1"; a session shows the player's name instead.
+    /// no card of the game has, "Another creature type", "Another planeswalker type" or "Another
+    /// card". A player is called by seat, "Player 1"; a session shows the player's name instead.
     pub fn name(self, t: &GameTable) -> String {
         match self {
             ChosenValue::Color(color) => (Colors::EACH.iter().zip(Colors::NAMES))
@@ -277,6 +294,10 @@ impl<L: Layout> ChosenValue<L> {
                 |s| s.name().to_owned(),
             ),
             ChosenValue::CreatureType(None) => "Another creature type".to_owned(),
+            ChosenValue::PlaneswalkerType(n) => n
+                .and_then(|n| t.subtypes().subtype(n))
+                .map_or("Another planeswalker type", |subtype| subtype.name())
+                .to_owned(),
             ChosenValue::Name(Some(c)) => t
                 .chosen_name(c.index())
                 .unwrap_or("Another card")
@@ -325,6 +346,7 @@ impl<L: Layout> ChosenValue<L> {
         match self {
             ChosenValue::Color(color) => colors.intersects(color),
             ChosenValue::CreatureType(n) => subtypes.has_creature_type(n.unwrap_or(ANOTHER)),
+            ChosenValue::PlaneswalkerType(n) => n.is_some_and(|n| subtypes.has_numbered(n)),
             ChosenValue::BasicLandType(n) => {
                 let (_, subtype) = vellum_card::BasicLandTypes::SUBTYPES[usize::from(n)];
                 subtypes.contains(t.subtypes(), subtype)
@@ -356,6 +378,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Word(n) => TextWord::of_number(n),
             ChosenValue::Color(_)
             | ChosenValue::CreatureType(_)
+            | ChosenValue::PlaneswalkerType(_)
             | ChosenValue::Name(_)
             | ChosenValue::Player(_)
             | ChosenValue::BasicLandType(_)
@@ -373,6 +396,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Player(seat) => Some(seat),
             ChosenValue::Color(_)
             | ChosenValue::CreatureType(_)
+            | ChosenValue::PlaneswalkerType(_)
             | ChosenValue::Name(_)
             | ChosenValue::Word(_)
             | ChosenValue::BasicLandType(_)
@@ -389,6 +413,7 @@ impl<L: Layout> ChosenValue<L> {
         match self {
             ChosenValue::Color(color) => color.0.is_power_of_two(),
             ChosenValue::CreatureType(_)
+            | ChosenValue::PlaneswalkerType(_)
             | ChosenValue::Name(_)
             | ChosenValue::Word(_)
             | ChosenValue::Player(_)
@@ -406,6 +431,7 @@ impl<L: Layout> ChosenValue<L> {
         match self {
             ChosenValue::Color(color) => ChosenValue::Color(color),
             ChosenValue::CreatureType(n) => ChosenValue::CreatureType(n),
+            ChosenValue::PlaneswalkerType(n) => ChosenValue::PlaneswalkerType(n),
             ChosenValue::Name(c) => ChosenValue::Name(c.map(card)),
             ChosenValue::Word(word) => ChosenValue::Word(word),
             ChosenValue::Player(seat) => ChosenValue::Player(seat),

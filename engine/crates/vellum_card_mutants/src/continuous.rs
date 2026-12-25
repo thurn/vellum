@@ -324,6 +324,20 @@ fn replacement_events(
             ));
         }
     }
+    // A planeswalker of anyone's, or of another type.
+    if let Replaced::AllLoyaltyFromDamage(planeswalkers) = replacement.replaces {
+        for (name, changed) in filters(*planeswalkers) {
+            out.push((
+                "replacement event",
+                Kind::ReplacementEvent,
+                name,
+                Replacement {
+                    replaces: Replaced::AllLoyaltyFromDamage(leak(changed)),
+                    ..*replacement
+                },
+            ));
+        }
+    }
     if let Replaced::Counters {
         objects,
         kind,

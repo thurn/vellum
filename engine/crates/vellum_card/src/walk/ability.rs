@@ -155,6 +155,7 @@ impl Ability {
                 Replaced::PutInto(filter, _)
                 | Replaced::Dies(filter)
                 | Replaced::Explore(filter)
+                | Replaced::AllLoyaltyFromDamage(filter)
                 | Replaced::Enters {
                     objects: filter, ..
                 },
@@ -258,6 +259,7 @@ impl Ability {
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndBothDrawHalf
+                | Rewrite::LeaveOneLoyalty
                 | Rewrite::RevealAndShuffleIntoLibrary => {}
             }
         }

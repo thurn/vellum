@@ -671,4 +671,10 @@ purposes! {
     /// (see CR 608.2d): yes puts it and no removes it. The question is about the permanent, and
     /// [`Prompt::most`] is the place of the counter's kind in [`crate::CounterKind::ALL`].
     PutOrRemoveCounter = "put-or-remove-counter" => YesNo,
+    /// A planeswalker type, chosen as a permanent enters ([CR 205.3j]): "Planeswalkers have their
+    /// own unique set of subtypes; these subtypes are called planeswalker types." Asked as
+    /// [`Purpose::CreatureType`] is.
+    ///
+    /// [CR 205.3j]: https://yawgatog.com/resources/magic-rules/#R2053j
+    PlaneswalkerType = "planeswalker-type" => Catalog,
 }

@@ -285,6 +285,10 @@ prompt-color =
 prompt-creature-type =
     .title = Choose Creature Type
 
+# Composed: on "Choose Creature Type"; no recording shows a planeswalker type chosen.
+prompt-planeswalker-type =
+    .title = Choose Planeswalker Type
+
 # Arena: woCWwYZ7hcs 45:43.5 (Coldsteel Heart as it enters).
 prompt-color-entry =
     .title = Choose One

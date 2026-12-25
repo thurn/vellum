@@ -821,14 +821,11 @@ vellum_card::bit_kinds! {
         /// An ability asks whether its own source is tapped, as Rip, Spawn Hunter's does, so a
         /// tapped source of an ability waiting or on the stack keeps its last-known information.
         ReadsTappedSource = 207,
-        /// A card does something as it is turned face up (see CR 708.11), so that reads the face it
-        /// turns up for it ([`vellum_card::Replaced::ThisTurnedFaceUp`]).
+        /// A card acts as it is turned face up ([`vellum_card::Replaced::ThisTurnedFaceUp`]).
         ActsAsTurnedUp = 208,
-        /// A card asks what kind of creature crewed its source ([`Condition::CrewedThisTurnBy`]), so a
-        /// Vehicle remembers the kinds of its crewers ([`crate::Memo::CrewedByKinds`]).
+        /// A card asks what kind of creature crewed its source ([`crate::Memo::CrewedByKinds`]).
         ReadsCrewerKinds = 209,
-        /// An ability triggers on a spell damaging its only target, so a resolving instant or
-        /// sorcery remembers it ([`crate::Memo::SoleTarget`]).
+        /// An ability triggers on a spell damaging its only target ([`crate::Memo::SoleTarget`]).
         ReadsSoleTargets = 210,
         /// A prevention shield asks what each source of damage is, so a departing permanent keeps
         /// its last-known information ([`crate::State::record_departing_sources`]).
@@ -854,6 +851,8 @@ vellum_card::bit_kinds! {
         ReadAhead = 220,
         /// [`vellum_card::Lends::ActivatedAnyColor`]: mana of any color pays for lent abilities.
         LentAnyColor = 221,
+        /// Damage may leave a planeswalker one counter ([`vellum_card::Rewrite::LeaveOneLoyalty`]).
+        LeavesOneLoyalty = 222,
     }
     numbers below Capabilities::BITS;
 }

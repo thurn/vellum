@@ -505,6 +505,10 @@ fn replacement_capabilities(
     if matches!(replacement.rewrite, Rewrite::Compleated) {
         found |= Capability::Compleated.bit();
     }
+    // Whether one of those permanents is there is asked as damage is dealt to a permanent.
+    if matches!(replacement.rewrite, Rewrite::LeaveOneLoyalty) {
+        found |= Capability::LeavesOneLoyalty.bit();
+    }
     // A permanent that enters as a copy counts the mana spent on the card that became it, which
     // does not read it itself, so every spell records what it spent. That card's mana decides
     // how many counters the copy enters with, or whether a conditional replacement applies, as

@@ -32,7 +32,11 @@ use super::{Shown, Steps};
 pub const FIELD: &str = "Filter...";
 
 /// The fallback entry names the engine appends when a player may name a value not in the game.
-const FALLBACK_ENTRIES: [&str; 2] = ["Another card", "Another creature type"];
+const FALLBACK_ENTRIES: [&str; 3] = [
+    "Another card",
+    "Another creature type",
+    "Another planeswalker type",
+];
 
 /// Whether `prompt` shows a search field above its catalog entries.
 #[must_use]
@@ -40,7 +44,10 @@ pub fn is_searchable(prompt: &PromptView) -> bool {
     matches!(prompt.body, ShapeBody::Catalog { .. })
         && matches!(
             prompt.purpose,
-            Purpose::CardName | Purpose::CardNameOfKind | Purpose::CreatureType
+            Purpose::CardName
+                | Purpose::CardNameOfKind
+                | Purpose::CreatureType
+                | Purpose::PlaneswalkerType
         )
 }
 

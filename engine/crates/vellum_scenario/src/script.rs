@@ -222,6 +222,9 @@ pub(crate) fn value_name<L: Layout>(
             .subtype(n)
             .map_or("Another creature type", |subtype| subtype.name()),
         ChosenValue::CreatureType(None) => "Another creature type",
+        ChosenValue::PlaneswalkerType(n) => n
+            .and_then(|n| t.subtypes().subtype(n))
+            .map_or("Another planeswalker type", |subtype| subtype.name()),
     })
 }
 

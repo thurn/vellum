@@ -141,6 +141,10 @@ struct Together<L: Layout> {
     total: u64,
     /// The sum of what each source dealt past what was lethal when it did.
     past: u64,
+    /// What was lethal before any of it was dealt, in a game with such an effect. A planeswalker that an effect
+    /// leaves one loyalty counter ([`vellum_card::Rewrite::LeaveOneLoyalty`]) has that counter for the
+    /// next source to remove again, so the parts add up to less than the whole excess.
+    lethal: Option<u64>,
     /// Whether a source with deathtouch dealt some of it.
     deathtouch: bool,
 }
@@ -184,7 +188,8 @@ impl<L: Layout> Shared<L> {
             return;
         }
         let amount = amount.to_u64();
-        let past = match before.filter(|lethal| lethal.permanent == permanent) {
+        let before = before.filter(|lethal| lethal.permanent == permanent);
+        let past = match before {
             Some(lethal) => amount.saturating_sub(lethal.amount),
             // An effect dealt the damage to this permanent instead of the one it was meant for
             // (see CR 614.9), so what was lethal was not read. The damage marked says it.
@@ -201,6 +206,9 @@ impl<L: Layout> Shared<L> {
                 permanent,
                 total: amount,
                 past,
+                lethal: before
+                    .filter(|_| t.can(Capability::LeavesOneLoyalty))
+                    .map(|lethal| lethal.amount),
                 deathtouch,
             });
         }
@@ -215,6 +223,8 @@ impl<L: Layout> Shared<L> {
             } else {
                 dealt.past
             };
+            let past =
+                (dealt.lethal).map_or(past, |lethal| past.max(dealt.total.saturating_sub(lethal)));
             if past == 0 || !s.is_current(dealt.permanent) {
                 continue;
             }

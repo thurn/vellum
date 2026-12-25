@@ -1,6 +1,6 @@
 //! The subtypes of a game, numbered by its table, and the set of them a permanent has.
 //!
-//! Implements: CR 205.3c, CR 205.3e, CR 205.3m, CR 702.73a
+//! Implements: CR 205.3c, CR 205.3e, CR 205.3j, CR 205.3m, CR 702.73a
 //!
 //! see [CR 205.3](https://yawgatog.com/resources/magic-rules/#R2053): the catalogs list over 500
 //! subtypes (`vellum_card::Subtype`), too many for a bit each in every permanent's layer
@@ -22,7 +22,8 @@
 //! subtype") can choose one no card of the game names. Every such type has the same
 //! consequences in the game, since nothing of it reads one, so the choice is among the
 //! creature types the game numbers and one more for all the rest
-//! ([`SubtypeNumbers::creature_types`]): the set stays 128 bits.
+//! ([`SubtypeNumbers::creature_types`]): the set stays 128 bits. A choice of a planeswalker type is
+//! made likewise ([`SubtypeNumbers::planeswalker_types`]).
 
 use vellum_card::{CardDef, Subtype, Subtypes, Types, Words};
 
@@ -37,7 +38,7 @@ const EVERY_CREATURE_TYPE: usize = 127;
 const UNNUMBERED: u8 = u8::MAX;
 
 /// The card types whose subtypes are the creature types (CR 205.3m).
-const CREATURE_TYPES: Types = Types::CREATURE.union(Types::KINDRED);
+pub(crate) const CREATURE_TYPES: Types = Types::CREATURE.union(Types::KINDRED);
 
 /// Every creature type, found as the crate compiles.
 const EVERY: Subtypes = Subtypes::every(CREATURE_TYPES);
@@ -153,9 +154,24 @@ impl SubtypeNumbers {
     /// ([CR 205.3m](https://yawgatog.com/resources/magic-rules/#R2053m)): "Creatures and
     /// kindreds share their lists of subtypes; these subtypes are called creature types."
     pub fn creature_types(&self) -> impl Iterator<Item = (u8, Subtype)> + '_ {
+        self.numbered(CREATURE_TYPES)
+    }
+
+    /// The planeswalker types the game numbers, each with its number, in number order
+    /// ([CR 205.3j]): "Planeswalkers have their own unique set of subtypes; these subtypes are
+    /// called planeswalker types."
+    ///
+    /// [CR 205.3j]: https://yawgatog.com/resources/magic-rules/#R2053j
+    pub fn planeswalker_types(&self) -> impl Iterator<Item = (u8, Subtype)> + '_ {
+        self.numbered(Types::PLANESWALKER)
+    }
+
+    /// The subtypes of the card types `types` the game numbers, each with its number, in number
+    /// order.
+    pub(crate) fn numbered(&self, types: Types) -> impl Iterator<Item = (u8, Subtype)> + '_ {
         (0u8..)
             .zip(&self.subtypes)
-            .filter(|(_, subtype)| subtype.card_type().intersects(CREATURE_TYPES))
+            .filter(move |(_, subtype)| subtype.card_type().intersects(types))
             .map(|(n, &subtype)| (n, subtype))
     }
 
@@ -233,6 +249,13 @@ impl GameSubtypes {
     pub fn has_creature_type(self, n: u8) -> bool {
         self.has_bit(EVERY_CREATURE_TYPE)
             || (usize::from(n) < EVERY_CREATURE_TYPE && self.has_bit(usize::from(n)))
+    }
+
+    /// Whether the set has the subtype the game numbered `n`, which is no creature type: every
+    /// creature type is not looked for ([`GameSubtypes::has_creature_type`] does).
+    #[inline]
+    pub fn has_numbered(self, n: u8) -> bool {
+        usize::from(n) < EVERY_CREATURE_TYPE && self.has_bit(usize::from(n))
     }
 
     /// Whether the set has every creature type, as a changeling's does (see CR 702.73a).

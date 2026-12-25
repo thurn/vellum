@@ -31,6 +31,7 @@ pub(crate) mod excess;
 mod gathered;
 mod in_combat;
 mod one_gain;
+mod one_loyalty;
 mod records;
 pub(crate) mod shields;
 pub(crate) mod split;
@@ -278,7 +279,10 @@ fn apply<L: Layout, const GAIN: bool>(
                 && game.state.multiplicity(permanent.slot()) > 1;
             note_permanent(game, source, permanent.slot(), amount, stacked)?;
             battle = game.table.can(Capability::Battles);
-            if stacked {
+            // Read before the damage, which removes the loyalty counters.
+            let leaves_one = game.table.can(Capability::LeavesOneLoyalty)
+                && one_loyalty::is_left(game.state, game.table, permanent.slot(), amount);
+            let e = if stacked {
                 let (e, tokens, counters) =
                     mark_stacked_blocker_damage(game, source, permanent, amount, combat, keywords)?;
                 taker = Recipient::Permanent(game.state.object_ref(tokens.slot()));
@@ -300,7 +304,11 @@ fn apply<L: Layout, const GAIN: bool>(
                     .mark_deathtouch_damage(source, permanent, amount, combat)?
             } else {
                 game.state.mark_damage(source, permanent, amount, combat)?
+            };
+            if leaves_one && let Recipient::Permanent(dealt) = taker {
+                game.state.leave_one_loyalty(dealt.slot);
             }
+            e
         }
     };
     if let Some(dealer) = by_color {

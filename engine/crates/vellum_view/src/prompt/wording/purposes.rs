@@ -305,6 +305,7 @@ impl Holes<'_> {
             },
             Purpose::Color => Said::picks(Msg::prompt_color_title()),
             Purpose::CreatureType => Said::picks(Msg::prompt_creature_type_title()),
+            Purpose::PlaneswalkerType => Said::picks(Msg::prompt_planeswalker_type_title()),
             // Arena shows just the instruction across the table (jD7VqaT8VC8 16:32.5).
             Purpose::ChoosePlayer => Said {
                 subtitle: if self.does == Does::ChooseOpponent {

@@ -133,6 +133,7 @@ fn chooses_among(kind: ChosenKind, among: &Filter) -> bool {
         }
         ChosenKind::Color
         | ChosenKind::CreatureType
+        | ChosenKind::PlaneswalkerType
         | ChosenKind::Word
         | ChosenKind::Parity
         | ChosenKind::Anchor
@@ -444,7 +445,8 @@ fn kinds(
                 }
                 mask = mask | ReplacementKind::Damage;
             }
-            (Replaced::DamageToThis, Rewrite::PreventAndAddCounters(_)) => {
+            (Replaced::DamageToThis, Rewrite::PreventAndAddCounters(_))
+            | (Replaced::AllLoyaltyFromDamage(_), Rewrite::LeaveOneLoyalty) => {
                 mask = mask | ReplacementKind::Damage;
             }
             // Only a multiplier reads the types of the tokens (the rules' `replacement::tokens`).
@@ -526,6 +528,7 @@ fn kinds(
                 | Replaced::Damage(_)
                 | Replaced::DamageTo(_)
                 | Replaced::DamageToThis
+                | Replaced::AllLoyaltyFromDamage(_)
                 | Replaced::Tokens { .. }
                 | Replaced::Mill(_)
                 | Replaced::GainLife(_)
@@ -572,6 +575,7 @@ fn kinds(
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::PreventAndBothDrawHalf
+                | Rewrite::LeaveOneLoyalty
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::EntersAsForm(_)
                 | Rewrite::EnterAsCopy { .. }

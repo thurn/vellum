@@ -419,6 +419,7 @@ pub enum Filter {
     /// - [`ChosenKind::CreatureType`]: it has the chosen creature type, as Metallic Mimic's
     ///   "creature you control of the chosen type" and Cavern of Souls' "creature spell of the
     ///   chosen type"; a changeling has every one.
+    /// - [`ChosenKind::PlaneswalkerType`]: it has the chosen planeswalker type.
     /// - [`ChosenKind::BasicLandType`]: it has the chosen basic land type.
     /// - [`ChosenKind::CardType`]: it has the chosen card type, as Fertile Imagination's "each
     ///   card of the chosen type".

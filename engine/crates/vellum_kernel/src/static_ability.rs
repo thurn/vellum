@@ -547,6 +547,7 @@ pub fn read_by_the_layers(filter: Filter) -> bool {
 }
 
 /// [`read_by_the_layers`] for an effect that finds its set once `settled` is final.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn read_when(filter: Filter, settled: Settled) -> bool {
     match filter {
         Filter::Keywords(_) | Filter::NoAbilities => settled == Settled::Keywords,
@@ -615,6 +616,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Chosen(
             ChosenKind::Color
             | ChosenKind::CreatureType
+            | ChosenKind::PlaneswalkerType
             | ChosenKind::BasicLandType
             | ChosenKind::CardType,
         )
