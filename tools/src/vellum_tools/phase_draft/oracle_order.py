@@ -16,8 +16,7 @@ FLAG = re.compile(r"Keywords::([A-Z_]+)")
 SUBTYPE = re.compile(r"Modification::AddSubtype(?:Word)?\(.*?Subtype::(\w+)\)+")
 # Every `Keywords` flag in the order `characteristics.rs` writes them, which the renderer
 # lists them in. A test holds this to the source.
-DECLARED: tuple[str, ...] = tuple(
-    """
+DECLARED: tuple[str, ...] = tuple("""
     FIRST_STRIKE DOUBLE_STRIKE BANDING SHADOW ASCEND MENACE FLYING REACH VIGILANCE
     FLASH HASTE DELVE CONVOKE IMPROVISE TRAMPLE LIFELINK DEATHTOUCH INDESTRUCTIBLE
     CHANGELING PLAINSWALK ISLANDWALK SWAMPWALK MOUNTAINWALK FORESTWALK PLAINS_MANA
@@ -26,8 +25,7 @@ DECLARED: tuple[str, ...] = tuple(
     HEXPROOF_FROM_GREEN HEXPROOF_FROM_MONOCOLORED HEXPROOF_FROM_INSTANTS
     HEXPROOF_FROM_ABILITIES HEXPROOF_FROM_MULTICOLORED FLANKING DEFENDER FEAR
     INTIMIDATE SKULK HORSEMANSHIP INFECT WITHER DECAYED CANT_BLOCK
-    """.split()
-)
+    """.split())
 # The pairs the renderer swaps, and only when the set is exactly the pair
 # (`words::keywords`).
 PAIRS = (("TRAMPLE", "HASTE"), ("HEXPROOF", "MENACE"), ("DEATHTOUCH", "LIFELINK"))
