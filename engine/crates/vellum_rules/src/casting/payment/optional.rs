@@ -8,7 +8,7 @@
 //!
 //! Implements: CR 107.3f
 
-use vellum_card::{Amount, Chosen, Cost, CostAction, CostPart, CounterKind, Measure};
+use vellum_card::{Amount, Chosen, Cost, CostAction, CostPart, CounterKind, Measure, Removed};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::super::color_for_life::payable;
@@ -28,6 +28,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::mana;
 use crate::replacement::event::Event;
 use crate::resolution::Resolution;
+use crate::zones::counters;
 
 mod evidence;
 pub(super) use evidence::may_collect_evidence;
@@ -84,6 +85,9 @@ pub(crate) fn may_pay_instruction<L: Layout>(
         [CostPart::PayCountersFor(kind, amount)] => {
             return may_pay_counters_for(run, player, kind, *amount, none);
         }
+        [CostPart::This(CostAction::RemoveCounters(Some(kind), Removed::Exactly(n)))] => {
+            return may_remove_counters(run, player, kind, n);
+        }
         [part] if let Some(n) = part.evidence() => return may_collect_evidence(run, player, n),
         [part] if part.is_forage() => return forage::may_forage(run, player),
         [CostPart::OneOf(costs)] => return one_of::may_pay_either(run, player, costs),
@@ -99,6 +103,42 @@ pub(crate) fn may_pay_instruction<L: Layout>(
     Ok(Outcome {
         did: paid,
         ..Outcome::NOTHING
+    })
+}
+
+/// "You may remove two oil counters from it" and "unless you remove two oil counters from it":
+/// `player` removes `count` counters of `kind` from the ability's source, or does not. A source
+/// that has left, or has too few, can't pay and its player is not asked ([CR 118.3]): "A player
+/// can't pay a cost without having the necessary resources to pay it fully." The counters leave
+/// together, and the outcome records whether they did.
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[cold]
+#[inline(never)]
+pub(super) fn may_remove_counters<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    kind: CounterKind,
+    count: u8,
+) -> Result<Outcome<L>, Stop> {
+    let Some(source) = run.resolution().entry.object() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (game, resolution) = run.resolving();
+    if game.state.permanent(source).is_none()
+        || game.state.counters_of(source.slot, kind) < L::Count::from(count)
+    {
+        return Ok(Outcome::NOTHING);
+    }
+    let about = Bitboard::single(source.slot);
+    let prompt = Prompt::remove_counters(kind, count);
+    if !choices::yes_no(game, resolution, player, prompt, about)? {
+        return Ok(Outcome::NOTHING);
+    }
+    counters::remove_from_object(game, source, kind, count.into())?;
+    Ok(Outcome {
+        did: true,
+        ..Outcome::of(Bitboard::EMPTY, u32::from(count))?
     })
 }
 

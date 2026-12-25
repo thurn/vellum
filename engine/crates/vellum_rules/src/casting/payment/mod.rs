@@ -322,8 +322,8 @@ pub(crate) fn unless_instruction<L: Layout>(
             let (game, resolution) = run.resolving();
             may_pay_mana_and_life(game, resolution, player, cost.mana, *n, about)?
         }
-        // "Unless you pay {E}{E}", and "unless you pay an amount of {E} equal to its mana value".
-        (Some(player), [part @ (CostPart::PayCounters(..) | CostPart::PayCountersFor(..))]) => {
+        // "Unless you pay {E}{E}", "pay an amount of {E}" or "remove two oil counters from it".
+        (Some(player), [part]) if unless_amounts::of_counters(part) => {
             unless_counters(run, effect, player, part)?
         }
         (

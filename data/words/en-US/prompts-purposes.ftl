@@ -169,6 +169,11 @@ prompt-pay-cost =
 prompt-pay-counters =
     .title = Pay { $cost }?
 
+# Composed: no recording shows a counter removed as a cost while an ability resolves. The
+# words follow the card's own ("you may remove two oil counters from it").
+prompt-remove-counters =
+    .title = Remove { $cost }?
+
 # Arena: WCknTZNbraE 27:25.5, XYkigNjhINU 1:02:46.0 ("Pay 2 life?", over "Select whether to pay 2
 # life or to enter the battlefield tapped."; "Pay 2 Life", "Enters Tapped").
 prompt-pay-life =

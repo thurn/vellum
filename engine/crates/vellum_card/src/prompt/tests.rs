@@ -193,6 +193,7 @@ const NUMBERED: &[&str] = &[
     "take-by-cast-type",
     "choose-land-or-nonland",
     "guess-top-card-kind",
+    "remove-counters",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

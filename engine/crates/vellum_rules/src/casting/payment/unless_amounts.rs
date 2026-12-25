@@ -1,14 +1,14 @@
-//! The amounts an [`Effect::Unless`] reads only as it resolves: generic mana, life and the
-//! payer's own counters.
+//! The amounts an [`Effect::Unless`] reads only as it resolves: generic mana, life, the
+//! payer's own counters and the source's.
 //!
 //! CR 118.12 belongs to the parent module.
 //!
 //! Implements: none. The amounts are those of the parent module's instruction.
 
-use vellum_card::{Amount, Cost, CostPart};
+use vellum_card::{Amount, Cost, CostAction, CostPart, Removed};
 use vellum_kernel::Number as _;
 
-use super::optional::{may_pay_counters, may_pay_counters_for};
+use super::optional::{may_pay_counters, may_pay_counters_for, may_remove_counters};
 use super::{UNLESS, may_pay_for, may_pay_life, unless_about, unless_life_about};
 use crate::card::{ManaCost, Stop};
 use crate::ids::Seat;
@@ -86,6 +86,18 @@ pub(super) fn unless_life_for<L: Layout>(
     may_pay_life(game, resolution, player, life, prompt, about)
 }
 
+/// Whether `part` pays counters, which [`unless_counters`] asks for: "unless you pay {E}{E}",
+/// "unless you pay an amount of {E} equal to its mana value", or "unless you remove two oil
+/// counters from it", of the source's own.
+pub(super) const fn of_counters(part: &CostPart) -> bool {
+    matches!(
+        part,
+        CostPart::PayCounters(..)
+            | CostPart::PayCountersFor(..)
+            | CostPart::This(CostAction::RemoveCounters(..))
+    )
+}
+
 /// The counters of an [`Effect::Unless`]: "unless you pay {E}{E}", or "unless you pay an amount of
 /// {E} equal to its mana value", whose amount is read as the ability resolves. The question is about
 /// the permanent that a no would tap or sacrifice. Returns whether `player` paid.
@@ -102,6 +114,10 @@ pub(super) fn unless_counters<L: Layout>(
         may_pay_counters(run, player, kind, n, about)?
     } else if let CostPart::PayCountersFor(kind, amount) = *part {
         may_pay_counters_for(run, player, kind, *amount, about)?
+    } else if let CostPart::This(CostAction::RemoveCounters(Some(kind), Removed::Exactly(n))) =
+        *part
+    {
+        may_remove_counters(run, player, kind, n)?
     } else {
         unreachable!("the instruction asks only for a payment of counters");
     };

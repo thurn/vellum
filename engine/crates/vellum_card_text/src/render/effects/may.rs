@@ -5,7 +5,7 @@ use super::super::Ctx;
 use super::super::clauses::prefix;
 use crate::Found;
 use crate::continuous::{Duration, Modification};
-use crate::cost::{Cost, CostAction, CostPart};
+use crate::cost::{Cost, CostAction, CostPart, Removed};
 use crate::effect::{Amount, Condition, Effect, Players};
 use crate::filter::Filter;
 
@@ -54,6 +54,13 @@ impl Ctx {
                     let mana = super::super::words::mana_text(cost.mana);
                     (("pay", "pays"), format!("{mana} and exile {cards}"))
                 }
+            }
+            [CostPart::This(CostAction::RemoveCounters(Some(kind), Removed::Exactly(n)))] => {
+                let counters = super::super::costs::counter_payment(*kind, *n);
+                (
+                    ("remove", "removes"),
+                    format!("{counters} from {}", self.this),
+                )
             }
             [CostPart::PayCountersFor(kind, amount)] => {
                 (("pay", "pays"), self.counters_for(*kind, **amount))

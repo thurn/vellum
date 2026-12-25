@@ -696,4 +696,8 @@ purposes! {
     /// ([`crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses`]). [`Prompt::most`] is 1 when
     /// the kind is land and 0 when it is nonland.
     GuessTopCardKind = "guess-top-card-kind" => YesNo,
+    /// An optional removal of counters from an ability's source, as the cost an effect offers
+    /// (see CR 118.12), whether a may clause or an unless clause offers it. The prompt's count
+    /// is how many, and its most is the kind of counter as an index into [`CounterKind::ALL`].
+    RemoveCounters = "remove-counters" => YesNo,
 }

@@ -182,6 +182,7 @@ impl ChosenKind {
             | Purpose::ChooseLandOrNonland
             | Purpose::GuessTopCardKind
             | Purpose::PayCounters
+            | Purpose::RemoveCounters
             | Purpose::PayAnyCounters
             | Purpose::PayAnyLife
             | Purpose::PayUpTo

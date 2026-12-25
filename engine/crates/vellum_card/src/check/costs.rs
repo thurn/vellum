@@ -2,7 +2,7 @@
 //! payment or ward can ask for it, and whether a rule change is one a definition may hold.
 
 use super::{Checked, Malformed, Scope};
-use crate::cost::{Chosen, CostAction, CostPart, Measure};
+use crate::cost::{Chosen, CostAction, CostPart, Measure, Removed};
 use crate::effect::{Objects, PermitStatus};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -71,7 +71,7 @@ pub(super) const fn no_mana(cost: &Cost) -> bool {
 
 /// Whether an [`crate::Effect::MayPay`] offers a cost the engine can ask for as it resolves
 /// ([`Malformed::MayPayCost`]): mana alone, which may have {X} in it, N life alone or with mana,
-/// N of the payer's own counters or an amount of them, collecting evidence N, foraging, or
+/// N of the payer's own counters or an amount of them, N counters of one kind from the source, collecting evidence N, foraging, or
 /// tapping or sacrificing N permanents, each with no mana, exiling N cards from the payer's
 /// graveyard, alone or with mana, or a choice between discarding a card and paying mana
 /// ([`Cost::discard_or_mana`]) or between a sacrifice and paying mana
@@ -84,6 +84,10 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
         [CostPart::PayCounters(_, n)] if *n > 0 && no_mana => Ok(()),
         // The amount is read as the instruction's operand is ([`crate::Effect::operands`]).
         [CostPart::PayCountersFor(..)] if no_mana => Ok(()),
+        // "You may remove two oil counters from it".
+        [CostPart::This(CostAction::RemoveCounters(Some(_), Removed::Exactly(1..)))] if no_mana => {
+            Ok(())
+        }
         [part] if no_mana && matches!(part.evidence(), Some(1..)) => Ok(()),
         [part] if no_mana && part.is_forage() => Ok(()),
         [_] if cost.discard_or_mana().is_some() || cost.sacrifice_or_mana().is_some() => Ok(()),
@@ -494,7 +498,7 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
 
 impl Scope<'_> {
     /// A cost paid as an effect resolves ([`crate::Effect::Unless`]): mana alone, an amount of life
-    /// alone, generic mana for an amount alone, some of the payer's own counters alone, a discard from hand, a sacrifice from the
+    /// alone, generic mana for an amount alone, some of the payer's own counters or of the source's alone, a discard from hand, a sacrifice from the
     /// battlefield, tapping an untapped permanent, or waterbending ([`Cost::waterbends`]). A
     /// discard, sacrifice or tap takes one item accepted by its filter. Mana with {X} is the X announced for the spell or ability,
     /// so it is legal only where that has {X} in its own cost ([`Malformed::UnlessX`]).
@@ -505,6 +509,12 @@ impl Scope<'_> {
             // The amount is read as the instruction's operand is ([`Effect::operands`]).
             [CostPart::GenericFor(_) | CostPart::PayCountersFor(..)] if no_mana(cost) => Ok(()),
             [CostPart::Life(n) | CostPart::PayCounters(_, n)] if *n > 0 && no_mana(cost) => Ok(()),
+            // "Unless you remove two oil counters from it".
+            [CostPart::This(CostAction::RemoveCounters(Some(_), Removed::Exactly(1..)))]
+                if no_mana(cost) =>
+            {
+                Ok(())
+            }
             [
                 CostPart::Chosen(
                     action,
