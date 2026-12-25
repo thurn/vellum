@@ -19,6 +19,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/turn_plan.rs`, and
   `a_game_whose_layers_change_as_combat_ends_reads_no_stale_rules` in
   `engine/crates/vellum_search/tests/all/batch.rs`.
+
 - **A creature kept or lacked an ability after it was tapped or untapped beside
   The Seriema.** At seven charge counters, The Seriema has "Other tapped
   legendary creatures you control have indestructible", which its station
@@ -34,6 +35,7 @@ was not found and fixed in the same session. Newest first.
   with a fresh recompute, two such games of The Seriema are played in
   `engine/crates/vellum_search/tests/all/batch.rs`, and `Inputs::of_effect` is
   the one list of inputs for printed abilities, granted ones and emblems.
+
 - **A cast copy of a card was treated as not cast.** A prototyped Arcane Proxy
   copies a Thunder Salvo in its graveyard and casts the copy (CR 707.12), and
   the Salvo dealt one damage too much because it counted itself among the other
@@ -42,6 +44,7 @@ was not found and fixed in the same session. Newest first.
   becomes cast (`casting/steps.rs`). No type separates the two kinds of copy, so
   the guard is the pair of scenarios in Thunder Salvo's card file, one for a
   cast copy and one for an uncast copy.
+
 - **A game that outgrew the small state forgot the use of a lent ability.**
   Agatha's Soul Cauldron lent a creature the exhaust ability of an exiled
   Stampeding Scurryfoot, and the creature used it. Once the game had more
@@ -58,6 +61,7 @@ was not found and fixed in the same session. Newest first.
   `a_lent_abilitys_use_is_remembered_from_small_to_large_and_back` test in
   `engine/crates/vellum_kernel/src/memos/tests.rs`; and the comparison of both
   layouts that random games run.
+
 - **A card with two faces was offered as the wrong kind of spell.** Kellan, the
   Kid's "you may cast a permanent spell" offered Stomp, an instant, from
   Bonecrusher Giant, and Omnispell Adept's "cast an instant or sorcery spell"
@@ -65,6 +69,7 @@ was not found and fixed in the same session. Newest first.
   offered every face. The kind of spell is now part of the offer's terms
   (`CastTerms::spell`) and is read of each face. Guard: the scenarios of Kellan,
   the Kid and Omnispell Adept, and the card-mutant that drops the kind of spell.
+
 - **A Clone of Freestrider Commando entered with counters although mana was
   spent to cast it.** A spell records the mana spent on it only when something
   in the game reads it, and a Clone does not read it itself. The game's
@@ -88,12 +93,15 @@ was not found and fixed in the same session. Newest first.
   (`end_effects_of_departed`). A ban on a set of creatures now stays. Guard: the
   scenario `A_BAN_OUTLASTS_ITS_MAKER` in
   `engine/crates/vellum_cards/src/library/multiplayer/leaving.rs`.
-- **A cost change for a chosen card name stopped the engine.** While cost changes
-  learned to read a chosen creature type, their test for "reads a chosen value"
-  asked `Capability::ReadsChosen`, which a game that reads only a chosen card
-  name doesn't have. Casting any spell in such a game reached an `unreachable!`.
-  Guard: the test `two_permanents_naming_a_spell_each_increase_its_cost` in
+
+- **A cost change for a chosen card name stopped the engine.** While cost
+  changes learned to read a chosen creature type, their test for "reads a chosen
+  value" asked `Capability::ReadsChosen`, which a game that reads only a chosen
+  card name doesn't have. Casting any spell in such a game reached an
+  `unreachable!`. Guard: the test
+  `two_permanents_naming_a_spell_each_increase_its_cost` in
   `engine/crates/vellum_rules_tests/tests/all/spell_costs.rs`.
+
 - **A permanent destroyed together with others forgot which modes it had
   chosen.** "Choose one that hasn't been chosen this turn" is remembered by the
   permanent that has the ability, so once Genku, Future Shaper had died with two
@@ -315,6 +323,7 @@ was not found and fixed in the same session. Newest first.
   (`casting::targets::costs`). Guard: `target_life.rs` in
   `engine/crates/vellum_rules_tests/tests/all/`. No type can say that a later
   question will have an answer.
+
 - A stack of identical tokens that blocked triggered "whenever this creature is
   dealt damage" for the tokens that survived undamaged, with the damage dealt to
   all of them as the amount. Combat damage splits the damaged tokens from their
