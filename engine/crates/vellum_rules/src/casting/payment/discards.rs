@@ -86,6 +86,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::RevealUntilCounted { .. }
         | Effect::Fateseal { .. }
         | Effect::Wish { .. }
+        | Effect::Bring(_)
         | Effect::Search { .. }
         | Effect::SearchZones { .. }
         | Effect::Draw { .. }

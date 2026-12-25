@@ -33,6 +33,13 @@ impl Scope<'_> {
             Amount::Carried | Amount::ManaValue(Objects::Carried) | Amount::Power(Objects::Carried)
         ) {
             self.amount(amount).is_ok()
+        } else if let Amount::Count(Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) = amount
+        {
+            // "With power X or less, where X is the number of lands you control".
+            filter.reads_amount().is_none() && filter.chosen_values() == 0
         } else if let Amount::Count(Objects::InZoneOf {
             zone: Zone::Graveyard,
             players: Players::You,

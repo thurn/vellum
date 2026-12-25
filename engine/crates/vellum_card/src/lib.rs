@@ -93,7 +93,7 @@ pub use definition::{
 pub use effect::CardGrant;
 pub use effect::CastSubstitute;
 pub use effect::{
-    Amount, Arrival, Attacking, CastFace, CastTerms, ChoiceEffect, ColorChooser, Comparison,
+    Amount, Arrival, Attacking, Bring, CastFace, CastTerms, ChoiceEffect, ColorChooser, Comparison,
     Condition, ControlSpan, CopyChange, CopyException, CounteredTokens, Defenders, Departure,
     DieResult, DividedTotal, DoorChange, Drawers, Effect, ExileMatch, FaceDownWay, Found,
     GraveyardKeyword, KeywordEffect, LibraryOrder, LibraryPosition, LibraryRest, ManaInColorsOf,
@@ -169,10 +169,10 @@ pub mod prelude {
     pub use crate::{
         AFFINITY_FOR_ARTIFACTS, Ability, AbilityCost, AbilityIx, AbilitySources, ActionSet,
         ActivationReduction, Acts, Added, AlsoPays, Amount, Army, Arrival, Assigns, Attacking,
-        BasicLandTypes, BlockedBy, ByType, CardDef, CastFace, CastNumber, CastTerms, CastingKind,
-        CastingOption, Castings, Cause, ChoiceEffect, Choose, Chosen, ChosenKind, Colors,
-        CombatSide, CommanderKeyword, Comparison, Condition, CopyChange, CopyException, Cost,
-        CostAction, CostPart, CostedAbilities, CounterKind, CounteredTokens, CrewPower,
+        BasicLandTypes, BlockedBy, Bring, ByType, CardDef, CastFace, CastNumber, CastTerms,
+        CastingKind, CastingOption, Castings, Cause, ChoiceEffect, Choose, Chosen, ChosenKind,
+        Colors, CombatSide, CommanderKeyword, Comparison, Condition, CopyChange, CopyException,
+        Cost, CostAction, CostPart, CostedAbilities, CounterKind, CounteredTokens, CrewPower,
         DamageMatch, DeckCondition, Declared, Departure, DieResult, Duration, EMBALMED,
         ETERNALIZED, EachTurnCast, Effect, EquipRule, ExceptIx, ExileMatch, ExtraModes, Face,
         FaceIx, Filter, FlashbackCost, FlavorWord, Found, Governed, GrantIx, GraveyardPlay,

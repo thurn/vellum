@@ -47,6 +47,13 @@ was not found and fixed in the same session. Newest first.
   sacrifice questions only of a permanent. Guard:
   `a_hand_activates_beside_a_sacrificed_mana_source`; no type separates a
   permanent's slot from any other object's on this path.
+- A new instruction that searched, shuffled and cast a spell would have recorded
+  everything it did as one simultaneous event, so a "one or more" ability could
+  trigger once where it should trigger twice. `Effect::Bring` holds several
+  instructions, and `at_once` listed the variant as a whole. It now names only
+  the one that creates tokens. Guard: none yet, since `at_once` is a `matches!`
+  list that a new instruction can join too broadly. A review found it before it
+  landed.
 
 - Ingesting Quantum Entanglement crashed the renderer with a stack overflow,
   which left every card of the run without a result. "Whenever this enchantment

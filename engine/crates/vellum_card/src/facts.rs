@@ -210,6 +210,7 @@ impl Effect {
             | Effect::ExileUntil { .. }
             | Effect::Fateseal { .. }
             | Effect::Wish { .. }
+            | Effect::Bring(_)
             | Effect::Search { .. }
             | Effect::SearchZones { .. }
             | Effect::Draw { .. }
@@ -535,6 +536,7 @@ impl Effect {
                             | crate::KeywordEffect::InvestigateTimes { .. }
                     )
                     | Effect::CreateSizedTokens(_)
+                    | Effect::Bring(crate::Bring::SizedTokensArriving(..))
                     | Effect::CreateTokensWithCounters(_)
                     | Effect::Amass { .. }
                     | Effect::Choice(crate::ChoiceEffect::CreateOneOf { .. })

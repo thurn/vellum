@@ -79,6 +79,8 @@ impl Scope<'_> {
                         crate::Span::ThisTurn,
                     )
                     | Amount::ManaSpent(Objects::This)
+                    // "Two +1/+1 counters for each creature that convoked it" (CR 702.51a).
+                    | Amount::Times(_, Amount::Count(Objects::Convoked))
                     // "The greatest mana value among cards in exile".
                     | Amount::Greatest(
                         crate::Stat::ManaValue,

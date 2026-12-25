@@ -14,8 +14,8 @@
 use std::cell::Cell;
 
 use vellum_engine::card::{
-    AbilityKind, Amount, Behavior, CardDef, ChoiceEffect, Choose, Effect, Face, Filter, Found,
-    Modification, Objects, Players, PutTo, Recipients, Taken, TriggerEvent, Types,
+    AbilityKind, Amount, Behavior, Bring, CardDef, ChoiceEffect, Choose, Effect, Face, Filter,
+    Found, Modification, Objects, Players, PutTo, Recipients, Taken, TriggerEvent, Types,
 };
 use vellum_engine::{TurnPhase, Zone};
 
@@ -238,7 +238,11 @@ impl Effects {
             } => {
                 e.cards = cards_from_look(look, take);
             }
-            Effect::ManifestDread(Players::You) | Effect::Wish { .. } => e.cards = 1,
+            Effect::ManifestDread(Players::You)
+            | Effect::Wish { .. }
+            | Effect::Bring(Bring::SearchZonesOrOutside { .. } | Bring::ExileUntilCastOne { .. }) => {
+                e.cards = 1
+            }
             Effect::CreateTokens {
                 player: Players::You,
                 token,

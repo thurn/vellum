@@ -37,6 +37,18 @@ impl Ctx {
                 let who = self.player(whose);
                 format!("separate all {what} {who} controls into two piles")
             }
+            &ChoiceEffect::ChooseCardInEachGraveyard { players, among, .. } => {
+                let who = if players == Players::EachOpponent {
+                    "opponent"
+                } else {
+                    "player"
+                };
+                let card = self
+                    .noun(among, Kind::Card(None))
+                    .singular(Kind::Card(None));
+                let card = with_article(&card);
+                format!("for each {who}, choose {card} in that player's graveyard")
+            }
             ChoiceEffect::CreateOneOf { tokens } => {
                 let one = |token| self.created_tokens(token, Amount::Fixed(1), Arrival::NONE);
                 let tokens: Vec<String> = tokens.iter().copied().map(one).collect();

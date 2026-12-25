@@ -137,7 +137,8 @@ impl Effect {
     pub fn enters_itself(&self) -> bool {
         match *self {
             Effect::Keyword(keyword) => keyword.enters_itself(),
-            Effect::ExileUntil { .. }
+            Effect::Bring(super::Bring::ExileUntilCastOne { .. })
+            | Effect::ExileUntil { .. }
             | Effect::ReturnToBattlefield(_)
             | Effect::PutOntoBattlefield(_)
             | Effect::PutOntoAttached { .. }
@@ -212,6 +213,7 @@ impl Effect {
             | Effect::ShuffleInto { .. }
             | Effect::Fateseal { .. }
             | Effect::Wish { .. }
+            | Effect::Bring(_)
             | Effect::Draw { .. }
             | Effect::Discard { .. }
             | Effect::DiscardCards(_)

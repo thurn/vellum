@@ -33,6 +33,7 @@
 
 mod amount;
 mod asks;
+mod bring;
 pub mod build;
 mod by_choice;
 mod card_grant;
@@ -65,6 +66,7 @@ mod tone;
 mod traversal;
 
 pub use amount::{Amount, DividedTotal, Quality};
+pub use bring::Bring;
 pub use by_choice::ByChoice;
 pub use card_grant::{CardGrant, grant_card_ability};
 pub use choices::ChoiceEffect;

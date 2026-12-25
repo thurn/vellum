@@ -115,6 +115,7 @@ impl Effect {
                 | Effect::ExileUntil { .. }
                 | Effect::Fateseal { .. }
                 | Effect::Wish { .. }
+                | Effect::Bring(_)
                 | Effect::Search { .. }
                 | Effect::SearchZones { .. }
                 | Effect::Draw { .. }
@@ -232,7 +233,8 @@ impl Effect {
         match self {
             Effect::PutOntoBattlefield(put) | Effect::PutOntoAttached { put, .. } => put.counters,
             Effect::CreateTokens { arrival, .. } => arrival.counters,
-            Effect::CreateCopies { arrival, .. } => arrival.counters,
+            Effect::CreateCopies { arrival, .. }
+            | Effect::Bring(crate::Bring::SizedTokensArriving(_, arrival)) => arrival.counters,
             _ => &[],
         }
     }
@@ -340,6 +342,7 @@ impl Effect {
             | Effect::ExileUntil { .. }
             | Effect::Fateseal { .. }
             | Effect::Wish { .. }
+            | Effect::Bring(_)
             | Effect::Search { .. }
             | Effect::SearchZones { .. }
             | Effect::Draw { .. }

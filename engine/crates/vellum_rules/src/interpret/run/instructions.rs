@@ -10,7 +10,7 @@
 //!
 //! Implements: CR 608.2f
 
-use vellum_card::{Amount, Effect, Objects};
+use vellum_card::{Amount, Arrival, Bring, Effect, Objects};
 use vellum_kernel::memos::AbilityKey;
 
 use crate::actions::{
@@ -24,7 +24,7 @@ use crate::fixed::Full;
 use crate::game::{designations, ending, life, restart, subgame};
 use crate::interpret::run::Run;
 use crate::interpret::scene::Outcome;
-use crate::interpret::{choose, fight, may, named, repeat};
+use crate::interpret::{bring, choose, fight, may, named, repeat};
 use crate::keywords::flashback;
 use crate::layout::Layout;
 use crate::objects::{copy, linked, one_shot};
@@ -432,7 +432,10 @@ impl<L: Layout> Run<'_, '_, L> {
                 count,
                 arrival,
             } => tokens::create_instruction(self, player, token, count, arrival)?,
-            Effect::CreateSizedTokens(sized) => tokens::create_sized_instruction(self, sized)?,
+            Effect::CreateSizedTokens(sized) => {
+                tokens::create_sized_instruction(self, sized, Arrival::NONE)?
+            }
+            Effect::Bring(bring) => bring::instruction(self, bring)?,
             Effect::CreateTokensWithCounters(made) => {
                 tokens::create_countered_instruction(self, made)?
             }
@@ -809,6 +812,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
+            | Effect::Bring(Bring::SizedTokensArriving(..))
             | Effect::CreateTokensWithCounters(_)
             | Effect::CreateCopies { .. }
             | Effect::AddCounters { .. }

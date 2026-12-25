@@ -2,7 +2,7 @@
 //! secret, for which players a permanent is chosen and which permanents, which tokens may be
 //! created, and which half of putting or removing a counter is done.
 
-use vellum_card::{Amount, ChoiceEffect, Effect, Filter, Players};
+use vellum_card::{Amount, ChoiceEffect, Effect, Filter, Players, Prompt};
 
 use super::super::super::leak_slice;
 use super::super::super::targets::{Scope, filters_matching};
@@ -74,6 +74,11 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::SearchFilter, name, build(players, changed));
             }
         }
+        ChoiceEffect::ChooseCardInEachGraveyard {
+            players,
+            among,
+            prompt,
+        } => in_each_graveyard(players, among, prompt, add),
         // Each half of the choice made without asking.
         ChoiceEffect::PutOrRemoveCounter { on, kind } => {
             let count = Amount::Fixed(1);
@@ -134,4 +139,24 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             }
         }
     }
+}
+
+/// The other players a choice of a card in each graveyard could ask about.
+fn in_each_graveyard(
+    players: Players,
+    among: Filter,
+    prompt: Prompt,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let (name, others) = if players == Players::EachPlayer {
+        ("each opponent", Players::EachOpponent)
+    } else {
+        ("each player", Players::EachPlayer)
+    };
+    let changed = Effect::Choice(ChoiceEffect::ChooseCardInEachGraveyard {
+        players: others,
+        among,
+        prompt,
+    });
+    add(Kind::EffectPlayers, name.to_owned(), changed);
 }

@@ -237,6 +237,7 @@ pub(super) fn entering<L: Layout>(
                 &amount @ (Amount::Tally(..)
                 | Amount::PlayersWho(..)
                 | Amount::Greatest(..)
+                | Amount::Times(_, Amount::Count(Objects::Convoked))
                 | Amount::Count(
                     Objects::All {
                         zone: vellum_card::Zone::Battlefield,

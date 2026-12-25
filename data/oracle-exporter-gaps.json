@@ -4778,5 +4778,23 @@
     "card": "Urza, Planeswalker",
     "scenario": "generated 38: activate ability 5 on the battlefield with regeneration shields",
     "gap": "The exporter starts Urza, Planeswalker on XMage's battlefield as one card, not as the two cards of its meld pair, so only one card reaches the graveyard when its -10 leaves it with no loyalty."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Invasion of Alara",
+    "scenario": "generated 10: cast from hand with a shield counter",
+    "gap": "XMage asks for the two cards' choices in other steps than Vellum's offer to cast one and then the card for the hand, so the script's command does not match any XMage choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Invasion of Alara",
+    "scenario": "generated 10: cast from hand with a shield counter",
+    "gap": "Forge wants one of the two exiled cards picked where Vellum's player declines the free cast, and the script has no pick to give there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Invasion of Arcavios",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Vellum offers a card from outside the game first and then asks which of the library and graveyard to search. XMage asks in its own way, so the script's skipped target is left over."
   }
 ]

@@ -303,6 +303,7 @@ impl Ctx {
                 either,
             } => self.search_zones(searcher, *owner, zones, filter, count, found, either),
             Effect::Wish { filter } => self.wish(filter),
+            Effect::Bring(bring) => self.bring(&bring),
             // Moves by where an object goes, and looks at hidden cards.
             Effect::PutOntoBattlefield(onto) => self
                 .additional_counters_if(onto)
