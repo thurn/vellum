@@ -152,18 +152,18 @@ pub(super) fn scoped_always_product(
 
 impl Checks {
     /// Narrows a replay's checks of each `whole` family with `gate_edited_packages = true` to the
-    /// packages that the change or the commits landed since its gated base edit, plus the
-    /// family's `scope_dependents`. `prepared` already holds only the checks whose inputs both
-    /// sides touch ([`Sides::narrow`]). The checks in `named` stay.
+    /// packages that the change itself edits, plus the family's `scope_dependents`. `prepared`
+    /// already holds only the checks whose inputs both sides touch ([`Sides::narrow`]). The checks
+    /// in `named` stay.
     ///
-    /// Two changes that each compile alone fail together in a package that one of them edits:
-    /// one side renames a function, and the other adds a call with the old name. So the packages
-    /// of both sides stay. A package neither side edits, but whose dependencies both sides edit,
-    /// is left to tip and train verification, as the gate leaves it. On December 25, 2026,
-    /// nearly every change and every few landed commits edited the one library that all the card
-    /// packages depend on. Each replay therefore built the whole workspace, though the gate
-    /// before it had built only the edited packages, and replays spent 60% of the family's
-    /// landing CPU.
+    /// Leaving packages that only landed commits edit to tip and train verification matches what
+    /// the gate already does via [`scoped_always_product`]. Keeping landed commits' edited
+    /// packages pulled high-fan-in downstream packages into the replays of small leaf and library
+    /// changes whenever any commit landed since the gated base edited them: in the three hours to
+    /// 2:30 PM Pacific on December 25, 2026, 80 replays whose own gate build was scoped rebuilt
+    /// every card package (421.3 CPU-minutes, 43% of all lint landing build CPU). Every package
+    /// the change edits is still rechecked in the replay whenever a landed commit touches its
+    /// inputs.
     ///
     /// A change that edits an input outside the packages keeps every check, as in the gate. Such
     /// an edit among the landed commits does not: the gates of those commits built every package.
@@ -179,7 +179,7 @@ impl Checks {
         if !ctx.config.gate.zero_extra_builds {
             return;
         }
-        let edited = edited_packages(sides.change.iter().chain(&sides.landed), &tree.graph);
+        let edited = edited_packages(&sides.change, &tree.graph);
         for listed in prepared {
             let name = listed.family.as_str();
             let Some(family) = self.settings.manifest.families.get(name).map(|d| &d.family) else {

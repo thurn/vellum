@@ -449,6 +449,9 @@ outputs = ["target", "engine/target/debug"]
 compiles = true
 dir = "engine"
 build = "uv run --quiet --project ../tools python -m vellum_tools.ignite.rust clippy build {packages}"
+# vellum_link_iroh and its test relay have a family of their own (`iroh` in rest.toml): their
+# iroh dependencies' cold build alone outlasts a check, and `clippy list` leaves them out.
+exclude = ["vellum_link_iroh", "vellum_test_relay"]
 # Python runs Cargo here, which follows the growing grant through its jobserver. This also lets
 # the build take every core of a cloud container while it runs there alone.
 grows = true

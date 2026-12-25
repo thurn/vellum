@@ -651,11 +651,12 @@ fn a_replay_leaves_packages_neither_side_edits_to_the_tip() {
     assert_eq!(lint_replayed(&[MENU], &[MENU], &[]), ["menu"]);
 }
 
-/// Changes that compile alone and not together fail in a package one of them edits, so a replay
-/// lints the packages of both: a caller landed since, and a caller in the change itself.
+/// A replay lints a downstream package edited by the change when a landed commit touches its
+/// dependency, and leaves downstream packages edited only by landed commits to tip and train
+/// verification, matching the gate.
 #[test]
-fn a_replay_lints_a_caller_that_either_side_edits() {
-    assert_eq!(lint_replayed(&[MENU], &[INSPECT], &[]), ["inspect"]);
+fn a_replay_lints_only_the_changes_edited_packages() {
+    assert_eq!(lint_replayed(&[MENU], &[INSPECT], &[]), Vec::<String>::new());
     assert_eq!(lint_replayed(&[INSPECT], &[MENU], &[]), ["inspect"]);
 }
 
