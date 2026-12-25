@@ -771,6 +771,12 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: "ALTER TABLE transcript_sessions ADD COLUMN provider TEXT;",
         code: None,
     },
+    Migration {
+        version: 136,
+        // How long the ticket's landings that ended were protected (see `landing_protection`).
+        sql: "ALTER TABLE landing_conflicts ADD COLUMN protected_s REAL NOT NULL DEFAULT 0;",
+        code: None,
+    },
 ];
 
 mod opening;

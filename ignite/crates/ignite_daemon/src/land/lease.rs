@@ -196,6 +196,17 @@ fn note_renewal(reply: Result<LeaseReply>, name: &str, lost: &AtomicBool) -> boo
     }
 }
 
+/// Why a pass on `tip` ended that found `staging` at `now`, after it waited for the turns of the
+/// landings `waited_for`.
+fn moved_during(tip: &Commit, now: &Commit, waited_for: &[String]) -> String {
+    let (tip, now) = (super::short(tip), super::short(now));
+    if waited_for.is_empty() {
+        return format!("the tip moved from {tip} to {now}");
+    }
+    let turns = waited_for.join("; then of ");
+    format!("the tip moved from {tip} to {now} during the turn of {turns}")
+}
+
 impl HeldLease {
     pub(crate) fn start(hub: Arc<dyn Hub>, name: String, holder: String) -> HeldLease {
         let stop = Arc::new((Mutex::new(false), Condvar::new()));
@@ -245,12 +256,7 @@ impl HeldLease {
     /// Why a pass ended that found `staging` at `now` instead of `tip` once it had the lease. It
     /// names the landings whose turn this one waited for.
     pub(super) fn tip_moved(&self, tip: &Commit, now: &Commit) -> String {
-        let (tip, now) = (super::short(tip), super::short(now));
-        if self.waited_for.is_empty() {
-            return format!("the tip moved from {tip} to {now}");
-        }
-        let turns = self.waited_for.join("; then of ");
-        format!("the tip moved from {tip} to {now} during the turn of {turns}")
+        moved_during(tip, now, &self.waited_for)
     }
 
     /// Tells the hub that the landing of `ticket`, which holds this lease and has lost `lost`
@@ -329,10 +335,51 @@ impl Drop for Queued<'_> {
 
 /// What a landing asks for the lease for, with the landing tree it keeps meanwhile.
 pub(super) enum Want<'a> {
-    /// Only its push, which needs no tree.
-    Push(&'a mut Kept),
+    /// Only its push, which needs no tree. With a [`Pass`] it leaves the queue once the tip moves.
+    Push(&'a mut Kept, Option<&'a mut Pass>),
     /// Its turn: it means to hold the lease through its checks (see `super::turn`).
     Turn(&'a mut Kept),
+}
+
+/// How often a landing in the queue reads the tip from the remote. In between it reads the one
+/// that this checkout last fetched.
+const FETCH_TIP_S: f64 = 30.0;
+
+/// A pass that is worth nothing once `staging` has moved from `tip`, because the landing would
+/// not keep the lease for its next pass (see `super::turn`).
+pub(super) struct Pass {
+    tip: Commit,
+    fetched: Timestamp,
+    /// Why the pass ended, once the tip has moved.
+    pub(super) ended: Option<String>,
+}
+
+impl Pass {
+    pub(super) fn on(tip: &Commit, now: Timestamp) -> Pass {
+        Pass {
+            tip: tip.clone(),
+            fetched: now,
+            ended: None,
+        }
+    }
+
+    /// Whether the tip has moved while the landing waited for the turns of `waited_for`. A tip
+    /// that cannot be read has not.
+    fn ends(&mut self, ctx: &Context, waited_for: &[String]) -> bool {
+        let staging = &ctx.config.repository.staging;
+        let now = ctx.clock.now();
+        let read = if now.seconds_since(self.fetched) >= FETCH_TIP_S {
+            self.fetched = now;
+            ctx.git.tip(staging)
+        } else {
+            ctx.git.known_tip(staging)
+        };
+        self.ended = read
+            .ok()
+            .filter(|now| *now != self.tip)
+            .map(|now| moved_during(&self.tip, &now, waited_for));
+        self.ended.is_some()
+    }
 }
 
 /// What a landing says of itself when it asks for the lease.
@@ -382,6 +429,10 @@ impl super::Landing {
     /// `None` when it did, wants its turn, and is next: it has left the queue, so that the
     /// landing behind it goes first. While a round on this machine has the lease it stays.
     ///
+    /// `None` also when it wants the lease for the push of a [`Pass`] that has ended. Such a
+    /// landing once stayed in the queue: on December 25, 2026 three of them waited through 5 or 6
+    /// turns of other landings, and only then found that the first turn had moved the tip.
+    ///
     /// No usable answer from the hub says nothing about who has the lease. A cloud session's
     /// landing then asks again with a growing pause, and goes on without the lease only after
     /// [`UNANSWERED_LIMIT_S`], so that a hub that is down does not stop it. It once took the first
@@ -396,9 +447,9 @@ impl super::Landing {
         lost: u32,
         want: Want<'_>,
     ) -> Result<Option<HeldLease>> {
-        let (kept, turn) = match want {
-            Want::Push(kept) => (kept, false),
-            Want::Turn(kept) => (kept, true),
+        let (kept, turn, mut pass) = match want {
+            Want::Push(kept, pass) => (kept, false, pass),
+            Want::Turn(kept) => (kept, true, None),
         };
         let name = &ctx.config.repository.staging;
         crate::steps::step(if turn {
@@ -456,6 +507,9 @@ impl super::Landing {
                     unanswered = None;
                     queued.waiting = true;
                     kept.give_way(&busy, &ctx.machine);
+                    if pass.as_mut().is_some_and(|p| p.ends(ctx, &waited_for)) {
+                        return Ok(None);
+                    }
                     let next = busy.position == Some(1) && !round_holds(&busy, &ctx.machine);
                     if turn && kept.gave_up() && next {
                         return Ok(None);

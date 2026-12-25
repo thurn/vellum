@@ -5,8 +5,12 @@
 //!   row when the ticket closes, a landing deletes it, and it counts for nothing
 //!   [`LOST_KEPT_S`] after the last conflict.
 //! - `protected_landings` holds the landings that asked for protection, at most one per ticket.
-//!   The [`PROTECTED_AT_ONCE`] that asked first are protected, each for at most [`PROTECTED_S`].
-//!   The next one's time begins when one of them ends.
+//!   The [`PROTECTED_AT_ONCE`] that asked first are protected, and the next one's time begins when
+//!   one of them ends.
+//! - The landings of one ticket are protected for [`PROTECTED_S`] in all. When one ends, the time
+//!   it was protected is added to `landing_conflicts.protected_s`, so that a landing which fails
+//!   and begins again goes on with the time that is left. The time starts again when the ticket
+//!   has lost [`LOST_LANDINGS`] more landings to conflicts.
 //! - A protected landing waits only for those that asked before it, so no two wait for each
 //!   other.
 //! - Some landings never wait for any: repairs of release trains and of regressions, incident
@@ -58,10 +62,13 @@ pub fn answer(
     match &request.step {
         ProtectionStep::Lost => {
             let lost = lost(&tx, &ticket, now)? + 1;
+            let starts_again = lost == 1 || lost % LOST_LANDINGS == 0;
             tx.execute(
-                "INSERT OR REPLACE INTO landing_conflicts (ticket, lost, last_at)
-                 VALUES (?1, ?2, ?3)",
-                params![ticket, lost, now.to_string()],
+                "INSERT INTO landing_conflicts (ticket, lost, last_at) VALUES (?1, ?2, ?3)
+                 ON CONFLICT(ticket) DO UPDATE
+                 SET lost = excluded.lost, last_at = excluded.last_at,
+                     protected_s = CASE WHEN ?4 THEN 0 ELSE protected_s END",
+                params![ticket, lost, now.to_string(), starts_again],
             )?;
         }
         ProtectionStep::Count => {}
@@ -69,31 +76,26 @@ pub fn answer(
             settle(&tx, now)?;
             if lost(&tx, &ticket, now)? >= LOST_LANDINGS {
                 // Another landing of the ticket ended without saying so.
-                tx.execute(
-                    "DELETE FROM protected_landings WHERE ticket = ?1 AND landing != ?2",
-                    params![ticket, landing.to_string()],
-                )?;
+                let landing = landing.to_string();
+                end(&tx, now, |row| {
+                    row.ticket == ticket && row.landing != landing
+                })?;
                 tx.execute(
                     "INSERT INTO protected_landings
                          (ticket, landing, commit_sha, asked_at, seen_at)
                      VALUES (?1, ?2, ?3, ?4, ?4)
                      ON CONFLICT(ticket) DO UPDATE
                      SET commit_sha = excluded.commit_sha, seen_at = excluded.seen_at",
-                    params![
-                        ticket,
-                        landing.to_string(),
-                        commit.as_str(),
-                        now.to_string()
-                    ],
+                    params![ticket, landing, commit.as_str(), now.to_string()],
                 )?;
                 settle(&tx, now)?;
             }
         }
         ProtectionStep::End { landing } => {
-            tx.execute(
-                "DELETE FROM protected_landings WHERE ticket = ?1 AND landing = ?2",
-                params![ticket, landing.to_string()],
-            )?;
+            let landing = landing.to_string();
+            end(&tx, now, |row| {
+                row.ticket == ticket && row.landing == landing
+            })?;
             settle(&tx, now)?;
         }
         ProtectionStep::Look => {
@@ -147,39 +149,95 @@ pub fn asked(conn: &Connection, ticket: &str) -> Result<bool> {
         .is_some())
 }
 
-/// Drops the landings that stopped asking, and begins the protection of the oldest ones that have
-/// had none while fewer than [`PROTECTED_AT_ONCE`] landings are protected.
+/// A row of `protected_landings`, with the seconds that the ticket's earlier landings were
+/// protected.
+struct Asking {
+    ticket: String,
+    landing: String,
+    commit: String,
+    seen: Timestamp,
+    began: Option<Timestamp>,
+    earlier_s: f64,
+}
+
+impl Asking {
+    /// How many seconds the ticket's landings have been protected by `now`, this one included. A
+    /// landing that stopped asking was protected until the hub ceased to believe in it.
+    fn protected_s(&self, now: Timestamp) -> f64 {
+        let until = now.min(self.seen.plus_seconds(PROTECTION_TTL_S));
+        let own = self.began.map_or(0.0, |began| until.seconds_since(began));
+        self.earlier_s + own.max(0.0)
+    }
+}
+
+/// Every landing that asks for protection, the one that asked first at the front.
+fn asking(conn: &Connection) -> Result<Vec<Asking>> {
+    let mut query = conn.prepare(
+        "SELECT p.ticket, p.landing, p.commit_sha, p.seen_at, p.began_at,
+                COALESCE(c.protected_s, 0)
+         FROM protected_landings p LEFT JOIN landing_conflicts c ON c.ticket = p.ticket
+         ORDER BY p.asked_at, p.ticket",
+    )?;
+    let mut rows = query.query([])?;
+    let mut asking = Vec::new();
+    while let Some(row) = rows.next()? {
+        let began: Option<String> = row.get(4)?;
+        asking.push(Asking {
+            ticket: row.get(0)?,
+            landing: row.get(1)?,
+            commit: row.get(2)?,
+            seen: parse("seen_at", &row.get::<_, String>(3)?)?,
+            began: began.map(|at| parse("began_at", &at)).transpose()?,
+            earlier_s: row.get(5)?,
+        });
+    }
+    Ok(asking)
+}
+
+/// Ends the landings that `ended` picks, and counts how long each was protected for its ticket.
+fn end(conn: &Connection, now: Timestamp, ended: impl Fn(&Asking) -> bool) -> Result<()> {
+    for row in asking(conn)?.iter().filter(|row| ended(row)) {
+        conn.execute(
+            "UPDATE landing_conflicts SET protected_s = ?2 WHERE ticket = ?1",
+            params![row.ticket, row.protected_s(now)],
+        )?;
+        conn.execute(
+            "DELETE FROM protected_landings WHERE ticket = ?1",
+            [&row.ticket],
+        )?;
+    }
+    Ok(())
+}
+
+/// Ends the landings that stopped asking, and begins the protection of the oldest ones that have
+/// had none, and whose tickets have time left, while fewer than [`PROTECTED_AT_ONCE`] landings
+/// are protected.
 fn settle(conn: &Connection, now: Timestamp) -> Result<()> {
-    conn.execute(
-        "DELETE FROM protected_landings WHERE seen_at <= ?1",
-        [now.plus_seconds(-PROTECTION_TTL_S).to_string()],
-    )?;
+    end(conn, now, |row| {
+        now.seconds_since(row.seen) >= PROTECTION_TTL_S
+    })?;
     let free = PROTECTED_AT_ONCE.saturating_sub(current(conn, now)?.len());
-    conn.execute(
-        "UPDATE protected_landings SET began_at = ?1 WHERE ticket IN (
-             SELECT ticket FROM protected_landings WHERE began_at IS NULL
-             ORDER BY asked_at, ticket LIMIT ?2)",
-        params![now.to_string(), i64::try_from(free).unwrap_or(0)],
-    )?;
+    let waits = |row: &Asking| row.began.is_none() && row.earlier_s < PROTECTED_S;
+    let rows = asking(conn)?;
+    for row in rows.iter().filter(|row| waits(row)).take(free) {
+        conn.execute(
+            "UPDATE protected_landings SET began_at = ?2 WHERE ticket = ?1",
+            params![row.ticket, now.to_string()],
+        )?;
+    }
     Ok(())
 }
 
 /// The landings protected at `now`, the one that asked first at the front. One whose time is over
 /// stays in the table without protection until it ends, so that it does not get another turn.
 fn current(conn: &Connection, now: Timestamp) -> Result<Vec<ProtectedLanding>> {
-    let since = now.plus_seconds(-PROTECTED_S).to_string();
-    let mut query = conn.prepare(
-        "SELECT ticket, commit_sha FROM protected_landings WHERE began_at > ?1
-         ORDER BY asked_at, ticket",
-    )?;
-    let rows = query
-        .query_map([since], |row| Ok((row.get(0)?, row.get(1)?)))?
-        .collect::<rusqlite::Result<Vec<(String, String)>>>()?;
-    rows.into_iter()
-        .map(|(ticket, commit)| {
+    asking(conn)?
+        .iter()
+        .filter(|row| row.began.is_some() && row.protected_s(now) < PROTECTED_S)
+        .map(|row| {
             Ok(ProtectedLanding {
-                ticket: parse("ticket", &ticket)?,
-                commit: parse("commit", &commit)?,
+                ticket: parse("ticket", &row.ticket)?,
+                commit: parse("commit", &row.commit)?,
             })
         })
         .collect()

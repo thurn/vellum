@@ -307,22 +307,25 @@ fn a_landing_that_takes_no_turn_gives_its_tree_up_after_every_pass() {
     let mut world = gated();
     let waiter = "m-1:t.9:replay".to_owned();
     world.trees.landing_waiters.lock().unwrap().push(waiter);
-    let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
+    let (hub, clock) = (world.hub.clone(), world.clock.clone());
     let count = AtomicU32::new(0);
     world.gate.during_recheck(move || {
         let n = count.fetch_add(1, Ordering::SeqCst) + 1;
         if n <= 3 {
-            assert!(other_lands(&hub, &git, n));
             clock.advance(LONG_S);
             lease_busy(&hub, 3);
         }
     });
     let free = Arc::new(Mutex::new(Vec::new()));
     let (hub, trees, slot) = (world.hub.clone(), world.trees.clone(), free.clone());
+    let git = world.git.clone();
     Arc::get_mut(&mut world.landing).unwrap().pause = Arc::new(move |_| {
         let trees = trees.landing.lock().unwrap().len();
-        slot.lock().unwrap().push(trees);
+        let mut free = slot.lock().unwrap();
+        free.push(trees);
         lease_free(&hub);
+        // The landing that had the lease moves the tip as it gives it back.
+        assert!(other_lands(&hub, &git, u32::try_from(free.len()).unwrap()));
     });
 
     let reply = world.land_as("tree-01", "local_a");

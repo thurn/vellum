@@ -7,9 +7,11 @@ use std::sync::{Arc, Mutex};
 
 use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::client::Exit;
-use ignite_core::protocol::hub::{ProtectedLanding, ProtectionRequest, ProtectionStep};
+use ignite_core::protocol::hub::{
+    PROTECTED_S, ProtectedLanding, ProtectionRequest, ProtectionStep,
+};
 use ignite_core::time::Timestamp;
-use ignite_core::traits::Hub;
+use ignite_core::traits::{Clock, Hub};
 
 use super::fakes::LeaseHub;
 use super::verdict::in_verdict_mode;
@@ -201,4 +203,107 @@ fn a_landing_protected_while_another_has_the_lease_is_seen_before_the_push() {
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert_eq!(pauses.load(Ordering::SeqCst), 3);
     assert_eq!(world.gate.passes.lock().unwrap().len(), 1);
+}
+
+/// Every pause advances the clock, and `during` runs in each with its count, from 0.
+fn in_each_pause(world: &mut World, during: impl Fn(u32) + Send + Sync + 'static) {
+    let (count, clock) = (AtomicU32::new(0), world.clock.clone());
+    let landing = Arc::get_mut(&mut world.landing).unwrap();
+    landing.pause = Arc::new(move |seconds| {
+        clock.advance(seconds);
+        during(count.fetch_add(1, Ordering::SeqCst));
+    });
+}
+
+/// The protected landing never ends, and the hub goes on naming it: another landing of its ticket
+/// begins as soon as one does, on an older hub that gives each of them all the time again.
+#[test]
+fn a_landing_waits_30_minutes_in_all_for_protected_ones_and_then_lands() {
+    let mut world = protecting();
+    protect_t1(&world);
+    world.hold("tree-02", "t.2", "local_b", &[("a.txt", "a by t.2")]);
+    let (hub, commit) = (world.hub.clone(), head(&world, "tree-01"));
+    let named = Arc::new(AtomicU32::new(0));
+    let seen = named.clone();
+    in_each_pause(&mut world, move |n| {
+        for _ in 0..2 {
+            ask(&hub, "t.1", ProtectionStep::Lost);
+        }
+        let landing = Timestamp::EPOCH.plus_seconds(f64::from(n));
+        let commit = commit.clone();
+        ask(&hub, "t.1", ProtectionStep::Protect { landing, commit });
+        let look = ask(&hub, "t.2", ProtectionStep::Look);
+        seen.fetch_add(u32::from(look.is_some()), Ordering::SeqCst);
+    });
+    let began = world.clock.now();
+
+    let reply = world.land_as("tree-02", "local_b");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let waited = world.clock.now().seconds_since(began);
+    assert!((waited - PROTECTED_S).abs() < 1e-6, "{waited}");
+    assert_eq!(named.load(Ordering::SeqCst), 180);
+    assert_eq!(world.git.pushes().len(), 1);
+}
+
+/// The protected landing ends, and `staging` has moved meanwhile. The landing that waited does not
+/// queue for the lease with a pass that is lost.
+#[test]
+fn a_landing_whose_tip_moved_while_it_waited_begins_its_next_pass_without_the_lease() {
+    let mut world = protecting();
+    protect_t1(&world);
+    world.hold("tree-02", "t.2", "local_b", &[("a.txt", "a by t.2")]);
+    let (hub, git) = (world.hub.clone(), world.git.clone());
+    in_each_pause(&mut world, move |n| {
+        if n == 2 {
+            git.land_other(&[("other.txt", "other")]);
+            let landing = Timestamp::EPOCH;
+            ask(&hub, "t.1", ProtectionStep::End { landing });
+        }
+    });
+
+    let reply = world.land_as("tree-02", "local_b");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let lost = "during the wait for the protected t.1";
+    assert!(reply.text.contains(lost), "{}", reply.text);
+    assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
+    // Only the pass that lands takes it.
+    assert_eq!(world.hub.acquired.lock().unwrap().len(), 1);
+}
+
+/// Another landing holds the lease for its turn and lands. This one's checks take too long for a
+/// turn, so it leaves the queue as soon as that moves the tip, and lands when it has gated again.
+#[test]
+fn a_landing_with_long_checks_leaves_the_queue_once_the_tip_moves() {
+    let mut world = protecting();
+    world.hold("tree-02", "t.2", "local_b", &[("a.txt", "a by t.2")]);
+    let (clock, hub) = (world.clock.clone(), world.hub.clone());
+    world.queue_hook(move || {
+        clock.advance(600.0);
+        let until = clock.now().plus_seconds(10_000.0);
+        let turn = ("m-2:t.3".to_owned(), until);
+        hub.leases
+            .lock()
+            .unwrap()
+            .insert("staging".to_owned(), turn);
+    });
+    let hub = world.hub.clone();
+    world.queue_hook(move || {
+        // The holder still has the lease when the second gate begins.
+        assert_eq!(hub.holder("staging").as_deref(), Some("m-2:t.3"));
+        assert_eq!(hub.left.lock().unwrap().len(), 1);
+        hub.leases.lock().unwrap().clear();
+    });
+    let git = world.git.clone();
+    in_each_pause(&mut world, move |n| {
+        if n == 0 {
+            git.land_other(&[("a.md", "other")]);
+        }
+    });
+
+    let reply = world.land_as("tree-02", "local_b");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
 }

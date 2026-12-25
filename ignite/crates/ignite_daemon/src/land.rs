@@ -622,18 +622,16 @@ impl Landing {
 
             // A lease that expired while the gate ran, or that another landing took over, is not
             // this landing's any more: pushing now could race the new holder.
-            let Some(lease) = self
-                .push_lease(
-                    ctx,
-                    &holder,
-                    &ticket,
-                    (&held.path, &rebased.head),
-                    &mut turns,
-                )
+            let commit = (&*held.path, &rebased.head, &tip);
+            let lease = match self
+                .push_lease(ctx, &holder, &ticket, commit, &mut turns)
                 .map_err(io)?
-            else {
-                last_cause = format!("the {staging} lease was lost to another landing");
-                continue;
+            {
+                Ok(lease) => lease,
+                Err(lost) => {
+                    last_cause = lost;
+                    continue;
+                }
             };
             let now = ctx.git.tip(&staging).map_err(io)?;
             if now != tip {

@@ -4050,5 +4050,10 @@
     "label": "Replays of a `gate_edited_packages = true` family now keep only the packages the change itself edits (plus `scope_dependents`), leaving downstream packages edited only by commits landed since the gated base to tip and train verification, and `[product.clippy]` excludes `vellum_link_iroh` and `vellum_test_relay` (matching `clippy list` and `rust-tests`). Before, 80 of 125 `clippy` replay builds in the three hours to 2:30 PM Pacific on December 25, 2026 had a scoped first-gate build yet rebuilt all 44 `cards_*` crates during replay (421.3 of 971.5 CPU-minutes, 43.4% of all `clippy` landing build CPU), and whole-workspace `clippy` builds also compiled the nightly `iroh` crates (36 cold builds, 258.7 CPU-minutes in 24 hours). Judge it by the mean CPU-seconds of `clippy` builds of class `land` in `ignite_records`.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Landings wait less for a protected landing and stop queueing with a pass that is already lost. The landings of one ticket are protected for 30 minutes in all, where each had 45 minutes of its own, and a landing waits 30 minutes in all for protected ones. A landing whose checks are too long for a turn leaves the queue for the `staging` lease as soon as the tip moves, and one that waited for a protected landing while the tip moved begins its next pass at once. Baseline: in the 2 hours to 2:30 PM Pacific on December 25, 2026, `land:protected-landing` cost 152.0 minutes over 8 waits (45.4 at most) and `land:landing-turn` 112.1 minutes over 21. Judge it by those two waits per day and by the passes of each landing.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

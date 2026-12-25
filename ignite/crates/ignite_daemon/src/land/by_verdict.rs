@@ -625,12 +625,14 @@ impl Landing {
                     }
                 }
             }
-            let Some(lease) = self
-                .push_lease(ctx, &holder, &ticket, (&held.path, &replayed), &mut turns)
-                .map_err(io)?
-            else {
-                last_cause = format!("the {staging} lease was lost to another landing");
-                continue;
+            let commit = (&*held.path, &replayed, &tip);
+            let taken = self.push_lease(ctx, &holder, &ticket, commit, &mut turns);
+            let lease = match taken.map_err(io)? {
+                Ok(lease) => lease,
+                Err(lost) => {
+                    last_cause = lost;
+                    continue;
+                }
             };
             let now = ctx.git.tip(&staging).map_err(io)?;
             if now != tip {

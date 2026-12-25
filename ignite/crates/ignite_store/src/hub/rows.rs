@@ -665,7 +665,7 @@ crate::tables! {
 
     /// How many landings a ticket has lost to rebase conflicts (see `landing_protection`).
     LandingConflict = "landing_conflicts" {
-        ticket: String, lost: i64, last_at: String,
+        ticket: String, lost: i64, last_at: String, protected_s: f64,
     }
 
     /// A landing that is protected from such conflicts, or waits to be.

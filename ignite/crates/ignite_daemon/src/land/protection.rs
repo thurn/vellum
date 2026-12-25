@@ -10,14 +10,20 @@
 //! ([`Landing::note_conflict`]). The next landing of a ticket that lost
 //! [`LOST_LANDINGS`] of them names its commit to the hub ([`Protection`]), after pushing it to a
 //! ref of its own so that other machines can read it (a cloud session has the hub push it, see
-//! `crate::cloud_protected`). The hub protects a few landings at a time, each for 45 minutes at
-//! most. One of them waits only for those that asked before it.
+//! `crate::cloud_protected`). The hub protects a few landings at a time. The landings of one ticket
+//! share [`PROTECTED_S`], so one that fails and begins again gets no more time. A protected
+//! landing waits only for those that asked before it.
 //!
 //! Every landing asks for the protected commits just before it takes the lease for its push,
 //! and again once it has the lease, and replays each of them onto its own. On a conflict it waits,
 //! without the lease, until the protected landing ends
 //! ([`Landing::wait_for_protected`]). Its own gate's results stay as they are. The hub names
 //! no commit to a landing that never waits, such as a repair of a release train.
+//!
+//! A landing waits for [`PROTECTED_S`] in all, however many protected landings follow each other,
+//! and then pushes whatever is protected. When `staging` has moved while it waited, its pass is
+//! lost, so it begins the next one at once. It once queued for the lease first, which took up to
+//! 5 turns of other landings, only to find that out.
 //!
 //! Protection is a help and never a requirement. When the hub or the remote does not answer, a
 //! landing goes on as if nothing was protected.
@@ -30,7 +36,8 @@ use std::time::Duration;
 use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::client::Reply;
 use ignite_core::protocol::hub::{
-    LOST_LANDINGS, PROTECTION_TTL_S, ProtectedLanding, ProtectionRequest, ProtectionStep,
+    LOST_LANDINGS, PROTECTED_S, PROTECTION_TTL_S, ProtectedLanding, ProtectionRequest,
+    ProtectionStep,
 };
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Error, Hub, Rebase, Result};
@@ -298,7 +305,8 @@ impl Landing {
     /// Waits until no protected landing conflicts with `head`, the commit in the repository at
     /// `repo` that the landing of `ticket` is about to push. The landing gives back the lease of
     /// its turn first, and its landing tree as soon as another landing wants one: the protected
-    /// landing may be that one.
+    /// landing may be that one. It waits no longer than [`PROTECTED_S`] in all. Returns the
+    /// protected landing it waited for last, if any.
     pub(super) fn wait_for_protected(
         &self,
         ctx: &Context,
@@ -306,13 +314,18 @@ impl Landing {
         (repo, head): (&Path, &Commit),
         turns: &mut Turns,
         seen: &mut Seen,
-    ) -> Result<()> {
+    ) -> Result<Option<TicketId>> {
+        if turns.waited_protected_s >= PROTECTED_S {
+            return Ok(None);
+        }
         let look = |seen: &mut Seen| Self::conflicts_with_protected(ctx, ticket, repo, head, seen);
         let Ok(Some(mut other)) = look(seen) else {
-            return Ok(());
+            return Ok(None);
         };
         turns.end();
-        let mut answered = ctx.clock.now();
+        let began = ctx.clock.now();
+        let before_s = turns.waited_protected_s;
+        let mut answered = began;
         loop {
             if steps::stop_requested() {
                 return Err(Error::Conflict("the landing was stopped".to_owned()));
@@ -323,6 +336,15 @@ impl Landing {
             ));
             (self.pause)(POLL_S);
             drop(waiting);
+            turns.waited_protected_s = before_s + ctx.clock.now().seconds_since(began);
+            if turns.waited_protected_s >= PROTECTED_S {
+                steps::step(format!(
+                    "going on after {:.0} minutes of waiting for protected landings, though {other} \
+                     has not ended",
+                    PROTECTED_S / 60.0
+                ));
+                return Ok(Some(other));
+            }
             match look(seen) {
                 Ok(Some(ticket)) => {
                     answered = ctx.clock.now();
@@ -330,7 +352,7 @@ impl Landing {
                 }
                 // A hub that is restarting says nothing about the protected landing.
                 Err(_) if ctx.clock.now().seconds_since(answered) < PROTECTION_TTL_S => {}
-                Ok(None) | Err(_) => return Ok(()),
+                Ok(None) | Err(_) => return Ok(Some(other)),
             }
         }
     }

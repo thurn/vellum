@@ -88,14 +88,14 @@ use std::time::Duration;
 
 use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::protocol::client::Exit;
-use ignite_core::protocol::hub::ResultKey;
+use ignite_core::protocol::hub::{PROTECTED_S, ResultKey};
 use ignite_core::protocol::leases::TURN_LIMIT_S;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Result;
 use ignite_store::local::land_lost_passes;
 
 use super::kept_tree::Kept;
-use super::lease::{HeldLease, Want};
+use super::lease::{HeldLease, Pass, Want};
 use super::possibly_fixed::Doubted;
 use super::protection::Seen;
 use super::timeline::Timeline;
@@ -211,9 +211,20 @@ pub(super) struct Turns {
     /// The lease that this pass took for its push, kept for the next one, which is a turn.
     kept_lease: Option<HeldLease>,
     pub(super) kept: Kept,
+    /// How many seconds this landing has waited for protected ones (see `super::protection`).
+    pub(super) waited_protected_s: f64,
 }
 
 impl Turns {
+    /// Whether the last measure of the checks says that the next pass cannot be a turn. The lease
+    /// is then of no use to a landing whose pass is lost.
+    fn long_pass(&self) -> bool {
+        let long = |seconds: f64| seconds > TURN_LIMIT_S;
+        self.outlasted
+            || self.recheck_needs().is_some_and(long)
+            || self.measured.is_some_and(|measured| long(measured.seconds))
+    }
+
     pub(super) fn has_turn(&self) -> bool {
         self.turn().is_some()
     }
@@ -599,52 +610,82 @@ impl Landing {
         Ok(())
     }
 
-    /// The lease for the push: the turn's, or one taken now. `None` when another landing has
-    /// taken it over. A lease that the hub never granted was not lost when another landing turns
-    /// out to have it: the landing goes back to the queue with its pass, which still counts if
-    /// the tip has not moved once it gets the lease.
+    /// The lease for the push: the turn's, or one taken now. The inner `Err` says why the pass is
+    /// lost instead: another landing has taken the lease over, or `staging` has moved from the
+    /// pass's tip while this one waited. It leaves the queue for that only when it would not keep
+    /// the lease for its next pass ([`Turns::long_pass`]). A lease that the hub never granted was
+    /// not lost when another landing turns out to have it: the landing goes back to the queue with
+    /// its pass, which still counts if the tip has not moved once it gets the lease.
     ///
-    /// `commit` is what the landing is about to push and the repository that holds it. While it
-    /// conflicts with a protected landing, this one waits without the lease (see
+    /// `commit` is what the landing is about to push onto `tip`, and the repository that holds it.
+    /// While it conflicts with a protected landing, this one waits without the lease (see
     /// `super::protection`).
     pub(super) fn push_lease(
         &self,
         ctx: &Context,
         holder: &str,
         ticket: &TicketId,
-        commit: (&Path, &Commit),
+        (repo, head, tip): (&Path, &Commit, &Commit),
         turns: &mut Turns,
-    ) -> Result<Option<HeldLease>> {
+    ) -> Result<std::result::Result<HeldLease, String>> {
+        let staging = &ctx.config.repository.staging;
+        let taken_over = || {
+            Ok(Err(format!(
+                "the {staging} lease was lost to another landing"
+            )))
+        };
         let mut seen = Seen::default();
-        self.wait_for_protected(ctx, ticket, commit, turns, &mut seen)?;
+        let lost_while_waiting = |turns: &mut Turns, seen: &mut Seen| -> Result<Option<String>> {
+            let waited = self.wait_for_protected(ctx, ticket, (repo, head), turns, seen)?;
+            let Some(other) = waited else { return Ok(None) };
+            let moved = ctx.git.tip(staging).ok().filter(|now| now != tip);
+            Ok(moved.map(|now| {
+                let (tip, now) = (super::short(tip), super::short(&now));
+                format!(
+                    "the tip moved from {tip} to {now} during the wait for the protected {other}"
+                )
+            }))
+        };
+        if let Some(lost) = lost_while_waiting(turns, &mut seen)? {
+            return Ok(Err(lost));
+        }
         let turn = turns.turn().take();
         if let Some(turn) = turn {
             if turn.lease.still_held() {
-                return Ok(Some(turn.lease));
+                return Ok(Ok(turn.lease));
             }
             if !turn.lease.assumed() {
-                return Ok(None);
+                return taken_over();
             }
         }
+        let mut pass = turns.long_pass().then(|| Pass::on(tip, ctx.clock.now()));
         loop {
-            let want = Want::Push(&mut turns.kept);
+            let want = Want::Push(&mut turns.kept, pass.as_mut());
             let Some(lease) = self.acquire(ctx, holder, ticket, turns.passes - 1, want)? else {
-                return Ok(None);
+                return match pass.and_then(|pass| pass.ended) {
+                    Some(moved) => Ok(Err(moved)),
+                    None => taken_over(),
+                };
             };
             if !lease.still_held() {
                 if lease.assumed() {
                     continue;
                 }
-                return Ok(None);
+                return taken_over();
             }
             // Another landing may have become the protected one while this one queued.
-            let (repo, head) = commit;
-            let other = Self::conflicts_with_protected(ctx, ticket, repo, head, &mut seen);
-            if !matches!(other, Ok(Some(_))) {
-                return Ok(Some(lease));
+            if turns.waited_protected_s >= PROTECTED_S
+                || !matches!(
+                    Self::conflicts_with_protected(ctx, ticket, repo, head, &mut seen),
+                    Ok(Some(_))
+                )
+            {
+                return Ok(Ok(lease));
             }
             drop(lease);
-            self.wait_for_protected(ctx, ticket, commit, turns, &mut seen)?;
+            if let Some(lost) = lost_while_waiting(turns, &mut seen)? {
+                return Ok(Err(lost));
+            }
         }
     }
 }

@@ -108,7 +108,7 @@ fn all_seen_by(conn: &mut Connection, ticket: &str, now: Timestamp) -> Vec<Strin
 }
 
 #[test]
-fn four_landings_at_a_time_are_protected_the_oldest_first_and_for_45_minutes() {
+fn four_landings_at_a_time_are_protected_the_oldest_first_and_for_30_minutes() {
     let mut conn = open_in_memory().unwrap();
     // They ask in this order, a minute apart, and each renews its request every minute.
     let asked = ["TE", "TD", "TC", "TB", "TA"];
@@ -116,7 +116,7 @@ fn four_landings_at_a_time_are_protected_the_oldest_first_and_for_45_minutes() {
         lose(&mut conn, ticket, at(0.0));
         lose(&mut conn, ticket, at(0.0));
     }
-    for minute in 0..49 {
+    for minute in 0..34 {
         let now = at(f64::from(minute));
         for (began, ticket) in (0..).zip(asked) {
             if began <= minute {
@@ -125,13 +125,69 @@ fn four_landings_at_a_time_are_protected_the_oldest_first_and_for_45_minutes() {
         }
         let expected = match minute {
             0..5 => &asked[..=usize::try_from(minute).unwrap().min(3)],
-            5..45 => &asked[..4],
+            5..30 => &asked[..4],
             // The first one's time is over and renewing gets it no second turn, so the fifth
             // begins. The others end a minute apart.
-            _ => &asked[usize::try_from(minute).unwrap() - 44..],
+            _ => &asked[usize::try_from(minute).unwrap() - 29..],
         };
         assert_eq!(all_seen_by(&mut conn, "TZ", now), expected, "{minute}");
     }
+}
+
+/// The landing of `ticket` that began at minute `from` renews its request every minute, up to and
+/// with minute `to`.
+fn renews(conn: &mut Connection, ticket: &str, from: u32, to: u32) {
+    for minute in from..=to {
+        protect(conn, ticket, at(f64::from(from)), at(f64::from(minute)));
+    }
+}
+
+#[test]
+fn a_landing_that_begins_again_has_only_the_time_its_ticket_has_left() {
+    let mut conn = open_in_memory().unwrap();
+    lose(&mut conn, "TA", at(0.0));
+    lose(&mut conn, "TA", at(0.0));
+    // The first landing fails after 15 minutes, and the second one's machine is gone after 5.
+    renews(&mut conn, "TA", 0, 15);
+    let landing = at(0.0);
+    ask(&mut conn, "TA", ProtectionStep::End { landing }, at(15.0));
+    renews(&mut conn, "TA", 20, 25);
+    assert_eq!(seen_by(&mut conn, "TZ", at(27.0)).as_deref(), Some("TA"));
+    assert_eq!(seen_by(&mut conn, "TZ", at(30.0)), None);
+    // The hub believed in it for 8 minutes, so the third has 7. It replaces no other one.
+    renews(&mut conn, "TA", 40, 46);
+    assert_eq!(seen_by(&mut conn, "TZ", at(46.0)).as_deref(), Some("TA"));
+    renews(&mut conn, "TA", 40, 47);
+    assert_eq!(seen_by(&mut conn, "TZ", at(47.0)), None);
+    // A landing that replaces it without a word of its end gets none either.
+    renews(&mut conn, "TA", 48, 49);
+    assert_eq!(seen_by(&mut conn, "TZ", at(49.0)), None);
+
+    // One more conflict does not start the time again, and the second one does.
+    lose(&mut conn, "TA", at(50.0));
+    renews(&mut conn, "TA", 51, 52);
+    assert_eq!(seen_by(&mut conn, "TZ", at(52.0)), None);
+    let landing = at(51.0);
+    ask(&mut conn, "TA", ProtectionStep::End { landing }, at(53.0));
+    lose(&mut conn, "TA", at(53.0));
+    renews(&mut conn, "TA", 54, 83);
+    assert_eq!(seen_by(&mut conn, "TZ", at(83.0)).as_deref(), Some("TA"));
+    assert_eq!(seen_by(&mut conn, "TZ", at(84.0)), None);
+}
+
+#[test]
+fn a_ticket_without_time_left_takes_no_place_from_another() {
+    let mut conn = open_in_memory().unwrap();
+    for ticket in ["TA", "TB", "TC", "TD", "TE"] {
+        lose(&mut conn, ticket, at(0.0));
+        lose(&mut conn, ticket, at(0.0));
+    }
+    renews(&mut conn, "TA", 0, 30);
+    for (minute, ticket) in [(31, "TA"), (32, "TB"), (32, "TC"), (32, "TD"), (32, "TE")] {
+        renews(&mut conn, ticket, minute, 32);
+    }
+    let protected = all_seen_by(&mut conn, "TZ", at(32.0));
+    assert_eq!(protected, ["TB", "TC", "TD", "TE"]);
 }
 
 #[test]

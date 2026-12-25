@@ -4036,8 +4036,11 @@ session):
   as a git bundle (`PUT /cloud/v1/protected-commit`), and the hub's machine
   pushes the ref and deletes it.
 - Four landings are protected at a time, those that asked first. The protection
-  of each ends when it ends, after 45 minutes, or 3 minutes after its machine
-  was last heard from. The next one's 45 minutes begin then.
+  of each ends when it ends, or 3 minutes after its machine was last heard from,
+  and the next one's begins then. The landings of one ticket are protected for
+  30 minutes in all, so one that fails and begins again goes on with the time
+  that is left. The time starts again once the ticket has lost two more landings
+  to conflicts.
 - Any landing asks for the protected commits just before it takes the `staging`
   lease for its push, and replays each of them onto its own. If one conflicts,
   it gives back the lease of any turn it has and waits for that protected
@@ -4046,6 +4049,9 @@ session):
   `ignite status` names the ticket it waits for. If they do not conflict, it
   pushes at once. It asks once more when it has the lease, because another
   landing may have become the protected one while it queued.
+- A landing waits 30 minutes in all for protected ones, however many follow each
+  other, and then pushes. When `staging` has moved while it waited, its pass is
+  lost, and it begins the next one at once instead of queueing for the lease.
 - Repairs of release trains and of regressions, incident and justiciar tickets,
   and every landing that an emergency allows never wait.
 - When the hub or the remote does not answer, a landing goes on as if none was
@@ -4058,6 +4064,19 @@ hours, followed a rebase conflict, and 35 of those were in cloud sessions. The
 third and later conflicts of cloud tickets alone cost 12 hours between attempts
 and 13 in them. The landings of tickets that had lost two ran for 93 hours,
 about four at any time.
+
+Each landing was first protected for 45 minutes, and a ticket whose landing
+failed got another 45 minutes with its next one. In the 2 hours to 2:30 PM
+Pacific on December 25, 2026, 8 landings waited 152 minutes for protected ones,
+and one waited for 2 hours on a single ticket until its command ended.
+
+A landing in the queue for the lease loses its pass in the same way when another
+one's turn moves `staging`. If its checks take longer than a turn may last, the
+lease is of no use to it then, so it leaves the queue as soon as it sees the new
+tip (it reads the tip at each try, from the remote every 30 seconds). Three
+landings of that day had waited through 5 or 6 turns with a pass that the first
+of them had already ended. A landing with shorter checks stays, because it keeps
+the lease for its next pass.
 
 A protected landing gets no other advantage: it takes the lease and its turns by
 the same rules as any other. The time that landings wait for it is recorded as

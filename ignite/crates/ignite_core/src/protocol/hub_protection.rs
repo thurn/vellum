@@ -17,8 +17,14 @@ pub const LOST_LANDINGS: u32 = 2;
 /// How long after a ticket's last conflict its lost landings count, in seconds.
 pub const LOST_KEPT_S: f64 = 6.0 * 60.0 * 60.0;
 
-/// How long one landing is protected at most, in seconds.
-pub const PROTECTED_S: f64 = 45.0 * 60.0;
+/// How long the landings of one ticket are protected in all, in seconds, until it lands or loses
+/// [`LOST_LANDINGS`] more of them. A landing also waits no longer than this in all for the
+/// protected landings it conflicts with.
+///
+/// It was once 45 minutes for each landing. On December 25, 2026 a ticket whose landing failed and
+/// began again got another 45 minutes each time, and a landing that conflicted with it waited
+/// for 2 hours, until its command ended.
+pub const PROTECTED_S: f64 = 30.0 * 60.0;
 
 /// How long the hub believes in a protected landing that has stopped renewing its request, in
 /// seconds. Its machine may be gone.
