@@ -2615,6 +2615,9 @@ The fields:
   and the others store results for later changes to `digest_inputs` alone. The
   family must not set `digest_changes_run_in_gate`, `own_inputs_run_in_gate`,
   `gate_list_paths` or `rule_inputs`, which choose checks by what `list` prints.
+  Vellum's `card-scenarios` family uses it: until 2026-12-24 each pass of a
+  landing that edited the engine generated the scenarios of all 11,000 cards to
+  list them, which took about two minutes in a cloud container.
 - `check_inputs` names every input a `jsonl` family's checks may print of their
   own, each exactly as a list line writes it. A landing whose tree has no kept
   listing of the family then judges it by these and its declared inputs, as it

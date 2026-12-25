@@ -11,6 +11,7 @@ use vellum_scenario_types::ME;
 use super::{CombatAction, Recipe, on, players};
 use crate::derive::play::Stimulus;
 use crate::derive::position::{LAST_TURN, Place, TURN, preamble, printed, start};
+use crate::derive::searches::Searches;
 use crate::{CARDS, names, props, scenario_names};
 
 mod chapters;
@@ -144,8 +145,7 @@ pub(in crate::derive) fn cast_partner(
     ];
     let fits = |partner: &&CardDef| {
         let face = partner.front();
-        def.name != partner.name
-            && !face.types.contains(Types::LAND)
+        !face.types.contains(Types::LAND)
             && (zone != Zone::Battlefield
                 || !face.types.intersects(Types::INSTANT.union(Types::SORCERY)))
             && face.cost.mana_value() <= 5
@@ -164,10 +164,19 @@ pub(in crate::derive) fn cast_partner(
     practice
         .into_iter()
         .filter_map(|prop| CARDS.get(prop.card))
-        .find(fits)
-        .or_else(|| CARDS.cards().iter().copied().find(|p| fits(p) && simple(p)))
-        .or_else(|| CARDS.cards().iter().copied().find(fits))
+        .find(|prop| prop.name != def.name && fits(prop))
         .map(|partner| partner.name)
+        .or_else(|| {
+            static SEARCHES: Searches<(Filter, Seat, Zone, bool), &'static str> = Searches::new();
+            [true, false].into_iter().find_map(|plain| {
+                SEARCHES.first(
+                    (filter, player, zone, plain),
+                    CARDS.cards(),
+                    |card| (fits(&card) && (!plain || simple(&card))).then_some(card.name),
+                    |&name| name != def.name,
+                )
+            })
+        })
 }
 
 /// The recipes of a trigger on being dealt damage: noncombat damage from Lightning Bolt, and

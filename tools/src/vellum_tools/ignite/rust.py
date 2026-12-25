@@ -688,6 +688,12 @@ def card_scenarios_list() -> list[Listed]:
     return card_scenarios.card_scenarios_list()
 
 
+def card_scenarios_names() -> list[Listed]:
+    from . import card_scenarios
+
+    return card_scenarios.card_scenarios_names()
+
+
 def card_scenarios_run(checks: list[str]) -> list[Result]:
     from . import card_scenarios
 
@@ -724,6 +730,9 @@ def main(args: list[str]) -> int:
     match args:
         case ["clippy", "build", *scope]:
             return clippy_build(scope)
+        case ["card-scenarios", "names"]:
+            listed(card_scenarios_names())
+            return 0
         case [family, "list"] if family in LISTS:
             listed(LISTS[family]())
             return 0
@@ -734,7 +743,7 @@ def main(args: list[str]) -> int:
         case _:
             families = ", ".join(LISTS)
             print(
-                f"usage: rust.py <family> list | <family> run <check>... | clippy build\n"
+                f"usage: rust.py <family> list | <family> run <check>... | clippy build | card-scenarios names\n"
                 f"families: {families}",
                 file=sys.stderr,
             )

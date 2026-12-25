@@ -1,0 +1,169 @@
+//! The choice of a starting permanent among the props, every card and a card's own tokens.
+
+use vellum_card::words::Words;
+use vellum_card::{CardDef, Face, FaceIx, Filter, Seat, Subtype, Types, Zone};
+use vellum_scenario::Permanent;
+
+use super::super::is_permanent;
+use super::{matches, printed};
+use crate::derive::searches::Searches;
+use crate::{CARDS, props};
+
+/// What a permanent must be, by its printed characteristics alone. It says nothing about the
+/// card that wants it, so that every card that wants the same shares one search ([`Searches`]).
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) struct Wanted {
+    /// The filter it meets.
+    pub meets: Option<Filter>,
+    /// The filter it is known to miss.
+    pub misses: Option<Filter>,
+    /// Exactly the card types it has.
+    pub types: Option<Types>,
+    /// Who controls it.
+    pub seat: Seat,
+    /// Where it is.
+    pub zone: Zone,
+}
+
+impl Wanted {
+    pub fn accepts(&self, permanent: Permanent, face: &Face) -> bool {
+        let applies = |filter: Filter| {
+            matches(filter, self.seat, &|part| {
+                printed(part, permanent, face, self.zone)
+            })
+        };
+        self.types.is_none_or(|types| face.types == types)
+            && self.meets.is_none_or(|f| applies(f) == Some(true))
+            && self.misses.is_none_or(|f| applies(f) == Some(false))
+    }
+}
+
+/// The cards a position may start with on the battlefield, but the Auras, which need something
+/// to enchant: those with the fewest abilities first, then the cheapest, then by name. The
+/// list is made once, because [`pick`] and [`pick_wanted`] look for a card in it several times
+/// for each card that scenarios are generated for.
+fn simplest_permanents() -> &'static [&'static CardDef] {
+    static SIMPLEST: std::sync::OnceLock<Vec<&'static CardDef>> = std::sync::OnceLock::new();
+    SIMPLEST.get_or_init(|| {
+        let mut cards: Vec<_> = CARDS
+            .cards()
+            .iter()
+            .chain(CARDS.from_store())
+            .copied()
+            .filter(|card| starts_alone(card.face(FaceIx::FRONT)))
+            .collect();
+        cards.sort_by_key(|card| {
+            let face = card.face(FaceIx::FRONT);
+            (face.abilities.len(), face.cost.mana_value(), card.name)
+        });
+        cards
+    })
+}
+
+/// Whether a permanent with this face can start on the battlefield attached to nothing.
+fn starts_alone(face: &Face) -> bool {
+    is_permanent(face) && !face.subtypes.read(&Words::NONE).contains(Subtype::Aura)
+}
+
+/// The plainest permanent that `matches` accepts, tapped if it must be and `can_tap` lets it,
+/// and whose name neither is `source`'s nor `used` refuses. It reads every card when none fits,
+/// so a search that [`Wanted`] can describe goes through [`pick_wanted`].
+pub(super) fn pick(
+    source: &CardDef,
+    used: &impl Fn(&str) -> bool,
+    can_tap: bool,
+    matches: impl Fn(&(Permanent, &Face)) -> bool,
+) -> Option<(Permanent, &'static Face)> {
+    pick_among(source, used, can_tap, &matches, || {
+        simplest_permanents()
+            .iter()
+            .find_map(|card| eligible(source, used, can_tap, &matches, card, false))
+    })
+}
+
+/// [`pick`] for what `wanted` says, reading each card once however many cards want the same.
+pub(super) fn pick_wanted(
+    source: &CardDef,
+    used: &impl Fn(&str) -> bool,
+    can_tap: bool,
+    wanted: Wanted,
+) -> Option<(Permanent, &'static Face)> {
+    static SEARCHES: Searches<(Wanted, bool), (Permanent, &'static Face)> = Searches::new();
+    let accepts = |&(permanent, face): &(Permanent, &Face)| wanted.accepts(permanent, face);
+    pick_among(source, used, can_tap, &accepts, || {
+        SEARCHES.first(
+            (wanted, can_tap),
+            simplest_permanents(),
+            |card| as_permanent(card, false, can_tap, &accepts),
+            |(permanent, _)| permanent.card != source.name && !used(permanent.card),
+        )
+    })
+}
+
+/// `card` as a permanent that `matches` accepts, unless it is `source` or `used` refuses it.
+fn eligible(
+    source: &CardDef,
+    used: &impl Fn(&str) -> bool,
+    can_tap: bool,
+    matches: &impl Fn(&(Permanent, &Face)) -> bool,
+    card: &'static CardDef,
+    token: bool,
+) -> Option<(Permanent, &'static Face)> {
+    // The names are compared last: a scan of every card meets few that match.
+    as_permanent(card, token, can_tap, matches)
+        .filter(|_| card.name != source.name && !used(card.name))
+}
+
+/// `card` as a permanent that `matches` accepts, tapped if it must be and `can_tap` lets it.
+fn as_permanent(
+    card: &'static CardDef,
+    token: bool,
+    can_tap: bool,
+    matches: &impl Fn(&(Permanent, &Face)) -> bool,
+) -> Option<(Permanent, &'static Face)> {
+    let face = card.face(FaceIx::FRONT);
+    let permanent = if token {
+        Permanent::token(card.name)
+    } else {
+        Permanent::new(card.name)
+    };
+    [Some(permanent), can_tap.then_some(permanent.tapped())]
+        .into_iter()
+        .flatten()
+        .find(|&permanent| matches(&(permanent, face)))
+        .map(|permanent| (permanent, face))
+}
+
+/// The first permanent that `matches` accepts among the props, then what `simplest` finds in
+/// [`simplest_permanents`], then the tokens `source` creates.
+fn pick_among(
+    source: &CardDef,
+    used: &impl Fn(&str) -> bool,
+    can_tap: bool,
+    matches: &impl Fn(&(Permanent, &Face)) -> bool,
+    simplest: impl FnOnce() -> Option<(Permanent, &'static Face)>,
+) -> Option<(Permanent, &'static Face)> {
+    let eligible =
+        |card: &'static CardDef, token: bool| eligible(source, used, can_tap, matches, card, token);
+    let alone = |card: &&'static CardDef| starts_alone(card.face(FaceIx::FRONT));
+    // A prop can stand for any characteristic its contract fixes. A printed-only
+    // characteristic, such as a supertype, falls back to the definition below.
+    // A trait that only appears on a token the card creates falls back to `source.tokens`.
+    props::ALL
+        .iter()
+        .filter_map(|prop| CARDS.get(prop.card))
+        .filter(alone)
+        .find_map(|card| eligible(card, false))
+        .or_else(simplest)
+        .or_else(|| {
+            source
+                .tokens
+                .iter()
+                .copied()
+                .filter(alone)
+                .filter_map(|token| eligible(token, true))
+                .min_by_key(|(permanent, face)| {
+                    (face.abilities.len(), face.cost.mana_value(), permanent.card)
+                })
+        })
+}

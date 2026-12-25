@@ -38,6 +38,7 @@ mod dice;
 mod play;
 mod position;
 mod recipe;
+mod searches;
 mod token_mana;
 mod touch;
 mod unreached;

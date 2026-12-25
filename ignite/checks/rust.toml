@@ -320,10 +320,17 @@ inputs = [
 # family's `digest_inputs`, so a check does not inherit them from `engine-bins`, and an edit to
 # one card file reruns only the checks whose own inputs or digest it changed. Every other input
 # of `engine-bins`, the engine crates and the data they embed, is hashed into every check, so an
-# edit there reruns them all. Listing builds `engine-bins` and generates every card's scenarios
-# (4.5 s on an 18-core Mac on 2026-12-18; 24 s and 94 CPU-seconds on a 4-core cloud container on
-# 2026-12-22, with 7,601 cards), so it asks for 4 cores: a listing gets one unless it asks, and
-# on one core this one took 60 to 175 seconds of every landing that edited the engine.
+# edit there reruns them all.
+#
+# `list` generates every card's scenarios for the digests, 94 CPU-seconds in a cloud container on
+# 2026-12-22 with 7,601 cards and about 246 on 2026-12-24 with 11,209, so it asks for 4 cores: a
+# listing gets one unless it asks. The digests decide nothing when a change edits the engine, so
+# a landing, `ignite check` or `ignite test` of one runs `list_names`, which reads only the names
+# of the card files and takes about a second. A check it lists hashes every card file, so no
+# check keeps a pass that the change could alter. `list` still runs for a change to card files
+# alone, for a deleted card file and in tip verification. The generator finds the partner cards
+# it needs with searches kept from card to card (engine/crates/vellum_cards/src/derive/searches.rs):
+# a new search over every card for each card makes the listing grow with the square of their number.
 [family.card-scenarios]
 # A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
 # a release train ranks checks by value within `[train] verify_minutes`.
@@ -340,6 +347,7 @@ adapter = "jsonl"
 platforms = "any"
 needs = ["python-env", "engine-bins"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-scenarios list"
+list_names = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-scenarios names"
 list_cores = 4
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-scenarios run {checks}"
 # The listing comes from what a built program prints, which comments cannot change, so a change

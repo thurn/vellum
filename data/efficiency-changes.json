@@ -3865,5 +3865,10 @@
     "label": "A set epic gives priority 1 only to the clause groups that change the kernel, so that they start before its Wordings and its other clause groups when the pool has few sessions for the set. Its drafting rules no longer have a worker move code out of a shared file to make room. In Foundations the kernel group that landed last waited 6.3 hours for a worker and then spent 8.9 hours landing, during which other changes that had moved or split its files refused it at least four times. Judge it on the next three sets that are planned after it lands, by the hours from the epic's release to the first claim of its last kernel group (6.3) and by that group's landing hours (8.9).",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing, `ignite check` or `ignite test` that edits the engine lists the `card-scenarios` checks from the names of the card files instead of generating every card's scenarios, and the generator no longer reads every card again for each card's partners, which cut a full listing from 114 to 81 CPU-seconds on a Mac. Baseline, in the 24 hours to 2:40 PM Pacific on December 24, 2026: 12.4 hours and 21.3 CPU-hours of this family in landings, 10.9 hours and 20.1 CPU-hours in workers' own commands, and a mean of 125 seconds for the long landing commands from 10 AM to 2 PM. Judge it after 10 landings that edit the engine, by that mean and by the family's CPU-hours a day (about 41).",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

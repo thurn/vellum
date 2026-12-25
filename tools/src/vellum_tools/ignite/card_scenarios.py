@@ -10,7 +10,8 @@ its card file and the files of the cards its scenarios list as `interaction`, an
 covers the hash of its generated scenarios that `vellum_scenario sources` prints. The generator reads
 every card's definition, so the generated scenarios are what another card's edit can change.
 The family's `inputs` are the engine crates other than the card files, whose edit reruns every
-check.
+check. The digests decide nothing after such an edit, so Ignite then runs `names`, which lists
+the same checks from the names of the card files.
 
 One more check, `card-scenarios:library`, plays the rules library's scenarios that no card's
 check plays: those listed under a card with no file that no card file creates, such as a prop
@@ -147,6 +148,19 @@ def card_scenarios_list() -> list[Listed]:
     with card_store.Store(card_store.STORE) as store:
         files = files_by_name(store)
     return [*listing(card_names(), sources(), files), Listed(LIBRARY_CHECK)]
+
+
+def card_scenarios_names() -> list[Listed]:
+    """The checks `card_scenarios_list` lists, from the names of the card files alone, for a
+    change that edits the engine (`list_names` in `ignite/checks/rust.toml`). With no digest,
+    Ignite hashes every card file into each check."""
+    from .. import card_files
+
+    rels = [path.relative_to(paths.REPO).as_posix() for path in card_files.files()]
+    return [
+        *(Listed(check_name(paths.REPO / rel), [rel]) for rel in rels),
+        Listed(LIBRARY_CHECK),
+    ]
 
 
 def results(
