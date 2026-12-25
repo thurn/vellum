@@ -23,6 +23,9 @@ use crate::{
 mod damage;
 pub use damage::{damage_at_least, damage_plus, damage_times};
 
+mod unprinted;
+pub use unprinted::unprinted_token;
+
 /// The creature subtype and the printed 0/0 black Army token for an amass instruction.
 #[derive(Clone, Copy, Debug)]
 pub struct Army {

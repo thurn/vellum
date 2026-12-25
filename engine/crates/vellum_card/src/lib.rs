@@ -155,7 +155,8 @@ pub mod prelude {
         firebending_mana, instant_or_sorcery, learn, no_spells_last_turn, nonbasic_land,
         not_creature_below_devotion, partner_with_search, partner_with_trigger, populate, power_is,
         pt_are, returns_as_an_enchantment, stations_with_toughness, tap_and_sacrifice,
-        targets_this, toughness_is, unless_its_controller_pays, werewolf_back, werewolf_front,
+        targets_this, toughness_is, unless_its_controller_pays, unprinted_token, werewolf_back,
+        werewolf_front,
         when_enters, when_leaves, when_unlocked, whenever_attacks, you_descended,
         you_gained_life_at_least, your_commander_in_command_zone,
     };
