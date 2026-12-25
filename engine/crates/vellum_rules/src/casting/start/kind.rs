@@ -3,7 +3,7 @@
 //!
 //! Implements: none. The start module declares the rules of offers to cast (CR 608.2g).
 
-use vellum_card::Filter;
+use vellum_card::{Filter, Words};
 
 use crate::card::{Face, Types};
 use crate::continuous::rule_change::accepts;
@@ -11,7 +11,6 @@ use crate::decision::{OPTIONS, Opt};
 use crate::layout::{Layout, Queue};
 use crate::state::State;
 use crate::table::GameTable;
-use crate::words::Words;
 
 /// Keeps the options of `options` that cast a spell of `kind`, and passing. As
 /// [CR 601.3e](https://yawgatog.com/resources/magic-rules/#R6013e) says, "If a rule or effect
