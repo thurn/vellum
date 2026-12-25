@@ -83,6 +83,8 @@ prompt-way-omen =
 prompt-way-cast-with = Cast With
 # Arena: FHDdnadkX70 10:59.0 (the caption).
 prompt-way-kicker = Kicker
+# Composed: no recording shows an offspring cast; the keyword, as the other captions name theirs.
+prompt-way-offspring = Offspring
 # Arena: 6aai5sMxV1o 4:23.9 (the caption).
 prompt-way-impending = Impending
 # Arena: rjPyWNcNT_Y 17:27.15 (the caption).

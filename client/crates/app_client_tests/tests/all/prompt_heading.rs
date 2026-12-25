@@ -323,6 +323,42 @@ fn choice_costs_are_drawn_with_their_faces() {
     assert!((costs[0] - costs[1]).abs() < 1.0);
 }
 
+/// A way with no caption of its own once had "Cast Thundertrap Trainer" as a heading over
+/// "with offspring {4}". At a large text size the heading shrank to fit its card, so the line
+/// under it was larger. The generic heading check skips text inside an enabled button, so
+/// this compares the sizes itself.
+#[test]
+fn a_long_card_name_is_not_a_heading_smaller_than_its_way() {
+    use app_client::settings::FontScale;
+
+    let mut page =
+        super::focus_look::story_at("story/game_table/choice-offspring", FontScale::Percent150);
+    page.client_mut()
+        .handle(Input::Device(DeviceInput::Surface {
+            size: Size {
+                width: WIDTH,
+                height: HEIGHT,
+            },
+            scale: 2.0,
+            safe_area: Insets::default(),
+        }));
+    page.still();
+    let frame = page.frame();
+    let way = find(frame, Role::Text, "with offspring {4}");
+    let size = |element: usize| {
+        (frame.lines.iter())
+            .filter(|line| line.element as usize == element)
+            .map(|line| line.size)
+            .fold(0.0, f32::max)
+    };
+    let parent = frame.resolved[way].parent;
+    for (element, other) in frame.resolved.iter().enumerate() {
+        if element != way && other.role == Role::Text && other.parent == parent {
+            assert!(size(element) > size(way), "the heading is the larger line");
+        }
+    }
+}
+
 /// Reachability alone cannot tell if the client sent the other option's index.
 #[test]
 fn choice_buttons_send_the_recorded_options() {

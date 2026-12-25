@@ -10,6 +10,7 @@ use crate::protocol::{CastingCost, CastingName, HandKeyword};
 fn cast_name(kind: CastingName) -> Option<Msg> {
     Some(match kind {
         CastingName::Kicker => Msg::prompt_way_kicker(),
+        CastingName::Offspring => Msg::prompt_way_offspring(),
         CastingName::Impending => Msg::prompt_way_impending(),
         CastingName::Evoke => Msg::prompt_way_evoke(),
         CastingName::Dash => Msg::prompt_way_dash(),

@@ -195,6 +195,29 @@ fn a_card_with_several_ways_opens_the_choice_among_them() {
     );
 }
 
+/// Offspring is captioned as kicker is, so its way needs no heading of the card's name.
+#[test]
+fn an_offspring_way_is_captioned() {
+    use vellum_cards::names::THUNDERTRAP_TRAINER;
+
+    const TRAINER: Scenario = Scenario::new("offspring way")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[THUNDERTRAP_TRAINER])
+        .battlefield(P0, &[ISLAND; 6])
+        .library(P0, &[PLAINS; 6])
+        .library(P1, &[PLAINS; 6]);
+    let mut play = Play::scenario(&TRAINER);
+    let trainer = play.named(THUNDERTRAP_TRAINER, ZoneName::Hand, Side::YOU)[0];
+    play.on(trainer);
+    let ShapeBody::Mode { displays, .. } = &play.decision().prompt.body else {
+        panic!("expected two ways");
+    };
+    let caption = &displays[1].captions[0];
+    assert_eq!(crate::common::english(&caption.heading), "Cast With");
+    assert_eq!(crate::common::english(&caption.name), "Offspring");
+    assert_eq!(caption.casting.as_ref().unwrap().mana, "{4}");
+}
+
 /// The human's main phase with a Teferi, Time Raveler at 1 loyalty, whose −3 it cannot pay,
 /// and an opponent's creature for the −3 to return.
 const WALKER: Scenario = Scenario::new("walker low")

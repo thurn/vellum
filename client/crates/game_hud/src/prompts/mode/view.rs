@@ -350,18 +350,18 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
     Some((element, tray))
 }
 
-/// Some additional costs have no dedicated display. Keep the complete cast wording,
-/// fitting the spell name and its options independently above the face.
+/// Some additional costs have no dedicated display. Write their wording over the face, which
+/// already names the spell. A heading with the name would shrink to fit and could be drawn
+/// smaller than the options under it.
 fn cast_caption(label: &Msg) -> Option<WayCaption> {
     let Msg::Id(MessageId::PromptCandidateCastWith, args) = label else {
         return None;
     };
-    let (_, card) = args.iter().find(|(key, _)| *key == ArgName::Card)?;
     let (_, Arg::Msg(options)) = args.iter().find(|(key, _)| *key == ArgName::Options)? else {
         return None;
     };
     Some(WayCaption {
-        heading: Msg::prompt_candidate_cast(card.clone()),
+        heading: Msg::default(),
         name: options.as_ref().clone(),
         casting: None,
     })

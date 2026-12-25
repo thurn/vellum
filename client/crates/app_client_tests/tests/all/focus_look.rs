@@ -9,6 +9,11 @@ use kit_frame::frame::{Frame, Place, Role, StateBits};
 use kit_ui::input::{Nav, Window};
 
 pub(super) fn story(name: &str) -> Page {
+    story_at(name, app_client::settings::FontScale::default())
+}
+
+/// [`story`] with the interface text size the player chose.
+pub(super) fn story_at(name: &str, font_scale: app_client::settings::FontScale) -> Page {
     let source = (stories::embedded().iter())
         .find(|source| source.name == name)
         .unwrap_or_else(|| panic!("story {name} not found"))
@@ -29,7 +34,8 @@ pub(super) fn story(name: &str) -> Page {
         },
     )
     .expect("story opens")
-    .named(name);
+    .named(name)
+    .with_font_scale(font_scale);
     if capture.at > 0 {
         page.seek(&Moment::At(Duration(capture.at)))
             .expect("story seeks to capture time");
