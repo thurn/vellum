@@ -27,3 +27,24 @@ pub static CARD: CardDef = Printed::FearlessSwashbuckler
             .effect(&sequence(&[draw(you(), 3), discard(you(), 2)])),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Orcish Oriflamme's bonus begins as the Swashbuckler is declared as an attacker, just
+        // before the game notes that a Pirate attacked. That note read the creature before its
+        // characteristics were computed again, which stopped the game.
+        Scenario::new("A Pirate that attacks under Orcish Oriflamme draws nothing alone")
+            .interaction(&[Card::OrcishOriflamme])
+            .battlefield(P0, &[Card::FearlessSwashbuckler, Card::OrcishOriflamme])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Card::FearlessSwashbuckler),
+                advance_to(1, TurnStep::EndOfCombat),
+                THEM.life(16),
+            ]),
+    ];
+}

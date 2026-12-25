@@ -2,7 +2,10 @@
 //! miracle cost as the linked trigger resolves, with test-only cards.
 
 use vellum_card::prelude::{Ability, CardDef, Face, Types, draw, gain_life, you};
-use vellum_card::{CastingOption, Castings, FaceIx, ManaCost, Players, RuleChange, SpellCost};
+use vellum_card::{
+    Amount, CastingOption, Castings, FaceIx, LayerSpec, ManaCost, Objects, Players, RuleChange,
+    SpellCost,
+};
 
 use super::LAND;
 use super::cast::{Game, PONDER, cast, index_of};
@@ -76,8 +79,36 @@ static TAX: CardDef = CardDef {
     }],
 };
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &MIRACLE, &QUICK_DRAW, &DRAW_THREE, &PONDER, &TAX]);
+/// "This creature's power is equal to the number of cards in your hand."
+static SCHOLAR: CardDef = CardDef {
+    name: "Test Scholar",
+    shape: vellum_card::definition::Shape::Single,
+    tokens: &[],
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(0),
+        toughness: Some(3),
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: Objects::This,
+            condition: None,
+            modifications: &[vellum_card::phrases::power_is(&Amount::Count(
+                &vellum_card::effect::build::hand_of(&Players::You),
+            ))],
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+};
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &MIRACLE,
+    &QUICK_DRAW,
+    &DRAW_THREE,
+    &PONDER,
+    &TAX,
+    &SCHOLAR,
+]);
 
 const DECK: &Decklist = &[
     (30, "Test Land"),
@@ -86,6 +117,7 @@ const DECK: &Decklist = &[
     (2, "Test Draw Three"),
     (2, "Test Ponder"),
     (1, "Test Tax"),
+    (2, "Test Scholar"),
 ];
 
 /// The cast of the card in `slot` for its miracle cost, its face's only casting option.
@@ -271,6 +303,20 @@ fn a_draw_of_three_asks_before_the_second_card_and_triggers_after_it_finishes() 
     cast_from_trigger(&mut g, card);
     g.pass_both();
     assert_eq!(g.s.player(me).life(), 25);
+}
+
+/// The question comes as the draw step's draw happens. The position shown while it is open
+/// counts the card drawn in the power of a creature that counts the hand.
+#[test]
+fn the_position_shown_at_the_question_counts_the_card_drawn() {
+    let mut g = setup(1);
+    let them = g.them;
+    let scholar = g.give(them, SCHOLAR.name, Zone::Battlefield);
+    g.on_top(them, MIRACLE.name);
+    to_miracle_question(&mut g);
+    let shown = crate::facade::view(&g.s, &g.t, &mut g.x);
+    let hand = shown.zone(ZoneKey::Of(them, Zone::Hand)).count();
+    assert_eq!(i64::from(shown.derived(scholar).power), i64::from(hand));
 }
 
 #[test]

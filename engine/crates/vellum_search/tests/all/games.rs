@@ -83,6 +83,29 @@ fn random_games_keep_the_invariants() {
     }
 }
 
+/// Random agents end a turn in which one of them can activate a {0} ability as often as it
+/// likes, such as Chimeric Idol's. They once passed only every second time, so the stack grew
+/// and shrank by chance until the turn's budget of decisions ran out and the game stalled.
+#[test]
+fn random_agents_end_a_turn_with_a_free_ability() {
+    let deck: &[(u8, &str)] = &[(20, names::ISLAND), (20, names::CHIMERIC_IDOL)];
+    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).unwrap();
+    for seed in 0..10 {
+        let mut s = State::new(&t, seed, Profile::EXACT).unwrap();
+        let outcome = play(
+            &t,
+            &mut s,
+            &mut Scratch::new(),
+            &mut agents(seed),
+            |_, _| {},
+        );
+        assert!(
+            !matches!(outcome, Outcome::Stalled(StallReason::DecisionsPerTurn)),
+            "seed {seed}: {outcome:?}"
+        );
+    }
+}
+
 /// Plays game `seed` from `s` with random agents, checking the reference implementations at
 /// every decision and counting the decisions by kind. Debug assertions, which `just fuzz`
 /// keeps on, check the invariants at every step. Returns the outcome and, if the game

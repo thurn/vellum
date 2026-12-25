@@ -41,7 +41,8 @@ pub(super) fn begin<L: Layout>(
         }
         shares.push(DamageShare {
             source,
-            target: None,
+            // Itself, as [`DamageShare::target`] says.
+            target: Some(source),
             amount: assigned(s, t, source),
         })?;
     }
@@ -186,8 +187,8 @@ pub(super) fn answer<L: Layout>(
     advance(s, t, sink, dividing.done, dividing.shares)
 }
 
-/// Deals the shares (see CR 510.2), each share with no creature going to what its source
-/// attacks.
+/// Deals the shares (see CR 510.2), each share with no creature, or naming its own source,
+/// going to what its source attacks.
 fn deal<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -197,8 +198,8 @@ fn deal<L: Layout>(
     let mut assigned: L::Queue<Assignment<L>, 32> = Default::default();
     for share in shares {
         let to = match share.target {
-            Some(slot) => Some(Recipient::Permanent(s.object_ref(slot))),
-            None => s
+            Some(slot) if slot != share.source => Some(Recipient::Permanent(s.object_ref(slot))),
+            Some(_) | None => s
                 .object(share.source)
                 .attack_target()
                 .and_then(|target| attacked(s, target)),

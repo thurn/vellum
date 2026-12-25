@@ -19,6 +19,43 @@ pub mod scenarios {
     use crate::prelude::*;
 
     pub const SCENARIOS: &[Scenario] = &[
+        // Scrubland makes {R} only while Magus of the Moon is there, and the Altar has only the
+        // Magus to take, so Scrubland taps first. The spell was offered on that count, but the
+        // payment never offered to tap Scrubland before the Altar, and the game stopped there.
+        Scenario::new("Scrubland makes red before the Altar takes Magus of the Moon")
+            .interaction(&[Card::MagusOfTheMoon, Card::Scrubland, Card::EmberHauler])
+            .battlefield(
+                P0,
+                &[Card::PhyrexianAltar, Card::MagusOfTheMoon, Card::Scrubland],
+            )
+            .hand(P0, &[Card::EmberHauler])
+            .actions(&[
+                ME.casts(Card::EmberHauler),
+                Resolve,
+                ME.controls(Card::EmberHauler, 1),
+                ME.controls(Card::MagusOfTheMoon, 0),
+                ME.tapped(Card::Scrubland, 1),
+            ]),
+        // The cost is paid as the trigger resolves, with the stack empty beneath it. The Altar's
+        // activation once read what its mana pays for from the top of the stack, and the game
+        // stopped there.
+        Scenario::new("The Altar pays Phantasmal Forces' upkeep with an empty stack")
+            .interaction(&[Card::PhantasmalForces])
+            .at(2, P1, TurnStep::End)
+            .battlefield(
+                P0,
+                &[Card::PhyrexianAltar, Card::PhantasmalForces, Prop::Vanilla],
+            )
+            .actions(&[
+                advance_to(3, TurnStep::Upkeep),
+                Resolve,
+                ME.yes(),
+                ME.chooses(DecisionKind::ChooseObject, Prop::Vanilla),
+                ME.chooses_color(Colors::BLUE),
+                ME.answers(DecisionKind::PaymentPlan, Pick::Plan { i: 0 }),
+                ME.controls(Card::PhantasmalForces, 1),
+                ME.controls(Prop::Vanilla, 0),
+            ]),
         // Hill Giant's {R} comes only from the Altar, and the rest needs Dryad Arbor's own {G}
         // first. The Arbor makes the Forests' mana, so the three are one class of sources,
         // which the payment once named by a Forest alone: it never offered tapping the Arbor

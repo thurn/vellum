@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Uses the same answer recording as paused spells and turn actions.
 
+use crate::continuous::layers;
 use crate::decision::{Answers, Choice, Decision, DecisionKind, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
@@ -145,7 +146,10 @@ pub(super) fn replay<'a, L: Layout>(
 ) -> Result<&'a State<L>, Full> {
     let mut state = s.clone();
     let mark = x.events.len();
-    let ran = run(&mut state, t, x, action);
+    // The question may be asked before the engine's loop refreshes the layers, and a viewer reads
+    // characteristics and rules from this position.
+    let ran =
+        run(&mut state, t, x, action).and_then(|_| layers::refresh(&mut state, t, &mut x.events));
     match seen {
         Some(seen) => seen.extend(x.events.take_from(mark)),
         None => x.events.truncate(mark),

@@ -212,7 +212,9 @@ fn pick<L: Layout>(
     greedy: bool,
 ) -> Result<(), Full> {
     loop {
-        let ways = ways(s, t, c.player, slot, ability, paid, paid_with_itself(s, t));
+        let paying = crate::mana::Paying::entry(s, t, super::top(s), false);
+        let exclude = paid_with_itself(s, t);
+        let ways = ways(s, t, c.player, slot, ability, paid, exclude, paying);
         if let Some((o, n)) = evidence::collecting(&ways) {
             let cost = payment.remaining();
             let options =

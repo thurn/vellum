@@ -324,13 +324,18 @@ pub(crate) fn attack<L: Layout>(
     match opt {
         Opt::Attack { slot, band: None } => {
             let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
-            declare_attacker(s, t, s.permanent_at(slot).expect("a declared attacker"))?;
+            declare_attacker(
+                s,
+                t,
+                sink,
+                s.permanent_at(slot).expect("a declared attacker"),
+            )?;
             s.ask(Pending::DeclareAttackers {
                 attacker: Some(slot),
             });
             Ok(())
         }
-        Opt::AttackAll(slot) => stacks::attack_all(s, t, slot),
+        Opt::AttackAll(slot) => stacks::attack_all(s, t, sink, slot),
         Opt::Attack {
             slot,
             band: Some(first),
@@ -341,6 +346,7 @@ pub(crate) fn attack<L: Layout>(
             banding::attack(
                 s,
                 t,
+                sink,
                 s.permanent_at(slot).expect("a declared attacker"),
                 first,
             )
@@ -410,6 +416,7 @@ pub(crate) fn attack<L: Layout>(
 fn declare_attacker<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     attacker: Permanent<L>,
 ) -> Result<(), Full> {
     let mut defending = s.players_in_turn_order(s.defending_players());
@@ -429,6 +436,10 @@ fn declare_attacker<L: Layout>(
         )?;
     }
     let active = s.turn().active();
+    // What kind of creature attacked is read with the effects on attacking creatures up to date.
+    if !t.tallies().attack_filters().is_empty() {
+        layers::refresh(s, t, sink)?;
+    }
     s.note_attacker_kinds(t, active, attacker.slot())?;
     let count = stacks::attacker_count(s, attacker.slot())?;
     // A creature that attacks again in a later combat phase is still one creature.

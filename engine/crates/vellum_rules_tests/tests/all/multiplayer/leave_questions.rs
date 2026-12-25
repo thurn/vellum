@@ -22,6 +22,8 @@ use vellum_card::{ChosenKind, Players, Purpose, Replacement};
 use vellum_kernel::format::Format;
 use vellum_kernel::state::{CastStep, Pending};
 
+mod attack_costs;
+
 static LEGEND: CardDef = CardDef {
     name: "Test Legend",
     shape: vellum_card::definition::Shape::Single,
