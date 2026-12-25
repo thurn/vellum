@@ -46,6 +46,10 @@ pub struct Face {
     pub casting: &'static [CastingOption],
     /// The generated face eligibility and mana-value rule, cached for casting and queries.
     pub use_of_face: FaceUse,
+    /// Whether this is the normal face of a card that has an Adventure ([`Shape::Adventure`]), so
+    /// that a spell known only by the face it is cast with tells it
+    /// ([`crate::Filter::HasAdventure`]). The Adventure itself does not have one.
+    pub has_adventure: bool,
     /// "As an additional cost to cast this spell, [parts]"
     /// ([CR 118.8](https://yawgatog.com/resources/magic-rules/#R1188)): "An additional cost is
     /// a cost listed in a spell's rules text, or applied to a spell or ability from another
@@ -226,6 +230,7 @@ impl Face {
                     abilities: self.abilities,
                     casting: self.casting,
                     use_of_face: FaceUse::Prototype,
+                    has_adventure: self.has_adventure,
                     additional_cost: self.additional_cost,
                     cast_condition: self.cast_condition,
                     flash_if: self.flash_if,
@@ -335,6 +340,7 @@ impl Face {
     pub const fn for_shape(self, shape: Shape, face: FaceIx) -> Self {
         Self {
             use_of_face: FaceUse::of(shape, face.0 == 0),
+            has_adventure: matches!(shape, Shape::Adventure) && face.0 == 0,
             ..self
         }
     }
@@ -708,6 +714,7 @@ impl Face {
         abilities: &[],
         casting: &[],
         use_of_face: FaceUse::Playable,
+        has_adventure: false,
         additional_cost: &[],
         cast_condition: None,
         flash_if: None,

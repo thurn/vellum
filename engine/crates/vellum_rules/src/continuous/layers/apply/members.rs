@@ -283,6 +283,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
+            | Filter::HasAdventure
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
@@ -372,6 +373,10 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
     fn own_graveyard_cards(&self, filter: Filter) -> usize {
         let (scope, you) = (GraveyardScope::Controller, Some(self.by.you));
         (self.s).graveyard_cards_passing(self.t, scope, you, filter, &self.by.words)
+    }
+
+    fn own_exiled_cards(&self, quality: Filter) -> usize {
+        (self.s).owned_exiled_cards_passing(self.t, self.by.you, quality, &self.by.words)
     }
 
     fn graveyard_types(&self, scope: GraveyardScope) -> usize {

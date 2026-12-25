@@ -163,7 +163,8 @@ static ERRANT: CardDef = card_with_shape(
         Face::EMPTY
             .cost(mana("{2}{W}"))
             .types(Types::CREATURE)
-            .power_toughness(2, 2),
+            .power_toughness(2, 2)
+            .for_shape(Shape::Adventure, FaceIx::FRONT),
         Face::EMPTY
             .named("Test Errand")
             .cost(mana("{W}"))

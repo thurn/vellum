@@ -596,6 +596,7 @@ pub(in crate::derive) fn printed(
             .casting
             .iter()
             .any(|option| matches!(option, CastingOption::Warp { .. })),
+        Filter::HasAdventure => face.has_adventure,
         Filter::Named(name) => face.name == name,
         Filter::Stat {
             stat,

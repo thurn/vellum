@@ -5,7 +5,7 @@
 use vellum_card::{Amount, Colors, CounterKind, Filter, Objects, Players, Span, Tally, Zone};
 
 use super::tally_players;
-use crate::static_ability::{GraveyardScope, read_by_the_layers, reads_printed};
+use crate::static_ability::{GraveyardScope, owned_quality, read_by_the_layers, reads_printed};
 
 /// An amount a static ability's condition may compare.
 pub(super) enum Counted {
@@ -45,6 +45,9 @@ pub(super) enum Counted {
     /// The number of cards in exile, whoever owns them: "unless there are seven or more cards in
     /// exile".
     ExiledCards,
+    /// The number of cards in exile that the controller of the permanent with the ability owns and
+    /// the filter accepts: "as long as you own a card in exile that has an Adventure".
+    OwnedInExile(Filter),
     /// The number of card types among the cards exiled with the source (see
     /// [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)): "The second ability
     /// refers only to cards in the exile zone that were put there as a result of an
@@ -95,6 +98,10 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
             zone: Zone::Exile,
             filter: Filter::Any,
         }) => Some(Counted::ExiledCards),
+        Amount::Count(Objects::All {
+            zone: Zone::Exile,
+            filter,
+        }) => owned_quality(*filter).map(Counted::OwnedInExile),
         Amount::Life(Players::You) => Some(Counted::Life),
         Amount::StartingLife(Players::You) => Some(Counted::StartingLife),
         Amount::Plus(more, amount) => counted_plus(*more, amount),

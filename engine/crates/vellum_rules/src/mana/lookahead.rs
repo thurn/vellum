@@ -414,7 +414,7 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
         };
         for face_index in def.face_ixs() {
             let face = def.face(face_index);
-            if p.terms.allows_face(face_index, face.types) && castable(p.card.slot, face) {
+            if p.terms.allows_face(face_index, face) && castable(p.card.slot, face) {
                 let cost = face.cost;
                 ahead.add(
                     // Heuristic future cost bounded by `ManaCost`'s `u8` generic field.

@@ -60,6 +60,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         }
         | Filter::ManaCostIs(_)
         | Filter::HasWarp
+        | Filter::HasAdventure
         | Filter::ManaCostHasX
         | Filter::HasActivatedAbility
         | Filter::NoAbilities

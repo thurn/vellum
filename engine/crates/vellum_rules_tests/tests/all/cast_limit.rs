@@ -82,7 +82,10 @@ static ADVENTURE: CardDef = card_with_shape(
             power: Some(2),
             toughness: Some(2),
             has_mana_cost: true,
-            ..Face::EMPTY.types(Types::CREATURE).cost(mana("{1}{U}{U}"))
+            ..Face::EMPTY
+                .types(Types::CREATURE)
+                .cost(mana("{1}{U}{U}"))
+                .for_shape(Shape::Adventure, FaceIx::FRONT)
         },
         Face::EMPTY
             .named("Test Cast Limit Errand")

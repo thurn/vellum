@@ -174,6 +174,9 @@ impl Ctx {
         {
             return Some(format!("{}targets", how_many(spec)));
         }
+        if let Some(said) = super::adventure::target_in_exile(spec) {
+            return Some(said);
+        }
         if let Some(listed) = spells_or_triggered_ability(spec) {
             return Some(format!("target {listed}"));
         }

@@ -202,6 +202,7 @@ impl Scope<'_> {
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
+            | Filter::HasAdventure
             | Filter::Modal
             | Filter::Modified
             | Filter::Equipped

@@ -507,6 +507,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::FaceDown
         | Filter::Nameless
         | Filter::HasWarp
+        | Filter::HasAdventure
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected
@@ -759,6 +760,7 @@ fn not_parts(
                 | Filter::FaceDown
                 | Filter::Nameless
                 | Filter::HasWarp
+                | Filter::HasAdventure
                 | Filter::Warped
                 | Filter::Renowned
                 | Filter::Suspected

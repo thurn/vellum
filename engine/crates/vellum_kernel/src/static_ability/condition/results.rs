@@ -121,6 +121,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
                 | Counted::Hand
                 | Counted::Library
                 | Counted::GraveyardCards(_)
+                | Counted::OwnedInExile(_)
                 | Counted::GraveyardTypes(_)
                 | Counted::Life
                 | Counted::StartingLife

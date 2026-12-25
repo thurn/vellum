@@ -66,7 +66,7 @@ pub(super) fn finish_objects<L: Layout>(
             && let Some(def) = obs.shown().card_def(t, slot)
             && def.face_ixs().any(|ix| {
                 let face = def.face(ix);
-                terms.allows_face(ix, face.types)
+                terms.allows_face(ix, face)
                     && face.playable()
                     && !face.types.intersects(Types::LAND)
             })

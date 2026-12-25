@@ -106,7 +106,9 @@ static ADVENTURE: CardDef = card_with_shape(
         Face {
             power: Some(2),
             toughness: Some(2),
-            ..NOTHING.types(Types::CREATURE)
+            ..NOTHING
+                .types(Types::CREATURE)
+                .for_shape(Shape::Adventure, FaceIx::FRONT)
         },
         NOTHING
             .named("Test Errand")

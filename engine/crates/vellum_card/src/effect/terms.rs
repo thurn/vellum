@@ -249,6 +249,13 @@ pub struct CastTerms {
     /// ([`CastTerms::of_instants_and_sorceries`]): "You may cast instant and sorcery spells from
     /// among them this turn".
     pub spell: Option<&'static Filter>,
+    /// "As an Adventure": the card may be cast only as its Adventure ([CR 716.3]): "As a player
+    /// plays an adventurer card, the player chooses whether they play the card normally or as an
+    /// Adventure." A card without one may not be cast at all. Said only of a permission that lasts.
+    /// Mosswood Dreadknight.
+    ///
+    /// [CR 716.3]: https://yawgatog.com/resources/magic-rules/#R7163
+    pub adventure_only: bool,
 }
 
 impl CastTerms {
@@ -271,6 +278,7 @@ impl CastTerms {
         worded_this_turn: false,
         only_if: None,
         spell: None,
+        adventure_only: false,
     };
 
     /// "Without paying its mana cost", and nothing more.
@@ -430,6 +438,15 @@ impl CastTerms {
     pub const fn spells(self, kind: &'static Filter) -> CastTerms {
         CastTerms {
             spell: Some(kind),
+            ..self
+        }
+    }
+
+    /// These terms, with "as an Adventure" ([`CastTerms::adventure_only`]).
+    #[must_use]
+    pub const fn as_an_adventure(self) -> CastTerms {
+        CastTerms {
+            adventure_only: true,
             ..self
         }
     }

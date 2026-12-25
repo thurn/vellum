@@ -5,7 +5,7 @@
 
 use std::num::NonZeroU16;
 
-use vellum_card::{CastTerms, FaceIx, PermitStatus, Types};
+use vellum_card::{CastTerms, Face, FaceIx, PermitStatus};
 
 use crate::fixed::Full;
 use crate::game::Game;
@@ -172,24 +172,25 @@ pub(super) fn allows_face<L: Layout>(
     face: FaceIx,
 ) -> bool {
     match terms.faces {
-        FacesPermitted::InstantsAndSorceries => allows_types(s, t, terms, slot, face),
-        FacesPermitted::Any | FacesPermitted::NotAdventure => terms.allows_face(face, Types::NONE),
+        FacesPermitted::InstantsAndSorceries | FacesPermitted::AdventureOnly => {
+            allows_that_face(s, t, terms, slot, face)
+        }
+        FacesPermitted::Any | FacesPermitted::NotAdventure => terms.allows_face(face, &Face::EMPTY),
     }
 }
 
-/// [`allows_face`] of a permission for some kinds of spell alone, which reads the face the spell
-/// would have (see CR 716.3a on an Adventure and see CR 712.8a on a double-faced card). Out of line:
-/// only a game with such a permission comes here.
+/// [`allows_face`] of a permission for some kinds of spell alone, or for an Adventure, which reads
+/// the face the spell would have (see CR 716.3a on an Adventure and see CR 712.8a on a double-faced
+/// card). Out of line: only a game with such a permission comes here.
 #[cold]
 #[inline(never)]
 #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
-fn allows_types<L: Layout>(
+fn allows_that_face<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     terms: &Permission,
     slot: L::Slot,
     face: FaceIx,
 ) -> bool {
-    let types = s.copiable(slot).turned(t, face).face(t).types;
-    terms.allows_face(face, types)
+    terms.allows_face(face, s.copiable(slot).turned(t, face).face(t))
 }

@@ -1,0 +1,172 @@
+//! What "not [filter]" says: "nonland", "untapped", "you don't control".
+
+use super::{Ctx, Kind, Noun, alternatives, combat};
+use crate::filter::Filter;
+use crate::render::words::{colors, keywords, list, supertypes, types};
+
+impl Ctx {
+    /// Adds what "not [filter]" says: "nonland", "untapped", "you don't control".
+    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per filter.
+    pub(super) fn add_not(&mut self, noun: &mut Noun, filter: Filter, kind: Kind) {
+        match filter {
+            Filter::Types(set) => noun
+                .adjectives
+                .extend(types(set).into_iter().map(|t| format!("non{t}"))),
+            Filter::Supertypes(set) => noun
+                .adjectives
+                .extend(supertypes(set).into_iter().map(|t| format!("non{t}"))),
+            Filter::SubtypeWord(word) => noun
+                .adjectives
+                .push(format!("non-{}", word.read(&self.words).name())),
+            Filter::ColorWords(set) => noun.adjectives.extend(
+                colors(set.read(&self.words))
+                    .into_iter()
+                    .map(|c| format!("non{c}")),
+            ),
+            Filter::Colorless => noun.adjectives.push("colored".to_owned()),
+            Filter::Colored => noun.adjectives.push("colorless".to_owned()),
+            Filter::Tapped => noun.adjectives.push("untapped".to_owned()),
+            Filter::Attacking => noun.adjectives.push("nonattacking".to_owned()),
+            Filter::AttackingYouOrYourPlaneswalkers => {
+                noun.suffix("not attacking you or a planeswalker you control".to_owned());
+            }
+            Filter::AttackingPlayer(players) => {
+                noun.suffix(format!(
+                    "that isn't attacking {}",
+                    combat::attacked(*players)
+                ));
+            }
+            Filter::DealtDamageThisTurn => {
+                noun.suffix("that wasn't dealt damage this turn".to_owned());
+            }
+            Filter::HasDealtDamage => noun.suffix("that hasn't dealt damage yet".to_owned()),
+            Filter::DealtDamageAsSourceThisTurn => {
+                noun.suffix("that didn't deal damage this turn".to_owned());
+            }
+            Filter::AttackedThisTurn => noun.suffix("that didn't attack this turn".to_owned()),
+            Filter::AttackedThisCombat => {
+                noun.suffix("that didn't attack this combat".to_owned());
+            }
+            Filter::EnteredThisTurn => noun.suffix("that didn't enter this turn".to_owned()),
+            Filter::PutIntoGraveyardThisTurn => {
+                noun.suffix("that wasn't put into a graveyard this turn".to_owned());
+            }
+            Filter::WithCounter(Some(counter)) => {
+                let name = counter.name();
+                noun.numbered_suffix(
+                    format!("with no {name} counters on it"),
+                    format!("with no {name} counters on them"),
+                );
+            }
+            Filter::WithCounter(None) => noun.numbered_suffix(
+                "with no counters on it".to_owned(),
+                "with no counters on them".to_owned(),
+            ),
+            Filter::Token => noun.adjectives.push("nontoken".to_owned()),
+            Filter::FaceDown => noun.adjectives.push("face-up".to_owned()),
+            Filter::Nameless => noun.suffix("with a name".to_owned()),
+            Filter::Commander => noun.adjectives.push("noncommander".to_owned()),
+            Filter::Whose(players) => noun.suffix(self.controls(*players, false)),
+            Filter::Owned(players) => {
+                let owner = self.zone_owner(*players);
+                let verb = if owner == "your" {
+                    "you don't own"
+                } else {
+                    "they don't own"
+                };
+                noun.suffix(verb.to_owned());
+            }
+            Filter::OwnedByController => noun.suffix("they don't own".to_owned()),
+            Filter::Historic => noun.numbered_suffix(
+                "that's not historic".to_owned(),
+                "that aren't historic".to_owned(),
+            ),
+            Filter::HasAdventure => noun.numbered_suffix(
+                "that doesn't have an Adventure".to_owned(),
+                "that don't have an Adventure".to_owned(),
+            ),
+            Filter::Named(name) => noun.suffix(format!("not named {name}")),
+            // "Target attacking creature without flying": a creature lacking one keyword. A
+            // set of several keywords means having all of them, which "without a and b"
+            // would misstate, so it keeps the general "that isn't ..." form.
+            Filter::Keywords(set) if keywords(set).len() == 1 => {
+                noun.before_opponents(format!("without {}", keywords(set)[0]));
+            }
+            Filter::SharesNameWithAnother(other) => noun.suffix(format!(
+                "that doesn't have the same name as {}",
+                self.another_named(*other)
+            )),
+            // "A permanent other than that creature or this Equipment".
+            Filter::OneOf(objects) => {
+                let was = std::mem::replace(&mut self.excluding, true);
+                let excluded = self.objects(*objects);
+                self.excluding = was;
+                noun.suffix(format!("other than {excluded}"));
+            }
+            Filter::AnyOf(parts)
+                if alternatives::is_outlaw(parts) && !self.words.changes_subtypes() =>
+            {
+                noun.adjectives.push("non-outlaw".to_owned());
+            }
+            Filter::AnyOf(parts)
+                if !parts.is_empty() && parts.iter().all(|p| matches!(p, Filter::OneOf(_))) =>
+            {
+                let was = std::mem::replace(&mut self.excluding, true);
+                let excluded: Vec<String> = parts
+                    .iter()
+                    .filter_map(|part| {
+                        if let Filter::OneOf(objects) = part {
+                            Some(self.objects(**objects))
+                        } else {
+                            None
+                        }
+                    })
+                    .collect();
+                self.excluding = was;
+                noun.suffix(format!("other than {}", list(&excluded, "or")));
+            }
+            Filter::Any
+            | Filter::Stat { .. }
+            | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
+            | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
+            | Filter::Renowned
+            | Filter::Suspected
+            | Filter::GreatestOfController(..)
+            | Filter::AttachedTo(_)
+            | Filter::Unpaired
+            | Filter::RingBearer(_)
+            | Filter::Saddled
+            | Filter::HasFlashback
+            | Filter::HasDisguise
+            | Filter::Modal
+            | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::DealtDamageByThisThisTurn
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::EnchantedByYou
+            | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
+            | Filter::NoAbilities
+            | Filter::SameNameAs(_)
+            | Filter::Chosen(_)
+            | Filter::Targets { .. }
+            | Filter::SharesColorWithThis
+            | Filter::InZone(_)
+            | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
+            | Filter::Not(_)
+            | Filter::All(_)
+            | Filter::AnyOf(_) => {
+                let inner = self.noun(filter, kind);
+                noun.suffix(format!("that isn't {}", inner.indefinite(kind)));
+            }
+        }
+    }
+}

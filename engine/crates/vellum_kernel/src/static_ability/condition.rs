@@ -276,7 +276,7 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
             Inputs::GRAVEYARDS,
         ),
         (
-            compared(|n| matches!(n, Counted::ExiledCards)),
+            compared(|n| matches!(n, Counted::ExiledCards | Counted::OwnedInExile(_))),
             Inputs::EXILE,
         ),
         (reads_filter(condition, mentions_tapped), Inputs::TAPPED),
@@ -521,6 +521,7 @@ fn read_amount<L: Layout>(
         }
         Some(Counted::ExiledWithThisTypes) => i64::from(results.exiled_card_types()),
         Some(Counted::ExiledCards) => wide(s.cards_in_exile()),
+        Some(Counted::OwnedInExile(quality)) => wide(results.own_exiled_cards(quality)),
         Some(Counted::Permanents(filter)) => wide(results.count(filter)),
         Some(Counted::Others(filter)) => wide(results.count_others(filter)),
         Some(Counted::Life) => {

@@ -88,6 +88,8 @@ pub(super) fn passes<L: Layout>(
         // A mana cost is a copiable value too.
         Filter::ManaCostIs(costs) => filter::mana_cost_is(s, t, s.battlefield()[i], costs),
         Filter::ManaCostHasX => filter::mana_cost_has_x(s, t, s.battlefield()[i]),
+        // Which card a permanent is, or is a copy of, is settled in layer 1.
+        Filter::HasAdventure => s.has_adventure(t, s.battlefield()[i]),
         // The layers apply to permanents, which are on the battlefield.
         Filter::InZone(zone) => zone == Zone::Battlefield,
         // The designation is the memo's player's while they control it (see CR 701.54e),
@@ -281,6 +283,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
             | ChosenKind::Anchor,
         )
         | Filter::HasFlashback
+        | Filter::HasAdventure
         | Filter::Modal
         | Filter::InZone(_) => Characteristics::NONE,
         // Layer 6 gives and takes keywords, and takes disguise with the other abilities.

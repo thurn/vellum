@@ -488,6 +488,17 @@ pub enum Filter {
     ///
     /// [CR 702.168a]: https://yawgatog.com/resources/magic-rules/#R702168a
     HasDisguise,
+    /// "Has an Adventure" ([CR 716.2a]): "If an effect refers to a card, spell, or permanent that
+    /// “has an Adventure,” it refers to an object that has the alternative characteristics of an
+    /// Adventure spell, even if the object currently doesn’t use them." A copy and a token that is a
+    /// copy of one pass. A spell cast as an Adventure does not, since it "has only its alternative
+    /// characteristics" ([CR 716.3b]), and the cards' rulings say so of it. Nor does a face-down
+    /// object, a split card or an omen card. Edgewall Inn's "target card that has an Adventure
+    /// from your graveyard".
+    ///
+    /// [CR 716.2a]: https://yawgatog.com/resources/magic-rules/#R7162a
+    /// [CR 716.3b]: https://yawgatog.com/resources/magic-rules/#R7163b
+    HasAdventure,
     /// "Modal", of a spell: the spell ability of the face it was cast as has modes
     /// ([CR 700.2]): "A spell or ability is modal if it has two or more options in a bulleted
     /// list preceded by instructions for a player to choose a number of those options". Spree

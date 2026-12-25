@@ -575,13 +575,21 @@ impl<L: Layout> State<L> {
 
     /// Whether the card in `slot`, in a graveyard, passes `filter`, one that asks only for
     /// card types, supertypes and subtypes, by its own type line.
-    fn passes_printed(&self, t: &GameTable, slot: L::Slot, filter: Filter, words: &Words) -> bool {
+    pub(super) fn passes_printed(
+        &self,
+        t: &GameTable,
+        slot: L::Slot,
+        filter: Filter,
+        words: &Words,
+    ) -> bool {
         if let Filter::Types(types) = filter {
             self.types_without_reach(t, slot).intersects(types)
         } else if let Filter::Supertypes(supertypes) = filter {
             self.copiable(slot).supertypes(t).intersects(supertypes)
         } else if let Filter::SubtypeWord(word) = filter {
             self.has_subtype_without_reach(t, slot, word.read(words))
+        } else if matches!(filter, Filter::HasAdventure) {
+            self.has_adventure(t, slot)
         } else if matches!(filter, Filter::Historic) {
             (Filter::HISTORIC_PARTS.iter()).any(|&part| self.passes_printed(t, slot, part, words))
         } else if let Filter::Not(filter) = filter {
@@ -793,6 +801,7 @@ fn depends_on_you(filter: Filter) -> bool {
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasAdventure
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn

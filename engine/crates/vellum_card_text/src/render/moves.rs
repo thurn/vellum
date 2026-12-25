@@ -320,7 +320,9 @@ impl Ctx {
         if objects == Objects::Those && self.revealed_yours {
             return vec![self.acts(("put", "puts"), objects, " into your hand")];
         }
-        if let Some(said) = self.return_several_to_hand(objects) {
+        if let Some(said) =
+            (self.return_several_to_hand(objects)).or_else(|| self.put_milled_into_hand(objects))
+        {
             return vec![said];
         }
         // "Return this card from your graveyard to your hand": a card goes to its
@@ -334,7 +336,10 @@ impl Ctx {
         }
         // "Return target land card from your graveyard to your hand": the cards a target in
         // its controller's own graveyard names are theirs.
-        if self.own_graveyard_target(objects) || self.put_into_your_graveyard(objects) {
+        if self.own_graveyard_target(objects)
+            || self.put_into_your_graveyard(objects)
+            || self.own_exiled_target(objects)
+        {
             return vec![self.acts(("return", "returns"), objects, " to your hand")];
         }
         // "Return the exiled card to its owner's hand", as Ugin's Labyrinth says of the card its

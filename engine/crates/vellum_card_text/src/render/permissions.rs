@@ -627,6 +627,33 @@ impl Ctx {
         }
     }
 
+    /// "You may cast it from your graveyard as an Adventure until the end of your next turn". A card
+    /// that is in your graveyard is one you own, so that part of the filter says nothing more.
+    fn cast_as_an_adventure(
+        &mut self,
+        player: Players,
+        cards: Objects,
+        duration: Duration,
+    ) -> String {
+        let what = if let Objects::Matching(
+            Objects::TriggeredOnIn(Zone::Graveyard),
+            Filter::Owned(Players::You),
+        ) = cards
+        {
+            format!(
+                "{} from your graveyard",
+                self.objects(Objects::TriggeredOnIn(Zone::Graveyard))
+            )
+        } else {
+            self.taken_from(cards)
+        };
+        let suffix = duration_suffix(duration, &self.this);
+        self.may = true;
+        self.clause(player, ("cast", "casts"), |_| {
+            format!("{what} as an Adventure{suffix}")
+        })
+    }
+
     /// "Until end of turn, you may cast that card", "you may cast target card this turn", or
     /// "for as long as that card remains exiled, you may play it", with any extra casting terms,
     /// such as "until end of turn, you may play that card without paying its mana cost".
@@ -659,6 +686,9 @@ impl Ctx {
         }
         if let Some(spells) = self.spells_from_among_them(cards, duration, terms) {
             return vec![self.clause(player, ("cast", "casts"), |_| spells)];
+        }
+        if terms.adventure_only {
+            return vec![self.cast_as_an_adventure(player, cards, duration)];
         }
         let what = self.taken_from(cards);
         // "It becomes plotted." (see CR 702.170c): the card's owner may cast it as a plotted

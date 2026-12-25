@@ -149,6 +149,7 @@ pub(super) fn combined<L: Layout>(
         Filter::Targets { what, only } => spell_targets(s, t, slot, what, only, you, words, x),
         Filter::HasFlashback => printed_flashback(s, t, slot),
         Filter::HasDisguise => has_disguise(s, t, slot),
+        Filter::HasAdventure => s.has_adventure(t, slot),
         // Only a spell is modal, never the permanent it becomes.
         Filter::Modal => s.object(slot).zone == Zone::Stack && is_modal(s.definition(slot).face(t)),
         Filter::Historic => historic(s, t, slot),
@@ -513,6 +514,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasAdventure
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
