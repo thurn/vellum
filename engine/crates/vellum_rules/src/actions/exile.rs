@@ -82,7 +82,9 @@ pub(crate) fn instruction<L: Layout>(
     let found = run.with_piles(objects);
     let taker = run.taker();
     exile(run.game(), taker, objects)?;
-    Ok(run.now_in(found, Zone::Exile))
+    let outcome: Outcome<L> = run.now_in(found, Zone::Exile);
+    run.keep_exiled(outcome.objects);
+    Ok(outcome)
 }
 
 /// [`Effect::ExileUntil`]: "exile cards from the top of [player]'s library until you exile
@@ -140,16 +142,15 @@ pub(crate) fn until_instruction<L: Layout>(
         )?;
     }
     let s = run.state();
-    Ok(Outcome::acted_on(
-        run.state(),
-        cards
-            .iter()
-            .copied()
-            .chain(original)
-            .filter_map(|card| s.current(card))
-            .map(|card| card.reference().slot)
-            .collect(),
-    ))
+    let exiled: Bitboard<L::Slot> = cards
+        .iter()
+        .copied()
+        .chain(original)
+        .filter_map(|card| s.current(card))
+        .map(|card| card.reference().slot)
+        .collect();
+    run.keep_exiled(exiled);
+    Ok(Outcome::acted_on(run.state(), exiled))
 }
 
 /// The types of the spell the ability triggered on, read as it is on the stack or as it

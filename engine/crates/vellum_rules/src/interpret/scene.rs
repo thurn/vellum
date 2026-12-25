@@ -306,6 +306,7 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -432,6 +433,9 @@ impl<L: Layout> Scene<'_, L> {
             Objects::Milled => self
                 .still_there(&self.registers.milled)
                 .filter(|slot| matches!(s.object(slot).zone(), Zone::Graveyard | Zone::Exile)),
+            Objects::ExiledThisWay => self
+                .still_there(&self.registers.exiled)
+                .filter(|slot| s.object(slot).zone() == Zone::Exile),
             Objects::Each => self
                 .registers
                 .each

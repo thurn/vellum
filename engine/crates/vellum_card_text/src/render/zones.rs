@@ -216,7 +216,8 @@ impl Ctx {
                 ExileMatch::Card { filter, below } => {
                     let kind = Kind::Card(None);
                     let matched = with_article(&c.noun(filter, kind).singular(kind));
-                    let mut cards = format!("cards from the top of {library} library until you exile {matched}");
+                    let who = if player == Players::You { "you" } else { "they" };
+                    let mut cards = format!("cards from the top of {library} library until {who} exile {matched}");
                     if let Some(below) = below {
                         cards.push_str(" whose mana value is less than ");
                         cards.push_str(&c.amount(below));

@@ -592,6 +592,10 @@ pub enum Taken {
     IntoHand(&'static Amount),
     /// Reveal all the cards, then optionally put one card the filter accepts into hand.
     MayTakeRevealed(Filter),
+    /// "You may cast a spell with mana value less than [amount] from among them without paying
+    /// its mana cost." The player casts it as the ability resolves (see CR 608.2g), and the
+    /// cards not cast are the rest. The outcome is the spell cast.
+    MayCastFreeBelow(&'static Amount),
     /// Reveal all the cards, then for each card type, optionally put a card of that type
     /// into hand. A card with multiple types can count for any one of them.
     OneOfEachType,

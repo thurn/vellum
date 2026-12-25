@@ -101,6 +101,11 @@ impl Ctx {
                     self.this
                 )
             }
+            Objects::Matching(&Objects::ExiledThisWay, filter) => {
+                let kind = Kind::Card(None);
+                let noun = self.noun(filter, kind).indefinite(kind);
+                format!("{noun} exiled this way")
+            }
             // "A creature card from among the top ten cards of your library".
             Objects::Matching(objects, filter) => {
                 let kind = Kind::of_matching(*objects);
@@ -124,6 +129,7 @@ impl Ctx {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)

@@ -138,6 +138,7 @@ impl Objects {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::ExiledThisWay
             | Objects::Paid(_)
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)

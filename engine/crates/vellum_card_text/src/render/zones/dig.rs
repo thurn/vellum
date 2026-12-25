@@ -87,7 +87,17 @@ impl Ctx {
                 | Taken::ChooseThenRevealed(..)
                 | Taken::OneOfEach(..)
         );
-        let looks = if reveals {
+        let looks = if let Taken::MayCastFreeBelow(&below) = take
+            && below == look
+            && !matches!(look, Amount::Fixed(_))
+        {
+            // "Look at the top X cards of your library, where X is that spell's mana value".
+            self.clause(player, ("look", "looks"), |c| {
+                let whose = c.possessive(player);
+                let amount = c.amount(look);
+                format!("at the top X cards of {whose} library, where X is {amount}")
+            })
+        } else if reveals {
             self.clause(player, ("reveal", "reveals"), |c| c.top_cards(player, look))
         } else {
             self.clause(player, ("look", "looks"), |c| {
@@ -208,6 +218,20 @@ impl Ctx {
                     };
                     let place = c.put_to(player, to);
                     format!("{} from among them {place}", kinds.join(" and/or "))
+                })
+            }
+            Taken::MayCastFreeBelow(&below) => {
+                self.may = true;
+                self.clause(player, ("cast", "casts"), |c| {
+                    // The number looked at is already X in the sentence before.
+                    let below = if below == look && !matches!(look, Amount::Fixed(_)) {
+                        "X".to_owned()
+                    } else {
+                        c.amount(below)
+                    };
+                    format!(
+                        "a spell with mana value less than {below} from among them without paying its mana cost"
+                    )
                 })
             }
             Taken::ChooseLooked(_) => unreachable!("worded as a `Taken::Choose` is"),

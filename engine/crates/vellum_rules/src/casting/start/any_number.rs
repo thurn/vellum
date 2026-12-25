@@ -19,7 +19,8 @@ use super::offer_spell;
 /// for before the next is offered (see CR 608.2g), so one card may be cast because of another. A
 /// card whose cast is over is offered no more, wherever it is. With `copy`, "Copy them. You may
 /// cast any number of the copies": each spell is a copy of its card, made as it is chosen, and one
-/// copy of each is offered. The slots of the spells cast.
+/// copy of each is offered. With `most`, "up to": no offer follows that many casts. The slots of
+/// the spells cast.
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -33,11 +34,14 @@ pub(super) fn offer_any_number<L: Layout>(
     copy: bool,
     face: CastFace,
     shared: u64,
+    most: Option<u8>,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let mut cast = Bitboard::EMPTY;
-    while let Some(spell) = offer_spell(
-        game, resolution, cards, player, terms, below, copy, face, None, shared,
-    )? {
+    while most.is_none_or(|most| cast.count() < u32::from(most))
+        && let Some(spell) = offer_spell(
+            game, resolution, cards, player, terms, below, copy, face, None, shared,
+        )?
+    {
         cast.insert(spell.slot);
         cards.remove(spell.card);
     }

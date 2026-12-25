@@ -360,6 +360,7 @@ const fn offers_choice(effect: &Effect) -> bool {
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayCast { .. }
+            | Effect::MayCastUpTo { .. }
     ) {
         return true;
     }

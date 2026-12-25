@@ -4043,5 +4043,17 @@
     "scenario": "generated 8: reach chapter 2 on the battlefield",
     "gap": "The exporter reads the most targets of a card's first targeted ability, which is chapter I's one, so it does not tell XMage to stop after one of chapter II's two targets.",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kiora, Sovereign of the Deep",
+    "scenario": "generated 18: cast two matching spells on the battlefield",
+    "gap": "The first trigger puts the looked-at cards on the bottom of the library in a random order, so the second trigger's look takes some of them in an order XMage drew from its own random numbers, and the recorded pick does not fit."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kiora, Sovereign of the Deep",
+    "scenario": "generated 18: cast two matching spells on the battlefield",
+    "gap": "The first trigger puts the looked-at cards on the bottom of the library in a random order, so the second trigger's look takes some of them in an order Forge drew from its own random numbers, and the recorded pick does not fit."
   }
 ]

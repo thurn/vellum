@@ -724,7 +724,10 @@ pub(crate) fn become_copy_instruction<L: Layout>(
         } else if matches!(of, Objects::Target(_) | Objects::Those) {
             use crate::state::Zone;
             let s = run.state();
-            let cards = scene.objects(of) & (s.in_zone(Zone::Exile) | s.in_zone(Zone::Graveyard));
+            // A card revealed on top of a library is copied there (see CR 701.20a).
+            let elsewhere =
+                s.in_zone(Zone::Exile) | s.in_zone(Zone::Graveyard) | s.in_zone(Zone::Library);
+            let cards = scene.objects(of) & elsewhere;
             let Some(&card) = run.in_game_order(cards)?.iter().next() else {
                 return Ok(Outcome::NOTHING);
             };

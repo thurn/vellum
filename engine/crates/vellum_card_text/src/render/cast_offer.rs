@@ -140,6 +140,29 @@ impl Ctx {
         })
     }
 
+    /// "You may cast up to two spells from among them without paying their mana costs".
+    pub(super) fn cast_up_to(
+        &mut self,
+        player: Players,
+        cards: Objects,
+        terms: CastTerms,
+        most: u8,
+    ) -> String {
+        self.may = true;
+        self.clause(player, ("cast", "casts"), |c| {
+            let cards = c.objects(cards);
+            let free = if terms.free {
+                " without paying their mana costs"
+            } else {
+                ""
+            };
+            format!(
+                "up to {} spells from among {cards}{free}",
+                super::words::number(most)
+            )
+        })
+    }
+
     /// "Copy them. You may cast any number of the copies": copies of several cards, offered one
     /// after another.
     pub(super) fn cast_copies(

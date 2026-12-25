@@ -60,6 +60,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::PermitCast { player, .. }
         | Effect::PermitCastFreeFor { player, .. }
         | Effect::MayCast { player, .. }
+        | Effect::MayCastUpTo { player, .. }
         | Effect::UntapUpTo { player, .. }
         | Effect::AddPlayerCounters { player, .. }
         | Effect::MayPayAnyLife { player }
@@ -138,6 +139,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::AddCounters { .. }
         | Effect::AddCounterOfChoice { .. }
         | Effect::DistributeCounters { .. }
+        | Effect::DistributeCountersBy { .. }
         | Effect::Earthbend { .. }
         | Effect::RemoveCounters { .. }
         | Effect::RemovePlayerCounters { .. }

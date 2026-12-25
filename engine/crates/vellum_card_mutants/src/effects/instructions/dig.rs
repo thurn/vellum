@@ -77,6 +77,17 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             pile_choosers(*chooser, &build, add);
         }
         Taken::IntoHand(&amount) => counts_into_hand(amount, &with_take, add),
+        // One more or one less, so the spell at the boundary is told apart.
+        Taken::MayCastFreeBelow(&amount) => {
+            let more = Amount::Plus(1, leak(amount));
+            let changed = with_take(Taken::MayCastFreeBelow(leak(more)));
+            add(Kind::Amount, "casting at the number".to_owned(), changed);
+            add(
+                Kind::Amount,
+                "casting nothing".to_owned(),
+                with_take(Taken::None),
+            );
+        }
         // The second pick by its filter, and each pick left out.
         Taken::ChooseThen(first, then) => {
             let build =

@@ -468,6 +468,11 @@ impl<L: Layout> Run<'_, '_, L> {
                 kind,
                 count,
             } => counters::distribute::instruction(self, objects, kind, count)?,
+            Effect::DistributeCountersBy {
+                objects,
+                kind,
+                count,
+            } => counters::distribute::counted(self, objects, kind, count)?,
             Effect::AddPlayerCounters {
                 player,
                 kind,
@@ -479,6 +484,7 @@ impl<L: Layout> Run<'_, '_, L> {
             | Effect::MayPayUpTo { .. }
             | Effect::MayPay { .. }
             | Effect::MayCast { .. }
+            | Effect::MayCastUpTo { .. }
                 if self.optional_action_taken_already() =>
             {
                 Outcome::default()
@@ -676,6 +682,15 @@ impl<L: Layout> Run<'_, '_, L> {
                 )?;
                 self.optional_taken(outcome)?
             }
+            Effect::MayCastUpTo {
+                player,
+                cards,
+                terms,
+                max,
+            } => {
+                let outcome = start::may_cast_up_to(self, player, cards, *terms, max)?;
+                self.optional_taken(outcome)?
+            }
             Effect::UntapUpTo {
                 player,
                 count,
@@ -802,6 +817,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::AddCounters { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
+            | Effect::DistributeCountersBy { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPayUpTo { .. }
             | Effect::MayPay { .. }

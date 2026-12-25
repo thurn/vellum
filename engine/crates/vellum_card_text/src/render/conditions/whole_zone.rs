@@ -27,6 +27,7 @@ pub(super) fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::CounteredSources
         | Objects::Tapped
         | Objects::Milled
+        | Objects::ExiledThisWay
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
         | Objects::ThisIn(_)

@@ -2,7 +2,7 @@
 //!
 //! Implements: none. The question is one of CR 608.2d and the counters are those of CR 122.6.
 
-use vellum_card::{Objects, Prompt, Purpose};
+use vellum_card::{Amount, Objects, Prompt, Purpose};
 
 use super::Putter;
 use super::together::{Together, listened};
@@ -13,6 +13,19 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::event::CounterAction;
 use crate::state::CounterKind;
+
+/// [`Effect::DistributeCountersBy`](vellum_card::Effect::DistributeCountersBy): [`instruction`]
+/// with the number read as this applies. A share is asked as a byte, so no more than 255 counters
+/// are divided.
+pub(crate) fn counted<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    kind: CounterKind,
+    count: Amount,
+) -> Result<Outcome<L>, Stop> {
+    let count = run.scene().count_amount(count)?;
+    instruction(run, objects, kind, u8::try_from(count).unwrap_or(u8::MAX))
+}
 
 /// [`Effect::DistributeCounters`](vellum_card::Effect::DistributeCounters): "Distribute [count]
 /// [kind] counters among any number of [objects]" (see [CR 608.2d]): "the player chooses the

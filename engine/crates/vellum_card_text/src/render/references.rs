@@ -94,6 +94,15 @@ impl Ctx {
             }
             Objects::Tapped => "the permanents tapped this way".to_owned(),
             Objects::Milled => "those cards".to_owned(),
+            Objects::ExiledThisWay => "cards exiled this way".to_owned(),
+            Objects::ExceptThose(&Objects::ExiledThisWay) => {
+                "the other cards exiled this way".to_owned()
+            }
+            Objects::Matching(&Objects::ExiledThisWay, filter) => {
+                let kind = Kind::Card(None);
+                let card = self.noun(filter, kind).indefinite(kind);
+                format!("{card} exiled this way")
+            }
             // "For each of those cards, pay 4 life or put the card on top of your library."
             Objects::Each => self
                 .each
@@ -262,6 +271,7 @@ impl Ctx {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -390,6 +400,7 @@ impl Ctx {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::ExiledThisWay
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::And(..)
@@ -434,6 +445,7 @@ impl Ctx {
             | Objects::DestroyedBySpell
             | Objects::Tapped
             | Objects::Milled
+            | Objects::ExiledThisWay
             | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Matching(..)

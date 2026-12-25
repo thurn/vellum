@@ -134,6 +134,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
         | Effect::DistributeCounters { .. }
+        | Effect::DistributeCountersBy { .. }
         | Effect::MayPayAnyLife { .. }
         | Effect::MayPayUpTo { .. }
         | Effect::MayPayAnyCounters { .. }
@@ -180,6 +181,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::PermitCast { .. }
         | Effect::PermitCastFreeFor { .. }
         | Effect::MayCast { .. }
+        | Effect::MayCastUpTo { .. }
         | Effect::UntapUpTo { .. }
         | Effect::Delay { .. }
         | Effect::GrantTrigger { .. }
@@ -262,6 +264,7 @@ impl Moved {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::ExiledThisWay
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::LibraryTop { .. }
@@ -298,6 +301,7 @@ impl Moved {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -362,6 +366,7 @@ impl super::Scope<'_> {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)

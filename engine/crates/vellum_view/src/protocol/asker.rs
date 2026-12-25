@@ -69,7 +69,7 @@ pub(super) fn cast_offered_for<L: Layout>(
     };
     let kind = Cell::new(None);
     effect.any(&|instruction| {
-        if let Effect::MayCast { terms, .. } = instruction {
+        if let Effect::MayCast { terms, .. } | Effect::MayCastUpTo { terms, .. } = instruction {
             kind.set(terms.counters_for_mana_value);
         }
         kind.get().is_some()

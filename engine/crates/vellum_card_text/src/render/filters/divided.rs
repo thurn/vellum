@@ -61,11 +61,11 @@ impl Ctx {
         &mut self,
         objects: crate::Objects,
         kind: crate::CounterKind,
-        count: u8,
+        count: crate::Amount,
     ) -> Vec<String> {
         let name = kind.name();
         let counters = self.count_of(
-            crate::Amount::Fixed(count),
+            count,
             &format!("{name} counter"),
             &format!("{name} counters"),
         );

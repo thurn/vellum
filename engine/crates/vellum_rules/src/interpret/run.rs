@@ -29,8 +29,8 @@ use crate::table::Capability;
 
 mod choices;
 mod dealing;
+mod exiled;
 mod instructions;
-
 use instructions::at_once;
 pub(crate) use instructions::no_primitive;
 

@@ -12,6 +12,7 @@ pub(super) const fn taken_of(take: &Taken) -> Option<&Filter> {
         | Taken::OneOfEachType
         | Taken::ExiledOneOfEachType
         | Taken::IntoHand(_)
+        | Taken::MayCastFreeBelow(_)
         | Taken::Alternate { .. }
         | Taken::FaceDownPile { .. }
         | Taken::RevealedPiles { .. }

@@ -138,6 +138,7 @@ impl Effect {
             }
             Effect::AddCounters { objects, kind, .. }
             | Effect::DistributeCounters { objects, kind, .. }
+            | Effect::DistributeCountersBy { objects, kind, .. }
             | Effect::AddCountersUpTo { objects, kind, .. }
             | Effect::EntersWithAdditional {
                 spells: objects,
@@ -444,6 +445,7 @@ impl Effect {
             | Effect::ReplaceUntil { .. }
             | Effect::ChangeMana { .. }
             | Effect::MayCast { .. }
+            | Effect::MayCastUpTo { .. }
             | Effect::UntapUpTo { .. }
             | Effect::Delay { .. }
             | Effect::GrantTrigger { .. }
@@ -794,6 +796,7 @@ const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::CounteredSources
         | Objects::Tapped
         | Objects::Milled
+        | Objects::ExiledThisWay
         | Objects::Each
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)

@@ -92,6 +92,7 @@ impl Effect {
             | Effect::Search { .. }
             | Effect::SearchZones { .. }
             | Effect::MayCast { .. }
+            | Effect::MayCastUpTo { .. }
             // State-based actions can ask which legendary permanent to keep.
             | Effect::RestartGame { .. }
             | Effect::CumulativeUpkeep
@@ -99,6 +100,7 @@ impl Effect {
             | Effect::EndTurn
             | Effect::Proliferate
             | Effect::DistributeCounters { .. }
+            | Effect::DistributeCountersBy { .. }
             | Effect::PutIntoLibrary {
                 position:
                     LibraryPosition::TopOrBottom
@@ -418,6 +420,7 @@ impl Effect {
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
+            | Effect::DistributeCountersBy { .. }
             | Effect::RemoveCounters { .. }
             | Effect::RemovePlayerCounters { .. }
             | Effect::RemoveAllCounters(_)
@@ -460,6 +463,7 @@ impl Effect {
             | Effect::PermitCast { .. }
             | Effect::PermitCastFreeFor { .. }
             | Effect::MayCast { .. }
+            | Effect::MayCastUpTo { .. }
             | Effect::UntapUpTo { .. }
             | Effect::Delay { .. }
             | Effect::GrantTrigger { .. }

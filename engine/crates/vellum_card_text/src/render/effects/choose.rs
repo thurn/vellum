@@ -67,7 +67,11 @@ impl Ctx {
         self.may |= optional;
         let clause = self.clause(player, ("choose", "chooses"), |c| c.one_of(among));
         self.plural = false;
-        vec![clause]
+        // The controller says which one opponent chooses (see CR 608.2d).
+        match clause.strip_prefix("each opponent ") {
+            Some(rest) if player == Players::EachOpponent => vec![format!("an opponent {rest}")],
+            _ => vec![clause],
+        }
     }
 
     /// "Search your library and graveyard for five cards" (a pick for a search), or "choose two

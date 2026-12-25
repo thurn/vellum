@@ -150,6 +150,7 @@ impl Effect {
                 | Effect::Earthbend { .. }
                 | Effect::AddPlayerCounters { .. }
                 | Effect::DistributeCounters { .. }
+                | Effect::DistributeCountersBy { .. }
                 | Effect::MayPayAnyLife { .. }
                 | Effect::MayPayUpTo { .. }
                 | Effect::MayPayAnyCounters { .. }
@@ -192,6 +193,7 @@ impl Effect {
                 | Effect::PermitCast { .. }
                 | Effect::PermitCastFreeFor { .. }
                 | Effect::MayCast { .. }
+                | Effect::MayCastUpTo { .. }
                 | Effect::UntapUpTo { .. }
                 | Effect::Delay { .. }
                 | Effect::GrantTrigger { .. }
@@ -242,6 +244,7 @@ impl Effect {
             Effect::Keyword(keyword) => keyword.placed_counter(),
             Effect::AddCounters { kind, .. }
             | Effect::DistributeCounters { kind, .. }
+            | Effect::DistributeCountersBy { kind, .. }
             | Effect::AddPlayerCounters { kind, .. }
             | Effect::AddCountersUpTo { kind, .. }
             | Effect::AddCountersToBoth { kind, .. }
@@ -389,6 +392,7 @@ impl Effect {
             | Effect::PermitCast { .. }
             | Effect::PermitCastFreeFor { .. }
             | Effect::MayCast { .. }
+            | Effect::MayCastUpTo { .. }
             | Effect::UntapUpTo { .. }
             | Effect::Delay { .. }
             | Effect::CreateTokens { .. }
@@ -525,7 +529,7 @@ impl Effect {
                 if let Effect::PermitCastFreeFor { free_for, .. } = self {
                     free_for.walk(visit);
                 }
-                if let Effect::MayCast { terms, .. } = self
+                if let Effect::MayCast { terms, .. } | Effect::MayCastUpTo { terms, .. } = self
                     && let Some(spell) = terms.spell
                 {
                     spell.walk(visit);

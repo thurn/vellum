@@ -324,6 +324,11 @@ pub fn dig<L: Layout>(
         Taken::MayTakeRevealed(filter) => {
             taken = revealed::take_one(run, player, looked, cards(looked), filter)?;
         }
+        Taken::MayCastFreeBelow(&below) => {
+            let below = run.scene().value(below)?;
+            let (game, resolution) = run.resolving();
+            taken = casting::start::offer_free_below(game, resolution, looked, player, below)?;
+        }
         Taken::OneOfEachType => {
             let (game, resolution) = run.resolving();
             taken = revealed::take_by_type(game, resolution, player, looked, None)?;

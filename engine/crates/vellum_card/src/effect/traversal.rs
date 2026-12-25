@@ -163,6 +163,7 @@ impl Effect {
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
+            | Effect::DistributeCountersBy { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
             | Effect::MayPayAnyCounters { .. }
@@ -209,6 +210,7 @@ impl Effect {
             | Effect::PermitCast { .. }
             | Effect::PermitCastFreeFor { .. }
             | Effect::MayCast { .. }
+            | Effect::MayCastUpTo { .. }
             | Effect::UntapUpTo { .. }
             | Effect::Delay { .. }
             | Effect::GrantTrigger { .. }
@@ -387,6 +389,7 @@ impl Effect {
             | Effect::AddCounterOfChoice { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
+            | Effect::DistributeCountersBy { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
             | Effect::MayPayAnyCounters { .. }
@@ -431,6 +434,7 @@ impl Effect {
             | Effect::PermitCast { .. }
             | Effect::PermitCastFreeFor { .. }
             | Effect::MayCast { .. }
+            | Effect::MayCastUpTo { .. }
             | Effect::UntapUpTo { .. }
             | Effect::Delay { .. }
             | Effect::GrantTrigger { .. }
@@ -720,6 +724,7 @@ impl Effect {
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
+            | Effect::DistributeCountersBy { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
             | Effect::MayPayAnyCounters { .. }
@@ -765,6 +770,7 @@ impl Effect {
             | Effect::PermitCast { .. }
             | Effect::PermitCastFreeFor { .. }
             | Effect::MayCast { .. }
+            | Effect::MayCastUpTo { .. }
             | Effect::UntapUpTo { .. }
             | Effect::Delay { .. }
             | Effect::GrantTrigger { .. }

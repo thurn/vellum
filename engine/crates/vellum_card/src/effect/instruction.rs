@@ -510,6 +510,11 @@ pub enum Effect {
         kind: CounterKind,
         count: u8,
     },
+    DistributeCountersBy {
+        objects: Objects,
+        kind: CounterKind,
+        count: Amount,
+    },
     /// "Remove [count] [kind] counters from [objects]" (CR 122.1), or all each has (CR 609.3).
     /// With no kind, counters of any kinds, which the controller of the spell or ability
     /// chooses one at a time as it resolves (CR 608.2d). `up_to` lets them stop early.
@@ -660,6 +665,13 @@ pub enum Effect {
         any_number: bool,
         /// What is paid rather than the mana cost; `terms.free` is then false.
         instead: Option<crate::CastSubstitute>,
+    },
+    /// "You may cast up to [max] spells from among [cards]" (`build::may_cast_up_to_free`).
+    MayCastUpTo {
+        player: Players,
+        cards: Objects,
+        terms: &'static CastTerms,
+        max: u8,
     },
     /// "[Player] untaps up to [count] [permanents]" ([`super::build::untap_up_to`]).
     UntapUpTo {

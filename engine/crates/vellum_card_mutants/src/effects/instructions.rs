@@ -738,6 +738,17 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             kind,
             count,
         } => counters::distributed(objects, kind, count, &mut add),
+        Effect::DistributeCountersBy {
+            objects,
+            kind,
+            count,
+        } => counters::distributed_by(objects, kind, count, &mut add),
+        Effect::MayCastUpTo {
+            player,
+            cards,
+            terms,
+            max,
+        } => casting::may_cast_up_to(player, cards, terms, max, &mut add),
         Effect::AdditionalStep(_) | Effect::RestartGame { .. } | Effect::EndTurn => {
             add(Kind::SequenceStep, turn::omission(effect), Effect::NOTHING);
         }

@@ -292,6 +292,11 @@ impl Effects {
                 player: Players::You,
                 ..
             } => e.free_casts = 1,
+            Effect::MayCastUpTo {
+                player: Players::You,
+                max,
+                ..
+            } => e.free_casts = max.into(),
             _ => {}
         }
         e
@@ -428,6 +433,7 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         // A card exiled face down goes to exile, not to the hand: a card later, not now.
         // A card put onto the battlefield or elsewhere is not one in hand either.
         Taken::None
+        | Taken::MayCastFreeBelow(_)
         | Taken::FaceDown(_)
         | Taken::Choose(_)
         | Taken::ChooseLooked(_)

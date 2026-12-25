@@ -122,6 +122,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
         | Effect::DistributeCounters { .. }
+        | Effect::DistributeCountersBy { .. }
         | Effect::MayPayAnyLife { .. }
         | Effect::MayPayUpTo { .. }
         | Effect::MayPayAnyCounters { .. }
@@ -168,6 +169,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::PermitCast { .. }
         | Effect::PermitCastFreeFor { .. }
         | Effect::MayCast { .. }
+        | Effect::MayCastUpTo { .. }
         | Effect::UntapUpTo { .. }
         | Effect::Delay { .. }
         | Effect::GrantTrigger { .. }

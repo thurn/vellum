@@ -197,6 +197,7 @@ impl Scope<'_> {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -394,6 +395,7 @@ impl Scope<'_> {
         }
     }
 
+    #[allow(clippy::too_many_lines)] // One exhaustive match, a line per reference.
     pub(super) const fn objects(self, objects: &Objects) -> Checked {
         match objects {
             Objects::This
@@ -430,6 +432,7 @@ impl Scope<'_> {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::ExiledThisWay
             | Objects::Paid(_)
             | Objects::ExiledWithThis
             | Objects::Pair
