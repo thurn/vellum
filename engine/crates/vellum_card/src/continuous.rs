@@ -609,6 +609,8 @@ pub const MODIFY_PARTS: usize = 8;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Layer {
     Control,
+    /// Layer 4 starts with characteristic-defining abilities too (see CR 613.3).
+    TypeDefining,
     Type,
     /// Layer 5 starts with characteristic-defining abilities (see CR 613.3).
     ColorDefining,

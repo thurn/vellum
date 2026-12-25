@@ -532,6 +532,21 @@ def taps_others(cards: Cards) -> bool:
     )
 
 
+def counts_on_entering(cards: Cards, name: str) -> bool:
+    """Whether XMage's `addCard` may give the permanent `name` +1/+1 counters that depend on
+    what else is in play, which Vellum's setup does not give it: its own "enters with a +1/+1
+    counter on it for each ..." (Luxknight Breacher), or another card's "creatures you control
+    enter with an additional +1/+1 counter" (Grumgully, the Generous)."""
+    if re.search(
+        r"enters with [^.]*\+1/\+1 counters? on it for each", cards.oracle.get(name, "")
+    ):
+        return True
+    return any(
+        re.search(r"enters? with (?:an|\w+) additional \+1/\+1 counters?", text)
+        for text in cards.oracle.values()
+    )
+
+
 def battlefield_card(
     faces: Faces, cards: Cards, who: str, permanent: Json, start: str, index: int
 ) -> list[str]:
@@ -576,10 +591,12 @@ def battlefield_card(
         else None
     )
     riot = re.search(r"(?m)^Riot\b", cards.oracle.get(name, "")) is not None
+    saga = lore is not None or name in faces.sagas
+    clear = riot or (not saga and counts_on_entering(cards, name))
     silent_alias = (
-        f"vellum_counters_{who}_{index}" if riot or counters is not None else None
+        f"vellum_counters_{who}_{index}" if clear or counters is not None else None
     )
-    if lore is not None or name in faces.sagas:
+    if saga:
         alias = f"vellum_lore_{who}_{index}"
         aliased = java_string(f"{name}@{alias}")
         lines.append(f"addCard(Zone.BATTLEFIELD, {who}, {aliased}, 1, {tapped});")
@@ -631,10 +648,17 @@ def battlefield_card(
         # does not gain haste. Clear the counter before restoring the fixture's counters.
         assert alias is not None
         lines.append(f"setChoice({who}, true);")
-        lines.append(f"clearPlusOneCountersAtStart({who}, {java_string(alias)});")
+    if clear:
+        assert silent_alias is not None
+        lines.append(
+            f"clearPlusOneCountersAtStart({who}, {java_string(silent_alias)});"
+        )
     if lore is not None:
         return lines
     kind, count = counters_to_add(faces, name, counters)
+    if clear and counters is not None and kind == "PlusOne":
+        # The clearing took the counters XMage's `addCard` put on too.
+        count = cast(int, counters["count"])
     if count:
         assert silent_alias is not None
         lines.append(
