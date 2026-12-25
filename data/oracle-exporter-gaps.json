@@ -4697,5 +4697,11 @@
     "card": "Angelic Intervention",
     "scenario": "a creature may gain protection from colorless",
     "gap": "Vellum asks once for colorless or a color. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
+  },
+  {
+    "oracle": "forge",
+    "card": "Phantom Carriage",
+    "scenario": "generated 7: search for a matching card as the source enters from hand",
+    "gap": "Forge asks once for the card of an optional search, where Vellum asks whether to search and then for the card. The harness takes the yes as a pick of the only matching card, so the answer that finds no card is left over and the game ends before the script does."
   }
 ]

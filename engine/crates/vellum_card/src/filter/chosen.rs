@@ -94,6 +94,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasDisturb
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced
@@ -111,6 +112,7 @@ impl Filter {
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
+            | Filter::HasManaAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
@@ -119,6 +121,10 @@ impl Filter {
 
     /// The kind of the chosen value this reads ([`Filter::Chosen`]), the first one found
     /// itself or through a filter it is made of. A chosen player is no [`Filter::Chosen`].
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one exhaustive match, a line per filter"
+    )]
     pub const fn chosen_kind(&self) -> Option<ChosenKind> {
         match self {
             Filter::Chosen(kind) => Some(*kind),
@@ -199,6 +205,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasDisturb
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced
@@ -216,6 +223,7 @@ impl Filter {
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
+            | Filter::HasManaAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => None,
@@ -311,6 +319,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasDisturb
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced
@@ -328,6 +337,7 @@ impl Filter {
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
+            | Filter::HasManaAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => 0,
@@ -423,6 +433,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasDisturb
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced
@@ -440,6 +451,7 @@ impl Filter {
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
+            | Filter::HasManaAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,

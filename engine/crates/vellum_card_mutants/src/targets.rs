@@ -560,7 +560,9 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::OwnedByController
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasManaAbility
         | Filter::NoAbilities
+        | Filter::WithCounter(None)
         | Filter::Commander => vec![(format!("not {filter:?}"), Filter::Not(leak(filter)))],
         // The other side of the block, one side of two, or a block with anything.
         Filter::InCombatWith(side, objects) => {
@@ -600,10 +602,6 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
                 Filter::WithCounter(Some(other)),
             )]
         }
-        Filter::WithCounter(None) => vec![(
-            "not with counter".to_owned(),
-            Filter::Not(leak(Filter::WithCounter(None))),
-        )],
         Filter::Chosen(kind) => vec![(
             format!("not chosen {kind:?}"),
             Filter::Not(leak(Filter::Chosen(kind))),

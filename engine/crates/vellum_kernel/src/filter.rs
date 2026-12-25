@@ -21,6 +21,7 @@ use vellum_card::{
     StatValue, Types, Words, Zone,
 };
 
+pub use self::activated::prints_mana as prints_mana_ability;
 pub use self::activated::prints_one as prints_activated_ability;
 pub use self::activated::prints_one_beyond_mana as prints_non_mana_activated_ability;
 pub(crate) use self::amounts::reads_mana_value_of;
@@ -292,6 +293,7 @@ impl Evaluate for Filter {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasDisturb
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced
@@ -310,6 +312,7 @@ impl Evaluate for Filter {
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
+            | Filter::HasManaAbility
             | Filter::NoAbilities
             | Filter::Chosen(_)
             | Filter::ChosenNumberIs(_)
@@ -535,6 +538,7 @@ fn matches_printed(
             prints(front) || back.is_some_and(prints)
         }
         Filter::HasDisguise => combined::prints_disguise(front),
+        Filter::HasDisturb => front.has_disturb(),
         Filter::HasUnearth => combined::prints_unearth(front),
         Filter::HasAdventure => front.has_adventure,
         Filter::DoubleFaced => double_faced,
@@ -546,6 +550,9 @@ fn matches_printed(
         Filter::HasNonManaActivatedAbility => {
             activated::prints_one_beyond_mana(front)
                 || back.is_some_and(activated::prints_one_beyond_mana)
+        }
+        Filter::HasManaAbility => {
+            activated::prints_mana(front) || back.is_some_and(activated::prints_mana)
         }
         Filter::Historic => {
             combined::prints_historic(front) || back.is_some_and(combined::prints_historic)
@@ -784,6 +791,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasDisturb
         | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced
@@ -801,6 +809,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasManaAbility
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::InZone(_) => 0,

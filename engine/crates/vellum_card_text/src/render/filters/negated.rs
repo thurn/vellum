@@ -195,6 +195,7 @@ impl Ctx {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasDisturb
             | Filter::HasUnearth
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
@@ -210,6 +211,7 @@ impl Ctx {
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
+            | Filter::HasManaAbility
             | Filter::NoAbilities
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)

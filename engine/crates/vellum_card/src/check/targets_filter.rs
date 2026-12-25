@@ -103,6 +103,7 @@ impl Scope<'_> {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasDisturb
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced
@@ -119,6 +120,7 @@ impl Scope<'_> {
             | Filter::ColorCount(_)
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
+            | Filter::HasManaAbility
             | Filter::NoAbilities
             | Filter::SharesCreatureTypeWithThis
             | Filter::InZone(_) => self.filter(filter),
@@ -231,6 +233,10 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
 }
 
 /// Whether each [`Filter::Targets`] in `filter` names what its evaluator reads.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match, a line per filter"
+)]
 const fn whats_read(filter: &Filter) -> Checked {
     match filter {
         Filter::Targets { what, .. } => what_read(what),
@@ -312,6 +318,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasDisturb
         | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced
@@ -328,6 +335,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::ColorCount(_)
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasManaAbility
         | Filter::NoAbilities
         | Filter::SharesCreatureTypeWithThis
         | Filter::InZone(_) => Ok(()),

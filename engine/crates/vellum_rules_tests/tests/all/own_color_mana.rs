@@ -9,9 +9,9 @@
 use vellum_card::effect::build::{gain_life, you};
 use vellum_card::prelude::{creature_you_control, permanents};
 use vellum_card::{
-    Ability, AbilityIx, AlsoPays, CardDef, Colors, Condition, Cost, CostPart, Face, Filter,
-    LayerSpec, ManaColor, ManaRestriction, ManaSet, Modification, ObjectAbility, Subtype, Subtypes,
-    Term, Types, Words, ZoneSet, mana as cost,
+    Ability, AbilityIx, Added, AlsoPays, CardDef, Colors, Condition, Cost, CostPart, Face, Filter,
+    LayerSpec, ManaChange, ManaColor, ManaRestriction, ManaSet, Modification, ObjectAbility,
+    Subtype, Subtypes, Tapped, Term, Types, Words, ZoneSet, mana as cost,
 };
 
 use super::cast::{Game, index_of};
@@ -92,6 +92,29 @@ static HOARD: CardDef = creature(
     )])],
 );
 
+/// "Whenever a player taps a land for mana, that player adds one mana of any type that land
+/// produced": a triggered mana ability (CR 605.1b).
+static FLARE: CardDef = vellum_card::card(
+    "Test Flare",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::mana_change(&ManaChange::adds(
+            Tapped::A(Filter::Types(Types::LAND)),
+            Added::TypeProduced,
+        ))])],
+);
+/// "If you tap a land for mana, it produces twice as much of that mana instead": a replacement
+/// effect (CR 106.12b).
+static DOUBLER: CardDef = vellum_card::card(
+    "Test Doubler",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::mana_change(&ManaChange::Multiplies {
+            tapped: Filter::Types(Types::LAND),
+            by: 2,
+        })])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &GUIDE,
     &WHITE_BLUE,
@@ -111,6 +134,30 @@ const DECK: &Decklist = &[
     (4, "Test Elf"),
     (4, "Test Dryad"),
     (4, "Test Hoard"),
+];
+
+/// Cards of [`CARDS`] with the two that change the mana lands make.
+static MANA_CARDS: CardTable = CardTable::new(&[
+    &GUIDE,
+    &WHITE_BLUE,
+    &PLAIN,
+    &CYCLER,
+    &ELF,
+    &DRYAD,
+    &HOARD,
+    &FLARE,
+    &DOUBLER,
+]);
+const MANA_DECK: &Decklist = &[
+    (4, "Test Guide"),
+    (4, "Test White Blue"),
+    (4, "Test Plain"),
+    (4, "Test Cycler"),
+    (4, "Test Elf"),
+    (4, "Test Dryad"),
+    (4, "Test Hoard"),
+    (4, "Test Flare"),
+    (4, "Test Doubler"),
 ];
 
 fn game(payment: Payment) -> Game {
@@ -348,6 +395,38 @@ fn a_mana_ability_is_no_other_activated_ability() {
             let filter = Filter::HasNonManaActivatedAbility;
             assert_eq!(
                 filter.matches(&g.s, &g.t, slot, g.me, &Words::NONE),
+                has,
+                "{} in {zone:?}",
+                card.name
+            );
+        }
+    }
+}
+
+/// "With a mana ability", of a permanent, which a static ability may have given it one, and of a
+/// card in a library: activated (CR 605.1a), triggered (CR 605.1b) or a basic land type's, and no
+/// replacement effect.
+#[test]
+fn a_mana_ability_is_activated_triggered_or_a_land_types() {
+    for (card, permanent, in_library) in [
+        (&WHITE_BLUE, true, false),
+        (&CYCLER, true, false),
+        (&PLAIN, true, false),
+        (&ELF, true, true),
+        (&DRYAD, true, true),
+        (&HOARD, true, true),
+        (&FLARE, true, true),
+        (&DOUBLER, false, false),
+        (&GUIDE, false, false),
+    ] {
+        for (zone, has) in [(Zone::Battlefield, permanent), (Zone::Library, in_library)] {
+            let mut g = Game::with(&MANA_CARDS, MANA_DECK, Profile::EXACT);
+            // It gives each creature its controller has a mana ability.
+            g.give(g.me, GUIDE.name, Zone::Battlefield);
+            let slot = g.give(g.me, card.name, zone);
+            g.current();
+            assert_eq!(
+                Filter::HasManaAbility.matches(&g.s, &g.t, slot, g.me, &Words::NONE),
                 has,
                 "{} in {zone:?}",
                 card.name

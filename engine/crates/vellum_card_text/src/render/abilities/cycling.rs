@@ -110,6 +110,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasDisturb
         | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced
@@ -129,6 +130,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasManaAbility
         | Filter::NoAbilities
         | Filter::Not(_)
         | Filter::AnyOf(_)

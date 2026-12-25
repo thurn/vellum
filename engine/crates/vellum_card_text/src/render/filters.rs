@@ -536,6 +536,7 @@ impl Ctx {
             ),
             Filter::HasFreerunning => noun.suffix("with freerunning".to_owned()),
             Filter::HasDisguise => noun.suffix("with disguise".to_owned()),
+            Filter::HasDisturb => noun.suffix("with disturb".to_owned()),
             Filter::HasUnearth => noun.suffix("with unearth".to_owned()),
             Filter::HasAdventure => noun.numbered_suffix(
                 "that has an Adventure".to_owned(),
@@ -570,6 +571,10 @@ impl Ctx {
             Filter::HasNonManaActivatedAbility => noun.numbered_suffix(
                 "with an activated ability that isn't a mana ability".to_owned(),
                 "with activated abilities that aren't mana abilities".to_owned(),
+            ),
+            Filter::HasManaAbility => noun.numbered_suffix(
+                "with a mana ability".to_owned(),
+                "with mana abilities".to_owned(),
             ),
             // "With mana cost {0} or {1}", as Urza's Saga says.
             Filter::ManaCostIs(costs) => {

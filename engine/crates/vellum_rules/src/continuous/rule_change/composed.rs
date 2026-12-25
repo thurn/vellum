@@ -120,6 +120,7 @@ pub(super) fn accepts_composed(
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasDisturb
         | Filter::HasUnearth
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
@@ -133,6 +134,7 @@ pub(super) fn accepts_composed(
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasManaAbility
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)

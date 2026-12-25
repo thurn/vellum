@@ -151,6 +151,7 @@ fn matches_spell<L: Layout>(
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasDisturb
         | Filter::HasUnearth
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
@@ -165,6 +166,7 @@ fn matches_spell<L: Layout>(
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasManaAbility
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::InZone(_)

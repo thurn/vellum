@@ -4,6 +4,8 @@
 use vellum_card::card_with_shape;
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{counter, target};
+use vellum_card::prelude::permanents;
+use vellum_card::{LayerSpec, Modification, Words};
 
 use super::LAND;
 use super::cast::{Game, cast, index_of};
@@ -11,7 +13,7 @@ use crate::facade::card::{
     Ability, CardDef, CastingOption, Castings, Face, FaceIx, Keywords, ManaCost, Replacement,
     TargetKind, TargetSpec, Types,
 };
-use crate::facade::filter::Filter;
+use crate::facade::filter::{Evaluate, Filter};
 use crate::facade::ids::Slot;
 use crate::facade::state::{Zone, ZoneKey};
 use crate::facade::{CardTable, Decklist, Opt, Profile};
@@ -70,8 +72,25 @@ static COUNTER: CardDef = vellum_card::card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &PHANTOM, &COUNTER]);
-const DECK: &Decklist = &[(30, LAND.name), (4, PHANTOM.name), (2, COUNTER.name)];
+/// "Creatures lose all abilities."
+static HUSH: CardDef = vellum_card::card(
+    "Test Disturb Hush",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: permanents(Filter::Types(Types::CREATURE)),
+            condition: None,
+            modifications: &[Modification::LoseAllAbilities],
+        })])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &PHANTOM, &COUNTER, &HUSH]);
+const DECK: &Decklist = &[
+    (30, LAND.name),
+    (4, PHANTOM.name),
+    (2, COUNTER.name),
+    (2, HUSH.name),
+];
 
 /// The disturb option, the first each face lists.
 const DISTURBED: Castings = Castings::only(0);
@@ -144,4 +163,46 @@ fn a_countered_disturbed_spell_is_exiled_instead_of_going_to_the_graveyard() {
     g.pass_both();
     assert_eq!(g.s.object(phantom).zone(), Zone::Exile);
     assert!(g.s.zone(ZoneKey::Of(g.me, Zone::Graveyard)).is_empty());
+}
+
+fn has_disturb(g: &Game, slot: Slot) -> bool {
+    Filter::HasDisturb.matches(&g.s, &g.t, slot, g.me, &Words::NONE)
+}
+
+/// "Card with disturb", read of a card in each zone and of the spell and permanent it becomes.
+#[test]
+fn only_the_front_face_has_disturb() {
+    for zone in [
+        Zone::Library,
+        Zone::Hand,
+        Zone::Graveyard,
+        Zone::Exile,
+        Zone::Battlefield,
+    ] {
+        let mut g = game();
+        let phantom = g.give(g.me, PHANTOM.name, zone);
+        let land = g.give(g.me, LAND.name, zone);
+        g.current();
+        assert!(has_disturb(&g, phantom), "{zone:?}");
+        assert!(!has_disturb(&g, land), "{zone:?}");
+    }
+
+    let mut g = game();
+    let phantom = g.give(g.me, PHANTOM.name, Zone::Graveyard);
+    g.pick(disturbed(phantom));
+    assert!(!has_disturb(&g, phantom));
+    g.pass_both();
+    assert_eq!(g.s.object(phantom).zone(), Zone::Battlefield);
+    assert!(!has_disturb(&g, phantom));
+}
+
+#[test]
+fn a_creature_that_lost_all_abilities_has_no_disturb() {
+    let mut g = game();
+    let phantom = g.give(g.me, PHANTOM.name, Zone::Battlefield);
+    let in_graveyard = g.give(g.me, PHANTOM.name, Zone::Graveyard);
+    g.give(g.me, HUSH.name, Zone::Battlefield);
+    g.current();
+    assert!(!has_disturb(&g, phantom));
+    assert!(has_disturb(&g, in_graveyard));
 }

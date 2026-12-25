@@ -280,6 +280,14 @@ impl Face {
         false
     }
 
+    /// Whether this face has disturb ([`crate::Filter::HasDisturb`]). A back face that is cast with
+    /// its front's disturb lists the cost and doesn't have the ability
+    /// ([`Face::casts_disturbed`]).
+    pub fn has_disturb(&self) -> bool {
+        !self.casts_disturbed()
+            && (self.casting.iter()).any(|option| matches!(option, CastingOption::Disturb(_)))
+    }
+
     /// Whether an ability of this face lets its card be cast from `zone` using its casting
     /// option of kind `option` ([`crate::Ability::cast_self_using`]), as Tenacious Underdog's
     /// "You may cast this card from your graveyard using its blitz ability."

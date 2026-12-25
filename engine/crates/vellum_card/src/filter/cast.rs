@@ -81,6 +81,10 @@ impl Filter {
     /// Whether this asks what a spell or ability targets ([`Filter::Targets`]), itself or
     /// through a filter it is made of. The caller passes the slot of the filter's source as
     /// X, for "this creature".
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one exhaustive match, a line per filter"
+    )]
     pub const fn reads_spell_targets(&self) -> bool {
         match self {
             Filter::Targets { .. } => true,
@@ -106,6 +110,7 @@ impl Filter {
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
+            | Filter::HasManaAbility
             | Filter::NoAbilities
             | Filter::Colored
             | Filter::Whose(_)
@@ -166,6 +171,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasDisturb
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced
