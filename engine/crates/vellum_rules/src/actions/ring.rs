@@ -26,7 +26,7 @@ use crate::zones::emblems;
 /// chooses none, and the Ring has still tempted them ([CR 701.54d]): "The Ring tempts a player
 /// whenever they complete the actions in 701.54a, even if some or all of those actions were
 /// impossible." So the event that "whenever the Ring tempts you" triggers on is raised
-/// either way, only in a game whose cards listen to it.
+/// either way, only in a game whose cards listen to it, and says which creature was chosen.
 ///
 /// [CR 701.54a]: https://yawgatog.com/resources/magic-rules/#R70154a
 /// [CR 701.54c]: https://yawgatog.com/resources/magic-rules/#R70154c
@@ -40,13 +40,19 @@ pub fn tempt<L: Layout>(
     // The emblem's new ability may change permanents, and the choice reads them as they are.
     layers::refresh(game.state, game.table, game.sink)?;
     let creatures = creatures_of(game, player);
-    if !creatures.is_empty() {
+    let bearer = if creatures.is_empty() {
+        None
+    } else {
         let prompt = Prompt::new(Purpose::RingBearer).most(1);
         let bearer = choices::pick(game, resolution, player, creatures, prompt)?;
         game.state.set_ring_bearer(player, bearer)?;
-    }
+        Some(game.state.object_ref(bearer))
+    };
     if game.table.listens_anywhere().hears(EventKind::RingTempted) {
-        crate::stack::trigger::match_event(game.state, game.table, &Event::RingTempted { player })?;
+        // The new Ring-bearer is legendary, which a trigger condition may read of it.
+        layers::refresh(game.state, game.table, game.sink)?;
+        let e = Event::RingTempted { player, bearer };
+        crate::stack::trigger::match_event(game.state, game.table, &e)?;
     }
     Ok(())
 }

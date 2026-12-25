@@ -219,6 +219,7 @@ pub enum MatchedEvent<L: Layout> {
     /// The Ring tempted `player` ([`Event::RingTempted`]).
     RingTempted {
         player: Seat,
+        bearer: Option<ObjectRef<L>>,
     },
     /// `spell`, which `controller` controls, was cast (`cast`, from
     /// [`Event::as_cast_or_copy`]) or is a copy of a spell put on the stack
@@ -491,7 +492,7 @@ impl<L: Layout> Event<L> {
             &Event::Cycled { player, card, x } => MatchedEvent::Cycled { player, card, x },
             &Event::BecomesPlotted { card } => MatchedEvent::BecomesPlotted { card },
             &Event::Crime { player } => MatchedEvent::Crime { player },
-            &Event::RingTempted { player } => MatchedEvent::RingTempted { player },
+            &Event::RingTempted { player, bearer } => MatchedEvent::RingTempted { player, bearer },
             &Event::SpellCopied { copy, controller } => MatchedEvent::Copied {
                 spell: copy,
                 controller,

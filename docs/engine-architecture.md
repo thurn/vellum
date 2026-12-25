@@ -475,7 +475,8 @@ what kind of step began.
   triggered ability whose damage is divided among several targets and was given
   a choice; it is keyed by stack position because a triggered ability has no
   object slot for a memo. `carried_objects` holds the objects a delayed ability
-  carries when it needs more than one.
+  carries when it needs more than one, and the kinds of counters that a "one or
+  more counters are put on" ability triggered on when its effect names them.
 
 - `player_counters`: counters on a player (energy), as rows of player, kind and
   count; a ninth row is `Full`. `Capability::PlayerCounters` gates it, so a game
@@ -1260,8 +1261,9 @@ it.
   `Event::Crime`, once for a spell or ability that targets an opponent, a
   permanent they control or a card in their graveyard. `CastsOrCopies` reads
   `Event::SpellCopied` and, for the cast half, the cast event. `Transforms` and
-  `EntersOrTransformsInto` read `Event::Transformed`. `RingTempts` reads
-  `Event::RingTempted`.
+  `EntersOrTransformsInto` read `Event::Transformed`. `RingTempts` and
+  `ChoosesRingBearer` read `Event::RingTempted`, the second only when a creature
+  was chosen.
 - `AttacksAlone` is matched from the declaration of attackers and has no kind of
   its own.
 

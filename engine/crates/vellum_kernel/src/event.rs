@@ -469,6 +469,8 @@ pub enum Event<L: Layout = Small> {
     /// [CR 701.54a]: https://yawgatog.com/resources/magic-rules/#R70154a
     RingTempted {
         player: Seat,
+        /// The creature they chose, or `None` with no creature to choose.
+        bearer: Option<ObjectRef<L>>,
     },
     /// `player` rolled a die with `sides` faces and it came up `result` (see [CR 706.2]): "After the
     /// roll, the number indicated on the top face of the die before any modifiers is the natural

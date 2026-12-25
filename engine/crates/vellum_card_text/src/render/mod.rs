@@ -94,6 +94,7 @@ mod replacement_battlefield;
 mod replacements;
 mod resources;
 mod revealed;
+mod ring;
 mod rules;
 mod several_targets;
 mod shared_subject;

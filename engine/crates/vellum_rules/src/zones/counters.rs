@@ -542,6 +542,36 @@ pub(crate) fn put_all_of<L: Layout>(
             held.push(Some((kind, count)))?;
         }
     }
+    put_held(run, held.as_slice(), to)
+}
+
+/// [`Effect::PutOneOfEachTriggeredCounterKind`](vellum_card::Effect::PutOneOfEachTriggeredCounterKind):
+/// "put one of each of those kinds of counters on [to]", the kinds that the event which made the
+/// ability trigger put, as the ability carries them ([`State::carry_counter_kind`]). They are put
+/// by an effect and at once, as [`put_all_of`] puts its counters.
+#[cold]
+#[inline(never)]
+pub(crate) fn put_triggered_kinds<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Objects,
+) -> Result<Outcome<L>, Full> {
+    let mut one_of_each: L::Queue<Option<(CounterKind, L::Count)>, { CounterKind::ALL.len() }> =
+        Default::default();
+    let info = run.scene().subject.info;
+    for &kind in CounterKind::ALL {
+        if run.state().carries_counter_kind(info, kind) {
+            one_of_each.push(Some((kind, L::Count::ONE)))?;
+        }
+    }
+    put_held(run, one_of_each.as_slice(), to)
+}
+
+/// Puts the counters in `held` on each permanent of `to`, all at once.
+fn put_held<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    held: &[Option<(CounterKind, L::Count)>],
+    to: Objects,
+) -> Result<Outcome<L>, Full> {
     let permanents = run.permanents(to);
     let before = counters_on(run, permanents, None);
     let by = Putter::effect(run.you());

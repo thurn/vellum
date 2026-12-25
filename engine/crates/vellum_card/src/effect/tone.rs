@@ -212,7 +212,7 @@ impl Effect {
                 }
             }
             // The counters are of any kind; those a permanent is given are usually good.
-            Effect::PutCountersOf { to, .. } => {
+            Effect::PutCountersOf { to, .. } | Effect::PutOneOfEachTriggeredCounterKind(to) => {
                 if is_target_obj(to, target) {
                     counter_tone(CounterKind::PlusOne, false)
                 } else {

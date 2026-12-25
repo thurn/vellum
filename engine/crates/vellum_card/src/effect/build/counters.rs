@@ -169,6 +169,15 @@ pub const fn put_counters_of(from: Objects, to: Objects) -> Effect {
     Effect::PutCountersOf { from, to }
 }
 
+/// [`Effect::PutOneOfEachTriggeredCounterKind`]: "put one of each of those kinds of counters on
+/// [objects]", in an ability that triggers on "one or more counters" being put on a permanent
+/// ([`crate::TriggerEvent::CountersPut`], batched). "Those kinds" are the kinds its event put,
+/// one counter each however many of a kind there were, and they stay the same whatever becomes
+/// of the permanent or its counters before the ability resolves. Aragorn, Company Leader.
+pub const fn put_one_of_each_triggered_kind(objects: Objects) -> Effect {
+    Effect::PutOneOfEachTriggeredCounterKind(objects)
+}
+
 /// [`Effect::RemoveCounters`]: "remove [count] [kind] counters from [objects]".
 pub const fn remove_counters(objects: Objects, kind: CounterKind, count: u8) -> Effect {
     Effect::RemoveCounters {

@@ -1811,5 +1811,12 @@
     "scenario": "generated 42: become a creature type after having another on the battlefield",
     "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
     "reason": "Restless Vents says it is still a land, so a creature type it already had stays beside Elemental. XMage replaces it with Elemental."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aragorn, Company Leader",
+    "scenario": "Aragorn triggers once for two kinds of counters proliferated",
+    "cr": "CR 603.2c (https://yawgatog.com/resources/magic-rules/#R6032c): \"An ability triggers only once each time its trigger event occurs. However, it can trigger repeatedly if one event contains multiple occurrences.\"",
+    "reason": "XMage triggers Aragorn once for each kind of counter that proliferating puts on Aragorn, so it asks for a second target, instead of triggering once and giving the target one counter of each of those kinds."
   }
 ]

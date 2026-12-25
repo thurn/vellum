@@ -139,6 +139,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::MoveCounter { .. }
         | Effect::PutCountersOf { .. }
         | Effect::AddCountersToBoth { .. }
+        | Effect::PutOneOfEachTriggeredCounterKind(_)
         | Effect::AddCountersUpTo { .. }
         | Effect::EntersWithAdditional { .. }
         | Effect::Monstrosity(_)

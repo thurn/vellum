@@ -517,12 +517,15 @@ pub(super) fn fires<L: Layout>(
             };
             whose(player).then(|| info(None, player, L::Count::ZERO))
         }
-        // The player the Ring tempted.
-        MatchedEvent::RingTempted { player } => {
-            let ClassifiedTrigger::RingTempted = classified else {
+        // The player the Ring tempted, and the creature they chose as their Ring-bearer. With no
+        // creature to choose, the Ring still tempted them (see CR 701.54d), but they chose none.
+        MatchedEvent::RingTempted { player, bearer } => {
+            let (ClassifiedTrigger::RingTempted | ClassifiedTrigger::RingBearerChosen) = classified
+            else {
                 return Ok(None);
             };
-            whose(player).then(|| info(None, player, L::Count::ZERO))
+            let happened = bearer.is_some() || matches!(classified, ClassifiedTrigger::RingTempted);
+            (happened && whose(player)).then(|| info(bearer, player, L::Count::ZERO))
         }
         // A spell cast, or a copy of one put on the stack (see CR 707.10), which its
         // controller copied.

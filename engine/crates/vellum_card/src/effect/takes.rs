@@ -135,6 +135,7 @@ impl Effect {
             | Effect::MoveCounter { .. }
             | Effect::PutCountersOf { .. }
             | Effect::AddCountersToBoth { .. }
+            | Effect::PutOneOfEachTriggeredCounterKind(_)
             | Effect::AddCountersUpTo { .. }
             | Effect::EntersWithAdditional { .. }
             | Effect::Monstrosity(_)

@@ -294,6 +294,7 @@ impl Condition {
             | Condition::AbilityNotUsedThisTurn
             | Condition::EchoDue
             | Condition::TributeNotPaid
+            | Condition::ChoseOtherRingBearer
             | Condition::ItIs(_)
             | Condition::Paid(_)
             | Condition::SpentMana(_)

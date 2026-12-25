@@ -277,7 +277,7 @@ impl<L: Layout> State<L> {
             .carried_objects
             .iter()
             .filter(|row| self.delayed.iter().any(|d| d.info.subject == row.group))
-            .map(|row| row.object);
+            .filter_map(crate::stack::CarriedObject::object);
         let delayed = self
             .delayed
             .iter()

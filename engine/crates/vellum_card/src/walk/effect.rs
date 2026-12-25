@@ -155,6 +155,7 @@ impl Effect {
                 | Effect::MoveCounter { .. }
                 | Effect::PutCountersOf { .. }
                 | Effect::AddCountersToBoth { .. }
+                | Effect::PutOneOfEachTriggeredCounterKind(_)
                 | Effect::AddCountersUpTo { .. }
                 | Effect::EntersWithAdditional { .. }
                 | Effect::Monstrosity(_)
@@ -250,6 +251,7 @@ impl Effect {
             // of a kind already present; removing or paying counters places none.
             Effect::DoubleCounters { .. }
             | Effect::PutCountersOf { .. }
+            | Effect::PutOneOfEachTriggeredCounterKind(_)
             | Effect::RemoveCounters { .. }
             | Effect::RemovePlayerCounters { .. }
             | Effect::RemoveAllCounters(_)

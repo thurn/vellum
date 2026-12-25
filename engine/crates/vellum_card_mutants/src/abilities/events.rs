@@ -181,6 +181,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
             vellum_card::PlayerDesignation::Initiative
             | vellum_card::PlayerDesignation::CitysBlessing,
         ) => Event::Takes(vellum_card::PlayerDesignation::Monarch),
+        // Tempted with no creature to choose, or only with one.
+        Event::ChoosesRingBearer => Event::RingTempts,
         Event::Step(TurnStep::Upkeep) | Event::Draws(vellum_card::Draws::Each) => {
             Event::Step(TurnStep::Draw)
         }

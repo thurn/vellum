@@ -487,7 +487,7 @@ fn visit_kind_for<L: Layout>(
 
 /// Whether the intervening "if" of `pending`, which triggered on `e`, holds. Has it carry what its
 /// ability names of the event: the attackers declared, which the condition may ask about, or what
-/// became attached.
+/// became attached, or the kind of counter put.
 #[inline]
 fn holds_carrying<L: Layout>(
     s: &mut State<L>,
@@ -502,8 +502,12 @@ fn holds_carrying<L: Layout>(
     }
     let a = ability(t, &pending.of);
     let holds = crate::interpret::condition_holds_through(s, t, pending, a, words);
-    if holds && let TriggerEvent::BecomesAttached { .. } = trigger.event {
-        permanents::carry_attachment(s, pending, e)?;
+    if holds {
+        if let TriggerEvent::BecomesAttached { .. } = trigger.event {
+            permanents::carry_attachment(s, pending, e)?;
+        } else if trigger.batched {
+            counters::carry_kind(s, a, pending, e)?;
+        }
     }
     Ok(holds)
 }

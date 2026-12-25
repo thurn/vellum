@@ -248,7 +248,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // The player who discarded one or more cards.
         | ClassifiedTrigger::DiscardBatch
         // The player the Ring tempted.
-        | ClassifiedTrigger::RingTempted => (About::Nothing, true),
+        | ClassifiedTrigger::RingTempted
+        | ClassifiedTrigger::RingBearerChosen => (About::Nothing, true),
         ClassifiedTrigger::State(_) => (About::Nothing, false),
         // The permanent dealt damage, any player's; the player dealt damage; the source that
         // dealt damage to the player.

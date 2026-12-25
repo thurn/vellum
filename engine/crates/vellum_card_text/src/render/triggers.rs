@@ -359,6 +359,7 @@ impl Ctx {
                 }
             }
             TriggerEvent::RingTempts => format!("whenever the Ring tempts {who}"),
+            TriggerEvent::ChoosesRingBearer => super::ring::chosen(&player_verb("choose"), third),
             TriggerEvent::UnlocksDoor => format!("when {} this door", player_verb("unlock")),
             TriggerEvent::FullyUnlocksRoom => {
                 format!("whenever {} a Room", player_verb("fully unlock"))
@@ -546,6 +547,7 @@ impl Ctx {
             | TriggerEvent::EntersUntapped
             | TriggerEvent::Dies
             | TriggerEvent::DiesTotalingPower
+            | TriggerEvent::ChoosesRingBearer
             | TriggerEvent::Attacks
             | TriggerEvent::AttacksWith(_)
             | TriggerEvent::AttacksWithOther(_)
@@ -748,6 +750,7 @@ impl Ctx {
             | TriggerEvent::PlaysFrom { .. }
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts
+            | TriggerEvent::ChoosesRingBearer
             | TriggerEvent::UnlocksDoor
             | TriggerEvent::FullyUnlocksRoom
             | TriggerEvent::Expends(_)
