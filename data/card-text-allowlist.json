@@ -2696,5 +2696,59 @@
       "player",
       "your"
     ]
+  },
+  "Blot Out": {
+    "reason": "wording",
+    "note": "The renderer says the opponent chooses the creature or planeswalker and then exiles it, which is the same exile of one of their greatest permanents, chosen by them.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Calix, Guided by Fate": {
+    "reason": "wording",
+    "note": "\"Calix or another enchanted creature you control\" matches the same creatures as \"Calix or an enchanted creature you control\", since Calix is named already.",
+    "missing": [],
+    "extra": [
+      "another"
+    ]
+  },
+  "Cosmic Rebirth": {
+    "reason": "wording",
+    "note": "The renderer says \"return\" for moving a graveyard card to the battlefield under its owner's control, which is its caster, and words the fallback as \"if you don't, return it\".",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control",
+      "not",
+      "owner"
+    ]
+  },
+  "Rocco, Street Chef": {
+    "reason": "wording",
+    "note": "The renderer puts the play permission before its duration and drops \"they exiled\" and the subject \"you\"; each player may still play only the card they exiled, and Rocco's controller gets the counter and the Food.",
+    "missing": [
+      "exiled",
+      "you"
+    ],
+    "extra": []
+  },
+  "The Kenriths' Royal Funeral": {
+    "reason": "wording",
+    "note": "The draw and the life loss read the greatest mana value of the targeted cards just before the exile that the text prints first, so X is the same.",
+    "missing": [],
+    "extra": [],
+    "order": "exile, draw, lose -> draw, lose, exile"
+  },
+  "Tolarian Contempt": {
+    "reason": "wording",
+    "note": "\"Up to one target creature that player controls\" is the per-opponent target: at most one for each opponent.",
+    "missing": [
+      "every-opponent"
+    ],
+    "extra": [
+      "player"
+    ]
   }
 }

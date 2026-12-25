@@ -1,0 +1,47 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! The Kenriths' Royal Funeral {2}{W}{B}
+//! Legendary Enchantment
+//!
+//! When The Kenriths' Royal Funeral enters, exile up to two target legendary creature cards from
+//! your graveyard. You draw X cards and you lose X life, where X is the greatest mana value among
+//! cards exiled this way.
+//! Legendary spells you cast cost {1} less to cast for each card exiled with The Kenriths' Royal
+//! Funeral.
+// End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+const EXILED: Objects = exiled_with_this();
+const GREATEST: Amount = Amount::Greatest(Stat::ManaValue, &target());
+
+pub static CARD: CardDef = Printed::TheKenrithsRoyalFuneral
+    .abilities(&[
+        // X is read from the targets before they move: each draw or life loss replaces what
+        // "those" names, and the cards exiled with this would also count an earlier trigger's.
+        when_enters(&sequence(&[
+            Effect::Draw {
+                player: you(),
+                count: GREATEST,
+            },
+            Effect::LoseLife {
+                player: you(),
+                amount: GREATEST,
+            },
+            exile(target()),
+        ]))
+        .target(
+            &TargetSpec::graveyard_card(Filter::All(&[
+                Filter::Supertypes(Supertypes::LEGENDARY),
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::You),
+            ]))
+            .range(0, 2),
+        ),
+        Ability::rule_change(&RuleChange::spell_costs(
+            Players::You,
+            Filter::Supertypes(Supertypes::LEGENDARY),
+            SpellCost::LessBy(&Amount::Count(&EXILED)),
+        )),
+    ])
+    .card();
