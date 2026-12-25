@@ -1452,6 +1452,9 @@ capture-of-jingzhou/the-caster-takes-the-next-turn-then-the-opponent
 carpet-of-flowers/triggers-in-the-second-main-phase-after-being-declined
 carpet-of-flowers/triggers-in-the-second-main-phase-after-being-declined-ask-3
 carpet-of-flowers/uses-the-stack-and-adds-one-color-only-once-per-turn
+cascading-cataracts/generated-1-play-from-hand
+cascading-cataracts/generated-14-cannot-spend-the-mana-of-ability-1-while-tapped-on-the-battlefield
+cascading-cataracts/generated-3-cast-wetland-sambar-paying-beside-island
 case-of-the-crimson-pulse/a-copy-of-a-solved-case-is-unsolved
 case-of-the-crimson-pulse/a-copy-of-a-solved-case-is-unsolved-ask-4
 case-of-the-crimson-pulse/a-returned-case-enters-unsolved
