@@ -32,6 +32,15 @@ const QUICK_RUNS: usize = 5;
 /// The variables of a grant that a test runner takes its number of threads from when it starts.
 const TEST_THREADS: [&str; 2] = ["NEXTEST_TEST_THREADS", "RUST_TEST_THREADS"];
 
+/// What [`SupervisedLauncher::grant`] got for a command.
+pub(super) struct Granted {
+    pub(super) grant: Grant,
+    /// The class it asked in: the command's own, or `batch` for a long test of a justiciar.
+    pub(super) class: Class,
+    /// For an `ignite run` or a justiciar's test, the record the next daemon needs.
+    pub(super) run: Option<RunGrant>,
+}
+
 /// How [`SupervisedLauncher::launch`] ended.
 pub(super) enum Launch {
     /// The supervisor runs the command under the grant the guard holds.
@@ -110,7 +119,8 @@ impl SupervisedLauncher {
             .as_ref()
             .filter(|_| jobserver::AVAILABLE || shrinks || spec.grows)
             .map(|_| dir.join(CORES));
-        let Some((grant, run)) = self.grant(spec, shrinks, cores_file.clone(), since, cancelled)
+        let Some(Granted { grant, class, run }) =
+            self.grant(spec, shrinks, cores_file.clone(), since, cancelled)
         else {
             let _ = fs::remove_dir_all(&dir);
             return Launch::Cancelled;
@@ -129,7 +139,7 @@ impl SupervisedLauncher {
             .zip(self.scheduler.as_ref())
             .map(|(file, scheduler)| (file, scheduler.max_alone()));
         let file = GrantFile {
-            class: spec.class,
+            class,
             cores: grant.cores,
             resources: grant.resources.clone(),
             asked: Some(spec.cores),
@@ -144,7 +154,7 @@ impl SupervisedLauncher {
         if let Some(threads) = self
             .scheduler
             .as_ref()
-            .and_then(|scheduler| scheduler.test_threads(spec.class, spec.reserve))
+            .and_then(|scheduler| scheduler.test_threads(class, spec.reserve))
         {
             for (name, value) in &mut env {
                 if TEST_THREADS.contains(&name.as_str()) {
@@ -240,17 +250,17 @@ impl SupervisedLauncher {
     }
 
     /// Asks the scheduler for the command's cores, and returns with them the record of an
-    /// `ignite run`'s grant. A grant with a `cores_file` keeps its size
+    /// `ignite run`'s or a justiciar's test's grant. A grant with a `cores_file` keeps its size
     /// there and grows as cores free up, which the command's jobserver follows. A Cargo build
     /// that only compiles also shrinks while a higher class waits.
-    fn grant(
+    pub(super) fn grant(
         &self,
         spec: &CommandSpec,
         shrinks: bool,
         cores_file: Option<PathBuf>,
         since: Option<Timestamp>,
         cancelled: &dyn Fn() -> bool,
-    ) -> Option<(Grant, Option<RunGrant>)> {
+    ) -> Option<Granted> {
         let Some(scheduler) = &self.scheduler else {
             let grant = Grant {
                 id: 0,
@@ -261,7 +271,11 @@ impl SupervisedLauncher {
                 priority_ticket: None,
                 urgency: None,
             };
-            return Some((grant, None));
+            return Some(Granted {
+                grant,
+                class: spec.class,
+                run: None,
+            });
         };
         let placing = self
             .agent_priority
@@ -269,7 +283,7 @@ impl SupervisedLauncher {
             .map(|priority| priority.place(spec))
             .unwrap_or_default();
         let request = GrantRequest {
-            class: spec.class,
+            class: placing.class.unwrap_or(spec.class),
             cores: spec.cores,
             resources: spec.resources.clone(),
             // The median peak of the command's recent runs, so that the scheduler holds a
@@ -287,8 +301,15 @@ impl SupervisedLauncher {
             Some(since) => scheduler.acquire_since(&request, since, cancelled),
             None => scheduler.acquire_until(&request, cancelled),
         }?;
-        let run = scheduler.run_grant(&request, grant.cores);
-        Some((grant, run))
+        let run = match placing.test_began {
+            Some(began) => Some(scheduler.test_grant(grant.id, &request, grant.cores, began)),
+            None => scheduler.run_grant(&request, grant.cores),
+        };
+        Some(Granted {
+            grant,
+            class: request.class,
+            run,
+        })
     }
 }
 

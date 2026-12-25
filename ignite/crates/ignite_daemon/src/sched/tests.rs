@@ -506,7 +506,7 @@ fn a_grant_sets_the_thread_counts() {
 
 /// A host whose CPU and memory readings the test sets.
 #[derive(Default)]
-struct FakeHost {
+pub(crate) struct FakeHost {
     busy: Mutex<f64>,
     free_memory_mb: Mutex<Option<u64>>,
     cgroup_headroom_mb: Mutex<Option<u64>>,

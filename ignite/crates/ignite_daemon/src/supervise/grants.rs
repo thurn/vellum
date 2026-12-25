@@ -48,7 +48,8 @@ pub struct GrantFile {
     /// when unset, like `reserve`, so older and newer daemons read each other's files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub urgency: Option<crate::sched::Urgency>,
-    /// For an `ignite run`, when it was granted, on how many cores and its limit. A file from an
+    /// For an `ignite run` or a justiciar's test, when it began, on how many cores and its limit
+    /// ([`crate::sched::RunGrant`]). A file from an
     /// older daemon has none, and its command keeps the class it started in.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run: Option<crate::sched::RunGrant>,

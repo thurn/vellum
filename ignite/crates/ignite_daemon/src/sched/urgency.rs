@@ -12,7 +12,8 @@ use super::{GrantRequest, Limits, Scheduler};
 #[serde(rename_all = "lowercase")]
 pub enum Urgency {
     /// A command of an `incident` or `justiciar` ticket, of a ticket the emergency in force
-    /// lets land, or of a repair ticket that a release train waits for.
+    /// lets land, or of a repair ticket that a release train waits for. A justiciar ticket's test
+    /// loses it once it has gone on for [`super::LONG_RUN_SECONDS`].
     Emergency,
     /// A command of a session the operator rushed with `/rush` (see [`crate::rush`]).
     Rush,

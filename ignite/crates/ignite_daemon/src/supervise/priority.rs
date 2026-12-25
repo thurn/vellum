@@ -21,6 +21,10 @@
 //! An open ticket that adapts such a repair to `staging` always holds up a train
 //! ([`TRAIN_ADAPTATION_LABEL`]), so its label is enough. On 2026-12-23 the commands of train 33's
 //! adaptation were ordinary agent work and waited about 28 minutes for cores.
+//!
+//! A justiciar ticket's `ignite test` or `ignite check` is an emergency only for its first 15
+//! minutes, then `batch` work (`sched/runs.rs`), unless something besides the justiciar label
+//! makes it one.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -38,12 +42,17 @@ use ignite_hub::upkeep::filing::SIGNATURE_KEY;
 use ignite_hub::upkeep::justiciar::MASTER_LAG_SUBJECT;
 use ignite_hub::upkeep::signature::Signature;
 use ignite_store::hub::train::repairs;
-use ignite_store::{local::trees, mirror};
+use ignite_store::{
+    local::{handles, trees},
+    mirror,
+};
 use rusqlite::{Connection, OpenFlags};
 
 use super::SupervisedLauncher;
+use crate::adopt::HANDLE_VARIABLE;
+use crate::checks::adapters::FAMILY_ENV;
 use crate::handles::lock;
-use crate::sched::Urgency;
+use crate::sched::{LONG_RUN_SECONDS, Urgency};
 
 pub(super) struct AgentPriority {
     trees: Mutex<Connection>,
@@ -70,12 +79,20 @@ const MASTER_LAG_RECHECK_SECONDS: f64 = 60.0;
 /// after the train ends, and they do not each wait on the hub.
 const TRAIN_WAIT_RECHECK_SECONDS: f64 = 60.0;
 
-/// The ticket that held master back, if any, and the urgency, for one command.
+/// Where one command goes in the core queue.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(super) struct Placing {
     pub(super) priority_ticket: Option<TicketId>,
     pub(super) urgency: Option<Urgency>,
+    /// The class to ask in instead of the command's own.
+    pub(super) class: Option<Class>,
+    /// For a command of a justiciar ticket's test, when the test began. It counts as `batch` once
+    /// that is [`LONG_RUN_SECONDS`] ago.
+    pub(super) test_began: Option<Timestamp>,
 }
+
+/// The verbs that run checks for a ticket's own session and land nothing.
+const TEST_VERBS: [&str; 2] = ["test", "check"];
 
 /// The labels of the tickets whose commands go ahead of every class but tip builds. Public
 /// because the simulator (`ignite_sim`) places its commands by the same labels.
@@ -128,6 +145,7 @@ impl AgentPriority {
                     )
                 ) && self.master_lags())
                 .then_some(Urgency::Emergency),
+                ..Placing::default()
             };
         }
         if !matches!(spec.class, Class::Agent | Class::Land) {
@@ -152,21 +170,38 @@ impl AgentPriority {
             .mirrored(&id)
             .or_else(|| self.hub.ticket(&id).ok().map(|detail| detail.ticket))
             .filter(|ticket| ticket.status != Status::Closed);
-        let emergency = ticket.as_ref().is_some_and(|ticket| {
-            ticket.labels.iter().any(|label| {
-                EMERGENCY_LABELS.contains(&label.as_str()) || label == TRAIN_ADAPTATION_LABEL
-            })
+        let labeled = |wanted: &dyn Fn(&str) -> bool| {
+            ticket
+                .as_ref()
+                .is_some_and(|ticket| ticket.labels.iter().any(|label| wanted(label)))
+        };
+        let justiciar = labeled(&|label| label == JUSTICIAR);
+        // An emergency for its whole length, whether or not the ticket is a justiciar's too.
+        let emergency = labeled(&|label| {
+            label != JUSTICIAR
+                && (EMERGENCY_LABELS.contains(&label) || label == TRAIN_ADAPTATION_LABEL)
         }) || self.may_land_in_emergency(&id)
             || ticket
                 .as_ref()
                 .is_some_and(|ticket| self.train_waits_for(ticket));
+        let test_began = (justiciar && !emergency)
+            .then(|| self.test_began(spec))
+            .flatten();
+        if test_began.is_some_and(|began| self.clock.now().seconds_since(began) >= LONG_RUN_SECONDS)
+        {
+            return Placing {
+                class: Some(Class::Batch),
+                test_began,
+                ..Placing::default()
+            };
+        }
         let holds = spec.class == Class::Agent
             && ticket
                 .as_ref()
                 .is_some_and(|ticket| holds_master(ticket, &self.master_lag_signature));
         Placing {
             priority_ticket: holds.then_some(id),
-            urgency: if emergency {
+            urgency: if emergency || justiciar {
                 Some(Urgency::Emergency)
             } else if rushed {
                 Some(Urgency::Rush)
@@ -175,7 +210,24 @@ impl AgentPriority {
             } else {
                 None
             },
+            class: None,
+            test_began,
         }
+    }
+
+    /// When the `ignite test` or `ignite check` that runs `spec` began, if one does and `spec`
+    /// lists or runs checks. The builds such a verb needs name no family, and keep their place.
+    /// The verb's row in the local database outlives the daemon, so a restart changes nothing.
+    fn test_began(&self, spec: &CommandSpec) -> Option<Timestamp> {
+        let variable = |wanted: &str| {
+            let (_, value) = spec.env.iter().find(|(name, _)| name == wanted)?;
+            Some(value.as_str())
+        };
+        variable(FAMILY_ENV)?;
+        let row = handles::get(&lock(&self.trees), variable(HANDLE_VARIABLE)?).ok()??;
+        (spec.class == Class::Agent && TEST_VERBS.contains(&row.verb.as_str()))
+            .then(|| row.started_at.parse().ok())
+            .flatten()
     }
 
     /// Whether the hub has a master-lag justiciar ticket open, asked at most once in
@@ -283,7 +335,10 @@ mod tests {
         launcher_at(hub, Arc::new(FakeClock::new(Timestamp::EPOCH)))
     }
 
-    fn launcher_at(hub: &Arc<FakeHub>, clock: Arc<FakeClock>) -> (SupervisedLauncher, CommandSpec) {
+    pub(super) fn launcher_at(
+        hub: &Arc<FakeHub>,
+        clock: Arc<FakeClock>,
+    ) -> (SupervisedLauncher, CommandSpec) {
         let db = ignite_store::local::open_in_memory().unwrap();
         trees::upsert(
             &db,
@@ -322,11 +377,11 @@ mod tests {
         (launcher, spec)
     }
 
-    fn fix() -> TicketId {
+    pub(super) fn fix() -> TicketId {
         TicketId::new("FIX").unwrap()
     }
 
-    fn ticket(
+    pub(super) fn ticket(
         labels: &[&str],
         metadata: &serde_json::Value,
     ) -> ignite_core::protocol::tickets::TicketDetail {
@@ -341,10 +396,11 @@ mod tests {
         .unwrap()
     }
 
-    fn placing(priority_ticket: Option<TicketId>, urgency: Option<Urgency>) -> Placing {
+    pub(super) fn placing(priority_ticket: Option<TicketId>, urgency: Option<Urgency>) -> Placing {
         Placing {
             priority_ticket,
             urgency,
+            ..Placing::default()
         }
     }
 
@@ -659,3 +715,7 @@ mod tests {
         assert_eq!(priority.place(&spec), placing(None, None));
     }
 }
+
+#[cfg(test)]
+#[path = "priority_long_tests.rs"]
+mod long_tests;

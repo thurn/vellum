@@ -147,6 +147,7 @@ fn a_restarted_daemon_holds_a_run_to_the_same_rules() {
             since,
             first,
             limit,
+            test: false,
         }),
     };
     scheduler.adopt_all(vec![adopted(4, 4, 4, T0)]);
@@ -171,6 +172,7 @@ fn a_restarted_daemon_holds_a_run_to_the_same_rules() {
             since: T0,
             first: 2,
             limit: 5,
+            test: false,
         },
     );
     ledger.enqueue(ask(Class::Land, 3), at(LONG_RUN_SECONDS));
@@ -179,4 +181,126 @@ fn a_restarted_daemon_holds_a_run_to_the_same_rules() {
         ledger.step(at(LONG_RUN_SECONDS + f64::from(second)));
     }
     assert_eq!(held(&ledger)[0], (Class::Batch, 2));
+}
+
+/// A justiciar ticket's `ignite test` that asked for every core at `T0` and got all eight.
+fn justiciars_test(grows: bool) -> (Ledger, u64) {
+    let mut ledger = Ledger::new(limits());
+    let request = GrantRequest {
+        run: false,
+        grows,
+        urgency: Some(Urgency::Emergency),
+        ..run(Class::Agent)
+    };
+    let id = ledger.enqueue(request, T0);
+    let cores = ledger.step(T0).granted[0].cores;
+    assert_eq!(cores, 8);
+    let first = if grows { 1 } else { cores };
+    ledger.adopt_run(id, tests_record(first));
+    (ledger, id)
+}
+
+fn tests_record(first: u32) -> RunGrant {
+    RunGrant {
+        since: T0,
+        first,
+        limit: 8,
+        test: true,
+    }
+}
+
+/// Takes ten steps, a second apart, from `seconds` on.
+fn ten_steps(ledger: &mut Ledger, seconds: f64) {
+    for second in 0..10 {
+        ledger.step(at(seconds + f64::from(second)));
+    }
+}
+
+/// On December 24, 2026 such a test held five of one machine's shared cores for two and a half
+/// hours while landings waited.
+#[test]
+fn a_justiciars_long_test_gives_cores_back_to_the_batch_floor_while_others_wait() {
+    for waiting in [Class::Land, Class::Agent] {
+        let (mut ledger, _) = justiciars_test(true);
+        let other = ledger.enqueue(ask(waiting, 5), at(LONG_RUN_SECONDS - 20.0));
+        ten_steps(&mut ledger, LONG_RUN_SECONDS - 20.0);
+        assert_eq!(held(&ledger), [(Class::Agent, 8)], "it is still urgent");
+        ledger.release(other);
+
+        let other = ledger.enqueue(ask(waiting, 5), at(LONG_RUN_SECONDS));
+        ten_steps(&mut ledger, LONG_RUN_SECONDS);
+        assert_eq!(held(&ledger), [(Class::Batch, 4), (waiting, 4)]);
+        // More work waits, and the test keeps the floor.
+        let more = ledger.enqueue(ask(waiting, 2), at(LONG_RUN_SECONDS + 10.0));
+        ten_steps(&mut ledger, LONG_RUN_SECONDS + 10.0);
+        assert_eq!(held(&ledger)[0], (Class::Batch, 4));
+
+        ledger.release(other);
+        ledger.release(more);
+        ten_steps(&mut ledger, LONG_RUN_SECONDS + 20.0);
+        // One command that is not urgent holds at most five of the eight.
+        assert_eq!(held(&ledger), [(Class::Batch, 5)]);
+    }
+}
+
+/// A command that keeps the threads it started with would use its cores whatever its grant said.
+#[test]
+fn a_justiciars_long_test_that_cannot_run_on_fewer_cores_keeps_its_first_size() {
+    let (mut ledger, _) = justiciars_test(false);
+    ledger.enqueue(ask(Class::Land, 2), at(LONG_RUN_SECONDS));
+    ten_steps(&mut ledger, LONG_RUN_SECONDS);
+    assert_eq!(held(&ledger), [(Class::Batch, 8)]);
+}
+
+/// A command that a long test starts while nothing waits takes more than the floor, and gives
+/// that back too when a landing comes.
+#[test]
+fn a_command_a_long_test_starts_later_gives_cores_back_too() {
+    let mut ledger = Ledger::new(limits());
+    let request = GrantRequest {
+        run: false,
+        grows: true,
+        ..run(Class::Batch)
+    };
+    let id = ledger.enqueue(request, at(LONG_RUN_SECONDS));
+    assert_eq!(ledger.step(at(LONG_RUN_SECONDS)).granted[0].cores, 5);
+    ledger.adopt_run(id, tests_record(1));
+    ledger.enqueue(ask(Class::Land, 4), at(LONG_RUN_SECONDS));
+    ten_steps(&mut ledger, LONG_RUN_SECONDS);
+    assert_eq!(held(&ledger), [(Class::Batch, 4), (Class::Land, 4)]);
+}
+
+#[test]
+fn a_restarted_daemon_keeps_the_age_of_a_justiciars_test() {
+    let clock = Arc::new(FakeClock::new(at(LONG_RUN_SECONDS - 10.0)));
+    let scheduler = Scheduler::new(limits(), clock.clone(), Arc::new(FakeHost::default()));
+    scheduler.adopt_all(vec![Adoption {
+        class: Class::Agent,
+        cores: 8,
+        resources: Vec::new(),
+        memory_mb: None,
+        follow: Some(Follow {
+            cores_file: ignite_core::test_files::temp_dir().join("ignite-no-such-test/cores"),
+            asked: 12,
+            shrinks: false,
+        }),
+        reserve: None,
+        priority_ticket: None,
+        urgency: Some(Urgency::Emergency),
+        run: Some(tests_record(1)),
+    }]);
+    let cores = || {
+        let classes = scheduler.status().classes;
+        let of = |class| classes.iter().find(|c| c.class == class).unwrap().cores;
+        (of(Class::Agent), of(Class::Batch))
+    };
+    assert!(scheduler.try_acquire(&ask(Class::Land, 4)).is_none());
+    assert_eq!(cores(), (8, 0));
+
+    // The landing's request makes the scheduler take its next step, in which the test ages.
+    clock.advance(10.0);
+    assert!(scheduler.try_acquire(&ask(Class::Land, 4)).is_none());
+    let (agent, batch) = cores();
+    assert_eq!(agent, 0);
+    assert!(batch < 8, "it gives cores back");
 }

@@ -3900,5 +3900,10 @@
     "label": "The set-epic skill splits a clause group that would change 120 files or more under `engine/crates/`, however few clauses it has. Of 93 engine tickets of eight sets that changed 15 files or more, the five that wide took a median of 9.5 hours from their first landing run to their landing, against 0.8 below 60 files and 1.2 from 60 to 119. `EFK49.8` had five clauses, changed 206 files and took 10.0 hours. Judge it by the landing hours of the clause groups in epics filed after it.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "An `ignite test` or `ignite check` of a `justiciar` ticket counts as `batch`, without urgency, once it has gone on for 15 minutes, and gives cores back down to the `batch` floor while a landing or another test waits. On December 24, 2026 one such test held 5 of cygnus's 8 shared cores for two and a half hours. Judge it by the core waits of landings on the three machines (878 minutes in the 6 hours to 9:30 PM Pacific that day, 539 of them on cygnus). Landings an hour (24) and the median and ninth in ten of all landings (20 and 109 minutes) must not get worse.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

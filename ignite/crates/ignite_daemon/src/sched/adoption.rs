@@ -33,7 +33,7 @@ pub struct Adoption {
     pub priority_ticket: Option<TicketId>,
     /// The urgency the original grant was made with.
     pub urgency: Option<Urgency>,
-    /// For an `ignite run`, what it was granted at the start.
+    /// For an `ignite run` or a justiciar's test, what it was granted at the start.
     pub run: Option<RunGrant>,
 }
 

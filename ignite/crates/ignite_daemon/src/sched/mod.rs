@@ -59,7 +59,7 @@
 //!   Tip builds take
 //!   shared cores before every class, including `land`, and never shrink for another request.
 //! - An `ignite run` without `--grows` holds at most the `batch` floor, and one that has gone on
-//!   for [`LONG_RUN_SECONDS`] counts as `batch` (see `runs.rs`).
+//!   for [`LONG_RUN_SECONDS`] counts as `batch`, as does a justiciar's test (see `runs.rs`).
 //! - Classes are enforced by grants only. Nothing here changes a process's priority: work run
 //!   at low priority on a loaded machine once got almost no CPU for hours.
 
@@ -73,7 +73,7 @@ mod runs;
 mod urgency;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;

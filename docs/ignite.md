@@ -1873,6 +1873,24 @@ Rules for cores:
   6 of cygnus's 8 shared cores for 111 minutes, and landings there waited 147
   minutes for cores in 6 hours.
 
+- An `ignite test` or `ignite check` of a `justiciar` ticket also counts as
+  `batch`, without urgency, once 15 minutes have passed since it began. The time
+  counts for the whole test, so the commands it starts later ask as `batch`, and
+  a restarted daemon keeps it. While a landing or another test waits, a command
+  of a family with `grows = true` gives one core back each second until all
+  `batch` work together is down to the floor. It takes cores again when nobody
+  waits, up to the limit of one command. The scheduler counts a core as free
+  when the grant shrinks, but some programs only start more threads during a run
+  and use fewer from their next program on, such as the client's replays. A
+  command of any other family keeps the cores it started with until it ends. The
+  builds and landings of a justiciar stay urgent, as does a test whose ticket is
+  urgent for another reason: an `incident` or open `train-adaptation` ticket,
+  one the emergency in force lets land, or a repair that the active train waits
+  for. A rush does not keep such a test urgent. On December 24, 2026 a justiciar
+  ticket's test of 39 slow checks held 5 of cygnus's 8 shared cores from about
+  4:15 PM to 6:49 PM Pacific, and landings there waited 310 minutes for cores
+  between 6:00 and 7:00 PM.
+
 - A build that runs alone in a cloud container takes all of the container's
   cores, because no other session needs them. This holds for a build that can
   return cores while it runs: a Cargo command that only compiles, or a product
@@ -1913,7 +1931,9 @@ Rules for cores:
   take every shared core instead of two thirds of them, the shrinking grants of
   every class give cores back to it, a non-shrinking urgent request waits for
   them as a landing does, and its own grant gives none back. The `tip` and
-  `batch` floors still hold, so `master` and experiments keep moving. A run's
+  `batch` floors still hold, so `master` and experiments keep moving. A
+  `justiciar` ticket's `ignite test` or `ignite check`, and any `ignite run`,
+  stops being urgent after 15 minutes, as described above. A run's
   `spec.json` records the urgency of its grant, and is left without the field
   when the grant had none.
 

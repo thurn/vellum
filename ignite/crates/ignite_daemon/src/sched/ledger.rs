@@ -87,7 +87,8 @@ struct Held {
     /// An emergency's or a rush's grant, scheduled ahead of every class and never giving cores
     /// back for another request ([`Held::rank`]).
     urgency: Option<Urgency>,
-    /// For an `ignite run`, whether it has become `batch` ([`Ledger::age_runs`]).
+    /// For an `ignite run` or a justiciar's test, whether it has become `batch`
+    /// ([`Ledger::age_runs`]).
     run: Option<RunAge>,
 }
 
@@ -437,11 +438,11 @@ impl Ledger {
         Class::ALL
             .into_iter()
             .map(|c| {
-                let back = |became_batch: bool| -> u32 {
+                let back = |below_floor: bool| -> u32 {
                     self.held
                         .values()
                         .filter(|h| h.class == c && h.rank() > class && !h.stopping)
-                        .filter(|h| h.became_batch() == became_batch)
+                        .filter(|h| h.gives_back_below_floor() == below_floor)
                         .map(gives_back)
                         .sum()
                 };
@@ -492,8 +493,8 @@ impl Ledger {
         grown
     }
 
-    /// The cores `class`'s growing grants still lack. A run that became `batch` is left out, so
-    /// that the floor keeps no cores free for it.
+    /// The cores `class`'s growing grants still lack. A run or test that became `batch` is left
+    /// out, so that the floor keeps no cores free for it.
     fn short_growing(&self, class: Class) -> u32 {
         self.held
             .values()
@@ -532,7 +533,7 @@ impl Ledger {
                     .get_mut(&held.class)
                     .expect("every class is in excess");
                 // A run that became `batch` gives back what it grew by even below the floor.
-                if *left == 0 && !held.became_batch() {
+                if *left == 0 && !held.gives_back_below_floor() {
                     continue;
                 }
                 *left = left.saturating_sub(1);
