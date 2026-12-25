@@ -17,7 +17,7 @@ const CORRUPTED: Condition = Condition::Compare(
 
 pub static CARD: CardDef = Printed::BringTheEnding
     .abilities(&[Ability::spell()
-        .target(&TargetSpec::spell(Filter::Any))
+        .target(&TargetSpec::spell())
         .effect(&if_else(
             CORRUPTED,
             &counter(target()),
