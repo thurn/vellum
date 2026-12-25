@@ -424,6 +424,19 @@ impl CardDef {
 }
 
 impl Face {
+    /// The amount this face's own text says the X of its spell can't be greater than
+    /// ([`crate::Governed::SpellXAtMost`]).
+    #[must_use]
+    pub fn max_x(&self) -> Option<&'static crate::Amount> {
+        self.abilities.iter().find_map(|ability| {
+            if let crate::Governed::SpellXAtMost(max) = ability.rule()?.what {
+                Some(max)
+            } else {
+                None
+            }
+        })
+    }
+
     /// Whether the controller of a permanent with this face is asked something as it enters
     /// because of what the face prints: by a replacement of its entering
     /// ([`crate::Replacement::asks_as_enters`]), or for the chapter it starts on, by read ahead

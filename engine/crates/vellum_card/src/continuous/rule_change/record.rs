@@ -24,3 +24,15 @@ pub struct RuleChange {
     /// When they may do it, or may only.
     pub when: When,
 }
+
+impl RuleChange {
+    /// "X can't be greater than [max]." ([`Governed::SpellXAtMost`]), attached to the spell
+    /// with `Ability::rule_change(&RULE).on_the_stack()`.
+    pub const fn spell_x_at_most(max: &'static crate::effect::Amount) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::SpellXAtMost(max),
+            when: When::AsUsual,
+        }
+    }
+}

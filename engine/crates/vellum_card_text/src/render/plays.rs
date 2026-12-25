@@ -47,6 +47,20 @@ impl Ctx {
         text
     }
 
+    /// "X can't be greater than the number of players in the game." ([`Governed::SpellXAtMost`]).
+    pub(super) fn x_limit(&mut self, max: &Amount) -> String {
+        format!("X can't be greater than {}", self.amount(*max))
+    }
+
+    /// "The number of players in the game" ([`Amount::PlayerCount`]).
+    pub(super) fn player_count(&mut self, players: Players) -> String {
+        if players == Players::EachPlayer {
+            "the number of players in the game".to_owned()
+        } else {
+            format!("the number of {}", self.player(players))
+        }
+    }
+
     /// "You may cast Dinosaur creature spells from among cards you own exiled with this creature. If
     /// you cast a spell this way, that creature enters with a finality counter on it"
     /// ([`Governed::CastOwnedExiledWithThis`]).

@@ -50,7 +50,7 @@ pub(super) use options::{From, Only, option_sets, window_sets};
 pub(super) use payability::Payability;
 pub(super) use picks::{graveyard_start, remember_cost_pick};
 use reductions::optional_spell_cost;
-pub(crate) use x_range::x_range_start;
+pub(crate) use x_range::{within_x_max, x_range_start};
 
 /// Whether the spell of `entry`, cast with no payment of its mana cost if `free`, announces
 /// an X ([`x_range_start`]). An ability's X is asked before anything else.

@@ -260,6 +260,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)
         | Governed::BecomeSuspected(_)
+        | Governed::SpellXAtMost(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
         | Governed::TurnFaceUp(_)
@@ -453,6 +454,7 @@ impl RuleChange {
             (Governed::BeAttackedWithPlaneswalkers, _) => {
                 "without being attacked, nor their planeswalkers".to_owned()
             }
+            (Governed::SpellXAtMost(_), _) => "with spells whose X is limited".to_owned(),
             (Governed::RemoveDamageInCleanup(_), _) => {
                 "with permanents that keep their damage in cleanup steps".to_owned()
             }

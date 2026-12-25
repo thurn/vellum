@@ -196,6 +196,7 @@ impl Governed {
             | Governed::PlayFromExile { .. }
             | Governed::SpendAnyTypeToCast(_)
             | Governed::Equip(_)
+            | Governed::SpellXAtMost(_)
             | Governed::SpendAsAnyColorToCast(_)
             | Governed::SpendAsAnyColor(_) => None,
         }

@@ -515,6 +515,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::Devotion { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
+        | Amount::PlayerCount(_)
         | Amount::StartingLife(_)
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn

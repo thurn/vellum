@@ -530,6 +530,7 @@ impl crate::RuleChange {
             | Governed::AttackItsOwner(objects) => {
                 objects.walk(visit);
             }
+            Governed::SpellXAtMost(max) => max.walk(visit),
             Governed::UntapDuringUntapStepOf { objects, players } => {
                 objects.walk(visit);
                 players.walk(visit);

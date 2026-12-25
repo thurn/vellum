@@ -3,6 +3,11 @@
 //! Implements: none. Reads the casting options its parent module's rules choose (see CR 107.3).
 
 use crate::card::{CastingOption, Castings, Face, KeyedGrants};
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::state::State;
+use crate::table::GameTable;
 
 /// Whether X is announced for this cast, and the least value it may take.
 ///
@@ -99,6 +104,24 @@ fn x_range_with_costs(
         min = Some(min.unwrap_or(0));
     }
     min
+}
+
+/// Whether `player` may announce `x` for the spell of the card in `slot`, cast as `face`, under
+/// the face's own limit on it ([`vellum_card::Governed::SpellXAtMost`]). The limit is read only
+/// as X is chosen (see CR 601.2b): "the player announces the value of that variable."
+#[inline]
+pub(crate) fn within_x_max<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: Option<L::Slot>,
+    face: &Face,
+    x: u64,
+) -> Result<bool, Full> {
+    let (Some(max), Some(slot)) = (face.max_x(), slot) else {
+        return Ok(true);
+    };
+    Ok(x <= u64::from(crate::interpret::amount_for(s, t, slot, player, *max)?))
 }
 
 /// Whether `face`'s additional cost has an X: a waterbend cost's {X}

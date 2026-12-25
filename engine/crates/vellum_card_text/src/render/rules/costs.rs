@@ -504,6 +504,7 @@ impl Ctx {
             | Amount::Most(..)
             | Amount::Fewest(..)
             | Amount::Speed(_)
+            | Amount::PlayerCount(_)
             | Amount::StartingLife(_)
             | Amount::Tally(..)
             | Amount::UnspentMana(_)
