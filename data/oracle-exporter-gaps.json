@@ -3580,5 +3580,23 @@
     "card": "Dreadmaw's Ire",
     "scenario": "generated 1: target an attacker on your turn from hand",
     "gap": "XMage asks for the target of the combat damage trigger that the spell grants, and the exporter emits no target for this granted ability's choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Abuelo, Ancestral Echo",
+    "scenario": "generated 19: activate ability 1 on the battlefield with exclusive partners",
+    "gap": "XMage words the ability as \"Exile target another creature or artifact you control\", so the exporter's command, which follows the Oracle text \"Exile another target\", finds no ability."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dauntless Dismantler",
+    "scenario": "generated 13: activate ability 1 on the battlefield with regeneration shields",
+    "gap": "The payment includes Dryad Arbor, a land creature, and XMage chooses which lands to tap itself, so it leaves Dryad Arbor untapped."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Skullcap Snail",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks the opponent for the card to exile as a target choice that the exporter does not answer."
   }
 ]

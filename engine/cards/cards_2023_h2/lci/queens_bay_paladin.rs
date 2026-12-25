@@ -6,6 +6,7 @@
 //! graveyard to the battlefield with a finality counter on it. You lose life equal to its mana
 //! value. (If a creature with a finality counter on it would die, exile it instead.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

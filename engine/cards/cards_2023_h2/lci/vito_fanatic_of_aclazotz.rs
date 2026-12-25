@@ -7,6 +7,7 @@
 //! has resolved this turn. If it's the second time, each opponent loses 2 life. If it's the third
 //! time, create a 4/3 white and black Vampire Demon creature token with flying.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

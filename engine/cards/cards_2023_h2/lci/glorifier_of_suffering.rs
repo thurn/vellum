@@ -5,6 +5,7 @@
 //! When this creature enters, you may sacrifice another creature or artifact. When you do, put a
 //! +1/+1 counter on each of up to two target creatures.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

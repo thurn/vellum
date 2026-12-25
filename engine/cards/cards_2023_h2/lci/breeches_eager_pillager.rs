@@ -8,6 +8,7 @@
 //! • Target creature can't block this turn.
 //! • Exile the top card of your library. You may play it this turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

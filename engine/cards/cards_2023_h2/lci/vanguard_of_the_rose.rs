@@ -5,6 +5,7 @@
 //! {1}, Sacrifice another creature or artifact: This creature gains indestructible until end of
 //! turn. Tap it.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
