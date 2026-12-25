@@ -29,9 +29,9 @@ def test_you_is_marked_only_when_no_instruction_leaves_it_out() -> None:
         "discards a card and you draw a card."
     )
     assert join_marks([cutpurse]) == ".says_you()" + joins("And")
-    assert join_marks(["Draw a card. You draw a card."]) == ".says_you_at(&[1])" + joins(
-        "Stop"
-    )
+    assert join_marks(
+        ["Draw a card. You draw a card."]
+    ) == ".says_you_at(&[1])" + joins("Stop")
 
 
 def test_a_timing_restriction_is_no_instruction() -> None:
@@ -99,7 +99,9 @@ def test_a_full_stop_is_recorded_where_the_renderer_would_run_on() -> None:
 
 
 def test_you_is_listed_where_only_some_instructions_name_you() -> None:
-    lines = ("Draw a card, then you lose life equal to the number of cards in your hand.",)
+    lines = (
+        "Draw a card, then you lose life equal to the number of cards in your hand.",
+    )
     assert join_marks(lines) == ".says_you_at(&[1]).joined(&[Join::Then])"
 
 

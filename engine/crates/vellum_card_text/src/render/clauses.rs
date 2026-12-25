@@ -4,8 +4,8 @@
 
 use super::Ctx;
 use super::conditions::controls::another_declined;
-use super::named::after_subject;
 use super::joins::{continues_with_then, joined_by_then, push_joined, starts_sentence_with_then};
+use super::named::after_subject;
 use super::shared_subject::join_shared_subject;
 use super::words::{colors, list};
 use crate::Join;

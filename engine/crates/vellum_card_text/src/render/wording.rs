@@ -11,8 +11,7 @@ impl Ctx {
     pub(super) fn names_you(&self) -> bool {
         // A card that lists the instructions that name "you" means those after "if you do"
         // too.
-        let listed =
-            (self.wording).is_some_and(|wording| wording.names_you_at(self.joins_written));
+        let listed = (self.wording).is_some_and(|wording| wording.names_you_at(self.joins_written));
         listed
             || !self.after_if_you_do
                 && (self.wording.is_some_and(|wording| wording.names_you())
