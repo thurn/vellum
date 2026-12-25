@@ -4,6 +4,7 @@
 
 use super::super::any_mana::{self, Spends};
 use super::super::costs::{self, From};
+use super::super::for_objects::ForObjects;
 use super::super::targets::{Itself, costs as target_costs};
 use super::super::{color_for_life, graveyard, owed, payment_keywords, start, target_life};
 use super::{
@@ -29,7 +30,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     t: &GameTable,
     now: &Situation<L, TARGETS>,
     funds: &Funds<L>,
-    cost: PaymentCost<L>,
+    by_symbol: ForObjects<L>,
     player: Seat,
     slot: L::Slot,
     face: FaceIx,
@@ -40,6 +41,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     x: u64,
     paid_life: u16,
 ) -> bool {
+    let cost = by_symbol.by_mana();
     let contains_x = mana::contains_x(t, face_ref, costs, free);
     let paying = mana::Paying::casting(s, t, slot, face).with_x(contains_x);
     if t.can(Capability::RemembersMana)
@@ -64,9 +66,9 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     if t.can(Capability::PaysWithObjects) {
         let keywords = payment_keywords::of(s, t, player, slot, face_ref);
         if (keywords.contains(Keywords::DELVE)
-            && delve::delve_pays(s, t, funds, player, slot, face, costs, cost, paying))
+            && delve::delve_pays(s, t, funds, player, slot, face, costs, by_symbol, paying))
             || convoke::part_among(keywords).is_some_and(|index| {
-                convoke::convoke_pays(s, t, funds, player, index, cost, paying)
+                convoke::convoke_pays(s, t, funds, player, index, by_symbol, paying)
             })
             || waterbend::card_pays(
                 s,
@@ -78,7 +80,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
                 face_ref,
                 costs,
                 increase,
-                cost,
+                by_symbol,
                 x,
                 Bitboard::EMPTY,
                 paying,
@@ -138,7 +140,19 @@ pub(super) fn pays_fallback<L: Layout, const TARGETS: bool>(
                     .intersects(OBJECT_PAYMENT_KEYWORDS)
                 || face.waterbends())))
         && pays_otherwise(
-            s, t, now, funds, cost, player, slot, face_index, face, costs, increase, free, x,
+            s,
+            t,
+            now,
+            funds,
+            ForObjects::as_printed(cost),
+            player,
+            slot,
+            face_index,
+            face,
+            costs,
+            increase,
+            free,
+            x,
             paid_life,
         ))
         || (t.can(Capability::Phyrexian)
@@ -180,7 +194,8 @@ pub(super) fn pays_with_any_type<L: Layout, const TARGETS: bool>(
     // A Phyrexian symbol paid with mana is an ordinary symbol of its color (see CR 107.4f), and
     // `phyrexian_cast_symbols` tries paying some with life.
     let printed = printed.paying_life(0);
-    let cost = permitted_cost(s, t, now.player, slot, face_index, from, printed);
+    let by_symbol = permitted(s, t, now.player, slot, face_index, from, printed);
+    let cost = by_symbol.by_mana();
     cost != printed
         && (funds.pays(s, t, cost, Bitboard::EMPTY)
             || pays_otherwise(
@@ -188,7 +203,7 @@ pub(super) fn pays_with_any_type<L: Layout, const TARGETS: bool>(
                 t,
                 now,
                 funds,
-                cost,
+                by_symbol,
                 now.player,
                 slot,
                 face_index,
@@ -214,50 +229,50 @@ pub(in crate::casting) fn permitted_cost<L: Layout>(
     from: From,
     cost: PaymentCost<L>,
 ) -> PaymentCost<L> {
-    if !t.can(Capability::AnyTypeMana) {
-        return cost;
-    }
-    if let From::Resolution { any_mana, .. } = from {
-        let spends = if any_mana {
-            SpendAs::AnyType
-        } else {
-            SpendAs::Itself
-        };
-        return paid_so::<L>(s, t, player, slot, face, spends, cost);
-    }
-    under_permission(s, t, player, slot, face, cost)
+    permitted(s, t, player, slot, face, from, cost).by_mana()
 }
 
+/// [`permitted_cost`] with the symbols that creatures and cards pay.
+#[inline]
+pub(super) fn permitted<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+    from: From,
+    cost: PaymentCost<L>,
+) -> ForObjects<L> {
+    if t.can_either(Capability::AnyTypeMana, Capability::CastsExiled) {
+        with_permission(s, t, player, slot, face, from, cost)
+    } else {
+        ForObjects::as_printed(cost)
+    }
+}
+
+/// [`permitted`] in a game whose cards let other mana be spent.
 #[cold]
 #[inline(never)]
-fn under_permission<L: Layout>(
+fn with_permission<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
     face: FaceIx,
+    from: From,
     cost: PaymentCost<L>,
-) -> PaymentCost<L> {
-    let spends =
-        start::permission(s, t, player, slot, face).map_or(SpendAs::Itself, |p| p.terms.spends);
-    paid_so::<L>(s, t, player, slot, face, spends, cost)
-}
-
-/// `cost`, paid by the mana that the permission or a rule change lets be spent on such spells,
-/// whichever allows more.
-fn paid_so<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face: FaceIx,
-    permitted: SpendAs,
-    cost: PaymentCost<L>,
-) -> PaymentCost<L> {
-    let spends =
-        Spends::permitted(permitted).max(Spends::beginning(s, t, player, slot, face, false));
-    // A cost too large for the layout as generic mana is too large to pay in it.
-    spends.on_payment::<L>(cost).unwrap_or(cost)
+) -> ForObjects<L> {
+    // As the spell notes it when it begins to be cast (`steps::begin_cast`).
+    let (spends, standing) = match from {
+        From::Resolution { any_mana: true, .. } => (SpendAs::AnyType, false),
+        From::Resolution { .. } => (SpendAs::Itself, false),
+        From::Priority | From::PriorityFree => start::permission(s, t, player, slot, face)
+            .map_or((SpendAs::Itself, true), |p| (p.terms.spends, false)),
+    };
+    // The permission or a rule change, whichever allows more.
+    let ruled = Spends::beginning(s, t, player, slot, face, standing);
+    let spends = Spends::permitted(spends).max(ruled);
+    ForObjects::of(cost, spends)
 }
 
 /// Checks a cost when a spell forbids mana payments. Delve and Phyrexian life can
@@ -367,15 +382,17 @@ pub(super) fn phyrexian_cast_symbols<L: Layout, const TARGETS: bool>(
         }
         let paid = now.apply_spell_cost(s, t, slot, face, costs, x, base.paying_life(life));
         paid.and_then(costs::fit_cost::<L>).is_ok_and(|cost| {
-            let cost = permitted_cost(s, t, player, slot, face_index, From::Priority, cost);
             if let Some(funds) = funds {
+                let from = From::Priority;
+                let by_symbol = permitted(s, t, player, slot, face_index, from, cost);
+                let cost = by_symbol.by_mana();
                 funds.pays(s, t, cost, Bitboard::EMPTY)
                     || pays_otherwise(
                         s,
                         t,
                         now,
                         funds,
-                        cost,
+                        by_symbol,
                         player,
                         slot,
                         face_index,
@@ -485,12 +502,14 @@ pub(super) fn least_cast_symbols<L: Layout, const TARGETS: bool>(
             return delve::pays_without_mana(s, t, now.player, slot, face, costs, cost);
         }
         let cost = any_mana::left_as_paid(s, t, now.player, slot, face, cost);
-        let cost = permitted_cost(s, t, now.player, slot, face_index, From::Priority, cost);
+        let from = From::Priority;
+        let by_symbol = permitted(s, t, now.player, slot, face_index, from, cost);
+        let cost = by_symbol.by_mana();
         now.funds(s, t).is_some_and(|funds| {
             funds.pays(s, t, cost, Bitboard::EMPTY)
                 || pays_otherwise(
-                    s, t, now, funds, cost, now.player, slot, face_index, face, costs, increase,
-                    free, x, life,
+                    s, t, now, funds, by_symbol, now.player, slot, face_index, face, costs,
+                    increase, free, x, life,
                 )
         })
     };

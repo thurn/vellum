@@ -81,7 +81,7 @@ pub(crate) use pay::{discard_hand, pay_from_sources};
 pub(crate) use pool::FreeSubstitutes;
 pub use pool::Funds;
 pub use pool::payable;
-pub(crate) use pool::{CastingSources, life_symbols, pay_unit, payable_without_outlets};
+pub(crate) use pool::{CastingSources, life_symbols, pay_unit, payable_without_outlets, payers};
 pub(crate) use price::{mana_price_decision, pay_mana_price, pay_price, price_terms};
 pub use printed::{FixedPayment, FixedSource, FixedTap, fixed_payment};
 pub use priority::instant_options;

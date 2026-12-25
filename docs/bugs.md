@@ -7388,3 +7388,14 @@ was not found and fixed in the same session. Newest first.
   `Effect::AddCountersToBoth` now puts both counters on at once, and two on a
   permanent that both objects name. Guard: the scenarios of
   `engine/cards/cards_2024_h1/mkm/sumala_sentry.rs`.
+- A spell with convoke or delve could be cast without the color it needs while
+  its caster could spend mana of any type on it. With Vizier of the Menagerie,
+  five green creatures cast Venerated Loxodon, which costs {4}{W}, and with
+  delve an exiled card paid for a colored symbol. The permission is only about
+  mana (CR 609.4b), but the engine turned the colored symbols into generic mana
+  before the creatures and cards paid. `ForObjects` in
+  `engine/crates/vellum_rules/src/casting/for_objects.rs` now keeps the cost's
+  own symbols for them, and only mana pays the relaxed cost. Guard:
+  `creatures_convoke_only_their_colors_though_any_mana_pays` and the three tests
+  after it in `engine/crates/vellum_rules_tests/tests/all/any_type_mana.rs`, and
+  a scenario of Venerated Loxodon that Forge plays too.

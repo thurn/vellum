@@ -281,10 +281,11 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                     Capability::PaysWithObjects,
                     Capability::Phyrexian,
                     Capability::AnyTypeMana,
+                    Capability::CastsExiled,
                 ]) && (pays_fallback(
                     s, t, now, funds, cost, player, slot, face_index, face, costs, increase, free,
                     x, life,
-                ) || (t.can(Capability::AnyTypeMana)
+                ) || (t.can_either(Capability::AnyTypeMana, Capability::CastsExiled)
                     && pays_with_any_type(
                         s, t, now, funds, cost, slot, face_index, face, costs, increase, from, x,
                         life,

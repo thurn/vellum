@@ -33,6 +33,7 @@ use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::layout::PaymentCost;
 
 use super::costs::spent_by_entry;
+use super::for_objects::ForObjects;
 use super::{convoke, delve, parts, start};
 
 /// What a spell with a waterbend cost has its caster do rather than pay generic mana, for every
@@ -148,7 +149,7 @@ pub(super) fn pays<L: Layout>(
     player: Seat,
     spell: L::Slot,
     face: &Face,
-    cost: PaymentCost<L>,
+    cost: ForObjects<L>,
     most: u8,
     used: Bitboard<L::Slot>,
     paying: Paying<L>,
@@ -156,10 +157,10 @@ pub(super) fn pays<L: Layout>(
     let able = objects(s, player) & !used;
     let Some(part) = convoke::part_of(s, t, player, spell, face) else {
         return if let Some(funds) = funds {
-            parts::payable_with_substitutes(s, t, funds, cost, most, able, used, paying)
+            cost.pays_with_substitutes(s, t, funds, most, able, used, paying)
         } else {
             let most = most.min(u8::try_from(able.count()).unwrap_or(u8::MAX));
-            delve::after_delving::<L>(cost, most).is_zero()
+            delve::after_delving::<L>(cost.cost, most).is_zero()
         };
     };
     let own = convoke::objects(s, player, part) & !used;
@@ -187,8 +188,8 @@ pub(super) fn pays<L: Layout>(
     };
     let able = own | bending;
     match funds {
-        Some(funds) => funds.pays_with_objects(s, t, cost, used, paying, able, &kinds),
-        None => FreeSubstitutes::objects_only(s, able, kinds).pays(cost),
+        Some(funds) => cost.pays_with_objects(s, t, funds, used, paying, able, &kinds),
+        None => FreeSubstitutes::objects_only(s, able, kinds).pays(cost.cost),
     }
 }
 
@@ -207,7 +208,7 @@ pub(super) fn card_pays<L: Layout>(
     face: &Face,
     costs: Castings,
     increase: u8,
-    cost: PaymentCost<L>,
+    cost: ForObjects<L>,
     x: u64,
     used: Bitboard<L::Slot>,
     paying: Paying<L>,
@@ -243,14 +244,14 @@ fn after_delve<L: Layout>(
     slot: L::Slot,
     face: &Face,
     costs: Castings,
-    cost: PaymentCost<L>,
-) -> PaymentCost<L> {
+    cost: ForObjects<L>,
+) -> ForObjects<L> {
     if !delve::delves(s, t, player, slot, face) {
         return cost;
     }
     let cards = delve::delve_candidates(s, t, player, slot);
     let most = delve::delve_most(s, t, player, slot, face, costs, cards);
-    delve::after_delving::<L>(cost, most)
+    cost.left(delve::after_delving::<L>(cost.cost, most))
 }
 
 /// Whether what is being cast or activated can pay `cost` by waterbending: a spell with a
@@ -264,7 +265,7 @@ pub(super) fn entry_pays<L: Layout>(
     t: &GameTable,
     c: &Casting<L>,
     entry: &StackEntry<L>,
-    cost: PaymentCost<L>,
+    cost: ForObjects<L>,
 ) -> Result<bool, Full> {
     let StackItem::Spell {
         object,
@@ -274,7 +275,7 @@ pub(super) fn entry_pays<L: Layout>(
         ..
     } = entry.item
     else {
-        return ability_pays(s, t, c.player, entry, cost);
+        return ability_pays(s, t, c.player, entry, cost.by_mana());
     };
     let most = most(s, t, entry);
     if most == 0 {

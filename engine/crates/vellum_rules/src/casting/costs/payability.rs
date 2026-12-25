@@ -25,6 +25,9 @@ pub(in crate::casting) struct Payability<L: Layout> {
     exclude: Bitboard<L::Slot>,
     paying: mana::Paying<L>,
     other: Option<PermanentCost<L>>,
+    /// The total cost by its own symbols, where the entry does not say it yet
+    /// ([`super::super::for_objects`]).
+    symbols: Option<PaymentCost<L>>,
 }
 
 impl<L: Layout> Payability<L> {
@@ -37,6 +40,7 @@ impl<L: Layout> Payability<L> {
             exclude: spent_by_entry(s, t, entry),
             paying: mana::Paying::entry(s, t, entry, false),
             other: PermanentCost::of_entry(t, entry, None),
+            symbols: None,
         }
     }
 
@@ -44,6 +48,11 @@ impl<L: Layout> Payability<L> {
     pub(in crate::casting) fn excluding(mut self, slots: Bitboard<L::Slot>) -> Payability<L> {
         self.exclude |= slots;
         self
+    }
+
+    /// Tries a choice the entry does not say yet, with which it costs `symbols`.
+    pub(in crate::casting) fn trying(&mut self, symbols: PaymentCost<L>) {
+        self.symbols = Some(symbols);
     }
 
     /// Whether the player casting `c` can pay `cost`, counting the creatures and artifacts
@@ -71,7 +80,7 @@ impl<L: Layout> Payability<L> {
             return Ok(false);
         }
         if super::super::parts::forbids_mana(t, entry) {
-            return convoke::entry_pays(s, t, c, entry, cost);
+            return convoke::entry_pays(s, t, c, entry, cost, self.symbols);
         }
         let mut paying = owed::before(s, t, entry, c, self.paying);
         // Whether the cast is free of its mana cost is known of `c` alone.
@@ -90,7 +99,8 @@ impl<L: Layout> Payability<L> {
             },
         };
         Ok(available
-            || (t.can(Capability::PaysWithObjects) && convoke::entry_pays(s, t, c, entry, cost)?))
+            || (t.can(Capability::PaysWithObjects)
+                && convoke::entry_pays(s, t, c, entry, cost, self.symbols)?))
     }
 
     /// [`Payability::covers`] for a cost whose Phyrexian symbols are not yet chosen, as X is
@@ -111,7 +121,14 @@ impl<L: Layout> Payability<L> {
             if let Some(spell) = entry.spell() {
                 paid = super::with_any_mana(s, t, spell, paid)?;
             }
-            if target_life::covers(s, t, entry, c, 2 * life) && self.covers(s, t, c, entry, paid)? {
+            let chosen = if life > 0 {
+                c.with_phyrexian_life(life)
+            } else {
+                *c
+            };
+            if target_life::covers(s, t, entry, &chosen, 0)
+                && self.covers(s, t, &chosen, entry, paid)?
+            {
                 return Ok(true);
             }
         }

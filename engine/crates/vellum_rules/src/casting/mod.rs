@@ -28,6 +28,7 @@ mod disturb;
 mod divide;
 mod exiled;
 mod expend;
+mod for_objects;
 pub(crate) mod gift;
 mod graveyard;
 mod keyed;
@@ -66,7 +67,6 @@ mod x_from_cost;
 mod x_options;
 pub(crate) use x_options::affordable_x_options;
 
-pub(crate) use any_mana::Spends;
 pub use convoke::card_pays as pays_with_objects;
 pub use cost_choice::cost_alternatives;
 pub(crate) use costs::x_range_start;

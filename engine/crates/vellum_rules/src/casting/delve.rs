@@ -23,8 +23,9 @@ use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::memos::LinkKind;
 
 use super::convoke;
+use super::for_objects::ForObjects;
+use super::parts::candidates;
 use super::parts::graveyard::{self, Share};
-use super::parts::{candidates, payable_with_substitutes};
 use super::payment_keywords;
 use super::waterbend;
 
@@ -83,7 +84,7 @@ pub(super) fn delve_pays<L: Layout>(
     slot: L::Slot,
     face: FaceIx,
     costs: Castings,
-    cost: PaymentCost<L>,
+    cost: ForObjects<L>,
     paying: mana::Paying<L>,
 ) -> bool {
     let cards = delve_candidates(s, t, player, slot);
@@ -96,11 +97,11 @@ pub(super) fn delve_pays<L: Layout>(
             funds,
             player,
             part,
-            after_delving::<L>(cost, most),
+            cost.left(after_delving::<L>(cost.cost, most)),
             paying,
         );
     }
-    payable_with_substitutes(s, t, funds, cost, most, cards, Bitboard::EMPTY, paying)
+    cost.pays_with_substitutes(s, t, funds, most, cards, Bitboard::EMPTY, paying)
 }
 
 /// The rest of a locked-in cost after exiling up to `cards` for delve (CR 702.66a).
@@ -145,7 +146,7 @@ pub(super) fn entry_pays<L: Layout>(
     c: &Casting<L>,
     entry: &StackEntry<L>,
     face_ref: &Face,
-    cost: PaymentCost<L>,
+    cost: ForObjects<L>,
 ) -> Result<bool, Full> {
     let StackItem::Spell {
         object,
@@ -164,7 +165,7 @@ pub(super) fn entry_pays<L: Layout>(
             object.slot,
             face_ref,
             costs,
-            cost,
+            cost.cost,
         ));
     }
     let funds = Funds::of(s, t, c.player)?;
@@ -190,10 +191,10 @@ pub(super) fn after_delve_pays<L: Layout>(
     t: &GameTable,
     entry: &StackEntry<L>,
     funds: Option<&Funds<L>>,
-    cost: PaymentCost<L>,
+    cost: ForObjects<L>,
     free: bool,
 ) -> bool {
-    if cost.is_zero() {
+    if cost.cost.is_zero() {
         return true;
     }
     let StackItem::Spell {
@@ -223,10 +224,10 @@ pub(super) fn after_delve_pays<L: Layout>(
     if let Some(part) = convoke::part_of(s, t, player, object.slot, t.def(card).face(face)) {
         return match funds {
             Some(funds) => convoke::convoke_pays(s, t, funds, player, part, cost, paying),
-            None => convoke::objects_pay(s, player, part, cost),
+            None => convoke::objects_pay(s, player, part, cost.cost),
         };
     }
-    funds.is_some_and(|funds| funds.pays_for(s, t, cost, Bitboard::EMPTY, paying))
+    funds.is_some_and(|funds| funds.pays_for(s, t, cost.by_mana(), Bitboard::EMPTY, paying))
 }
 
 /// The cards in `player`'s graveyard that delve could exile for the spell whose card is in

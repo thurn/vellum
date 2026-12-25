@@ -14,7 +14,6 @@ use vellum_kernel::rule_changes::{RuleId, RuleKind, Rules};
 use vellum_kernel::trackers::Count;
 
 use super::rule_change::{accepts, any_maker_holds, in_a_scene, maker_of, merged_rules};
-use crate::casting::Spends;
 use crate::filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -54,13 +53,11 @@ pub fn spell_cost<L: Layout, S: SymbolCount>(
     cost: ManaCost<u64, S>,
 ) -> Result<ManaCost<u64, S>, Full> {
     let of_kind = t.rules_of(RuleKind::SpellCost);
-    let cost = if of_kind.is_empty() {
-        cost
+    if of_kind.is_empty() {
+        Ok(cost)
     } else {
-        changed_cost(s, t, of_kind, player, spell, face, costs, x, cost, 0)?
-    };
-    // "Mana of any type can be spent to cast those spells", of the total as it stands.
-    Ok(Spends::of_spell(s, t, s.object_ref(spell)).on(t, cost))
+        changed_cost(s, t, of_kind, player, spell, face, costs, x, cost, 0)
+    }
 }
 
 /// [`spell_cost`] with `less` generic mana taken off as well, which the caster chose a reduction
@@ -85,18 +82,15 @@ pub(crate) fn reduced_spell_cost<L: Layout, S: SymbolCount>(
     less: u64,
 ) -> Result<ManaCost<u64, S>, Full> {
     let of_kind = t.rules_of(RuleKind::SpellCost);
-    let cost = if of_kind.is_empty() {
-        if cost.hybrid.has_monocolored() {
-            crate::mana::reduced_cost(cost, cost.generic, less, 0)
-        } else {
-            cost.generic = cost.generic.saturating_sub(less);
-            cost
-        }
+    if !of_kind.is_empty() {
+        return changed_cost(s, t, of_kind, player, spell, face, costs, x, cost, less);
+    }
+    if cost.hybrid.has_monocolored() {
+        Ok(crate::mana::reduced_cost(cost, cost.generic, less, 0))
     } else {
-        changed_cost(s, t, of_kind, player, spell, face, costs, x, cost, less)?
-    };
-    // "Mana of any type can be spent to cast those spells", of the total as it stands.
-    Ok(Spends::of_spell(s, t, s.object_ref(spell)).on(t, cost))
+        cost.generic = cost.generic.saturating_sub(less);
+        Ok(cost)
+    }
 }
 
 /// Active spell-cost rule changes for one player in one state, cached once per decision.

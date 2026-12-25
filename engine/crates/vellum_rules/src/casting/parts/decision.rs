@@ -6,8 +6,8 @@ use super::{
     GameTable, Layout, Measure, PayingObjects, Pending, Prompt, Purpose, Queue, Sink, StackEntry,
     StackItem, State, Zone, candidates_through, choose, collapse, collapse_in_order, convoke,
     event, graveyard_start, itself, keyword_purpose, materials, moving, part_at, part_being_paid,
-    pay_mana, pay_with_all, purpose, step, step_count, substitute_options, top, total_cost, totals,
-    waterbend,
+    pay_mana, pay_with_all, purpose, step, step_count, substitute_options, top, total_by_symbol,
+    total_cost, totals, waterbend,
 };
 use super::{OPTIONS, Opt, mana_before_parts, tap_beside_mana};
 use crate::card::Chosen;
@@ -358,7 +358,7 @@ pub(super) fn next_substitute<L: Layout>(
 ) -> Result<(), Full> {
     let most = waterbend::most(s, t, top(s));
     if most > 0 {
-        let cost = total_cost(s, t, top(s), &c)?;
+        let cost = total_by_symbol(s, t, top(s), &c, 0)?;
         let left = step_count(convoke::payable_count(waterbend::PART, cost))?.min(most);
         c.step = CastStep::Objects(PayingObjects::start(waterbend::PART, left));
         if left > 0 && !substitute_options(s, t, &c)?.is_empty() {
@@ -390,7 +390,7 @@ fn after_waterbend<L: Layout>(
     } = entry.item
         && let Some(part) = convoke::part_of(s, t, c.player, object.slot, t.def(card).face(face))
     {
-        let cost = total_cost(s, t, entry, &c)?;
+        let cost = total_by_symbol(s, t, entry, &c, 0)?;
         let left = step_count(convoke::payable_count(part, cost))?;
         c.step = CastStep::Objects(PayingObjects::start(part, left));
         if left > 0 && !substitute_options(s, t, &c)?.is_empty() {

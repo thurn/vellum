@@ -39,10 +39,10 @@ use crate::interpret::choices;
 use crate::layout::{Layout, Queue};
 use crate::mana::{self, Paying};
 use crate::resolution::Resolution;
-use crate::state::{CastStep, Casting, ObjectRef, Pending, RuleKind, State};
+use crate::state::{CastStep, Casting, Pending, RuleKind, State};
 use crate::table::GameTable;
 
-use super::costs::{Payability, total_cost, with_any_mana};
+use super::costs::{Payability, total_cost};
 use super::steps::top;
 
 pub(crate) mod special;
@@ -212,25 +212,21 @@ fn prompt(color: ManaColor, cost: ManaCost) -> Prompt {
         .count(named)
 }
 
-/// `cost`, the total cost of the spell `object` that `c` casts, once the symbols that `c` chose to
-/// pay with life are gone. While the choice is still to be made it keeps every symbol, even where
-/// mana of any type may pay for them ([`with_any_mana`]).
-#[cold]
-#[inline(never)]
-pub(super) fn left_of_spell<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    object: ObjectRef<L>,
-    c: &Casting<L>,
-    cost: PaymentCost<L>,
-) -> Result<PaymentCost<L>, Full> {
-    if let Some((color, n)) = c.life_for() {
-        return with_any_mana(s, t, object, cost.paying_life_of(color, n));
+/// `cost`, the total cost of the spell that `c` casts, once the symbols that `c` chose to pay with
+/// life are gone. While the choice is still to be made it keeps every symbol.
+#[inline]
+pub(super) fn left_of_spell<L: Layout>(c: &Casting<L>, cost: PaymentCost<L>) -> PaymentCost<L> {
+    match c.life_for() {
+        Some((color, n)) => cost.paying_life_of(color, n),
+        None => cost,
     }
-    if color(s, t, c.player).is_some() {
-        return Ok(cost);
-    }
-    with_any_mana(s, t, object, cost)
+}
+
+/// Whether `c` has still to choose how many symbols it pays with life. Its total cost keeps every
+/// symbol until then, even where mana of any type may pay for them ([`super::costs::with_any_mana`]).
+#[inline]
+pub(super) fn undecided<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> bool {
+    possible(t) && c.life_for().is_none() && color(s, t, c.player).is_some()
 }
 
 /// Settles how many symbols of the total cost `c` pays with life, before any of it is paid, and

@@ -30,7 +30,7 @@ use vellum_kernel::layout::PaymentCost;
 
 use super::activation_payment::{self, ActivationPayment};
 use super::convoke;
-use super::costs::{graveyard_start, remember_cost_pick, total_cost};
+use super::costs::{graveyard_start, remember_cost_pick, total_by_symbol, total_cost};
 use super::delve::{DELVE, DELVE_PART, delve_candidates, delve_most, delves};
 use super::steps::{finish, pay_mana, top};
 use super::waterbend;
@@ -649,7 +649,7 @@ pub(super) fn pay_substitutes<L: Layout>(
             }
             _ => part,
         };
-        let count = convoke::payable_count(counted, total_cost(s, t, entry, &c)?);
+        let count = convoke::payable_count(counted, total_by_symbol(s, t, entry, &c, 0)?);
         let left = step_count(count)?.min(most);
         c.step = CastStep::Objects(PayingObjects::start(part, left));
         if left > 0 && !substitute_options(s, t, &c)?.is_empty() {

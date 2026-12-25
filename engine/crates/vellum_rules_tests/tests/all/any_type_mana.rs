@@ -7,11 +7,13 @@ use vellum_card::{Governed, RuleChange, When};
 
 use super::LAND;
 use super::cast::{Game, cast};
-use crate::facade::card::{Ability, CardDef, Condition, Face, ManaCost, Players, Types, mana};
+use crate::facade::card::{
+    Ability, CardDef, Colors, Condition, Face, Keywords, ManaCost, Players, Types, mana,
+};
 use crate::facade::casting::castable_from_exile;
 use crate::facade::filter::Filter;
 use crate::facade::state::Zone;
-use crate::facade::{CardTable, Decklist, Opt, Profile};
+use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
 
 /// "You can spend mana of any type to cast creature spells."
 static KEEPER: CardDef = vellum_card::card(
@@ -94,8 +96,52 @@ static INSTANT: CardDef = vellum_card::card(
         .abilities(&[Ability::spell()])],
 );
 
+static BLUE: CardDef = vellum_card::card(
+    "Test Blue Creature",
+    &[Face {
+        cost: mana("{U}"),
+        colors: Colors::BLUE,
+        ..CREATURE
+    }],
+);
+static CONVOKER: CardDef = vellum_card::card(
+    "Test Convoking Creature",
+    &[Face {
+        cost: mana("{1}{G}"),
+        keywords: Keywords::CONVOKE,
+        ..CREATURE
+    }],
+);
+static PHYREXIAN_CONVOKER: CardDef = vellum_card::card(
+    "Test Phyrexian Convoking Creature",
+    &[Face {
+        cost: mana("{1}{G/P}"),
+        keywords: Keywords::CONVOKE,
+        ..CREATURE
+    }],
+);
+static DELVER: CardDef = vellum_card::card(
+    "Test Delving Creature",
+    &[Face {
+        cost: mana("{2}{G}"),
+        keywords: Keywords::DELVE,
+        ..CREATURE
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &KEEPER, &PAINTER, &THIEF, &COLORLESS, &HYBRID, &PHYREXIAN, &INSTANT,
+    &LAND,
+    &KEEPER,
+    &PAINTER,
+    &THIEF,
+    &COLORLESS,
+    &HYBRID,
+    &PHYREXIAN,
+    &INSTANT,
+    &BLUE,
+    &CONVOKER,
+    &PHYREXIAN_CONVOKER,
+    &DELVER,
 ]);
 
 const DECK: &Decklist = &[
@@ -107,6 +153,10 @@ const DECK: &Decklist = &[
     (4, COLORLESS.name),
     (4, PHYREXIAN.name),
     (4, INSTANT.name),
+    (4, BLUE.name),
+    (4, CONVOKER.name),
+    (4, PHYREXIAN_CONVOKER.name),
+    (4, DELVER.name),
 ];
 
 fn game() -> Game {
@@ -203,4 +253,109 @@ fn exiled_cards_of_others_are_played_in_your_turn() {
     g.main(them);
     g.current();
     assert!(castable_from_exile(&g.s, &g.t, me).is_empty());
+}
+
+/// How many permanents called `name` are tapped.
+fn tapped(g: &Game, name: &str) -> usize {
+    (g.s.battlefield().iter())
+        .filter(|&&slot| g.s.definition_name(&g.t, slot) == name && g.s.object(slot).is_tapped())
+        .count()
+}
+
+/// Answers each question of a payment with its last answer until `spell` is on the stack and paid.
+fn pay_with_objects(g: &mut Game) {
+    for _ in 0..8 {
+        let d = g.current();
+        if d.kind != DecisionKind::ManaPayment {
+            return;
+        }
+        let last = u16::try_from(d.len() - 1).expect("few answers");
+        g.choose(crate::facade::Choice(last));
+    }
+    panic!("a payment that never ends");
+}
+
+/// "Mana of any type can be spent" is about mana: blue creatures pay the {1} of a {1}{G} spell with
+/// convoke and never its {G}, which any land then pays.
+#[test]
+fn creatures_convoke_only_their_colors_though_any_mana_pays() {
+    for permission in [KEEPER.name, PAINTER.name] {
+        let mut g = game();
+        let me = g.me;
+        g.give(me, permission, Zone::Battlefield);
+        for _ in 0..3 {
+            g.give(me, BLUE.name, Zone::Battlefield);
+        }
+        let spell = g.give(me, CONVOKER.name, Zone::Hand);
+        assert!(!g.offers_cast(spell), "{permission}");
+        g.give(me, LAND.name, Zone::Battlefield);
+        assert!(g.offers_cast(spell), "{permission}");
+        g.pick(cast(spell));
+        pay_with_objects(&mut g);
+        assert_eq!((tapped(&g, BLUE.name), tapped(&g, LAND.name)), (1, 1));
+        g.pass_both();
+        assert_eq!(g.s.object(spell).zone(), Zone::Battlefield);
+    }
+}
+
+/// The same of a card cast from exile under a permanent's permission.
+#[test]
+fn creatures_convoke_only_their_colors_for_a_card_of_another_player() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    g.give(me, THIEF.name, Zone::Battlefield);
+    for _ in 0..3 {
+        g.give(me, BLUE.name, Zone::Battlefield);
+    }
+    let spell = g.give(them, CONVOKER.name, Zone::Exile);
+    assert!(!g.offers_cast(spell));
+    g.give(me, LAND.name, Zone::Battlefield);
+    assert!(g.offers_cast(spell));
+    g.pick(cast(spell));
+    pay_with_objects(&mut g);
+    assert_eq!((tapped(&g, BLUE.name), tapped(&g, LAND.name)), (1, 1));
+    g.pass_both();
+    assert_eq!(g.s.object(spell).zone(), Zone::Battlefield);
+}
+
+/// Cards exiled for delve pay the {2} of a {2}{G} spell and never its {G}.
+#[test]
+fn delve_pays_no_colored_symbol_though_any_mana_does() {
+    let mut g = game();
+    let me = g.me;
+    g.give(me, KEEPER.name, Zone::Battlefield);
+    for _ in 0..4 {
+        g.give(me, INSTANT.name, Zone::Graveyard);
+    }
+    let spell = g.give(me, DELVER.name, Zone::Hand);
+    assert!(!g.offers_cast(spell));
+    g.give(me, LAND.name, Zone::Battlefield);
+    assert!(g.offers_cast(spell));
+    g.pick(cast(spell));
+    pay_with_objects(&mut g);
+    assert_eq!(g.s.graveyard(me).len(), 2);
+    assert_eq!(tapped(&g, LAND.name), 1);
+    g.pass_both();
+    assert_eq!(g.s.object(spell).zone(), Zone::Battlefield);
+}
+
+/// A blue creature pays the {1} of a {1}{G/P} spell, and 2 life the rest.
+#[test]
+fn convoke_and_life_pay_for_a_spell_that_any_mana_may_pay_for() {
+    let mut g = game();
+    let me = g.me;
+    g.give(me, KEEPER.name, Zone::Battlefield);
+    let spell = g.give(me, PHYREXIAN_CONVOKER.name, Zone::Hand);
+    assert!(!g.offers_cast(spell));
+    for _ in 0..2 {
+        g.give(me, BLUE.name, Zone::Battlefield);
+    }
+    let life = g.s.player(me).life();
+    assert!(g.offers_cast(spell));
+    g.pick(cast(spell));
+    pay_with_objects(&mut g);
+    assert_eq!(tapped(&g, BLUE.name), 1);
+    assert_eq!(g.s.player(me).life(), life - 2);
+    g.pass_both();
+    assert_eq!(g.s.object(spell).zone(), Zone::Battlefield);
 }

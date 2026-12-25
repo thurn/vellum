@@ -16,11 +16,12 @@ use crate::table::{Capability, GameTable};
 use vellum_kernel::layout::PaymentCost;
 
 use super::super::costs::{From, fit_cost};
+use super::super::for_objects::ForObjects;
 use super::super::mana_payment;
 use super::super::reduced::{self, Reduced};
 use super::super::targets::{Itself, costs as target_costs, targetable};
 use super::super::{any_mana, color_for_life, owed, target_life};
-use super::payment::{pays_without_spending_mana, permitted_cost};
+use super::payment::{pays_without_spending_mana, permitted};
 use super::{Funds, OBJECT_PAYMENT_KEYWORDS, Situation, convoke, delve, mana};
 
 /// Whether the caster can pay `cost` (with `base` before spell cost changes and `less` off it)
@@ -41,8 +42,8 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
     kept: Bitboard<L::Slot>,
     paying: mana::Paying<L>,
 ) -> bool {
-    let pays_as_is = |cost: PaymentCost<L>| {
-        funds.pays_for(s, t, cost, kept, paying)
+    let pays_as_is = |cost: ForObjects<L>| {
+        funds.pays_for(s, t, cost.by_mana(), kept, paying)
             || (t.can(Capability::PaysWithObjects)
                 && (super::super::payment_keywords::of(s, t, now.player, slot, face)
                     .intersects(OBJECT_PAYMENT_KEYWORDS)
@@ -61,12 +62,11 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
     };
     // The permission the card is cast under may say which mana pays the cost.
     let pays_cost = |cost: PaymentCost<L>| {
-        pays_as_is(cost)
-            || (t.can(Capability::AnyTypeMana) && {
+        pays_as_is(ForObjects::as_printed(cost))
+            || (t.can_either(Capability::AnyTypeMana, Capability::CastsExiled) && {
                 let own = cost.paying_life(0);
-                let permitted =
-                    permitted_cost(s, t, now.player, slot, face_index, From::Priority, own);
-                permitted != own && pays_as_is(permitted)
+                let permitted = permitted(s, t, now.player, slot, face_index, From::Priority, own);
+                permitted.by_mana() != own && pays_as_is(permitted)
             })
     };
     if pays_cost(cost) {

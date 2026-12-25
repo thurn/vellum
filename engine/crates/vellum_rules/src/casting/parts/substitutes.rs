@@ -5,14 +5,14 @@
 use vellum_kernel::Number as _;
 use vellum_kernel::layout::PaymentCost;
 
+use super::super::for_objects::ForObjects;
 use super::super::{delve, outlets};
 
 use super::{
     ActivationPayment, Bitboard, Candidates, Casting, Chosen, CostAction, CostPart, DELVE_PART,
     Full, Funds, GameTable, Layout, Measure, OPTIONS, Opt, Queue, StackEntry, State, Zone,
     after_free_substitutes, candidates_through, collapse, collapse_in_order, convoke,
-    graveyard_start, itself, mana, part_being_paid, pay_with, payable_with_substitutes, step, top,
-    total_cost, waterbend,
+    graveyard_start, itself, mana, part_being_paid, pay_with, step, top, total_cost, waterbend,
 };
 
 /// The part of an ability's cost paid rather than mana, with its place among the
@@ -82,8 +82,9 @@ pub(super) fn substitute_options<L: Layout>(
     let delving = paying_objects.part == DELVE_PART;
     let no_mana = super::forbids_mana(t, entry);
     let (action, chosen) = part_being_paid(t, entry, c);
+    let by_symbol = ForObjects::of_entry(s, t, entry, c, cost, None)?;
     if chosen.measure == Measure::ForMana {
-        return convoke::options(s, t, c, entry, cost);
+        return convoke::options(s, t, c, entry, by_symbol);
     }
     let funds = if no_mana || left == 0 {
         None
@@ -91,7 +92,7 @@ pub(super) fn substitute_options<L: Layout>(
         Some(Funds::of(s, t, c.player)?)
     };
     let objects = if left > 0 {
-        object_options(s, t, c, cost, funds.as_ref(), activation.as_ref())?
+        object_options(s, t, c, by_symbol, funds.as_ref(), activation.as_ref())?
     } else {
         Default::default()
     };
@@ -107,9 +108,16 @@ pub(super) fn substitute_options<L: Layout>(
         return Ok(out);
     }
     let can_end = if delving {
-        delve::after_delve_pays(s, t, entry, funds.as_ref(), cost, c.free())
+        delve::after_delve_pays(s, t, entry, funds.as_ref(), by_symbol, c.free())
     } else if paying_objects.part == waterbend::PART {
-        waterbent_rest_pays(s, t, c, entry, funds.as_ref(), (cost, 0, Bitboard::EMPTY))
+        waterbent_rest_pays(
+            s,
+            t,
+            c,
+            entry,
+            funds.as_ref(),
+            (by_symbol, 0, Bitboard::EMPTY),
+        )
     } else if no_mana {
         cost.is_zero()
     } else {
@@ -125,7 +133,7 @@ pub(super) fn substitute_options<L: Layout>(
     if manual_mana {
         mana::waterbend_mana_options(s, t, c.player, &mut out);
     } else if may_activate && !objects.is_empty() && convoke::improvises(action, chosen) {
-        convoke::improvise_mana(s, t, c, cost, &objects, &mut out)?;
+        convoke::improvise_mana(s, t, c, by_symbol, &objects, &mut out)?;
     }
     if out.as_slice() == [Opt::Done] {
         return Ok(Default::default());
@@ -138,7 +146,7 @@ fn object_options<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     c: &Casting<L>,
-    cost: PaymentCost<L>,
+    cost: ForObjects<L>,
     funds: Option<&Funds<L>>,
     activation: Option<&ActivationPayment<L>>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
@@ -157,7 +165,7 @@ fn object_options<L: Layout>(
         chosen,
         s.entry_words(entry),
     ) & !paying_objects.chosen;
-    let fewer = delve::after_delving::<L>(cost, 1);
+    let fewer = delve::after_delving::<L>(cost.cost, 1);
     // Cards from a graveyard are chosen from the bottom up (see `choices`): each set is
     // one sequence of answers, and a card leaves only those above it to choose after.
     let graveyard = s.graveyard(c.player);
@@ -193,11 +201,11 @@ fn object_options<L: Layout>(
                 t,
                 entry,
                 funds,
-                delve::after_delving::<L>(fewer, most),
+                cost.left(delve::after_delving::<L>(fewer, most)),
                 c.free(),
             )
         } else if paying_objects.part == waterbend::PART {
-            waterbent_rest_pays(s, t, c, entry, funds, (fewer, left - 1, rest))
+            waterbent_rest_pays(s, t, c, entry, funds, (cost.left(fewer), left - 1, rest))
         } else if let Some(activation) = activation {
             let funds = funds.expect("activation costs can spend mana");
             let after =
@@ -214,7 +222,7 @@ fn object_options<L: Layout>(
             )?;
             activation.payable(&after, t, reduced)?
         } else if let Some(funds) = funds {
-            payable_with_substitutes(s, t, funds, fewer, left - 1, later, rest, paying)
+            (cost.left(fewer)).pays_with_substitutes(s, t, funds, left - 1, later, rest, paying)
         } else {
             let most = (left - 1).min(u8::try_from((later & !rest).count()).unwrap_or(u8::MAX));
             delve::after_delving::<L>(fewer, most).is_zero()
@@ -257,7 +265,7 @@ fn waterbent_rest_pays<L: Layout>(
     c: &Casting<L>,
     entry: &StackEntry<L>,
     funds: Option<&Funds<L>>,
-    (cost, most, used): (PaymentCost<L>, u8, Bitboard<L::Slot>),
+    (cost, most, used): (ForObjects<L>, u8, Bitboard<L::Slot>),
 ) -> bool {
     let face = t.def(entry.card()).face(entry.face());
     let paying = mana::Paying::entry(s, t, entry, c.free());

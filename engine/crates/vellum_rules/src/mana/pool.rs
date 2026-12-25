@@ -16,11 +16,13 @@ use crate::state::{Derived, State};
 use crate::table::{Capability, GameTable};
 
 mod payable;
+mod payers;
 mod shares;
 mod usable;
 
 pub use self::payable::payable;
 pub(crate) use self::payable::{life_symbols, payable_from, payable_without_outlets};
+pub(crate) use self::payers::payers;
 
 use self::shares::Shares;
 use super::changes::ChangeScan;

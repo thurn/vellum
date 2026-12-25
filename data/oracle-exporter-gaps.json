@@ -3514,5 +3514,11 @@
     "card": "Rosheen, Roaring Prophet",
     "scenario": "The spell being cast is not in the hand to be revealed for its own X",
     "gap": "The payment taps Rosheen, and Forge's mana ability first chooses which cards to reveal. The exported payment names a source and its mana, not the cards, so the script cannot tap Rosheen. The scenarios that tap Rosheen by hand play in Forge, and XMage plays this one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Venerated Loxodon",
+    "scenario": "creatures convoke only their colors though mana of any type can be spent",
+    "gap": "The script taps the Swamp and then the four creatures, and has recorded no white mana for {W}, which the Swamp's black mana pays under Vizier of the Menagerie. Told to spend that black mana, XMage has none left once the creatures have convoked. Why is not diagnosed. Forge plays the scenario as Vellum does."
   }
 ]

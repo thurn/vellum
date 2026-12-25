@@ -17,8 +17,8 @@ use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::reference::Spell;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use super::{color_for_life, exiled};
-use crate::card::{Face, FaceIx, ManaCost};
+use super::{color_for_life, exiled, payment_keywords};
+use crate::card::{Face, FaceIx, Keywords, ManaCost};
 use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -153,6 +153,21 @@ impl Spends {
         }
     }
 
+    /// Whether [`Spends::on`] turns colored symbols into generic mana, which hides them from the
+    /// creatures and cards that pay for the spell too ([`super::for_objects`]).
+    pub(super) fn hides_symbols(self) -> bool {
+        matches!(self, Spends::AnyColor | Spends::AnyType)
+    }
+
+    /// How many symbols of `cost` [`Spends::on`] turns into generic mana.
+    pub(super) fn hidden<N, S: SymbolCount>(self, cost: ManaCost<N, S>) -> u64 {
+        match self {
+            Spends::AsPrinted | Spends::Colorless => 0,
+            Spends::AnyColor => cost.in_any_color().0,
+            Spends::AnyType => cost.payment_symbols(),
+        }
+    }
+
     /// [`Spends::on`] for a cost as it is paid, of the layout's own numbers, Phyrexian symbols
     /// and all.
     #[cold]
@@ -215,7 +230,9 @@ fn in_force<L: Layout>(
 
 /// `cost`, the total cost for `player` to cast the card in `slot` as `face`, as they may pay it:
 /// with mana of any type where a permanent that lets the card be cast from exile says so
-/// ([`exiled::permission`]), or as a rule change says of such spells ([`Spends::by_rule`]).
+/// ([`exiled::permission`]), or as a rule change says of such spells ([`Spends::by_rule`]). A
+/// spell that objects may pay for keeps its symbols, which they read: `legal::permitted` then says
+/// what mana pays.
 #[inline]
 pub(super) fn as_paid<L: Layout>(
     s: &State<L>,
@@ -225,10 +242,29 @@ pub(super) fn as_paid<L: Layout>(
     face: &Face,
     cost: ManaCost<u64>,
 ) -> ManaCost<u64> {
-    if !t.can_either(Capability::AnyTypeMana, Capability::CastsExiled) || cost.phyrexian() != 0 {
+    if !t.can_either(Capability::AnyTypeMana, Capability::CastsExiled)
+        || cost.phyrexian() != 0
+        || objects_pay(s, t, player, slot, face)
+    {
         return cost;
     }
     to_cast(s, t, player, slot, face).on(t, cost)
+}
+
+/// Whether creatures, artifacts or cards in a graveyard may pay for the spell of `face` that
+/// `player` would cast from `slot`.
+#[inline]
+fn objects_pay<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+) -> bool {
+    const KEYWORDS: Keywords =
+        (Keywords::DELVE.union(Keywords::CONVOKE)).union(Keywords::IMPROVISE);
+    t.can(Capability::PaysWithObjects)
+        && payment_keywords::of(s, t, player, slot, face).intersects(KEYWORDS)
 }
 
 /// What `player` may spend to cast the card in `slot` as `face`, as [`as_paid`] says.
@@ -261,6 +297,7 @@ pub(super) fn left_as_paid<L: Layout>(
     if color_for_life::possible(t)
         && t.can_either(Capability::AnyTypeMana, Capability::CastsExiled)
         && cost.phyrexian() == 0
+        && !objects_pay(s, t, player, slot, face)
     {
         let spends = to_cast(s, t, player, slot, face);
         spends.on_payment::<L>(cost).unwrap_or(cost)

@@ -248,11 +248,45 @@ pub(super) fn total_cost<L: Layout>(
 
 /// [`total_cost`] as it would be with `more` targets announced for a spell beyond those it
 /// has, which only a strive cost reads ([`super::strive`]).
+#[inline]
+pub(super) fn total_cost_with<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+    more: u8,
+) -> Result<PaymentCost<L>, Full> {
+    let cost = total_by_symbol(s, t, entry, c, more)?;
+    match entry.item {
+        StackItem::Spell { object, .. } => as_mana_pays(s, t, object, c, cost),
+        StackItem::Activated { .. } | StackItem::Triggered { .. } => Ok(cost),
+    }
+}
+
+/// `cost`, the total cost of the spell `object` that `c` casts by its own symbols, as mana pays it
+/// ([`with_any_mana`]).
+#[inline]
+pub(super) fn as_mana_pays<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    object: ObjectRef<L>,
+    c: &Casting<L>,
+    cost: PaymentCost<L>,
+) -> Result<PaymentCost<L>, Full> {
+    if super::color_for_life::undecided(s, t, c) {
+        Ok(cost)
+    } else {
+        with_any_mana(s, t, object, cost)
+    }
+}
+
+/// [`total_cost_with`] by the symbols of the cost, whatever mana may be spent on them: what
+/// creatures and cards pay ([`super::for_objects`]).
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the face of the stack entry being paid for"
 )]
-pub(super) fn total_cost_with<L: Layout>(
+pub(super) fn total_by_symbol<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
@@ -281,7 +315,7 @@ pub(super) fn total_cost_with<L: Layout>(
                 targets,
             )?;
             if t.can(Capability::Phyrexian) {
-                cost = super::color_for_life::left_of_spell(s, t, object, c, cost)?;
+                cost = super::color_for_life::left_of_spell(c, cost);
             }
             // Cards delve exiled pay for generic mana of the locked-in total (see CR 702.66a),
             // as do creatures tapped for convoke (see CR 702.51a) and artifacts tapped for

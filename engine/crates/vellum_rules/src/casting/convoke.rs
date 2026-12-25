@@ -37,6 +37,7 @@ use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::memos::Link;
 use vellum_kernel::payable::ANY_COLOR;
 
+use super::for_objects::ForObjects;
 use super::payment_keywords;
 
 /// What convoke has its spell's caster do rather than pay mana ([CR 702.51a]): "For each
@@ -202,15 +203,17 @@ pub(super) fn convoke_pays<L: Layout>(
     funds: &Funds<L>,
     player: Seat,
     index: u8,
-    cost: PaymentCost<L>,
+    cost: ForObjects<L>,
     paying: mana::Paying<L>,
 ) -> bool {
     let objects = objects(s, player, index);
     let kinds = |o| kinds(s, index, o);
-    if let Some(supply) = funds.with_free_substitutes(t, objects, kinds) {
-        return supply.pays(cost);
+    if !cost.differs()
+        && let Some(supply) = funds.with_free_substitutes(t, objects, kinds)
+    {
+        return supply.pays(cost.cost);
     }
-    funds.pays_with_objects(s, t, cost, Bitboard::EMPTY, paying, objects, &kinds)
+    cost.pays_with_objects(s, t, funds, Bitboard::EMPTY, paying, objects, &kinds)
 }
 
 /// Whether these creatures or artifacts can pay the rest without mana.
@@ -226,7 +229,8 @@ pub(super) fn objects_pay<L: Layout>(
 
 /// Whether the spell being cast can pay `cost` with its object-payment keywords or by
 /// waterbending, or the ability being activated by waterbending (`entry`, which may announce an
-/// X that is only tried), using mana for any remainder its abilities allow.
+/// X that is only tried), using mana for any remainder its abilities allow. `cost` and `symbols` are
+/// as [`ForObjects::of_entry`] takes them.
 #[allow(clippy::disallowed_methods, reason = "the face being cast")]
 pub(super) fn entry_pays<L: Layout>(
     s: &State<L>,
@@ -234,7 +238,9 @@ pub(super) fn entry_pays<L: Layout>(
     c: &Casting<L>,
     entry: &StackEntry<L>,
     cost: PaymentCost<L>,
+    symbols: Option<PaymentCost<L>>,
 ) -> Result<bool, Full> {
+    let cost = ForObjects::of_entry(s, t, entry, c, cost, symbols)?;
     if super::waterbend::entry_pays(s, t, c, entry, cost)? {
         return Ok(true);
     }
@@ -268,7 +274,7 @@ pub(super) fn improvise_mana<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     cast: &Casting<L>,
-    remaining: PaymentCost<L>,
+    remaining: ForObjects<L>,
     tappers: &L::Queue<Opt<L>, OPTIONS>,
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
@@ -336,7 +342,7 @@ fn colors_left<N>(cost: &ManaCost<N, impl SymbolCount>) -> u8 {
         .fold(0, |m, c| m | (1 << c))
 }
 
-/// The answers while creatures pay for a spell with convoke, `cost` being what is left to pay
+/// The answers while creatures pay for a spell with convoke, `left_to_pay` being the rest of its cost
 /// ([CR 702.51a]): "For each colored mana in this spell's total cost, you may tap an untapped
 /// creature of that color you control rather than pay that mana. For each generic mana ...,
 /// you may tap an untapped creature you control rather than pay that mana."
@@ -356,8 +362,9 @@ pub(super) fn options<L: Layout>(
     t: &GameTable,
     c: &Casting<L>,
     entry: &StackEntry<L>,
-    cost: PaymentCost<L>,
+    left_to_pay: ForObjects<L>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+    let cost = left_to_pay.cost;
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
     let index = paying_part(c);
     let (able, spent) = tappers(s, t, c, entry, index);
@@ -370,6 +377,8 @@ pub(super) fn options<L: Layout>(
     let paying = super::owed::paying(s, t, c);
     let kinds = |o: L::Slot| kinds(s, index, o);
     let supply = match &funds {
+        // Mana that pays more symbols than creatures do can't be counted with them.
+        Some(_) if left_to_pay.differs() => None,
         Some(funds) => funds.with_free_substitutes(t, able, kinds),
         None => Some(FreeSubstitutes::objects_only(s, able, kinds)),
     };
@@ -378,10 +387,10 @@ pub(super) fn options<L: Layout>(
         if let Some(supply) = &supply {
             supply.pays_after_tapping(fewer, kinds(slot))
         } else {
-            funds.as_ref().expect("mana is allowed").pays_with_objects(
+            left_to_pay.left(fewer).pays_with_objects(
                 s,
                 t,
-                fewer,
+                funds.as_ref().expect("mana is allowed"),
                 spent | Bitboard::single(slot),
                 paying,
                 able,
@@ -426,7 +435,7 @@ pub(super) fn options<L: Layout>(
     if picks.is_empty() {
         return Ok(out);
     }
-    if !no_mana && mana::payable(s, t, c.player, cost, spent, paying)? {
+    if !no_mana && mana::payable(s, t, c.player, left_to_pay.by_mana(), spent, paying)? {
         out.push(Opt::Done)?;
     }
     for &o in picks.iter() {
@@ -561,7 +570,7 @@ pub(super) fn pay_with<L: Layout>(
 ) -> Result<(), Full> {
     let entry = super::steps::top(s);
     let spell = entry.spell();
-    let cost = super::costs::total_cost(s, t, entry, c)?;
+    let cost = super::costs::total_by_symbol(s, t, entry, c, 0)?;
     let index = paying_part(c);
     let symbol = symbol.or_else(|| matching_symbols(&cost, kinds(s, index, slot)).next());
     match symbol {
@@ -616,15 +625,17 @@ pub fn card_pays<L: Layout>(
         return Ok(None);
     };
     let funds = Funds::of(s, t, player)?;
+    let cost = cost
+        .map_generic(L::Mana::from)
+        .try_map_symbols()
+        .expect("printed symbols fit");
     Ok(Some(convoke_pays(
         s,
         t,
         &funds,
         player,
         index,
-        cost.map_generic(L::Mana::from)
-            .try_map_symbols()
-            .expect("printed symbols fit"),
+        ForObjects::as_printed(cost),
         mana::Paying::casting(s, t, slot, face),
     )))
 }

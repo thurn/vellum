@@ -18,7 +18,7 @@ use crate::state::{
 };
 use crate::table::{Capability, GameTable};
 
-use super::costs::{Payability, add_mode_costs, base_spell_cost, fit_cost};
+use super::costs::{Payability, add_mode_costs, as_mana_pays, base_spell_cost, fit_cost};
 use super::steps::top;
 use super::targets::costs as target_costs;
 use super::targets::{Itself, distinct, enough_candidates, paid, printed_on};
@@ -416,7 +416,7 @@ fn payable_on_stack<L: Layout>(
         unreachable!("a modal spell");
     };
     let face = t.def(card).face(face);
-    let payability = Payability::of(s, t, entry);
+    let mut payability = Payability::of(s, t, entry);
     let x = entry.x.to_u64();
     let base = base_spell_cost(
         face,
@@ -438,7 +438,9 @@ fn payable_on_stack<L: Layout>(
             x,
             cost,
         )?;
-        let cost = fit_cost::<L>(cost)?;
+        let symbols = fit_cost::<L>(cost)?;
+        let cost = as_mana_pays(s, t, object, c, symbols)?;
+        payability.trying(symbols);
         Ok(payability.covers(s, t, c, entry, cost)?
             && (!target_costs::priced(t)
                 || target_costs::modes_payable(

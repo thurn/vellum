@@ -210,6 +210,36 @@ pub const CONVOKED: &[Scenario] = &[
             ME.counters(BEARS, CounterKind::PlusOne, 0),
             ME.counters(LOXODON, CounterKind::PlusOne, 0),
         ]),
+    // Vizier of the Menagerie: "You can spend mana of any type to cast creature spells." That is
+    // only about mana (see CR 609.4b), so none of the five green creatures pays {W}: the Swamp does,
+    // and four of them pay {4}.
+    Scenario::new("creatures convoke only their colors though mana of any type can be spent")
+        .interaction(&[names::VIZIER_OF_THE_MENAGERIE])
+        .battlefield(
+            P0,
+            &[
+                names::SWAMP,
+                names::VIZIER_OF_THE_MENAGERIE,
+                BEARS,
+                BEARS,
+                BEARS,
+                BEARS,
+            ],
+        )
+        .hand(P0, &[LOXODON])
+        .actions(&[
+            ME.casts(LOXODON),
+            ME.chooses(DecisionKind::ManaPayment, BEARS),
+            ME.chooses(DecisionKind::ManaPayment, BEARS),
+            ME.chooses(DecisionKind::ManaPayment, BEARS),
+            ME.chooses(DecisionKind::ManaPayment, BEARS),
+            ME.tapped(BEARS, 4),
+            ME.tapped(names::VIZIER_OF_THE_MENAGERIE, 0),
+            ME.tapped(names::SWAMP, 1),
+            Resolve,
+            Resolve,
+            ME.counters(BEARS, CounterKind::PlusOne, 1),
+        ]),
     // Gold Myr is colorless, so it must tap for {W} mana rather than convoke {4}{W}: it gets
     // no counter even though it was tapped while casting Venerated Loxodon.
     Scenario::new("a creature tapped for mana rather than convoke gets no counter")
