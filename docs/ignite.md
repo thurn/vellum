@@ -7866,6 +7866,11 @@ Messages, usage and repair:
   doing (an `ignite` verb, a shell command or writing), and resumes with the
   message marked as an urgent order. It waits while a `land` of the session has
   begun its push. An ordinary `tell` waits for the turn's end.
+- A worker that ended its turn to wait for a detached `run`, `test` or `check`
+  has no turn to end. An urgent message starts its next turn while the command
+  keeps running, and the prompt names the handle and how to inspect or stop it.
+  The command's result reaches the worker once, when it ends. These commands do
+  not hold the tree or end the ticket, so the worker may work beside them.
 - A resumed turn's prompt opens with its messages, and the note about how the
   last turn ended ("Your process was interrupted...") follows them.
 - The digest of a turn that an urgent tell ended gets a last line saying that
@@ -9658,7 +9663,10 @@ ignite tell --all "The oracle engines are down until noon. Skip oracle checks."
   `ignite ticket comment`, saying that it saw the comment, by number, and what
   it will do next, so the sender can see on the ticket that the tell arrived.
 - A worker in `ignite wait` receives a notice that the wait has ended and a
-  message is queued. Its next turn receives the message text. A person working
+  message is queued. Its next turn receives the message text.
+- A worker that ended its turn to wait for a command hears an ordinary tell when
+  the command ends. `ignite tell --now` wakes it at once beside a detached
+  `run`, `test` or `check`, which keeps running, but never during a `land`. A person working
   from a desktop session can read the comment with
   `ignite ticket show <ticket> --comments`.
 - `ignite tell <session>` does the same for the ticket that session holds, and

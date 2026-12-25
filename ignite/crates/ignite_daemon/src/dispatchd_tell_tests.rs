@@ -262,7 +262,7 @@ fn tell_now_reports_a_queued_wake_or_a_protected_landing() {
         (
             1,
             Delivery::WakeQueued,
-            "queued a wake-up without stopping its detached run",
+            "queued a wake-up without stopping its detached command",
         ),
         (
             2,

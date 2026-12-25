@@ -1,4 +1,4 @@
-//! An urgent tell ends a running turn or wakes a worker waiting on a detached run.
+//! An urgent tell ends a running turn or wakes a worker waiting on a detached run, test or check.
 //! Messages precede the interruption notice and the command's result.
 
 use super::messages::Delivery;
@@ -112,15 +112,12 @@ fn waiting(rig: &Rig, verb: &'static str) -> (SessionId, Handle, impl FnOnce()) 
     })
 }
 
-#[test]
-fn cli_e2e_an_urgent_tell_wakes_a_worker_and_the_run_result_follows_once() {
+/// Wakes a worker that waits on a detached `verb`, then lets the command finish while the
+/// woken turn runs or after it ends. Its result opens exactly one later turn.
+fn wakes_and_reports_once(verb: &'static str) {
     for finish_during_turn in [true, false] {
-        let rig = Rig::new(if finish_during_turn {
-            "during-wake"
-        } else {
-            "after-wake"
-        });
-        let (session, handle, finish) = waiting(&rig, "run");
+        let rig = Rig::new(&format!("{verb}-{finish_during_turn}"));
+        let (session, handle, finish) = waiting(&rig, verb);
         for note in ["first note", "second note"] {
             assert_eq!(
                 rig.daemon.message(&session, note, false).unwrap(),
@@ -160,10 +157,25 @@ fn cli_e2e_an_urgent_tell_wakes_a_worker_and_the_run_result_follows_once() {
         rig.wait_started(3);
         assert_eq!(
             rig.prompt(3),
-            format!("`ignite run {handle}` finished (exit 0).\nCommand output:\n    passed")
+            format!("`ignite {verb} {handle}` finished (exit 0).\nCommand output:\n    passed")
         );
         assert_eq!(rig.invocations(), 3);
     }
+}
+
+#[test]
+fn cli_e2e_an_urgent_tell_wakes_a_worker_and_the_run_result_follows_once() {
+    wakes_and_reports_once("run");
+}
+
+#[test]
+fn cli_e2e_an_urgent_tell_wakes_a_worker_and_the_test_result_follows_once() {
+    wakes_and_reports_once("test");
+}
+
+#[test]
+fn cli_e2e_an_urgent_tell_wakes_a_worker_and_the_check_result_follows_once() {
+    wakes_and_reports_once("check");
 }
 
 #[test]

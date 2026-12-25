@@ -7,8 +7,8 @@
 //!   output, which agents treat as data, so it does not carry the text.
 //! - An urgent message (`ignite tell --now`, or any tell from the holder of an incident or
 //!   justiciar ticket) ends the running turn's process group so the next turn starts with it.
-//!   A worker waiting on a detached run resumes while the command continues. A message
-//!   sent during a landing waits for the landing to finish.
+//!   A worker waiting on a detached run, test or check resumes while the command continues.
+//!   A message sent during a landing waits for the landing to finish.
 //! - The turn that carries a message is recorded with `cli_slots::record_turn_start`, which
 //!   marks the message delivered in the same transaction. A turn that printed no line never
 //!   showed its prompt to the worker, so its messages are put back when it ends (see `end`).
@@ -30,7 +30,7 @@ pub enum Delivery {
     /// An urgent message found the turn running, but no process of it to end, as when its
     /// supervisor has not started the program yet. The message waits for the turn to end.
     NoProcess,
-    /// The CLI loop can resume the worker without waiting for its detached run.
+    /// The CLI loop can resume the worker without waiting for its detached command.
     WakeQueued,
     /// An urgent message found the session landing, so it waits for the landing to end.
     Landing,
@@ -47,7 +47,7 @@ impl Delivery {
             Delivery::NoProcess => {
                 "found no process of its running turn to end; the message opens the turn after it"
             }
-            Delivery::WakeQueued => "queued a wake-up without stopping its detached run",
+            Delivery::WakeQueued => "queued a wake-up without stopping its detached command",
             Delivery::Landing => "queued the message and left the landing uninterrupted",
             Delivery::Queued => "found no running turn; the message opens its next turn",
         }
@@ -60,13 +60,16 @@ pub fn prompt(messages: &[String]) -> Option<String> {
     (!messages.is_empty()).then(|| messages.join("\n\n"))
 }
 
-/// Only an ordinary run with a handle can safely continue alongside the worker.
-/// In particular, a second verb that needs the tree must finish first.
+/// The commands that a woken worker can safely leave running: none holds the tree or ends the
+/// ticket, and the worker can collect or stop each by its handle.
+const WAKING_VERBS: &[&str] = &["run", "test", "check"];
+
+/// Whether every command the worker waits on is in [`WAKING_VERBS`] and has a handle.
 pub(super) fn can_wake(verbs: &[ignite_core::cli::Verb]) -> bool {
     !verbs.is_empty()
         && verbs
             .iter()
-            .all(|verb| verb.command == "run" && verb.handle.is_some())
+            .all(|verb| WAKING_VERBS.contains(&verb.command.as_str()) && verb.handle.is_some())
 }
 
 impl CliDaemon {

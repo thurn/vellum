@@ -16,7 +16,7 @@
 //! - `Release`: the ticket is given back through [`crate::dispatchd::Host::release`] with the
 //!   note, then as `Free`.
 //! - `Resume`: the next turn starts now with the prompt.
-//! - `WaitForVerb`: the slot waits for its verbs unless an urgent message wakes it during a run.
+//! - `WaitForVerb`: the slot waits for its verbs unless an urgent message wakes it during a run, test or check.
 //! - `BackOff`: the slot starts its next turn at the time given.
 //! - `Hold`: the app goes on a CLI hold through [`super::Effects::hold`] and the slot is parked
 //!   with its ticket held.

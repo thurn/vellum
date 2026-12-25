@@ -103,8 +103,8 @@ fn result_prompts(
     // The command may finish between the live snapshot and this read. Its handoff goes
     // to the new turn either way, so only that turn can collect or report the result.
     let mut prompts: Vec<_> = runs.iter().map(|id| format!(
-        "Ignite did not stop your detached run {id}. Check it with `ignite --detach wait {id}` \
-         or stop it with `ignite stop {id}`."
+        "Ignite did not stop your detached command {id}. Check it with `ignite --detach wait \
+         {id}` or stop it with `ignite stop {id}`. Stop it before you edit files it reads."
     )).collect();
     prompts.extend(
         results
