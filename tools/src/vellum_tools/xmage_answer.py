@@ -554,10 +554,10 @@ def queue_answer(
     elif kind == "Target" and card is not None:
         name = ability_target(exporter, p, source, card)
         exporter.emit(f"addTarget({who}, {java_string(name)});")
-        stop_short_of_most(exporter, who, action)
+        stop_short_of_most(exporter, who, action, p, source)
     elif kind == "Target" and what == "Player":
         exporter.emit(f"addTarget({who}, {exporter.player(pick['player'])});")
-        stop_short_of_most(exporter, who, action)
+        stop_short_of_most(exporter, who, action, p, source)
     elif kind == "TargetCount" and what == "Number":
         n = cast(int, pick["n"])
         most = xmage_guards.most_targets(
@@ -578,7 +578,7 @@ def queue_answer(
         elif n == 0 and (most > 0 or exporter.announced_x != 0):
             exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
         elif n < most:
-            exporter.targets_short = n
+            exporter.targets_short = exporter.targets_announced = n
     elif kind in (
         "Attacker",
         "AttackTarget",
@@ -727,7 +727,9 @@ def queue_answer(
         raise Unsupported(f"answering {kind} with {what}")
 
 
-def stop_short_of_most(exporter: Exporter, who: str, action: Json) -> None:
+def stop_short_of_most(
+    exporter: Exporter, who: str, action: Json, p: Position, source: str | None
+) -> None:
     """Tells XMage to stop after the last target chosen, a card or a player: it asks for "up to N"
     targets until N are chosen or it is told to stop."""
     if exporter.targets_short is None:
@@ -739,7 +741,8 @@ def stop_short_of_most(exporter: Exporter, who: str, action: Json) -> None:
         exporter.targets_short = None
     elif exporter.targets_short == 0:
         exporter.targets_short = None
-        exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+        if not xmage_exile.graveyard_used_up(exporter, action, p, source):
+            exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
 
 
 def plays_offer(cards: Cards, card: str | None) -> bool:

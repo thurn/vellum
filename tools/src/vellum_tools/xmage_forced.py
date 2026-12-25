@@ -74,6 +74,14 @@ def crafting(exporter: Exporter, p: Position) -> str | None:
     return next((name for name in names if exporter.cards.crafts(name)), None)
 
 
+def harmonizing(exporter: Exporter) -> bool:
+    """Whether the last spell or ability queued is a cast for a harmonize cost, for which XMage
+    asks whether to tap a creature even when only one can be tapped."""
+    commands = ("activateAbility(", "castSpell(")
+    last = next((x for x in reversed(exporter.lines) if x.startswith(commands)), "")
+    return '"Harmonize {' in last
+
+
 def forced(exporter: Exporter, answer: Json, p: Position) -> None:
     """A question with one answer that Vellum answered silently: queued like a scripted
     answer where XMage asks it too, optional where it may not."""
@@ -106,7 +114,9 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         )
         return
     asked = kind in FORCED_ASKED or answer.get("purpose") in FORCED_COSTS
-    if answer.get("purpose") == "tap-cost" and exporter.conspire_taps_pending:
+    if answer.get("purpose") == "tap-cost" and (
+        exporter.conspire_taps_pending or harmonizing(exporter)
+    ):
         exporter.answer(answer, p)
         return
     # Each player's hidden pick, which XMage asks of every player as Vellum does. A forced

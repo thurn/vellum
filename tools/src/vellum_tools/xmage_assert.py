@@ -59,6 +59,9 @@ def leave_stack_unscripted(exporter: Exporter) -> None:
         return
     leave_pending_target(exporter)
     last = exporter.trace[-1]
+    if last.stack and last.kind not in ("Priority", "Target", "TargetCount"):
+        leave_resolution(exporter)
+        return
     if not last.stack or last.decider is None or last.kind != "Priority":
         return
     who = exporter.retargeted or exporter.player(last.decider)
@@ -66,6 +69,27 @@ def leave_stack_unscripted(exporter: Exporter) -> None:
         f'runCode("leave the stack to XMage", {exporter.at(last)}, {who}, '
         "(info, player, game) -> setStrictChooseMode(false));"
     )
+
+
+def leave_resolution(exporter: Exporter) -> None:
+    """Lets XMage choose for itself where the scenario ends with a question that an object asks
+    as it resolves, as an ability does when it makes the opponent sacrifice a creature. The
+    command runs at the last priority before that object resolves."""
+    before = next((p for p in reversed(exporter.trace) if p.kind == "Priority"), None)
+    if before is None or before.decider is None:
+        return
+    who = exporter.retargeted or exporter.player(before.decider)
+    command = (
+        f'runCode("leave the resolution to XMage", {exporter.at(before)}, {who}, '
+        "(info, player, game) -> setStrictChooseMode(false));"
+    )
+    for index in range(len(exporter.lines) - 1, -1, -1):
+        if exporter.lines[index].startswith("resolveTop("):
+            exporter.lines.insert(index, command)
+            return
+        if re.match(r"(?:castSpell|activateAbility|playLand)\(", exporter.lines[index]):
+            break
+    exporter.emit(command)
 
 
 def leave_pending_target(exporter: Exporter) -> None:

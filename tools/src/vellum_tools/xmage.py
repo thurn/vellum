@@ -153,6 +153,7 @@ class Exporter:
         self.payments = Payments(self.cards, player_cards)
         # Targets of an "up to N" spec still to come when fewer than N were announced.
         self.targets_short: int | None = None
+        self.targets_announced = 0  # The number announced for that spec.
         # The printed index of the last modal spell's one mode, or None if it had several.
         self.mode_picked: int | None = None
         self.announced_x: int | None = None  # The last X, which a target may count.

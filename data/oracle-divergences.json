@@ -2147,5 +2147,40 @@
     "scenario": "Surge of Salvation reads a source that has left as it last existed",
     "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
     "reason": "Walking Ballista was red on the battlefield, by Crimson Wisps, and died to pay for its ability. XMage's SurgeOfSalvationEffect.applies reads game.getObject, which is the colorless card in the graveyard, so it deals the damage and Wetland Sambar dies. Forge and Vellum read the red creature as it last existed and prevent it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin-town",
+    "scenario": "generated 12: one mana short for ability 2 on the battlefield",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully.\"",
+    "reason": "The ability costs {2}{B}{R} and {T}. With one other mana short, XMage counts the land's own mana ability as paying part of the mana, but tapping it for mana leaves nothing to pay {T} with, so the activation is not payable."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lake-town",
+    "scenario": "generated 10: one mana short for ability 2 on the battlefield",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully.\"",
+    "reason": "The ability costs {2}{W}{U} and {T}. With one other mana short, XMage counts the land's own mana ability as paying part of the mana, but tapping it for mana leaves nothing to pay {T} with, so the activation is not payable."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kill Switch",
+    "scenario": "generated 10: activate ability 0 on the battlefield tapped permanents",
+    "cr": "CR 502.3 (https://yawgatog.com/resources/magic-rules/#R5023): \"Third, the active player determines which permanents they control will untap. Then they untap them all simultaneously. This turn-based action doesn't use the stack. Normally, all of a player's permanents untap, but effects can keep one or more of a player's permanents from untapping.\"",
+    "reason": "XMage untaps Kill Switch first and immediately drops its 'for as long as this artifact remains tapped' restriction in the same untap step, so the active player's other artifacts untap that step instead of staying tapped until the next untap step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Death Watch",
+    "scenario": "generated 21: destroy a stolen creature from hand",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information.\"",
+    "reason": "The creature that died was controlled by a player who did not own it, and it is that controller who loses life equal to its power. XMage makes the creature's owner lose the life instead."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mammoth Bellow",
+    "scenario": "A creature that shrinks as the card leaves the graveyard doesn't pay for it",
+    "cr": "CR 601.2a (https://yawgatog.com/resources/magic-rules/#R6012a): \"To propose the casting of a spell, a player first moves that card (or that copy of a card) from where it is to the stack.\"",
+    "reason": "The card has left the graveyard by the time the harmonize cost is worked out, so Tarmogoyf has already lost the power that the card gave it and cannot pay for enough of the cost. XMage reads Tarmogoyf's power while the card is still in the graveyard and offers the cast."
   }
 ]

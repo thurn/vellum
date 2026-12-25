@@ -169,6 +169,26 @@ def test_a_stack_left_at_the_end_is_xmages_to_resolve() -> None:
     assert "setStrictChooseMode(false)" in lines[0]
 
 
+def test_a_question_left_open_at_the_end_is_xmages_to_answer() -> None:
+    # The scenario ends as the opponent chooses what an ability makes them sacrifice.
+    casting = SimpleNamespace(stack=[], decider=0, kind="Priority")
+    asking = SimpleNamespace(stack=[{}], decider=1, kind="ChooseObject")
+    cast_line = "castSpell(1, PhaseStep.X, playerA, x);"
+    resolve = "resolveTop(1, PhaseStep.X, playerA);"
+    for lines, place in (([cast_line], 1), ([cast_line, resolve], 1)):
+        fake = SimpleNamespace(
+            trace=[casting, asking],
+            ending=[],
+            retargeted=None,
+            lines=lines,
+            emit=lines.append,
+            player=lambda seat: f"player{'AB'[seat]}",
+            at=lambda p: "1, PhaseStep.X",
+        )
+        leave_stack_unscripted(cast(Exporter, fake))
+        assert "setStrictChooseMode(false)" in lines[place]
+
+
 def test_a_bounce_lands_return_comes_from_the_target_queue(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

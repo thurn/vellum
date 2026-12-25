@@ -2552,9 +2552,12 @@ public final class VellumForgeHarness {
                 // target player discards two cards" of an unkicked Probe, where Vellum asks for
                 // none (CR 702.33g: "the spell's controller chooses those targets only if that
                 // spell was kicked"). Any candidate will do: the part never resolves.
+                // A part with up to Y targets, where Y is 0 unless it was kicked, takes none.
                 if ("Kicked".equals(part.getParam("Condition")) && !sa.getRootAbility().isKicked()
                         && !candidates.isEmpty()) {
-                    part.getTargets().add(candidates.get(0));
+                    if (max > 0) {
+                        part.getTargets().add(candidates.get(0));
+                    }
                     continue;
                 }
                 if (min == 0 && candidates.isEmpty()) {
@@ -3457,6 +3460,15 @@ public final class VellumForgeHarness {
             // The next modes in the script may be those of an ability that triggered on this
             // spell, which Vellum asked for with one more object on the stack.
             int depth = modeDepth(run.peekPastAsserts());
+            // An ability that triggers as an advance arrives asks for its mode before anyone has
+            // priority there, so the advance is still running once the mode is chosen.
+            Run.Mode advancing = run.mode == Run.Mode.ADVANCE ? run.mode : null;
+            if (advancing != null) {
+                if (!run.reached()) {
+                    return super.chooseModeForAbility(sa, possible, min, max, allowRepeat);
+                }
+                run.mode = Run.Mode.PLAY;
+            }
             while (run.isAnswer(run.peekPastAsserts(), player, MODE_ANSWERS)
                     && modeDepth(run.peekPastAsserts()) == depth) {
                 JsonObject pick = run.take(player, MODE_ANSWERS, "choose a mode");
@@ -3469,6 +3481,9 @@ public final class VellumForgeHarness {
                     throw new StepFailed("unavailable printed mode " + (index + 1) + " for " + sa);
                 }
                 chosen.add(printed.get(index));
+            }
+            if (advancing != null) {
+                run.mode = advancing;
             }
             // Vellum announces a spell's modes before its X (CR 601.2b), where `prepare` reads
             // the X of any other spell before anything else.

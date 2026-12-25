@@ -6,8 +6,9 @@ from collections import Counter
 from types import SimpleNamespace
 from typing import Any, cast
 
-from vellum_tools import xmage_exile
+from vellum_tools import xmage_exile, xmage_forced
 from vellum_tools.card_facts import Cards, Json
+from vellum_tools.xmage_trace import Position
 
 
 def exporter(plots_spells: bool, hand: list[str]) -> Any:
@@ -36,3 +37,33 @@ def test_a_card_whose_special_action_was_taken_is_cast_plotted() -> None:
     ex = exporter(False, [])
     ex.plotted.add("Lightning Helix")
     assert casts(ex, 1) == [" using Plot"]
+
+
+def test_a_graveyard_with_every_card_targeted_has_none_left_to_ask_about() -> None:
+    text = "Exile up to four target cards from a single graveyard."
+    ex: Any = SimpleNamespace(
+        faces=SimpleNamespace(oracle={"Conservator": text, "Other": "Exile a card."}),
+        setup={"players": [{"graveyard": ["Oust"]}, {"graveyard": ["Shock", "Bolt"]}]},
+        targets_announced=1,
+    )
+    here = cast(
+        Position,
+        SimpleNamespace(graveyard_cards=[1, 2], object_name=lambda name: name),
+    )
+
+    def used_up(card: str, source: str) -> bool:
+        action: Json = {"pick": {"pick": "Card", "card": card}}
+        return xmage_exile.graveyard_used_up(ex, action, here, source)
+
+    assert used_up("Oust", "Conservator")
+    assert not used_up("Shock", "Conservator")
+    assert not used_up("Oust", "Other")
+
+
+def test_a_harmonize_cast_asks_for_the_only_creature_it_can_tap() -> None:
+    harmonize = 'activateAbility(1, PhaseStep.X, playerA, "Harmonize {5}{G}");'
+    cast_other = 'castSpell(1, PhaseStep.X, playerA, "Shock");'
+    ex: Any = SimpleNamespace(lines=[cast_other, harmonize, "setChoice(playerA, x);"])
+    assert xmage_forced.harmonizing(ex)
+    ex.lines.append(cast_other)
+    assert not xmage_forced.harmonizing(ex)

@@ -115,6 +115,26 @@ def tap_cost(ex: Exporter, who: str, p: Position, card: str | None, spell: str) 
     ex.emit(f"setChoice({who}, {name});")
 
 
+def graveyard_used_up(
+    ex: Exporter, action: Json, p: Position, source: str | None
+) -> bool:
+    """Whether `source` targets cards "from a single graveyard" and the last one chosen, a card
+    that only one player's graveyard started with, leaves no other card there to choose.
+    """
+    if source is None or p.graveyard_cards is None:
+        return False
+    if "single graveyard" not in ex.faces.oracle.get(source, ""):
+        return False
+    pick = cast(Json, action["pick"])
+    if "card" not in pick:
+        return False
+    name = p.object_name(cast(str, pick["card"]))
+    owners = [
+        i for i, player in enumerate(ex.setup["players"]) if name in player["graveyard"]
+    ]
+    return len(owners) == 1 and p.graveyard_cards[owners[0]] == ex.targets_announced
+
+
 def foretold(ex: Exporter, action: Json, p: Position) -> None:
     """Casts a foretold card from exile for its foretell cost, which XMage activates as the
     card's "Foretell {cost}" ability (it is a spell ability that works from exile once the

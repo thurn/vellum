@@ -4782,9 +4782,10 @@ def test_xmage_is_told_to_stop_after_fewer_targets_than_the_most() -> None:
     # "Up to two target players", of which the player chose one, or two one after the other.
     lines: list[str] = []
     exporter = cast(xmage.Exporter, SimpleNamespace(targets_short=1, emit=lines.append))
-    xmage_answer.stop_short_of_most(exporter, "playerA", {})
+    here = cast(xmage_trace.Position, None)
+    xmage_answer.stop_short_of_most(exporter, "playerA", {}, here, None)
     assert lines == ["addTarget(playerA, TestPlayer.TARGET_SKIP);"]
-    xmage_answer.stop_short_of_most(exporter, "playerA", {})
+    xmage_answer.stop_short_of_most(exporter, "playerA", {}, here, None)
     assert len(lines) == 1
 
 

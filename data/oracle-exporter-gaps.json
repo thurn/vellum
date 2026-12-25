@@ -4703,5 +4703,11 @@
     "card": "Phantom Carriage",
     "scenario": "generated 7: search for a matching card as the source enters from hand",
     "gap": "Forge asks once for the card of an optional search, where Vellum asks whether to search and then for the card. The harness takes the yes as a pick of the only matching card, so the answer that finds no card is left over and the game ends before the script does."
+  },
+  {
+    "oracle": "forge",
+    "card": "Phyrexian Altar",
+    "scenario": "The Altar pays Phantasmal Forces' upkeep with an empty stack",
+    "gap": "Forge's AI does not count mana from sacrificing a creature to the Altar, so it declines the upkeep payment without asking for it."
   }
 ]
