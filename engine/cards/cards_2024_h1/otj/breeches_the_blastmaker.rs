@@ -7,6 +7,7 @@
 //! coin. When you win the flip, copy that spell. You may choose new targets for the copy. When you
 //! lose the flip, Breeches deals damage equal to that spell's mana value to any target.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;
