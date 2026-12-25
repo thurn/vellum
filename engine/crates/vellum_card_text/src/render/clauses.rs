@@ -499,6 +499,10 @@ impl Ctx {
                 if join.is_some() {
                     added = self.joined_it(added);
                 }
+                // "Surveil 2, then draw two cards": the first sentence goes on.
+                if last.ends_with('.') {
+                    last.pop();
+                }
                 last.push_str(", then ");
                 last.push_str(&added);
                 listed = false;

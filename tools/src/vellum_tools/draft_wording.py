@@ -66,7 +66,8 @@ SHARED_BEFORE: re.Pattern[str] = re.compile(r"\bput\b.*\bcounters? on\b", re.IGN
 RUN_ON: re.Pattern[str] = re.compile(
     r"(?:\blife\b|\bdamage\b|\bcounters? on\b)[^.]*\.[ \n](?:you )?(?:gain|draw|create|scry|untap)"
     r"|\.[ \n](?:amass|populate|put (?:a|two) [a-z]+ counters? on (?:it|each of them)\b|"
-    r"it doesn't untap|you may choose new targets|exile that card|you lose)",
+    r"it doesn't untap|you may choose new targets|exile that card|you lose|"
+    r"draw (?:a|two) cards?\b|look at the top|you may shuffle|put a \+1/\+1 counter on ~)",
     re.IGNORECASE,
 )
 # "You draw", starting an instruction.
