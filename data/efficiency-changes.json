@@ -4015,5 +4015,10 @@
     "label": "The search for payment plans remembers which sets of sources only wasteful payments tap, instead of finding them again for each of the up to 126 combinations of colors that a source such as Cascading Cataracts makes, and skips sets of sources that cannot pay the source's own price. Debug builds repeat that search as a reference check at every 32nd state. `vellum_cli specs-check --digests cascading-cataracts` in a debug build on Linux with 4 cores fell from 293 to 50 s, with the same digests. Judge it by the CPU-hours of checks that play such cards.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The Clippy check of Ignite builds in `ignite/target/clippy`, so it no longer waits on the build lock of `ignite/target` while the Ignite test build runs beside it. Judge it by the wall-clock time of landings that change `ignite/`.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

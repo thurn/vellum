@@ -158,7 +158,18 @@ SCALE_INPUTS = [
 
 IGNITE_COMMANDS: dict[str, list[str]] = {
     "fmt": ["cargo", "fmt", "--check"],
-    "clippy": ["cargo", "clippy", "--locked", "--all-targets", "--", "-D", "warnings"],
+    "clippy": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "--all-targets",
+        # A directory of its own: no test build waits for this check to release one.
+        "--target-dir",
+        "target/clippy",
+        "--",
+        "-D",
+        "warnings",
+    ],
 }
 IGNITE_DIR = "ignite"
 # Ignite's daemon reads the check manifests from the main checkout, which lags the trees it runs

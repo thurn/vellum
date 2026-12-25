@@ -136,6 +136,8 @@ def test_the_ignite_clippy_family_lists_clippy(tmp_path: Path) -> None:
     assert [c["check"] for c in adapter.list_checks("ignite-clippy", tmp_path)] == [
         "ignite-clippy:clippy",
     ]
+    command = adapter.IGNITE_COMMANDS["clippy"]
+    assert command[command.index("--target-dir") + 1] == "target/clippy"
 
 
 def test_a_manifest_from_before_the_lint_split_still_lists_its_three_checks(
