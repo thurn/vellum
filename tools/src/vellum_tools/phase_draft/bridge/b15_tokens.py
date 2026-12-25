@@ -5,8 +5,8 @@ instruction.
   the card. Many older cards link none ("create a 1/1 white Tribble"), or link one whose
   name or colors are not the ones the card says today. A card's effect defines the token's
   characteristics (CR 111.3), so this module writes the face from Phase's fields, which the
-  creating sentence must say too. A store record with the same characteristics would give
-  the same face, since a face holds nothing else.
+  creating sentence must say too, with `unprinted_token`. A store record with the same
+  characteristics would give the same face, since a face holds nothing else.
 - A sentence after the creating one that gives the token its abilities ("It has flying and
   "..."", "The tokens have "..."") says the same as "with".
 - "Create a Cat, a Bird, and an Ox" (`additional_members`) is a sequence of creations when
@@ -136,16 +136,14 @@ def sentence_static(code: Node, name: str, build: Build) -> str:
         raise reject("an unknown subtype")
     power = code.take("power")
     toughness = code.take("toughness")
-    sized = "Creature" in core or "Vehicle" in subtypes
-    stats = ""
-    if sized:
-        stats = ".power_toughness({}, {})".format(
-            *(b5_arrival.fixed_stat(v) for v in (power, toughness))
-        )
+    stats = "None"
+    if "Creature" in core or "Vehicle" in subtypes:
         # An X/X token's face holds zeros, as the store's "*" does.
-        stats = stats.replace("*", "0").replace("None", "?")
-        if "?" in stats:
-            raise reject("no power or toughness", "effect:Token.power")
+        sizes = [b5_arrival.fixed_stat(v) for v in (power, toughness)]
+        numbers = [0 if v == "*" else int(v) for v in sizes if v is not None]
+        if len(numbers) != 2 or max(numbers) > 127:
+            raise reject("no power and toughness", "effect:Token.power")
+        stats = f"Some(({numbers[0]}, {numbers[1]}))"
     elif any(v not in (None, b5_arrival.ZERO) for v in (power, toughness)):
         raise reject("a size on a noncreature token", "effect:Token.power")
 
@@ -154,27 +152,30 @@ def sentence_static(code: Node, name: str, build: Build) -> str:
     # CR 111.4: a token with no name of its own is named by its subtypes and "Token".
     token_name = f"{name} Token" if name == " ".join(subtypes) else name
     literal = token_name.replace("\\", "\\\\").replace('"', '\\"')
-    face = f'Face::EMPTY.named("{literal}")'
-    if supers:
-        face += f".supertypes({flags('Supertypes', supers)})"
-    face += f".types({flags('Types', core)})"
     spelled = ", ".join(f"Subtype::{variants[t]}" for t in subtypes)
+    lineage = f"Subtypes::of(&[{spelled}])" if subtypes else "Subtypes::NONE"
     if "changeling" in words:
-        every = "Subtypes::every(Types::CREATURE)"
-        face += f".subtypes({every}.union(Subtypes::of(&[{spelled}])))"
-    elif subtypes:
-        face += f".subtypes(Subtypes::of(&[{spelled}]))"
-    if colors:
-        ordered = sorted(cast(list[str], colors), key=COLOR_ORDER.index)
-        face += f".colors({flags('Colors', ordered)})"
-    face += stats
+        lineage = f"Subtypes::every(Types::CREATURE).union({lineage})"
+    ordered = sorted(cast(list[str], colors), key=COLOR_ORDER.index)
+    face = "unprinted_token({})".format(
+        ", ".join(
+            (
+                f'"{literal}"',
+                flags("Supertypes", supers) if supers else "Supertypes::NONE",
+                flags("Types", core),
+                lineage,
+                flags("Colors", ordered) if ordered else "Colors::NONE",
+                stats,
+            )
+        )
+    )
     if keywords:
         face += f".keywords({flags('Keywords', keywords)})"
     if abilities:
         face += f".abilities(&[{', '.join(abilities)}])"
 
     base = re.sub(r"\W+", "_", name).strip("_").upper()
-    body = f': CardDef = card("{literal}", &[{face}]);'
+    body = f": CardDef = {face}.card();"
     static = base
     for number in range(2, 6):
         held = [d for d in build.statics if d.startswith(f"static {static}:")]
@@ -231,12 +232,11 @@ def sized(code: Node, build: Build) -> str:
 
 def with_ability(declaration: str) -> str:
     """The token's declaration with the ability that reads its size."""
-    head, tail = declaration.rsplit("]);", 1)
-    if ".abilities(&[" in head:
-        return head.replace(".abilities(&[", ".abilities(&[Ability::sized_by_x(), ") + (
-            "]);" + tail
-        )
-    return f"{head}.abilities(&[Ability::sized_by_x()])]);{tail}"
+    head, tail = declaration.rsplit(".card();", 1)
+    listed = ".abilities(&["
+    if listed in head:
+        return head.replace(listed, f"{listed}Ability::sized_by_x(), ") + ".card();" + tail
+    return f"{head}{listed}Ability::sized_by_x()]).card();{tail}"
 
 
 def clause_member(value: object, build: Build) -> str:
