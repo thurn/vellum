@@ -57,7 +57,7 @@ from .card_facts import (
     as_their_own,
     payment_position,
 )
-from . import xmage_counters, xmage_start
+from . import moved_counters, xmage_counters, xmage_start
 from .xmage_start import life_setup
 from .xmage_take import (
     activated_take,
@@ -476,6 +476,7 @@ class Exporter:
             self.resolver = who
             meld_partner(self, p)
             xmage_division.resolving(self, who, p)
+            moved_counters.resolving(self, p)
             self.lines.extend(
                 resolution_skips(
                     self.cards,

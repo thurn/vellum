@@ -157,6 +157,10 @@ prompt-room =
 # may stop.
 prompt-remove-counter-kind =
     .subtitle = Remove a counter.
+# Composed: `prompt-remove-counter-kind` for a counter that goes onto another permanent, as Nesting
+# Grounds and Goldberry, River-Daughter move one.
+prompt-move-counter-kind =
+    .subtitle = Move a counter.
 # Composed: an option of `prompt-remove-counter-kind`. `$counter` is the counter's name ("+1/+1").
 prompt-remove-counter-kind-option = { $counter } counter
 

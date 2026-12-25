@@ -44,6 +44,7 @@ from .forge_positions import (
     place,
     payment_doubt,
 )
+from .moved_counters import add_moved, replays_move
 from .oracle_choices import forge_purpose
 from .oracle_counters import FORGE_ENUM_COUNTERS, forge_counters, require_counter
 from .outlets import refuse_outlet_payments
@@ -549,7 +550,11 @@ def export(
                 ):
                     replay = resolve_after_choice(trace[i - 1], position)
                     # A scripted Resolve already resolves what Vellum resolved silently.
-                    if replay is not None and action["action"] != "Resolve":
+                    if (
+                        replay is not None
+                        and action["action"] != "Resolve"
+                        and not replays_move(steps, trace[i - 1].get("purpose"))
+                    ):
                         # The last mode can leave forced targets for this cast.
                         at = len(steps) if previous == "Mode" else forced_start
                         steps.insert(at, replay)
@@ -652,8 +657,10 @@ def export(
                     # different position, usually after the choice had resolved.
                     unchecked += 1
                     continue
-                if splices_onto_cast(steps, action, purpose) or replays_share(
-                    steps, purpose
+                if (
+                    splices_onto_cast(steps, action, purpose)
+                    or replays_share(steps, purpose)
+                    or replays_move(steps, purpose)
                 ):
                     unchecked += 1
                     continue
@@ -669,6 +676,7 @@ def export(
                     add_position_details(converted, position)
                     add_mode_mana(converted, action, position)
                     add_shares(converted, described, trace, i)
+                    add_moved(converted, described, actions, trace, i)
                     if purpose in ("unless-pays", "may-pay") and i + 1 < len(trace):
                         add_unless_payment(converted, trace[i + 1], described)
                     kind = converted.get("kind")

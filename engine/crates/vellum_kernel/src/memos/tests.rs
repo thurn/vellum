@@ -548,3 +548,25 @@ fn a_departed_permanent_keeps_the_modes_of_its_waiting_ability() {
     s.remember_modes_chosen(&waiting, pick(0), true).unwrap();
     assert_eq!(s.modes_chosen_before(&waiting, true), 0b011);
 }
+
+/// A creature type noted for a permanent is its own alone, and is forgotten as it leaves. A type
+/// no card of the game names can be noted again and again, since it stands for hundreds.
+#[test]
+fn a_noted_creature_type_belongs_to_one_permanent_until_it_leaves() {
+    let (t, mut s, slots) = bears(2);
+    derive(&t, &mut s);
+    let info = crate::state::TriggerInfo::default();
+    let (bear, other) = (s.object_ref(slots[0]), s.object_ref(slots[1]));
+    s.note_creature_type(&t, bear, 3).unwrap();
+    s.note_creature_type(&t, bear, 5).unwrap();
+    s.note_creature_type(&t, bear, crate::chosen::ANOTHER)
+        .unwrap();
+    assert!(s.has_noted_type(bear, info, 3) && s.has_noted_type(bear, info, 5));
+    assert!(!s.has_noted_type(bear, info, 4));
+    assert!(!s.has_noted_type(bear, info, crate::chosen::ANOTHER));
+    assert!(!s.has_noted_type(other, info, 3));
+    s.move_object(&mut Sink::off(), slots[0], Zone::Graveyard, Place::Top)
+        .unwrap();
+    assert!(!s.has_noted_type(bear, info, 3));
+    assert!(!s.has_noted_type(s.object_ref(slots[0]), info, 3));
+}

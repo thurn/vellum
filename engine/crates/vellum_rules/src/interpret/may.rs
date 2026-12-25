@@ -404,6 +404,8 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
         | Effect::MoveCounter { kind: None, .. }
+        | Effect::MoveOneOfEachMissingCounter { .. }
+        | Effect::MoveSomeCounters { .. }
         | Effect::DistributeCounters { .. }
         | Effect::MayPayAnyLife { .. }
         | Effect::MayPayAnyCounters { .. }

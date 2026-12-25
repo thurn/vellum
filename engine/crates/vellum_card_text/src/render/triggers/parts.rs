@@ -94,6 +94,11 @@ impl Ctx {
                 unreachable!("the card table refuses this subject for a cast trigger")
             }
         };
+        let spell = if trigger.chosen_type {
+            format!("{spell} of that type")
+        } else {
+            spell
+        };
         if trigger.this_turn {
             let cast = cast.replacen(" cast", " next cast", 1);
             return format!("when {cast} {spell} this turn");

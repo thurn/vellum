@@ -48,12 +48,15 @@ pub(crate) fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
     if what.shape(t) == vellum_card::definition::Shape::Room {
         return false;
     }
+    let notes_types = t.can(Capability::NotesCreatureTypes);
     let blocks_stack = |a: &vellum_card::Ability| {
         a.layer()
             .is_some_and(|spec| !matches!(spec.affected, Objects::This))
             || a.replacement().is_some()
             || a.rule().is_some()
             || a.kind() == AbilityKind::ManaChange
+            // Creature types are noted for each token by itself.
+            || (notes_types && a.notes_creature_type())
     };
     if what.face(t).abilities.iter().any(blocks_stack) {
         return false;

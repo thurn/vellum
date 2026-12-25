@@ -682,6 +682,22 @@ fn attackers_declared(trigger: &Trigger) -> Vec<(&'static str, Kind, String, Tri
         .collect()
 }
 
+/// A trigger about a card name or a creature type that the resolution making it chose, without
+/// that limit.
+fn chosen_value(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> {
+    let mut any = *trigger;
+    let (field, name) = if trigger.chosen_name {
+        any.chosen_name = false;
+        ("trigger chosen name", "any name")
+    } else if trigger.chosen_type {
+        any.chosen_type = false;
+        ("trigger chosen type", "any type")
+    } else {
+        return None;
+    };
+    Some((field, Kind::TriggerSubject, name.to_owned(), any))
+}
+
 fn trigger_neighbours(
     ability: &Ability,
     at: &str,
@@ -760,17 +776,7 @@ fn trigger_neighbours(
         ));
     }
     out.extend(duration(trigger));
-    if trigger.chosen_name {
-        out.push((
-            "trigger chosen name",
-            Kind::TriggerSubject,
-            "any name".to_owned(),
-            Trigger {
-                chosen_name: false,
-                ..*trigger
-            },
-        ));
-    }
+    out.extend(chosen_value(trigger));
     out.extend(attackers_declared(trigger));
     // Miracle and room abilities fire directly. They never register a listener to expire.
     if !trigger.delayed && !matches!(trigger.event, TriggerEvent::Miracle | TriggerEvent::Room(_)) {

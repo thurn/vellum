@@ -223,6 +223,9 @@ impl Holes<'_> {
                 ..Said::default()
             },
             // Choose One (krskVfn2v5Q 16:53.0) with a composed instruction.
+            Purpose::RemoveCounterKind if prompt.moves_counter() => {
+                Said::choose_one(Msg::prompt_move_counter_kind_subtitle())
+            }
             Purpose::RemoveCounterKind => {
                 Said::choose_one(Msg::prompt_remove_counter_kind_subtitle())
             }

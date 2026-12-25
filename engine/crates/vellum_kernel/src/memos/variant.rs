@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Compares and carries over what the store holds.
 
-use super::{Layout, Memo, Zone};
+use super::{Layout, Memo, ObjectMarks, Zone};
 use crate::layout::Number;
 use crate::relayout::{number, slot};
 
@@ -57,6 +57,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Damaged | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }
             | Memo::SecretChoice { .. }
+            | Memo::NotedType(_)
             | Memo::CastFromGraveyard(_)
             | Memo::Cast
             | Memo::Solved
@@ -107,6 +108,34 @@ impl<L: Layout> Memo<L> {
         }
     }
 
+    /// Whether an object in `zone` may remember it: one in [`Memo::zone`], and for the memo
+    /// of a spell cast face down that turns face up as it is used, a spell on the stack too.
+    /// A spell cast for its sneak cost remembers what the creature it returned was attacking,
+    /// as a card in hand does for ninjutsu. A card in exile remembers that an effect gave it
+    /// suspend.
+    #[inline]
+    pub(super) fn held_in(self, zone: Zone) -> bool {
+        zone == self.zone()
+            || (matches!(
+                self,
+                Memo::TurnsUpWhenUsed
+                    | Memo::ManaSpent(_)
+                    | Memo::ColorSpent(_, _)
+                    | Memo::ManaSpentFrom(_, _)
+                    | Memo::Cast
+                    | Memo::CastFrom(_)
+                    | Memo::EnteredFrom(_)
+                    | Memo::Kicked(_)
+                    | Memo::GiftTo(_)
+                    | Memo::CostAttackedPlayer(_)
+                    | Memo::CostAttackedPlaneswalker(_)
+            ) && zone == Zone::Stack)
+            || (zone == Zone::Exile
+                && matches!(self, Memo::Marks(marks)
+                    if ObjectMarks::SUSPEND.union(ObjectMarks::RETURNS_TO_HAND).contains(marks)))
+            || (matches!(self, Memo::LorePutBy(_)) && zone == Zone::Exile)
+    }
+
     /// Whether `other` duplicates this memo on the same object. A permanent can use
     /// several different abilities or convoke several different spells in a turn.
     #[inline]
@@ -139,7 +168,9 @@ impl<L: Layout> Memo<L> {
             (Memo::Holds(a), Memo::Holds(b)) => a == b,
             // An object may have had several modes chosen, one memo for each.
             (Memo::ModeChosen { .. }, Memo::ModeChosen { .. })
-            | (Memo::ModeChosenThisTurn { .. }, Memo::ModeChosenThisTurn { .. }) => self == other,
+            | (Memo::ModeChosenThisTurn { .. }, Memo::ModeChosenThisTurn { .. })
+            // Each creature type noted is a memo of its own.
+            | (Memo::NotedType(_), Memo::NotedType(_)) => self == other,
             // A card remembers one thing its cost's creature attacked, a player or a
             // planeswalker.
             (
@@ -233,6 +264,7 @@ impl<L: Layout> Memo<L> {
             Memo::PhyrexianLife(symbols) => Memo::PhyrexianLife(symbols),
             Memo::EnteredFrom(zone) => Memo::EnteredFrom(zone),
             Memo::SecretChoice { number, by } => Memo::SecretChoice { number, by },
+            Memo::NotedType(number) => Memo::NotedType(number),
             Memo::AbilityTriggered { card, ability } => Memo::AbilityTriggered {
                 card: crate::relayout::card(card),
                 ability,

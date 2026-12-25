@@ -484,6 +484,9 @@ impl Scope<'_> {
             {
                 Err(Malformed::ChosenAmong)
             }
+            Effect::Choice(crate::ChoiceEffect::NoteUnnotedCreatureType) => {
+                super::trigger::notes_creature_type(self.ability)
+            }
             Effect::Choice(choice) => super::choices::choice(choice),
             Effect::Sequence(_)
             | Effect::CreateTokensWithCounters(_)
@@ -580,6 +583,8 @@ impl Scope<'_> {
             | Effect::RemoveAllCounters(_)
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
+            | Effect::MoveOneOfEachMissingCounter { .. }
+            | Effect::MoveSomeCounters { .. }
             | Effect::PutCountersOf { .. }
             | Effect::AddCountersToBoth { .. }
             | Effect::AddCountersUpTo { .. }

@@ -128,3 +128,15 @@ fn a_rollout_leaves_an_opponent_their_poison_and_takes_their_energy() {
     let d = about(Seat::P0, &[energy, poison]);
     assert_eq!(answer(d), Some(Opt::Number(poison as u8)));
 }
+
+/// A counter that is moved ends up on another permanent, so nothing is gained by moving more of
+/// them than the one an instruction to move "one or more" requires.
+#[test]
+fn a_rollout_moves_one_counter_and_stops() {
+    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK, DECK]).unwrap();
+    let mut s = State::new(&t, 1, Profile::EXACT).unwrap();
+    let mine = bear(&t, &mut s, Seat::P0, &[(CounterKind::MinusOne, 1)]);
+    let mut d = question(Seat::P0, mine, &[CounterKind::MinusOne], true);
+    d.prompt = Prompt::move_counter_kind();
+    assert_eq!(answer(&t, &s, &d), Some(Opt::Done));
+}

@@ -163,6 +163,25 @@ pub const fn move_any_counter(from: Objects, to: Objects) -> Effect {
     }
 }
 
+/// [`Effect::MoveOneOfEachMissingCounter`]: "move a counter of each kind not on [to] from [from]
+/// onto [to]", for the first ability of Goldberry, River-Daughter. Both sides name one permanent.
+/// One counter moves for each kind that `from` has and `to` has none of as the instruction is
+/// carried out, all at once, and nobody chooses. What moving is, and when nothing moves, is on
+/// [`move_counter`].
+pub const fn move_one_of_each_missing_counter(from: Objects, to: Objects) -> Effect {
+    Effect::MoveOneOfEachMissingCounter { from, to }
+}
+
+/// [`Effect::MoveSomeCounters`]: "move one or more counters from [from] onto [to]", for the second
+/// ability of Goldberry, River-Daughter. Both sides name one permanent. The controller of the
+/// spell or ability chooses the counters as it resolves
+/// ([CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)), one at a time and at least
+/// one, and they move at once. "If you do" after it ([`crate::Condition::Did`]) asks whether a
+/// counter moved.
+pub const fn move_some_counters(from: Objects, to: Objects) -> Effect {
+    Effect::MoveSomeCounters { from, to }
+}
+
 /// [`Effect::PutCountersOf`]: "put [from]'s counters on [to]", every counter of every kind that
 /// `from` has, or had as it last existed.
 pub const fn put_counters_of(from: Objects, to: Objects) -> Effect {

@@ -28,6 +28,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Err(Malformed::Chosen)
             }
         }
+        ChoiceEffect::NoteUnnotedCreatureType => Ok(()),
         ChoiceEffect::CreateOneOf { tokens } => {
             if tokens.len() > 1 && all_different(tokens) {
                 Ok(())

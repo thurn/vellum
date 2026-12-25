@@ -128,6 +128,8 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::RemoveAllCounters(_)
         | Effect::DoubleCounters { .. }
         | Effect::MoveCounter { .. }
+        | Effect::MoveOneOfEachMissingCounter { .. }
+        | Effect::MoveSomeCounters { .. }
         | Effect::PutCountersOf { .. }
         | Effect::AddCountersToBoth { .. }
         | Effect::PutOneOfEachTriggeredCounterKind(_)

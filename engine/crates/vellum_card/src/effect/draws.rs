@@ -116,6 +116,8 @@ impl Effect {
             | Effect::DiscardUpTo { .. }
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
+            | Effect::MoveOneOfEachMissingCounter { .. }
+            | Effect::MoveSomeCounters { .. }
             | Effect::PutCountersOf { .. }
             | Effect::AddCountersToBoth { .. }
             | Effect::PutOneOfEachTriggeredCounterKind(_)

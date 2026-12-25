@@ -88,6 +88,9 @@ pub struct Trigger {
     /// Whether this delayed trigger happens only to an object with the card name that the
     /// resolution making it chose ([`Trigger::with_the_chosen_name`]).
     pub chosen_name: bool,
+    /// Whether this delayed trigger happens only to a spell of the creature type that the
+    /// resolution making it chose ([`Trigger::of_the_chosen_type`]).
+    pub chosen_type: bool,
 }
 
 /// Which cast this turn a trigger listens for. By [`CastNumber::InTurn`] and

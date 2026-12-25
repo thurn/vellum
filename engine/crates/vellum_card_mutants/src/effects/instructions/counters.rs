@@ -362,3 +362,42 @@ pub(super) fn up_to_and_entering(effect: Effect, add: &mut impl FnMut(Kind, Stri
         _ => {}
     }
 }
+
+/// Several counters moved ([`Effect::MoveOneOfEachMissingCounter`], [`Effect::MoveSomeCounters`],
+/// which `build` makes): the other of the two ways to choose them, the other way round, and from
+/// or onto other objects.
+pub(super) fn moved(
+    from: Objects,
+    to: Objects,
+    build: &dyn Fn(Objects, Objects) -> Effect,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let (name, other) = if matches!(build(from, to), Effect::MoveSomeCounters { .. }) {
+        (
+            "one of each kind it lacks",
+            Effect::MoveOneOfEachMissingCounter { from, to },
+        )
+    } else {
+        ("one or more", Effect::MoveSomeCounters { from, to })
+    };
+    add(Kind::PlacedCounter, name.to_owned(), other);
+    add(
+        Kind::EffectObjects,
+        "from and to swapped".to_owned(),
+        build(to, from),
+    );
+    for (name, other) in objects_in(from, &|from| build(from, to)) {
+        add(
+            Kind::EffectObjects,
+            format!("from {name}"),
+            build(other, to),
+        );
+    }
+    for (name, other) in objects_in(to, &|to| build(from, to)) {
+        add(
+            Kind::EffectObjects,
+            format!("to {name}"),
+            build(from, other),
+        );
+    }
+}

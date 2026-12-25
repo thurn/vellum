@@ -396,6 +396,18 @@ impl Prompt {
         Self::new(Purpose::RemoveCounterKind).count(player as u16 + 1)
     }
 
+    /// The choice of which kind of counter to move next from a permanent onto another
+    /// ([`Purpose::RemoveCounterKind`]), which has a most of 1 so that it is told from a removal.
+    pub const fn move_counter_kind() -> Prompt {
+        Self::new(Purpose::RemoveCounterKind).most(1)
+    }
+
+    /// Whether the counter a [`Purpose::RemoveCounterKind`] prompt takes goes onto another
+    /// permanent ([`Prompt::move_counter_kind`]).
+    pub fn moves_counter(self) -> bool {
+        self.purpose == Purpose::RemoveCounterKind && self.most == 1
+    }
+
     /// The player a [`Purpose::RemoveCounterKind`] prompt removes a counter from, or `None` for one
     /// about a permanent ([`Prompt::remove_counter_of`]).
     pub fn counters_of_player(self) -> Option<crate::ids::Seat> {

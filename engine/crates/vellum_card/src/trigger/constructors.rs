@@ -482,6 +482,19 @@ impl Trigger {
         }
     }
 
+    /// "When you next cast a creature spell of that type this turn": a delayed trigger on casting
+    /// ([`Trigger::next_this_turn`]) whose spell must also have the creature type that an
+    /// instruction earlier in the same resolution chose or noted
+    /// ([`crate::ChoiceEffect::NoteUnnotedCreatureType`]). The ability keeps that type as
+    /// [`crate::Effect::Delay`] makes it, so a later choice changes nothing.
+    #[must_use]
+    pub const fn of_the_chosen_type(self) -> Trigger {
+        Trigger {
+            chosen_type: true,
+            ..self
+        }
+    }
+
     /// "At the beginning of the next turn's [step]", even if this turn has another such step.
     pub const fn next_turn_step(step: TurnStep) -> Trigger {
         Trigger {

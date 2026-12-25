@@ -245,6 +245,7 @@ impl Effect {
             | Effect::Adapt(_)
             | Effect::Choice(
                 crate::ChoiceEffect::ChooseSecretly { .. }
+                | crate::ChoiceEffect::NoteUnnotedCreatureType
                 | crate::ChoiceEffect::CreateOneOf { .. },
             )
             | Effect::EndTurn => Operands::NONE,
@@ -460,6 +461,8 @@ impl Effect {
             | Effect::MoveCounter {
                 from: objects, to, ..
             }
+            | Effect::MoveOneOfEachMissingCounter { from: objects, to }
+            | Effect::MoveSomeCounters { from: objects, to }
             | Effect::PutCountersOf { from: objects, to }
             | Effect::AddCountersToBoth {
                 first: objects,

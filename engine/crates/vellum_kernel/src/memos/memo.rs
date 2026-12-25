@@ -486,6 +486,10 @@ pub enum Memo<L: Layout = Small> {
     /// never nobody. Written only in a game with a card that asks ([`State::note_met`]), and
     /// ended as the next turn begins.
     Met(PlayerSet, u8),
+    /// The creature type with this number was noted for this permanent
+    /// ([`vellum_card::ChoiceEffect::NoteUnnotedCreatureType`]), one memo for each. Every player
+    /// knows it. It is no copiable value, so a copy starts with none.
+    NotedType(u8),
 }
 
 impl<L: Layout> Memo<L> {
@@ -497,7 +501,10 @@ impl<L: Layout> Memo<L> {
             Memo::X(_) | Memo::Kicked(_) | Memo::Devoured(_) => Kinds::X,
             Memo::ExiledWith(_) | Memo::LastChosenBy(_) | Memo::CraftMaterial => Kinds::EXILED_WITH,
             Memo::ExiledUntil(_) => Kinds::EXILED_UNTIL,
-            Memo::Chosen(_) | Memo::ModeChosen { .. } | Memo::SecretChoice { .. } => Kinds::CHOSEN,
+            Memo::Chosen(_)
+            | Memo::ModeChosen { .. }
+            | Memo::SecretChoice { .. }
+            | Memo::NotedType(_) => Kinds::CHOSEN,
             Memo::Really(_) | Memo::Doors(_) => Kinds::REALLY,
             Memo::PutOntoBattlefieldWith(_) | Memo::PairedWith(_) | Memo::PairedUnder(_) => {
                 Kinds::PUT_WITH
@@ -568,6 +575,7 @@ impl<L: Layout> Memo<L> {
             | Memo::X(_)
             | Memo::Chosen(_)
             | Memo::SecretChoice { .. }
+            | Memo::NotedType(_)
             | Memo::Really(_)
             | Memo::PutOntoBattlefieldWith(_)
             | Memo::PhasedOutUnder(_)
@@ -646,34 +654,6 @@ impl<L: Layout> Memo<L> {
         }
     }
 
-    /// Whether an object in `zone` may remember it: one in [`Memo::zone`], and for the memo
-    /// of a spell cast face down that turns face up as it is used, a spell on the stack too.
-    /// A spell cast for its sneak cost remembers what the creature it returned was attacking,
-    /// as a card in hand does for ninjutsu. A card in exile remembers that an effect gave it
-    /// suspend.
-    #[inline]
-    pub(super) fn held_in(self, zone: Zone) -> bool {
-        zone == self.zone()
-            || (matches!(
-                self,
-                Memo::TurnsUpWhenUsed
-                    | Memo::ManaSpent(_)
-                    | Memo::ColorSpent(_, _)
-                    | Memo::ManaSpentFrom(_, _)
-                    | Memo::Cast
-                    | Memo::CastFrom(_)
-                    | Memo::EnteredFrom(_)
-                    | Memo::Kicked(_)
-                    | Memo::GiftTo(_)
-                    | Memo::CostAttackedPlayer(_)
-                    | Memo::CostAttackedPlaneswalker(_)
-            ) && zone == Zone::Stack)
-            || (zone == Zone::Exile
-                && matches!(self, Memo::Marks(marks)
-                    if ObjectMarks::SUSPEND.union(ObjectMarks::RETURNS_TO_HAND).contains(marks)))
-            || (matches!(self, Memo::LorePutBy(_)) && zone == Zone::Exile)
-    }
-
     /// Whether the layers read it: a static ability may apply only while a cost was paid,
     /// as one with impending does
     /// (see [CR 702.176a](https://yawgatog.com/resources/magic-rules/#R702176a)), while a
@@ -695,6 +675,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledUntil(_)
             | Memo::Chosen(_)
             | Memo::SecretChoice { .. }
+            | Memo::NotedType(_)
             | Memo::Really(_)
             | Memo::PutOntoBattlefieldWith(_)
             | Memo::PhasedOutUnder(_)
@@ -773,6 +754,7 @@ impl<L: Layout> Memo<L> {
             | Memo::X(_)
             | Memo::Chosen(_)
             | Memo::SecretChoice { .. }
+            | Memo::NotedType(_)
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)
             | Memo::ControlledBy(_)

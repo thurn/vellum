@@ -486,6 +486,10 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::RemoveAllCounters(objects) => counters::remove_all_instruction(self, objects)?,
             Effect::DoubleCounters { objects, kind } => counters::double(self, objects, kind)?,
             Effect::MoveCounter { kind, from, to } => counters::move_one(self, kind, from, to)?,
+            Effect::MoveOneOfEachMissingCounter { from, to } => {
+                counters::moved::one_of_each_missing(self, from, to)?
+            }
+            Effect::MoveSomeCounters { from, to } => counters::moved::some(self, from, to)?,
             Effect::PutCountersOf { from, to } => counters::put_all_of(self, from, to)?,
             Effect::PutOneOfEachTriggeredCounterKind(to) => {
                 counters::put_triggered_kinds(self, to)?
@@ -765,6 +769,8 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::RemoveAllCounters(_)
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
+            | Effect::MoveOneOfEachMissingCounter { .. }
+            | Effect::MoveSomeCounters { .. }
             | Effect::PutCountersOf { .. }
             | Effect::AddCountersToBoth { .. }
             | Effect::PutOneOfEachTriggeredCounterKind(_)

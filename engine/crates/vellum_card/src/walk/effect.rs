@@ -156,6 +156,8 @@ impl Effect {
                 | Effect::RemoveAllCounters(_)
                 | Effect::DoubleCounters { .. }
                 | Effect::MoveCounter { .. }
+                | Effect::MoveOneOfEachMissingCounter { .. }
+                | Effect::MoveSomeCounters { .. }
                 | Effect::PutCountersOf { .. }
                 | Effect::AddCountersToBoth { .. }
                 | Effect::PutOneOfEachTriggeredCounterKind(_)
@@ -255,6 +257,8 @@ impl Effect {
             // Doubling counters, and putting as many as another object has, only adds counters
             // of a kind already present; removing or paying counters places none.
             Effect::DoubleCounters { .. }
+            | Effect::MoveOneOfEachMissingCounter { .. }
+            | Effect::MoveSomeCounters { .. }
             | Effect::PutCountersOf { .. }
             | Effect::PutOneOfEachTriggeredCounterKind(_)
             | Effect::RemoveCounters { .. }

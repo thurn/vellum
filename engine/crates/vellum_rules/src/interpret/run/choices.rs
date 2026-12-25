@@ -9,6 +9,7 @@ use vellum_card::{
     Purpose, Subtype,
 };
 use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::event::Event;
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -34,6 +35,7 @@ pub(super) fn instruction<L: Layout>(
             prompt,
         } => for_each_player(run, players, among, prompt),
         ChoiceEffect::CreateOneOf { tokens } => create_one_of(run, tokens),
+        ChoiceEffect::NoteUnnotedCreatureType => note_type(run),
     }
 }
 
@@ -58,6 +60,35 @@ fn secretly<L: Layout>(
     let about = Bitboard::single(source.slot);
     let value = choices::catalog_among(game, resolution, you, kind, prompt, about, offered)?;
     game.state.choose_secretly(source.slot, value, you)?;
+    Ok(Outcome::of(Bitboard::EMPTY, 1)?)
+}
+
+/// "Note a creature type that hasn't been noted for this Saga." The controller chooses as the
+/// instruction is reached (see CR 608.2d) and the source remembers the type
+/// ([`vellum_kernel::State::note_creature_type`]). A type can be noted after the source has left:
+/// the ability does as much as it can (see CR 609.3), and what it goes on to do needs only the
+/// type.
+fn note_type<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
+    let you = run.you();
+    // The object the ability came from, though it may have left since (see CR 113.7a).
+    let (source, info) = (run.scene().subject.of.source, run.scene().subject.info);
+    let kind = ChosenKind::CreatureType;
+    let numbers = ChosenValue::<L>::candidates(run.game().table, kind);
+    let unnoted: Vec<u8> = numbers
+        .filter(|&n| !source.is_some_and(|source| run.state().has_noted_type(source, info, n)))
+        .collect();
+    let about = source
+        .filter(|&source| run.state().permanent(source).is_some())
+        .map_or(Bitboard::EMPTY, |source| Bitboard::single(source.slot));
+    let (game, resolution) = run.resolving();
+    let prompt = Prompt::new(kind.purpose());
+    let offered = |n| unnoted.contains(&n);
+    let value = choices::catalog_among(game, resolution, you, kind, prompt, about, offered)?;
+    game.sink.note(Event::ValueChosen { player: you, value });
+    if let Some(source) = source {
+        (game.state).note_creature_type(game.table, source, value.number())?;
+    }
+    run.remember_chosen(value);
     Ok(Outcome::of(Bitboard::EMPTY, 1)?)
 }
 

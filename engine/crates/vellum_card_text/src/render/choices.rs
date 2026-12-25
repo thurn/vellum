@@ -23,6 +23,10 @@ impl Ctx {
             &ChoiceEffect::ChooseForEachPlayer { players, among, .. } => {
                 self.up_to_one_of_each(players, among, "choose")
             }
+            ChoiceEffect::NoteUnnotedCreatureType => format!(
+                "note a creature type that hasn't been noted for {}",
+                self.this
+            ),
             ChoiceEffect::CreateOneOf { tokens } => {
                 let one = |token| self.created_tokens(token, Amount::Fixed(1), Arrival::NONE);
                 let tokens: Vec<String> = tokens.iter().copied().map(one).collect();

@@ -131,6 +131,18 @@ impl Ability {
         self.runs_effect(&|effect| matches!(effect, Effect::PutOneOfEachTriggeredCounterKind(_)))
     }
 
+    /// Whether its effect notes a creature type for its source
+    /// ([`super::ChoiceEffect::NoteUnnotedCreatureType`]), so that it must know which were noted
+    /// even once that source has left.
+    pub fn notes_creature_type(&self) -> bool {
+        self.runs_effect(&|effect| {
+            matches!(
+                effect,
+                Effect::Choice(super::ChoiceEffect::NoteUnnotedCreatureType)
+            )
+        })
+    }
+
     /// The objects this ability has a player choose any number of ([`Effect::ChooseCards`] with
     /// [`PickLimit::UpTo`]), as "you may sacrifice any number of other creatures" does.
     pub fn any_number_of(&self) -> Option<Objects> {

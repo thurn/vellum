@@ -140,6 +140,8 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::RemoveAllCounters(_)
         | Effect::DoubleCounters { .. }
         | Effect::MoveCounter { .. }
+        | Effect::MoveOneOfEachMissingCounter { .. }
+        | Effect::MoveSomeCounters { .. }
         | Effect::PutCountersOf { .. }
         | Effect::AddCountersToBoth { .. }
         | Effect::PutOneOfEachTriggeredCounterKind(_)

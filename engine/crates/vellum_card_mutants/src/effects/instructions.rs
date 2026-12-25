@@ -547,6 +547,12 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         }
         Effect::AddCountersToBoth { .. } => counters::to_both(*effect, &mut add),
         Effect::PutCountersOf { from, to } => counters::counters_of(from, to, &mut add),
+        Effect::MoveOneOfEachMissingCounter { from, to } => {
+            counters::moved(from, to, &|from, to| Effect::MoveOneOfEachMissingCounter { from, to }, &mut add);
+        }
+        Effect::MoveSomeCounters { from, to } => {
+            counters::moved(from, to, &|from, to| Effect::MoveSomeCounters { from, to }, &mut add);
+        }
         Effect::PutOneOfEachTriggeredCounterKind(o) => {
             objects_of(o, Effect::PutOneOfEachTriggeredCounterKind, &mut add);
         }

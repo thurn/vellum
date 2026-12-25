@@ -375,6 +375,11 @@ public final class VellumForgeHarness {
         SpellAbilityStackInstance resolving;
         /** What is left of the counters that the resolving object distributes, by permanent. */
         List<JsonObject> shares = new ArrayList<>();
+        /**
+         * How many counters of each kind the resolving ability moves ("move one or more counters
+         * from this creature"): its `counter` and `n`, or `n` alone where there is one kind.
+         */
+        List<JsonObject> moved = new ArrayList<>();
         // While advancing: the turn, phase, and maximum stack size to reach.
         int advanceTurn;
         PhaseType advancePhase;
@@ -1298,6 +1303,10 @@ public final class VellumForgeHarness {
                     shares.clear();
                     if (step.has("counters")) {
                         step.getAsJsonArray("counters").forEach(share -> shares.add(share.getAsJsonObject()));
+                    }
+                    moved.clear();
+                    if (step.has("moved")) {
+                        step.getAsJsonArray("moved").forEach(kind -> moved.add(kind.getAsJsonObject()));
                     }
                     mode = Mode.RESOLVE;
                     return null;
@@ -3919,6 +3928,10 @@ public final class VellumForgeHarness {
         @Override
         public CounterType chooseCounterType(List<CounterType> options, SpellAbility sa, String prompt,
                 Map<String, Object> params) {
+            if (movesSome(sa)) {
+                // Forge asks for the kinds in turn. The first asked about must give a counter.
+                return options.stream().filter(kind -> moved(kind) > 0).findFirst().orElse(options.get(0));
+            }
             JsonObject removed = run.takeFor(player, REMOVE_ONE);
             if (removed != null) {
                 CounterType kind = CounterType.getType(removed.get("counter").getAsString());
@@ -4731,8 +4744,26 @@ public final class VellumForgeHarness {
                     && !sa.usesTargeting() && !run.shares.isEmpty();
         }
 
+        /** Whether `sa` moves counters whose number of each kind Vellum chose. */
+        private boolean movesSome(SpellAbility sa) {
+            return sa != null && sa.getApi() == ApiType.MoveCounter && !run.moved.isEmpty();
+        }
+
+        private int moved(CounterType kind) {
+            return run.moved.stream()
+                    .filter(m -> !m.has("counter") || CounterType.getType(m.get("counter").getAsString()).equals(kind))
+                    .mapToInt(m -> m.get("n").getAsInt()).sum();
+        }
+
         @Override
         public int chooseNumber(SpellAbility sa, String title, int min, int max, Map<String, Object> params) {
+            if (movesSome(sa)) {
+                int amount = moved((CounterType) params.get("CounterType"));
+                if (amount < min || amount > max) {
+                    throw new StepFailed(amount + " counters outside " + min + ".." + max);
+                }
+                return amount;
+            }
             if (distributes(sa)) {
                 return run.shares.remove(0).get("count").getAsInt();
             }

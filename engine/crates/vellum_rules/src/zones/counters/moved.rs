@@ -1,0 +1,155 @@
+//! Several counters moved at once from one permanent onto another: one of each kind the second
+//! has none of, or those a player chooses one at a time.
+//!
+//! What moving a counter is, and when it can't be done, is on [`super::move_one`] (see CR 122.5).
+//! Every counter is chosen before the first one moves, so that the counters of one kind are put
+//! on the second permanent together, and a replacement effect of counters applies to them once.
+//!
+//! Implements: none. Moves counters as its parent module does (see CR 122.5).
+
+use vellum_card::{Objects, Players};
+use vellum_kernel::Number as _;
+use vellum_kernel::reference::Permanent;
+
+use super::{Putter, Together, any, listened};
+use crate::bitboard::Bitboard;
+use crate::card::{Prompt, Stop};
+use crate::fixed::Full;
+use crate::interpret::{Outcome, Run};
+use crate::layout::Layout;
+use crate::replacement::event::CounterAction;
+use crate::state::CounterKind;
+
+/// The permanent that `from` names and the one that `to` names, or `None` where counters can't
+/// move between them: one is no longer on the battlefield, or both are the same object (see
+/// CR 122.5).
+fn ends<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Objects,
+    to: Objects,
+) -> Option<(Permanent<L>, Permanent<L>)> {
+    let mut sources = run.permanents(from);
+    let mut onto = run.permanents(to);
+    let source = run.state().next_permanent(&mut sources)?;
+    let onto = run.state().next_permanent(&mut onto)?;
+    (source.slot() != onto.slot()).then_some((source, onto))
+}
+
+/// [`Effect::MoveOneOfEachMissingCounter`](vellum_card::Effect::MoveOneOfEachMissingCounter):
+/// "Move a counter of each kind not on [to] from [from] onto [to]". The kinds are those that
+/// `from` has and `to` has none of as the instruction is reached. The outcome is the permanent
+/// given the counters, and how many moved.
+#[cold]
+#[inline(never)]
+pub(crate) fn one_of_each_missing<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Objects,
+    to: Objects,
+) -> Result<Outcome<L>, Full> {
+    let Some((source, onto)) = ends(run, from, to) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let s = run.state();
+    let moved: Vec<(CounterKind, u64)> = (CounterKind::ALL.iter())
+        .filter(|&&kind| {
+            any::on(s, source.slot(), Some(kind)) > 0 && any::on(s, onto.slot(), Some(kind)) == 0
+        })
+        .map(|&kind| (kind, 1))
+        .collect();
+    transfer(run, source, onto, &moved)
+}
+
+/// [`Effect::MoveSomeCounters`](vellum_card::Effect::MoveSomeCounters): "Move one or more
+/// counters from [from] onto [to]". The controller of the spell or ability chooses the counters
+/// as the instruction is reached (see CR 608.2d), one at a time by their kind, and may stop after
+/// the first ([`Prompt::move_counter_kind`]). A first counter that could only be of one kind is
+/// not asked about. The outcome is the permanent given the counters, and how many moved, so "If
+/// you do" after it fails when there was no counter to move.
+#[cold]
+#[inline(never)]
+pub(crate) fn some<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Objects,
+    to: Objects,
+) -> Result<Outcome<L>, Stop> {
+    let Some((source, onto)) = ends(run, from, to) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let Some(player) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let slot = source.slot();
+    // Each kind the source has, how many of it are there and how many were chosen.
+    let mut kinds: Vec<(CounterKind, u64, u64)> = (CounterKind::ALL.iter())
+        .map(|&kind| (kind, any::on(run.state(), slot, Some(kind)), 0))
+        .filter(|&(_, there, _)| there > 0)
+        .collect();
+    let mut first = true;
+    loop {
+        let left = (kinds.iter())
+            .filter(|(_, there, chosen)| chosen < there)
+            .map(|&(kind, ..)| kind);
+        let only = left.clone().next();
+        let prompt = Prompt::move_counter_kind();
+        let next = match any::asking(player, left, !first, prompt)? {
+            Some(question) => {
+                let question = question.about(Bitboard::single(slot));
+                let (game, resolution) = run.resolving();
+                let answer = resolution.answer(game, &question)?;
+                any::answered(question.candidates.option(answer))
+            }
+            // The first counter can be of one kind alone, or no counter is left.
+            None => only,
+        };
+        let Some(next) = next else {
+            break;
+        };
+        for (kind, _, chosen) in &mut kinds {
+            if *kind == next {
+                *chosen += 1;
+            }
+        }
+        first = false;
+    }
+    let moved: Vec<(CounterKind, u64)> = (kinds.iter())
+        .filter(|&&(_, _, chosen)| chosen > 0)
+        .map(|&(kind, _, chosen)| (kind, chosen))
+        .collect();
+    Ok(transfer(run, source, onto, &moved)?)
+}
+
+/// Removes the counters `moved` from `source` and puts them on `onto` by an effect, all in one
+/// instruction, so a "one or more counters" ability triggers once for them.
+fn transfer<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    source: Permanent<L>,
+    onto: Permanent<L>,
+    moved: &[(CounterKind, u64)],
+) -> Result<Outcome<L>, Full> {
+    if moved.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let count = |n: u64| L::Count::try_from_u64(n).ok_or_else(Full::here);
+    let by = Putter::effect(run.you());
+    let game = run.game();
+    for &(kind, n) in moved {
+        super::remove(game, source, kind, count(n)?)?;
+    }
+    let mut together = listened(game.table).then(|| Together::new(by));
+    for &(kind, n) in moved {
+        match &mut together {
+            Some(together) => {
+                together.add(game, onto, kind, count(n)?, CounterAction::Plain)?;
+            }
+            None => super::add(game, onto, kind, count(n)?, by)?,
+        }
+    }
+    if let Some(together) = together {
+        together.finish(game.state, game.table)?;
+    }
+    let total = moved.iter().map(|&(_, n)| n).sum();
+    Ok(Outcome::of_count(
+        Bitboard::single(onto.slot()),
+        count(total)?,
+    ))
+}

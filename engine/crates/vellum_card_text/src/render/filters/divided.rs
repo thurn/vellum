@@ -98,6 +98,36 @@ impl Ctx {
         vec![self.clause(crate::Players::You, ("move", "moves"), |_| rest.clone())]
     }
 
+    /// "Move a counter of each kind not on this creature from another target permanent you control
+    /// onto this creature".
+    pub(in crate::render) fn move_one_of_each_missing_counter(
+        &mut self,
+        from: crate::Objects,
+        to: crate::Objects,
+    ) -> Vec<String> {
+        let rest = format!(
+            "a counter of each kind not on {} from {} onto {}",
+            self.objects(to),
+            self.objects(from),
+            self.objects(to)
+        );
+        vec![self.clause(crate::Players::You, ("move", "moves"), |_| rest.clone())]
+    }
+
+    /// "Move one or more counters from this creature onto another target permanent you control".
+    pub(in crate::render) fn move_some_counters(
+        &mut self,
+        from: crate::Objects,
+        to: crate::Objects,
+    ) -> Vec<String> {
+        let rest = format!(
+            "one or more counters from {} onto {}",
+            self.objects(from),
+            self.objects(to)
+        );
+        vec![self.clause(crate::Players::You, ("move", "moves"), |_| rest.clone())]
+    }
+
     /// "Put its counters on target creature you control".
     pub(in crate::render) fn put_counters_of(
         &mut self,

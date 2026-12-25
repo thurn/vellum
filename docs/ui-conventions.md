@@ -2620,7 +2620,9 @@ recordings do not show them.
   permanent or player, shown with its counter badge, and Done when the removal
   is 'up to'. A player whose counter is removed has the outline of a chosen
   target. The heading is Choose One. The composed instruction is Remove a
-  counter.
+  counter. A counter that goes onto another permanent is chosen the same way,
+  one counter at a time, with Done once the first is chosen where one or more
+  may move. The composed instruction is then Move a counter.
 - **Choosing a replacement effect.** When a draw could be replaced by dredge,
   the player picks the card to dredge, or declines and draws, with the pick
   prompt Vellum uses for choosing up to a number of cards. The title reads

@@ -434,6 +434,8 @@ fn record(effect: &Effect, neighbours: &[(Kind, String, Effect)]) {
                 | Effect::AddPlayerCounters { .. }
                 | Effect::DistributeCounters { .. }
                 | Effect::MoveCounter { .. }
+                | Effect::MoveOneOfEachMissingCounter { .. }
+                | Effect::MoveSomeCounters { .. }
                 | Effect::PutCountersOf { .. }
                 | Effect::AddCountersToBoth { .. }
                 | Effect::AddCountersUpTo { .. }

@@ -19,6 +19,8 @@ impl Effect {
             | Effect::RemoveCounters { up_to: true, .. }
             // A move of any counter asks which kind.
             | Effect::MoveCounter { kind: None, .. }
+            // Which counters to move, one at a time.
+            | Effect::MoveSomeCounters { .. }
             | Effect::RemovePlayerCounters { kind: None, .. }
             | Effect::RemovePlayerCounters { up_to: true, .. }
             | Effect::AddCountersUpTo { .. }
@@ -215,6 +217,7 @@ impl Effect {
             | Effect::RemoveAllCounters(_)
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
+            | Effect::MoveOneOfEachMissingCounter { .. }
             | Effect::PutCountersOf { .. }
             | Effect::AddCountersToBoth { .. }
             | Effect::PutOneOfEachTriggeredCounterKind(_)
@@ -414,6 +417,8 @@ impl Effect {
             | Effect::RemoveAllCounters(_)
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
+            | Effect::MoveOneOfEachMissingCounter { .. }
+            | Effect::MoveSomeCounters { .. }
             | Effect::PutCountersOf { .. }
             | Effect::AddCountersToBoth { .. }
             | Effect::PutOneOfEachTriggeredCounterKind(_)

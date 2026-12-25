@@ -225,12 +225,24 @@ impl<L: Layout> Relayout for TriggerInfo<L> {
     }
 }
 
-/// What one row of a carried group is: an object, or a kind of counter that the event of a "one or
-/// more counters are put on" ability put ([`State::carry_counter_kind`]).
+/// What one row of a carried group is: an object, or a fact that is about no object.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Cargo<L: Layout> {
     Object(ObjectRef<L>),
+    // One variant for every fact: an object's slot has only one value to spare to tell the
+    // variants apart by, and a tag of its own would make the row larger.
+    Fact(Fact),
+}
+
+/// A fact a carried group holds beside or instead of objects.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Fact {
+    /// A kind of counter that the event of a "one or more counters are put on" ability put
+    /// ([`State::carry_counter_kind`]).
     CounterKind(CounterKind),
+    /// A creature type noted for the source of the ability, by its number
+    /// ([`State::note_creature_type`]).
+    CreatureType(u8),
 }
 
 impl<L: Layout> Default for Cargo<L> {
@@ -256,15 +268,15 @@ pub(crate) struct CarriedObject<L: Layout> {
     pub(crate) what: Cargo<L>,
 }
 
-// A state holds a queue of them, so a kind of counter is kept in the room of an object.
+// A state holds a queue of them, so a fact is kept in the room of an object.
 const _: () = assert!(size_of::<CarriedObject<crate::layout::Small>>() == 6);
 
 impl<L: Layout> CarriedObject<L> {
-    /// The object carried, or `None` for a kind of counter.
+    /// The object carried, or `None` for a fact.
     pub(crate) fn object(&self) -> Option<ObjectRef<L>> {
         match self.what {
             Cargo::Object(object) => Some(object),
-            Cargo::CounterKind(_) => None,
+            Cargo::Fact(_) => None,
         }
     }
 
@@ -280,7 +292,8 @@ impl<L: Layout> Hash for CarriedObject<L> {
         match self.what {
             // Hashed as it was before a group could hold anything else.
             Cargo::Object(object) => object.hash(h),
-            Cargo::CounterKind(kind) => kind.hash(h),
+            Cargo::Fact(Fact::CounterKind(kind)) => kind.hash(h),
+            Cargo::Fact(Fact::CreatureType(number)) => number.hash(h),
         }
         // Hashed only for an entrant, so any other group hashes as it did before.
         if !self.entrant.is_zero() {
@@ -302,7 +315,7 @@ impl<L: Layout> Relayout for CarriedObject<L> {
             left: M::Multiplicity::of(self.left.get()).expect("checked by `carried_objects_fit`"),
             what: match self.what {
                 Cargo::Object(object) => Cargo::Object(object.relayout()),
-                Cargo::CounterKind(kind) => Cargo::CounterKind(kind),
+                Cargo::Fact(fact) => Cargo::Fact(fact),
             },
         }
     }
@@ -574,7 +587,7 @@ impl<L: Layout> State<L> {
         }
         self.carried_objects.push(CarriedObject {
             group: info.subject,
-            what: Cargo::CounterKind(kind),
+            what: Cargo::Fact(Fact::CounterKind(kind)),
             ..CarriedObject::default()
         })?;
         Ok(info)
@@ -582,12 +595,31 @@ impl<L: Layout> State<L> {
 
     /// Whether the ability with `info` carries `kind` ([`State::carry_counter_kind`]).
     pub fn carries_counter_kind(&self, info: TriggerInfo<L>, kind: CounterKind) -> bool {
+        (self.carried_objects.iter()).any(|row| {
+            row.group == info.subject && row.what == Cargo::Fact(Fact::CounterKind(kind))
+        })
+    }
+
+    /// Has `group` hold the creature type with this number, once however often it is added.
+    pub(crate) fn carry_creature_type(&mut self, group: L::Index, number: u8) -> Result<(), Full> {
+        if self.carries_creature_type(group, number) {
+            return Ok(());
+        }
+        self.carried_objects.push(CarriedObject {
+            group,
+            what: Cargo::Fact(Fact::CreatureType(number)),
+            ..CarriedObject::default()
+        })
+    }
+
+    /// Whether `group` holds the creature type with this number.
+    pub(crate) fn carries_creature_type(&self, group: L::Index, number: u8) -> bool {
         (self.carried_objects.iter())
-            .any(|row| row.group == info.subject && row.what == Cargo::CounterKind(kind))
+            .any(|row| row.group == group && row.what == Cargo::Fact(Fact::CreatureType(number)))
     }
 
     /// The handle of a group that no row uses.
-    fn free_group(&self) -> Result<L::Index, Full> {
+    pub(crate) fn free_group(&self) -> Result<L::Index, Full> {
         (L::Slot::PLAYERS..stack_ref::<L>())
             .map(index::<L>)
             .find(|&group| !self.carried_objects.iter().any(|row| row.group == group))

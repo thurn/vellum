@@ -15,6 +15,7 @@ use super::subject::MatchSubject;
 use super::times::{self, times};
 use super::{ability, fires};
 use crate::card::Words;
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::{MatchedEvent, Reason, Recipient};
@@ -91,9 +92,11 @@ pub(super) fn match_delayed<L: Layout>(
         let trigger = &watched;
         let once = trigger.until.is_none();
         // The number a trigger "with the chosen name" carries is the name, which `named` reads,
+        // the number one "of that type" carries is the type, which `of_type` reads,
         // and the player one about "that player" carries is the one it watches.
         // One about a card played this way is about the land or the spell it became.
         let carried = !trigger.chosen_name
+            && !trigger.chosen_type
             && !about_a_player
             && !matches!(e, MatchedEvent::Played { .. })
             && d.info != TriggerInfo::default();
@@ -154,6 +157,7 @@ pub(super) fn match_delayed<L: Layout>(
             }
         } else if let Some(info) = fires(s, t, trigger, &mut of, e, None)?
             && (!trigger.chosen_name || named(s, t, d.info.amount, info.object))
+            && (!trigger.chosen_type || of_type(s, t, d.info.amount, info.object))
         {
             let mut info = if carried { d.info } else { info };
             // Each token of a stack that deals damage triggers it, with its own share.
@@ -337,6 +341,26 @@ fn named<L: Layout>(
         .and_then(|value| value.card_name(t));
     name.zip(object)
         .is_some_and(|(name, object)| s.has_name(t, object.slot, name))
+}
+
+/// Whether `spell`, which a trigger "of that type" ([`vellum_card::Trigger::of_the_chosen_type`])
+/// saw cast, has the creature type numbered `number`, as it is on the stack once it is cast. A
+/// changeling has every type, one that no card of the game names included.
+#[cold]
+#[inline(never)]
+fn of_type<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    number: L::Count,
+    spell: Option<ObjectRef<L>>,
+) -> bool {
+    let kind = ChosenKind::CreatureType;
+    let value =
+        (u8::try_from(number.to_i64()).ok()).and_then(|n| ChosenValue::<L>::of_number(kind, n));
+    value.zip(spell).is_some_and(|(value, spell)| {
+        let you = s.controller(spell.slot);
+        Filter::Chosen(kind).matches_x(s, t, spell.slot, you, &Words::NONE, value.x())
+    })
 }
 
 /// Queues `pending` `times` times if its intervening "if" clause holds (see CR 603.4), and says

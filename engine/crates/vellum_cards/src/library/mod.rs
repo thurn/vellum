@@ -143,6 +143,7 @@ pub mod modal_triggers;
 pub mod modified;
 pub mod mounted;
 pub mod moved_and_equipped;
+pub mod moved_and_noted;
 pub mod multiplayer;
 pub mod names_and_origins;
 mod no_abilities;
@@ -434,6 +435,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     standing_rules::BY_CARD,
     statics_reads::BY_CARD,
     station::BY_CARD,
+    moved_and_noted::BY_CARD,
     summons::BY_CARD,
     tallies::BY_CARD,
     target_amounts::BY_CARD,

@@ -847,6 +847,8 @@ vellum_card::bit_kinds! {
         ExploresAfterLeaving = 216,
         /// A card asks what kind of source damaged a permanent this turn ([`crate::Memo::Met`]).
         ReadsDamagedByKinds = 217,
+        /// An ability notes a creature type for its source ([`crate::State::has_noted_type`]).
+        NotesCreatureTypes = 218,
     }
     numbers below Capabilities::BITS;
 }

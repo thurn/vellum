@@ -74,7 +74,9 @@ impl<L: Layout> Policy<'_, L> {
     /// the counters that hurt it first, then the ones that do neither. Done, where the removal
     /// may stop, once only counters the decider would rather leave are left. Equal kinds take
     /// the first in [`CounterKind::ALL`] order, as the options are listed. A player's counters are
-    /// weighed the same way ([`worth_to_player`]), so an opponent keeps their poison.
+    /// weighed the same way ([`worth_to_player`]), so an opponent keeps their poison. A counter that
+    /// goes onto another permanent rids nobody of it, so a move of "one or more" counters stops
+    /// after the one it has to make.
     ///
     /// [`Purpose::RemoveCounterKind`]: vellum_engine::card::Purpose::RemoveCounterKind
     pub(super) fn remove_counter_kind(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
@@ -96,7 +98,7 @@ impl<L: Layout> Policy<'_, L> {
                 Some(2 + 2 * sign * worth(*kind))
             }
             // Between a kind to keep and one that does neither.
-            Some(Opt::Done) => Some(1),
+            Some(Opt::Done) => Some(if d.prompt.moves_counter() { 5 } else { 1 }),
             _ => None,
         })
     }

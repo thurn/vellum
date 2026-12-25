@@ -3,7 +3,9 @@
 
 use crate::continuous::ChosenKind;
 use crate::cost::Cost;
-use crate::effect::{Amount, Condition, Effect, KeywordEffect, Objects, PickLimit, Players, Stop};
+use crate::effect::{
+    Amount, ChoiceEffect, Condition, Effect, KeywordEffect, Objects, PickLimit, Players, Stop,
+};
 use crate::filter::{Filter, Stat};
 use crate::index::AbilityIx;
 use crate::mana::ManaCost;
@@ -322,6 +324,12 @@ pub const fn choose_type_among(player: Players, among: &'static Filter) -> Effec
         kind: ChosenKind::CardType,
         among: Some(among),
     }
+}
+
+/// [`ChoiceEffect::NoteUnnotedCreatureType`]: "note a creature type that hasn't been noted for
+/// [this]", which the instructions after it read as "that type".
+pub const fn note_unnoted_creature_type() -> Effect {
+    Effect::Choice(ChoiceEffect::NoteUnnotedCreatureType)
 }
 
 /// [`Effect::ChooseAtRandom`]: one of `among` chosen at random.

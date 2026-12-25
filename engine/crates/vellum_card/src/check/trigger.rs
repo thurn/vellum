@@ -35,25 +35,8 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     if let Err(malformed) = measured_damage(trigger.event) {
         return Err(malformed);
     }
-    // `vellum_rules`' matcher of delayed triggers reads the name of the event's object, which is
-    // the trigger's subject only where the event names no other object.
-    if trigger.chosen_name
-        && !(trigger.delayed
-            && trigger.until.is_some()
-            && trigger.alternative.is_none()
-            && matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
-            && matches!(
-                trigger.event,
-                TriggerEvent::DealsDamage {
-                    to: DealtTo::Player | DealtTo::PlayerOrPlaneswalker | DealtTo::Anything,
-                    at_least: None,
-                    ..
-                }
-            ))
-    {
-        return Err(Malformed::NotYet(
-            "\"with the chosen name\" of a trigger other than a granted one on dealing damage",
-        ));
+    if let Err(malformed) = chosen_value(trigger) {
+        return Err(malformed);
     }
     // The card is in its owner's graveyard, or exiled instead, once it has been cycled.
     if matches!(trigger.event, TriggerEvent::Cycles)
@@ -261,6 +244,58 @@ pub(super) const fn chose_other_ring_bearer(ability: &Ability) -> Checked {
         Ok(())
     } else {
         Err(Malformed::OtherRingBearer)
+    }
+}
+
+/// What a delayed trigger may say of a value chosen by the resolution that made it. "With the
+/// chosen name" ([`crate::Trigger::with_the_chosen_name`]) is said only of a granted trigger on
+/// dealing damage. "Of that type" ([`crate::Trigger::of_the_chosen_type`]) is said only of a delayed trigger on casting a
+/// spell: the matcher asks the type of the spell cast, and the number that the delayed ability
+/// carries says which type.
+const fn chosen_value(trigger: &crate::Trigger) -> Checked {
+    // `vellum_rules`' matcher of delayed triggers reads the name of the event's object, which is
+    // the trigger's subject only where the event names no other object.
+    if trigger.chosen_name
+        && !(trigger.delayed
+            && trigger.until.is_some()
+            && trigger.alternative.is_none()
+            && matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
+            && matches!(
+                trigger.event,
+                TriggerEvent::DealsDamage {
+                    to: DealtTo::Player | DealtTo::PlayerOrPlaneswalker | DealtTo::Anything,
+                    at_least: None,
+                    ..
+                }
+            ))
+    {
+        return Err(Malformed::NotYet(
+            "\"with the chosen name\" of a trigger other than a granted one on dealing damage",
+        ));
+    }
+    if trigger.chosen_type
+        && !(trigger.delayed
+            && trigger.until.is_none()
+            && trigger.alternative.is_none()
+            && matches!(trigger.subject, Subject::A(_))
+            && matches!(trigger.event, TriggerEvent::Casts))
+    {
+        return Err(Malformed::NotYet(
+            "\"of that type\" of a trigger other than a delayed one on casting a spell",
+        ));
+    }
+    Ok(())
+}
+
+/// Only a triggered ability notes a creature type: as its source leaves, it carries the types
+/// noted so far in its trigger information, which no other ability has.
+pub(super) const fn notes_creature_type(ability: &Ability) -> Checked {
+    if ability.trigger().is_some() {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "noting a creature type in anything but a triggered ability",
+        ))
     }
 }
 

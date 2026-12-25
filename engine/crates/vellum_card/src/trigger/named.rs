@@ -109,6 +109,7 @@ impl Trigger {
             cast_number: None,
             until: None,
             chosen_name: false,
+            chosen_type: false,
         }
     }
 

@@ -172,7 +172,7 @@ pub(super) fn restriction_capabilities(restriction: &ManaRestriction) -> Capabil
 }
 
 /// The capability that `instruction` needs by being in the game at all: a card given an ability or
-/// suspend, or a prevention shield that asks what each source of damage is, a permanent that has
+/// suspend, a creature type noted for its source, or a prevention shield that asks what each source of damage is, a permanent that has
 /// left included.
 fn named_capabilities(instruction: &Effect) -> Capabilities {
     let prevents_by = matches!(
@@ -187,7 +187,12 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         instruction,
         Effect::Keyword(vellum_card::KeywordEffect::GainSuspend(_))
     );
+    let notes_type = matches!(
+        instruction,
+        Effect::Choice(vellum_card::ChoiceEffect::NoteUnnotedCreatureType)
+    );
     Capabilities::when(prevents_by, Capability::ShieldsReadSource)
+        | Capabilities::when(notes_type, Capability::NotesCreatureTypes)
         | Capabilities::when(gives_ability, Capability::GivesCardAbilities)
         | Capabilities::when(gives_suspend, Capability::GivesSuspend)
 }

@@ -1993,5 +1993,12 @@
     "scenario": "generated 67: activate ability 0 on the battlefield with seven cards in hand",
     "cr": "CR 613.4b (https://yawgatog.com/resources/magic-rules/#R6134b): \"Layer 7b: Effects that set power and/or toughness to a specific number or value are applied.\"",
     "reason": "XMage adds X/X to each Thopter (BoostControlledEffect) instead of setting its base power and toughness to X/X, so an Ornithopter with seven cards in hand is 7/9 and not 7/7."
+  },
+  {
+    "oracle": "forge",
+    "card": "Goldberry, River-Daughter",
+    "scenario": "Goldberry returned to hand has no counters left to move",
+    "cr": "CR 122.5 (https://yawgatog.com/resources/magic-rules/#R1225): \"If an effect says to 'move' a counter, it means to remove that counter from the object it's currently on and put it onto a second object. If either of these actions isn't possible, it's not possible to move a counter, and no counter is removed from or put onto anything. This may occur if the first and second objects are the same object; if the first object doesn't have the appropriate kind of counter on it; if the second object can't have counters put onto it; or if either object is no longer in the correct zone.\"",
+    "reason": "Forge reads the counters of the Goldberry that has left from its last known information, puts as many on the target and draws a card, though the first object is no longer in the correct zone and no counter can move."
   }
 ]

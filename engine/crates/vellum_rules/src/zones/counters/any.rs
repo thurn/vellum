@@ -64,7 +64,7 @@ pub(crate) fn question<L: Layout>(
 
 /// The question of which of `kinds` to remove a counter of next ([`question`]), as `prompt`
 /// asks it of `player`, about no object yet.
-fn asking<L: Layout>(
+pub(super) fn asking<L: Layout>(
     player: crate::ids::Seat,
     kinds: impl Iterator<Item = CounterKind>,
     up_to: bool,
@@ -126,8 +126,10 @@ pub(super) fn chosen_kind<L: Layout>(
     if let Some(only) = only_kind(game.state, slot, None) {
         return Ok(Some(only));
     }
-    match question(game.state, player, slot, None, false)? {
+    let kinds = kinds(game.state, slot, None);
+    match asking(player, kinds, false, Prompt::move_counter_kind())? {
         Some(d) => {
+            let d = d.about(Bitboard::single(slot));
             let answer = resolution.answer(game, &d)?;
             Ok(answered(d.candidates.option(answer)))
         }

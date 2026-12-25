@@ -55,4 +55,14 @@ pub enum ChoiceEffect {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
     CreateOneOf { tokens: &'static [&'static CardDef] },
+    /// "Note a creature type that hasn't been noted for this Saga": the ability's controller
+    /// chooses a creature type ([CR 205.3m]) that no instruction of this kind has noted for the
+    /// ability's source, and the source remembers it for as long as it is the same object. Every
+    /// player learns the type. The instructions after it may read it as "that type", as a delayed
+    /// ability with [`crate::Trigger::of_the_chosen_type`] does. The check accepts it only in a
+    /// triggered ability, which keeps the noted types when its source leaves first. Long List of
+    /// the Ents.
+    ///
+    /// [CR 205.3m]: https://yawgatog.com/resources/magic-rules/#R2053m
+    NoteUnnotedCreatureType,
 }

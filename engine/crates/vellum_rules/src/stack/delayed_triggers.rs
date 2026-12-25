@@ -9,6 +9,8 @@ use std::num::NonZeroU16;
 
 use vellum_card::{Amount, Condition, Objects, Players, Trigger};
 
+use vellum_kernel::chosen::ChosenValue;
+
 use crate::bitboard::Bitboard;
 use crate::card::{AbilityIx, TriggerEvent};
 use crate::continuous::layers;
@@ -127,8 +129,19 @@ pub(crate) fn instruction<L: Layout>(
         Some(Objects::TriggeredOn) if objects.is_empty() => departed_with_x(run),
         _ => None,
     };
+    // "Of that type" ([`Trigger::of_the_chosen_type`]): the ability keeps the type's number.
+    let chosen = run.chosen_value();
     let (game, resolution) = run.resolving();
     let of = source(resolution, ability);
+    let amount = if (trigger::ability(game.table, &of).trigger()).is_some_and(|t| t.chosen_type) {
+        // With no type chosen there is nothing "that type" could mean, and nothing to wait for.
+        let Some(value @ ChosenValue::CreatureType(_)) = chosen else {
+            return Ok(run.outcome());
+        };
+        value.number().into()
+    } else {
+        amount
+    };
     // See CR 614.10a: "Anything scheduled for the “next” occurrence of something waits for
     // the first occurrence that isn’t skipped." Only a turn that actually begins gets a number.
     let turn = trigger::ability(game.table, &of)

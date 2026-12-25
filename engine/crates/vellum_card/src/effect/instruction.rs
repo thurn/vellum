@@ -532,6 +532,11 @@ pub enum Effect {
     },
     /// "Put [from]'s counters on [to]" ([`super::build::put_counters_of`]).
     PutCountersOf { from: Objects, to: Objects },
+    /// "Move a counter of each kind not on [to] from [from] onto [to]"
+    /// ([`super::build::move_one_of_each_missing_counter`]).
+    MoveOneOfEachMissingCounter { from: Objects, to: Objects },
+    /// "Move one or more counters from [from] onto [to]" ([`super::build::move_some_counters`]).
+    MoveSomeCounters { from: Objects, to: Objects },
     /// "Put one of each of those kinds of counters on [objects]": one counter of each kind that
     /// the event put ([`super::build::put_one_of_each_triggered_kind`]).
     PutOneOfEachTriggeredCounterKind(Objects),
