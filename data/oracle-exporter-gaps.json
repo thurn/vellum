@@ -4036,5 +4036,12 @@
     "card": "Sigurd, Jarl of Ravensthorpe",
     "scenario": "generated 12: attack, then boast with ability 0 on the battlefield with filter partners",
     "gap": "XMage runs none of the exported test's scripted actions: \"Player PlayerA must have 0 actions but found 118\". The cause in the exported script was not found. Forge passes the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scroll of Isildur",
+    "scenario": "generated 8: reach chapter 2 on the battlefield",
+    "gap": "The exporter reads the most targets of a card's first targeted ability, which is chapter I's one, so it does not tell XMage to stop after one of chapter II's two targets.",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA"
   }
 ]

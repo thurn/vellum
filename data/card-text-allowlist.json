@@ -2750,5 +2750,95 @@
     "extra": [
       "player"
     ]
+  },
+  "Phial of Galadriel": {
+    "reason": "wording",
+    "note": "The renderer states the life condition before the replaced event; the replacement applies under the same condition.",
+    "missing": [
+      "while"
+    ],
+    "extra": []
+  },
+  "Press the Enemy": {
+    "reason": "wording",
+    "note": "\"Mana value less than that mana value plus 1\" is \"equal or lesser mana value\", and the offer is made to the same player for the same cards.",
+    "missing": [
+      "lesser"
+    ],
+    "extra": [
+      "1",
+      "less",
+      "plu"
+    ]
+  },
+  "Ringwraiths": {
+    "reason": "wording",
+    "note": "\"That player\" is the target creature's controller, the only player the sentence has named.",
+    "missing": [
+      "controller"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
+  "Rise of the Witch-king": {
+    "reason": "wording",
+    "note": "Choosing a permanent card other than the ones you sacrificed is returning another permanent card, and it returns under your control because it is in your graveyard.",
+    "missing": [
+      "another",
+      "battlefield"
+    ],
+    "extra": [
+      "control",
+      "controlled",
+      "other",
+      "owner"
+    ]
+  },
+  "Sauron, the Dark Lord": {
+    "reason": "wording",
+    "note": "\"A legendary artifact or creature\" requires the legendary supertype of either one. Discarding and drawing are one optional instruction, so a player with an empty hand may still draw.",
+    "missing": [
+      "if-done"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Scroll of Isildur": {
+    "reason": "wording",
+    "note": "A tapped creature card on the targeted opponent's battlefield is a tapped creature that opponent controls.",
+    "missing": [
+      "control"
+    ],
+    "extra": [
+      "battlefield"
+    ]
+  },
+  "Shadow of the Enemy": {
+    "reason": "wording",
+    "note": "\"The exiled cards\" are every creature card that was just exiled from that graveyard, cast as spells with the same mana permission.",
+    "missing": [
+      "among"
+    ],
+    "extra": []
+  },
+  "Shortcut to Mushrooms": {
+    "reason": "wording",
+    "note": "A permanent that left the battlefield under your control is a permanent you controlled that left it.",
+    "missing": [
+      "controlled"
+    ],
+    "extra": []
+  },
+  "Uglúk of the White Hand": {
+    "reason": "wording",
+    "note": "The dead creature is read as it last existed, so \"is\" tests what it was.",
+    "missing": [
+      "was"
+    ],
+    "extra": [
+      "card"
+    ]
   }
 }
