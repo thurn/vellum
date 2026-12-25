@@ -3,7 +3,6 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::other_types;
 use super::words::with_article;
 use crate::continuous::Duration;
 use crate::cost::CastingOption;
@@ -379,9 +378,8 @@ impl Ctx {
         match change {
             CopyChange::PowerToughness(p, t) => format!("{is} {p}/{t}"),
             CopyChange::AddSubtype(subtype) => format!(
-                "{is} {} in addition to {possessive} other {}",
-                with_article(subtype.name()),
-                other_types(subtype)
+                "{is} {} in addition to {possessive} other types",
+                with_article(subtype.name())
             ),
             CopyChange::AddCardTypes(types) => {
                 let types = if plural {
@@ -521,6 +519,7 @@ impl Ctx {
         &mut self,
         of: Filter,
         zone: Zone,
+        tapped: bool,
         except: Option<ExceptIx>,
         duration: Duration,
     ) -> String {
@@ -542,8 +541,9 @@ impl Ctx {
             noun.before_with(place.to_owned());
             format!("any {}", noun.singular(kind))
         };
+        let how = if tapped { " tapped" } else { "" };
         let clause = if duration == Duration::Indefinite {
-            format!("you may have {this} enter as a copy of {what}")
+            format!("you may have {this} enter{how} as a copy of {what}")
         } else {
             let until = super::words::duration_suffix(duration, &this);
             format!("as {this} enters, you may have it become a copy of {what}{until}")

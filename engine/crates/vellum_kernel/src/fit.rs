@@ -503,6 +503,7 @@ impl<L: Layout> State<L> {
             | Pending::OrderEntered { .. }
             | Pending::EnterChoosing { .. }
             | Pending::EnterPaying { .. }
+            | Pending::EnterCopying { .. }
             | Pending::ManaColor { .. }
             | Pending::Outlet { .. }
             | Pending::ManaPrice { .. }

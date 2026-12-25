@@ -254,8 +254,9 @@ pub(super) fn counter_rewrites(
 }
 
 /// Neighbours of "you may have this enter as a copy of [a filter] in [a zone], except [...].
-/// When you do, [...]" ([`Rewrite::EnterAsCopy`]): an exact copy, no linked ability, and for a
-/// copy of a card, one of a permanent instead.
+/// When you do, [...]" ([`Rewrite::EnterAsCopy`]): an exact copy, no linked ability, one that
+/// enters untapped for "enter tapped as a copy", and for a copy of a card, one of a permanent
+/// instead.
 pub(super) fn copy_rewrites(
     replacement: &Replacement,
     out: &mut Vec<(&'static str, Kind, String, Replacement)>,
@@ -263,6 +264,7 @@ pub(super) fn copy_rewrites(
     let Rewrite::EnterAsCopy {
         of,
         zone,
+        tapped,
         except,
         when_you_do,
         duration,
@@ -270,9 +272,10 @@ pub(super) fn copy_rewrites(
     else {
         return;
     };
-    let build = |zone, except, when_you_do| Rewrite::EnterAsCopy {
+    let build = |zone, tapped, except, when_you_do| Rewrite::EnterAsCopy {
         of,
         zone,
+        tapped,
         except,
         when_you_do,
         duration,
@@ -289,18 +292,26 @@ pub(super) fn copy_rewrites(
         ));
     };
     if except.is_some() {
-        push("an exact copy", build(zone, None, when_you_do));
+        push("an exact copy", build(zone, tapped, None, when_you_do));
     }
     if when_you_do.is_some() {
-        push("no linked ability", build(zone, except, None));
+        push("no linked ability", build(zone, tapped, except, None));
+    }
+    // "Enter tapped as a copy" and "enter as a copy" are one word apart.
+    if tapped {
+        push("untapped", build(zone, false, except, when_you_do));
     }
     if zone == Zone::Graveyard {
-        push("a permanent", build(Zone::Battlefield, except, when_you_do));
+        push(
+            "a permanent",
+            build(Zone::Battlefield, tapped, except, when_you_do),
+        );
     }
     if duration != Duration::Indefinite {
         let lasting = Rewrite::EnterAsCopy {
             of,
             zone,
+            tapped,
             except,
             when_you_do,
             duration: Duration::Indefinite,

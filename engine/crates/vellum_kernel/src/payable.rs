@@ -150,6 +150,12 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 zone: Zone::Graveyard,
                 measure: Measure::ExactlyX,
                 ..
+            }
+            // "Exile one or more other artifacts you control with total mana value X".
+            | Chosen {
+                zone: Zone::Battlefield,
+                measure: Measure::TotalManaValueX,
+                ..
             },
         )
         // "Sacrifice one or more artifacts", as many as the player likes.
@@ -318,15 +324,17 @@ fn beside_counters_among<'a>(
 }
 
 /// Whether nothing else in `cost` takes objects beside its part paid with exactly X of them
-/// ([`Measure::ExactlyX`]). X is bounded by the objects that could pay that part, so no other
-/// part may take some of them, or as many of others.
+/// ([`Measure::ExactlyX`]) or with total mana value X ([`Measure::TotalManaValueX`]). X is
+/// bounded by the objects that could pay that part, so no other part may take some of them, or
+/// as many of others.
 fn one_exactly_x(cost: &vellum_card::Cost) -> Result<(), Unpayable> {
     let Some((_, exactly)) = cost.exactly_x() else {
         return Ok(());
     };
     let takes = |part: &&CostPart| {
         if let CostPart::Chosen(_, chosen) = part {
-            chosen.measure == Measure::ExactlyX || chosen.zone == exactly.zone
+            matches!(chosen.measure, Measure::ExactlyX | Measure::TotalManaValueX)
+                || chosen.zone == exactly.zone
         } else {
             matches!(part, CostPart::Materials(_))
         }

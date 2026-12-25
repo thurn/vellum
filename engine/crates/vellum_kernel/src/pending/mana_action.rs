@@ -92,6 +92,7 @@ impl<L: Layout> ManaActionStart<L> {
             | Pending::ChooseProtector { .. }
             | Pending::ManaType(_)
             | Pending::EnterPaying { .. }
+            | Pending::EnterCopying { .. }
             | Pending::ManaAction(_) => return None,
         })
     }

@@ -608,11 +608,14 @@ pub enum Rewrite {
     AtLeast(&'static Amount),
     /// "You may have this enter as a copy of [an object the filter accepts] in [`zone`]", with
     /// the exception at `except` of the face's list ([`crate::Face::excepts`]) if it has one.
+    /// `tapped` is "enter tapped as a copy": it enters tapped only if it copies something.
     /// `when_you_do` names the face's linked "When you do" ability
-    /// ([`Replacement::enter_as_copy`], [`Replacement::enter_as_copy_of_card`]).
+    /// ([`Replacement::enter_as_copy`], [`Replacement::enter_as_copy_of_card`],
+    /// [`Replacement::enter_tapped_as_copy_of_card`]).
     EnterAsCopy {
         of: &'static Filter,
         zone: Zone,
+        tapped: bool,
         except: Option<ExceptIx>,
         when_you_do: Option<AbilityIx>,
         /// How long it stays a copy: [`Duration::Indefinite`], or "until end of turn"

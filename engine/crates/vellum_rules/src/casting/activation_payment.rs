@@ -46,8 +46,10 @@ impl ChosenRemoval {
     /// by a filter that reads neither whether they are tapped nor their power or toughness.
     fn survives_taps(self) -> bool {
         let counts = |chosen: &Chosen| {
-            matches!(chosen.measure, Measure::Count(_) | Measure::AtLeast(_))
-                && !chosen.filter.reads_tapped_or_size()
+            matches!(
+                chosen.measure,
+                Measure::Count(_) | Measure::AtLeast(_) | Measure::TotalManaValueX
+            ) && !chosen.filter.reads_tapped_or_size()
         };
         match self {
             Self::Sacrifice(chosen)
@@ -82,6 +84,9 @@ pub(super) struct ActivationPayment<L: Layout> {
     /// Whether it activates an exhaust ability not begun yet ([`Paying::activating_ability`]).
     exhausts: bool,
     equip: bool,
+    /// The X announced for the ability, or the one asked about, which a part paid with objects
+    /// of total mana value X ([`Measure::TotalManaValueX`]) must come to.
+    x: u64,
 }
 
 impl<L: Layout> ActivationPayment<L> {
@@ -132,7 +137,7 @@ impl<L: Layout> ActivationPayment<L> {
             *chosen = choice;
         }
         payment.owes = owed::after_mana(s, t, entry);
-        Some(payment)
+        Some(payment.with_x(entry.x.to_u64()))
     }
 
     pub(super) fn new(
@@ -191,7 +196,14 @@ impl<L: Layout> ActivationPayment<L> {
             owes: 0,
             exhausts: false,
             equip: ability.is_equip(),
+            x: 0,
         }
+    }
+
+    /// This payment with `x` as the ability's X.
+    pub(super) const fn with_x(mut self, x: u64) -> Self {
+        self.x = x;
+        self
     }
 
     /// This payment before any part of the cost is paid, which owes the life `paying` does.
@@ -362,6 +374,13 @@ impl<L: Layout> ActivationPayment<L> {
                     chosen,
                     words,
                 ),
+                ChosenRemoval::Exile(chosen) if chosen.measure == Measure::TotalManaValueX => {
+                    let (player, source) = (self.player, self.source.slot);
+                    let exile = CostAction::Exile;
+                    let able =
+                        parts::candidates_through(s, t, player, source, exile, chosen, words);
+                    parts::reaches_total(s, t, able, self.x)
+                }
                 ChosenRemoval::Exile(chosen) => parts::payable_through(
                     s,
                     t,

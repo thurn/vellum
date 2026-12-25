@@ -27,6 +27,7 @@ impl Replacement {
         Replacement::this_enters(Rewrite::EnterAsCopy {
             of,
             zone: Zone::Battlefield,
+            tapped: false,
             except,
             when_you_do: None,
             duration: Duration::Indefinite,
@@ -53,6 +54,7 @@ impl Replacement {
         Replacement::this_enters(Rewrite::EnterAsCopy {
             of,
             zone: Zone::Graveyard,
+            tapped: false,
             except,
             when_you_do,
             duration: Duration::Indefinite,
@@ -76,6 +78,7 @@ impl Replacement {
         Replacement::this_enters(Rewrite::EnterAsCopy {
             of,
             zone: Zone::Battlefield,
+            tapped: false,
             except,
             when_you_do: None,
             duration,
@@ -97,5 +100,23 @@ impl Replacement {
     /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
     pub const fn enters_as_form(forms: &'static [ExceptIx]) -> Replacement {
         Replacement::this_enters(Rewrite::EntersAsForm(forms))
+    }
+
+    /// "You may have this enter tapped as a copy of any [card the filter accepts] in a
+    /// graveyard", any player's, "except [the exception at `except`]". The rules are those of
+    /// [`Replacement::enter_as_copy`]. It enters tapped only as a copy: one whose controller
+    /// copies nothing enters as it otherwise would. Echoing Deeps.
+    pub const fn enter_tapped_as_copy_of_card(
+        of: &'static Filter,
+        except: Option<ExceptIx>,
+    ) -> Replacement {
+        Replacement::this_enters(Rewrite::EnterAsCopy {
+            of,
+            zone: Zone::Graveyard,
+            tapped: true,
+            except,
+            when_you_do: None,
+            duration: Duration::Indefinite,
+        })
     }
 }

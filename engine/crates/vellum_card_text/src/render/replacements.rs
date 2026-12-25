@@ -188,12 +188,13 @@ impl Ctx {
                 Rewrite::EnterAsCopy {
                     of,
                     zone,
+                    tapped,
                     except,
                     when_you_do,
                     duration,
                 },
             ) => {
-                let mut clauses = vec![self.enter_as_copy(*of, zone, except, duration)];
+                let mut clauses = vec![self.enter_as_copy(*of, zone, tapped, except, duration)];
                 if let Some(linked) = when_you_do {
                     clauses.extend(self.reflexive_after(None, linked, true));
                 }

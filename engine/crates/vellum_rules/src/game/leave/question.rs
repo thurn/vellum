@@ -13,6 +13,7 @@
 //! Implements: none. The parent module declares the rules of leaving the game.
 
 use crate::casting::color_for_life::special;
+use crate::casting::land::Asked;
 use crate::decision::Decision;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -90,6 +91,7 @@ impl<L: Layout> Before<L> {
             | Pending::ArrangePiles { .. }
             | Pending::PayingToAttack { .. }
             | Pending::EnterPaying { .. }
+            | Pending::EnterCopying { .. }
             | Pending::ManaAction(_)
             | Pending::CommandZone { .. }
             | Pending::Exert { .. }
@@ -238,12 +240,39 @@ pub(super) fn settle<L: Layout>(
         Pending::EnterPayingLife { slot, .. }
         | Pending::EnterPaying { slot, .. }
         | Pending::EnterChoosing { slot, .. }
+        | Pending::EnterCopying { slot, .. }
             if !s.players().contains(active) || s.object(slot).zone() == Zone::Nowhere =>
         {
             s.settle_question();
             Ok(())
         }
-        Pending::EnterPaying { slot, pay_life, .. } => {
+        // The card it copies left with its owner, so what to copy is asked again.
+        Pending::EnterPaying {
+            slot,
+            pay_life,
+            copied: Some(copied),
+            ..
+        }
+        | Pending::EnterChoosing {
+            slot,
+            pay_life,
+            copied: Some(copied),
+            ..
+        } if s.object(copied).zone() == Zone::Nowhere => {
+            s.settle_question();
+            casting::land::enter_or_choose(s, t, sink, slot, pay_life)
+        }
+        Pending::EnterPaying {
+            slot,
+            pay_life,
+            copied,
+            ..
+        } => {
+            s.settle_question();
+            casting::land::enter_as(s, t, sink, slot, Asked { pay_life, copied })
+        }
+        // Fewer cards may be left to copy, or none.
+        Pending::EnterCopying { slot, pay_life } => {
             s.settle_question();
             casting::land::enter_or_choose(s, t, sink, slot, pay_life)
         }

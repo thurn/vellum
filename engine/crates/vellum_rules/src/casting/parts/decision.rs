@@ -253,6 +253,14 @@ pub(in crate::casting) fn decision<L: Layout>(
         Measure::TargetsManaValue => {
             unreachable!("read as evidence of the X the spell keeps")
         }
+        // The total the part asks for, and how many objects there are to pick from.
+        Measure::TotalManaValueX => (
+            DecisionKind::ChooseUpTo,
+            Candidates::Options(super::exact_total::answers(s, t, c)?),
+            prompt
+                .count(u16::from(step_count(entry.x.to_u64())?))
+                .most(left_to_pick(s, t, entry, c, action, chosen)),
+        ),
         Measure::CardTypes(n) | Measure::TotalManaValue(n) => (
             DecisionKind::ChooseUpTo,
             Candidates::Options(totals::answers(s, t, c)?),

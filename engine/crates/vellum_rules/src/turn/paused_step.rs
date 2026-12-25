@@ -77,6 +77,7 @@ pub(crate) fn step_actions<L: Layout>(
         | Pending::OrderEntered { .. }
         | Pending::EnterChoosing { .. }
         | Pending::EnterPaying { .. }
+        | Pending::EnterCopying { .. }
         | Pending::ManaAction(_)
         | Pending::ManaColor { .. }
         | Pending::Outlet { .. }

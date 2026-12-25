@@ -96,6 +96,7 @@ pub(crate) mod interactions;
 mod kept_and_restricted;
 mod kept_objects;
 pub mod keywords;
+pub mod land_copies;
 pub mod lasting_counters;
 pub mod lasting_replacements;
 pub mod layer_amounts;
@@ -257,6 +258,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     becoming_attached::BY_CARD,
     control_changes::BY_CARD,
     copies::BY_CARD,
+    land_copies::BY_CARD,
     cost_took::BY_CARD,
     costs::BY_CARD,
     counter_clauses::BY_CARD,

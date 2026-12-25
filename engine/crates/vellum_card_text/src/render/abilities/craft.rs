@@ -26,6 +26,7 @@ impl Ctx {
             | Measure::UpTo(_)
             | Measure::ExactlyX
             | Measure::TotalManaValue(_)
+            | Measure::TotalManaValueX
             | Measure::TargetsManaValue => return None,
         };
         let cost = ability.cost();

@@ -2663,11 +2663,12 @@ recordings do not show them.
   declared, in the place of exert's question.
 - **Entering as a copy of a card in a graveyard.** A permanent that may enter as
   a copy of a card in a graveyard asks "Choose a creature card to copy.", with
-  "Decline". The cards lie in the graveyard browser, with a tab for each
-  graveyard when both hold a card to copy, as a target in either graveyard does.
-  The permanent enters already as the copy. When the copy keeps a name of its
-  own, as Superior Spider-Man does, that name is printed in the title of the
-  copied card's face.
+  "Decline". A land that is played asks it, as "Choose a land card to copy.",
+  before it leaves the hand. The cards lie in the graveyard browser, with a tab
+  for each graveyard when both hold a card to copy, as a target in either
+  graveyard does. The permanent enters already as the copy. When the copy keeps
+  a name of its own, as Superior Spider-Man does, that name is printed in the
+  title of the copied card's face.
 - **Evasion and flanking keyword lines.** Inspecting a battlefield permanent
   with fear, intimidate, skulk, horsemanship or flanking, its own or granted,
   shows a line with the rule's words, built like the shadow line. Blockers that
@@ -2676,6 +2677,15 @@ recordings do not show them.
 - **Exiling a red or black permanent.** Celestial Purge uses the standard
   battlefield targeting prompt. Only eligible red and black permanents can be
   picked. Both players see the target move to exile on resolution.
+- **Exiling permanents for an exact total mana value.** A cost that exiles
+  permanents “with total mana value X” first asks for X in the number prompt,
+  which offers only the totals the player's permanents can make. After the
+  target, one prompt picks the permanents on the battlefield, titled with the
+  cost's words and the X announced, as in “Exile one or more other artifacts you
+  control with total mana value 5.” Submit counts what the picks come to over
+  the total, as “Submit 2/5”, and works only at exactly the total. A permanent
+  with which the total could no longer be made loses its outline, and one with
+  mana value 0 may always be added.
 - **Exploit.** Exploit asks the same sacrifice prompt for at most one creature,
   titled "Sacrifice a creature?". "When this creature exploits a creature" is
   the existing trigger presentation. No recording shows exploit.

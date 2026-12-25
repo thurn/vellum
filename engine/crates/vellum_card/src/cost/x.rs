@@ -5,8 +5,8 @@ use crate::counter::CounterKind;
 
 impl Cost {
     /// Whether an ability with this cost has its controller announce X: an {X} in its mana,
-    /// "Pay X life" ([`CostPart::LifeX`]), "Pay X {E}" ([`CostPart::PayCountersX`]), or a part paid with exactly X objects
-    /// ([`Measure::ExactlyX`]). An X that a chosen object settles is the ability's to say
+    /// "Pay X life" ([`CostPart::LifeX`]), "Pay X {E}" ([`CostPart::PayCountersX`]), or a part
+    /// paid with objects that X counts or adds up ([`Cost::exactly_x`]). An X that a chosen object settles is the ability's to say
     /// ([`crate::Ability::x_from_cost`]).
     #[inline]
     pub fn announces_x(&self) -> bool {
@@ -54,14 +54,17 @@ impl Cost {
         false
     }
 
-    /// The part paid with exactly X objects ([`Measure::ExactlyX`]), if it has one.
+    /// The part paid with exactly X objects ([`Measure::ExactlyX`]), or with objects of total
+    /// mana value X ([`Measure::TotalManaValueX`]), if it has one.
     #[inline]
     pub fn exactly_x(&self) -> Option<(CostAction, &'static Chosen)> {
         if !self.chooses() {
             return None;
         }
         self.parts.iter().find_map(|part| match part {
-            CostPart::Chosen(action, chosen) if chosen.measure == Measure::ExactlyX => {
+            CostPart::Chosen(action, chosen)
+                if matches!(chosen.measure, Measure::ExactlyX | Measure::TotalManaValueX) =>
+            {
                 Some((*action, chosen))
             }
             CostPart::This(_)

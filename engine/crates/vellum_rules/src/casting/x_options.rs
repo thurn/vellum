@@ -7,7 +7,7 @@
 
 use vellum_kernel::Number as _;
 
-use crate::card::{Cost, CostAction, CostPart, Face};
+use crate::card::{Ability, Cost, CostAction, CostPart, Face, Measure};
 use crate::continuous::rule_change;
 use crate::continuous::spell_cost::{Raise, SpellCosts};
 use crate::decision::{OPTIONS, Opt};
@@ -126,8 +126,11 @@ pub(super) fn x_options<L: Layout>(
     }
     if matches!(entry.item, StackItem::Activated { .. })
         && let Some(ability) = entry.ability_in(t)
-        && ability.cost().exactly_x().is_some()
+        && let Some((_, chosen)) = ability.cost().exactly_x()
     {
+        if chosen.measure == Measure::TotalManaValueX {
+            return exact_total_options(s, t, c, ability, least, |x| pay_at(x, Raise::NONE));
+        }
         return exactly_x_options(s, t, c, *ability.cost(), least, |x| pay_at(x, Raise::NONE));
     }
     // An ability's targets that X counts or compares with leave the same gaps as a spell's, and
@@ -274,9 +277,61 @@ fn fixed_life<'a>(parts: impl IntoIterator<Item = &'a CostPart>) -> u64 {
         .sum()
 }
 
-/// Find the payable prefix of each interval with the same legal targets. Keep
-/// every choice that fits. When compacting, use the first and last legal X so
-/// even a single legal X far from zero survives.
+/// The X values of a cost paid with objects of total mana value X, as "Exile one or more other
+/// artifacts you control with total mana value X" ([`Measure::TotalManaValueX`]): each total that
+/// some of them come to once the mana is paid, with every target of `ability` having something
+/// to choose. Where a `Large` state has more of them than one decision holds, the least ones and
+/// the greatest.
+#[cold]
+#[inline(never)]
+fn exact_total_options<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    ability: &Ability,
+    least: u64,
+    can_pay: impl Fn(u64) -> Result<bool, Full>,
+) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+    let entry = top(s);
+    let (action, chosen) = ability
+        .cost()
+        .exactly_x()
+        .expect("a part paid with objects of total mana value X");
+    let itself = entry.object().expect("an activated ability's source").slot;
+    let words = s.entry_words(entry);
+    let able = parts::candidates_through(s, t, c.player, itself, action, chosen, words);
+    let targets = if t.can(Capability::XTargets) {
+        let source = entry.source();
+        XTargets::of_ability(s, t, ability, c.player, Itself::top(entry), source, words)
+    } else {
+        None
+    };
+    let probe = rule_change::CastProbe::new();
+    let mut values = Vec::new();
+    for x in parts::exact_totals(s, t, able) {
+        let aimed = match &targets {
+            Some(targets) => targets.allows(x, &probe, |_| Ok(true))?,
+            None => true,
+        };
+        if x >= least && aimed && can_pay(x)? {
+            values.push(x);
+        }
+    }
+    if values.len() > OPTIONS {
+        if std::mem::size_of::<L::Count>() == 1 {
+            return Err(Full::here());
+        }
+        values.drain(OPTIONS - 1..values.len() - 1);
+    }
+    let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    for x in values {
+        out.push(Opt::Number(
+            L::Count::try_from_u64(x).ok_or_else(Full::here)?,
+        ))?;
+    }
+    Ok(out)
+}
+
 /// The X values of a cost paid with exactly X objects, as "Tap X untapped artifacts you
 /// control" and "Exile X artifact cards from your graveyard": no more than the objects that
 /// could pay once the source has paid its own part and the mana is paid. A permanent tapped for
@@ -337,6 +392,9 @@ fn exactly_x_options<L: Layout>(
     full.get().map_or(Ok(out), Err)
 }
 
+/// Find the payable prefix of each interval with the same legal targets. Keep
+/// every choice that fits. When compacting, use the first and last legal X so
+/// even a single legal X far from zero survives.
 #[cold]
 #[inline(never)]
 fn targeted_x_options<L: Layout>(

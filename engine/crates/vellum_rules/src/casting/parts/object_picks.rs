@@ -32,6 +32,9 @@ pub(super) fn pay_with_object<L: Layout>(
         Measure::CardTypes(_) | Measure::TotalManaValue(_) => {
             return totals::perform(s, t, sink, c, option);
         }
+        Measure::TotalManaValueX => {
+            return super::exact_total::perform(s, t, sink, c, option);
+        }
         Measure::ForGeneric(_) | Measure::ForGenericX | Measure::ForMana => {
             // See CR 701.67a: "you may tap an untapped artifact or creature you control rather
             // than pay that mana." see CR 702.66a: "you may exile a card from your graveyard

@@ -1,5 +1,7 @@
 //! Restrictions that apply to the whole selection while a player edits it.
 
+use std::collections::BTreeSet;
+
 use vellum_card::{Filter, PerPlayer, Quality};
 use vellum_engine::{
     Layout, Number as _, Seat, SlotId as _,
@@ -32,11 +34,21 @@ fn takes_at_least<L: Layout>(table: &Table<'_, L>, purpose: Purpose) -> Option<u
         return None;
     }
     let (_, chosen, _) = vellum_engine::chosen_cost_being_paid(table.shown, table.t)?;
-    if let Measure::AtLeast(n) = chosen.measure {
-        Some(n.into())
-    } else {
-        None
+    match chosen.measure {
+        Measure::AtLeast(n) => Some(n.into()),
+        // "One or more other artifacts you control with total mana value X".
+        Measure::TotalManaValueX => Some(1),
+        _ => None,
     }
+}
+
+/// The permanents that may pay a cost of an exact total mana value, those of mana value 0 among
+/// them, which the engine offers only once the total is reached: the picks are made in any
+/// order, and the run answers with each as the engine offers it.
+pub(super) fn exact<L: Layout>(table: &Table<'_, L>) -> Option<Vec<ObjectId>> {
+    let total = vellum_engine::exact_total_being_paid(table.shown, table.t)?;
+    let slots = total.values.iter().map(|(slot, ..)| ObjectId(slot.num()));
+    Some(slots.collect())
 }
 
 #[derive(Clone, Debug)]
@@ -53,6 +65,22 @@ pub(super) enum Limit {
     /// How many counters of the kind a cost removes, or of every kind, each permanent has: how
     /// often it may be picked, one counter each time.
     Counters(Vec<(Subject, usize)>),
+    /// The mana value the picks must come to exactly, and that of each.
+    Total(i64, Vec<Valued>),
+}
+
+/// A permanent that may pay a cost of an exact total mana value.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Valued {
+    on: ObjectId,
+    value: i64,
+    /// How many tokens it stands for: how often it may be picked.
+    count: usize,
+}
+
+/// How often `on` is among `picked`.
+fn times(picked: &[Subject], on: ObjectId) -> usize {
+    picked.iter().filter(|&&p| p == card(on)).count()
 }
 
 impl Limit {
@@ -66,6 +94,23 @@ impl Limit {
         });
         let s = table.shown;
         match d.prompt.purpose {
+            Purpose::ExileCost => {
+                let Some(total) = vellum_engine::exact_total_being_paid(s, table.t) else {
+                    return Self::None;
+                };
+                let count = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
+                let values = total.values.into_iter();
+                Self::Total(
+                    count(total.left),
+                    values
+                        .map(|(slot, value, many)| Valued {
+                            on: ObjectId(slot.num()),
+                            value: count(value),
+                            count: usize::try_from(many).unwrap_or(usize::MAX),
+                        })
+                        .collect(),
+                )
+            }
             Purpose::KeepByPower => Self::Power(
                 i64::from(d.prompt.count),
                 cards
@@ -138,11 +183,22 @@ impl Limit {
             Self::None | Self::Power(..) | Self::Names(_) | Self::Seats(..) | Self::Kinds(_) => {
                 eligible.len()
             }
+            Self::Total(_, values) => {
+                (values.iter()).fold(0, |all, has| all.saturating_add(has.count))
+            }
         }
     }
 
-    /// Whether `on`, already among `picked`, may be picked again: it has another counter.
+    /// Whether `on`, already among `picked`, may be picked again: it has another counter, or is
+    /// a stack with another token.
     pub(super) fn again(&self, picked: &[Subject], on: Subject) -> bool {
+        if let Self::Total(_, values) = self {
+            return (values.iter()).any(|has| {
+                card(has.on) == on
+                    && times(picked, has.on) < has.count
+                    && !self.misses_total(picked, has.on)
+            });
+        }
         let Self::Counters(has) = self else {
             return false;
         };
@@ -211,6 +267,47 @@ impl Limit {
         ))
     }
 
+    /// The mana value `picked` come to, and the one they must come to.
+    pub(super) fn total(&self, picked: &[Subject]) -> Option<(i64, i64)> {
+        let Self::Total(need, values) = self else {
+            return None;
+        };
+        let value = |on: &Subject| values.iter().find(|has| card(has.on) == *on);
+        let have =
+            (picked.iter().filter_map(value)).fold(0_i64, |sum, has| sum.saturating_add(has.value));
+        Some((have, *need))
+    }
+
+    /// Whether `picked` pay a cost of an exact total, which takes one object or more.
+    pub(super) fn makes_total(&self, picked: &[Subject]) -> Option<bool> {
+        let (have, need) = self.total(picked)?;
+        Some(have == need && !picked.is_empty())
+    }
+
+    /// Whether `picked` could no longer come to the exact total with one more of `on`.
+    pub(super) fn misses_total(&self, picked: &[Subject], on: ObjectId) -> bool {
+        let (Self::Total(_, values), Some((have, need))) = (self, self.total(picked)) else {
+            return false;
+        };
+        let Some(own) = values.iter().find(|has| has.on == on) else {
+            return true;
+        };
+        let mut sums = BTreeSet::from([have.saturating_add(own.value)]);
+        for has in values.iter().filter(|has| has.value > 0) {
+            let taken = times(picked, has.on) + usize::from(has.on == on);
+            // More of a stack than fit in what is needed add nothing.
+            let most = usize::try_from(need / has.value).unwrap_or(usize::MAX);
+            for _ in 0..has.count.saturating_sub(taken).min(most) {
+                let more: Vec<i64> = (sums.iter())
+                    .map(|sum| sum.saturating_add(has.value))
+                    .filter(|sum| *sum <= need)
+                    .collect();
+                sums.extend(more);
+            }
+        }
+        !sums.contains(&need)
+    }
+
     pub(super) fn blocked<'a>(
         &'a self,
         picked: &'a [Subject],
@@ -277,4 +374,53 @@ fn each_takes_a_kind(masks: &[u8], taken: u8) -> bool {
     (0..8)
         .map(|i| 1_u8 << i)
         .any(|kind| mask & !taken & kind != 0 && each_takes_a_kind(rest, taken | kind))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Limit, Valued, card};
+    use crate::protocol::ObjectId;
+
+    const fn has(id: u16, value: i64, count: usize) -> Valued {
+        Valued {
+            on: ObjectId(id),
+            value,
+            count,
+        }
+    }
+
+    /// "Exile one or more other artifacts you control with total mana value 4": a pick after
+    /// which the others can't come to 4 is refused, and one of mana value 0 never is.
+    #[test]
+    fn an_exact_total_rules_out_what_it_cannot_be_made_with() {
+        let limit = Limit::Total(
+            4,
+            vec![has(1, 3, 1), has(2, 2, 1), has(3, 1, 1), has(4, 0, 1)],
+        );
+        let ruled_out = |picked: &[u16]| -> Vec<u16> {
+            let picked: Vec<_> = picked.iter().map(|&id| card(ObjectId(id))).collect();
+            (1..=4)
+                .filter(|&id| !picked.contains(&card(ObjectId(id))))
+                .filter(|&id| limit.misses_total(&picked, ObjectId(id)))
+                .collect()
+        };
+        assert_eq!(ruled_out(&[]), [2]);
+        assert_eq!(ruled_out(&[1]), [2]);
+        assert_eq!(ruled_out(&[1, 3]), [2]);
+        let made = [card(ObjectId(1)), card(ObjectId(3))];
+        assert_eq!(limit.makes_total(&made), Some(true));
+        assert_eq!(limit.makes_total(&made[..1]), Some(false));
+    }
+
+    /// A stack of tokens is picked once for each token the total takes.
+    #[test]
+    fn a_stack_of_tokens_is_picked_more_than_once_for_an_exact_total() {
+        let limit = Limit::Total(4, vec![has(1, 2, 3)]);
+        let on = card(ObjectId(1));
+        assert!(!limit.misses_total(&[], ObjectId(1)));
+        assert!(limit.again(&[on], on));
+        assert!(!limit.again(&[on, on], on));
+        assert_eq!(limit.makes_total(&[on, on]), Some(true));
+        assert_eq!(limit.picks(&[on]), 3);
+    }
 }

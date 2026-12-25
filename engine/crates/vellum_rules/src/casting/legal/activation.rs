@@ -35,6 +35,7 @@ use super::spent_by_cost;
 use super::{Failure, Situation, card_grants, split_second};
 use crate::card::{ManaCost, Measure};
 
+mod exact_total;
 mod phyrexian;
 pub(super) use phyrexian::activation_life as phyrexian_activation_life;
 mod untapped;
@@ -221,6 +222,9 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     };
     if !timely {
         return Some(Failure::Timing);
+    }
+    if a.cost().chooses() && a.cost().measure() == Some(Measure::TotalManaValueX) {
+        return exact_total::failure::<L, TARGETS>(s, t, now, slot, ability, a);
     }
     // Check the mana before finding targets.
     let paid = activation_payable(s, t, now, slot, ability, a, a.least_x().into());
@@ -462,6 +466,7 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
                     s.ability_words(t, slot, ability),
                 )
                 .owing(paying)
+                .with_x(x)
             });
             if let Some((_, action, chosen, most)) = substitute {
                 let words = s.ability_words(t, slot, ability);

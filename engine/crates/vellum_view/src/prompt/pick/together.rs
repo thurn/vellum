@@ -91,13 +91,15 @@ impl Together {
 }
 
 impl Objects {
-    /// Whether the targets picked rule out picking `on` too.
+    /// Whether the objects picked rule out picking `on` too.
     pub(super) fn ruled_out(&self, on: Subject) -> bool {
         let Subject::Object { slot } = on else {
             return false;
         };
         !self.picked.contains(&on)
-            && (self.together.as_ref()).is_some_and(|together| !together.fits(&self.picked, slot))
+            && (self.limit.misses_total(&self.picked, slot)
+                || (self.together.as_ref())
+                    .is_some_and(|together| !together.fits(&self.picked, slot)))
     }
 
     /// The cards of the tray the targets picked rule out. One that lies on the table only loses

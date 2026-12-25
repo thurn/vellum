@@ -79,6 +79,7 @@ fn look_at_tops<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) 
         Pending::Casting(_)
             | Pending::EnterPayingLife { .. }
             | Pending::EnterPaying { .. }
+            | Pending::EnterCopying { .. }
             | Pending::EnterChoosing { .. }
     ) {
         return;

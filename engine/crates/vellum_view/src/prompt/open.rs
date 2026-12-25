@@ -111,6 +111,13 @@ pub fn prompt_view<L: Layout>(
         words.title = Msg::prompt_collect_evidence_title(i64::from(need));
         words.subtitle = Msg::prompt_collect_evidence_progress(0, i64::from(need));
     }
+    // A cost of a total mana value takes any number of permanents, which its words name.
+    if d.prompt.purpose == Purpose::ExileCost
+        && let Some(what) = what
+        && vellum_engine::exact_total_being_paid(obs.shown(), t).is_some()
+    {
+        words.title = Msg::prompt_exile_cost_title(what);
+    }
     let mut view = PromptView {
         about: slots(crate::protocol::slots_by_id(d.about)),
         from: shown_slot.zip(shown.as_ref()).map(|(slot, card)| Lies {

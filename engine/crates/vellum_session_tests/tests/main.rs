@@ -51,6 +51,7 @@ mod divisions;
 mod edits;
 mod effort_replay;
 mod entering_forms;
+mod exact_total;
 mod extra_turn_button;
 mod face_down;
 mod fair;
