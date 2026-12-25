@@ -16,7 +16,7 @@ use crate::prelude::*;
 const CREATURE_OR_PLANESWALKER: Filter = Filter::Types(Types::CREATURE.union(Types::PLANESWALKER));
 
 pub static CARD: CardDef = card_with_shape(
-    Card::SelflessGlyphweaverDeadlyVanity,
+    Card::SelflessGlyphweaver,
     PrintedShape::SelflessGlyphweaver,
     &[
         Printed::SelflessGlyphweaver.abilities(&[Ability::activated(Cost::of_parts(&[
@@ -42,7 +42,7 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    const WEAVER: &str = Card::SelflessGlyphweaverDeadlyVanity;
+    const WEAVER: &str = Card::SelflessGlyphweaver;
     const BEAR: &str = Card::GrizzlyBears;
     const DJINN: &str = Card::MahamotiDjinn;
 
