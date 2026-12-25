@@ -18,6 +18,7 @@ const PUNK: &str = names::SPIDER_PUNK;
 const SPIDER: &str = names::GIANT_SPIDER;
 const BEARS: &str = names::GRIZZLY_BEARS;
 const PINGER: &str = names::PRODIGAL_PYROMANCER;
+const HEALER: &str = names::SAMITE_HEALER;
 const STIFLE: &str = names::STIFLE;
 const COUNTERSPELL: &str = names::COUNTERSPELL;
 const UNSUMMON: &str = names::UNSUMMON;
@@ -108,6 +109,19 @@ pub const PUNK_SCENARIOS: &[Scenario] = &[
             // Stifle resolves without countering anything, and then the ability.
             Resolve,
             THEM.has(Zone::Graveyard, STIFLE, 1),
+            THEM.life(19),
+        ]),
+    Scenario::new("Spider-Punk keeps damage outside combat from being prevented")
+        .interaction(&[PINGER, HEALER])
+        .battlefield(P0, &[PUNK, PINGER])
+        .battlefield(P1, &[HEALER])
+        .actions(&[
+            ME.activates(PINGER, 0),
+            ME.targets_player(THEM),
+            THEM.activates(HEALER, 0),
+            THEM.targets_player(THEM),
+            // The shield resolves first, and then the damage it can't prevent.
+            Resolve,
             THEM.life(19),
         ]),
     // CR 608.2b: the rules remove a spell whose only target is illegal, so nothing counters it.

@@ -12,6 +12,8 @@ const BEARS: &str = props::GREEN_CREATURE.card;
 const MOUNTAIN: &str = names::MOUNTAIN;
 const BIDDING: &str = names::GISAS_BIDDING;
 const CONVERTER: &str = names::CURRENCY_CONVERTER;
+const NETHERWORLD: &str = names::CALL_TO_THE_NETHERWORLD;
+const KNIGHT: &str = names::BLACK_KNIGHT;
 
 pub const DISCARD: &[Scenario] = &[
     Scenario::new("Abandon Reason must give its two bonuses to different creatures")
@@ -196,4 +198,28 @@ pub const TIMING: &[Scenario] =
             ]),
     ];
 
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(REASON, DISCARD), (BIDDING, TIMING)];
+pub const NETHERWORLD_SCENARIOS: &[Scenario] =
+    &[
+        Scenario::new("Call to the Netherworld is cast for its madness cost when discarded")
+            .interaction(&[THRILL, KNIGHT])
+            .hand(P0, &[THRILL, NETHERWORLD])
+            .battlefield(P0, &[MOUNTAIN, MOUNTAIN])
+            .graveyard(P0, &[KNIGHT])
+            .library(P0, &[names::FOREST, names::ISLAND])
+            .actions(&[
+                ME.casts(THRILL),
+                ME.yes(),
+                // The Knight is the only target, so there is no prompt for it.
+                Resolve,
+                ME.has(Zone::Hand, KNIGHT, 1),
+                ME.has(Zone::Graveyard, NETHERWORLD, 1),
+                Resolve,
+                ME.has_cards(Zone::Hand, 3),
+            ]),
+    ];
+
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (REASON, DISCARD),
+    (BIDDING, TIMING),
+    (NETHERWORLD, NETHERWORLD_SCENARIOS),
+];
