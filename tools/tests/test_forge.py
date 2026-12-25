@@ -2985,3 +2985,20 @@ def test_a_land_that_gains_types_is_not_sacrificed_for_their_mana() -> None:
     assert forge.taps(cast_spell, actions, trace, 0, cards, {"Dig"}) == [
         {"card": "Dig", "color": "G", "restricted": False}
     ]
+
+
+def test_forge_replays_a_sacrifice_that_made_two_colors_at_once() -> None:
+    ditch: Json = {
+        "faces": [{"name": "Ditch", "abilities": [{"kind": "Mana"}, {"kind": "Mana"}]}]
+    }
+    oracle = "{T}: Add {W}.\n{T}, Sacrifice this land: Add {G}{U}."
+    cards = Cards({"Ditch": ditch}, {"Ditch": oracle})
+    spell: Json = {"action": "Cast", "player": 0, "card": "Elk", "costs": 0}
+    made: list[Json] = [
+        {"source": "Ditch", "color": color, "amount": 1, "restricted": False}
+        for color in ("Blue", "Green")
+    ]
+    trace: list[Json] = [{"taps": []}, {"taps": ["Ditch"], "mana": made}]
+    assert forge.taps(spell, [spell, {"action": "Resolve"}], trace, 0, cards, set()) == [
+        {"card": "Ditch", "ability": ": Add {G}{U}", "colors": "U G"}
+    ]

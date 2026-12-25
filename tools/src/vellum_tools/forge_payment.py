@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from typing import cast
 
@@ -561,6 +562,9 @@ def taps(
                 replay["spent"] = recorded_prices[tap_index]
             tapped.append(replay)
             continue
+        if tap := sacrificed_for_colors(cards, name, produced):
+            tapped.append(tap)
+            continue
         if cards.restricted_mana(name):
             # Tells apart two restricted abilities of one color, as Steelswarm
             # Operator's {U} and {U}{U}. Counted before `made_by` takes an entry.
@@ -648,6 +652,28 @@ def taps(
         ):
             tapped.append(name)
     return tapped
+
+
+def sacrificed_for_colors(
+    cards: Cards, name: str, mana: list[JsonObject]
+) -> JsonObject | None:
+    """The tap of a source sacrificed for several colors at once, as Irrigation Ditch's
+    "{T}, Sacrifice this land: Add {G}{U}". The trace records one entry per color, so no
+    single color names the ability: the harness takes it by the mana it says it adds."""
+    colors = [SYMBOLS[cast(str, m["color"])] for m in mana]
+    if len(set(colors)) < 2:
+        return None
+    for paragraph in cards.paragraphs(name):
+        found = re.fullmatch(
+            r"\{T\}, Sacrifice [^:]+: Add ((?:\{[WUBRG]\})+)\.", paragraph
+        )
+        if found and sorted(re.findall(r"\{.\}", found[1])) == sorted(colors):
+            return {
+                "card": name,
+                "ability": f": Add {found[1]}",
+                "colors": " ".join(c.strip("{}") for c in colors),
+            }
+    return None
 
 
 def exiles_itself_for_mana(cards: Cards, made: JsonObject) -> bool:
