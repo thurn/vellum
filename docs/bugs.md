@@ -14,6 +14,7 @@ was not found and fixed in the same session. Newest first.
   of such a permanent now keeps its modes (`LastKnown::modes_chosen`), and the
   triggers that still wait read and extend them. Guard: the scenarios of Genku
   in `engine/crates/vellum_cards/src/library/combat_and_exile.rs`.
+
 - **A mana ability could exile the card being cast from the graveyard.** With a
   source that says "{T}, Exile a card from your graveyard: Add one mana", or one
   that forages, a flashback spell was offered as though that source could exile
