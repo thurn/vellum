@@ -14,6 +14,7 @@
 //! color.)
 //! At the beginning of your end step, untap up to four target creatures.
 // End of the generated card header.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Invasion of Segovia // Caetus, Sea Tyrant of Segovia

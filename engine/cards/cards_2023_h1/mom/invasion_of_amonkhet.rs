@@ -14,6 +14,7 @@
 //! You may have this creature enter as a copy of any creature card in a graveyard, except it's a
 //! 4/4 black Zombie in addition to its other colors and types.
 // End of the generated card header.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::ColorWords;
