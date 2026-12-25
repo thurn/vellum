@@ -24,7 +24,7 @@ def draft(raw: dict[str, object]) -> str:
 
 
 def test_each_opponent_is_offered_and_you_answer_each_who_accepts() -> None:
-    treasure = "create_tokens({}, &crate::tokens::TREASURE, 1)"
+    treasure = "create_tokens({}, &TREASURE, 1)"
     expected = (
         "for_each_player(each_opponent(), &sequence(&[may(that_player(), "
         f"&{treasure.format('that_player()')}), if_then(Condition::Did, "

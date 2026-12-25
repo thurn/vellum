@@ -63,6 +63,4 @@ def test_each_player_keeps_one_of_each_type() -> None:
 def test_a_later_move_that_may_be_a_target_is_refused() -> None:
     with pytest.raises(Unsupported) as refused:
         draft("halo-charged skaab", "triggers")
-    assert refused.value.node_kind == (
-        "ability.player_scope@then:PutAtLibraryPosition"
-    )
+    assert refused.value.node_kind == ("ability.player_scope@then:PutAtLibraryPosition")

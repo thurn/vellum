@@ -1597,6 +1597,14 @@
     ],
     "tools/tests/test_xmage_chosen_x.py": [
       "data/oracle-token-names.json"
+    ],
+    "tools/tests/test_phase_bridge_b15_each_may.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b15-each-may.json"
+    ],
+    "tools/tests/test_phase_bridge_b15_each_player.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b15-each-player.json"
     ]
   }
 }
