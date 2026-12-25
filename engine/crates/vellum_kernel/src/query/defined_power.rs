@@ -25,7 +25,7 @@ use crate::layout::Layout;
 use crate::object::Flag;
 use crate::player_set::PlayerSet;
 use crate::state::{ObjectRef, State, ZoneKey};
-use crate::static_ability::{exiled_you_own, graveyard_cards, GraveyardScope, HandScope};
+use crate::static_ability::{GraveyardScope, HandScope, exiled_you_own, graveyard_cards};
 use crate::table::{Capability, GameTable};
 
 /// Reads an amount for the card in a slot, for a player if it names one, through text changes.
