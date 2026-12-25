@@ -18,6 +18,11 @@ const LION: &str = names::LION_UMBRA;
 const EMISSARY: &str = names::EMISSARY_OF_SOULFIRE;
 const EMRAKUL: &str = names::EMRAKUL_THE_WORLD_ANEW;
 const MOON: &str = names::WINTER_MOON;
+const HAYTHAM: &str = names::HAYTHAM_KENWAY;
+const SHAY: &str = names::SHAY_CORMAC;
+const WHITE_KNIGHT: &str = names::WHITE_KNIGHT;
+const ROYAL_ASSASSIN: &str = names::ROYAL_ASSASSIN;
+const PATCHWORK: &str = names::PATCHWORK_AUTOMATON;
 
 const GROUND: &str = props::VANILLA.card;
 const FLIER: &str = props::FLIER.card;
@@ -496,10 +501,54 @@ pub const UNTAP_LIMIT: &[Scenario] = &[
         .actions(&[advance_to(3, TurnStep::PrecombatMain), ME.tapped(DUAL, 1)]),
 ];
 
+/// "Other Knights you control get +2/+2 and have protection from Assassins." (CR 702.16f).
+pub const HAYTHAM_PROTECTION: &[Scenario] =
+    &[
+        Scenario::new("Other Knights have protection from Assassins and cannot be blocked by one")
+            .interaction(&[WHITE_KNIGHT, ROYAL_ASSASSIN])
+            .battlefield(P0, &[HAYTHAM, WHITE_KNIGHT])
+            .battlefield(P1, &[ROYAL_ASSASSIN])
+            .actions(&[
+                ME.attacks_with(WHITE_KNIGHT),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(16),
+            ]),
+    ];
+
+/// "Permanents your opponents control lose hexproof, indestructible, protection, shroud, and ward
+/// until end of turn." (CR 613.1f).
+pub const SHAY_LOSS: &[Scenario] = &[Scenario::new(
+    "Losing protection and ward lets black removal and a bolt resolve without paying ward",
+)
+.interaction(&[WHITE_KNIGHT, PATCHWORK, MURDER, BOLT])
+.hand(P0, &[MURDER, BOLT])
+.battlefield(P0, &[SHAY, SWAMP, SWAMP, SWAMP, PLAINS, MOUNTAIN])
+.battlefield(P1, &[WHITE_KNIGHT, PATCHWORK])
+.actions(&[
+    ME.activates(SHAY, 0),
+    Resolve,
+    ME.casts(MURDER),
+    ME.targets(WHITE_KNIGHT),
+    Resolve, // Shay's bounty counter trigger
+    Resolve, // Murder destroys White Knight
+    Resolve, // Shay's dies trigger (+2/+2 counters)
+    THEM.has(Zone::Graveyard, WHITE_KNIGHT, 1),
+    ME.casts(BOLT),
+    ME.targets(PATCHWORK),
+    Resolve, // Shay's bounty counter trigger
+    Resolve, // Bolt destroys Patchwork Automaton (no ward trigger)
+    Resolve, // Shay's dies trigger (+2/+2 counters)
+    THEM.has(Zone::Graveyard, PATCHWORK, 1),
+    ME.counters(SHAY, CounterKind::PlusOne, 4),
+])];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (DOG, UMBRA_ARMOR),
     (LION, LETHAL_DAMAGE),
     (EMISSARY, EXALTED_COUNTERS),
     (EMRAKUL, FROM_WHAT_WAS_CAST),
     (MOON, UNTAP_LIMIT),
+    (HAYTHAM, HAYTHAM_PROTECTION),
+    (SHAY, SHAY_LOSS),
 ];

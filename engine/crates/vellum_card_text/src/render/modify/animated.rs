@@ -126,6 +126,8 @@ impl Ctx {
                 | Modification::LoseLandTypes
                 | Modification::LoseAbility(_)
                 | Modification::LoseKeywords(_)
+                | Modification::LoseProtection
+                | Modification::LoseWard
                 | Modification::CantHaveKeywords(_)
                 | Modification::SetColorWords(_)
                 | Modification::AddColorWords(_)

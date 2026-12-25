@@ -357,6 +357,8 @@ impl Scope<'_> {
                 | Modification::LoseAllAbilities
                 | Modification::LoseLandTypes
                 | Modification::LoseKeywords(_)
+                | Modification::LoseProtection
+                | Modification::LoseWard
                 | Modification::CantHaveKeywords(_)
                 | Modification::SetColorWords(_)
                 | Modification::AddColorWords(_)
@@ -498,6 +500,8 @@ impl Scope<'_> {
             | Modification::LoseAllAbilities
             | Modification::LoseLandTypes
             | Modification::LoseKeywords(_)
+            | Modification::LoseProtection
+            | Modification::LoseWard
             | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)

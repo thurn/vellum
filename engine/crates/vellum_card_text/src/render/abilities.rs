@@ -557,6 +557,8 @@ impl Ctx {
             Modification::LoseKeywords(set) => {
                 format!("{} {}", verb("loses", "lose"), list(&keywords(set), "and"))
             }
+            Modification::LoseProtection => format!("{} protection", verb("loses", "lose")),
+            Modification::LoseWard => format!("{} ward", verb("loses", "lose")),
             // "Creatures your opponents control lose first strike and can't have or gain first
             // strike", as Archetype of Courage says.
             Modification::CantHaveKeywords(set) => {

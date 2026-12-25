@@ -185,9 +185,12 @@ impl Ctx {
         let mut predicates = Vec::new();
         let mut said_becoming = false;
         let mut after_grant = false;
+        let mut after_lose = false;
         // The keywords and abilities the last predicate gains, said as one list.
         let mut gains = Vec::<String>::new();
+        let mut removed = Vec::<String>::new();
         let gain = if plural { "gain " } else { "gains " };
+        let lose = if plural { "lose " } else { "loses " };
         let mut said = 0;
         // "It becomes a 3/2 Human Faerie Rogue and gains double strike".
         let joined = self
@@ -229,6 +232,19 @@ impl Ctx {
                 }
                 continue;
             }
+            // "lose hexproof, indestructible, protection, shroud, and ward": consecutive losses
+            // share one verb in the order the modifications list them.
+            if join_loss(
+                modification,
+                lose,
+                &mut after_lose,
+                &mut removed,
+                &mut predicates,
+            ) {
+                after_grant = false;
+                continue;
+            }
+            after_lose = false;
             // "It gains haste and "[ability]"": keywords and granted abilities share one verb.
             if let (Modification::Grant(ix), true, Some(last)) =
                 (modification, after_grant, predicates.last_mut())
@@ -319,6 +335,8 @@ impl Ctx {
                 | Modification::LoseLandTypes
                 | Modification::LoseAbility(_)
                 | Modification::LoseKeywords(_)
+                | Modification::LoseProtection
+                | Modification::LoseWard
                 | Modification::CantHaveKeywords(_)
                 | Modification::AddColorWords(_)
                 | Modification::Chosen { .. }
@@ -502,6 +520,8 @@ impl Ctx {
             Modification::LoseKeywords(set) => {
                 format!("{} {}", verb("loses", "lose"), list(&keywords(set), "and"))
             }
+            Modification::LoseProtection => format!("{} protection", verb("loses", "lose")),
+            Modification::LoseWard => format!("{} ward", verb("loses", "lose")),
             // "Creatures your opponents control lose first strike and can't have or gain first
             // strike", as Archetype of Courage says.
             Modification::CantHaveKeywords(set) => {
@@ -532,6 +552,32 @@ impl Ctx {
             }
         })
     }
+}
+
+/// Appends a keyword, protection, or ward loss to a shared "lose ..." predicate in order,
+/// returning whether `modification` was one of those losses.
+pub(super) fn join_loss(
+    modification: Modification,
+    lose: &str,
+    after_lose: &mut bool,
+    removed: &mut Vec<String>,
+    predicates: &mut Vec<String>,
+) -> bool {
+    let items = match modification {
+        Modification::LoseKeywords(set) => keywords(set),
+        Modification::LoseProtection => vec!["protection".to_owned()],
+        Modification::LoseWard => vec!["ward".to_owned()],
+        _ => return false,
+    };
+    if *after_lose && let Some(last) = predicates.last_mut() {
+        removed.extend(items);
+        *last = format!("{lose}{}", list(removed, "and"));
+    } else {
+        *removed = items;
+        predicates.push(format!("{lose}{}", list(removed, "and")));
+        *after_lose = true;
+    }
+    true
 }
 
 /// Whether the effect sets the card types and something more that a card says in the same

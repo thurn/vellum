@@ -90,3 +90,31 @@ fn keywords_given_one_by_one_are_one_list_in_their_order() {
         "The permanent it's attached to has first strike, trample, and haste."
     );
 }
+
+/// Shay Cormac: consecutive keyword, protection, and ward losses share one verb in order.
+#[test]
+fn losing_keywords_protection_and_ward_are_one_list_in_order() {
+    static ABILITIES: [Ability; 1] =
+        [
+            Ability::activated(vellum_card::Cost::NONE).effect(
+                &vellum_card::effect::build::modify(
+                    vellum_card::effect::build::permanents(vellum_card::Filter::Whose(
+                        &vellum_card::Players::EachOpponent,
+                    )),
+                    &[
+                        Modification::LoseKeywords(
+                            Keywords::HEXPROOF.union(Keywords::INDESTRUCTIBLE),
+                        ),
+                        Modification::LoseProtection,
+                        Modification::LoseKeywords(Keywords::SHROUD),
+                        Modification::LoseWard,
+                    ],
+                    vellum_card::Duration::EndOfTurn,
+                ),
+            ),
+        ];
+    assert_eq!(
+        text(Types::CREATURE, &ABILITIES),
+        "{0}: Permanents your opponents control lose hexproof, indestructible, protection, shroud, and ward until end of turn."
+    );
+}

@@ -12,10 +12,10 @@ mod positions;
 mod reads;
 
 use vellum_kernel::derive::Rederive;
-use vellum_kernel::protection::Protections;
+use vellum_kernel::protection::{Protections, is_on_the_face};
 use vellum_kernel::static_ability;
 
-use vellum_card::{Modification, Words};
+use vellum_card::{AbilityIx, Modification, Words};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Keywords, Types};
@@ -222,6 +222,8 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::LoseLandTypes
         | LayerChange::LoseAbility(_)
         | LayerChange::LoseKeywords(_)
+        | LayerChange::LoseProtection
+        | LayerChange::LoseWard
         | LayerChange::ForbidKeywords(_)
         | LayerChange::DefinedPower(_)
         | LayerChange::DefinedToughness(_)
@@ -349,6 +351,8 @@ fn read<L: Layout>(
         | Modification::LoseLandTypes
         | Modification::LoseAbility(_)
         | Modification::LoseKeywords(_)
+        | Modification::LoseProtection
+        | Modification::LoseWard
         | Modification::CantHaveKeywords(_)
         | Modification::SetColorWords(_)
         | Modification::AddColorWords(_)
@@ -397,6 +401,8 @@ pub(super) fn apply<L: Layout>(
             d.lost = d.lost.with(ability).ok_or(Full::here())?;
             return Ok(());
         }
+        LayerChange::LoseProtection => return lose_protection(s, t, i),
+        LayerChange::LoseWard => return lose_ward(s, t, i),
         LayerChange::Control(_)
         | LayerChange::AddTypes(_)
         | LayerChange::AddSupertypes(_)
@@ -438,6 +444,101 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::Lend { .. } => {}
     }
     modify(t, s.results(), i, change)
+}
+
+/// Removes every protection ability the permanent at `i` has now (see [CR 613.1f]): its
+/// color and type bits, any row of the table of grants that gives protection, and any
+/// printed static ability on its face that gives protection to it. Protection granted with a
+/// later timestamp stays (see [CR 613.7]).
+///
+/// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+/// [CR 613.7]: https://yawgatog.com/resources/magic-rules/#R6137
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the layers read a permanent's printed face up, by each ability's place on it"
+)]
+fn lose_protection<L: Layout>(
+    s: &mut Rederive<'_, L>,
+    t: &GameTable,
+    i: usize,
+) -> Result<(), Full> {
+    let slot = s.battlefield()[i];
+    let mut granted = s.rows()[i].granted;
+    let mut bits = granted;
+    while !bits.is_empty() {
+        let k = bits.lowest();
+        bits = bits.without_lowest();
+        if s.grant_rows()
+            .get(k)
+            .is_some_and(|row| row.protection().is_some())
+        {
+            granted = granted.without_row(k);
+        }
+    }
+    let mut lost = s.rows()[i].lost;
+    let face = s.definition(slot).face(t);
+    for (idx, ability) in face.abilities.iter().enumerate() {
+        let is_printed_protection = ability.layer().is_some_and(|spec| {
+            is_on_the_face(spec)
+                && !spec.modifications.is_empty()
+                && spec
+                    .modifications
+                    .iter()
+                    .all(|m| matches!(m, Modification::AddProtection(_)))
+        });
+        if is_printed_protection {
+            let ix = AbilityIx::new(u8::try_from(idx).map_err(|_| Full::here())?);
+            lost = lost.with(ix).ok_or(Full::here())?;
+        }
+    }
+    let d = &mut s.results()[i];
+    d.protection = Protections::NONE;
+    d.granted = granted;
+    d.lost = lost;
+    Ok(())
+}
+
+/// Removes every ward ability the permanent at `i` has now (see [CR 613.1f]): printed ward
+/// abilities on its face and any row of the table of grants that grants ward. Ward granted
+/// with a later timestamp stays (see [CR 613.7]).
+///
+/// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+/// [CR 613.7]: https://yawgatog.com/resources/magic-rules/#R6137
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the layers read a permanent's printed face up, by each ability's place on it"
+)]
+fn lose_ward<L: Layout>(s: &mut Rederive<'_, L>, t: &GameTable, i: usize) -> Result<(), Full> {
+    let slot = s.battlefield()[i];
+    let mut granted = s.rows()[i].granted;
+    let mut bits = granted;
+    while !bits.is_empty() {
+        let k = bits.lowest();
+        bits = bits.without_lowest();
+        if s.grant_rows()
+            .get(k)
+            .and_then(|row| row.ability(t))
+            .is_some_and(|ability| ability.ward_cost().is_some())
+        {
+            granted = granted.without_row(k);
+        }
+    }
+    let mut lost = s.rows()[i].lost;
+    let face = s.definition(slot).face(t);
+    for (idx, ability) in face.abilities.iter().enumerate() {
+        if ability.ward_cost().is_some() {
+            let ix = AbilityIx::new(u8::try_from(idx).map_err(|_| Full::here())?);
+            lost = lost.with(ix).ok_or(Full::here())?;
+        }
+    }
+    let d = &mut s.results()[i];
+    d.granted = granted;
+    d.lost = lost;
+    Ok(())
 }
 
 /// Applies one change that reads nothing but the permanent it changes to the permanent at
@@ -558,7 +659,9 @@ fn modify<L: Layout>(
             d.protection = Protections::NONE;
             d.granted = L::AbilityMask::default();
         }
-        LayerChange::LoseAbility(_) => unreachable!("applied by `apply`"),
+        LayerChange::LoseAbility(_)
+        | LayerChange::LoseProtection
+        | LayerChange::LoseWard => unreachable!("applied by `apply`"),
         // CR 613.1f: "Layer 6: ... ability-removing effects, and effects that say an object
         // can't have an ability are applied." Losing hexproof loses every "hexproof from"
         // too (see CR 702.11e). The key puts a "can't have or gain" after every grant

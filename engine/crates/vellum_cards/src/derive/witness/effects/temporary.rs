@@ -480,7 +480,9 @@ fn groups(ability: &Ability) -> Vec<Group> {
         for m in modifications {
             match *m {
                 Modification::ModifyPt(_, t) if t < 0 => group.lowered = t.unsigned_abs(),
-                Modification::LoseKeywords(keywords) => group.loses = keywords,
+                Modification::LoseKeywords(keywords) => {
+                    group.loses = group.loses.union(keywords);
+                }
                 _ => {}
             }
         }

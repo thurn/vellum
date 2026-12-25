@@ -180,6 +180,14 @@ pub enum LayerChange<L: Layout = Small> {
     ///
     /// [CR 205.1a]: https://yawgatog.com/resources/magic-rules/#R2051a
     SetUnnamedCreatureType,
+    /// Layer 6: "loses protection" ([`Modification::LoseProtection`]), removing every protection
+    /// ability the permanent has then (printed or granted) in timestamp order. Last, for the same
+    /// reason as [`LayerChange::SetSubtype`].
+    LoseProtection,
+    /// Layer 6: "loses ward" ([`Modification::LoseWard`]), removing every ward ability the
+    /// permanent has then (printed or granted) in timestamp order. Last, for the same reason as
+    /// [`LayerChange::SetSubtype`].
+    LoseWard,
 }
 
 /// The outcome of resolving a [`Modification`] into a [`LayerChange`].
@@ -236,6 +244,8 @@ impl<L: Layout> LayerChange<L> {
             Modification::LoseLandTypes => LayerChange::LoseLandTypes,
             Modification::LoseAbility(ability) => LayerChange::LoseAbility(ability),
             Modification::LoseKeywords(keywords) => LayerChange::LoseKeywords(keywords),
+            Modification::LoseProtection => LayerChange::LoseProtection,
+            Modification::LoseWard => LayerChange::LoseWard,
             Modification::CantHaveKeywords(keywords) => LayerChange::ForbidKeywords(keywords),
             Modification::SetBasePt(&Amount::Fixed(power), &Amount::Fixed(toughness)) => {
                 LayerChange::SetBasePt(
@@ -392,6 +402,8 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::LoseAllAbilities
             | LayerChange::LoseAbility(_)
             | LayerChange::LoseKeywords(_)
+            | LayerChange::LoseProtection
+            | LayerChange::LoseWard
             | LayerChange::ForbidKeywords(_) => Layer::Ability,
             LayerChange::DefinedPower(_)
             | LayerChange::DefinedToughness(_)
@@ -439,6 +451,8 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::LoseLandTypes
             | LayerChange::LoseAbility(_)
             | LayerChange::LoseKeywords(_)
+            | LayerChange::LoseProtection
+            | LayerChange::LoseWard
             | LayerChange::ForbidKeywords(_)
             | LayerChange::SwitchPt
             | LayerChange::Read { .. }
@@ -478,6 +492,8 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::LoseLandTypes => LayerChange::LoseLandTypes,
             LayerChange::LoseAbility(a) => LayerChange::LoseAbility(a),
             LayerChange::LoseKeywords(k) => LayerChange::LoseKeywords(k),
+            LayerChange::LoseProtection => LayerChange::LoseProtection,
+            LayerChange::LoseWard => LayerChange::LoseWard,
             LayerChange::ForbidKeywords(k) => LayerChange::ForbidKeywords(k),
             LayerChange::DefinedPower(p) => LayerChange::DefinedPower(number(p)),
             LayerChange::DefinedToughness(t) => LayerChange::DefinedToughness(number(t)),
@@ -534,6 +550,8 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::LoseAllAbilities
                 | LayerChange::LoseAbility(_)
                 | LayerChange::SetLandTypes(_)
+                | LayerChange::LoseProtection
+                | LayerChange::LoseWard
         )
     }
 
@@ -628,9 +646,10 @@ impl<L: Layout> LayerChange<L> {
                 layer: Layer::Ability,
                 ..
             } => Characteristics::ADDS_ABILITIES,
-            LayerChange::LoseAllAbilities | LayerChange::LoseAbility(_) => {
-                Characteristics::REMOVES_ABILITIES
-            }
+            LayerChange::LoseAllAbilities
+            | LayerChange::LoseAbility(_)
+            | LayerChange::LoseProtection
+            | LayerChange::LoseWard => Characteristics::REMOVES_ABILITIES,
             // A keyword has no effect in the layers, so losing one ends no static ability:
             // like a grant, it changes only which keywords the permanent has, which no filter
             // of an effect in the same layer reads.
@@ -676,6 +695,8 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::LoseLandTypes
         | Modification::LoseAbility(_)
         | Modification::LoseKeywords(_)
+        | Modification::LoseProtection
+        | Modification::LoseWard
         | Modification::CantHaveKeywords(_)
         | Modification::SetColorWords(_)
         | Modification::AddColorWords(_)

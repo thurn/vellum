@@ -4109,5 +4109,11 @@
     "card": "Tekuthal, Inquiry Dominus",
     "scenario": "Tekuthal gets an indestructible counter for three counters of another creature",
     "gap": "Forge asks its player which permanents the three counters come from while the cost is paid. The scenario records no such choice, because Vellum takes the counters by itself where only one permanent has any, so the harness leaves the ability unpaid."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Haytham Kenway",
+    "scenario": "generated 10: cast from hand with no targets",
+    "gap": "Haytham Kenway's enters-the-battlefield trigger targets up to one creature each opponent controls. When Vellum chooses zero targets, the exporter writes no TARGET command and XMage stops with 'Missing TARGET def'."
   }
 ]

@@ -601,6 +601,8 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)
+            | Modification::LoseProtection
+            | Modification::LoseWard
             | Modification::CantHaveKeywords(_) => ToneAcc::One(TargetTone::Harmful),
             Modification::AddTypes(_)
             | Modification::RemoveTypes(_)

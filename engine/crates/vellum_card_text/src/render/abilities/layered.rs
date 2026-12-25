@@ -97,6 +97,10 @@ impl Ctx {
         }
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "joins consecutive modification predicates in one pass"
+    )]
     fn layered_sentence(&mut self, layer: &LayerSpec) -> String {
         // Oracle text says an effect on your creatures wherever they are in two sentences, as
         // Leyline of Transformation does.
@@ -144,9 +148,12 @@ impl Ctx {
         let mut clauses = Vec::new();
         let mut predicates = Vec::<String>::new();
         let mut after_keywords = false;
+        let mut after_lose = false;
         // The keywords the last predicate lists, said again as one list when another joins.
         let mut listed = Vec::<String>::new();
+        let mut removed = Vec::<String>::new();
         let has = if plural { "have " } else { "has " };
+        let lose = if plural { "lose " } else { "loses " };
         let mut said = 0;
         for (at, &modification) in layer.modifications.iter().enumerate() {
             if at < said || self.said_by_keyword_grant(modification, layer.modifications) {
@@ -155,9 +162,20 @@ impl Ctx {
             let is = if plural { "are" } else { "is" };
             if let Some((types, count)) = self.added_types(&layer.modifications[at..], is, plural) {
                 predicates.push(types);
-                (said, after_keywords) = (at + count, false);
+                (said, after_keywords, after_lose) = (at + count, false, false);
                 continue;
             }
+            if crate::render::modify::join_loss(
+                modification,
+                lose,
+                &mut after_lose,
+                &mut removed,
+                &mut predicates,
+            ) {
+                after_keywords = false;
+                continue;
+            }
+            after_lose = false;
             // "has haste and ward {1}": a granted ability directly after the keywords the same
             // static ability adds joins their list instead of repeating the verb.
             if let (Modification::Grant(ix), true) = (modification, after_keywords) {

@@ -226,6 +226,23 @@ pub enum Modification {
     /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
     /// [CR 702.11e]: https://yawgatog.com/resources/magic-rules/#R70211e
     LoseKeywords(Keywords),
+    /// Layer 6: "[objects] lose protection" ([CR 613.1f]), removing every protection ability
+    /// the permanent has then (printed or granted) in timestamp order ([CR 613.7]); protection
+    /// gained with a later timestamp stays. Shay Cormac's activated ability says it alongside
+    /// losing keywords and ward.
+    ///
+    /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+    /// [CR 613.7]: https://yawgatog.com/resources/magic-rules/#R6137
+    LoseProtection,
+    /// Layer 6: "[objects] lose ward" ([CR 613.1f]), removing every ward ability the permanent
+    /// has then (printed or granted) in timestamp order ([CR 613.7]); ward gained with a later
+    /// timestamp stays. A spell that targeted the permanent before does not start to trigger
+    /// ward, and a ward trigger already on the stack still resolves ([CR 113.7a]).
+    ///
+    /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+    /// [CR 613.7]: https://yawgatog.com/resources/magic-rules/#R6137
+    /// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
+    LoseWard,
     /// Layer 6: "[objects] can't have or gain [keywords]" ([CR 101.2]): "When a rule or effect
     /// allows or directs something to happen, and another effect states that it can't happen,
     /// the 'can't' effect takes precedence." It removes the keywords after every grant in
@@ -517,6 +534,8 @@ impl Modification {
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)
+            | Modification::LoseProtection
+            | Modification::LoseWard
             | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)
@@ -567,6 +586,8 @@ impl Modification {
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)
+            | Modification::LoseProtection
+            | Modification::LoseWard
             | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)
@@ -621,6 +642,8 @@ impl Modification {
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)
+            | Modification::LoseProtection
+            | Modification::LoseWard
             | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)

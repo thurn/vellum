@@ -312,6 +312,8 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)
+            | Modification::LoseProtection
+            | Modification::LoseWard
             | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)

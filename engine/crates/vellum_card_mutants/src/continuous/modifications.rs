@@ -25,6 +25,8 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
         } => add(M::Chosen { kind, set: !set }),
         // A loss beside a "can't have" of the same keywords does nothing, so only this one moves.
         M::CantHaveKeywords(keywords) => add(M::LoseKeywords(keywords)),
+        M::LoseProtection => add(M::LoseWard),
+        M::LoseWard => add(M::LoseProtection),
         M::ModifyPt(p, t) => {
             for p in costs::signed(p) {
                 add(M::ModifyPt(p, t));
