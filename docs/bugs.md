@@ -7020,6 +7020,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/zones/tokens.rs` now turns it to the creature.
   Guard: `a_copy_of_a_bestowed_aura_is_a_creature_attached_to_nothing` in
   `engine/crates/vellum_rules_tests/tests/all/together.rs`.
+
 - In a game with three or more players, a creature that "can't attack unless
   defending player controls an Island" (Dandân, Sea Monster) could attack any
   opponent as soon as one of them controlled an Island. The restriction only
