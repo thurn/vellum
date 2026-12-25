@@ -4694,7 +4694,7 @@ def test_a_counted_mana_tap_is_not_replayed_by_an_opponents_grant() -> None:
 
 def test_declining_a_siege_cast_is_unsupported() -> None:
     # XMage makes the whole defeated trigger optional, so declining the cast there also
-    # skips the exile that CR 310.11b makes mandatory.
+    # skips the exile that CR 310.12b makes mandatory.
     entry: card_facts.Json = {
         "setup": {
             "turn": 3,
