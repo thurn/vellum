@@ -238,6 +238,12 @@ impl RunStarter for SupervisedStarter {
             scheduler.release_id(grant);
         }
     }
+
+    fn cores_wanted(&self) -> bool {
+        self.scheduler
+            .as_ref()
+            .is_none_or(|scheduler| scheduler.cores_wanted())
+    }
 }
 
 fn request_variable(spec: &CommandSpec) -> Option<&str> {

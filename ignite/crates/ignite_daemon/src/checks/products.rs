@@ -445,6 +445,22 @@ impl Checks {
     }
 }
 
+/// Whether `pending` can run now without compiling anything: every product `family` needs is
+/// current for them, and its commands compile nothing themselves.
+pub(super) fn runs_without_build(
+    ctx: &Context,
+    tree: &OpenTree,
+    family: &Family,
+    pending: &[super::Keyed],
+) -> bool {
+    let nextest = matches!(family.adapter, ignite_core::manifest::Adapter::Nextest);
+    if family.builds || family.compiles_in_adapter || (nextest && family.needs.is_empty()) {
+        return false;
+    }
+    let packages = super::execute::packages_for(pending);
+    (family.needs.iter()).all(|product| ctx.builds.current(&tree.id, product, &packages))
+}
+
 /// What a family's commands hold from before they start until their results are stored.
 pub(super) struct Held {
     _outside: Option<File>,

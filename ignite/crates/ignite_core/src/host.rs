@@ -9,9 +9,9 @@
 
 use crate::protocol::host::{
     Ack, AllowStop, BorrowCores, BorrowCoresReply, Build, BuildReply, ExpressBuild, Finished,
-    Hello, HelloReply, LeaseLanding, LeaseLandingReply, Poll, ReadDispatchPressure,
-    ReadReplayWaits, RefuseStop, RefuseStopReply, ReleaseLanding, ReturnCores, Run, RunReply,
-    Selected, SelectedReply, StepUpdate, StopState,
+    Hello, HelloReply, LeaseLanding, LeaseLandingReply, Poll, ReadCoresWanted,
+    ReadDispatchPressure, ReadReplayWaits, RefuseStop, RefuseStopReply, ReleaseLanding,
+    ReturnCores, Run, RunReply, Selected, SelectedReply, StepUpdate, StopState,
 };
 use crate::traits::Result;
 
@@ -56,5 +56,9 @@ pub trait HostClient: Send + Sync {
     /// `host-replay-waits`; an older host cannot say, and no sweep gives up its tree for it.
     fn replay_waits(&self, _call: &ReadReplayWaits) -> Result<bool> {
         Ok(false)
+    }
+    /// `host-cores-wanted`; an older host cannot say, and counts as saying yes.
+    fn cores_wanted(&self, _call: &ReadCoresWanted) -> Result<bool> {
+        Ok(true)
     }
 }

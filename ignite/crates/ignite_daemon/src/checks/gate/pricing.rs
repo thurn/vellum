@@ -1,6 +1,7 @@
 //! A gate's build permissions apply to listing as well as execution. The same
 //! meter observes each command, including retries, and only the owner's build CPU.
 
+use super::grace::Grace;
 use super::scope_packages::{edited_packages, scoped_always_product, touched_members};
 use super::{
     BTreeMap, BTreeSet, CachedResult, CheckName, CheckRun, Checks, Context, Family, GateChanges,
@@ -206,6 +207,9 @@ impl Launcher for Meter {
         let result = self.launcher.run_until(spec, cancelled);
         self.charge(&result.usage);
         result
+    }
+    fn cores_wanted(&self) -> bool {
+        self.launcher.cores_wanted()
     }
 }
 
@@ -618,6 +622,7 @@ impl Prices {
             }
         }
         let mut skipped = BTreeSet::new();
+        let grace = Arc::new(Grace::new(&self.ctx));
         for (rank, mut families) in groups {
             if rank >= 3 {
                 self.meter.sealed.store(true, Ordering::Relaxed);
@@ -625,13 +630,18 @@ impl Prices {
                 skipped.extend(cut);
             }
             let before = self.meter.cpu();
-            checks.run_families(&self.ctx, tree, families, options, run);
+            checks.run_families_within(&self.ctx, tree, families, options, run, &grace);
             if rank == 2 {
                 // The change's CPU limit does not count its rule sample, or no check chosen by
                 // score would run after it.
                 self.meter.reset(before);
             }
-            if !run.passed() && (self.ctx.config.gate.streaming() || options.verb != "check") {
+            // After a confirmed failure the later ranks run what the grace allows, and what it
+            // does not is counted as skipped.
+            if !run.passed()
+                && !grace.began()
+                && (self.ctx.config.gate.streaming() || options.verb != "check")
+            {
                 break;
             }
         }

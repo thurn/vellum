@@ -1,6 +1,8 @@
-//! Stream the first confirmed diagnostic, finish the current result batch,
-//! and keep the other failures for the next gate of exactly these files.
+//! Stream the first confirmed diagnostic, look for more failures for a while (`grace.rs`), and
+//! keep the other failures for the next gate of exactly these files.
+use super::grace::Grace;
 use super::{CheckRun, Checks, Context, Excused, Item, OpenTree, Outcome, RunOptions};
+use crate::checks::execute::Stop;
 use crate::checks::rule_sample::Forced;
 use crate::checks::{Failure, Final};
 use ignite_core::ids::{CheckName, Commit};
@@ -255,7 +257,7 @@ pub(super) fn finish(
     }
 }
 
-pub(in crate::checks) fn cached(ctx: &Context, stop: Option<&AtomicBool>, run: &CheckRun) {
+pub(in crate::checks) fn cached(ctx: &Context, stop: Option<Stop<'_>>, run: &CheckRun) {
     if let Some(failure) = run.failures.iter().find(|f| f.outcome == Outcome::Fail) {
         first(ctx, stop, failure);
     }
@@ -263,10 +265,10 @@ pub(in crate::checks) fn cached(ctx: &Context, stop: Option<&AtomicBool>, run: &
 
 /// Claim the first failure while reading the completed batch. Its other
 /// results still reach the cache even after peers are stopped.
-pub(in crate::checks) fn first(ctx: &Context, stop: Option<&AtomicBool>, failure: &Failure) {
+pub(in crate::checks) fn first(ctx: &Context, stop: Option<Stop<'_>>, failure: &Failure) {
     if ctx.config.gate.streaming()
         && let Some(stop) = stop
-        && !stop.swap(true, Ordering::SeqCst)
+        && stop.raise()
     {
         crate::steps::note_failed(failure.check.as_str());
         let mut notice = format!("First confirmed failure · {}", diagnostic(failure));
@@ -298,7 +300,7 @@ fn excerpt(path: &str) -> Option<String> {
     )
 }
 
-pub(in crate::checks) fn complete(ctx: &Context, stop: Option<&AtomicBool>, finals: &[Final]) {
+pub(in crate::checks) fn complete(ctx: &Context, stop: Option<Stop<'_>>, finals: &[Final]) {
     for (keyed, outcome, failure, ..) in finals {
         if *outcome == Outcome::Fail {
             if ctx.config.gate.streaming() && stop.is_some() {
@@ -308,7 +310,7 @@ pub(in crate::checks) fn complete(ctx: &Context, stop: Option<&AtomicBool>, fina
             } else {
                 crate::steps::note_failed(keyed.listed.check.as_str());
                 if let Some(stop) = stop {
-                    stop.store(true, Ordering::SeqCst);
+                    stop.raise();
                 }
             }
         }
@@ -317,33 +319,57 @@ pub(in crate::checks) fn complete(ctx: &Context, stop: Option<&AtomicBool>, fina
 
 struct PeerCommands {
     launcher: Arc<dyn Launcher>,
-    stop: Arc<AtomicBool>,
+    ended: Arc<dyn Fn() -> bool + Send + Sync>,
 }
 impl Launcher for PeerCommands {
     fn run(&self, spec: &CommandSpec) -> RunResult {
-        self.launcher
-            .run_until(spec, &|| self.stop.load(Ordering::SeqCst))
+        self.launcher.run_until(spec, &|| (self.ended)())
     }
     fn run_until(&self, spec: &CommandSpec, cancelled: &(dyn Fn() -> bool + Sync)) -> RunResult {
         self.launcher
-            .run_until(spec, &|| cancelled() || self.stop.load(Ordering::SeqCst))
+            .run_until(spec, &|| cancelled() || (self.ended)())
+    }
+    fn cores_wanted(&self) -> bool {
+        self.launcher.cores_wanted()
     }
 }
 
 /// `ctx` with a launcher that ends each command once `stop` is raised.
 pub(in crate::checks) fn ending(ctx: &Context, stop: &Arc<AtomicBool>) -> Context {
+    let stop = stop.clone();
+    ending_when(ctx, Arc::new(move || stop.load(Ordering::SeqCst)))
+}
+
+/// `ctx` with a launcher that ends each command once `ended` returns true.
+fn ending_when(ctx: &Context, ended: Arc<dyn Fn() -> bool + Send + Sync>) -> Context {
     let mut ctx = ctx.clone();
     ctx.launcher = Arc::new(PeerCommands {
         launcher: ctx.launcher.clone(),
-        stop: stop.clone(),
+        ended,
     });
     ctx
+}
+
+/// Takes from `run`, a family that started after the gate's first failure, the checks it could
+/// not judge, and counts them as not run. The landing is refused for its failures alone: with an
+/// incomplete check among them, it would not compare them with `staging`.
+fn verdicts_only(run: &mut CheckRun) {
+    let judged = |outcome: Outcome| outcome != Outcome::Incomplete;
+    let before = run.outcomes.len();
+    run.outcomes.retain(|(_, outcome)| judged(*outcome));
+    run.failures.retain(|failure| judged(failure.outcome));
+    run.build_failures.clear();
+    run.incomplete_families.clear();
+    let unjudged = u32::try_from(before - run.outcomes.len()).unwrap_or(u32::MAX);
+    run.ran = run.ran.saturating_sub(unjudged);
+    run.skipped = run.skipped.saturating_add(unjudged);
 }
 
 /// Hold heavy products in this queue until runnable checks pass. A product
 /// not yet admitted cannot be stranded in the daemon's build queue after a
 /// failure. Checks with no build run concurrently. A release train waits for its repair, so the
-/// gate of a repair starts all its builds at once too.
+/// gate of a repair starts all its builds at once too. After the first confirmed failure, the
+/// families whose products are already built run for as long as `grace` allows.
 pub(super) fn queue(
     checks: &Checks,
     ctx: &Context,
@@ -351,9 +377,10 @@ pub(super) fn queue(
     families: Vec<(String, Vec<Item>)>,
     options: &RunOptions,
     run: &mut CheckRun,
+    grace: &Arc<Grace>,
 ) {
-    let stop = Arc::new(AtomicBool::new(false));
-    let ctx = ending(ctx, &stop);
+    let ended = grace.clone();
+    let ctx = ending_when(ctx, Arc::new(move || ended.over()));
     let (ready, waiting): (Vec<_>, Vec<_>) = families.into_iter().partition(|(name, items)| {
         let family = &checks.settings.manifest.families[name].family;
         items.iter().all(|(_, hit)| {
@@ -362,45 +389,52 @@ pub(super) fn queue(
         }) || !family.builds && family.needs.is_empty()
     });
     let at_once = |families: Vec<(String, Vec<Item>)>, run: &mut CheckRun| {
+        let after_failure = grace.began();
         let ran = crate::checks::prepare::on_threads(families, |(family, items), own| {
-            checks.execute(
-                &ctx,
-                tree,
-                &family,
-                items,
-                options,
-                own,
-                Some(crate::checks::execute::Stop::fail_fast(&stop)),
-            );
+            let stop = Some(Stop::after(grace));
+            checks.execute(&ctx, tree, &family, items, options, own, stop);
         });
-        for ((), own) in ran {
+        for ((), mut own) in ran {
+            if after_failure {
+                verdicts_only(&mut own);
+            }
             run.absorb(own);
         }
     };
+    // `execute` leaves out a family that needs a build, and every family once the time is over.
+    let after_failure = |families: Vec<(String, Vec<Item>)>, run: &mut CheckRun| {
+        if grace.side_by_side() {
+            return at_once(families, run);
+        }
+        for family in families {
+            at_once(vec![family], run);
+        }
+    };
+    if grace.began() {
+        after_failure(ready, run);
+        return after_failure(waiting, run);
+    }
     at_once(ready, run);
     // Only share builds within this admitted group, after the runnable checks pass.
-    let _pending = (run.passed() && !stop.load(Ordering::SeqCst))
+    let pending = (run.passed() && !grace.began())
         .then(|| checks.stage_execution_builds(&ctx, tree, &waiting, options));
-    if tree.train.is_some() && run.passed() && !stop.load(Ordering::SeqCst) {
+    if tree.train.is_some() && run.passed() && !grace.began() {
         return at_once(waiting, run);
     }
-    for (family, items) in waiting {
-        if !run.passed() || stop.load(Ordering::SeqCst) {
-            run.skipped = run
-                .skipped
-                .saturating_add(u32::try_from(items.len()).unwrap_or(u32::MAX));
-            continue;
-        }
-        let mut own = CheckRun::default();
-        checks.execute(
-            &ctx,
-            tree,
-            &family,
-            items,
-            options,
-            &mut own,
-            Some(crate::checks::execute::Stop::fail_fast(&stop)),
-        );
-        run.absorb(own);
+    let mut waiting = waiting.into_iter();
+    while run.passed()
+        && !grace.began()
+        && let Some(family) = waiting.next()
+    {
+        at_once(vec![family], run);
+    }
+    drop(pending);
+    if grace.began() {
+        return after_failure(waiting.collect(), run);
+    }
+    for (_, items) in waiting {
+        run.skipped = run
+            .skipped
+            .saturating_add(u32::try_from(items.len()).unwrap_or(u32::MAX));
     }
 }

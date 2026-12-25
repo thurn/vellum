@@ -47,8 +47,9 @@ impl Checks {
     }
 
     /// Answers each check from its cached result or runs it, with the rerun of a failure and
-    /// the retries of an incomplete run, and stores what it learns. With a fail-fast `stop`, as
-    /// in the landing gate, no further command starts once a check's failure is confirmed; with
+    /// the retries of an incomplete run, and stores what it learns. With a fail-fast `stop`, no
+    /// further command starts once a check's failure is confirmed. The landing gate's `stop` lets
+    /// checks that need no build go on for a while ([`super::gate::grace::Grace`]). With
     /// an external `stop`, as in tip batches, this run only observes the flag and never raises
     /// it.
     #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
@@ -88,7 +89,7 @@ impl Checks {
                 None => pending.push(keyed),
             }
         }
-        super::gate::drain::cached(ctx, stop.and_then(Stop::fail_flag), run);
+        super::gate::drain::cached(ctx, stop.and_then(Stop::fails_fast), run);
         if pending.is_empty() {
             if listed > 0 {
                 self.record(
@@ -116,6 +117,13 @@ impl Checks {
         }
         let direct = super::products::direct_runner(family, options, &pending);
         let runner = direct.as_ref().unwrap_or(family);
+        // After the gate's first failure nothing more is built.
+        if stop.is_some_and(Stop::failed)
+            && !super::products::runs_without_build(ctx, tree, runner, &pending)
+        {
+            run.skipped += u32::try_from(pending.len()).unwrap_or(u32::MAX);
+            return;
+        }
         let ready = self.hold_for_commands(ctx, tree, name, runner, &pending, options, run, stop);
         let _held = match ready {
             Ok(guard) => guard,
@@ -338,7 +346,7 @@ impl Checks {
                             let failure = failure(&report, &first_output);
                             super::gate::drain::first(
                                 ctx,
-                                stop.and_then(Stop::fail_flag),
+                                stop.and_then(Stop::fails_fast),
                                 &failure,
                             );
                             finals.push((
@@ -418,7 +426,7 @@ impl Checks {
             }
             debug_assert!(requests.next().is_none());
             pending = again;
-            super::gate::drain::complete(ctx, stop.and_then(Stop::fail_flag), &finals);
+            super::gate::drain::complete(ctx, stop.and_then(Stop::fails_fast), &finals);
         }
         (finals, first_tries)
     }

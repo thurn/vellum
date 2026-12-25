@@ -68,7 +68,7 @@ use crate::time::Timestamp;
 use crate::traits::{CommandSpec, Error, Reserve, Result};
 
 /// The newest version of the host protocol this build speaks.
-pub const PROTOCOL_VERSION: u32 = 5;
+pub const PROTOCOL_VERSION: u32 = 6;
 
 /// The longest a call that waits holds its connection before it answers `waiting`.
 pub const MAX_BLOCK_S: u32 = 30;
@@ -89,7 +89,7 @@ pub trait HostCall: Serialize + DeserializeOwned {
 }
 
 /// Every call, with the version that introduced it. A daemon registers a verb for each.
-pub const CALLS: [(&str, u32); 16] = [
+pub const CALLS: [(&str, u32); 17] = [
     (Hello::VERB, Hello::SINCE),
     (Run::VERB, Run::SINCE),
     (Build::VERB, Build::SINCE),
@@ -106,6 +106,7 @@ pub const CALLS: [(&str, u32); 16] = [
     (Selected::VERB, Selected::SINCE),
     (ReadDispatchPressure::VERB, ReadDispatchPressure::SINCE),
     (ReadReplayWaits::VERB, ReadReplayWaits::SINCE),
+    (ReadCoresWanted::VERB, ReadCoresWanted::SINCE),
 ];
 
 /// Whether a verb process speaking `own` may make the call introduced in `since` to a daemon
@@ -572,6 +573,23 @@ pub struct ReadReplayWaits {
 impl HostCall for ReadReplayWaits {
     const VERB: &'static str = "host-replay-waits";
     const SINCE: u32 = 5;
+    type Reply = bool;
+
+    fn handle(&self) -> &Handle {
+        &self.handle
+    }
+}
+
+/// `host-cores-wanted`: whether any command waits for cores, which a landing's gate asks while it
+/// looks for more failures after its first.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReadCoresWanted {
+    pub handle: Handle,
+}
+
+impl HostCall for ReadCoresWanted {
+    const VERB: &'static str = "host-cores-wanted";
+    const SINCE: u32 = 6;
     type Reply = bool;
 
     fn handle(&self) -> &Handle {

@@ -113,6 +113,10 @@ impl RemoteLauncher {
 }
 
 impl Launcher for RemoteLauncher {
+    fn cores_wanted(&self) -> bool {
+        self.0.link.cores_wanted()
+    }
+
     fn run(&self, spec: &CommandSpec) -> RunResult {
         self.run_until(spec, &|| false)
     }

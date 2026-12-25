@@ -27,6 +27,7 @@ mod held;
 mod large_change;
 mod left_whole;
 mod listings;
+mod more_failures;
 pub(crate) use listings::{nextest_batches, nextest_overlapping_batches};
 mod named;
 mod named_scope;
@@ -119,6 +120,8 @@ struct ScriptLauncher {
     held_list: Mutex<Option<(String, Arc<Gate>)>>,
     /// The history file each listing read, which is removed when the run ends.
     histories: Mutex<Vec<serde_json::Value>>,
+    /// Whether no other command of the machine waits for cores.
+    cores_free: std::sync::atomic::AtomicBool,
 }
 
 /// A gate a held run waits at until the test opens it.
@@ -158,6 +161,10 @@ impl ScriptLauncher {
 }
 
 impl Launcher for ScriptLauncher {
+    fn cores_wanted(&self) -> bool {
+        !self.cores_free.load(Ordering::SeqCst)
+    }
+
     fn run(&self, spec: &CommandSpec) -> RunResult {
         self.runs.lock().unwrap().push(spec.clone());
         let mut exit = Some(0);

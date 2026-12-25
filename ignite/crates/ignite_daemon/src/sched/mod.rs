@@ -615,6 +615,11 @@ impl Scheduler {
         self.lock().ledger.limits().test_threads(class, reserve)
     }
 
+    /// Whether any command waits for cores now.
+    pub(crate) fn cores_wanted(&self) -> bool {
+        self.lock().ledger.cores_wanted()
+    }
+
     pub(crate) fn shared_cores(&self) -> u32 {
         self.lock().ledger.limits().cores
     }

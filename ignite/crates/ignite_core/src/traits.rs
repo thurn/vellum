@@ -70,6 +70,12 @@ pub trait Launcher: Send + Sync {
         let _ = cancelled;
         self.run(spec)
     }
+
+    /// Whether a command waits for cores on this machine now, so that optional work should give
+    /// its own back. A launcher that cannot tell says yes.
+    fn cores_wanted(&self) -> bool {
+        true
+    }
 }
 
 /// How a request for a build product was answered.

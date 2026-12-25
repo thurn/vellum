@@ -4005,5 +4005,10 @@
     "label": "Antigravity Gemini sessions now pass `Model=\"Gemini Helium (Medium)\"` to `invoke_subagent` instead of `Model=\"flash\"` or inheriting the parent model. Previously, `.agents/rules/agy-efficiency.md` specified `Model=\"flash\"`, which resolved to `gemini-4-hydrogen-tiered-high`, and skills referencing Sonnet subagents fell back to `inherit` (`gemini-4-neon-medium`). Between 10:00 PM Pacific on December 24 and 9:15 AM Pacific on December 25, 2026, zero `agy-gemini` subagents ran on `gemini-helium-medium`: 58 ran on `gemini-4-hydrogen-tiered-high` ($72.11 across 2,152 requests, averaging 178.4k context) and 17 ran on `gemini-4-neon-medium` ($10.42 across 260 requests). Judge it by the share of `agy-gemini` subagent sessions running on `gemini-helium-medium` and by `bead.dollars[provider=agy-gemini]`.",
     "metric": "bead.dollars[provider=agy-gemini]",
     "expect": "down"
+  },
+  {
+    "label": "A refused landing names every failure it can find without another build. After the first confirmed failure the gate goes on for up to 3 minutes with the checks whose products are built, and on a fleet machine only while no command waits for cores. In the 24 hours to 6:35 AM Pacific on December 25, 2026, the changes' own failed checks took 15.2 hours between landing attempts, in 121 gaps of 54 landings, and 32 hours inside the attempts that failed. 34 of the 121 failures came straight after another failure of the same ticket and cost 6.0 hours between attempts and 10.5 hours inside them. In 22 of the 34 a family failed that the refusal before had not named. By the landing records, 10 to 16 of those second faults were already in the first attempt's commit, but most followed a `source` or Clippy failure, after which `rust` and the client are not built, so expect only part of that time back. Judge it by the number of refusals for a failed check that come straight after another one of the same ticket.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

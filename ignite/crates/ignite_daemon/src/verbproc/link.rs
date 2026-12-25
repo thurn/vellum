@@ -11,9 +11,10 @@ use ignite_core::ids::Handle;
 use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::host::{
     Ack, AllowStop, BorrowCores, BorrowCoresReply, Build, BuildReply, ExpressBuild, Finished,
-    Hello, HelloReply, HostCall, LeaseLanding, LeaseLandingReply, Poll, ReadDispatchPressure,
-    ReadReplayWaits, RefuseStop, RefuseStopReply, ReleaseLanding, ReturnCores, Run, RunReply,
-    Selected, SelectedReply, StepUpdate, StopState, decode_reply, encode_request,
+    Hello, HelloReply, HostCall, LeaseLanding, LeaseLandingReply, Poll, ReadCoresWanted,
+    ReadDispatchPressure, ReadReplayWaits, RefuseStop, RefuseStopReply, ReleaseLanding,
+    ReturnCores, Run, RunReply, Selected, SelectedReply, StepUpdate, StopState, decode_reply,
+    encode_request,
 };
 use ignite_core::traits::{Error, Result};
 
@@ -94,6 +95,10 @@ impl HostClient for SocketHost {
     }
 
     fn replay_waits(&self, call: &ReadReplayWaits) -> Result<bool> {
+        self.call(call)
+    }
+
+    fn cores_wanted(&self, call: &ReadCoresWanted) -> Result<bool> {
         self.call(call)
     }
 }
@@ -290,6 +295,15 @@ impl Link {
             handle: self.handle().clone(),
         };
         self.host.replay_waits(&call).unwrap_or(false)
+    }
+
+    /// Whether a command waits for cores on the machine. A host that is restarting or speaks an
+    /// older protocol counts as saying yes: the gate that asks then ends its optional checks.
+    pub fn cores_wanted(&self) -> bool {
+        let call = ReadCoresWanted {
+            handle: self.handle().clone(),
+        };
+        self.host.cores_wanted(&call).unwrap_or(true)
     }
 
     pub fn selected(&self, call: &Selected) -> Result<SelectedReply> {

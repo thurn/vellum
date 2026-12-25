@@ -463,9 +463,7 @@ The verbs an agent uses while working:
 
 - `ignite check` runs what the landing gate would run on the tree as it is. It
   is optional: `ignite land` runs the same gate itself when the tree has no
-  verdict. Use it to see every failure at once without landing, since it runs
-  every selected check even after a confirmed check failure, where the landing
-  gate stops at the first. When the gate passes with nothing incomplete, it
+  verdict. When the gate passes with nothing incomplete, it
   stores a verdict for the tree (see [Processes](#processes)) and says so on a
   `verdict  stored for this tree` line, or `verdict  not stored: <reason>`. Its
   express path stores none. In verdict mode it first refuses a change that mixes
@@ -4170,8 +4168,10 @@ outside the score threshold and time budget, even if it needs a product the tree
 has never built. The gate reports an unresolved required input by name and marks
 the check incomplete.
 
-The landing gate stops at the first fault it knows of. `ignite check` also stops
-for listing faults, but runs every selected check after check failures:
+The landing gate stops at the first fault it knows of, except that after a
+confirmed check failure it looks for more failures for up to 3 minutes. `ignite
+check` stops in the same way while `[gate] stream_fail_fast` is on, and without
+it runs every selected check after check failures:
 
 - After scoping, it lists first the families that need no build to be listed
   (those with a kept listing, or whose `list` needs no product), each on a
@@ -4209,9 +4209,24 @@ for listing faults, but runs every selected check after check failures:
 - It starts every family at once, each on a thread of its own, in order of cost
   per expected failure, cheapest first, with families answered wholly from the
   cache first.
-- Once a check's failure is confirmed by its rerun, a landing starts no further
-  command in any family. What already passed stays in the result cache, and the
-  `stopped` line says how many checks it did not run.
+- Once a check's failure is confirmed by its rerun, a landing builds and lists
+  nothing more. For 3 minutes it goes on with the checks that need no build:
+  those already running, and those of every family whose products are current and
+  whose commands compile nothing. Then it ends what still runs. Each further
+  failure is confirmed by a rerun, named in the refusal and compared with the
+  base as the first one is. A check that starts after the first failure and
+  cannot be judged counts as not run, because an incomplete check would keep the
+  landing from comparing its failures. In a cloud container nothing else wants
+  the cores. On a fleet machine the 3 minutes end as soon as any command waits
+  for cores (`host-cores-wanted`, host protocol version 6), and the extra
+  families run one at a time. A stop, an emergency or a conflict with `staging`
+  ends the gate at once, as at any other time. What passed stays in the result
+  cache, and the `stopped` line says how many checks did not run. In the 24
+  hours to 6:35 AM Pacific on December 25, 2026, among the 98 landings that took
+  over an hour, 34 refusals for a failed check came straight after another
+  refusal of the same ticket. They took 10.5 hours, with 6.0 hours between the
+  attempts. This names nothing new after a failure of the pre-pass or of a lint
+  check, because the later families are not built then.
 - Its output ends, as `ignite test`'s does, with a `slow` line and a `took` line
   that splits its time into opening the tree, finding the scope, listing,
   planning and running. On 2026-11-19 `ignite check` of a one-card comment
@@ -6798,9 +6813,9 @@ deferred to the candidate round.
   own target directory, holds only the products it `needs` instead. An empty
   list restores the exclusive hold for every such family.
 - Failure drain: the gate streams the first confirmed failure to the author at
-  once and cancels the builds that have not started. Only the failing family's
-  running batch finishes, so the author sees that family's other failures
-  together. Every retry is keyed to the exact source snapshot, so a late pass
+  once and cancels the builds that have not started. Checks that need no build go
+  on for up to 3 minutes (see [The gate](#the-gate)), so the author sees the other
+  failures together. Every retry is keyed to the exact source snapshot, so a late pass
   never counts after an edit. Set `[gate] stream_fail_fast = false` for the
   former reporting.
 

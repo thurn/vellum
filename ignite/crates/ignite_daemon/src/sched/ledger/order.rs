@@ -171,6 +171,11 @@ impl Ledger {
         }
     }
 
+    /// Whether any command waits for cores now.
+    pub fn cores_wanted(&self) -> bool {
+        self.waiting.iter().any(|w| w.core_wait_since.is_some())
+    }
+
     /// The longest uninterrupted wait for cores in these classes, in seconds.
     pub fn longest_core_wait(&self, classes: &[Class], now: Timestamp) -> f64 {
         self.waiting

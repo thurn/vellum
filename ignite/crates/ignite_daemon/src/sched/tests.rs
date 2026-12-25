@@ -353,16 +353,19 @@ fn time_waiting_for_a_resource_does_not_count_as_a_wait_for_cores() {
     let waiting = ledger.enqueue(with_resource(Class::Agent, 2, "oracle"), T0);
     assert!(ledger.step(T0).granted.is_empty());
     assert_eq!(core_wait(&ledger, 130.0), Duration::ZERO);
+    assert!(!ledger.cores_wanted());
 
     let cpu_holder = ledger.adopt(Class::Tip, 24, Vec::new(), None, None, false);
     assert!(ledger.release(holder));
     assert!(ledger.step(at(130.0)).granted.is_empty());
     assert!(ledger.step(at(135.0)).granted.is_empty());
     assert_eq!(core_wait(&ledger, 135.0), Duration::from_secs(5));
+    assert!(ledger.cores_wanted());
 
     assert!(ledger.release(cpu_holder));
     assert_eq!(ledger.step(at(140.0)).granted[0].id, waiting);
     assert_eq!(core_wait(&ledger, 140.0), Duration::ZERO);
+    assert!(!ledger.cores_wanted());
 }
 
 #[test]

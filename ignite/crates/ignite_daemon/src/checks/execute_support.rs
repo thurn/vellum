@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use ignite_core::protocol::Class;
 use ignite_core::protocol::hub::RunStage;
 
+use crate::checks::gate::grace::Grace;
 use crate::checks::{CheckSettings, Listed};
 
 use super::{Adapter, Family, Keyed, Outcome, Reported, RunOptions, RunResult, repair, supervise};
@@ -19,35 +20,70 @@ pub(in crate::checks) fn interrupted(output: &RunResult) -> bool {
 #[derive(Clone, Copy)]
 pub(crate) struct Stop<'a> {
     flag: &'a AtomicBool,
-    /// Whether a confirmed failure in this run raises `flag` and emits the gate's first-failure
-    /// notice. Landing gates set this so peer families stop; tip batches leave it false so a
-    /// failure in one batch does not abort the family's remaining batches.
-    on_failure: bool,
+    on_failure: OnFailure<'a>,
+}
+
+/// What a confirmed failure in a run does to the other families.
+#[derive(Clone, Copy)]
+enum OnFailure<'a> {
+    /// Nothing: a failure in one tip batch does not abort the family's remaining batches.
+    GoOn,
+    /// Raises the flag, so that every family stops.
+    Stop,
+    /// Begins the time in which the landing gate looks for more failures.
+    Grace(&'a Grace),
 }
 
 impl<'a> Stop<'a> {
     pub(crate) fn fail_fast(flag: &'a AtomicBool) -> Self {
         Self {
             flag,
-            on_failure: true,
+            on_failure: OnFailure::Stop,
+        }
+    }
+
+    pub(in crate::checks) fn after(grace: &'a Grace) -> Self {
+        Self {
+            flag: grace.flag(),
+            on_failure: OnFailure::Grace(grace),
         }
     }
 
     pub(crate) fn external(flag: &'a AtomicBool) -> Self {
         Self {
             flag,
-            on_failure: false,
+            on_failure: OnFailure::GoOn,
         }
     }
 
-    pub(super) fn fail_flag(self) -> Option<&'a AtomicBool> {
-        self.on_failure.then_some(self.flag)
+    /// This stop, if a confirmed failure ends the gate and is announced as its first.
+    pub(super) fn fails_fast(self) -> Option<Self> {
+        (!matches!(self.on_failure, OnFailure::GoOn)).then_some(self)
+    }
+
+    /// Acts on a confirmed failure, and says whether it is the first.
+    pub(in crate::checks) fn raise(self) -> bool {
+        match self.on_failure {
+            OnFailure::GoOn => false,
+            OnFailure::Stop => !self.flag.swap(true, Ordering::SeqCst),
+            OnFailure::Grace(grace) => grace.begin(),
+        }
+    }
+
+    /// Whether the gate has a confirmed failure and only looks for more.
+    pub(super) fn failed(self) -> bool {
+        matches!(self.on_failure, OnFailure::Grace(grace) if grace.began())
+    }
+
+    fn raised(self) -> bool {
+        self.flag.load(Ordering::SeqCst)
+            || matches!(self.on_failure, OnFailure::Grace(grace) if grace.over())
     }
 }
 
 /// Whether the verb was stopped or the caller's stop flag has been raised.
 pub(in crate::checks) fn stopped(stop: Option<Stop<'_>>) -> bool {
-    crate::steps::stop_requested() || stop.is_some_and(|stop| stop.flag.load(Ordering::SeqCst))
+    crate::steps::stop_requested() || stop.is_some_and(Stop::raised)
 }
 
 /// The variable that tells each check command its class, so a family can wait longer for a slow

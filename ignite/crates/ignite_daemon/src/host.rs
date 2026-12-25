@@ -107,6 +107,10 @@ pub trait RunStarter: Send + Sync {
     }
     /// Gives back a grant from [`Self::borrow_cores`].
     fn return_cores(&self, _grant: u64) {}
+    /// Whether a command waits for cores now; a starter with no scheduler cannot tell.
+    fn cores_wanted(&self) -> bool {
+        true
+    }
 }
 
 /// How the daemon leases and frees landing trees for verb processes: the machine's trees, or a
