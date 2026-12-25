@@ -13,7 +13,10 @@ pub static CARD: CardDef = Printed::HuatlisFinalStrike
     .abilities(&[Ability::spell()
         .targeting(&[
             TargetSpec::permanent(creature_you_control()),
-            TargetSpec::permanent(Filter::All(&[creature(), Filter::Whose(&Players::EachOpponent)])),
+            TargetSpec::permanent(Filter::All(&[
+                creature(),
+                Filter::Whose(&Players::EachOpponent),
+            ])),
         ])
         .effect(&sequence(&[
             modify(
