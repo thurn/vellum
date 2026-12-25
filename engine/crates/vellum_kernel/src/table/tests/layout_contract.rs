@@ -46,9 +46,11 @@ fn layout_contract() {
     assert!(size_of::<Remembered<Small>>() <= 4);
     assert_eq!(size_of::<Event<Small>>(), 56);
     assert_eq!(size_of::<TriggerInfo<Small>>(), 6);
-    // Firebending's flag lives in a restriction bit of the existing entry.
-    assert_eq!(size_of::<crate::mana_memory::RememberedMana<Small>>(), 5);
-    assert_eq!(size_of::<State<Small>>(), 21_224);
+    // Firebending's flag lives in a restriction bit of the existing entry. Half of an entry is
+    // the permanent that made the mana, a slot and an incarnation, for an ability that asks which
+    // spells were cast with it.
+    assert_eq!(size_of::<crate::mana_memory::RememberedMana<Small>>(), 10);
+    assert_eq!(size_of::<State<Small>>(), 21_264);
     // An activated ability's paid object fits in the stack item's padding.
     assert_eq!(size_of::<crate::state::StackEntry<Small>>(), 52);
     seats();

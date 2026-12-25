@@ -23,6 +23,7 @@ const SMITHY: &str = names::THOUSAND_MOONS_SMITHY;
 const BARRACKS: &str = "Barracks of the Thousand";
 const GRINDER: &str = names::BRASSS_TUNNEL_GRINDER;
 const TECUTLAN: &str = "Tecutlan, the Searing Rift";
+const LANTERN: &str = names::CHROMATIC_LANTERN;
 const LIONS: &str = names::SAVANNAH_LIONS;
 const GNOME: &str = "Gnome Soldier Token";
 const APE: &str = names::KIRD_APE;
@@ -169,6 +170,27 @@ const BECOMES_A_COPY_OF_THE_SPELL: &[Scenario] = &[
             ME.has_cards(Zone::Hand, 2),
             ME.controls(APE, 1),
         ]),
+    // Any mana the land made is mana it produced, with whichever ability.
+    Scenario::new("The Pools' mana from the Lantern's ability has a permanent become a copy")
+        .interaction(&[LANTERN, LIONS, APE])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(WELL).transformed(),
+                Permanent::new(LANTERN).tapped(),
+            ],
+        )
+        .battlefield(P0, &[APE])
+        .hand(P0, &[LIONS])
+        .actions(&[
+            ME.casts(LIONS),
+            ME.target_count(1),
+            ME.targets(APE),
+            stack(2),
+            Resolve,
+            ME.controls(APE, 0),
+            ME.controls(LIONS, 1),
+        ]),
     // The copy has the characteristics of the spell and not the counters it enters with.
     Scenario::new("A copy of the Pools' spell has none of the counters X gives the spell")
         .interaction(&[names::ENDLESS_ONE, APE])
@@ -238,6 +260,41 @@ const MAKES_A_GNOME: &[Scenario] = &[
             ME.token_pt(GNOME, 2, 2),
             Resolve,
             ME.token_pt(GNOME, 3, 3),
+        ]),
+    // Any mana the land made is mana it produced, with whichever ability.
+    Scenario::new("The Barracks' mana from the Lantern's ability makes a Gnome Soldier")
+        .interaction(&[LANTERN, APE])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(SMITHY).transformed(),
+                Permanent::new(LANTERN).tapped(),
+            ],
+        )
+        .hand(P0, &[APE])
+        .actions(&[
+            ME.casts(APE),
+            stack(2),
+            Resolve,
+            ME.controls(GNOME, 1),
+            stack(1),
+        ]),
+    Scenario::new("The Barracks' black mana under Urborg makes a Gnome Soldier")
+        .interaction(&[names::URBORG_TOMB_OF_YAWGMOTH, names::CARNOPHAGE])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(SMITHY).transformed(),
+                Permanent::new(names::URBORG_TOMB_OF_YAWGMOTH).tapped(),
+            ],
+        )
+        .hand(P0, &[names::CARNOPHAGE])
+        .actions(&[
+            ME.casts(names::CARNOPHAGE),
+            stack(2),
+            Resolve,
+            ME.controls(GNOME, 1),
+            stack(1),
         ]),
     Scenario::new("The Barracks' mana spent on an enchantment spell makes nothing")
         .interaction(&[names::LAND_TAX])

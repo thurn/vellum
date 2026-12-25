@@ -104,7 +104,21 @@ static FORGE: CardDef = vellum_card::card(
         ])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &LENS, &ORB, &SORCERY, &CREATURE, &FORGE]);
+/// "{T}: Add {R}. {T}: Add {G}{G}." and the Forge's trigger, which only the first of its mana
+/// abilities names.
+static TWIN: CardDef = vellum_card::card(
+    "Test Twin Forge",
+    &[Face::EMPTY
+        .cost(ManaCost::generic(5))
+        .types(Types::ARTIFACT)
+        .abilities(&[
+            Ability::tap_for_mana(ManaSet::one(ManaColor::Red)).spent_only(&DRAWS),
+            Ability::triggered(&Trigger::REFLEXIVE).effect(&draw(you(), 1)),
+            Ability::tap_for_mana(ManaSet::of(ManaColor::Green, 2)),
+        ])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &LENS, &ORB, &SORCERY, &CREATURE, &FORGE, &TWIN]);
 
 const DECK: &Decklist = &[
     (20, LAND.name),
@@ -113,6 +127,7 @@ const DECK: &Decklist = &[
     (4, SORCERY.name),
     (4, CREATURE.name),
     (4, FORGE.name),
+    (4, TWIN.name),
 ];
 
 fn game() -> Game {
@@ -218,4 +233,38 @@ fn two_permanents_whose_mana_casts_a_spell_each_trigger() {
     g.give(me, FORGE.name, Zone::Battlefield);
     let sorcery = g.give(me, SORCERY.name, Zone::Hand);
     assert_eq!(copies_made(&mut g, sorcery, 0), (1, 2));
+}
+
+/// Of two such permanents, only the one that made the mana spent on the spell triggers, once,
+/// though it made both mana and with an ability that its trigger does not name.
+#[test]
+fn only_the_permanent_that_made_the_mana_triggers() {
+    for tapped in [0, 1] {
+        let mut g = game();
+        let me = g.me;
+        let twins = [TWIN.name; 2].map(|name| g.give(me, name, Zone::Battlefield));
+        let sorcery = g.give(me, SORCERY.name, Zone::Hand);
+        g.current();
+        let maker = g.s.permanent_at(twins[tapped]).unwrap();
+        mana::activate(&mut g.s, &g.t, &mut Sink::off(), maker, ManaColor::Green).unwrap();
+        // Another payment taps the other permanent too: the first spends the floating mana.
+        let (_, triggers) = copies_made(&mut g, sorcery, 0);
+        assert_eq!(triggers, 1);
+        let triggered = g.s.stack().last().unwrap().object();
+        assert_eq!(triggered, Some(g.s.object_ref(twins[tapped])));
+        assert!(!g.s.object(twins[1 - tapped]).is_tapped());
+    }
+}
+
+/// Mana that its permanent made triggers nothing on a spell the ability is not about.
+#[test]
+fn other_mana_of_the_permanent_triggers_nothing_on_another_spell() {
+    let mut g = game();
+    let me = g.me;
+    let twin = g.give(me, TWIN.name, Zone::Battlefield);
+    let creature = g.give(me, CREATURE.name, Zone::Hand);
+    g.current();
+    let maker = g.s.permanent_at(twin).unwrap();
+    mana::activate(&mut g.s, &g.t, &mut Sink::off(), maker, ManaColor::Green).unwrap();
+    assert_eq!(copies_made(&mut g, creature, 0), (1, 0));
 }

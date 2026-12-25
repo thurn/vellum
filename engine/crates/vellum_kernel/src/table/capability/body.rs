@@ -165,9 +165,8 @@ pub(super) fn restriction_capabilities(restriction: &ManaRestriction) -> Capabil
         )
         | match restriction.rider {
             Some(Rider::Gains { modifications, .. }) => keyword_grants(modifications),
-            Some(Rider::Rule(_) | Rider::Triggers { .. } | Rider::WheneverCast { .. }) | None => {
-                Capabilities::NONE
-            }
+            Some(Rider::WheneverCast { .. }) => Capability::MarksMana.bit(),
+            Some(Rider::Rule(_) | Rider::Triggers { .. }) | None => Capabilities::NONE,
         }
 }
 

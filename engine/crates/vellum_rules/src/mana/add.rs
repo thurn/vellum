@@ -6,6 +6,7 @@ use vellum_card::{
     Amount, ChosenKind, ColorChooser, Colors, Duration, OneColorTerms, Players, Prompt,
 };
 use vellum_kernel::mana_memory::RememberedMana;
+use vellum_kernel::mana_memory::marks::maker;
 use vellum_kernel::{Number, UnsignedNumber as _, chosen::ChosenValue};
 
 use crate::bitboard::Bitboard;
@@ -365,6 +366,7 @@ pub(crate) fn add_of_one_color_instruction<L: Layout>(
             chosen_type: RememberedMana::<L>::NO_TYPE,
             marks,
             source: card,
+            maker: source.and_then(|source| maker(marks, source)),
         };
         let units = count.to_u64();
         for _ in 0..units {

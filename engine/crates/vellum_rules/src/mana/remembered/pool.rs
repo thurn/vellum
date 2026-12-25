@@ -4,6 +4,7 @@
 
 use vellum_card::{Behavior, Effect, Players};
 use vellum_kernel::mana_memory::RememberedMana;
+use vellum_kernel::mana_memory::marks::maker;
 use vellum_kernel::reference::Permanent;
 
 use super::marked::{marks_of, remember_one};
@@ -43,10 +44,12 @@ pub(in crate::mana) fn add_amount<L: Layout>(
         ),
         "a restricted mana ability only adds mana"
     );
+    // Of the permanent it was: the ability's cost may have sacrificed it.
+    let marks = marks_of(s, t, source.into());
     let mana = RememberedMana {
         color,
-        // Of the permanent it was: the ability's cost may have sacrificed it.
-        marks: marks_of(s, t, source.into()),
+        marks,
+        maker: maker(marks, source.into()),
         ..made_by(s, t, source.slot(), ability).expect("a restricted mana ability")
     };
     let player = s.controller(source.slot());
@@ -63,12 +66,14 @@ pub(in crate::mana) fn made_by<L: Layout>(
     ability: &vellum_card::Ability,
 ) -> Option<RememberedMana<L>> {
     let restriction = ability.spend()?;
+    let marks = marks_of(s, t, s.object_ref(slot));
     Some(RememberedMana {
         color: ManaColor::Colorless,
         restriction: t.restriction_id(restriction).expect("numbered"),
         chosen_type: chosen_type(s, slot),
-        marks: marks_of(s, t, s.object_ref(slot)),
+        marks,
         source: s.definition(slot).record(t).0,
+        maker: maker(marks, s.object_ref(slot)),
     })
 }
 
@@ -107,6 +112,6 @@ pub(in crate::mana) fn spend<L: Layout>(
     if let (Some(rider), Some(spell)) = (restriction.rider, paying.object) {
         rider::ride(s, t, player, mana.source, spell, restriction, rider)?;
     }
-    remember_one(s, &paying, mana.marks)?;
+    remember_one(s, t, player, &paying, &mana)?;
     Ok(mana.color)
 }

@@ -9,34 +9,40 @@
 //! another effect adds as the permanent is tapped is not the permanent's (see CR 605.1b), so it
 //! is not marked. A game without such a card has no marks ([`Capability::MarksMana`]).
 //!
+//! The mana of a permanent that asks which spells were cast with it is marked too
+//! ([`ASKED_ABOUT`]), and the permanent's ability triggers as such mana is spent on a spell it
+//! is about ([`super::rider::whenever_cast`]).
+//!
 //! [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
 //!
 //! Implements: none. The module above declares the rules of mana that remembers.
 
-use vellum_card::{Amount, Node, Objects, Rewrite};
+use vellum_card::{Amount, Node, Objects, Rewrite, Rider};
 use vellum_kernel::Number as _;
-use vellum_kernel::mana_memory::marks::MANA_MARKS;
+use vellum_kernel::mana_memory::RememberedMana;
+use vellum_kernel::mana_memory::marks::{ASKED_ABOUT, MANA_MARKS};
 
-use super::Paying;
+use super::{Paying, rider};
 use crate::bitboard::Bitboard;
-use crate::card::{FaceIx, ManaColor};
-use crate::continuous::layers;
+use crate::card::{FaceIx, ManaColor, Words};
+use crate::continuous::{layers, rule_change};
+use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::{CardId, Seat};
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
-use vellum_kernel::reference::Permanent;
+use vellum_kernel::reference::{Permanent, Spell};
 
-/// The marks a permanent has that made mana as `source`, a bit for each subtype of it that a
-/// card of the game asks about: read now, or as it last existed on the battlefield if it was
+/// The marks of the mana a permanent made as `source`: a bit for each subtype of it that a card
+/// of the game asks about, and [`ASKED_ABOUT`] if it asks about its mana itself: read now, or as it last existed on the battlefield if it was
 /// sacrificed for the mana ([`keep_source`]). A card in a hand or a spell that makes mana is no
 /// permanent, and "a Cave" means a permanent (see CR 109.2).
 #[inline]
 pub(crate) fn marks_of<L: Layout>(s: &State<L>, t: &GameTable, source: ObjectRef<L>) -> u8 {
     if t.can(Capability::MarksMana) {
-        subtypes_of(s, t, source)
+        permanent_marks(s, t, source)
     } else {
         0
     }
@@ -44,20 +50,29 @@ pub(crate) fn marks_of<L: Layout>(s: &State<L>, t: &GameTable, source: ObjectRef
 
 #[cold]
 #[inline(never)]
-fn subtypes_of<L: Layout>(s: &State<L>, t: &GameTable, source: ObjectRef<L>) -> u8 {
+fn permanent_marks<L: Layout>(s: &State<L>, t: &GameTable, source: ObjectRef<L>) -> u8 {
     let current = s.is_current(source);
     if current && !s.object(source.slot).on_battlefield() {
         return 0;
     }
     let row = s.last_known(source);
-    (0..).zip(t.mana_marks()).fold(0, |marks, (bit, &subtype)| {
-        let has = if current {
-            s.has_subtype(t, source.slot, subtype)
-        } else {
-            row.is_some_and(|row| row.derived.subtypes.contains(t.subtypes(), subtype))
-        };
-        marks | u8::from(has) << bit
-    })
+    // An ability of a permanent that has left doesn't trigger, so its mana isn't marked for it.
+    let asked = if current {
+        let (card, face) = s.definition(source.slot).record(t);
+        rider::asks_about(t, card, face).map_or(0, |_| ASKED_ABOUT)
+    } else {
+        0
+    };
+    (0..)
+        .zip(t.mana_marks())
+        .fold(asked, |marks, (bit, &subtype)| {
+            let has = if current {
+                s.has_subtype(t, source.slot, subtype)
+            } else {
+                row.is_some_and(|row| row.derived.subtypes.contains(t.subtypes(), subtype))
+            };
+            marks | u8::from(has) << bit
+        })
 }
 
 /// Keeps what `permanent` is before the cost of its mana ability moves it, for [`marks_of`].
@@ -103,18 +118,20 @@ fn mark_from<L: Layout>(
 ) -> Result<(), Full> {
     // Adding the mana may have changed what an ability that counts unspent mana does.
     layers::refresh(s, t, &mut Sink::off())?;
-    let marks = subtypes_of(s, t, source);
+    let marks = permanent_marks(s, t, source);
     if marks == 0 {
         return Ok(());
     }
-    s.mark_mana(player, color, marks, amount)
+    s.mark_mana(player, color, marks, amount, source)
 }
 
 /// Spends `amount` mana of `color` from the pool's counts on what `paying` is for: the marked
 /// mana first for a spell that reads the marks, which then remembers how much of it was spent.
+/// Each permanent that asks about the spells its mana casts and made some of it triggers.
 #[inline]
 pub(in crate::mana) fn spend_counted<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     player: Seat,
     color: ManaColor,
     amount: L::Mana,
@@ -124,8 +141,53 @@ pub(in crate::mana) fn spend_counted<L: Layout>(
         s.spend_mana(player, color, amount);
         return Ok(());
     }
+    spend_marked(s, t, player, color, amount, paying)
+}
+
+#[cold]
+#[inline(never)]
+fn spend_marked<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    color: ManaColor,
+    amount: L::Mana,
+    paying: &Paying<L>,
+) -> Result<(), Full> {
+    let marked = s.player(player).marked_mana();
+    let before: Vec<RememberedMana<L>> = (marked.iter())
+        .filter(|m| m.maker.is_some() && m.color == color)
+        .copied()
+        .collect();
     let spent = s.spend_marked_mana(player, color, amount, paying.marks);
-    remember(s, paying, spent)
+    remember(s, paying, spent)?;
+    let held = |pool: &[RememberedMana<L>], maker| {
+        (pool.iter())
+            .filter(|m| m.maker == maker && m.color == color)
+            .map(|m| u64::from(m.chosen_type))
+            .sum::<u64>()
+    };
+    for m in &before {
+        if held(s.player(player).marked_mana(), m.maker) < held(&before, m.maker) {
+            made_by_asker(s, t, player, paying, m.maker)?;
+        }
+    }
+    Ok(())
+}
+
+/// Has the permanent `maker` trigger if it asks about the spell that `paying` is for, on which
+/// mana it made was just spent.
+fn made_by_asker<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    paying: &Paying<L>,
+    maker: Option<ObjectRef<L>>,
+) -> Result<(), Full> {
+    match (maker, paying.object) {
+        (Some(maker), Some(spell)) => rider::whenever_cast(s, t, player, maker, spell),
+        _ => Ok(()),
+    }
 }
 
 /// Has the spell `paying` is for remember the mana spent on it, by mark, that it reads.
@@ -148,18 +210,22 @@ fn remember<L: Layout>(
     Ok(())
 }
 
-/// [`remember`] of one mana with the marks `marks`, whose spending is restricted.
+/// [`remember`] of the one mana `mana`, whose spending is restricted.
 #[inline]
 pub(super) fn remember_one<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
     paying: &Paying<L>,
-    marks: u8,
+    mana: &RememberedMana<L>,
 ) -> Result<(), Full> {
+    let marks = mana.marks;
     if marks & paying.marks == 0 {
         return Ok(());
     }
     let one = std::array::from_fn(|bit| u64::from(marks >> bit & 1));
-    remember(s, paying, one)
+    remember(s, paying, one)?;
+    made_by_asker(s, t, player, paying, mana.maker)
 }
 
 /// The marks of the mana that a spell cast as `face` of `card` counts, a bit each. One that may
@@ -187,7 +253,7 @@ fn read_by_face(t: &GameTable, card: impl CardId, face: FaceIx) -> u8 {
             .replacement()
             .is_some_and(|r| matches!(r.rewrite, Rewrite::EnterAsCopy { .. }))
         {
-            return u8::MAX;
+            return !ASKED_ABOUT;
         }
         ability.walk(&mut |node| {
             if let Node::Amount(Amount::ManaSpentFrom {
@@ -201,6 +267,46 @@ fn read_by_face(t: &GameTable, card: impl CardId, face: FaceIx) -> u8 {
         });
     }
     read
+}
+
+/// [`ASKED_ABOUT`] if some permanent's ability may trigger as the spell is cast with that
+/// permanent's mana ([`Rider::WheneverCast`]): the spell `object` with the player
+/// casting it, or while it is not yet on the stack, one cast as `face` of `card`.
+#[inline]
+pub(super) fn asked_about<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    (card, face): (L::Card, FaceIx),
+    object: Option<(Spell<L>, Seat)>,
+) -> u8 {
+    if t.can(Capability::MarksMana) && some_ability_asks(s, t, (card, face), object) {
+        ASKED_ABOUT
+    } else {
+        0
+    }
+}
+
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face of a spell that is not on the stack yet"
+)]
+fn some_ability_asks<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    (card, face): (L::Card, FaceIx),
+    object: Option<(Spell<L>, Seat)>,
+) -> bool {
+    t.restrictions().iter().any(|restriction| {
+        let Some(Rider::WheneverCast { spells, .. }) = restriction.rider else {
+            return false;
+        };
+        match object {
+            Some((spell, player)) => spells.matches(s, t, spell.slot(), player, &Words::NONE),
+            None => rule_change::accepts(spells, t.def(card).face(face), 0),
+        }
+    })
 }
 
 impl<L: Layout> Paying<L> {
@@ -232,7 +338,7 @@ impl<L: Layout> Paying<L> {
     fn watched(self, s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
         let mut watched = Bitboard::EMPTY;
         for (slot, _) in super::super::sources::controlled(s, player) {
-            if subtypes_of(s, t, s.object_ref(slot)) & self.marks != 0 {
+            if permanent_marks(s, t, s.object_ref(slot)) & self.marks != 0 {
                 watched.insert(slot);
             }
         }

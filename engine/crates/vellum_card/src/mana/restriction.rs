@@ -80,6 +80,8 @@ pub enum Rider {
     /// once each time its trigger event occurs." It is no delayed ability that the mana makes, as
     /// [`Rider::Triggers`] is, but one the permanent has, so it triggers only while its
     /// controller, who cast the spell, still controls that permanent and it still has the ability.
+    /// Mana that the permanent made with another mana ability, as one that Chromatic Lantern gives
+    /// it, is mana it produced too, so the ability triggers for that mana as well.
     /// The ability finds the spell as [`crate::Objects::TriggeredOn`]. The Myriad Pools, Barracks
     /// of the Thousand.
     ///

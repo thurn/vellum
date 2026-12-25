@@ -196,7 +196,7 @@ fn pay_units<L: Layout, const MEMORY: bool>(
             From::Tap(slot) | From::Consumed(slot) => {
                 let consume = matches!(unit.from, From::Consumed(_));
                 activate_consuming(s, t, sink, tapped_source(s, slot), color, consume)?;
-                spend_counted(s, player, color, unit.n, &paying)?;
+                spend_counted(s, t, player, color, unit.n, &paying)?;
             }
             From::Amount(slot, amount) => {
                 let permanent = tapped_source(s, slot);
@@ -210,10 +210,10 @@ fn pay_units<L: Layout, const MEMORY: bool>(
                     Some(amount),
                     Some(&paying),
                 )?;
-                spend_counted(s, player, color, unit.n, &paying)?;
+                spend_counted(s, t, player, color, unit.n, &paying)?;
             }
             From::Hand(slot) => super::hand::spend(s, t, sink, player, slot, color, unit.n)?,
-            From::Pool => spend_counted(s, player, color, unit.n, &paying)?,
+            From::Pool => spend_counted(s, t, player, color, unit.n, &paying)?,
         }
     }
     debug_assert_eq!(s.player(player).mana().amounts(), plan.left);

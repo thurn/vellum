@@ -112,6 +112,9 @@ pub struct RememberedMana<L: Layout = Small> {
     pub marks: u8,
     /// The card of the permanent that made it: the source of the rider's effect.
     pub source: L::Card,
+    /// The permanent that made it, kept only of one with an ability that asks which spells were
+    /// cast with its mana ([`marks::ASKED_ABOUT`]).
+    pub maker: Option<ObjectRef<L>>,
 }
 
 impl<L: Layout> RememberedMana<L> {
@@ -141,6 +144,9 @@ impl<L: Layout> std::hash::Hash for RememberedMana<L> {
         if self.marks != 0 {
             self.marks.hash(h);
         }
+        if let Some(maker) = self.maker {
+            maker.hash(h);
+        }
     }
 }
 
@@ -153,6 +159,7 @@ impl<L: Layout> Default for RememberedMana<L> {
             chosen_type: ANOTHER,
             marks: 0,
             source: L::Card::default(),
+            maker: None,
         }
     }
 }
@@ -304,6 +311,7 @@ impl<L: Layout> State<L> {
                 chosen_type: count,
                 marks: 0,
                 source: L::Card::default(),
+                maker: None,
             };
             if restriction == RestrictionId::KEPT_UNTIL_END_OF_TURN {
                 let at = marked_len(pool.as_slice());

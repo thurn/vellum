@@ -38,6 +38,7 @@ use super::sources::{allowed, can_tap};
 use super::toll::{Toll, energy_of};
 
 mod marked;
+use marked::asked_about;
 pub(super) use marked::{keep_source, spend_counted};
 pub(crate) use marked::{mark, marks_of, marks_read};
 mod pool;
@@ -69,8 +70,8 @@ pub struct Paying<L: Layout = Small> {
     /// Whether the spell reads the colors of mana spent to cast it (`Amount::ColorsSpent`), so
     /// that plans spending different colors are different choices ([`super::colors`]).
     colors: bool,
-    /// The marks of the mana the spell counts, by what made it (`Amount::ManaSpentFrom`), a bit
-    /// each ([`marked`]).
+    /// The marks of the mana the spell counts, by what made it (`Amount::ManaSpentFrom`), or that a
+    /// permanent it was made by asks about (`Rider::WheneverCast`), a bit each ([`marked`]).
     marks: u8,
     /// The zone the spell is cast from, which a restriction may name
     /// ([`ManaRestriction::from`]): none for a payment that casts no spell, or where the spell
@@ -163,7 +164,7 @@ impl<L: Layout> Paying<L> {
         }
         let (card, face) = s.copiable(slot).turned(t, face).record(t);
         Paying {
-            marks: marks_read(t, card, face),
+            marks: marks_read(t, card, face) | asked_about(s, t, (card, face), None),
             from: Some(s.object(slot).zone()),
             contains_x: contains_x(t, t.def(card).face(face), Castings::NONE, false),
             spared,
@@ -288,7 +289,8 @@ impl<L: Layout> Paying<L> {
                 let object = entry.spell().and_then(|spell| s.spell(spell));
                 Paying {
                     object,
-                    marks: marks_read(t, card, face),
+                    marks: marks_read(t, card, face)
+                        | asked_about(s, t, (card, face), object.zip(entry.controller().into())),
                     // Kept for every spell in a game with a restriction that asks for it.
                     from: object.and_then(|spell| s.cast_from(spell.slot())),
                     ..Paying::card(card, face)

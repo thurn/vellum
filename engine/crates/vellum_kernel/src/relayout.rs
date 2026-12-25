@@ -347,6 +347,7 @@ impl<L: Layout> Relayout for RememberedMana<L> {
             chosen_type: self.chosen_type,
             marks: self.marks,
             source: card(self.source),
+            maker: self.maker.map(|maker| maker.relayout()),
         }
     }
 }

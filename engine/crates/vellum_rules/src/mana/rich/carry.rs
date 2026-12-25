@@ -93,7 +93,7 @@ pub(in crate::mana) fn pay<L: Layout>(
     debug_assert_eq!(rem_spend, [0; KINDS]);
     for (k, &n) in seq.final_spend.iter().enumerate() {
         if !n.is_zero() {
-            remembered::spend_counted(s, player, ManaColor::ALL[k], n, &paying)?;
+            remembered::spend_counted(s, t, player, ManaColor::ALL[k], n, &paying)?;
         }
     }
     debug_assert_eq!(s.player(player).mana().amounts(), plan.left);
