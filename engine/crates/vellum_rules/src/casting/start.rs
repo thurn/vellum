@@ -41,6 +41,7 @@ use super::legal::{Situation, cast_options, split_second};
 use super::steps;
 
 mod any_number;
+mod kind;
 mod particular;
 
 use any_number::offer_any_number;
@@ -143,6 +144,9 @@ fn offer_spell<L: Layout>(
             options
         }
     };
+    if let Some(kind) = terms.spell {
+        kind::retain_kind(game.state, game.table, &mut options, *kind);
+    }
     if let Some(below) = below {
         // See CR 702.85a: "if the resulting spell’s mana value is less than this spell’s mana
         // value." Each option names the face that would be on the stack. See CR 107.3b: "the

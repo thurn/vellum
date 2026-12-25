@@ -17,9 +17,10 @@ pub static CARD: CardDef = Printed::WestCoastExpansion
         },
         if_then(
             Condition::Compare(Amount::X, Comparison::AtLeast, Amount::Fixed(5)),
-            &may_cast_free(
+            &may_cast_on(
                 you(),
-                cards_in(Zone::Hand, &you(), Filter::Subtype(Subtype::Hero)),
+                cards_in(Zone::Hand, &you(), Filter::Any),
+                &CastTerms::FREE.spells(&Filter::Subtype(Subtype::Hero)),
             ),
         ),
     ]))])

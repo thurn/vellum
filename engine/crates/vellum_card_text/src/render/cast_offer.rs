@@ -28,7 +28,7 @@ impl Ctx {
     ) -> Vec<String> {
         self.may = true;
         let mut clauses = vec![self.clause(player, ("cast", "casts"), |c| {
-            let mut cast = c.spell_offered(card);
+            let mut cast = c.spell_offered(card, terms.spell.copied());
             if terms.free {
                 cast.push_str(" without paying its mana cost");
             }
@@ -154,20 +154,27 @@ impl Ctx {
             CastSubstitute::DiscardACard => "by discarding a card",
         };
         vec![self.clause(player, ("cast", "casts"), |c| {
-            let cast = c.spell_offered(card);
+            let cast = c.spell_offered(card, None);
             format!("{cast} {paying} rather than paying its mana cost")
         })]
     }
 
     /// What is cast: one card by its name in the text, or of a group of cards one spell, "a
     /// noncreature spell from your hand", "an Ally spell from among cards you own exiled with
-    /// this creature" (see CR 601.2a).
-    fn spell_offered(&mut self, card: Objects) -> String {
+    /// this creature" (see CR 601.2a). `kind` is what the spell must be ([`CastTerms::spell`]).
+    fn spell_offered(&mut self, card: Objects, kind: Option<Filter>) -> String {
         if card == Objects::ExceptThose(&Objects::ExiledWithThis) {
             return format!("a spell from among {}", self.objects(card));
         }
-        if card == Objects::ExiledWithThis && self.linked_this_way {
-            return "a spell from among cards exiled this way".to_owned();
+        if card == Objects::ExiledWithThis {
+            if self.linked_this_way {
+                return "a spell from among cards exiled this way".to_owned();
+            }
+            if let Some(kind) = kind {
+                let spell = self.spell_of(vec![kind]);
+                let this = self.objects(Objects::This);
+                return format!("{spell} from among cards exiled with {this}");
+            }
         }
         if let Objects::InZoneOf {
             zone,
@@ -175,12 +182,17 @@ impl Ctx {
             filter,
         } = card
         {
-            let spell = self.noun(filter, Kind::Spell).indefinite(Kind::Spell);
+            let spell = match kind {
+                Some(kind) if filter == Filter::Any => self.spell_of(vec![kind]),
+                Some(kind) => self.spell_of(vec![kind, filter]),
+                None => self.noun(filter, Kind::Spell).indefinite(Kind::Spell),
+            };
             let owner = self.possessive(*players);
             return format!("{spell} from {owner} {}", zone_name(zone));
         }
         if let Objects::Matching(&Objects::ExiledWithThis, filter) = card {
-            let (filters, yours) = without_owned(filter);
+            let (mut filters, yours) = without_owned(filter);
+            filters.extend(kind);
             let spell = self.spell_of(filters);
             let own = if yours { " you own" } else { "" };
             let this = self.objects(Objects::This);

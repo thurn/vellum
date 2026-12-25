@@ -13,13 +13,13 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::WildfireEternal
     .abilities(&[
         Ability::afflict(4),
-        Ability::triggered(&Trigger::ATTACKS_AND_ISNT_BLOCKED).effect(&may_cast_free(
+        Ability::triggered(&Trigger::ATTACKS_AND_ISNT_BLOCKED).effect(&may_cast_on(
             you(),
-            cards_in(
-                Zone::Hand,
-                &you(),
-                Filter::AnyOf(&[Filter::Types(Types::INSTANT), Filter::Types(Types::SORCERY)]),
-            ),
+            cards_in(Zone::Hand, &you(), Filter::Any),
+            &CastTerms::FREE.spells(&Filter::AnyOf(&[
+                Filter::Types(Types::INSTANT),
+                Filter::Types(Types::SORCERY),
+            ])),
         )),
     ])
     .card();

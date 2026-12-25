@@ -17,8 +17,9 @@ pub static CARD: CardDef = Printed::YueTheMoonSpirit
         ManaCost::generic(5),
         &[CostPart::waterbend(5), CostPart::TAP],
     ))
-    .effect(&may_cast_free(
+    .effect(&may_cast_on(
         you(),
-        cards_in(Zone::Hand, &Players::You, noncreature()),
+        cards_in(Zone::Hand, &Players::You, Filter::Any),
+        &CastTerms::FREE.spells(&noncreature()),
     ))])
     .card();

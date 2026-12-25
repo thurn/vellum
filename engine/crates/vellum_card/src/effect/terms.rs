@@ -228,6 +228,13 @@ pub struct CastTerms {
     ///
     /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
     pub only_if: Option<&'static Condition>,
+    /// "You may cast a permanent spell": the kind of spell an offer lets the card be cast as.
+    /// It is read of each face that could be cast, not of the card, since the card being cast
+    /// determines the spell's characteristics
+    /// ([CR 601.3e](https://yawgatog.com/resources/magic-rules/#R6013e)). So a creature card
+    /// with an instant face offers that face as an instant spell and not as a permanent one.
+    /// Only an offer says it, never a lasting permission.
+    pub spell: Option<&'static Filter>,
 }
 
 /// What a permission to cast makes the exiled card it is about: nothing more, plotted, foretold
@@ -279,6 +286,7 @@ impl CastTerms {
         status: PermitStatus::None,
         worded_this_turn: false,
         only_if: None,
+        spell: None,
     };
 
     /// "Without paying its mana cost", and nothing more.
@@ -412,6 +420,15 @@ impl CastTerms {
     #[must_use]
     pub const fn free(self) -> CastTerms {
         CastTerms { free: true, ..self }
+    }
+
+    /// These terms, with "cast a [kind] spell" ([`CastTerms::spell`]).
+    #[must_use]
+    pub const fn spells(self, kind: &'static Filter) -> CastTerms {
+        CastTerms {
+            spell: Some(kind),
+            ..self
+        }
     }
 
     /// These terms, with "if that spell would be put into your graveyard, exile it instead".

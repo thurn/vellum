@@ -185,6 +185,10 @@ fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
         out.push(("not put into a library instead", stays));
         out.push(("exiled instead", stays.exiled_instead()));
     }
+    if terms.spell.is_some() {
+        let spell = None;
+        out.push(("any kind of spell", CastTerms { spell, ..terms }));
+    }
     out
 }
 

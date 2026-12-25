@@ -12,12 +12,6 @@
 
 use crate::prelude::*;
 
-/// "An instant or sorcery spell from among cards exiled with it".
-const EXILED_SPELLS: Objects = Objects::Matching(
-    &Objects::ExiledWithThis,
-    Filter::Types(Types::INSTANT.union(Types::SORCERY)),
-);
-
 pub static CARD: CardDef = Printed::KyloxsVoltstrider
     .abilities(&[
         Ability::activated(Cost::collect_evidence(6)).effect(&modify(
@@ -29,8 +23,10 @@ pub static CARD: CardDef = Printed::KyloxsVoltstrider
         )),
         Ability::triggered(&Trigger::ATTACKS).effect(&may_cast_on(
             you(),
-            EXILED_SPELLS,
-            &CastTerms::PLAIN.bottomed_instead(),
+            Objects::ExiledWithThis,
+            &CastTerms::PLAIN
+                .bottomed_instead()
+                .spells(&Filter::Types(Types::INSTANT.union(Types::SORCERY))),
         )),
         Ability::crew(2),
     ])
