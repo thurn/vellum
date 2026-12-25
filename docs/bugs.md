@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A two-player Doomsday game allocated on the heap once, where the search's
+  games must allocate nothing. A batch of more than 20 cards is put in order
+  with the rules crates' shared sort, `vellum_kernel::sorting`, which built a
+  `Vec` for any list that long; the standard sort it replaced used the stack.
+  It now keeps up to 128 places on the stack, the room a move batch has. Guard:
+  the `allocations:vellum_search` check; no type says which code is on the hot
+  path. Introduced by 4ad2ea7b04.
+
 - After a player was told they may activate Kaito, Dancing Shadow's loyalty
   abilities twice this turn, an opponent who gained control of Kaito and could
   activate at instant speed was offered the second activation. The effect was
