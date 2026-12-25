@@ -337,3 +337,121 @@ inputs=["src"]
     assert_eq!(sweep(), (5, 5, None, None));
     assert_eq!(&commands()[8..], ["suite:b"]);
 }
+
+/// Reports one native sweep of `checks` checks whose pin is `abc1234`, then claims the next turn
+/// with `master` moved on. `arrange` sets up what goes wrong. Returns the report and that claim.
+fn turn_after(
+    checks: usize,
+    arrange: impl FnOnce(&World),
+) -> (
+    ignite_core::tipround::native::Request,
+    ignite_core::tipround::native::Coverage,
+) {
+    use ignite_store::hub::tip_coverage::native;
+
+    let (world, mut hub) = native_fixture();
+    let mut inventory = String::new();
+    for i in 0..checks {
+        writeln!(inventory, "{{\"check\":\"ios:{i:04}\"}}").unwrap();
+    }
+    *world.launcher.listing.lock().unwrap() = inventory;
+    arrange(&world);
+    let (ctx, due) = (&world.ctx, Timestamp::EPOCH);
+    let claim = claim_at(Commit::new("abc1234").unwrap());
+    let job = native::apply(&mut hub, &ctx.machine, &claim, due)
+        .unwrap()
+        .job
+        .unwrap();
+    let report = world
+        .checks
+        .native_report(ctx, &tree(), &job, false)
+        .unwrap();
+    native::apply(&mut hub, &ctx.machine, &report, due).unwrap();
+    let row = native::active(&hub).unwrap().pop().unwrap();
+    let moved = claim_at(Commit::new("def5678").unwrap());
+    let next = native::apply(&mut hub, &ctx.machine, &moved, row.next_try)
+        .unwrap()
+        .job
+        .unwrap();
+    (report, next)
+}
+
+/// On 2026-12-24 a `client-corpus` sweep's command exited with code 143 after 98 seconds,
+/// though nothing had asked the sweep to stop. The hub counted the attempt as stuck and moved
+/// the sweep to a newer `master`, where the checks that had passed played again.
+#[test]
+fn a_sweep_whose_command_was_ended_from_outside_keeps_its_commit() {
+    use ignite_core::tipround::native::Request;
+
+    let batch = crate::checks::split::NATIVE_BATCH;
+    // The first command passes `batch` checks. Something outside the sweep ends the next one,
+    // and in the second case the first one too, so the attempt makes no progress.
+    for (passing, verdicts) in [(1, batch), (0, 0)] {
+        let (report, next) = turn_after(batch + 1, |world| {
+            let launcher = Arc::downgrade(&world.launcher);
+            let dir = world.dir.clone();
+            let commands = AtomicU64::new(0);
+            *world.launcher.on_run.lock().unwrap() = Some(Box::new(move || {
+                if commands.fetch_add(1, Ordering::Relaxed) == passing {
+                    *launcher.upgrade().unwrap().runner_exit.lock().unwrap() = 143;
+                    // What `Run::end` and the supervisor leave in a run's directory.
+                    let result = crate::supervise::ResultFile {
+                        exit: Some(143),
+                        output: dir.join("output"),
+                        usage: Usage::default(),
+                        hung: false,
+                    };
+                    let result = serde_json::to_vec(&result).unwrap();
+                    std::fs::write(dir.join("result.json"), result).unwrap();
+                    std::fs::write(dir.join("ended"), "").unwrap();
+                }
+            }));
+        });
+        assert!(
+            matches!(
+                &report,
+                Request::Report {
+                    stopped: true,
+                    blocked: None,
+                    incomplete: Some(_),
+                    ..
+                }
+            ),
+            "{report:?}"
+        );
+        assert_eq!(next.target, Some(Commit::new("abc1234").unwrap()));
+        assert!(!next.stuck);
+        assert_eq!(next.passed as usize, verdicts);
+    }
+}
+
+#[test]
+fn a_sweep_stuck_on_its_own_commit_still_moves_to_master() {
+    use ignite_core::tipround::native::Request;
+    use ignite_core::traits::BuildResult;
+
+    let hung = |world: &World| world.launcher.script("ios:0000", &[Some("hang")]);
+    let unbuilt = |world: &World| {
+        let output = world.dir.join("build.log");
+        std::fs::write(&output, "error[E0308]: mismatched types\n").unwrap();
+        let failed = BuildResult::Failed {
+            output,
+            usage: Usage::default(),
+        };
+        world.builds.script(&tree(), "binary", failed);
+    };
+    let unlisted = |world: &World| *world.launcher.list_exit.lock().unwrap() = 1;
+    let cases: [(&str, &dyn Fn(&World)); 3] = [
+        ("hung command", &hung),
+        ("failed build", &unbuilt),
+        ("failed listing", &unlisted),
+    ];
+    for (case, arrange) in cases {
+        let (report, next) = turn_after(1, arrange);
+        assert!(
+            matches!(&report, Request::Report { stopped: false, .. }),
+            "{case}: {report:?}"
+        );
+        assert_eq!(next.target, Some(Commit::new("def5678").unwrap()), "{case}");
+    }
+}

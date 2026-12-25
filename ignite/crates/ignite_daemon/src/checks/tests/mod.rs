@@ -110,6 +110,8 @@ struct ScriptLauncher {
     files: AtomicU64,
     /// Called when a family's `run` command starts, to change the tree under it.
     on_run: Mutex<Option<Box<dyn Fn() + Send>>>,
+    /// The exit code of each family's `run` command.
+    runner_exit: Mutex<i32>,
     /// A check whose `run` command waits until the gate opens, to keep its family running.
     held: Mutex<Option<(String, Arc<Gate>)>>,
     /// An argument of a family's `list` command that waits until the gate opens.
@@ -187,6 +189,7 @@ impl Launcher for ScriptLauncher {
                     hook();
                 }
                 hung = self.run_jsonl(spec);
+                exit = Some(*self.runner_exit.lock().unwrap());
                 String::new()
             }
             "cargo" if spec.args[2] == "list" => self.listing.lock().unwrap().clone(),
