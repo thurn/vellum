@@ -2830,5 +2830,49 @@
       "total"
     ],
     "order": "mill, lose 1 -> mill, lose"
+  },
+  "Glissa, Herald of Predation": {
+    "reason": "wording",
+    "note": "\"Incubate 2. Repeat this process once\" incubates 2 two times, which is what \"incubate 2 twice\" says.",
+    "missing": [
+      "twice"
+    ],
+    "extra": [
+      "once",
+      "process",
+      "repeat"
+    ]
+  },
+  "Glistening Dawn": {
+    "reason": "wording",
+    "note": "Incubating the number of lands you control and repeating that once is \"incubate X twice\"; an Incubator is not a land, so both passes count the same X.",
+    "missing": [
+      "twice"
+    ],
+    "extra": [
+      "once",
+      "process",
+      "repeat"
+    ]
+  },
+  "Tiller of Flesh": {
+    "reason": "wording",
+    "note": "A spell that targets a permanent is one that targets one or more permanents.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": []
+  },
+  "Traumatic Revelation": {
+    "reason": "wording",
+    "note": "\"Otherwise\" means \"if you don't\", and \"they\" is the player who \"that player\" names.",
+    "missing": [
+      "not",
+      "player"
+    ],
+    "extra": [
+      "otherwise"
+    ]
   }
 }
