@@ -1,24 +1,25 @@
 //! Openings and positions for a card that nothing else could play: a card in a graveyard for its
 //! target or its count, several objects for a target that takes more than one, lands for its
 //! hybrid mana, a spell for it to answer or to be spliced
-//! onto, and two blocking creatures. Only a card with no scenario yet gets these, so no other
+//! onto, a spell that resolved this turn, and two blocking creatures. Only a card with no scenario yet gets these, so no other
 //! card's scenario numbers move.
 
 use std::collections::BTreeSet;
 
 use vellum_card::{AbilityKind, CardDef, Filter, Node, Objects, Seat, TargetKind, TargetSpec};
-use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Scenario};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
+use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
 
-use super::opening::Opening;
+use super::opening::{Opening, matches};
 use super::{CombatAction, Recipe, open_recipe, stack};
 use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, partners, printed, start};
-use crate::{names, props};
+use crate::{CARDS, names, props};
 
 pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = stack::aimed::openings(def);
     out.extend(spliced(def));
+    out.extend(resolved_this_turn(def));
     out.extend(two_blockers(def));
     out
 }
@@ -83,7 +84,7 @@ fn several_targets(opening: &mut Opening, def: &'static CardDef, spec: &TargetSp
         return false;
     }
     let accepted = |seat: Seat, permanent: Permanent| {
-        crate::CARDS.get(permanent.card).is_some_and(|card| {
+        CARDS.get(permanent.card).is_some_and(|card| {
             partners::matches(spec.filter, seat, &|part| {
                 printed(part, permanent, card.front(), zone)
             }) == Some(true)
@@ -143,6 +144,40 @@ fn spliced(def: &'static CardDef) -> Option<Opening> {
     let mut opening = Opening::new(def, Place::Hand, "splice onto an Arcane spell");
     opening.cast(def, P0, arcane);
     opening.stimuli.push(Stimulus::Keep);
+    Some(opening)
+}
+
+/// For a spell that targets a card put into a graveyard this turn, which no starting position
+/// holds: player 0 casts Lightning Bolt at player 1, then casts this spell at the Bolt.
+fn resolved_this_turn(def: &'static CardDef) -> Option<Opening> {
+    let bolt = CARDS.get(names::LIGHTNING_BOLT)?;
+    let takes_bolt = |filter: Filter| {
+        let Filter::All(parts) = filter else {
+            return false;
+        };
+        parts.contains(&Filter::PutIntoGraveyardThisTurn)
+            && (parts.iter())
+                .filter(|&&part| part != Filter::PutIntoGraveyardThisTurn)
+                .all(|&part| matches(part, bolt, P0, Zone::Graveyard))
+    };
+    let wanted = (def.front().abilities.iter())
+        .filter(|ability| ability.kind() == AbilityKind::Spell)
+        .flat_map(vellum_card::Ability::targets)
+        .any(|spec| spec.kind == TargetKind::GraveyardCard && takes_bolt(spec.filter));
+    if !wanted {
+        return None;
+    }
+    let mut opening = Opening::new(def, Place::Hand, "cast at a spell that resolved this turn");
+    opening.permanent(P0, names::MOUNTAIN);
+    opening.cast(def, P0, names::LIGHTNING_BOLT);
+    opening.stimuli.extend([
+        Stimulus::Aim(Action::answer(
+            P0,
+            DecisionKind::Target,
+            Pick::Player { player: P1 },
+        )),
+        Stimulus::Try(Action::cast(P0, def.name)),
+    ]);
     Some(opening)
 }
 
