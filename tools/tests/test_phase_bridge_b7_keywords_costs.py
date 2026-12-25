@@ -130,7 +130,6 @@ REJECTED: tuple[tuple[str, str, str], ...] = (
     ("frogmyr enforcer", "Prototype", ""),
     ("archipelagore", "Mutate", ""),
     ("blustersquall", "Overload", ""),
-    ("brimstone mage", "LevelUp", ""),
     ("blinding beam", "Entwine", ""),
     ("final showdown", "Spree", ""),
     ("overlord of the hauntwoods", "Impending", ""),

@@ -32,6 +32,7 @@ from .phase_draft.bridge import (
     b13_keywords,
     b13_words,
     b13_zoneall,
+    b14_leveled,
     b14_saga,
     b14_words,
 )
@@ -175,7 +176,7 @@ def phase_candidates(
     for finish in phase_draft.registry.KEYWORD_FINISHERS:
         for text, convert in finish(build):
             reading.attempt(text, convert, keyword=True)
-    entry = b14_saga.read(entry, reading)
+    entry = b14_leveled.read(b14_saga.read(entry, reading), reading)
     abilities = phase_draft.items(entry.get("abilities", []))
     modes = modal_modes(entry.get("modal"), abilities)
     for field_name in phase_draft.card.FIELDS:

@@ -1557,6 +1557,11 @@
       "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b14-saga.json"
+    ],
+    "tools/tests/test_phase_bridge_b14_leveled.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b14-leveled.json"
     ]
   }
 }

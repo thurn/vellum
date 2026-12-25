@@ -49,7 +49,6 @@ UNSUPPORTED_KEYWORDS = (
     "Prototype",
     "Mutate",
     "Overload",
-    "LevelUp",
     "Entwine",
     "Spree",
     "Impending",
