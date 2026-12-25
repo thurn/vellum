@@ -191,6 +191,8 @@ fn departed_with_x<L: Layout>(run: &mut Run<'_, '_, L>) -> Option<(ObjectRef<L>,
 ///
 /// An ability about `player` ([`vellum_card::effect::build::grant_trigger_about`]) carries that
 /// player, fixed now. An illegal target names no player, so nothing is created (see CR 608.2b).
+/// One for that player's next step ([`vellum_card::effect::build::delay_about`]) has no duration,
+/// and [`fire_step`] ends it as it triggers.
 ///
 /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
 /// [`Trigger::with_the_chosen_name`]: vellum_card::Trigger::with_the_chosen_name
@@ -531,7 +533,12 @@ pub(crate) fn fire_step<L: Layout>(
                 vellum_kernel::listener::ClassifiedTrigger::classify(trigger.event),
                 Ok(vellum_kernel::listener::ClassifiedTrigger::Step(kind))
                     if trigger::begins(kind, step, || false)
-            ) && is_for(&trigger.whose, active, d.of.controller.seat())
+            ) && if trigger.whose == Players::ThatPlayer {
+                // "That player's next end step": the player it carries ([`grant`]).
+                active == d.info.player()
+            } else {
+                is_for(&trigger.whose, active, d.of.controller.seat())
+            }
         }
         _ => unreachable!("a delayed trigger's ability is a delayed one"),
     };

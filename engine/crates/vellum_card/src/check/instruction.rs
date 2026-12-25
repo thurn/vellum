@@ -375,6 +375,8 @@ impl Scope<'_> {
                         Some(trigger) => {
                             trigger.delayed
                                 && !trigger.exact_turn
+                                // Nobody is remembered for it: `delay_about` does that.
+                                && !matches!(trigger.whose, Players::ThatPlayer)
                                 && (trigger.until.is_none()
                                     || (matches!(trigger.subject, crate::Subject::Carried(_))
                                         && object.is_some()

@@ -352,6 +352,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         }
         TriggerEvent::BecomesTarget
         | TriggerEvent::BecomesTargetOfSpell
+        | TriggerEvent::BecomesTargetOfSpellPermanent
         | TriggerEvent::BecomesTargetOfSpellOrAbility => on(event, Recipe::TargetSource),
         TriggerEvent::Mutates => vec![Recipe::Mutate],
         TriggerEvent::DealsDamage {
@@ -401,6 +402,8 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::PermanentOrCardPutIntoExile { .. }
         | TriggerEvent::BecomesMonstrous
         | TriggerEvent::BecomesPlotted
+        // No recipe phases a permanent out to phase in.
+        | TriggerEvent::PhasesIn
         | TriggerEvent::TurnedFaceUp
         | TriggerEvent::Transforms
         | TriggerEvent::EntersOrTransformsInto

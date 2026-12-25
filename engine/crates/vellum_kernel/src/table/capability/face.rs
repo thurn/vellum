@@ -614,7 +614,13 @@ fn timing_capabilities(face: &Face) -> Capabilities {
             capability.bit() | facts_read_by_condition(condition)
         })
     };
-    read(face.cast_condition, Capability::CastConditions)
+    let legendary = if face.is_legendary_spell() {
+        Capability::CastConditions.bit()
+    } else {
+        Capabilities::NONE
+    };
+    legendary
+        | read(face.cast_condition, Capability::CastConditions)
         | read(face.flash_if, Capability::FlashConditions)
 }
 

@@ -159,6 +159,7 @@ pub(in crate::derive) fn cast_partner(
             .read(&vellum_card::words::Words::NONE)
             .contains(vellum_card::Subtype::Aura)
             && face.cast_condition.is_none()
+            && !face.is_legendary_spell()
             && face.additional_cost.is_empty()
             && face.cost.x == 0
     };

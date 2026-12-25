@@ -364,6 +364,12 @@ impl<L: Layout> Scene<'_, L> {
                             .any(|&slot| s.defending_player(slot) == Some(player))
                     })
             }
+            // See CR 508.6. Noted as attackers were declared (`State::note_attacked_players`).
+            Condition::AttackedPlayerThisTurn { attacker, defender } => {
+                let defenders = self.players(defender);
+                (self.players(attacker))
+                    .any(|p| defenders.any(|d| self.s.attacked_player(self.t, p, d)))
+            }
             // See CR 500.1: where in the turn the game is, and of whose turn.
             Condition::During { turn, point } => {
                 let now = self.s.turn();

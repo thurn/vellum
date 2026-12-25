@@ -456,7 +456,14 @@ pub(super) fn fires<L: Layout>(
             let zero = L::Count::ZERO;
             match (kind, spell) {
                 (TargetedTrigger::BecomesTarget, _) => Some(info(Some(object), controller, zero)),
-                (TargetedTrigger::BecomesTargetOfSpell, None) => None,
+                (
+                    TargetedTrigger::BecomesTargetOfSpell
+                    | TargetedTrigger::BecomesTargetOfSpellPermanent,
+                    None,
+                ) => None,
+                (TargetedTrigger::BecomesTargetOfSpellPermanent, Some(_)) => {
+                    Some(info(Some(object), controller, zero))
+                }
                 (_, Some(spell)) => Some(info(Some(spell), controller, zero)),
                 // An ability is no object: the trigger records its place on the stack.
                 (TargetedTrigger::BecomesTargetOfSpellOrAbility, None) => {
@@ -645,6 +652,14 @@ pub(super) fn fires<L: Layout>(
             whose(player),
             words,
         ),
+        MatchedEvent::PhasesIn { object } => {
+            let ClassifiedTrigger::PhasesIn = classified else {
+                return Ok(None);
+            };
+            subject
+                .matches(object, words)
+                .then(|| info(Some(object), you, L::Count::ZERO))
+        }
         MatchedEvent::FinalSagaChapter { saga, controller } => {
             let ClassifiedTrigger::FinalSagaChapter = classified else {
                 return Ok(None);

@@ -13,12 +13,14 @@ use crate::{names, props};
 const ALTAIR: &str = names::ALTAIR_IBN_LAAHAD;
 const APPLE: &str = names::APPLE_OF_EDEN_ISU_RELIC;
 const ADRESTIA: &str = names::ADRESTIA;
+const FIRES: &str = names::FIRES_OF_MOUNT_DOOM;
 
 /// A 1/1 Assassin.
 const ASSASSIN: &str = names::ROYAL_ASSASSIN;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const FOREST: &str = names::FOREST;
 const ISLAND: &str = names::ISLAND;
+const MOUNTAIN: &str = names::MOUNTAIN;
 const PLAINS: &str = names::PLAINS;
 /// "Sacrifice this enchantment: Return target creature to its owner's hand."
 const SEAL: &str = names::SEAL_OF_REMOVAL;
@@ -120,6 +122,51 @@ const PLAYED_THIS_WAY: &[Scenario] = &[
         ]),
 ];
 
+/// "Exile the top card of your library. You may play that card this turn. When you play a card this
+/// way, Fires of Mount Doom deals 2 damage to each player."
+const PLAYED_ONCE: &[Scenario] = &[
+    Scenario::new("Fires of Mount Doom deals damage as the exiled land is played")
+        .battlefield(P0, &[FIRES, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .library(P0, &[FOREST, PLAINS])
+        .actions(&[
+            ME.activates(FIRES, 1),
+            Resolve,
+            ME.has(Zone::Exile, FOREST, 1),
+            ME.plays(FOREST),
+            stack(1),
+            Resolve,
+            ME.life(18),
+            THEM.life(18),
+        ]),
+    Scenario::new("Fires of Mount Doom deals damage before the exiled spell resolves")
+        .battlefield(P0, &[FIRES, MOUNTAIN, MOUNTAIN, MOUNTAIN, FOREST, FOREST])
+        .library(P0, &[BEARS, PLAINS])
+        .actions(&[
+            ME.activates(FIRES, 1),
+            Resolve,
+            ME.casts(BEARS),
+            stack(2),
+            Resolve,
+            ME.life(18),
+            THEM.life(18),
+            Resolve,
+            ME.controls(BEARS, 1),
+        ]),
+    Scenario::new("Fires of Mount Doom ignores a land played from its controller's hand")
+        .battlefield(P0, &[FIRES, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[PLAINS])
+        .library(P0, &[FOREST, ISLAND])
+        .actions(&[
+            ME.activates(FIRES, 1),
+            Resolve,
+            ME.plays(PLAINS),
+            stack(0),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.life(20),
+            THEM.life(20),
+        ]),
+];
+
 /// "Whenever Adrestia attacks, if an Assassin crewed it this turn, draw a card."
 const CREWED_BY: &[Scenario] = &[
     Scenario::new("An Assassin that crewed Adrestia counts once it has left")
@@ -179,5 +226,6 @@ const CREWED_BY: &[Scenario] = &[
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ALTAIR, COPIED),
     (APPLE, PLAYED_THIS_WAY),
+    (FIRES, PLAYED_ONCE),
     (ADRESTIA, CREWED_BY),
 ];

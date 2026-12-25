@@ -373,8 +373,8 @@ pub const fn may_collect_evidence_x() -> Effect {
 /// [`Effect::GrantTrigger`]: "until [duration], whenever [event], [effect]", the delayed
 /// triggered ability with a stated duration ([`crate::Trigger::until`]) that is the
 /// `ability`th of its face, counting from 0, as Jace, Architect of Thought's +1 is. It triggers
-/// every time its event happens until that duration ends (see CR 603.7b). Its controller and
-/// source are an [`Effect::Delay`]'s.
+/// every time its event happens until that duration ends (see CR 603.7b), unless it is
+/// [`delay_about`]'s, which has none. Its controller and source are an [`Effect::Delay`]'s.
 pub const fn grant_trigger(ability: u8) -> Effect {
     Effect::GrantTrigger {
         ability: AbilityIx::new(ability),
@@ -385,7 +385,7 @@ pub const fn grant_trigger(ability: u8) -> Effect {
 /// [`grant_trigger`] of an ability about `player`, fixed as the instruction resolves: "Choose
 /// target opponent. Whenever a creature you control deals combat damage to that player this
 /// turn, create a tapped Treasure token." (Great Train Heist). The trigger is on damage dealt to
-/// a player ([`crate::DealtTo::Player`]) and its [`crate::Trigger::whose`] is
+/// a player ([`crate::DealtTo::Player`]), or on that player's next step ([`delay_about`]), and its [`crate::Trigger::whose`] is
 /// [`Players::ThatPlayer`]. If the player was a target that has become illegal, nothing is
 /// granted ([CR 608.2b]): "Illegal targets, if any, won't be affected by parts of a resolving
 /// spell's effect for which they're illegal."
@@ -396,6 +396,17 @@ pub const fn grant_trigger_about(ability: u8, player: Players) -> Effect {
         ability: AbilityIx::new(ability),
         player: Some(player),
     }
+}
+
+/// "At the beginning of that player's next [step], [effect]": the delayed triggered ability that
+/// is the `ability`th of its face, about `player`, fixed as the instruction resolves. Its trigger
+/// is `Trigger::step(step, Players::ThatPlayer).next()`, so it triggers once ([CR 603.7b]), in the
+/// next such step of that player's turns, and its effect names them as [`Players::ThatPlayer`].
+/// Faramir, Prince of Ithilien.
+///
+/// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
+pub const fn delay_about(ability: u8, player: Players) -> Effect {
+    grant_trigger_about(ability, player)
 }
 
 /// [`Effect::AdditionalStepPhases`]: "you get [amount] additional [step]s after this phase"

@@ -560,8 +560,9 @@ vellum_card::bit_kinds! {
         /// by "the chosen player" ([`vellum_card::Players::Chosen`]) and by a filter of a chosen
         /// value other than a name ([`vellum_card::Filter::Chosen`]).
         ReadsChosen = 124,
-        /// A face says "Cast this spell only …", so the priority decision reads the face's cast
-        /// condition before it offers the cast.
+        /// A face says "Cast this spell only …", or is that of a legendary instant or sorcery
+        /// (see CR 205.4e), so the priority decision reads what the face asks before it offers the
+        /// cast.
         CastConditions = 125,
         /// A face has sneak, so the declare-blockers step offers the casting options that return
         /// an unblocked attacker to its owner's hand, and the spell remembers what that creature

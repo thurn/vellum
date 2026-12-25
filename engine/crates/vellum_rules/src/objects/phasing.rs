@@ -13,8 +13,9 @@ use vellum_card::Objects;
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
-use crate::layout::Layout;
-use crate::replacement::event::Sink;
+use crate::layout::{Layout, Queue};
+use crate::replacement::event::{EventKind, MatchedEvent, Sink};
+use crate::stack::trigger;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 
@@ -98,5 +99,13 @@ fn phase_in_for_active<L: Layout>(
         }
     }
     s.reset_permanents_for_turn(active);
+    if t.listens_anywhere().hears(EventKind::PhasesIn) {
+        // All of them phased in at once, so each hears the others and itself. The abilities wait
+        // until a player would receive priority, in the upkeep (see CR 502.4).
+        for slot in s.in_game_order(t, phasing_in.slots())?.iter().copied() {
+            let object = s.object_ref(slot);
+            trigger::match_built(s, t, &MatchedEvent::PhasesIn { object })?;
+        }
+    }
     Ok(())
 }

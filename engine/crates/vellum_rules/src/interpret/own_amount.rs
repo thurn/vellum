@@ -145,6 +145,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::FaceDownPlay(_)
         | Condition::TurnOf(_)
         | Condition::BeenAttackedThisStep(_)
+        | Condition::AttackedPlayerThisTurn { .. }
         | Condition::During { .. }
         | Condition::FirstOfTurn(_)
         | Condition::StartingPlayer(_)

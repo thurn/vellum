@@ -388,6 +388,7 @@ fn castable_lead(def: &CardDef, card: &CardDef, untargeted_only: bool) -> bool {
     let face = card.front();
     if face.types.contains(Types::LAND)
         || face.cast_condition.is_some()
+        || face.is_legendary_spell()
         || !face.additional_cost.is_empty()
         || face.cost.x > 0
         || face.cost.mana_value() > 5

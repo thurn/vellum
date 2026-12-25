@@ -90,6 +90,7 @@ pub enum CastTrigger {
 pub enum TargetedTrigger {
     BecomesTarget,
     BecomesTargetOfSpell,
+    BecomesTargetOfSpellPermanent,
     BecomesTargetOfSpellOrAbility,
 }
 
@@ -156,6 +157,7 @@ pub enum ClassifiedTrigger {
     BecomesMonstrous,
     BecomesPlotted,
     FinalSagaChapter,
+    PhasesIn,
     DesignationTaken(PlayerDesignation),
     CombatDamageBatch,
     /// "Deals N or more damage": the total a source deals at one time.
@@ -334,6 +336,10 @@ impl ClassifiedTrigger {
             TriggerEvent::BecomesTargetOfSpell => {
                 Self::Targeted(TargetedTrigger::BecomesTargetOfSpell)
             }
+            TriggerEvent::BecomesTargetOfSpellPermanent => {
+                Self::Targeted(TargetedTrigger::BecomesTargetOfSpellPermanent)
+            }
+            TriggerEvent::PhasesIn => Self::PhasesIn,
             TriggerEvent::BecomesTargetOfSpellOrAbility => {
                 Self::Targeted(TargetedTrigger::BecomesTargetOfSpellOrAbility)
             }
@@ -430,6 +436,7 @@ impl ClassifiedTrigger {
             Self::BecomesMonstrous => EventKind::BecomesMonstrous,
             Self::BecomesPlotted => EventKind::BecomesPlotted,
             Self::FinalSagaChapter => EventKind::FinalSagaChapter,
+            Self::PhasesIn => EventKind::PhasesIn,
             Self::DesignationTaken(_) => EventKind::DesignationTaken,
             Self::CombatDamageBatch => EventKind::CombatDamageBatch,
             Self::Dies => EventKind::Dies,

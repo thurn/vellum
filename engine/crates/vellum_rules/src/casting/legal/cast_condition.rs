@@ -1,6 +1,8 @@
 //! Timing permissions and restrictions for the face a player proposes to cast.
 //!
-//! Implements: none. Checks permission under the casting rules (see CR 601.3).
+//! Implements: CR 205.4e
+
+use vellum_card::Supertypes;
 
 use super::super::timing::{flash_cost_fits, instant_speed, sorcery_timing};
 use super::granted::cost_as_instant;
@@ -19,7 +21,8 @@ pub(super) const CAST_LIMITS: [Capability; 3] = [
 /// See CR 601.3: "A player can begin to cast a spell only if a rule or effect allows
 /// that player to cast it and no rule or effect prohibits that player from casting it."
 /// Even when a permission changes the cost or timing, the face's own restriction
-/// still applies. "You" is the proposed caster.
+/// still applies. "You" is the proposed caster. A legendary instant or sorcery has the
+/// restriction of its supertype too ([`may_cast_legendary`]).
 #[inline]
 pub(super) fn cast_condition_holds<L: Layout>(
     s: &State<L>,
@@ -29,9 +32,28 @@ pub(super) fn cast_condition_holds<L: Layout>(
     face: &Face,
 ) -> bool {
     !t.can(Capability::CastConditions)
-        || face
+        || (face
             .cast_condition
             .is_none_or(|condition| crate::interpret::holds_for(s, t, slot, player, condition))
+            && (!face.is_legendary_spell() || may_cast_legendary(s, player)))
+}
+
+/// Whether `player` may cast a legendary instant or sorcery ([CR 205.4e]): "A player can’t cast a
+/// legendary instant or sorcery spell unless that player controls a legendary creature or a
+/// legendary planeswalker." Only a legal cast is begun, so losing the permanent afterwards
+/// changes nothing.
+///
+/// [CR 205.4e]: https://yawgatog.com/resources/magic-rules/#R2054e
+#[cold]
+#[inline(never)]
+fn may_cast_legendary<L: Layout>(s: &State<L>, player: Seat) -> bool {
+    s.battlefield().iter().any(|&slot| {
+        let d = s.derived(slot);
+        d.controller == player
+            && d.supertypes.contains(Supertypes::LEGENDARY)
+            && d.types
+                .intersects(Types::CREATURE.union(Types::PLANESWALKER))
+    })
 }
 
 /// Whether the card in `slot` may be cast as `face` now, as far as its card types and the timing

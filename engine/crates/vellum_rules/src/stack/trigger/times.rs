@@ -67,6 +67,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::BecomesMonstrous { .. }
         | MatchedEvent::BecomesPlotted { .. }
         | MatchedEvent::FinalSagaChapter { .. }
+        | MatchedEvent::PhasesIn { .. }
         | MatchedEvent::DesignationTaken { .. }
         | MatchedEvent::CombatDamageBatch { .. }
         | MatchedEvent::Blocked { .. }
@@ -443,8 +444,8 @@ pub(super) fn batch<L: Layout>(
         MatchedEvent::Block { blocker } => {
             pair_count(source, blocker, &trigger.subject, ms, members(blocker)).saturating_mul(base)
         }
-        // Each token of a stack that changed control is a permanent of its own.
-        MatchedEvent::ControlChanged { object, .. } => {
+        // Each token of a stack that changed control or phased in is a permanent of its own.
+        MatchedEvent::ControlChanged { object, .. } | MatchedEvent::PhasesIn { object } => {
             pair_count(source, object, &trigger.subject, ms, members(object)).saturating_mul(base)
         }
         // Each token of a stack that entered attached is an attachment of its own.

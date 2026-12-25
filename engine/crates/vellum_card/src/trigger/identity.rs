@@ -126,6 +126,8 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::Discards
             | TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTargetOfSpell
+            | TriggerEvent::BecomesTargetOfSpellPermanent
+            | TriggerEvent::PhasesIn
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::Mutates
             | TriggerEvent::TurnedFaceUp
@@ -228,6 +230,8 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::Discards
             | TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTargetOfSpell
+            | TriggerEvent::BecomesTargetOfSpellPermanent
+            | TriggerEvent::PhasesIn
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::Mutates
             | TriggerEvent::TurnedFaceUp

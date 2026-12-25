@@ -80,6 +80,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::BeenAttackedThisStep(_)
+        | Condition::AttackedPlayerThisTurn { .. }
         | Condition::MeldPair(_)
         | Condition::Token(_) => false,
     }

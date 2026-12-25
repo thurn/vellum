@@ -127,7 +127,8 @@ pub enum Malformed {
     /// carries one object. Or [`Effect::Reflexive`] of an ability that is not written with
     /// [`crate::Trigger::REFLEXIVE`], or an [`Effect::Delay`] of one that is. Or
     /// [`Effect::GrantTrigger`] of an ability whose trigger states no duration
-    /// ([`crate::Trigger::until`]), or an [`Effect::Delay`] with a duration other than
+    /// ([`crate::Trigger::until`]) and is not for "that player's next [step]", which an
+    /// [`Effect::Delay`] may not name. Or an [`Effect::Delay`] with a duration other than
     /// "this turn" on the carried object. Or an exert
     /// ability ([`crate::Ability::exert`]) linked to one not written with
     /// [`crate::Trigger::REFLEXIVE`], or a [`crate::Rider::Triggers`] or

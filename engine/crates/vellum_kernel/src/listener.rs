@@ -147,6 +147,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // The permanent tapped or untapped, any player's.
         | ClassifiedTrigger::Tapped
         | ClassifiedTrigger::Untapped
+        // The permanent that phased in, any player's.
+        | ClassifiedTrigger::PhasesIn
         // The attachment: "this Equipment", or one the filter accepts.
         | ClassifiedTrigger::BecomesAttached { .. }
         // The source, of all the damage it deals at one time.
@@ -292,10 +294,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
             Ok(())
         }
         // "Whenever you play a land or cast a spell this way": the delayed-trigger store compares
-        // the land or the spell with the cards the ability carries.
-        (About::Filtered, Subject::Carried(_))
-            if trigger.delayed && trigger.until.is_some() && kind == EventKind::Played =>
-        {
+        // the land or the spell with the cards the ability carries. "When you play a card this
+        // way" is the same event, once.
+        (About::Filtered, Subject::Carried(_)) if trigger.delayed && kind == EventKind::Played => {
             Ok(())
         }
         // A delayed ability matched against each attacker of a declaration in turn, in the
@@ -373,6 +374,15 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
                 && has_player
                 && trigger.delayed
                 && trigger.until.is_some() =>
+        {
+            Ok(())
+        }
+        // "At the beginning of that player's next end step": the delayed-trigger store compares the
+        // active player with the one the ability carries.
+        Players::ThatPlayer
+            if matches!(trigger.event, TriggerEvent::Step(_))
+                && trigger.delayed
+                && trigger.until.is_none() =>
         {
             Ok(())
         }
@@ -486,7 +496,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
             Ok(None)
         }
         // "Whenever you play a land or cast a spell this way", of the cards the ability carries.
-        EventKind::Played if !once && matches!(trigger.subject, Subject::Carried(_)) => Ok(None),
+        EventKind::Played if matches!(trigger.subject, Subject::Carried(_)) => Ok(None),
         // Other events are offered to the delayed-trigger store as they happen, matched as a
         // permanent's ability is but with no source permanent to name ("this").
         EventKind::Enters
@@ -528,6 +538,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::BecomesMonstrous
         | EventKind::BecomesPlotted
         | EventKind::FinalSagaChapter
+        | EventKind::PhasesIn
         | EventKind::PutIntoGraveyard
         | EventKind::LeavesGraveyard
         | EventKind::PutIntoExile

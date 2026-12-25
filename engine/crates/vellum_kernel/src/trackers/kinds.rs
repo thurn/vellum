@@ -361,6 +361,10 @@ kinds! {
         /// the bits of [`Count::CombatDamagerKinds`], kept for the player who controlled the source
         /// as it dealt the damage.
         CombatDamageDealtKinds = "kinds of source they dealt a player combat damage with this turn, one bit each" => None,
+        /// [`Count::AttackedPlayers`] without the attacks on planeswalkers: the players themselves
+        /// whom this player attacked this turn, one bit for each seat (see CR 508.6).
+        /// `vellum_card`'s `Condition::AttackedPlayerThisTurn` reads it.
+        AttackedPlayersThemselves = "players themselves they attacked this turn, one bit each" => None,
     }
 }
 

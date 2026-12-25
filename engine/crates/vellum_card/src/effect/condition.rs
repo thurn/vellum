@@ -153,6 +153,17 @@ pub enum Condition {
     /// declare attackers step, a creature attacks the player, a planeswalker they
     /// control or a battle they protect (see [CR 506.2](https://yawgatog.com/resources/magic-rules/#R5062)).
     BeenAttackedThisStep(Players),
+    /// "If they didn't attack you that turn" with [`Condition::Not`]: one of `attacker` attacked
+    /// one of `defender` this turn ([CR 508.6]): "A player has “attacked [a player]” if the first
+    /// player declared one or more creatures as attackers attacking the second player". An attack
+    /// on a planeswalker or a battle attacks no player. Kept only in a game with a card that reads
+    /// it. Faramir, Prince of Ithilien.
+    ///
+    /// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
+    AttackedPlayerThisTurn {
+        attacker: Players,
+        defender: Players,
+    },
     /// "During your upkeep", "during combat", "during your turn, before attackers are
     /// declared": whose turn it is (`None`: anyone's), and where in it the game is
     /// ([CR 500.1]): "A turn consists of five phases, in this order: beginning, precombat
@@ -501,6 +512,9 @@ impl Condition {
                 None => false,
             },
             Condition::MeldPair(partner) => partner.needs_a_resolution(),
+            Condition::AttackedPlayerThisTurn { attacker, defender } => {
+                attacker.needs_a_resolution() || defender.needs_a_resolution()
+            }
             Condition::DrewInDrawStep(players)
             | Condition::BentAll(players)
             | Condition::FaceDownPlay(players)
@@ -627,6 +641,7 @@ impl Condition {
                 | Condition::FaceDownPlay(_)
                 | Condition::TurnOf(_)
                 | Condition::BeenAttackedThisStep(_)
+                | Condition::AttackedPlayerThisTurn { .. }
                 | Condition::During { .. }
                 | Condition::FirstOfTurn(_)
                 | Condition::StartingPlayer(_)
