@@ -4272,5 +4272,37 @@
     "extra": [
       "many"
     ]
+  },
+  "Mr. Orfeo, the Boulder": {
+    "reason": "wording",
+    "note": "Whenever you attack is the same event as attacking with one or more creatures.",
+    "missing": [],
+    "extra": [
+      "1",
+      "control",
+      "least"
+    ]
+  },
+  "Vivien on the Hunt": {
+    "reason": "wording",
+    "note": "The same search and the same choice among the milled creature cards, with the value written as X and the chosen cards returned to their owner's hand, which is yours.",
+    "missing": [
+      "milled"
+    ],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Hoard Hauler": {
+    "reason": "wording",
+    "note": "The artifacts that player controls are rendered as the cards on that player's battlefield; the count and the Treasures are the same.",
+    "missing": [
+      "control"
+    ],
+    "extra": [
+      "battlefield",
+      "card"
+    ]
   }
 }

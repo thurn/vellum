@@ -5027,5 +5027,35 @@
     "card": "Kaya, Geist Hunter",
     "scenario": "Kaya's \u22122 and Anointed Procession each double the tokens once",
     "gap": "XMage asks which of the two equivalent token replacement effects to apply first (\"Missing CHOICE def\"); Vellum omits that choice because either order gives the same result."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ceremonial Groundbreaker",
+    "scenario": "generated 3: activate ability 1 on the battlefield with filter partners",
+    "gap": "Forge writes the ability as \"Equip citizen {1}\" and the script looks for \"Equip Citizen {1}\", so it finds no ability to activate. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vivien on the Hunt",
+    "scenario": "generated 7: activate ability 0 on the battlefield with filter partners",
+    "gap": "Vellum sacrifices the only creature without asking which. Forge asks, the script has no answer to that extra choice, and Forge sacrifices nothing. Forge plays the scenario with two extra creatures."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vivien on the Hunt",
+    "scenario": "generated 7: activate ability 0 on the battlefield with filter partners",
+    "gap": "Vellum sacrifices the only creature without asking which, so the script's answers do not match the choices XMage asks and XMage stops at a wrong choice command."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vivien on the Hunt",
+    "scenario": "generated 18: activate ability 0 on the battlefield with two extra creatures",
+    "gap": "The script's pick of the creature to sacrifice does not match the choice XMage asks, so XMage stops at a wrong choice command. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ziatora, the Incinerator",
+    "scenario": "generated 172: to End of turn 3 on the battlefield with two extra creatures",
+    "gap": "The script's answers at Ziatora's end step do not match the choices XMage asks, so XMage stops at a wrong choice command. Forge plays the scenario."
   }
 ]
