@@ -4,13 +4,18 @@
 //! Export writes JSON Lines ordered by ID, starting after the `after` parameter, and an empty
 //! body at the end. Given one or more `id` parameters instead, it writes those tickets (each that
 //! exists), which is how each machine's ticket mirror fetches the tickets the feed says changed.
+//! An `ancestor` parameter limits the pages to the tickets under that one. A client that accepts
+//! gzip gets the page compressed.
 //! Import applies one page in one transaction: a ticket whose stored copy was updated later than
 //! the imported one is skipped unless the request is forced, as a rollback from a mirror is, and
 //! an imported ticket replaces the stored one's columns, edges, comments and history and adds its
 //! aliases.
 
 use std::collections::{BTreeMap, HashSet};
+use std::io::Write as _;
 
+use flate2::Compression;
+use flate2::write::GzEncoder;
 use rusqlite::types::Value as SqlValue;
 use rusqlite::{Connection, TransactionBehavior, params, params_from_iter};
 use serde_json::{Value, json};
@@ -35,11 +40,14 @@ const PAGE_BYTES: usize = 4 * 1024 * 1024;
 /// Columns that hold JSON text.
 const JSON_COLUMNS: &[&str] = &["labels", "metadata", "landed", "saving"];
 
-/// One page of whole tickets after `after`, or the tickets `ids` names, as JSON Lines.
+/// One page of whole tickets after `after`, all of them or those under `ancestor`, or the tickets
+/// `ids` names, as JSON Lines.
 pub(super) fn export(
     conn: &Connection,
     after: Option<&str>,
+    ancestor: Option<&TicketId>,
     ids: &[&str],
+    gzip: bool,
 ) -> std::result::Result<Response, Response> {
     if ids.len() > PAGE {
         return Err(failure(
@@ -48,22 +56,60 @@ pub(super) fn export(
         ));
     }
     let body = if ids.is_empty() {
-        let found = page_ids(conn, after.unwrap_or_default());
+        let found = page_ids(conn, after.unwrap_or_default(), ancestor);
         found.and_then(|found| written(conn, &found, PAGE_BYTES))
     } else {
         written(conn, ids, PAGE_BYTES)
     }
     .map_err(|e| store_failure(&e))?;
-    Ok(Response {
+    let mut response = Response {
         status: 200,
         content_type: "application/x-ndjson",
         body,
         headers: Vec::new(),
+    };
+    if gzip && !response.body.is_empty() {
+        response.body = compressed(&response.body)
+            .map_err(|e| failure(500, &format!("compressing the export: {e}")))?;
+        response
+            .headers
+            .push(("Content-Encoding", "gzip".to_owned()));
+    }
+    Ok(response)
+}
+
+/// Whether an `Accept-Encoding` header's value allows gzip.
+pub(super) fn accepts_gzip(value: &str) -> bool {
+    value.split(',').any(|coding| {
+        let (name, weight) = coding.split_once(';').unwrap_or((coding, ""));
+        let refused = weight
+            .trim()
+            .strip_prefix("q=")
+            .is_some_and(|q| q.parse() == Ok(0.0_f32));
+        name.trim().eq_ignore_ascii_case("gzip") && !refused
     })
 }
 
-/// The IDs of the next page of tickets after `after`.
-fn page_ids(conn: &Connection, after: &str) -> Result<Vec<String>> {
+/// `body` as gzip. One ticket can hold 20 MB of history, most of it the same text repeated, and
+/// at the fastest level a page shrinks to about a twelfth, so that it downloads quickly on a slow
+/// connection between machines.
+fn compressed(body: &[u8]) -> std::io::Result<Vec<u8>> {
+    let mut encoder = GzEncoder::new(Vec::new(), Compression::fast());
+    encoder.write_all(body)?;
+    encoder.finish()
+}
+
+/// The IDs of the next page of tickets after `after`, all of them or those under `ancestor`.
+fn page_ids(conn: &Connection, after: &str, ancestor: Option<&TicketId>) -> Result<Vec<String>> {
+    if let Some(ancestor) = ancestor {
+        let mut ids: Vec<String> = tickets::descendants(conn, ancestor.as_str())?
+            .into_iter()
+            .filter(|id| id.as_str() > after)
+            .collect();
+        ids.sort_unstable();
+        ids.truncate(PAGE);
+        return Ok(ids);
+    }
     let mut statement =
         conn.prepare("SELECT id FROM tickets WHERE id > ?1 ORDER BY id LIMIT ?2")?;
     let ids = statement

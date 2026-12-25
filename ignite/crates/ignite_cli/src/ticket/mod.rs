@@ -7,14 +7,14 @@
 
 pub mod attach;
 mod build;
+mod export;
 pub mod http;
 pub(crate) mod ids;
+mod patience;
 mod regression;
 mod related;
 mod render;
 mod wait;
-
-use std::io::Write;
 
 use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::protocol::tickets::BLOCK_HELD_REVIEW;
@@ -214,7 +214,7 @@ pub fn execute(hub: &Hub, command: &TicketCommand) -> Result<Reply> {
             status,
             timeout,
         } => wait::wait(hub, id, status, *timeout),
-        TicketCommand::Export => export(hub),
+        TicketCommand::Export { ancestor } => export::run(hub, ancestor.as_deref()),
         // Answered by `lookup`.
         _ => unreachable!("a read verb reached the write arms"),
     }
@@ -320,38 +320,6 @@ fn lookup(hub: &Hub, command: &TicketCommand) -> Result<Option<Reply>> {
         }
         _ => return Ok(None),
     }))
-}
-
-/// Prints every ticket as one JSON line, a page at a time, so a large export is never held
-/// whole.
-fn export(hub: &Hub) -> Result<Reply> {
-    let mut out = std::io::stdout().lock();
-    let mut cursor = String::new();
-    loop {
-        let query = if cursor.is_empty() {
-            vec![]
-        } else {
-            vec![("after", cursor.clone())]
-        };
-        let page = hub.get(&["export"], &query)?.body;
-        let Some(last) = page.lines().rev().find(|line| !line.trim().is_empty()) else {
-            return Ok(Reply::text(Exit::Success, ""));
-        };
-        let last: Value = serde_json::from_str(last).map_err(usage)?;
-        let id = last["id"]
-            .as_str()
-            .or_else(|| last["ticket"]["id"].as_str())
-            .ok_or_else(|| usage("an export row has no ticket ID"))?;
-        if id <= cursor.as_str() {
-            return Err(usage("export cursor did not advance"));
-        }
-        id.clone_into(&mut cursor);
-        for line in page.lines().filter(|line| !line.trim().is_empty()) {
-            let mut row: Value = serde_json::from_str(line).map_err(usage)?;
-            ids::display(&mut row);
-            writeln!(out, "{row}").map_err(usage)?;
-        }
-    }
 }
 
 /// Parses `ignite ticket ...` as the real command line does, for the tests.

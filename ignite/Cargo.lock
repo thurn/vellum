@@ -417,6 +417,7 @@ dependencies = [
 name = "ignite_hub"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "ignite_core",
  "ignite_git",
  "ignite_os",

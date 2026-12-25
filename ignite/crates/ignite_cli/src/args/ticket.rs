@@ -267,7 +267,11 @@ pub enum TicketCommand {
     /// Take a ticket, as the acting session.
     Claim { id: String },
     /// Print every ticket, with its edges, comments and history, as JSON lines.
-    Export,
+    Export {
+        /// Only the tickets under this one, closed ones included, without the ticket itself.
+        #[arg(long)]
+        ancestor: Option<String>,
+    },
     /// Apply a JSON batch file in one request that succeeds or fails as a whole.
     Batch { file: PathBuf },
 }

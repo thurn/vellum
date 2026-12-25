@@ -38,14 +38,14 @@ trees_disk_gb = 10
 floor = { batch = 1, tip = 1 }
 "#;
 
-struct Fixture {
+pub(super) struct Fixture {
     dir: PathBuf,
     running: Option<RunningHub>,
     token: String,
 }
 
 impl Fixture {
-    fn new(name: &str) -> Fixture {
+    pub(super) fn new(name: &str) -> Fixture {
         let dir = ignite_core::test_files::temp_dir()
             .join(format!("ignite-cli-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -66,7 +66,7 @@ impl Fixture {
         }
     }
 
-    fn client(&self, token: bool) -> Hub {
+    pub(super) fn client(&self, token: bool) -> Hub {
         let address = self.running.as_ref().unwrap().address();
         Hub::new(
             &format!("http://{address}"),
@@ -78,12 +78,12 @@ impl Fixture {
     }
 
     /// Runs `ignite ticket <line>` and returns its reply.
-    fn run(&self, line: &str) -> Reply {
+    pub(super) fn run(&self, line: &str) -> Reply {
         execute(&self.client(true), &parse(&format!("ignite ticket {line}")))
             .unwrap_or_else(super::http::Failure::into_reply)
     }
 
-    fn json(&self, line: &str) -> Value {
+    pub(super) fn json(&self, line: &str) -> Value {
         let reply = self.run(line);
         assert_eq!(reply.exit, Exit::Success, "{line}: {}", reply.text);
         reply.json.unwrap()

@@ -6,6 +6,7 @@ license.workspace = true
 version.workspace = true
 
 [dependencies]
+flate2.workspace = true
 ignite_core.workspace = true
 ignite_git.workspace = true # Pushes the saved work cloud sessions send as bundles.
 ignite_os.workspace = true # Reuses the daemon's platform-specific disk space and local time offset probes.

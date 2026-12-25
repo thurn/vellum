@@ -168,8 +168,10 @@ fn send(
     );
     let mut stream = TcpStream::connect(address).unwrap();
     stream.write_all(message.as_bytes()).unwrap();
-    let mut reply = String::new();
-    stream.read_to_string(&mut reply).unwrap();
+    let mut reply = vec![];
+    stream.read_to_end(&mut reply).unwrap();
+    // A compressed body is not text; the tests of one read only its headers and size.
+    let reply = String::from_utf8_lossy(&reply);
     let (head, text) = reply.split_once("\r\n\r\n").unwrap();
     let mut lines = head.lines();
     let status = lines
@@ -191,6 +193,8 @@ fn send(
     }
 }
 
+#[path = "ticket_api/export.rs"]
+mod export;
 #[path = "ticket_api/replay.rs"]
 mod replay;
 

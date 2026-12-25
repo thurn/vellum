@@ -638,7 +638,7 @@ fn pending_line(conn: &Connection, name: &str) -> Result<bool> {
 }
 
 /// The IDs of every descendant of `ancestor`, closed or not.
-pub(crate) fn descendants(conn: &Connection, ancestor: &str) -> Result<HashSet<String>> {
+pub fn descendants(conn: &Connection, ancestor: &str) -> Result<HashSet<String>> {
     let ids = collect_strings(
         conn,
         "WITH RECURSIVE below(id) AS ( \

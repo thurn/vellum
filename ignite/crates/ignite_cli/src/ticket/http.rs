@@ -15,6 +15,8 @@ use ignite_core::config::Config;
 use ignite_core::protocol::client::{Exit, Reply};
 use serde_json::{Value, json};
 
+use super::patience::Patience;
+
 /// A command that failed: the exit code and what to tell the caller.
 #[derive(Debug)]
 pub struct Failure {
@@ -66,6 +68,9 @@ impl Response {
 /// The retry budget when `IGNITE_RETRY_FOR_S` does not say otherwise.
 const DEFAULT_RETRY_S: f64 = 120.0;
 
+/// How long a [`Hub::download`] waits with no byte arriving before it asks again.
+const DEFAULT_STALL: Duration = Duration::from_secs(30);
+
 /// One hub, as one machine's ticket commands see it.
 pub struct Hub {
     /// `http://host:port/<project>/api`, without a trailing slash.
@@ -77,6 +82,8 @@ pub struct Hub {
     /// dashboard can name the session by its title (`ignite_daemon::session_title`).
     pub actor_title: Option<String>,
     pub retry_for: Duration,
+    /// How long a download may go without receiving a byte.
+    pub stall: Duration,
     /// In a cloud session (see `ignite_daemon::cloud`), `base` is the hub's cloud listener and
     /// `token` the session's work token, which every request carries, reads included. The
     /// requests the cloud listener has a route for are sent there ([`cloud_path`] and
@@ -162,6 +169,7 @@ impl Hub {
             actor,
             actor_title: None,
             retry_for,
+            stall: DEFAULT_STALL,
             cloud: false,
         }
     }
@@ -238,7 +246,7 @@ impl Hub {
         query: &[(&str, String)],
         budget: Duration,
     ) -> Result<Response> {
-        self.send(&self.url(path, query)?, None, true, budget, None)
+        self.send(&self.url(path, query)?, None, true, budget, Patience::Brief)
     }
 
     /// `GET`, with each long poll allowed `wait` more than the hub holds it.
@@ -253,7 +261,20 @@ impl Hub {
             None,
             true,
             self.retry_for,
-            Some(wait),
+            Patience::Hold(wait),
+        )
+    }
+
+    /// `GET` of a body that may be megabytes. A flat time limit would fail it on a slow
+    /// connection however often it was repeated, so it fails only when bytes stop arriving, and
+    /// it is then sent again at least once, whatever the retry budget.
+    pub fn download(&self, path: &[&str], query: &[(&str, String)]) -> Result<Response> {
+        self.send(
+            &self.url(path, query)?,
+            None,
+            true,
+            self.retry_for,
+            Patience::Stall(self.stall),
         )
     }
 
@@ -268,7 +289,7 @@ impl Hub {
                 Some((WriteMethod::Post, &body)),
                 replay_safe,
                 self.retry_for,
-                None,
+                Patience::Brief,
             );
         }
         self.send(
@@ -276,7 +297,7 @@ impl Hub {
             Some((WriteMethod::Post, body)),
             replay_safe,
             self.retry_for,
-            None,
+            Patience::Brief,
         )
     }
 
@@ -288,7 +309,7 @@ impl Hub {
             Some((WriteMethod::Put, body)),
             true,
             self.retry_for,
-            None,
+            Patience::Brief,
         )
     }
 
@@ -316,7 +337,7 @@ impl Hub {
         } else {
             self.url(path, query)?
         };
-        let raw = self.send_raw(&url, Some(body), true, self.retry_for, None)?;
+        let raw = self.send_raw(&url, Some(body), true, self.retry_for, Patience::Brief)?;
         Ok(Response {
             body: String::from_utf8_lossy(&raw).into_owned(),
         })
@@ -359,7 +380,13 @@ impl Hub {
 
     /// `GET path?query`, answering the body's bytes, such as an image.
     pub fn get_bytes(&self, path: &[&str], query: &[(&str, String)]) -> Result<Vec<u8>> {
-        self.send_raw(&self.url(path, query)?, None, true, self.retry_for, None)
+        self.send_raw(
+            &self.url(path, query)?,
+            None,
+            true,
+            self.retry_for,
+            Patience::Brief,
+        )
     }
 
     /// `POST path` once, waiting at most `timeout`, for a report whose loss does no harm.
@@ -428,7 +455,7 @@ impl Hub {
         body: Option<(WriteMethod, &Value)>,
         replay_safe: bool,
         budget: Duration,
-        hold: Option<Duration>,
+        patience: Patience,
     ) -> Result<Response> {
         let encoded = body.map(|(_, value)| value.to_string());
         let body = body
@@ -438,7 +465,7 @@ impl Hub {
                 bytes: text.as_bytes(),
                 content_type: "application/json",
             });
-        let raw = self.send_raw(url, body, replay_safe, budget, hold)?;
+        let raw = self.send_raw(url, body, replay_safe, budget, patience)?;
         String::from_utf8(raw)
             .map(|body| Response { body })
             .map_err(usage)
@@ -450,7 +477,7 @@ impl Hub {
         body: Option<Body<'_>>,
         replay_safe: bool,
         budget: Duration,
-        hold: Option<Duration>,
+        patience: Patience,
     ) -> Result<Vec<u8>> {
         let authorization = match body {
             None if self.cloud => self.token.as_ref().map(|token| format!("Bearer {token}")),
@@ -469,18 +496,10 @@ impl Hub {
         // that can be repeated is sent once more at once on a fresh connection, whatever the
         // budget, as browsers do, so a zero budget does not turn that race into a failure.
         let mut resent = false;
+        let mut repeated = false;
         loop {
             let left = budget.saturating_sub(start.elapsed());
-            let timeout = hold.map_or_else(
-                || {
-                    if budget.is_zero() {
-                        Duration::from_secs(10)
-                    } else {
-                        left.clamp(Duration::from_millis(1), Duration::from_secs(10))
-                    }
-                },
-                |hold| hold + Duration::from_secs(10),
-            );
+            let limits = patience.limits(budget, left);
             let response = match (body, &authorization) {
                 (Some(body), Some(authorization)) => {
                     let request = match body.method {
@@ -492,25 +511,23 @@ impl Hub {
                         .header("X-Actor", &self.actor)
                         .header("Content-Type", body.content_type)
                         .config()
-                        .timeout_global(Some(timeout))
+                        .timeout_global(limits.whole)
                         .build()
                         .send(body.bytes)
                 }
-                (None, Some(authorization)) => self
-                    .agent
-                    .get(url)
-                    .header("Authorization", authorization)
-                    .config()
-                    .timeout_global(Some(timeout))
-                    .build()
-                    .call(),
-                _ => self
-                    .agent
-                    .get(url)
-                    .config()
-                    .timeout_global(Some(timeout))
-                    .build()
-                    .call(),
+                (_, authorization) => {
+                    let mut request = self.agent.get(url);
+                    if let Some(authorization) = authorization {
+                        request = request.header("Authorization", authorization);
+                    }
+                    request
+                        .config()
+                        .timeout_global(limits.whole)
+                        .timeout_connect(limits.connect)
+                        .timeout_per_read(limits.per_read)
+                        .build()
+                        .call()
+                }
             };
             let failure = match response {
                 Ok(mut response) => {
@@ -541,10 +558,13 @@ impl Hub {
                 Err(error) => transport_failure(&error, replay_safe, url)?,
             };
             let left = budget.saturating_sub(start.elapsed());
-            if delay >= left {
+            // One slow attempt at a download can use up the whole budget.
+            let first_download = matches!(patience, Patience::Stall(_)) && !repeated;
+            if delay >= left && !first_download {
                 thread::sleep(left);
                 return Err(failure);
             }
+            repeated = true;
             thread::sleep(delay);
             delay = (delay * 2).min(Duration::from_secs(10));
         }

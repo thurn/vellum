@@ -71,7 +71,18 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
                 .filter(|(key, _)| key == "id")
                 .map(|(_, value)| value.as_str())
                 .collect();
-            transfer::export(conn, request.param("after"), &ids)
+            let ancestor = match request.param("ancestor") {
+                None => None,
+                Some(name) => Some(
+                    tickets::resolve(conn, name)
+                        .map_err(|e| store_failure(&e))?
+                        .ok_or_else(|| failure(404, &format!("Ticket {name} not found")))?,
+                ),
+            };
+            let gzip = request
+                .header("accept-encoding")
+                .is_some_and(transfer::accepts_gzip);
+            transfer::export(conn, request.param("after"), ancestor.as_ref(), &ids, gzip)
         }
         "/batch" => apply_batch(conn, request, now),
         "/import" => transfer::import(conn, &body(request)?),
