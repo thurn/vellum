@@ -3271,5 +3271,35 @@
     "card": "Thousand Moons Smithy",
     "scenario": "Five artifacts and creatures tapped turn the Smithy into the Barracks",
     "gap": "Forge pays \"you may tap five untapped artifacts and/or creatures\" as the cost of the triggered ability itself, and its AI decides that without asking the harness, which scripts a tap cost only where Forge asks whether to pay it as an effect resolves. XMage plays the scenario and agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thunderous Debut",
+    "scenario": "generated 10: cast from hand with three creatures among the top six cards",
+    "gap": "XMage asks for the cards to reveal from among the top twenty in a way the exporter's script has no answer to (Missing TARGET def)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thunderous Debut",
+    "scenario": "generated 28: cast with options 1 from hand with filter partners",
+    "gap": "XMage asks for the cards to reveal from among the top twenty in a way the exporter's script has no answer to (Missing TARGET def)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tough Cookie",
+    "scenario": "generated 16: activate ability 1 on the battlefield with filter partners",
+    "gap": "Forge words the ability without its leading \"Until end of turn\" and names the sacrificed permanent Tough Cookie, so the script's command finds no ability."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tough Cookie",
+    "scenario": "generated 21: activate ability 1 and on to the next upkeep on the battlefield with filter partners",
+    "gap": "Forge words the ability without its leading \"Until end of turn\" and names the sacrificed permanent Tough Cookie, so the script's command finds no ability."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tough Cookie",
+    "scenario": "generated 51: pay exact targeted cost for ability 2 on the battlefield",
+    "gap": "Forge words the ability without its leading \"Until end of turn\" and names the sacrificed permanent Tough Cookie, so the script's command finds no ability."
   }
 ]

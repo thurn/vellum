@@ -291,6 +291,11 @@ def test_a_void_spells_instead_is_its_rendered_otherwise() -> None:
             "Mill four cards. You may put a land card from among them into your hand.",
         ),
         (
+            "Mill four cards. Then put a Faerie card from among the milled cards into your "
+            "hand.",
+            "Mill four cards. Then put a Faerie card from among them into your hand.",
+        ),
+        (
             "This enchantment becomes a 3/3 Monk creature with haste in addition to its "
             "other types until end of turn.",
             "This enchantment becomes a 3/3 Monk creature with haste until end of turn.",

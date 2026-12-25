@@ -169,7 +169,7 @@ PHRASES: list[tuple[str, str]] = [
         "add mana of any one color, where",
     ),
     # "Them" after a mill is the cards milled this way.
-    (r"\bfrom among the cards milled this way\b", "from among them"),
+    (r"\bfrom among the (?:cards milled this way|milled cards)\b", "from among them"),
     # A card in your graveyard is yours, so its owner's control is your control.
     (
         r"(\byour graveyard to the battlefield(?: tapped)?) under (?:its|their) "

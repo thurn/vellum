@@ -192,7 +192,7 @@ impl Ctx {
             }
             if let Some(base) = animated {
                 if let Modification::AddTypes(_) = modification {
-                    predicates.push(self.becomes_artifact_creature_with(base, plural));
+                    predicates.push(self.becomes_artifact_creature_of(objects, base, plural));
                     continue;
                 }
                 if let Modification::SetBasePt(..) = modification {

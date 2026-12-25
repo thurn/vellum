@@ -18,7 +18,10 @@ impl Ctx {
         choose: &Effect,
         next: &Effect,
     ) -> Option<String> {
-        if let Some(clause) = self.put_from_hand_or_graveyard(choose, next) {
+        if let Some(clause) = self
+            .put_from_hand_or_graveyard(choose, next)
+            .or_else(|| self.return_from_graveyard(choose, next))
+        {
             return Some(clause);
         }
         let (
@@ -101,6 +104,48 @@ impl Ctx {
             self.put_from_hand = Some("it".to_owned());
         }
         Some(clause)
+    }
+
+    /// "Return a land card from your graveyard to the battlefield tapped" (Blossoming
+    /// Tortoise): a card chosen as the ability resolves, not a target, that is only moved.
+    fn return_from_graveyard(&mut self, choose: &Effect, next: &Effect) -> Option<String> {
+        let (
+            &Effect::Choose {
+                player: Players::You,
+                among:
+                    Objects::InZoneOf {
+                        zone: Zone::Graveyard,
+                        players: &Players::You,
+                        filter,
+                    },
+                optional,
+                hidden: false,
+                ..
+            },
+            &Effect::PutOntoBattlefield(&PutOnto {
+                objects: Objects::Those,
+                under: None,
+                tapped,
+                linked: false,
+                attacking: None,
+                counters: &[],
+                changed: &[],
+                attacking_if: None,
+            }),
+        ) = (choose, next)
+        else {
+            return None;
+        };
+        self.may |= optional;
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = false;
+        let tapped = if tapped { " tapped" } else { "" };
+        Some(self.clause(Players::You, ("return", "returns"), |c| {
+            let kind = Kind::Card(None);
+            let noun = c.noun(filter, kind).indefinite(kind);
+            format!("{noun} from your graveyard to the battlefield{tapped}")
+        }))
     }
 
     /// "You may put a land card from your hand or graveyard onto the battlefield": a pick
