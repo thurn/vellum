@@ -3250,5 +3250,77 @@
       "least"
     ],
     "extra": []
+  },
+  "Glistening Deluge": {
+    "reason": "wording",
+    "note": "\"White or green creatures get -2/-2\" names the same creatures as \"creatures that are green and/or white get an additional -2/-2\": the second change adds to the first.",
+    "missing": [
+      "additional"
+    ],
+    "extra": []
+  },
+  "Moment of Truth": {
+    "reason": "wording",
+    "note": "With three cards looked at, putting \"the rest\" on the bottom in any order puts the one remaining card there.",
+    "missing": [
+      "1"
+    ],
+    "extra": [
+      "any",
+      "order",
+      "rest"
+    ]
+  },
+  "Nahiri's Warcrafting": {
+    "reason": "wording",
+    "note": "\"That card\" is the one card just exiled, which Oracle text calls the exiled card.",
+    "missing": [
+      "exiled"
+    ],
+    "extra": []
+  },
+  "Realmbreaker, the Invasion Tree": {
+    "reason": "wording",
+    "note": "The renderer words the put as choosing a land card in the targeted player's graveyard and returning it, and words the gained ability as the replacement it is. The same card moves and is exiled if it would leave.",
+    "missing": [],
+    "extra": [
+      "among",
+      "player"
+    ]
+  },
+  "Stasis Field": {
+    "reason": "wording",
+    "note": "Losing all abilities and then having defender is losing all other abilities.",
+    "missing": [
+      "other"
+    ],
+    "extra": []
+  },
+  "Storm the Seedcore": {
+    "reason": "wording",
+    "note": "Each target needs at least one of the four counters, so any number of targets is up to four.",
+    "missing": [
+      "4",
+      "up"
+    ],
+    "extra": [
+      "any"
+    ]
+  },
+  "Unseal the Necropolis": {
+    "reason": "wording",
+    "note": "The imperative \"return\" addresses the spell's controller, whom Oracle text names \"you\".",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Volcanic Spite": {
+    "reason": "wording",
+    "note": "A card in your hand is owned by you, so its owner's library is your library.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
   }
 }

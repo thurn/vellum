@@ -4403,5 +4403,23 @@
     "card": "Teferi, Temporal Pilgrim",
     "scenario": "generated 15: activate ability 3 on the battlefield with filter partners",
     "gap": "XMage asks the targeted opponent to choose the permanent as a target, and the exporter queues no target for that player."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Moment of Truth",
+    "scenario": "generated 11: cast from hand with three creatures among the top six cards",
+    "gap": "XMage asks for a choice as Moment of Truth resolves that the exporter does not script (\"Missing CHOICE def\"): Vellum asks no matching question in this position."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nahiri's Warcrafting",
+    "scenario": "generated 14: cast from hand with a creature of toughness 10",
+    "gap": "With no excess damage Vellum looks at no cards. The exporter queues a choice command that XMage never asks for and fails with \"Found wrong choice command\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Volcanic Spite",
+    "scenario": "generated 14: cast from hand with a creature of toughness 10",
+    "gap": "The exporter answers the card to put on the bottom as a choice, and XMage's class asks for it as a target, so the queued choice is never used (\"Count are not equal\")."
   }
 ]
