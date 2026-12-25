@@ -1633,5 +1633,36 @@
       "otherwise"
     ],
     "extra": []
+  },
+  "Mobile Homestead": {
+    "reason": "wording",
+    "note": "The renderer words the look at one card as a dig: you may put a land card from among them onto the battlefield tapped, else it stays on top. That is the same look and the same optional put as \"If it's a land card, you may put it\", and one card has only one order on top.",
+    "missing": [],
+    "extra": [
+      "among",
+      "any",
+      "order",
+      "rest"
+    ]
+  },
+  "Shepherd of the Clouds": {
+    "reason": "wording",
+    "note": "The renderer says the Mount branch first and the return to hand after \"otherwise\". Exactly one of the two returns happens, under the same condition as \"instead\".",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Throw from the Saddle": {
+    "reason": "wording",
+    "note": "The renderer says the Mount branch first and the +1/+1 after \"otherwise\". The creature gets exactly one of the two, under the same condition as \"instead\", and then deals the damage.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
   }
 }

@@ -3016,5 +3016,41 @@
     "card": "Ral, Monsoon Mage",
     "scenario": "Ral's -8 lets a sorcery be cast for nothing and leaves the other cards exiled",
     "gap": "The harness finds no castable spell for a card of the player's own that an effect lets them cast from exile without paying its mana cost, because Forge offers that cast as another spell of the card, which the harness takes only for an opponent's card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bounding Felidar",
+    "scenario": "generated 13: cannot pay ability 1 with power 1 on the battlefield",
+    "gap": "XMage offers the saddle activation with too little power and refuses the payment, so the script's check that the activation is not available fails."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bridled Bighorn",
+    "scenario": "generated 13: cannot pay ability 1 with power 1 on the battlefield",
+    "gap": "XMage offers the saddle activation with too little power and refuses the payment, so the script's check that the activation is not available fails."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mobile Homestead",
+    "scenario": "generated 31: attack a player with less life",
+    "gap": "XMage asks only whether to put the land onto the battlefield, while Vellum has the player choose the land among the one card looked at, so the script names a card that XMage never asks for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Quilled Charger",
+    "scenario": "generated 19: cannot pay ability 1 with power 1 on the battlefield",
+    "gap": "XMage offers the saddle activation with too little power and refuses the payment, so the script's check that the activation is not available fails."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Seraphic Steed",
+    "scenario": "generated 12: cannot pay ability 1 with power 3 on the battlefield",
+    "gap": "XMage offers the saddle activation with too little power and refuses the payment, so the script's check that the activation is not available fails."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Trained Arynx",
+    "scenario": "generated 21: cannot pay ability 1 with power 1 on the battlefield",
+    "gap": "XMage offers the saddle activation with too little power and refuses the payment, so the script's check that the activation is not available fails."
   }
 ]
