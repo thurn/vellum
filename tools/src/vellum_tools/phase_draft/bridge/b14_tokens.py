@@ -343,7 +343,8 @@ def record_of(
     toughness = b5_arrival.fixed_stat(code.take("toughness"))
     if "Creature" not in cast(list[object], types):
         power = toughness = None
-    want_types = sorted(str(t) for t in cast(list[object], [*supertypes, *types]))
+    listed = [*cast(list[object], supertypes), *cast(list[object], types)]
+    want_types = sorted(str(t) for t in listed)
     want_colors = sorted(COLORS[str(c)] for c in cast(list[object], colors))
     wanted = {name.casefold(), f"{name} token".casefold()}
     fits: list[tuple[bool, Json]] = []
