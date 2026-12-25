@@ -180,6 +180,13 @@ pub enum Tally {
         filter: &'static Filter,
         from: Option<Zone>,
     },
+    /// The cards the player owns that were put into exile, from any other zone and by anyone, face
+    /// up or face down: "if a card was put into exile this turn" (Ashiok, Wicked Manipulator's
+    /// Nightmares), summed over every player. A token and a copy of a spell are no cards
+    /// ([CR 111.6]): "A token isn't a card".
+    ///
+    /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
+    CardsPutIntoExile,
 }
 
 /// When a [`Tally`] is counted over.

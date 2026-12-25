@@ -34,6 +34,9 @@ impl Ctx {
         let Amount::Fixed(n) = right else {
             return None;
         };
+        if let Amount::Tally(players, Tally::CardsPutIntoExile, span) = left {
+            return Some(self.put_into_exile(players, span_words(span), comparison, n));
+        }
         if let Amount::Tally(players, tally, span) = left {
             return self.tally_compared(players, tally, span, comparison, n);
         }
@@ -53,6 +56,35 @@ impl Ctx {
             "an opponent"
         };
         self.tally_counted(who, false, tally, span, comparison, n)
+    }
+
+    /// "A card was put into exile this turn", "no card was put into exile this turn", or how many
+    /// of one player's cards were.
+    fn put_into_exile(
+        &mut self,
+        players: Players,
+        when: &str,
+        comparison: Comparison,
+        n: u8,
+    ) -> String {
+        let happened = happened(comparison, n);
+        if players == Players::EachPlayer {
+            return match happened {
+                Some(true) => format!("a card was put into exile {when}"),
+                Some(false) => format!("no card was put into exile {when}"),
+                None => {
+                    let many = how_many(comparison, n);
+                    format!("{many} cards were put into exile {when}")
+                }
+            };
+        }
+        let whose = self.possessive(players);
+        let many = match happened {
+            Some(true) => "one or more".to_owned(),
+            Some(false) => "none".to_owned(),
+            None => how_many(comparison, n),
+        };
+        format!("{many} of {whose} cards were put into exile {when}")
     }
 
     /// `tally` of `players` in `span` compared with `n`.
@@ -299,6 +331,7 @@ impl Ctx {
             | Tally::PlayedFromElsewhere
             | Tally::EnteredMatching(_)
             | Tally::PutIntoGraveyard { .. }
+            | Tally::CardsPutIntoExile
             | Tally::SpellsCastMatching(_) => return None,
         })
     }
@@ -382,6 +415,8 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
         Tally::DamageSources => format!("a source {who} controlled dealt damage {when}"),
         Tally::CreaturesAttacked if who == "a player" => format!("a creature attacked {when}"),
         Tally::CreaturesAttacked => format!("a creature {who} controlled attacked {when}"),
+        // `Ctx::put_into_exile` words it by its players.
+        Tally::CardsPutIntoExile => format!("a card was put into exile {when}"),
         Tally::PutIntoGraveyard { .. } => {
             format!("a card was put into {} graveyard {when}", whose(who, you))
         }
@@ -481,6 +516,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::CreaturesDied
         | Tally::CreaturesExiled
         | Tally::CreaturesLeft
+        | Tally::CardsPutIntoExile
         | Tally::PermanentsLeft
         | Tally::NonlandsLeft
         | Tally::DealtDamage

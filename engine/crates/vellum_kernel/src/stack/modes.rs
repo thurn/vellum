@@ -1,5 +1,5 @@
 //! The modes chosen for a modal spell or ability on the stack, and those an object remembers
-//! were chosen for its triggered ability before.
+//! were chosen for its triggered or activated ability before.
 //!
 //! Implements: none. Stores the modes CR 700.2a has chosen, which the rules choose.
 
@@ -120,17 +120,31 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// The modes the source of the triggered ability `of` remembers were chosen for it, a bit
-    /// each by the mode's printed place: since the turn began with `this_turn`
+    /// The modes the source of the triggered or activated ability `of` remembers were chosen for
+    /// it, a bit each by the mode's printed place: since the turn began with `this_turn`
     /// ([`Memo::ModeChosenThisTurn`]), else since the source came to be ([`Memo::ModeChosen`]).
     /// A source that has left the battlefield is a new object (see CR 400.7), and its last known
     /// information says which were chosen ([`crate::LastKnown::modes_chosen`]): several triggers
     /// of one ability that waited as it left still choose different modes. None for an ability
     /// with no source.
-    pub fn modes_chosen_before(&self, of: &AbilityRef<L, TriggeredAbility>, this_turn: bool) -> u8 {
-        let Some(source) = of.source else {
-            return 0;
-        };
+    pub fn modes_chosen_before(
+        &self,
+        of: &AbilityRef<L, impl Into<TriggeredAbility> + Copy>,
+        this_turn: bool,
+    ) -> u8 {
+        of.source.map_or(0, |source| {
+            self.modes_chosen_of(source, of.ability.into(), this_turn)
+        })
+    }
+
+    /// [`State::modes_chosen_before`] for the ability `of` of the object `source`, which need not
+    /// be on the stack: an activated ability a player might activate.
+    pub fn modes_chosen_of(
+        &self,
+        source: ObjectRef<L>,
+        of: TriggeredAbility,
+        this_turn: bool,
+    ) -> u8 {
         if !self.is_current(source) {
             return self.last_known(source).map_or(0, |row| row.modes_chosen);
         }
@@ -144,7 +158,7 @@ impl<L: Layout> State<L> {
                 } else {
                     continue;
                 };
-            if ability == of.ability.number() && lasts_the_turn == this_turn {
+            if ability == of.number() && lasts_the_turn == this_turn {
                 chosen |= 1 << mode.get();
             }
         }
@@ -170,13 +184,13 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
-    /// Has the source of the triggered ability `of` remember that `picks` were chosen for it:
-    /// for the rest of the turn with `this_turn`, else for as long as it is the same object. For
+    /// Has the source of the triggered or activated ability `of` remember that `picks` were
+    /// chosen for it: for the rest of the turn with `this_turn`, else for as long as it is the same object. For
     /// a source that has left the battlefield, its last known information remembers them for as
     /// long as another trigger of it waits.
     pub fn remember_modes_chosen(
         &mut self,
-        of: &AbilityRef<L, TriggeredAbility>,
+        of: &AbilityRef<L, impl Into<TriggeredAbility> + Copy>,
         picks: ModePicks,
         this_turn: bool,
     ) -> Result<(), Full> {
@@ -191,8 +205,8 @@ impl<L: Layout> State<L> {
             }
             return Ok(());
         }
+        let ability = of.ability.into().number();
         for mode in picks.iter() {
-            let ability = of.ability.number();
             let memo = if this_turn {
                 Memo::ModeChosenThisTurn { ability, mode }
             } else {

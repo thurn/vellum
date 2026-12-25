@@ -494,7 +494,7 @@ pub(super) fn use_permission<L: Layout>(
         }
         let owed = life_owed(s, t, object);
         if owed > 0 {
-            life::lose(&mut Game::new(s, t, sink), player, L::Life::from(owed))?;
+            life::pay(&mut Game::new(s, t, sink), player, L::Life::from(owed))?;
         }
         return Ok(());
     }

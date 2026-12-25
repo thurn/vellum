@@ -3,6 +3,7 @@
 //!
 //! Implements: none. Checks mode choices; the parent module owns the rules.
 
+use crate::card::ObjectAbility;
 use crate::decision::Refusal;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -10,6 +11,7 @@ use crate::state::{ObjectRef, State};
 use crate::table::GameTable;
 
 use super::super::targets::Itself;
+use super::super::timing::activated;
 use super::Situation;
 
 /// The targets and the total cost must be legal for the same selection (see CR 700.2a
@@ -50,10 +52,11 @@ pub(super) fn costed_refusal<L: Layout, const TARGETS: bool>(
     if payable { None } else { refusal }
 }
 
-/// Whether `player` can choose as many modes of the activated ability of the object `source` as
-/// it says, each with legal targets (see [CR 700.2a]): "If one of the modes would be illegal (due
+/// Whether `player` can choose as many modes of `modal`, the activated `ability` of the object
+/// `source`, as it says, each with legal targets (see [CR 700.2a]): "If one of the modes would be illegal (due
 /// to an inability to choose legal targets, for example), that mode can’t be chosen." An ability
-/// with too few such modes can't be activated.
+/// with too few such modes can't be activated. One that says "choose one that hasn't been chosen"
+/// has none of the modes its source remembers.
 ///
 /// [CR 700.2a]: https://yawgatog.com/resources/magic-rules/#R7002a
 #[cold]
@@ -64,11 +67,17 @@ pub(super) fn modes_targetable<L: Layout>(
     modal: &vellum_card::Modal,
     player: Seat,
     source: ObjectRef<L>,
+    ability: ObjectAbility,
 ) -> bool {
     use super::super::modal::{can_finish, legal_modes, mode_bounds};
     let itself = Itself::default();
     let (min, _) = mode_bounds(s, t, modal, player, itself);
-    let legal = legal_modes(s, t, modal, player, itself, 0, Some(source));
+    let mut legal = legal_modes(s, t, modal, player, itself, 0, Some(source));
+    if modal.choose.unchosen
+        && let Some((_, index)) = activated(s, t, source.slot, ability)
+    {
+        legal &= !s.modes_chosen_of(source, index.into(), modal.choose.this_turn);
+    }
     let none = vellum_card::ModePicks::default();
     can_finish(modal, none, legal, min, &mut |_| Ok(true)).unwrap_or(false)
 }

@@ -621,8 +621,11 @@ impl Ctx {
             Amount::ManaValue(Objects::Target(n)) if self.named_graveyard_card(n) => {
                 "that card's mana value".to_owned()
             }
-            // "The total mana value of other permanents you control".
-            Amount::ManaValue(objects @ Objects::Other(Objects::All { .. })) => {
+            // "The total mana value of other permanents you control", "the total mana value of
+            // cards you own in exile".
+            Amount::ManaValue(
+                objects @ (Objects::Other(Objects::All { .. }) | Objects::All { .. }),
+            ) => {
                 format!("the total mana value of {}", self.counted_objects(objects))
             }
             // Right after a discard, "its" would read as the object acting: "That player

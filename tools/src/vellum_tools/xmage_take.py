@@ -63,8 +63,16 @@ def conditionally_takes(exporter: Exporter, source: str) -> bool:
 
 
 def automatic_take(exporter: Exporter, take: AutomaticTake) -> None:
-    """Queues the hand pick XMage asks for even when every card looked at goes to hand."""
+    """Queues the hand pick XMage asks for even when every card looked at goes to hand. It asks
+    for none after the scripted pick of a card to exile (`exiles_one_looked_at`)."""
     source = take.source
+    i = exporter.index
+    if (
+        i > 0
+        and exporter.trace[i - 1].purpose == "arrange"
+        and exiles_one_looked_at(exporter.cards, source)
+    ):
+        return
     if exporter.cards.takes(source) is None and not conditionally_takes(
         exporter, source
     ):
@@ -93,6 +101,15 @@ def flush_look_take(exporter: Exporter, stopped: bool = False) -> None:
     if not cards or (stopped and command == "setChoice"):
         skip = "CHOICE_SKIP" if command == "setChoice" else "TARGET_SKIP"
         exporter.emit(f"{command}({who}, TestPlayer.{skip});")
+
+
+def exiles_one_looked_at(cards: Cards, source: str) -> bool:
+    """Whether `source` looks at cards and picks one of them to exile, where Vellum's second pick
+    (`Taken::ChooseThen`) takes the other. XMage's `LookLibraryAndPickControllerEffect` asks for
+    the first alone, as a target, and puts the others where the second would."""
+    return cards.looks_twice(source) and xmage_classes.uses(
+        source, "LookLibraryAndPickControllerEffect"
+    )
 
 
 def look_take(

@@ -10,22 +10,28 @@ use super::Unpayable;
 /// sorcery's spell ability, or an activated or triggered ability with neither mode costs nor
 /// an X to announce (see CR 700.2a and see CR 700.2b). A triggered ability may choose more modes
 /// on a condition, as "choose one. If it was kicked, choose both instead" says, but an activated
-/// one may not. Only a
-/// triggered ability may choose "up to" an amount or a mode that hasn't been chosen, and none
-/// may repeat a mode, since its stack entry keeps a bit for each
-/// ([`crate::stack::TriggerModes`]). Only a spell has a budget of pawprints (see CR 700.2i).
+/// one may not. Only a triggered ability may choose "up to" an amount, and it may not repeat a
+/// mode, since its stack entry keeps a bit for each ([`crate::stack::TriggerModes`]). A triggered
+/// or an activated ability, whose source remembers its modes
+/// ([`crate::State::modes_chosen_before`]), may choose among those that haven't been chosen. Only
+/// a spell has a budget of pawprints (see CR 700.2i).
 fn modal_kind_supported(
     face: &vellum_card::Face,
     ability: &Ability,
     modal: &vellum_card::Modal,
 ) -> bool {
-    let plain = modal.choose.up_to.is_none() && !modal.choose.unchosen;
+    let counted = modal.choose.up_to.is_none();
+    let plain = counted && !modal.choose.unchosen;
     let uncosted =
         !modal.tiered && !modal.spree && !modal.has_mode_costs() && ability.cost().mana.x == 0;
     match ability.kind() {
         AbilityKind::Spell => plain && face.is_instant_or_sorcery(),
         AbilityKind::Activated => {
-            plain && uncosted && modal.extra.is_none() && modal.choose.budget == 0
+            counted
+                && uncosted
+                && modal.extra.is_none()
+                && modal.choose.budget == 0
+                && !(modal.repeat && modal.choose.unchosen)
         }
         AbilityKind::Triggered => {
             uncosted

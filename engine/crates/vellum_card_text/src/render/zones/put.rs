@@ -113,6 +113,7 @@ impl Ctx {
         first: Choose,
         then: Choose,
         rest: LibraryRest,
+        look: Amount,
     ) -> Vec<String> {
         // "You may put a creature card and/or a land card from among them into your hand."
         let one = |pick: Choose| {
@@ -129,6 +130,20 @@ impl Ctx {
             });
             let rest = dig_rest_place(rest, &self.possessive(player));
             return vec![looks, takes, format!("put the rest {rest}")];
+        }
+        // Two exact picks of all the cards leave no rest: "Exile one of them and put the other
+        // into your hand."
+        if let (Amount::Fixed(2), Choose { count: 1, .. }, Choose { count: 1, .. }) =
+            (look, first, then)
+            && !first.up_to
+            && !then.up_to
+            && first.filter == Filter::Any
+            && then.is_into_hand()
+        {
+            let first = self.dig_choose(player, first);
+            let put = self.verb("put", "puts");
+            let hand = self.put_to(player, then.to);
+            return vec![looks, format!("{first} and {put} the other {hand}")];
         }
         let first = self.dig_choose(player, first);
         let then = self.dig_choose(player, then);

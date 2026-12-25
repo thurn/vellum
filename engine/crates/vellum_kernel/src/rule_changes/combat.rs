@@ -157,6 +157,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::Player(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)
+        | Governed::PayLifeFromLibrary
         | Governed::PlayLandsFrom(_)
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }

@@ -82,6 +82,7 @@ impl Governed {
             | Governed::AttackCost(_)
             | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)
+            | Governed::PayLifeFromLibrary
             | Governed::PlayLandsFrom(_)
             | Governed::CastFromLibraryTop { .. }
             | Governed::CastFromLibraryTopOnceEachTurn { .. }

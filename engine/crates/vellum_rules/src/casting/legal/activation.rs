@@ -225,7 +225,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     }
     (TARGETS
         && if let Some(modal) = a.modes() {
-            !super::costed::modes_targetable(s, t, modal, player, s.object_ref(slot))
+            !super::costed::modes_targetable(s, t, modal, player, s.object_ref(slot), ability)
         } else {
             // The targets of an X that the cost settles were found with that cost.
             !a.takes_x_from_cost() && !has_targets(s, t, now, slot, ability, a)

@@ -13,9 +13,10 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::replacement::event::{EventKind, MatchedEvent};
-use crate::state::{Count, State, TurnFlag};
+use crate::replacement::event::{EventKind, MatchedEvent, Reason};
+use crate::state::{Count, RuleKind, State, TurnFlag, Zone};
 use crate::table::{Capability, GameTable};
+use crate::zones;
 
 /// A player gains life ([CR 119.3](https://yawgatog.com/resources/magic-rules/#R1193)): "If an
 /// effect causes a player to gain life or lose life, that player's life total is adjusted
@@ -133,6 +134,64 @@ pub fn lose<L: Layout>(game: &mut Game<'_, L>, player: Seat, amount: L::Life) ->
     let e = game.state.lose_life(player, amount)?;
     note_life_lost(game.state, game.table, player, amount)?;
     game.settle(e)
+}
+
+/// `player` pays `amount` life, which they were found able to pay ([`can_pay`]): they lose it
+/// ([CR 119.4]): "If a player pays life, the payment is subtracted from their life total; in other
+/// words, the player loses that much life." Every payment of life comes here, and life that an
+/// effect takes goes to [`lose`]. In a game with a card that has a player exile cards of their
+/// library instead ([`vellum_card::Governed::PayLifeFromLibrary`]), it asks for that; every other
+/// game pays one test of its rules.
+///
+/// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
+#[inline]
+pub(crate) fn pay<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    amount: L::Life,
+) -> Result<(), Full> {
+    if !game.table.rules_of(RuleKind::PayLife).is_empty()
+        && pays_from_library(game.state, game.table, player, amount)
+    {
+        return exile_as_payment(game, player, amount);
+    }
+    lose(game, player, amount)
+}
+
+/// Whether `player` exiles `amount` cards from the top of their library rather than paying that
+/// much life: a rule change in force says so of them, and their library has as many cards. Paying
+/// no life is nothing to replace.
+#[cold]
+#[inline(never)]
+pub(crate) fn pays_from_library<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    amount: L::Life,
+) -> bool {
+    let rules = s.rules_for(player).common(t.rules_of(RuleKind::PayLife));
+    !rules.is_empty()
+        && amount > L::Life::ZERO
+        && usize::try_from(amount.to_i64()).is_ok_and(|n| s.library(player).len() >= n)
+}
+
+/// Exiles the top `amount` cards of `player`'s library instead of paying that much life
+/// (see [CR 614.1a]): "Effects that use the word "instead" are replacement effects." However many
+/// permanents say it, the cards are exiled once, as the first of them leaves no payment for the
+/// others to replace (see [CR 614.6]): "If an event is replaced, it never happens."
+///
+/// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+/// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
+#[cold]
+#[inline(never)]
+fn exile_as_payment<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    amount: L::Life,
+) -> Result<(), Full> {
+    let n = usize::try_from(amount.to_i64()).map_err(|_| Full::here())?;
+    let cards = game.state.library_cards_from_top(player).take(n).collect();
+    zones::move_all_by(game, player, cards, Zone::Exile, Reason::Effect)
 }
 
 /// Adds `amount` to the life `player` lost this turn, in a game with a card that reads it

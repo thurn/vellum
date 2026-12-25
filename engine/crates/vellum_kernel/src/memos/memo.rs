@@ -298,7 +298,7 @@ pub enum Memo<L: Layout = Small> {
     /// which it is a new object that nobody discarded (see CR 400.7). It names the player
     /// because a card in a shared graveyard has no owner.
     DiscardedOn { turn: u8, by: Seat },
-    /// This permanent's modal triggered ability `ability`, by its number
+    /// This permanent's modal triggered or activated ability `ability`, by its number
     /// ([`crate::state::TriggeredAbility::number`]), had `mode` chosen for it, where the
     /// ability says "choose one that hasn't been chosen"
     /// ([`vellum_card::ModeCount::ONE_UNCHOSEN`]). One memo for each mode chosen. No rule

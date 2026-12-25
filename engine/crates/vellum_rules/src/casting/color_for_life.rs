@@ -383,5 +383,5 @@ fn pay_life<L: Layout>(game: &mut Game<'_, L>, player: Seat, symbols: u8) -> Res
         return Ok(());
     }
     let amount = L::Life::try_from_u64(2 * u64::from(symbols)).ok_or(Full::here())?;
-    life::lose(game, player, amount)
+    life::pay(game, player, amount)
 }

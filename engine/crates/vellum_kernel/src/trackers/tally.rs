@@ -39,6 +39,7 @@ impl Count {
             Tally::ExhaustActivations => Some(Count::ExhaustActivations),
             Tally::CreaturesExiled => Some(Count::CreaturesExiled),
             Tally::CreaturesLeft => Some(Count::CreaturesLeft),
+            Tally::CardsPutIntoExile => Some(Count::CardsPutIntoExile),
             Tally::SpellsCastFromHand => Some(Count::SpellsCastFromHand),
             Tally::InstantsAndSorceriesCast => Some(Count::InstantsAndSorceriesCast),
             Tally::NoncombatDamage(color) => Count::noncombat_damage(color),
@@ -98,6 +99,7 @@ impl TurnFlag {
             | Tally::PermanentsSacrificed
             | Tally::CreaturesExiled
             | Tally::CreaturesLeft
+            | Tally::CardsPutIntoExile
             | Tally::LandsEntered
             | Tally::CardsDiscarded
             | Tally::CardsLeftGraveyard

@@ -52,6 +52,15 @@ impl Ctx {
         }
     }
 
+    /// "The number of cards put into exile this turn", or of one player's.
+    fn exiled_amount(&mut self, players: Players, when: &str) -> String {
+        if players == Players::EachPlayer {
+            return format!("the number of cards put into exile {when}");
+        }
+        let whose = self.possessive(players);
+        format!("the number of {whose} cards put into exile {when}")
+    }
+
     /// "The number of [tally] [players] [span]", the sum over the players: the life they
     /// gained or lost, the spells they cast, the cards they drew, the creatures that died.
     pub(in crate::render) fn tally_amount(
@@ -145,6 +154,7 @@ impl Ctx {
                 };
                 format!("the number of creatures that were exiled under {whose} control {when}")
             }
+            Tally::CardsPutIntoExile => self.exiled_amount(players, when),
             Tally::CreaturesLeft => self.left_amount("creatures", players, when),
             Tally::CardsDiscarded => format!("the number of cards {who} discarded {when}"),
             Tally::ExhaustActivations => {

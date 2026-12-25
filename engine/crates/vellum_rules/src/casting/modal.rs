@@ -147,13 +147,16 @@ fn most_up_to<L: Layout>(s: &State<L>, t: &GameTable, modal: &Modal) -> u8 {
     })
 }
 
-/// The modes of `modal`, the triggered ability of `entry`, that its source remembers were
+/// The modes of `modal`, the triggered or activated ability of `entry`, that its source remembers were
 /// chosen before and can't be again: none unless it says "that hasn't been chosen"
 /// ([`vellum_card::ModeCount::ONE_UNCHOSEN`]).
 #[inline]
 fn chosen_before<L: Layout>(s: &State<L>, entry: &StackEntry<L>, modal: &Modal) -> u8 {
     match &entry.item {
         StackItem::Triggered { of, .. } if modal.choose.unchosen => {
+            s.modes_chosen_before(of, modal.choose.this_turn)
+        }
+        StackItem::Activated { of, .. } if modal.choose.unchosen => {
             s.modes_chosen_before(of, modal.choose.this_turn)
         }
         StackItem::Triggered { .. } | StackItem::Spell { .. } | StackItem::Activated { .. } => 0,
@@ -635,10 +638,17 @@ pub(super) fn finish<L: Layout>(
     x: bool,
 ) -> Result<CastStep<L>, Full> {
     s.choose_modes(picks)?;
-    if let StackItem::Triggered { of, .. } = top(s).item
-        && let Some(modal) = definition(t, top(s)).filter(|modal| modal.choose.unchosen)
-    {
-        s.remember_modes_chosen(&of, picks, modal.choose.this_turn)?;
+    // An ability that is countered was activated all the same, and its mode was chosen.
+    if let Some(modal) = definition(t, top(s)).filter(|modal| modal.choose.unchosen) {
+        match top(s).item {
+            StackItem::Triggered { of, .. } => {
+                s.remember_modes_chosen(&of, picks, modal.choose.this_turn)?;
+            }
+            StackItem::Activated { of, .. } => {
+                s.remember_modes_chosen(&of, picks, modal.choose.this_turn)?;
+            }
+            StackItem::Spell { .. } => {}
+        }
     }
     // A spell with an X to announce announces it after its modes (see CR 601.2b).
     Ok(if x {

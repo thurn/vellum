@@ -18,7 +18,7 @@ use crate::continuous::ability_cost::is_raised;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{self, Reason, Sink};
-use crate::state::{State, Zone};
+use crate::state::{RuleKind, State, Zone};
 use crate::table::{GameTable, removed_counter};
 
 use super::{UNITS, controls, reference_pays, spendable};
@@ -315,8 +315,8 @@ fn activations<L: Layout>(
             activation.life = life_part(cost);
             if activation.life != 0 {
                 // A mana ability that damages its controller takes life this search does not
-                // count.
-                if deals_damage(s, t, player) {
+                // count, and a payment that exiles cards instead takes none.
+                if deals_damage(s, t, player) || !t.rules_of(RuleKind::PayLife).is_empty() {
                     return None;
                 }
                 if !crate::continuous::rule_change::life_can_change(s, t, player) {

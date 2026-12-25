@@ -480,6 +480,18 @@ pub enum Governed {
     ///
     /// [CR 116.2a]: https://yawgatog.com/resources/magic-rules/#R1162a
     PlayLandsFrom(Zone),
+    /// "If you would pay life while your library has at least that many cards in it, exile that
+    /// many cards from the top of your library instead.": a replacement effect ([CR 614.1a]):
+    /// "Effects that use the word “instead” are replacement effects." No life is lost, so nothing
+    /// that sees life being lost sees any. A player still can't pay more life than they have
+    /// ([CR 119.4]): "If a cost or effect allows a player to pay an amount of life greater than 0,
+    /// the player may do so only if their life total is greater than or equal to the amount of the
+    /// payment." Two permanents that say it exile the cards once. Made with [`When::AsUsual`].
+    /// Ashiok, Wicked Manipulator.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
+    PayLifeFromLibrary,
     /// Matching spells can't be cast from these zones (see CR 601.3).
     CastFromZone { zones: ZoneSet, spells: Filter },
     /// Matching cards in these zones can't enter the battlefield (see CR 101.2).

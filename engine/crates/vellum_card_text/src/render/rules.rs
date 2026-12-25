@@ -364,6 +364,13 @@ impl Ctx {
                 let whose = self.possessive(rule.players);
                 return format!("{who} may play {lands} on each of {whose} turns");
             }
+            Governed::PayLifeFromLibrary => {
+                let whose = self.possessive(rule.players);
+                return format!(
+                    "if {who} would pay life while {whose} library has at least that many cards \
+                     in it, exile that many cards from the top of {whose} library instead"
+                );
+            }
             // "You may play lands from your graveyard." A library's lands are played from its
             // top: "You may play lands from the top of your library."
             Governed::PlayLandsFrom(zone) => {
@@ -601,6 +608,7 @@ impl Ctx {
             | Governed::Player(_)
             | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)
+            | Governed::PayLifeFromLibrary
             | Governed::PlayLandsFrom(_)
             | Governed::UntapDuringUntapStepOf { .. }
             | Governed::TriggersAgain { .. }

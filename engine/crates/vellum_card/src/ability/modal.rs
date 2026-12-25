@@ -48,12 +48,14 @@ impl ModeCount {
     /// "Choose one —".
     pub const ONE: ModeCount = ModeCount::exactly(1);
 
-    /// "Choose one that hasn't been chosen —", of a triggered ability: Demonic Pact and Zuko,
-    /// Conflicted. The object that has the ability remembers each mode chosen, until it
-    /// changes zones and is a new object ([CR 400.7]). With every mode chosen, none can be, and
-    /// the ability is removed from the stack ([CR 700.2b]).
+    /// "Choose one that hasn't been chosen —", of a triggered or activated ability: Demonic Pact,
+    /// Zuko, Conflicted and Three Bowls of Porridge. The object that has the ability remembers each mode chosen, until it
+    /// changes zones and is a new object ([CR 400.7]). With every mode chosen, none can be: a
+    /// triggered ability is removed from the stack ([CR 700.2b]), and an activated one can't be
+    /// activated ([CR 700.2a]).
     ///
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    /// [CR 700.2a]: https://yawgatog.com/resources/magic-rules/#R7002a
     /// [CR 700.2b]: https://yawgatog.com/resources/magic-rules/#R7002b
     pub const ONE_UNCHOSEN: ModeCount = ModeCount {
         unchosen: true,

@@ -119,7 +119,7 @@ pub(super) fn pay<L: Layout>(
         return Ok(false);
     };
     if amount > 0 {
-        life::lose(&mut Game::new(s, t, sink), player, L::Life::from(amount))?;
+        life::pay(&mut Game::new(s, t, sink), player, L::Life::from(amount))?;
     }
     Ok(true)
 }
