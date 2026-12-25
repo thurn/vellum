@@ -315,8 +315,10 @@ impl HubServer {
             for request in accepting.incoming_requests() {
                 if shared.active.fetch_add(1, Ordering::SeqCst) >= listener.max_threads() {
                     shared.active.fetch_sub(1, Ordering::SeqCst);
-                    let busy = tiny_http::Response::from_string("{\"error\":\"the hub is busy\"}")
-                        .with_status_code(503);
+                    let busy = tiny_http::Response::from_string(
+                        "{\"error\":\"the hub is busy\",\"retryable\":true}",
+                    )
+                    .with_status_code(503);
                     let _ = request.respond(busy);
                     continue;
                 }
@@ -454,7 +456,7 @@ impl Shared {
             }
             let left = deadline.saturating_duration_since(Instant::now());
             if left.is_zero() {
-                return Err(failure(503, "the hub is busy"));
+                return Err(Response::busy(&"no free connection"));
             }
             pool = self
                 .returned

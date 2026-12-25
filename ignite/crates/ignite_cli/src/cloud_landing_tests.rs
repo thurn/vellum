@@ -66,3 +66,54 @@ fn only_a_landing_that_landed_unseen_answers_the_next_command() {
     Waiting::begin(&home.0).answered();
     assert_eq!(to_join(&home.0), None);
 }
+
+/// A landing asks the hub about an emergency just before it pushes. A hub that is busy then has
+/// changed nothing, so the landing asks again and goes on.
+#[test]
+fn a_busy_hub_does_not_end_a_landing() {
+    use ignite_core::protocol::cloud::CloudSessionFile;
+    use ignite_core::traits::Hub as _;
+
+    let busy = r#"{"error":"the hub's database is busy","retryable":true}"#;
+    let answers = [(503, busy), (503, busy), (200, r#"{"emergency":null}"#)];
+    let session = CloudSessionFile {
+        listener: answers_in_turn(answers),
+        tokens: serde_json::from_value(serde_json::json!({
+            "session": "cse_01AbCdEfGhIjKlMnOpQrStUv", "ticket": "T1", "machine": "cloud-cse_01AbCdEfGhIjKlMnOpQrStUv",
+            "work_token": "w", "work_expires_at": "2026-12-02T00:00:00Z",
+            "report_token": "r", "report_expires_at": "2026-12-02T00:00:00Z",
+        }))
+        .unwrap(),
+    };
+    let mut hub = ignite_daemon::cloud_hub::CloudHub::new(session);
+    hub.retry_pause = std::time::Duration::ZERO;
+    assert_eq!(hub.emergency_in_force().unwrap(), None);
+}
+
+/// A server that answers one request with each of `answers` in turn.
+fn answers_in_turn<const N: usize>(answers: [(u16, &'static str); N]) -> String {
+    use std::io::{BufRead as _, Read as _, Write as _};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        for (stream, (status, reply)) in listener.incoming().zip(answers) {
+            let mut reader = std::io::BufReader::new(stream.unwrap());
+            let mut length = 0;
+            let mut line = String::new();
+            while reader.read_line(&mut line).unwrap() > 2 {
+                if let Some(value) = line.to_lowercase().strip_prefix("content-length:") {
+                    length = value.trim().parse().unwrap();
+                }
+                line.clear();
+            }
+            reader.read_exact(&mut vec![0; length]).unwrap();
+            write!(
+                reader.get_mut(),
+                "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",
+                reply.len()
+            )
+            .unwrap();
+        }
+    });
+    format!("http://127.0.0.1:{port}")
+}

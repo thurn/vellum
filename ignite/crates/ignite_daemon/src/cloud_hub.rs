@@ -64,6 +64,25 @@ const CLAIM_TRIES: u32 = 5;
 /// counted or pushed anything ([`CloudFailure::retryable`]). No other failure sends it again.
 pub(crate) const BUNDLE_TRIES: u32 = 3;
 
+/// The routes a landing asks, which are sent again while the hub answers that it was busy before
+/// it changed anything ([`CloudFailure::retryable`]). The `staging` lease is not one: the landing
+/// itself asks for it again. Check that a route answers busy only before its first commit before
+/// you add it.
+const LANDING_ROUTES: [&str; 9] = [
+    "/baseline-failure",
+    "/comparisons",
+    "/emergency",
+    "/landed",
+    "/landing-protection",
+    "/records",
+    "/regressions/open",
+    "/regressions/restore",
+    "/results/lookup",
+];
+
+/// How many times a request to one of [`LANDING_ROUTES`] is sent.
+const LANDING_TRIES: u32 = 5;
+
 fn executable_commit() -> Option<ignite_core::ids::Commit> {
     crate::update::ExecutableStore::version_of(&std::env::current_exe().ok()?)
 }
@@ -316,7 +335,13 @@ impl CloudHub {
         path: &str,
         body: Option<(&str, &[u8])>,
     ) -> Result<T> {
-        self.send(method, path, body).decode(method, path)
+        let tries = if LANDING_ROUTES.contains(&path) {
+            LANDING_TRIES
+        } else {
+            1
+        };
+        self.send_retrying(method, path, body, tries, Sent::retryable)
+            .decode(method, path)
     }
 
     /// Sends a request up to `tries` times while its answer is one that `again` accepts, and
