@@ -3,9 +3,9 @@
 use std::rc::Rc;
 
 use vellum_card::{
-    Ability, AbilityKind, Behavior, CardDef, Condition, Cost, Designation, Effect, Face, Filter,
-    Governed, Malformed, ManaSet, Players, Subject, Timing, Trigger, TriggerEvent, Types, Zone,
-    ZoneSet,
+    Ability, AbilityKind, Amount, Behavior, CardDef, Comparison, Condition, Cost, Designation,
+    Effect, Face, Filter, Governed, Malformed, ManaSet, Objects, Players, Subject, Timing, Trigger,
+    TriggerEvent, Types, Zone, ZoneSet,
 };
 use vellum_kernel::listener::{Unmatched, listens_to};
 
@@ -358,13 +358,36 @@ pub(super) fn mana_ability(
         steps.extend_from_slice(rest);
         Ability::mana_then(cost, leak(Effect::Sequence(leak_slice(steps))))
     };
-    if let Some(filter) = ability.only_if_you_control() {
-        changed = changed.if_you_control(filter);
-    }
     if let Some(restriction) = ability.spend() {
         changed = changed.spent_only(restriction);
     }
-    preserve(ability, changed)
+    gated_like(ability, preserve(ability, changed))
+}
+
+/// `changed` with the "activate only if you control" restriction of `ability`, if it has one.
+/// A mutant that makes several mana can't say it with `if_you_control`, so it says it as a
+/// condition, together with any condition `ability` already has.
+pub(super) fn gated_like(ability: &Ability, changed: Ability) -> Ability {
+    let Some(filter) = ability.only_if_you_control() else {
+        return changed;
+    };
+    if changed.produces().amount <= 1 {
+        return changed.if_you_control(filter);
+    }
+    let controlled = Filter::All(leak_slice(vec![*filter, Filter::Whose(&Players::You)]));
+    let gate = Condition::Compare(
+        Amount::Count(leak(Objects::All {
+            zone: Zone::Battlefield,
+            filter: controlled,
+        })),
+        Comparison::AtLeast,
+        Amount::Fixed(1),
+    );
+    let condition = match changed.condition() {
+        Some(&own) => Condition::All(leak_slice(vec![own, gate])),
+        None => gate,
+    };
+    changed.only_if(leak(condition))
 }
 
 /// `ability` with `effect` in place of its own. A mana ability is built again from the mana its
