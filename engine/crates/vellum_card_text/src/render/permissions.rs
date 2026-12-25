@@ -642,6 +642,21 @@ impl Ctx {
         if terms.any_mana {
             super::top_cards::spend_any_mana(&mut clauses, several);
         }
+        if terms.colorless_any_color {
+            let spells = if several {
+                "those spells"
+            } else {
+                "that spell"
+            };
+            self.may = true;
+            let spend = self.clause(player, ("spend", "spends"), |_| {
+                format!("colorless mana as though it were mana of any color to cast {spells}")
+            });
+            let last = clauses
+                .last_mut()
+                .expect("the clause that permits the cast");
+            *last = format!("{last}, and {spend}");
+        }
         if terms.exiled_instead {
             let graveyard = self.possessive(player);
             clauses.push(format!(

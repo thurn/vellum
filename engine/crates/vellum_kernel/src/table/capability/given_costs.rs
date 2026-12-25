@@ -6,10 +6,14 @@ use vellum_card::{Ability, CostPart, Governed, RuleChange};
 
 use super::{Capabilities, Capability};
 
-/// The facts of a rule change that gives spells a cost of mana, with a keyword or without: the
-/// casts it offers, and what paying its cost and its keyword's condition read.
+/// The facts of a rule change that gives spells emerge, or a cost of mana with a keyword or
+/// without: the casts it offers, and what paying its cost and its keyword's condition read.
 pub(super) fn facts(rule: &RuleChange) -> Capabilities {
     let mut found = mana_instead(rule);
+    // Granted emerge is another cost, and sacrifices a permanent as part of it.
+    if matches!(rule.what, Governed::GrantEmerge { .. }) {
+        found |= Capability::KeyedCostRule.bit() | Capability::UsesPermanentToCast.bit();
+    }
     if let Governed::KeyedCost { keyword, cost, .. } = rule.what {
         found |= Capability::KeyedCostRule.bit();
         found |= Capabilities::when(

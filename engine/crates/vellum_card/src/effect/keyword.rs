@@ -5,6 +5,7 @@
 //! so that adding a variant touches this file, its rendering and its interpreter only.
 
 use crate::CardDef;
+use crate::characteristics::Keywords;
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Effect, Objects, Operands, Players};
 use crate::filter::Filter;
@@ -219,6 +220,16 @@ pub enum KeywordEffect {
     ///
     /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
     NextSpellCantBeCountered(Players),
+    /// "The next spell [player] casts this turn has improvise" (or delve, or convoke): until end
+    /// of turn or until they cast a spell, the player is under the rule change of
+    /// [`crate::NEXT_SPELL_HAS`] for the keyword, so that it applies while that spell is paid
+    /// for. It ends as the spell becomes cast, whether or not the spell used it
+    /// ([CR 611.2f]): such effects "begin to apply at the time that player next puts an
+    /// appropriate spell on the stack". A copy of a spell is not cast. The keywords are one of
+    /// those three alone. Archway of Innovation.
+    ///
+    /// [CR 611.2f]: https://yawgatog.com/resources/magic-rules/#R6112f
+    NextSpellHas(Players, Keywords),
     /// "Behold a [quality]" ([CR 701.4a]): "Reveal a [quality] card from your hand or choose a
     /// [quality] permanent you control on the battlefield." The controller picks one object that
     /// `filter` accepts from both together, which is no target, and nothing else happens to it.
@@ -282,6 +293,7 @@ impl KeywordEffect {
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
+            | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::BecomeSaddled(_) => false,
         }
     }
@@ -291,6 +303,7 @@ impl KeywordEffect {
         match self {
             KeywordEffect::Learn(player)
             | KeywordEffect::NextSpellCantBeCountered(player)
+            | KeywordEffect::NextSpellHas(player, _)
             | KeywordEffect::CollectEvidenceX(player)
             | KeywordEffect::Investigate { player, .. }
             | KeywordEffect::Populate { player } => Operands {
@@ -377,6 +390,7 @@ impl KeywordEffect {
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
+            | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
@@ -409,6 +423,7 @@ impl KeywordEffect {
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
+            | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
@@ -429,6 +444,8 @@ impl KeywordEffect {
     pub(crate) const fn started_rule(&self) -> Option<&'static crate::RuleChange> {
         if let KeywordEffect::NextSpellCantBeCountered(_) = self {
             Some(&crate::CANT_BE_COUNTERED)
+        } else if let KeywordEffect::NextSpellHas(_, keyword) = self {
+            crate::continuous::next_spell_has_rule(*keyword)
         } else {
             None
         }
@@ -463,13 +480,15 @@ impl KeywordEffect {
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
+            | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::BecomeSaddled(_) => None,
         }
     }
 
     /// What the definition check asks of the entry alone, apart from its operands
     /// ([`crate::Malformed`]). Bolster, face-down exile, connive, learn, clash, populate,
-    /// incubate, investigate and attached creation ask nothing more.
+    /// incubate, investigate and attached creation ask nothing more. The next spell is given one
+    /// keyword that pays with objects.
     pub const fn check(&self) -> Result<(), crate::Malformed> {
         match self {
             KeywordEffect::Bolster { .. }
@@ -499,6 +518,13 @@ impl KeywordEffect {
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => Ok(()),
+            KeywordEffect::NextSpellHas(_, keyword) => {
+                if crate::continuous::next_spell_has_rule(*keyword).is_some() {
+                    Ok(())
+                } else {
+                    Err(crate::Malformed::Rules)
+                }
+            }
         }
     }
 
@@ -528,6 +554,7 @@ impl KeywordEffect {
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
+            | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
@@ -562,6 +589,7 @@ impl KeywordEffect {
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
+            | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)

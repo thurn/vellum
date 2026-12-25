@@ -1,10 +1,10 @@
 //! The casts for an alternative cost that a rule change in force gives a spell: free, as
 //! Omniscience does, for some mana, as "You may pay {W}{U}{B}{R}{G} rather than pay the mana cost
-//! for spells you cast." does, or for a keyword cost, as "Each legendary spell you cast that's one
+//! for spells you cast." does, for a keyword cost, as "Each legendary spell you cast that's one
 //! or more colors has web-slinging {G}{W}{U}." and "Artifact cards and red creature cards in your
-//! hand have warp {2}{R}." do.
+//! hand have warp {2}{R}." do, or for emerge, as "Each creature spell you cast has emerge." does.
 //!
-//! Implements: none. The keyword's own rules are `casting::keyed`'s (see CR 702.188a).
+//! Implements: none. Offers the casts whose rules `casting::keyed` and `casting::reduced` hold.
 
 use crate::card::{Castings, Face, FaceIx, Governed, GrantedKeyword};
 use crate::continuous::rule_change;
@@ -139,6 +139,61 @@ pub(in crate::casting) fn use_once_each_turn<L: Layout>(
     s.mark_ability_used(permanent, ability)
 }
 
+/// Whether a rule change in force gives the spell of `face` emerge. A face with no mana cost,
+/// as a face-down spell's, has no cost for emerge to equal (see CR 118.6).
+fn given_emerge<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &Face) -> bool {
+    face.has_mana_cost
+        && s.rules_for(player)
+            .common(t.rules_of(RuleKind::GrantEmerge))
+            .iter()
+            .any(|id| {
+                let Governed::GrantEmerge { spells } = t.rule(id).what else {
+                    unreachable!("a rule of kind GrantEmerge");
+                };
+                rule_change::accepts(spells, face, 0)
+            })
+}
+
+/// Shows `visit` each cast of `face` for the emerge a rule change gives it, as [`each`] does
+/// for a keyword cost: emerge is an alternative cost too, so it is paid with none other (see
+/// [CR 118.9a]), with a retrace the face prints, and
+/// beside any emerge it prints. The code of a cast has no room for a granted retrace beside it
+/// ([`Castings::GRANTED_EMERGE`]).
+///
+/// [CR 118.9a]: https://yawgatog.com/resources/magic-rules/#R1189a
+#[allow(clippy::too_many_arguments)]
+fn each_emerge<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    slot: L::Slot,
+    face: &Face,
+    ways: Ways,
+    in_own_hand: &dyn Fn() -> bool,
+    visit: &mut dyn FnMut(Castings, u8) -> Result<bool, Full>,
+) -> Result<(), Full> {
+    if !given_emerge(s, t, now.player, face) {
+        return Ok(());
+    }
+    if ways.plain && !ways.alternative {
+        for costs in option_sets::<false>(face, true, in_own_hand, |_| false) {
+            let costs = costs.with_emerge();
+            if ways.permitted(s, t, now.player, slot, face, costs) && !visit(costs, ways.increase)?
+            {
+                return Ok(());
+            }
+        }
+    }
+    if ways.printed_graveyard {
+        for costs in option_sets::<true>(face, true, || false, |_| false) {
+            if !visit(costs.with_emerge(), 0)? {
+                return Ok(());
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Shows `visit` each cast of `face` for a cost of mana a rule change gives it, with any of
 /// the face's additional costs and the generic mana a permission adds, until it answers
 /// `false`. The cost is an alternative cost, so it is paid with none of the face's own
@@ -187,11 +242,11 @@ fn each<L: Layout, const TARGETS: bool>(
             }
         }
     }
-    Ok(())
+    each_emerge(s, t, now, slot, face, ways, in_own_hand, visit)
 }
 
-/// Appends the casts of `face` for a cost of mana that a rule change gives it, in a game with
-/// such a rule: at priority, or during the resolution `from` that offers the cast.
+/// Appends the casts of `face` for a cost of mana or an emerge cost that a rule change gives it,
+/// in a game with such a rule: at priority, or during the resolution `from` that offers the cast.
 #[inline]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn options<L: Layout, const TARGETS: bool>(

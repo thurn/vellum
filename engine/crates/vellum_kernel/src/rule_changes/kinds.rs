@@ -26,6 +26,7 @@ impl RuleKind {
                 | RuleKind::KeyedCost
                 | RuleKind::GrantPayment
                 | RuleKind::LifeForMana
+                | RuleKind::GrantEmerge
                 | RuleKind::Player
                 | RuleKind::CantPreventDamage
                 | RuleKind::SkipStep

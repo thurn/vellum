@@ -4,7 +4,7 @@
 
 use std::num::NonZeroU16;
 
-use vellum_card::{FaceIx, PermitStatus};
+use vellum_card::{CastTerms, FaceIx, PermitStatus};
 
 use crate::ids::Seat;
 use crate::layout::{Layout, Small};
@@ -14,7 +14,7 @@ use crate::turn::Turn;
 
 #[cfg(doc)]
 use super::Continuous;
-use super::MoveReplacement;
+use super::{CostChange, MoveReplacement};
 
 /// The generic mana a [`Permission`] has its player pay rather than the mana cost, and whether
 /// they may tap an artifact or creature rather than pay each of it.
@@ -41,6 +41,46 @@ impl Instead {
         Instead {
             generic,
             waterbends: true,
+        }
+    }
+}
+
+/// Which mana a [`Permission`] lets its player spend on the spell's cost (see [CR 609.4b]): "If an
+/// effect allows a player to spend mana “as though it were mana of any [type or color],” this
+/// affects only how the player may pay a cost."
+///
+/// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SpendAs {
+    /// The mana the cost asks for.
+    #[default]
+    Itself,
+    /// Mana of any type for every symbol ([`CastTerms::any_mana`]).
+    AnyType,
+    /// Colorless mana for each colored symbol too ([`CastTerms::colorless_any_color`]).
+    ColorlessAsAnyColor,
+}
+
+impl SpendAs {
+    /// What `terms` say of the mana.
+    #[must_use]
+    pub const fn of(terms: CastTerms) -> SpendAs {
+        if terms.any_mana {
+            SpendAs::AnyType
+        } else if terms.colorless_any_color {
+            SpendAs::ColorlessAsAnyColor
+        } else {
+            SpendAs::Itself
+        }
+    }
+
+    /// The change to what the spell costs that says so while it is on the stack.
+    #[must_use]
+    pub const fn change(self) -> Option<CostChange> {
+        match self {
+            SpendAs::Itself => None,
+            SpendAs::AnyType => Some(CostChange::AnyType),
+            SpendAs::ColorlessAsAnyColor => Some(CostChange::ColorlessAnyColor),
         }
     }
 }
@@ -96,10 +136,9 @@ pub struct Permission {
     pub plays_land: bool,
     /// A land played under it enters tapped: "Each land played this way enters tapped."
     pub lands_tapped: bool,
-    /// Mana of any type can be spent to cast the spell (`vellum_card`'s
-    /// [`CastTerms::any_mana`](vellum_card::CastTerms::any_mana)). The spell keeps it as
-    /// [`CostChange::AnyType`](super::CostChange::AnyType).
-    pub any_mana: bool,
+    /// Which mana can be spent to cast the spell. The spell keeps it as a
+    /// [`CostChange`](super::CostChange).
+    pub spends: SpendAs,
     /// Whether the card is plotted or foretold while the permission lasts.
     pub status: PermitStatus,
 }
@@ -136,8 +175,10 @@ impl std::hash::Hash for Permission {
         if self.during_your_turn {
             "during your turn".hash(h);
         }
-        if self.any_mana {
-            "any mana".hash(h);
+        match self.spends {
+            SpendAs::Itself => {}
+            SpendAs::AnyType => "any mana".hash(h),
+            SpendAs::ColorlessAsAnyColor => "colorless as any color".hash(h),
         }
     }
 }
@@ -157,7 +198,7 @@ impl Permission {
             during_your_turn: false,
             plays_land: false,
             lands_tapped: false,
-            any_mana: false,
+            spends: SpendAs::Itself,
             status: PermitStatus::None,
         }
     }

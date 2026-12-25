@@ -68,11 +68,17 @@ pub(super) fn instruction<L: Layout>(
             )
         }
         Effect::Exile(cards) | Effect::ExileLinked(cards) => {
+            let whole_hand = cards.is_whole_hand();
             let cards = run.elsewhere_than(cards, Zone::Exile);
-            if cards.is_empty() {
+            if !cards.is_empty() {
+                (MAY_EXILE, cards)
+            } else if whole_hand {
+                // "You may exile your hand" may be chosen with no card in it, and "if you do"
+                // then holds. The question can name no card.
+                (MAY, cards)
+            } else {
                 return run.carry_out_or_nothing(None);
             }
-            (MAY_EXILE, cards)
         }
         // So is a run that begins with one: "you may search your library for a Plains card ....
         // If you search your library this way, shuffle."

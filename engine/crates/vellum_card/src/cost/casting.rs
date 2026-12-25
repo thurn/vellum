@@ -1,7 +1,10 @@
 //! The ways a spell may be cast besides paying its mana cost: alternative and additional
 //! costs, and which of them a cast paid.
 
+use super::CostPart;
+use crate::characteristics::Types;
 use crate::definition::Face;
+use crate::filter::Filter;
 use crate::index::CastingIx;
 use crate::mana::ManaCost;
 
@@ -18,6 +21,9 @@ pub use option::{
     OptionKind, OptionTrigger, RETRACE_PARTS,
 };
 
+/// What a granted emerge sacrifices.
+const GRANTED_EMERGE_PARTS: &[CostPart] = &[CostPart::sacrifice(Filter::Types(Types::CREATURE))];
+
 /// A set of a face's casting options ([`Face::casting`]): those chosen for one cast, as its
 /// decision option and stack entry record them. A bit for each option the face lists, at
 /// most [`Castings::MOST`], and above them a code of four bits for a way of casting that no
@@ -26,7 +32,8 @@ pub use option::{
 /// [`Castings::ESCAPE`], [`Castings::GRANTED_RETRACE`], [`Castings::GRANTED_MAYHEM`] and
 /// [`Castings::GRANTED_HARMONIZE`] for a cast with the ability an effect grants the card, and
 /// [`Castings::DISCARD_INSTEAD`] for a cast an effect lets its controller pay for by discarding a
-/// card.
+/// card, and [`Castings::GRANTED_EMERGE`] for a cast with the emerge a rule change gives the
+/// spell.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Castings(u8);
 
@@ -87,6 +94,17 @@ impl Castings {
     /// for a harmonize cost, so this is the code with both bits set.
     pub const DISCARD_INSTEAD: Castings =
         Castings(Castings::FREE.0 | Castings::GRANTED_HARMONIZE.0);
+    /// Cast with the emerge a rule change gives the spell ([`crate::Governed::GrantEmerge`]):
+    /// for an emerge cost equal to its mana cost, sacrificing a creature
+    /// ([CR 702.119a](https://yawgatog.com/resources/magic-rules/#R702119a)): "You may cast this
+    /// spell by paying [cost] and sacrificing a creature rather than paying its mana cost". This is
+    /// the last code of the four bits: the bits of [`Castings::GRANTED_RETRACE`] and
+    /// [`Castings::GRANTED_HARMONIZE`]. So none is left for a cast that pays it with a granted
+    /// retrace, and that cast is not offered. A retrace the face prints is one of its options, and
+    /// is paid with it.
+    pub const GRANTED_EMERGE: Castings =
+        Castings(Castings::GRANTED_RETRACE.0 | Castings::GRANTED_HARMONIZE.0);
+
     /// The option at index `i` in [`Face::casting`] alone, counting from 0, as a scenario
     /// writes it.
     pub const fn only(i: u8) -> Castings {
@@ -117,6 +135,10 @@ impl Castings {
     /// The same options, with the granted retrace too ([`Castings::GRANTED_RETRACE`]).
     #[must_use]
     pub const fn with_retrace(self) -> Castings {
+        assert!(
+            !self.has_granted_emerge(),
+            "no code for a granted emerge with a granted retrace"
+        );
         Castings(self.0 | Castings::GRANTED_RETRACE.0)
     }
 
@@ -130,6 +152,21 @@ impl Castings {
     #[must_use]
     pub const fn with_harmonize(self) -> Castings {
         Castings(self.0 | Castings::GRANTED_HARMONIZE.0)
+    }
+
+    /// The same options, cast with the granted emerge too ([`Castings::GRANTED_EMERGE`]).
+    #[must_use]
+    pub const fn with_emerge(self) -> Castings {
+        assert!(
+            self.0 & Castings::UNLISTED == 0,
+            "one way that no face lists at most"
+        );
+        Castings(self.0 | Castings::GRANTED_EMERGE.0)
+    }
+
+    /// Whether it is a cast with the emerge a rule change gives ([`Castings::GRANTED_EMERGE`]).
+    pub const fn has_granted_emerge(self) -> bool {
+        self.0 & Castings::UNLISTED == Castings::GRANTED_EMERGE.0
     }
 
     /// The same options, paying a discard rather than the mana cost.
@@ -169,7 +206,9 @@ impl Castings {
     /// Whether it is a cast with the retrace an effect grants ([`Castings::GRANTED_RETRACE`]),
     /// for the face's mana cost or for a granted keyword cost.
     pub const fn retraces(self) -> bool {
+        // A granted emerge's code holds these two bits too.
         self.0 & Castings::GRANTED_RETRACE.0 == Castings::GRANTED_RETRACE.0
+            && !self.has_granted_emerge()
     }
 
     /// Whether it is a cast with the mayhem an effect grants ([`Castings::GRANTED_MAYHEM`]).
@@ -251,12 +290,17 @@ impl Castings {
     }
 
     /// The options an effect gives the cast, by place: the granted escape, mayhem, harmonize,
-    /// retrace, discard or way from a graveyard ([`GraveyardGrant::option`]), and then the granted keyword cost.
+    /// retrace, discard or way from a graveyard ([`GraveyardGrant::option`]), and then the granted
+    /// keyword cost or emerge cost.
     #[cold]
     #[inline(never)]
     fn given(self, place: u8, face: &Face, grants: &KeyedGrants) -> Option<CastingOption> {
         if place == 1 {
-            Some(grants.get(self.granted_keyed()?)?.option())
+            if self.has_granted_emerge() {
+                Some(CastingOption::emerge(face.cost, GRANTED_EMERGE_PARTS))
+            } else {
+                Some(grants.get(self.granted_keyed()?)?.option())
+            }
         } else if self.discards_instead() {
             Some(CastingOption::alternative(
                 ManaCost::NONE,
@@ -364,6 +408,52 @@ mod tests {
             Castings::NONE.with_graveyard_way(1),
         ] {
             assert!(!costs.discards_instead());
+        }
+    }
+
+    #[test]
+    fn a_granted_emerge_is_told_from_the_other_granted_casts() {
+        static CREATURE: Face = Face::EMPTY.cost(mana("{3}{G}"));
+        let emerge = CastingOption::emerge(mana("{3}{G}"), GRANTED_EMERGE_PARTS);
+        for costs in [
+            Castings::NONE.with_emerge(),
+            Castings::only(1).with_emerge(),
+        ] {
+            assert!(costs.has_granted_emerge());
+            assert!(!costs.is_free() && !costs.escapes() && !costs.discards_instead());
+            assert!(!costs.has_granted_mayhem() && !costs.has_granted_harmonize());
+            assert!(!costs.pays_granted_warp() && !costs.retraces());
+            assert_eq!(costs.graveyard_way(), None);
+            assert_eq!(costs.granted_keyed(), None);
+            assert_eq!(
+                costs
+                    .paid(&CREATURE, &KeyedGrants::NONE)
+                    .collect::<Vec<_>>(),
+                [emerge]
+            );
+            assert_eq!(
+                costs.kinds(&CREATURE, &KeyedGrants::NONE),
+                CastingKinds::NONE
+            );
+        }
+        for costs in [
+            Castings::NONE,
+            Castings::FREE,
+            Castings::ESCAPE,
+            Castings::GRANTED_RETRACE,
+            Castings::GRANTED_MAYHEM,
+            Castings::GRANTED_HARMONIZE,
+            Castings::DISCARD_INSTEAD,
+            Castings::NONE.with_keyed(0),
+            Castings::NONE.with_keyed(0).with_retrace(),
+            Castings::NONE.with_keyed(1),
+            Castings::NONE.with_keyed(2),
+            Castings::NONE.with_keyed(2).with_retrace(),
+            Castings::NONE.with_keyed(3),
+            Castings::NONE.with_graveyard_way(0),
+            Castings::NONE.with_graveyard_way(1),
+        ] {
+            assert!(!costs.has_granted_emerge());
         }
     }
 

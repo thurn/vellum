@@ -24,6 +24,17 @@ impl Ctx {
         format!("you may exile {card} and collect evidence {n}")
     }
 
+    /// "The next spell you cast this turn".
+    fn next_spell(&mut self, player: Players) -> String {
+        let who = self.player(player);
+        let casts = if player == Players::You {
+            "cast"
+        } else {
+            "casts"
+        };
+        format!("the next spell {who} {casts} this turn")
+    }
+
     /// The clauses a keyword-defined instruction says.
     pub(super) fn keyword_effect(&mut self, effect: &KeywordEffect) -> Vec<String> {
         match *effect {
@@ -102,15 +113,11 @@ impl Ctx {
                 )]
             }
             KeywordEffect::NextSpellCantBeCountered(player) => {
-                let who = self.player(player);
-                let casts = if player == Players::You {
-                    "cast"
-                } else {
-                    "casts"
-                };
-                vec![format!(
-                    "the next spell {who} {casts} this turn can't be countered"
-                )]
+                vec![format!("{} can't be countered", self.next_spell(player))]
+            }
+            KeywordEffect::NextSpellHas(player, keyword) => {
+                let name = crate::continuous::payment_keyword(keyword);
+                vec![format!("{} has {name}", self.next_spell(player))]
             }
             KeywordEffect::Connive { objects, count } => vec![self.connive(objects, count)],
             KeywordEffect::Endure { objects, count, .. } => vec![self.endure(objects, count)],

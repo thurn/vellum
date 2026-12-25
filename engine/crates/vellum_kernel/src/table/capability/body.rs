@@ -226,11 +226,7 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         if let Effect::Keyword(vellum_card::KeywordEffect::GainSuspend(_)) = instruction {
             walked.set(walked.get() | Capability::GivesSuspend.bit());
         }
-        if let Effect::Keyword(vellum_card::KeywordEffect::NextSpellCantBeCountered(_)) =
-            instruction
-        {
-            walked.set(walked.get() | Capability::ProtectsNextSpell.bit());
-        }
+        walked.set(walked.get() | next_spell_capabilities(instruction));
         // Whether the spell given rebound was cast from a hand is asked as it resolves (see
         // CR 702.88a), and the spell's own face does not say that it will be.
         if let Effect::OnStack(vellum_card::StackEffect::GainsRebound(_)) = instruction {
@@ -248,7 +244,10 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
                 // The spell's caster may tap artifacts and creatures for it (see CR 701.67a).
                 walked.set(walked.get() | Capability::PaysWithObjects.bit());
             }
-            let any_mana = Capabilities::when(terms.any_mana, Capability::AnyTypeMana);
+            let any_mana = Capabilities::when(
+                terms.any_mana || terms.colorless_any_color,
+                Capability::AnyTypeMana,
+            );
             let until = Capabilities::when(
                 *duration == vellum_card::Duration::UntilAnotherExiledWithThis,
                 Capability::UntilAnotherExiled,
@@ -270,6 +269,22 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         false
     });
     walked.get()
+}
+
+/// What a game needs for an instruction about the next spell a player casts: the mark is taken off
+/// the player as that spell becomes cast, and one that gives the spell delve, convoke or improvise
+/// lets it be paid for with objects.
+fn next_spell_capabilities(instruction: &Effect) -> Capabilities {
+    let Effect::Keyword(keyword) = instruction else {
+        return Capabilities::NONE;
+    };
+    let gives = matches!(keyword, vellum_card::KeywordEffect::NextSpellHas(..));
+    let protects = matches!(
+        keyword,
+        vellum_card::KeywordEffect::NextSpellCantBeCountered(_)
+    );
+    Capabilities::when(gives || protects, Capability::ProtectsNextSpell)
+        | Capabilities::when(gives, Capability::PaysWithObjects)
 }
 
 /// What a game needs for an effect that lasts for `duration`. "Until you lose control" (see

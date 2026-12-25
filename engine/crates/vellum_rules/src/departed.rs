@@ -37,6 +37,8 @@ pub(crate) fn departed_matches<L: Layout>(
         Filter::Token => row.is_token(),
         // The record names the source as it was when it dealt the damage.
         Filter::DealtDamageAsSourceThisTurn => s.was_damage_source(row.object()),
+        // Kept only of what a cost sacrificed (`casting::parts::record_paid`).
+        Filter::Modified => row.was_modified(),
         Filter::Whose(players) => crate::filter::is_for(players, known.controller, you),
         Filter::OwnedByController => {
             (s.object(slot).owner()).is_none_or(|owner| owner == known.controller)
@@ -88,7 +90,6 @@ pub(crate) fn departed_matches<L: Layout>(
         | Filter::Modal
         | Filter::HasWarp
         | Filter::Warped
-        | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou

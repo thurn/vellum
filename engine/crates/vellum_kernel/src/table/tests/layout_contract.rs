@@ -206,6 +206,7 @@ fn numbers() {
             66,
         ),
         (Memo::TurnedFaceDown, 67),
+        (Memo::SpellTakenFrom(Seat::P0), 70),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
@@ -510,6 +511,12 @@ fn casting_values() {
     assert!(discard.discards_instead() && !harmonize.discards_instead());
     assert!(!discard.has_granted_harmonize() && !discard.is_free());
     assert_eq!(discard.bits(), Castings::FREE.bits() | harmonize.bits());
+
+    // A granted emerge has the bits of a granted retrace and a granted harmonize.
+    let emerge = Castings::GRANTED_EMERGE;
+    assert!(emerge.has_granted_emerge() && !emerge.is_free() && !emerge.retraces());
+    assert_eq!(emerge.granted_keyed(), None);
+    assert_eq!(emerge.bits(), retrace.bits() | harmonize.bits());
 
     let plain = Permission::new(Seat::P1);
     assert_eq!(plain.status, PermitStatus::None);

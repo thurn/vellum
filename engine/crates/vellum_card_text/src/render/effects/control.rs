@@ -1,0 +1,74 @@
+//! Taking control of a spell: "gain control of that spell and you may choose new targets for
+//! it", and the "choose target spell, then flip a coin" that comes before it where the flip
+//! decides what happens to the spell.
+
+use super::super::Ctx;
+use crate::effect::{Condition, Effect, Objects, Players};
+use crate::{StackEffect, TargetChange};
+
+impl Ctx {
+    /// The spell a player gains control of: "target spell" the first time and "that spell"
+    /// after.
+    pub(super) fn taken_spell(&mut self, of: Objects) -> String {
+        if let Objects::Target(n) = of {
+            self.target(n).unwrap_or_else(|| "that spell".to_owned())
+        } else {
+            self.objects(of)
+        }
+    }
+
+    /// The clauses of a sequence that takes a spell and is worded as a whole.
+    pub(super) fn taking_a_spell(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        self.take_and_retarget(effects)
+            .or_else(|| self.choose_then_flip(effects))
+    }
+
+    fn take_and_retarget(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::OnStack(StackEffect::GainControl { of }),
+            Effect::OnStack(StackEffect::ChangeTargets {
+                of: again,
+                how: TargetChange::ChooseNew,
+            }),
+        ] = *effects
+        else {
+            return None;
+        };
+        if of != again {
+            return None;
+        }
+        let taken = self.taken_spell(of);
+        Some(vec![format!(
+            "gain control of {taken} and you may choose new targets for {}",
+            self.objects(of)
+        )])
+    }
+
+    /// A target spell that a coin flip decides about either way is chosen before the flip.
+    fn choose_then_flip(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::FlipCoin(Players::You),
+            Effect::If {
+                condition: Condition::WonFlip,
+                then,
+                otherwise: Some(&Effect::Counter(Objects::Target(spell))),
+            },
+        ] = *effects
+        else {
+            return None;
+        };
+        if !self.targets.get(spell.index())?.kind.spells() {
+            return None;
+        }
+        let phrase = self.target(spell)?;
+        let mut clauses = vec![format!("choose {phrase}, then flip a coin")];
+        clauses.extend(self.effect(&Effect::If {
+            condition: Condition::WonFlip,
+            then,
+            otherwise: None,
+        }));
+        let lost = self.condition(Condition::Not(&Condition::WonFlip));
+        clauses.push(format!("if {lost}, counter that spell"));
+        Some(clauses)
+    }
+}

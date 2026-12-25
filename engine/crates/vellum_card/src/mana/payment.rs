@@ -71,6 +71,11 @@ pub trait HybridCounts: Copy + Debug + Eq + Default + Hash + Send + Sync + 'stat
     /// The same with these monocolored symbols, which take the place of any others.
     #[must_use]
     fn with_monocolored(self, symbols: Monocolored) -> Self;
+    /// Whether colorless mana may pay the colored symbols of the cost
+    /// ([`ManaCost::paid_with_colorless`]).
+    fn takes_colorless(self) -> bool;
+    #[must_use]
+    fn with_colorless(self, takes: bool) -> Self;
     fn count(self, pair: usize) -> u64;
     fn try_with_count(self, pair: usize, count: u64) -> Option<Self>;
     fn colors(self) -> u8;
@@ -135,6 +140,13 @@ impl HybridCounts for Hybrid {
     fn with_monocolored(self, symbols: Monocolored) -> Self {
         self.with_monocolored(symbols)
     }
+    #[inline]
+    fn takes_colorless(self) -> bool {
+        self.takes_colorless()
+    }
+    fn with_colorless(self, takes: bool) -> Self {
+        self.with_colorless(takes)
+    }
     fn count(self, pair: usize) -> u64 {
         u64::from(self.count(pair))
     }
@@ -172,6 +184,7 @@ pub struct WideHybrid {
     /// Its monocolored symbols alone, as a printed cost holds them, in bytes the struct would
     /// otherwise leave unused.
     monocolored: Hybrid,
+    takes_colorless: bool,
 }
 
 const _: () = assert!(size_of::<WideHybrid>() == 11 * size_of::<u64>());
@@ -180,7 +193,10 @@ impl HybridCounts for WideHybrid {
     const MAX_PER_PAIR: u64 = u64::MAX;
 
     fn is_empty(self) -> bool {
-        self.phyrexian == 0 && self.monocolored.is_empty() && !self.has_pairs()
+        self.phyrexian == 0
+            && self.monocolored.is_empty()
+            && !self.takes_colorless
+            && !self.has_pairs()
     }
     fn has_pairs(self) -> bool {
         // An OR of the counts, not `!= [0; 10]`, which compiles to a call to `bcmp` that
@@ -202,6 +218,13 @@ impl HybridCounts for WideHybrid {
     }
     fn with_monocolored(mut self, symbols: Monocolored) -> Self {
         self.monocolored = Hybrid::NONE.with_monocolored(symbols);
+        self
+    }
+    fn takes_colorless(self) -> bool {
+        self.takes_colorless
+    }
+    fn with_colorless(mut self, takes: bool) -> Self {
+        self.takes_colorless = takes;
         self
     }
     fn count(self, pair: usize) -> u64 {
@@ -236,6 +259,9 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
         if self.hybrid.has_monocolored() {
             hybrid = hybrid.with_monocolored(self.hybrid.monocolored());
         }
+        if self.hybrid.takes_colorless() {
+            hybrid = hybrid.with_colorless(true);
+        }
         Some(ManaCost {
             generic: self.generic,
             symbols,
@@ -258,6 +284,9 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
         }
         if self.hybrid.has_monocolored() {
             hybrid = hybrid.with_monocolored(self.hybrid.monocolored());
+        }
+        if self.hybrid.takes_colorless() {
+            hybrid = hybrid.with_colorless(true);
         }
         ManaCost {
             generic: clamp(self.generic.into()),

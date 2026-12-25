@@ -47,9 +47,11 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         Effect::Meld(_) | Effect::CumulativeUpkeep => Some(&Objects::This),
         // Ward, unpaid, counters the spell or ability that targeted.
         Effect::OnStack(crate::StackEffect::Ward) => Some(&Objects::TriggeredOn),
-        // Changing a target and giving a spell rebound move nothing.
+        // Changing a target, taking a spell and giving it rebound move nothing.
         Effect::OnStack(
-            crate::StackEffect::ChangeTargets { .. } | crate::StackEffect::GainsRebound(_),
+            crate::StackEffect::ChangeTargets { .. }
+            | crate::StackEffect::GainControl { .. }
+            | crate::StackEffect::GainsRebound(_),
         )
         | Effect::Sequence(_)
         | Effect::RollDie(crate::Roll { .. })

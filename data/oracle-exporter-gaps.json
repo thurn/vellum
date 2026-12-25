@@ -2998,5 +2998,11 @@
     "card": "Thraben Charm",
     "scenario": "generated 11: cast from hand with a shield counter",
     "gap": "XMage asks for a target that the exporter has no answer to ('Missing TARGET def') when the charm's damage meets a shield counter."
+  },
+  {
+    "oracle": "forge",
+    "card": "Abstruse Appropriation",
+    "scenario": "A white mana and a colorless one pay {W}{U} for the exiled card a turn later",
+    "gap": "Forge's automatic payment does not pay {W}{U} with a Plains and a Wastes, and the script names no source for each symbol. Forge does cast the card for two colorless mana."
   }
 ]

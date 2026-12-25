@@ -620,6 +620,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         let down = (from == Zone::Stack && entry.face.is_face_down()).then(|| face_down(s, slot));
         // The zone a spell was cast from, which the permanent it becomes remembers too.
         let cast_from = origin::cast_from(s, t, slot, from);
+        let cast = from == Zone::Stack && origin::was_cast_by_controller(s, t, slot);
         s.move_object(sink, slot, dest, place)?;
         if dest == Zone::Graveyard && t.can(Capability::ReadsGraveyardArrivals) {
             buried::note(s, slot)?;
@@ -634,7 +635,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             if let Some(memos) = down {
                 memos.remember(s, slot)?;
             }
-            origin::remember(s, t, slot, from, cast_from)?;
+            origin::remember(s, t, slot, from, cast_from, cast)?;
             if !sink.copies.is_empty() {
                 start_copy(s, t, sink, permanent)?;
             }

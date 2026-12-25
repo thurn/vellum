@@ -7,7 +7,7 @@ use vellum_kernel::reference::Spell;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::{Reason, Sink};
-use crate::state::{Continuous, Duration, Permission, StackEntry, State, Zone};
+use crate::state::{Continuous, Duration, Permission, SpendAs, StackEntry, State, Zone};
 use crate::table::GameTable;
 
 use super::leave_stack;
@@ -48,7 +48,7 @@ pub(super) fn finish_adventure<L: Layout>(
         during_your_turn: false,
         plays_land: land,
         lands_tapped: false,
-        any_mana: false,
+        spends: SpendAs::Itself,
         status: vellum_card::PermitStatus::None,
         replacement: None,
     };

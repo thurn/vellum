@@ -11,7 +11,7 @@ use super::{
 };
 use crate::card::{Keywords, ManaCost};
 use crate::continuous::rule_change;
-use crate::state::RuleKind;
+use crate::state::{RuleKind, SpendAs};
 use vellum_kernel::layout::PaymentCost;
 
 /// Whether `cost` can be paid with restricted mana, objects (see CR 702.66a, see CR 702.51a),
@@ -159,6 +159,9 @@ pub(super) fn pays_with_any_type<L: Layout, const TARGETS: bool>(
     x: u64,
     paid_life: u16,
 ) -> bool {
+    // A Phyrexian symbol paid with mana is an ordinary symbol of its color (see CR 107.4f), and
+    // `phyrexian_cast_symbols` tries paying some with life.
+    let printed = printed.paying_life(0);
     let cost = permitted_cost(s, t, now.player, slot, face_index, from, printed);
     cost != printed
         && (funds.pays(s, t, cost, Bitboard::EMPTY)
@@ -201,9 +204,16 @@ fn under_permission<L: Layout>(
     face: FaceIx,
     cost: PaymentCost<L>,
 ) -> PaymentCost<L> {
-    let any = start::permission(s, t, player, slot, face).is_some_and(|p| p.terms.any_mana)
-        || exiled::begins_any_type(s, t, player, slot, face, false);
-    paid_so::<L>(any, cost)
+    let spends =
+        start::permission(s, t, player, slot, face).map_or(SpendAs::Itself, |p| p.terms.spends);
+    if spends == SpendAs::AnyType || exiled::begins_any_type(s, t, player, slot, face, false) {
+        return paid_so::<L>(true, cost);
+    }
+    // As for mana of any type, a cost whose Phyrexian symbols are not yet chosen keeps them.
+    if spends == SpendAs::ColorlessAsAnyColor && cost.phyrexian() == 0 {
+        return cost.paid_with_colorless();
+    }
+    cost
 }
 
 /// `cost`, paid by mana of any type where `any` says so.

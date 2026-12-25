@@ -13,7 +13,7 @@ use crate::filter::matches_outside;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{Count, Derived, State, Tracker};
+use crate::state::{Count, State, Tracker};
 
 use super::Scene;
 
@@ -88,7 +88,13 @@ impl<L: Layout> Scene<'_, L> {
             // `Capability::RemembersCastZone`).
             Condition::CastFrom(names, zone) => {
                 let objects = self.objects(names);
-                !objects.is_empty() && objects.all(|slot| self.s.cast_from(slot) == Some(zone))
+                // "You cast it from your hand" is false of a spell taken from the player who
+                // did. What was cast from elsewhere is asked of the spell, whoever cast it.
+                !objects.is_empty()
+                    && objects.all(|slot| {
+                        self.s.cast_from(slot) == Some(zone)
+                            && (zone != Zone::Hand || self.s.spell_taken_from(slot).is_none())
+                    })
             }
             // "If it entered from your graveyard or you cast it from your graveyard": the
             // permanent remembers where it came from, in a game with a card that asks
@@ -162,7 +168,7 @@ impl<L: Layout> Scene<'_, L> {
             Condition::Is(Objects::TriggeredOn, Filter::Attacking)
                 if let Some(known) = self.departed_triggered_on_row() =>
             {
-                known.attacking
+                known.was_attacking()
             }
             Condition::Is(names, Filter::Attacking) => {
                 let objects = self.objects(names);
@@ -446,8 +452,9 @@ impl<L: Layout> Scene<'_, L> {
                 .any(|one| objects.any(|other| other != one && types(one).intersects(types(other))))
     }
 
-    /// Whether the object the cost took had the card types and subtypes `filter` asks for as it
-    /// last existed on the battlefield, with those that effects gave it then: the row kept as
+    /// Whether the object the cost took was what `filter` asks for as it last existed on the
+    /// battlefield (its card types and subtypes, with those that effects gave it then, and
+    /// whether it was modified): the row kept as
     /// it left ([CR 608.2h]). A definition asks nothing else of it (`vellum_card`'s check).
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
@@ -457,21 +464,24 @@ impl<L: Layout> Scene<'_, L> {
         let Some(row) = self.paid_object().and_then(|paid| self.s.last_known(paid)) else {
             return false;
         };
-        self.was_kind(&row.derived, filter)
+        self.was_kind(row, filter)
     }
 
-    /// Whether `derived` has the card types and subtypes `filter` asks for.
-    fn was_kind(&self, derived: &Derived<L>, filter: Filter) -> bool {
+    /// Whether `row` says of its permanent what `filter` asks: its card types and subtypes,
+    /// and whether it was modified.
+    fn was_kind(&self, row: &vellum_kernel::state::LastKnown<L>, filter: Filter) -> bool {
         if let Filter::Types(types) = filter {
-            derived.types.intersects(types)
+            row.derived.types.intersects(types)
         } else if let Filter::SubtypeWord(word) = filter {
-            (derived.subtypes).contains(self.t.subtypes(), word.read(&self.words()))
+            (row.derived.subtypes).contains(self.t.subtypes(), word.read(&self.words()))
+        } else if matches!(filter, Filter::Modified) {
+            row.was_modified()
         } else if let Filter::Not(filter) = filter {
-            !self.was_kind(derived, *filter)
+            !self.was_kind(row, *filter)
         } else if let Filter::All(filters) = filter {
-            filters.iter().all(|&f| self.was_kind(derived, f))
+            filters.iter().all(|&f| self.was_kind(row, f))
         } else if let Filter::AnyOf(filters) = filter {
-            filters.iter().any(|&f| self.was_kind(derived, f))
+            filters.iter().any(|&f| self.was_kind(row, f))
         } else {
             unreachable!("the card's check refuses another filter of what a cost took")
         }
@@ -552,10 +562,14 @@ impl<L: Layout> Scene<'_, L> {
     /// that is no copy was, which "enters with eight counters on it if you cast it" asks of a
     /// permanent that has yet to enter (see
     /// [CR 614.12](https://yawgatog.com/resources/magic-rules/#R61412)). A copy of a spell
-    /// "isn't cast" (see [CR 707.10](https://yawgatog.com/resources/magic-rules/#R70710)).
+    /// "isn't cast" (see [CR 707.10](https://yawgatog.com/resources/magic-rules/#R70710)). A
+    /// spell taken from the player who cast it was not cast by its controller.
     fn was_cast(&self, slot: L::Slot) -> bool {
         let object = self.s.object(slot);
-        self.s.was_cast(slot) || (object.zone() == Zone::Stack && !object.is_token())
+        self.s.was_cast(slot)
+            || (object.zone() == Zone::Stack
+                && !object.is_token()
+                && self.s.spell_taken_from(slot).is_none())
     }
 
     /// Whether there is an object `names` names and every one is a token. The ability's own

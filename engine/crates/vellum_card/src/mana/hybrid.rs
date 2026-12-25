@@ -17,6 +17,12 @@ use crate::mana_notation::{MODE_SHIFT, MONOCOLORED_MODE, PHYREXIAN_MODE};
 ///   `symbols` hold them too, as symbols of their color.
 /// - Monocolored symbols, such as {2/W}: a [`Monocolored`].
 ///
+/// Whether colorless mana may pay the cost's colored symbols ([`Hybrid::takes_colorless`]) is
+/// kept here too, of a cost whose Phyrexian symbols are settled: the fourth value of the two top
+/// bits is a cost of two-color symbols that says so, and in a count of Phyrexian symbols, which
+/// needs two bits, [`Hybrid::COLORLESS_MONOCOLORED`] says that the rest are such a cost's
+/// monocolored symbols.
+///
 /// A cost with none of them is four zero bytes, so a payment checks [`Hybrid::is_empty`] once
 /// and goes on as for any other cost.
 ///
@@ -60,10 +66,61 @@ impl Hybrid {
     /// The bits below the two that say which kind of symbol it counts.
     const COUNTS: u32 = (1 << MODE_SHIFT) - 1;
 
+    /// The two top bits of two-color symbols in a cost whose colored symbols colorless mana may
+    /// pay.
+    const COLORLESS_MODE: u32 = 3;
+
+    /// Among the bits below [`PHYREXIAN_MODE`], that the others are the monocolored symbols of a
+    /// cost whose colored symbols colorless mana may pay.
+    /// It takes the highest bit of [`Monocolored`]'s least mana, which only a rule that makes
+    /// spells cost at least 128 mana would need.
+    const COLORLESS_MONOCOLORED: u32 = 1 << (MODE_SHIFT - 1);
+
     /// The pairs' counts, or 0 where it counts symbols of another kind.
     const fn word(self) -> u32 {
         let raw = self.raw();
-        if raw >> MODE_SHIFT == 0 { raw } else { 0 }
+        let mode = raw >> MODE_SHIFT;
+        if mode == 0 || mode == Hybrid::COLORLESS_MODE {
+            raw & Hybrid::COUNTS
+        } else {
+            0
+        }
+    }
+
+    /// Whether its two top bits and the bit below them say that it is the monocolored symbols of
+    /// a cost whose colored symbols colorless mana may pay.
+    const fn is_colorless_monocolored(self) -> bool {
+        let raw = self.raw();
+        raw >> MODE_SHIFT == PHYREXIAN_MODE && raw & Hybrid::COLORLESS_MONOCOLORED != 0
+    }
+
+    /// Whether colorless mana may pay the colored symbols of the cost
+    /// ([`super::ManaCost::paid_with_colorless`]).
+    #[inline]
+    pub const fn takes_colorless(self) -> bool {
+        self.raw() >> MODE_SHIFT == Hybrid::COLORLESS_MODE || self.is_colorless_monocolored()
+    }
+
+    /// The same symbols, where colorless mana may pay the colored symbols of the cost if `takes`.
+    /// It takes the place of a count of Phyrexian symbols, which are then ordinary symbols of
+    /// their color.
+    #[must_use]
+    pub const fn with_colorless(self, takes: bool) -> Hybrid {
+        if self.has_monocolored() {
+            let bits = self.monocolored().bits();
+            return Hybrid::of_word(if takes {
+                (PHYREXIAN_MODE << MODE_SHIFT) | Hybrid::COLORLESS_MONOCOLORED | bits
+            } else {
+                (MONOCOLORED_MODE << MODE_SHIFT) | bits
+            });
+        }
+        if takes {
+            Hybrid::of_word((Hybrid::COLORLESS_MODE << MODE_SHIFT) | self.word())
+        } else if self.takes_colorless() {
+            Hybrid::of_word(self.word())
+        } else {
+            self
+        }
     }
 
     /// The whole word, with the bits that say what it counts.
@@ -76,7 +133,7 @@ impl Hybrid {
     #[inline]
     pub const fn phyrexian(self) -> u8 {
         let raw = self.raw();
-        if raw >> MODE_SHIFT == PHYREXIAN_MODE {
+        if raw >> MODE_SHIFT == PHYREXIAN_MODE && raw & Hybrid::COLORLESS_MONOCOLORED == 0 {
             (raw & 0b11) as u8
         } else {
             0
@@ -87,8 +144,7 @@ impl Hybrid {
     /// those instead: its Phyrexian symbols are then ordinary symbols of their color.
     #[must_use]
     pub const fn with_phyrexian(self, n: u8) -> Hybrid {
-        let mode = self.raw() >> MODE_SHIFT;
-        if self.has_pairs() || mode == MONOCOLORED_MODE {
+        if self.has_pairs() || self.has_monocolored() || self.takes_colorless() {
             return self;
         }
         if n == 0 {
@@ -105,13 +161,13 @@ impl Hybrid {
     /// Whether it counts monocolored hybrid symbols.
     #[inline]
     pub const fn has_monocolored(self) -> bool {
-        self.raw() >> MODE_SHIFT == MONOCOLORED_MODE
+        self.raw() >> MODE_SHIFT == MONOCOLORED_MODE || self.is_colorless_monocolored()
     }
 
     /// Its monocolored hybrid symbols, [`Monocolored::NONE`] where it has none.
     pub const fn monocolored(self) -> Monocolored {
         if self.has_monocolored() {
-            Monocolored::of_bits(self.raw() & Hybrid::COUNTS)
+            Monocolored::of_bits(self.raw() & Hybrid::COUNTS & !Hybrid::COLORLESS_MONOCOLORED)
         } else {
             Monocolored::NONE
         }
@@ -121,10 +177,11 @@ impl Hybrid {
     /// of any other kind.
     #[must_use]
     pub const fn with_monocolored(self, symbols: Monocolored) -> Hybrid {
+        let takes = self.takes_colorless();
         if !symbols.is_empty() {
-            Hybrid::of_word((MONOCOLORED_MODE << MODE_SHIFT) | symbols.bits())
+            Hybrid::of_word((MONOCOLORED_MODE << MODE_SHIFT) | symbols.bits()).with_colorless(takes)
         } else if self.has_monocolored() {
-            Hybrid::NONE
+            Hybrid::NONE.with_colorless(takes)
         } else {
             self
         }
@@ -148,7 +205,7 @@ impl Hybrid {
         None
     }
 
-    /// Whether it has no symbol of any kind: the one test a payment makes before it goes on as
+    /// Whether it has no symbol of any kind, and colorless mana pays no colored symbol: the one test a payment makes before it goes on as
     /// for a cost of no hybrid symbol. A cost with Phyrexian symbols and no pair takes the
     /// paths of hybrid costs, which find no pair in it.
     #[inline]
@@ -176,7 +233,7 @@ impl Hybrid {
         if word == 0 && !self.has_pairs() {
             return self;
         }
-        Hybrid::of_word(word)
+        Hybrid::of_word(word).with_colorless(self.takes_colorless())
     }
 
     /// The least mana that pays its symbols: one for each symbol of a pair, and for monocolored
@@ -246,6 +303,10 @@ impl Hybrid {
     /// [CR 107.4e]: https://yawgatog.com/resources/magic-rules/#R1074e
     #[must_use]
     pub const fn plus(self, other: Hybrid) -> (Hybrid, u8) {
+        debug_assert!(
+            !self.takes_colorless() && !other.takes_colorless(),
+            "which mana pays a cost is said of its total"
+        );
         if other.is_empty() {
             return (self, 0);
         }

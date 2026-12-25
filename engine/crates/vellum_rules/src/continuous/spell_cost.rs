@@ -65,9 +65,14 @@ pub fn spell_cost<L: Layout, S: SymbolCount>(
     if t.can_either(Capability::CastsExiled, Capability::AnyTypeMana)
         && cost.phyrexian() == 0
         && !crate::casting::color_for_life::possible(t)
-        && s.paid_with_any_type(s.object_ref(spell))
     {
-        return Ok(cost.as_any_type());
+        let spell = s.object_ref(spell);
+        if s.paid_with_any_type(spell) {
+            return Ok(cost.as_any_type());
+        }
+        if s.paid_with_colorless(spell) {
+            return Ok(cost.paid_with_colorless());
+        }
     }
     Ok(cost)
 }
@@ -111,9 +116,14 @@ pub(crate) fn reduced_spell_cost<L: Layout, S: SymbolCount>(
     if t.can_either(Capability::CastsExiled, Capability::AnyTypeMana)
         && cost.phyrexian() == 0
         && !crate::casting::color_for_life::possible(t)
-        && s.paid_with_any_type(s.object_ref(spell))
     {
-        return Ok(cost.as_any_type());
+        let spell = s.object_ref(spell);
+        if s.paid_with_any_type(spell) {
+            return Ok(cost.as_any_type());
+        }
+        if s.paid_with_colorless(spell) {
+            return Ok(cost.paid_with_colorless());
+        }
     }
     Ok(cost)
 }

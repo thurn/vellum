@@ -253,7 +253,9 @@ pub const fn if_you_win_the_clash() -> Condition {
     Condition::WonClash
 }
 
-/// "If you lose the flip": not [`Condition::WonFlip`].
+/// "If you lose the flip": not [`Condition::WonFlip`]. After an instruction for a flip won, which
+/// has an outcome of its own, the flip can't be asked about any more: write both ways as one
+/// [`crate::effect::build::if_else`].
 pub const fn if_you_lose_the_flip() -> Condition {
     Condition::Not(&Condition::WonFlip)
 }

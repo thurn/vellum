@@ -134,6 +134,10 @@ impl<L: Layout> Run<'_, '_, L> {
                 crate::stack::retarget::instruction(self, of, how)?;
                 self.registers.outcome
             }
+            Effect::OnStack(vellum_card::StackEffect::GainControl { of }) => {
+                crate::stack::control::instruction(self, of)?;
+                self.registers.outcome
+            }
             Effect::OnStack(vellum_card::StackEffect::GainsRebound(spells)) => {
                 crate::casting::gain_rebound(self, spells)?;
                 self.registers.outcome

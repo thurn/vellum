@@ -4,7 +4,7 @@
 use crate::effect::Objects;
 
 /// An instruction about a spell or ability on the stack: ward, changing the targets of a spell
-/// or ability, and giving a spell rebound.
+/// or ability, gaining control of a spell, and giving a spell rebound.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StackEffect {
     /// Ward's effect (see CR 702.21a): "counter that spell or ability unless that player pays
@@ -23,6 +23,16 @@ pub enum StackEffect {
     /// among them, trigger (see CR 603.2e). A spell or ability that has left the stack is
     /// not changed.
     ChangeTargets { of: Objects, how: TargetChange },
+    /// "Gain control of that spell", of the target spell `of` names. No duration and no layer
+    /// is involved: the spell's controller changes, so its new controller makes its choices as
+    /// it resolves, and a permanent spell enters under their control (see CR 608.3a: "under
+    /// the control of the spell's controller"). Its owner does not change, so its card goes to
+    /// its owner's graveyard, and a copy of a spell can be taken. A spell that can't be
+    /// countered can still be taken. If its new controller leaves the game, it goes back (see
+    /// CR 800.4a: "any effects which give that player control of any objects or players
+    /// end"). Nothing happens to a spell that has left the stack or that the player controls
+    /// already. Invert Polarity.
+    GainControl { of: Objects },
     /// "It gains rebound", of a spell on the stack ([CR 702.88a]): "If this spell was cast from
     /// your hand, instead of putting it into your graveyard as it resolves, exile it and, at the
     /// beginning of your next upkeep, you may cast this card from exile without paying its mana

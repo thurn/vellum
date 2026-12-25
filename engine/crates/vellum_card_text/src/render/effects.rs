@@ -18,6 +18,7 @@ use crate::trigger::{Dealing, DealtTo, TriggerEvent};
 
 mod changed;
 mod choose;
+mod control;
 mod may;
 mod payments;
 mod repeat;
@@ -38,6 +39,9 @@ impl Ctx {
             Effect::OnStack(crate::StackEffect::ChangeTargets { of, how }) => {
                 vec![self.change_targets(of, how)]
             }
+            Effect::OnStack(crate::StackEffect::GainControl { of }) => {
+                vec![format!("gain control of {}", self.taken_spell(of))]
+            }
             Effect::OnStack(crate::StackEffect::GainsRebound(spells)) => {
                 vec![format!("{} gains rebound", self.objects(spells))]
             }
@@ -51,7 +55,9 @@ impl Ctx {
             Effect::ItBecomes(time) => vec![format!("it becomes {}", time_of_day(time))],
             Effect::ChangeSpeed { player, by } => vec![self.speed_change(player, by)],
             // Instructions that hold others.
-            Effect::Sequence(effects) => self.sequence(effects),
+            Effect::Sequence(effects) => self
+                .taking_a_spell(effects)
+                .unwrap_or_else(|| self.sequence(effects)),
             Effect::If {
                 condition,
                 then,

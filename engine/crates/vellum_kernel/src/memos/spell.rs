@@ -39,6 +39,30 @@ impl<L: Layout> State<L> {
         self.memos.find(Kinds::CAST, slot, zone)
     }
 
+    /// The player who cast the spell in `slot`, or put the copy there, if another player controls
+    /// it now ([`Memo::SpellTakenFrom`]). None for a spell its first controller controls. With
+    /// none taken in the game, one AND.
+    #[inline]
+    pub fn spell_taken_from(&self, slot: L::Slot) -> Option<Seat> {
+        let first = self.memos.find(Kinds::CONTROLLED_BY, slot, taken_from)?;
+        (first != self.controller(slot)).then_some(first)
+    }
+
+    /// Who controls the spell in `slot` once `leaving`, who controls it, has left the game: the
+    /// last of its other controllers who is still in the game, whose effect that gave them
+    /// control still applies (see [CR 800.4a]). None for a spell nobody took, and where none is left.
+    ///
+    /// [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
+    #[cold]
+    #[inline(never)]
+    pub fn spell_returns_to(&self, slot: L::Slot, leaving: Seat) -> Option<Seat> {
+        (self.memos.of(Kinds::CONTROLLED_BY).iter())
+            .filter(|e| e.slot == slot)
+            .filter_map(|e| taken_from(e.memo))
+            .filter(|&player| player != leaving && self.players().contains(player))
+            .last()
+    }
+
     /// Which of the conditions its face asks held as the spell in `slot` became cast
     /// ([`Memo::HeldAsCast`]); none for a copy, which was not cast (see CR 707.10).
     pub(crate) fn conditions_held_as_cast(&self, slot: L::Slot) -> u8 {
@@ -277,5 +301,14 @@ impl<L: Layout> State<L> {
             }
         }
         Ok(())
+    }
+}
+
+/// The player a [`Memo::SpellTakenFrom`] names.
+fn taken_from<L: Layout>(memo: Memo<L>) -> Option<Seat> {
+    if let Memo::SpellTakenFrom(player) = memo {
+        Some(player)
+    } else {
+        None
     }
 }

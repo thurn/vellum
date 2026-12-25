@@ -68,6 +68,7 @@ mod class_level;
 mod class_protection;
 mod cleave;
 mod collect_evidence;
+mod colorless_as_color;
 mod colors_spent;
 mod combat;
 mod combat_requirements;

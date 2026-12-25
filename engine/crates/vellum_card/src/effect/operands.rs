@@ -231,6 +231,7 @@ impl Effect {
                 },
                 ..Operands::of_objects(of)
             },
+            Effect::OnStack(crate::StackEffect::GainControl { of }) => Operands::of_objects(of),
             Effect::OnStack(crate::StackEffect::GainsRebound(spells)) => {
                 Operands::of_objects(spells)
             }

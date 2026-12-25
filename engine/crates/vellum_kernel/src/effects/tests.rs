@@ -274,7 +274,7 @@ fn effects_end_with_their_duration_and_with_their_object() {
 /// A permission for player 1 to cast the card, for {2} more.
 fn permission(replacement: Option<MoveReplacement>) -> Permission {
     Permission {
-        any_mana: false,
+        spends: SpendAs::Itself,
         player: Seat::P1,
         increase: 2,
         on_adventure: false,

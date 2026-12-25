@@ -495,6 +495,7 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::Harness
         | KeywordEffect::GainSuspend(_)
         | KeywordEffect::NextSpellCantBeCountered(_)
+        | KeywordEffect::NextSpellHas(..)
         | KeywordEffect::BecomeSaddled(_)
         | KeywordEffect::Behold { .. }
         | KeywordEffect::CollectEvidenceX(_)
@@ -651,6 +652,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
         | Governed::LifeForMana(_)
+        | Governed::GrantEmerge { .. }
         | Governed::Player(_)
         | Governed::MaximumHandSize(_)
         | Governed::SpendAsAnyColor(_)

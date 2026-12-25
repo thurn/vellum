@@ -1573,5 +1573,26 @@
     "scenario": "Prairie Dog's ability leaves alone the counters an opponent puts",
     "cr": "CR 109.5 (https://yawgatog.com/resources/magic-rules/#R1095): \"The words 'you' and 'your' on an object refer to the object's controller, its would-be controller (if a player is attempting to play, cast, or activate it), or its owner (if it has no controller). For a static ability, this is the current controller of the object it's on. For an activated ability, this is the player who activated the ability. For a triggered ability, this is the controller of the object when the ability triggered, unless it's a delayed triggered ability. To determine the controller of a delayed triggered ability, see rules 603.7d-g.\"",
     "reason": "Forge's Prairie Dog effect does not ask who puts the counters, so it also adds one to a counter that an opponent's spell puts on your creature. The card says 'if you would put'."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Abstruse Appropriation",
+    "scenario": "Mana of another color pays no symbol of the exiled card",
+    "cr": "CR 609.4b (https://yawgatog.com/resources/magic-rules/#R6094b): \"If an effect allows a player to spend mana “as though it were mana of any [type or color],” this affects only how the player may pay a cost.\"",
+    "reason": "XMage offers the cast of a {W}{U} card with only red mana left. The permission is for colorless mana alone, but `AbstruseAppropriationAsThoughEffect` applies to any mana source as XMage works out what can be cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Invert Polarity",
+    "scenario": "a creature spell taken was not cast from its controller's hand",
+    "cr": "CR 109.5 (https://yawgatog.com/resources/magic-rules/#R1095): \"The words “you” and “your” on an object refer to the object’s controller\"",
+    "reason": "XMage's `CastFromHandWatcher` keeps that the spell was cast from a hand and not by whom, so a player who gained control of Patched Plaything on the stack counts as having cast it from theirs, and it enters with two -1/-1 counters."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Invert Polarity",
+    "scenario": "a spell goes back as the player who took it leaves the game",
+    "cr": "CR 800.4a (https://yawgatog.com/resources/magic-rules/#R8004a): \"When a player leaves the game, all objects (see rule 109) owned by that player leave the game and any effects which give that player control of any objects or players end.\"",
+    "reason": "XMage's Invert Polarity sets the controller of the spell once (`Spell.setControllerId`), so no effect ends as that player leaves the game and the spell does not go back to the player who cast it. Forge gives it back."
   }
 ]

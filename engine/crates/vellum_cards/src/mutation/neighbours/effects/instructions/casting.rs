@@ -10,10 +10,21 @@ use super::super::super::operands::{fixed_object, objects_in, objects_of, valid_
 use super::{Kind, leak};
 
 /// Ward reads the cost on the ability. A change of targets can name only a spell
-/// or ability on the stack, and rebound is given only to the spell that triggered. When there
+/// or ability on the stack, control is gained only of a target spell, and rebound is given only to the spell that triggered. When there
 /// is no other target, omit the instruction.
 pub(super) fn on_stack(instruction: StackEffect, add: &mut impl FnMut(Kind, String, Effect)) {
     let mut found = Vec::new();
+    if let StackEffect::GainControl { of } = instruction {
+        let take = |of| Effect::OnStack(StackEffect::GainControl { of });
+        let alternatives = valid_objects(of, &take);
+        if alternatives.is_empty() {
+            fixed_object(of);
+        } else {
+            for (name, other) in here("Objects", &of, alternatives) {
+                found.push((name, take(other)));
+            }
+        }
+    }
     if let StackEffect::ChangeTargets { of, how } = instruction {
         let change = |of, how| Effect::OnStack(StackEffect::ChangeTargets { of, how });
         let alternatives = valid_objects(of, &|o| change(o, how));
@@ -157,6 +168,14 @@ fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
     if terms.any_mana {
         let any_mana = false;
         out.push(("paying its own colors", CastTerms { any_mana, ..terms }));
+    }
+    if terms.colorless_any_color {
+        let own = CastTerms {
+            colorless_any_color: false,
+            ..terms
+        };
+        out.push(("colorless mana as itself", own));
+        out.push(("mana of any type", own.any_mana()));
     }
     out
 }

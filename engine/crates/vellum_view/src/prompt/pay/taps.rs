@@ -28,6 +28,9 @@ use crate::protocol::ObjectId;
 use crate::protocol::mana_text;
 use crate::script::Subject;
 
+/// The index of colorless mana among the symbols of a cost.
+const COLORLESS: usize = ManaColor::Colorless as usize;
+
 /// A mana ability to activate: its permanent and the color of mana it makes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Activation {
@@ -99,7 +102,7 @@ fn left<L: Layout>(s: &State<L>, d: &Decision<L>) -> u16 {
 /// symbols it pays is the engine's to say.
 fn owed<L: Layout>(s: &State<L>, d: &Decision<L>) -> ManaCost {
     let mut rest = d.prompt.cost;
-    if rest.symbols.iter().all(|&n| n == 0) && rest.hybrid.is_empty() {
+    if rest.symbols.iter().all(|&n| n == 0) && !rest.has_colored_symbols() {
         let pool: u16 = (s.player(d.player).mana().amounts().into_iter())
             .map(|n| u16::try_from(vellum_engine::UnsignedNumber::to_u64(n)).unwrap_or(u16::MAX))
             .sum();
@@ -494,6 +497,23 @@ fn pay_monocolored(rest: &mut ManaCost, kind: Option<usize>) {
     rest.generic += generic;
 }
 
+/// Takes one colorless mana off a cost whose colored symbols it may pay, as "you may spend
+/// colorless mana as though it were mana of any color" lets it: its first colored symbol, else
+/// generic mana.
+fn pay_colored(rest: &mut ManaCost) {
+    if let Some(color) = (0..COLORLESS).find(|&color| rest.symbols[color] > 0) {
+        rest.symbols[color] -= 1;
+    } else if let Some((pair, _)) = rest.hybrid.pairs().next() {
+        rest.hybrid = rest.hybrid.without_one(pair);
+    } else if let Some(color) =
+        (0..COLORLESS).find(|&color| rest.hybrid.monocolored().count(color) > 0)
+    {
+        pay_monocolored(rest, Some(color));
+    } else {
+        rest.generic = rest.generic.saturating_sub(1);
+    }
+}
+
 /// What `roles`, the ways the permanents picked pay, leave of the cost begun at `first` in
 /// `before`, as the screen writes it: for a cost the prompt counts, the `remaining` of it;
 /// for mana, the cost less each unit paid, a unit of mana paying a symbol of its own kind
@@ -508,7 +528,14 @@ fn unpaid<L: Layout>(
         return remaining.to_string();
     }
     let mut rest = owed(before, first);
-    for role in roles {
+    let mut in_turn: Vec<_> = roles.iter().collect();
+    if rest.colorless_pays_colored() {
+        // Colorless mana that may pay a colored symbol pays one that the other mana does not.
+        in_turn.sort_by_key(|role| {
+            (role.mana).is_some_and(|activation| activation.color == ManaColor::Colorless)
+        });
+    }
+    for role in in_turn {
         let kind = role.mana.map(|activation| activation.color.index());
         for _ in 0..role.amount {
             let hybrid = kind.and_then(|kind| {
@@ -518,6 +545,7 @@ fn unpaid<L: Layout>(
             });
             match (kind, hybrid) {
                 (Some(kind), _) if rest.symbols[kind] > 0 => rest.symbols[kind] -= 1,
+                (Some(COLORLESS), _) if rest.colorless_pays_colored() => pay_colored(&mut rest),
                 (_, Some(pair)) => rest.hybrid = rest.hybrid.without_one(pair),
                 _ if rest.hybrid.has_monocolored() => pay_monocolored(&mut rest, kind),
                 _ => rest.generic = rest.generic.saturating_sub(1),

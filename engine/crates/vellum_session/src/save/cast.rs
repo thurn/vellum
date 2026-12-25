@@ -34,8 +34,12 @@ pub(super) fn act<L: Layout>(
             .chain((costs.has_granted_harmonize()).then_some(CastingName::Harmonize))
             .chain(costs.discards_instead().then_some(CastingName::Alternative))
             .chain(costs.graveyard_way().map(|_| CastingName::FromGraveyard))
+            .chain(costs.has_granted_emerge().then_some(CastingName::Emerge))
             .chain(given)
             .collect(),
-        granted: granted.or(costs.graveyard_way()),
+        // A granted emerge is told from a printed one, which has the same name.
+        granted: granted
+            .or(costs.graveyard_way())
+            .or(costs.has_granted_emerge().then_some(0)),
     }
 }

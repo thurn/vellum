@@ -3,6 +3,9 @@
 //!
 //! Implements: none. Pays the parts the parent module declares, for effects that read them.
 
+use vellum_card::{Filter, Words};
+use vellum_kernel::filter::Evaluate as _;
+
 use crate::bitboard::Bitboard;
 use crate::card::{AbilityKind, CostAction, CostPart, Purpose};
 use crate::fixed::Full;
@@ -88,6 +91,13 @@ pub(in crate::casting) fn record_paid<L: Layout>(
     {
         crate::continuous::layers::refresh(s, t, sink)?;
         s.record_last_known(permanent)?;
+        // Asked while its Auras and Equipment are still attached to it, of the row just
+        // made or of one made earlier in this casting.
+        if t.can(Capability::ReadsModified) {
+            let you = s.controller(slot);
+            let modified = Filter::Modified.matches(s, t, slot, you, &Words::NONE);
+            s.note_modified(permanent.into(), modified);
+        }
     }
     let object = s.object_ref(slot);
     s.record_paid_object(object);

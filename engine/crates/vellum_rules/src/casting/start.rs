@@ -31,7 +31,7 @@ use crate::replacement::event::{Cause, StackIx};
 use crate::resolution::Resolution;
 use crate::state::{
     Continuous, CostChange, Duration, Instead, Memo, MoveReplacement, ObjectRef, Pending,
-    Permission, Permitted, State,
+    Permission, Permitted, SpendAs, State,
 };
 use crate::table::{Capability, GameTable};
 
@@ -441,7 +441,7 @@ fn grant<L: Layout>(
         during_your_turn: terms.during_your_turn,
         plays_land: terms.played,
         lands_tapped: terms.lands_tapped,
-        any_mana: terms.any_mana,
+        spends: SpendAs::of(terms),
         status: if terms.only_if.is_some() {
             PermitStatus::Conditional
         } else {
@@ -587,20 +587,20 @@ pub(crate) fn begin_on_spell<L: Layout>(
         let cost = Continuous::Cost(spell, CostChange::Waterbend(bends));
         s.start_effect(source, cost, Duration::Indefinite)?;
     }
-    begin_stated(s, spell, source, terms.any_mana, terms.replacement)
+    begin_stated(s, spell, source, terms.spends, terms.replacement)
 }
 
-/// Starts, on `spell`, that mana of any type can be spent to cast it, where `any_mana` says so,
+/// Starts, on `spell`, which mana can be spent to cast it, where `spends` says more than its cost,
 /// and the replacement of where it goes as it leaves the stack.
 fn begin_stated<L: Layout>(
     s: &mut State<L>,
     spell: Spell<L>,
     source: L::Card,
-    any_mana: bool,
+    spends: SpendAs,
     replacement: Option<MoveReplacement>,
 ) -> Result<(), Full> {
-    if any_mana {
-        let cost = Continuous::Cost(spell, CostChange::AnyType);
+    if let Some(change) = spends.change() {
+        let cost = Continuous::Cost(spell, change);
         s.start_effect(source, cost, Duration::Indefinite)?;
     }
     if let Some(replacement) = replacement {
@@ -626,7 +626,7 @@ impl<L: Layout> Offered<L> {
     pub(super) fn begin_on_spell(&self, s: &mut State<L>, spell: Spell<L>) -> Result<(), Full> {
         let replacement =
             (self.terms.exiled_instead).then_some(MoveReplacement::ExileInsteadOfGraveyard);
-        begin_stated(s, spell, self.source, self.terms.any_mana, replacement)
+        begin_stated(s, spell, self.source, SpendAs::of(self.terms), replacement)
     }
 }
 

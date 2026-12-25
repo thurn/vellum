@@ -77,3 +77,11 @@ pub(super) fn life_for_mana_neighbours(color: ManaColor) -> Neighbours<Governed>
         .map(|&other| (format!("life for {other:?}"), G::LifeForMana(other)))
         .collect()
 }
+
+/// Other spells given emerge.
+pub(super) fn granted_emerge_neighbours(spells: Filter) -> Neighbours<Governed> {
+    filters(spells)
+        .into_iter()
+        .map(|(name, spells)| (name, G::GrantEmerge { spells }))
+        .collect()
+}

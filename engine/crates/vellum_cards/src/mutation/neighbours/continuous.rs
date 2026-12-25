@@ -23,8 +23,8 @@ use blocked_by::blocked_by_neighbours;
 use combat::combat_neighbours;
 use counter_events::counter_replacement_events;
 use keyed::{
-    grant_warp_neighbours, granted_payment_neighbours, keyed_cost_neighbours,
-    life_for_mana_neighbours,
+    grant_warp_neighbours, granted_emerge_neighbours, granted_payment_neighbours,
+    keyed_cost_neighbours, life_for_mana_neighbours,
 };
 use modifications::modifications_of;
 use same::{loses_what_it_cant_have, only_adds_noncreatures};
@@ -690,6 +690,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::GrantWarp { cards, cost } => grant_warp_neighbours(cards, cost),
         G::GrantPayment { spells, keyword } => granted_payment_neighbours(spells, keyword),
         G::LifeForMana(color) => life_for_mana_neighbours(color),
+        G::GrantEmerge { spells } => granted_emerge_neighbours(spells),
         // Goaded: only `Effect::Goad` starts it, as the one shared `GOADED`, and that effect's
         // own neighbours change what it goads. Umbra armor: the rules read it only of the Aura
         // itself, and its condition has its own neighbours.
