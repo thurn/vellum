@@ -3121,3 +3121,76 @@ def test_a_madness_answer_after_a_pass_adds_no_resolve() -> None:
     assert skipped == []
     assert [s["op"] for s in steps(scenarios[0])] == ["answer", "answer"]
 
+
+
+@pytest.mark.parametrize(
+    ("card", "lands", "taps"),
+    [
+        # With no creatures, Gaea's Cradle's own ability adds nothing, but Yavimaya makes it
+        # a Forest.
+        (
+            "Manalith",
+            "Yavimaya, Cradle of Growth;Deserted Temple;Gaea's Cradle",
+            [
+                {"card": name, "color": "G", "restricted": False}
+                for name in (
+                    "Yavimaya, Cradle of Growth",
+                    "Deserted Temple",
+                    "Gaea's Cradle",
+                )
+            ],
+        ),
+        # The Forest's tap names no color, so it takes what the recorded taps leave.
+        (
+            "Jungle Creeper",
+            "Snow-Covered Forest;Yavimaya, Cradle of Growth;Urborg, Tomb of Yawgmoth",
+            [
+                "Snow-Covered Forest",
+                *(
+                    {"card": name, "color": "B", "restricted": False}
+                    for name in (
+                        "Yavimaya, Cradle of Growth",
+                        "Urborg, Tomb of Yawgmoth",
+                    )
+                ),
+            ],
+        ),
+    ],
+)
+def test_forge_taps_for_the_mana_the_game_recorded(
+    card: str,
+    lands: str,
+    taps: list[object],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    scenario: Json = {
+        "card": card,
+        "name": "recorded taps",
+        "seed": 0,
+        "state": "turn=3\nactiveplayer=p0\nactivephase=MAIN1\np0life=20\np1life=20\n"
+        f"p0hand={card}\np0battlefield={lands}\np0library=Island\np1library=Island",
+        "steps": [
+            {
+                "op": "cast",
+                "player": 0,
+                "card": card,
+                "taps": taps,
+                "turn": 3,
+                "phase": "MAIN1",
+                "empty_stack": True,
+            },
+            {"op": "resolve"},
+            {
+                "op": "assert",
+                "assertion": {
+                    "assert": "Controls",
+                    "player": 0,
+                    "card": card,
+                    "count": 1,
+                },
+            },
+        ],
+    }
+    result = played_in_forge(scenario, tmp_path, monkeypatch)
+    assert result["status"] == "pass", result
