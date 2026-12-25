@@ -37,16 +37,17 @@ pub static CARD: CardDef = Printed::MyrelShieldOfArgive
         Ability::rule_change(&CANT_CAST).only_if(&Condition::TurnOf(Players::You)),
         Ability::rule_change(&CANT_ACTIVATE).only_if(&Condition::TurnOf(Players::You)),
         Ability::triggered(&Trigger::ATTACKS)
-        .where_x()
-        .effect(&create_tokens_arriving(
-            you(),
-            &SOLDIER,
-            Amount::Count(&permanents(Filter::All(&[
-                Filter::Subtype(Subtype::Soldier),
-                Filter::Whose(&Players::You),
-            ]))),
-            Arrival::NONE,
-        ))])
+            .where_x()
+            .effect(&create_tokens_arriving(
+                you(),
+                &SOLDIER,
+                Amount::Count(&permanents(Filter::All(&[
+                    Filter::Subtype(Subtype::Soldier),
+                    Filter::Whose(&Players::You),
+                ]))),
+                Arrival::NONE,
+            )),
+    ])
     .card()
     .creating(&[&SOLDIER]);
 

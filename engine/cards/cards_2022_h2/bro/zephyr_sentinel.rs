@@ -17,10 +17,7 @@ pub static CARD: CardDef = Printed::ZephyrSentinel
         .target(
             &TargetSpec::up_to_one(
                 TargetKind::Permanent,
-                Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    Filter::Whose(&Players::You),
-                ]),
+                Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
             )
             .other(),
         )

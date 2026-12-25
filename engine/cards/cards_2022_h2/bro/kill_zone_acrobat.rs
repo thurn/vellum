@@ -13,10 +13,7 @@ pub static CARD: CardDef = Printed::KillZoneAcrobat
     .abilities(&[whenever_attacks(&sequence(&[
         may(
             you(),
-            &sacrifice_another(
-                you(),
-                Filter::Types(Types::CREATURE.union(Types::ARTIFACT)),
-            ),
+            &sacrifice_another(you(), Filter::Types(Types::CREATURE.union(Types::ARTIFACT))),
         ),
         if_then(
             Condition::Did,
