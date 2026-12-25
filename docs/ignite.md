@@ -3677,8 +3677,8 @@ The steps, in order:
    either. It runs only the ticket's held checks at the current `staging` tip
    and sends that commit to the hub even if `staging` moved while the checks
    ran. The hub accepts any accepted `staging` commit in `candidate_receipts`
-   that is at least as recent as each check's switch-off and, when `staging`
-   has moved since, within `max_base_age_hours`. If a later commit on `staging`
+   that is at least as recent as each check's switch-off and, when `staging` has
+   moved since, within `max_base_age_hours`. If a later commit on `staging`
    broke the check again, tip verification catches it as it does for any other
    commit. Until December 24, 2026 such a restoration discarded a passing run
    whenever `staging` moved and required the single latest accepted commit, so a
