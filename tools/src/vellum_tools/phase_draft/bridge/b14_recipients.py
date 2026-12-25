@@ -231,9 +231,7 @@ def reveal_and_discard(chain: list[Node], build: Build) -> str | None:
     build.add_target(spec)
     hand = "cards_in(Zone::Hand, &target_player(), {})"
     matching = (
-        f"Filter::All(&[{', '.join(filters)}])"
-        if len(filters) > 1
-        else filters[0]
+        f"Filter::All(&[{', '.join(filters)}])" if len(filters) > 1 else filters[0]
     )
     return (
         f"sequence(&[reveal({hand.format('Filter::Any')}), "
