@@ -36,7 +36,7 @@ use crate::table::{Capability, GameTable};
 use super::costs::{From, Only};
 use super::legal::special::{face_down_casts, transformed_casts};
 use super::legal::{Situation, cast_options, split_second};
-use super::permit::grant;
+use super::permit::{allows_face, grant};
 use super::steps;
 
 mod any_number;
@@ -247,7 +247,7 @@ fn offer_options<L: Layout>(
     if split_second::locks(s, t) {
         return Ok(out);
     }
-    let now = Situation::of(player);
+    let now = Situation::offered(player, terms);
     let from = From::resolution(terms, only);
     cast_options::<L, true, false>(s, t, &now, cards, from, &mut out)?;
     now.complete()?;
@@ -425,7 +425,7 @@ pub(crate) fn permission<L: Layout>(
     let found = s.cast_permissions().find(|p| {
         p.card.slot == slot
             && p.terms.player == player
-            && p.terms.allows_face(face)
+            && allows_face(s, t, &p.terms, slot, face)
             && p.terms.available_on(turn)
             && permission_met(s, t, p)
     });

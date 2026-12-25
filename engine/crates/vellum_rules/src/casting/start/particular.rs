@@ -5,6 +5,7 @@
 
 use vellum_card::{FaceIx, PermitStatus};
 
+use super::super::permit::allows_face;
 use super::permission_met;
 use crate::casting::timing;
 use crate::ids::Seat;
@@ -36,7 +37,7 @@ pub(super) fn particular_permission<L: Layout>(
     let mut permitted = s.cast_permissions().filter(|p| {
         p.card.slot == slot
             && p.terms.player == player
-            && p.terms.allows_face(face)
+            && allows_face(s, t, &p.terms, slot, face)
             && p.terms
                 .available(s.turn(), || timing::sorcery_timing(s, player))
             && p.terms.status != PermitStatus::Harmonized

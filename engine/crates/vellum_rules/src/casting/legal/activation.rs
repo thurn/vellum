@@ -431,9 +431,9 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
     let spent = spent_with_granter(s, t, slot, ability, a);
     // Only mana that a card remembers asks whether it pays for an equip ability.
     let equip = t.can(Capability::RemembersMana) && a.is_equip();
-    let life = owed::of_cost(t, a.cost(), x).saturating_add(paid_life);
+    let owes = owed::of_cost(t, a.cost(), x).and_life(paid_life);
     let paying = mana::Paying::activating(s, t, slot, equip)
-        .owing(life)
+        .owing_all(owes)
         .activating_ability(a);
     let substitute = if a.cost().chooses() {
         parts::substitute(a.cost().parts(), x)

@@ -77,11 +77,62 @@ pub static CARD: CardDef = card_with_shape(
                 exile(top_of_library(&Players::You, 8)),
                 permit_cast(
                     you(),
-                    matching(&those(), instant_or_sorcery()),
+                    those(),
                     Duration::EndOfTurn,
-                    CastTerms::PLAIN.free().worded_this_turn(),
+                    CastTerms::PLAIN
+                        .free()
+                        .worded_this_turn()
+                        .spells(&instant_or_sorcery()),
                 ),
             ])),
         ]),
     ],
 );
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const RAL: &str = "Ral, Leyline Prodigy";
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Ral's −8 lets the Adventure of a creature card be cast and no creature")
+                .interaction(&[Card::BonecrusherGiant])
+                .permanents(
+                    P0,
+                    &[Permanent::new(Card::RalMonsoonMage)
+                        .transformed()
+                        .counters(CounterKind::Loyalty, 9)],
+                )
+                .library(
+                    P0,
+                    &[
+                        Card::BonecrusherGiant,
+                        Prop::Vanilla,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Plains,
+                    ],
+                )
+                .actions(&[
+                    ME.activates(RAL, 3),
+                    Resolve,
+                    ME.has(Zone::Exile, Card::Island, 6),
+                    Action::assert(Assertion::CastAvailable {
+                        player: P0,
+                        zone: Zone::Exile,
+                        card: Prop::Vanilla,
+                        available: false,
+                    }),
+                    ME.casts_face(Card::BonecrusherGiant, FaceIx::BACK),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    THEM.life(18),
+                ]),
+        ];
+}

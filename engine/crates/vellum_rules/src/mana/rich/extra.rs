@@ -9,6 +9,7 @@ use crate::layout::{Layout, Small};
 
 use super::super::KINDS;
 use super::super::limits::ExhaustUse;
+use super::super::toll::Toll;
 use super::terms::Outcome;
 use super::{RichActivation, payability};
 
@@ -33,10 +34,11 @@ pub(crate) struct Extra<L: Layout = Small> {
     /// ([`crate::table::is_unlimited`]), which `count` then does not bound for a payment
     /// ([`super::unlimited`]).
     pub(in crate::mana) unlimited: bool,
-    /// Whether an activation of it takes life and the player has too little for all the
-    /// activations of their sources that do ([`super::Sources::life`]), so that a payment cannot
+    /// Whether an activation of it takes life or energy and the player has too little for all the
+    /// activations of their sources that do ([`super::Sources::life`],
+    /// [`super::Sources::energy`]), so that a payment cannot
     /// make them all.
-    pub(in crate::mana) life_bound: bool,
+    pub(in crate::mana) bound: bool,
     /// Whether it activates an exhaust ability while the player may activate one again that was
     /// activated before, so that when it does so matters ([`super::Sources::reuses`]).
     pub(in crate::mana) ordered: bool,
@@ -44,15 +46,18 @@ pub(crate) struct Extra<L: Layout = Small> {
 
 impl<L: Layout> Extra<L> {
     /// Whether a payment may activate all of it up front, since more mana never makes a cost
-    /// unpayable: its activations take no mana, nor life the payment may need for others, nor
+    /// unpayable: its activations take no mana, nor life or energy the payment may need for others, nor
     /// keep an exhaust ability from being activated again.
     pub(in crate::mana) fn is_free(&self) -> bool {
-        !self.life_bound && !self.ordered && self.activations.iter().all(|a| a.price.is_zero())
+        !self.bound && !self.ordered && self.activations.iter().all(|a| a.price.is_zero())
     }
 
-    /// The most life one of its activations takes.
-    pub(in crate::mana) fn life(&self) -> u8 {
-        self.activations.iter().map(|a| a.life).max().unwrap_or(0)
+    /// The most life one of its activations takes, and the most energy.
+    pub(in crate::mana) fn toll(&self) -> Toll {
+        self.activations.iter().fold(Toll::NONE, |most, a| Toll {
+            life: most.life.max(a.toll.life),
+            energy: most.energy.max(a.toll.energy),
+        })
     }
 
     /// Enumerates the products for a plan, reusing the outcomes if a payability check kept them.
@@ -97,8 +102,8 @@ pub(super) struct Priced<M> {
     pub(super) extra: u16,
     pub(super) activation: usize,
     pub(super) price: ManaCost,
-    /// The life it takes.
-    pub(super) life: u8,
+    /// The life and energy it takes.
+    pub(super) toll: Toll,
     /// Whether it exchanges mana for no more mana, as often as a payment likes
     /// ([`super::exchanges`]).
     pub(super) exchanges: bool,

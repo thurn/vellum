@@ -135,7 +135,7 @@ impl<L: Layout> Search<'_, L> {
             // An exhaust ability is left to the other sources where their order matters.
             (extra.activations.iter()).filter(|a| {
                 !(a.consumed
-                    || extra.life_bound && a.life != 0
+                    || extra.bound && !a.toll.is_none()
                     || extra.ordered && a.exhaust != ExhaustUse::None)
             })
         {
@@ -161,8 +161,8 @@ impl<L: Layout> Search<'_, L> {
             .sources
             .extras
             .iter()
-            // Where life is short, which activations take it is left to the other sources.
-            .filter(|e| e.repeats && !e.life_bound && !e.ordered && e.members.contains(slot))
+            // Where life or energy is short, which activations take it is left to the other sources.
+            .filter(|e| e.repeats && !e.bound && !e.ordered && e.members.contains(slot))
         {
             if extra.count == 0 {
                 continue;

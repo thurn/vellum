@@ -102,13 +102,16 @@ impl<M> Sequence<M> {
         })
     }
 
-    /// How many of its activations take life, and the life they take together.
+    /// How many of its activations take life or energy, and the life they take together.
     #[cold]
     #[inline(never)]
     pub(super) fn life<L: Layout>(&self, extras: &[Extra<L>]) -> (u16, i64) {
         self.steps.iter().fold((0, 0), |(count, life), step| {
-            let n = extras[usize::from(step.extra)].activations[step.activation].life;
-            (count + u16::from(n != 0), life + i64::from(n))
+            let toll = extras[usize::from(step.extra)].activations[step.activation].toll;
+            (
+                count + u16::from(!toll.is_none()),
+                life + i64::from(toll.life),
+            )
         })
     }
 

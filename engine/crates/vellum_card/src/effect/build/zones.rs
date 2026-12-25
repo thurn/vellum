@@ -354,6 +354,26 @@ pub const fn dig_choose(
     }
 }
 
+/// [`Taken::ChooseLooked`]: "[player] puts [choose] from among those cards [somewhere]. Put the
+/// rest [rest]", of the `looked` cards that an earlier [`look_at`](super::look_at) of the same
+/// effect showed them.
+pub const fn choose_from_looked(
+    player: Players,
+    looked: u8,
+    choose: &'static Choose,
+    rest: LibraryRest,
+) -> Effect {
+    Effect::Dig {
+        player,
+        library: None,
+        look: Amount::Fixed(looked),
+        take: Taken::ChooseLooked(choose),
+        top: 0,
+        top_optional: false,
+        rest,
+    }
+}
+
 /// [`Effect::Dig`] of a number worked out as it resolves: "look at the top [look] cards of
 /// your library", take some into your hand and put the rest where `rest` names.
 pub const fn dig_looking(player: Players, look: Amount, take: Taken, rest: LibraryRest) -> Effect {

@@ -120,6 +120,10 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) chosen: Option<ChosenValue<L>>,
     /// The cards each player revealed here ([`Objects::RevealedBy`]): no row until one is.
     pub(crate) revealed: Option<PerPlayer<L, Bitboard<L::Slot>>>,
+    /// The cards the last [`vellum_card::Effect::LookAt`] showed, until the resolution ends
+    /// ([`vellum_card::Taken::ChooseLooked`]), as the objects they were: a shuffle makes them new
+    /// ones (see CR 701.20d).
+    pub(crate) looked: Vec<ObjectRef<L>>,
     /// What the last instruction to sacrifice anything sacrificed, until the resolution ends.
     pub(crate) sacrificed: Sacrificed<L>,
     /// The players the last instruction to sacrifice permanents of their choice found nothing for
@@ -159,6 +163,7 @@ impl<L: Layout> Default for Registers<L> {
             player_damaged: false,
             excess: Vec::new(),
             that_player: None,
+            looked: Vec::new(),
             each: None,
             each_is_one: false,
             controlled: Table::filled(Bitboard::EMPTY),

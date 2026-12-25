@@ -5,7 +5,7 @@
 
 use std::num::NonZeroU16;
 
-use vellum_card::{CastTerms, PermitStatus};
+use vellum_card::{CastTerms, FaceIx, PermitStatus, Types};
 
 use crate::fixed::Full;
 use crate::game::Game;
@@ -14,7 +14,10 @@ use crate::layout::Layout;
 use crate::replacement::event::{Event, EventKind};
 use crate::resolution::Resolution;
 use crate::stack::trigger;
-use crate::state::{Continuous, Duration, Instead, ObjectRef, Permission, SpendAs, Zone};
+use crate::state::{
+    Continuous, Duration, FacesPermitted, Instead, ObjectRef, Permission, SpendAs, State, Zone,
+};
+use crate::table::GameTable;
 
 /// Lets the player cast this incarnation of the card under the effect's terms
 /// (see [CR 601.3]): "A player can begin to cast a spell only if a rule or effect allows
@@ -54,7 +57,7 @@ fn permission_on<L: Layout>(
     Permission {
         player,
         increase: terms.costs_more,
-        on_adventure: false,
+        faces: FacesPermitted::of(&terms),
         replacement: super::terms::replacement(&terms),
         unavailable_on_turn: (terms.later_turns)
             .then(|| NonZeroU16::new(game.state.turn().number()))
@@ -157,4 +160,36 @@ fn waterbent_mana_value<L: Layout>(game: &Game<'_, L>, object: ObjectRef<L>) -> 
     }
     let value = game.state.mana_value(game.table, object.slot);
     u8::try_from(value).unwrap_or(u8::MAX)
+}
+
+/// Whether `terms` let their player cast the card in `slot` as its face `face`.
+#[inline]
+pub(super) fn allows_face<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    terms: &Permission,
+    slot: L::Slot,
+    face: FaceIx,
+) -> bool {
+    match terms.faces {
+        FacesPermitted::InstantsAndSorceries => allows_types(s, t, terms, slot, face),
+        FacesPermitted::Any | FacesPermitted::NotAdventure => terms.allows_face(face, Types::NONE),
+    }
+}
+
+/// [`allows_face`] of a permission for some kinds of spell alone, which reads the face the spell
+/// would have (see CR 716.3a on an Adventure and see CR 712.8a on a double-faced card). Out of line:
+/// only a game with such a permission comes here.
+#[cold]
+#[inline(never)]
+#[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
+fn allows_types<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    terms: &Permission,
+    slot: L::Slot,
+    face: FaceIx,
+) -> bool {
+    let types = s.copiable(slot).turned(t, face).face(t).types;
+    terms.allows_face(face, types)
 }

@@ -1,5 +1,6 @@
 //! The parameters an entry has of its own: where, in what order and on what terms.
 
+use crate::characteristics::Types;
 use crate::characteristics::{Colors, Supertypes};
 use crate::continuous::Modification;
 use crate::counter::CounterKind;
@@ -13,11 +14,13 @@ mod arrival;
 mod attacking;
 mod copy_change;
 mod library;
+mod permit;
 mod put;
 mod substitute;
 
 pub use arrival::Arrival;
 pub use library::{LibraryOrder, LibraryRest};
+pub use permit::PermitStatus;
 
 pub use copy_change::CopyChange;
 
@@ -242,39 +245,10 @@ pub struct CastTerms {
     /// determines the spell's characteristics
     /// ([CR 601.3e](https://yawgatog.com/resources/magic-rules/#R6013e)). So a creature card
     /// with an instant face offers that face as an instant spell and not as a permanent one.
-    /// Only an offer says it, never a lasting permission.
+    /// A lasting permission says it only of instant and sorcery spells
+    /// ([`CastTerms::of_instants_and_sorceries`]): "You may cast instant and sorcery spells from
+    /// among them this turn".
     pub spell: Option<&'static Filter>,
-}
-
-/// What a permission to cast makes the exiled card it is about: nothing more, plotted, foretold
-/// or warped. A card is one of these only while such a permission is on it.
-#[repr(u8)]
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum PermitStatus {
-    #[default]
-    None,
-    /// A plotted card ([CR 702.170d](https://yawgatog.com/resources/magic-rules/#R702170d)):
-    /// "A plotted card's owner may cast it from exile without paying its mana cost during their
-    /// main phase while the stack is empty during any turn after the turn in which it became
-    /// plotted."
-    Plotted,
-    /// A foretold card ([CR 702.143a](https://yawgatog.com/resources/magic-rules/#R702143a)):
-    /// "They may cast that card after the current turn has ended by paying any foretell cost it
-    /// has rather than paying that spell's mana cost."
-    Foretold,
-    /// A card its player may use only while they meet the granting card's condition
-    /// ([`CastTerms::only_if`]). Only a permission in the game has it: the terms a card
-    /// writes leave the status [`PermitStatus::None`].
-    Conditional,
-    /// A warped card ([CR 702.185b](https://yawgatog.com/resources/magic-rules/#R702185b)): "A
-    /// warped card in exile is one that was exiled by the delayed triggered ability created by
-    /// a warp ability." The permission that ability starts makes it one, so the two end
-    /// together as the card leaves exile.
-    Warped,
-    /// A card in a graveyard that an effect gave harmonize, its cost the card's mana cost
-    /// ([`crate::Effect::GainGraveyardCast`]). The permission lets its player cast the card for
-    /// that cost and in no other way, so nothing else that reads permissions to cast finds it.
-    Harmonized,
 }
 
 impl CastTerms {
@@ -442,6 +416,15 @@ impl CastTerms {
         }
     }
 
+    /// Whether they are for instant and sorcery spells, the one kind of spell that a permission
+    /// that lasts can keep ([`CastTerms::spell`]).
+    #[must_use]
+    pub const fn of_instants_and_sorceries(&self) -> bool {
+        const BOTH: Types = Types::INSTANT.union(Types::SORCERY);
+        matches!(self.spell, Some(Filter::Types(types))
+            if types.minus(BOTH).is_empty() && BOTH.minus(*types).is_empty())
+    }
+
     /// These terms, with "cast a [kind] spell" ([`CastTerms::spell`]).
     #[must_use]
     pub const fn spells(self, kind: &'static Filter) -> CastTerms {
@@ -552,6 +535,17 @@ pub enum Taken {
     ///
     /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
     ChooseRevealed(&'static Choose),
+    /// "From among those cards", of the ones the effect looked at with an earlier
+    /// [`Effect::LookAt`] and not of the top of the library again, `look` of them: Birthing
+    /// Ritual's "Look at the top seven cards of your library. Then you may sacrifice a creature.
+    /// If you do, you may put a creature card ... from among those cards onto the battlefield".
+    /// Where the sacrifice shuffled the library, as Darksteel Colossus's does, those cards are
+    /// new objects the effect can't find ([CR 701.20d]): "If cards in a player's library are
+    /// shuffled or otherwise reordered, any revealed cards that are reordered stop being revealed
+    /// and become new objects." So it takes none, and there is no rest.
+    ///
+    /// [CR 701.20d]: https://yawgatog.com/resources/magic-rules/#R70120d
+    ChooseLooked(&'static Choose),
     /// [`Taken::Choose`] of the first, "then" of the second from among the cards left.
     ChooseThen(&'static Choose, &'static Choose),
     /// [`Taken::ChooseThen`] of cards that every player is shown first ([CR 701.20a]): "To

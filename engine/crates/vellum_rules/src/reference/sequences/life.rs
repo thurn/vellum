@@ -5,7 +5,7 @@
 use crate::card::{AbilityKind, CostAction, CostPart};
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::State;
+use crate::state::{CounterKind, State};
 use crate::table::GameTable;
 
 /// The symbols, not generic, of the prices of `player`'s mana abilities.
@@ -22,6 +22,19 @@ pub(super) fn price_symbols<L: Layout>(s: &State<L>, t: &GameTable, player: Seat
 pub(super) fn life_part(cost: &crate::card::Cost) -> u8 {
     (cost.parts().iter())
         .map(|part| if let CostPart::Life(n) = *part { n } else { 0 })
+        .sum()
+}
+
+/// The energy counters the parts of `cost` take.
+pub(super) fn energy_part(cost: &crate::card::Cost) -> u8 {
+    (cost.parts().iter())
+        .map(|part| {
+            if let CostPart::PayCounters(CounterKind::Energy, n) = *part {
+                n
+            } else {
+                0
+            }
+        })
         .sum()
 }
 

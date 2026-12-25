@@ -15,10 +15,11 @@ use super::super::limits::ExhaustUse;
 use super::super::remembered::Paying;
 use super::super::rich::Extra;
 use super::super::solver::PlanRef;
+use super::super::toll::Toll;
 use super::{Class, Sources};
 
 /// Of a payer whose sources include costly classes ([`Class::is_costly`]) or a mana ability that
-/// takes life ([`crate::table::mana_life`]), the life they have and what one tap of each costly
+/// takes life or energy ([`Toll`]), the life they have and what one tap of each costly
 /// class's source costs them in life. Found once as the sources are, and only for a payer with
 /// such a source.
 #[derive(Clone, Debug, Default)]
@@ -85,9 +86,9 @@ fn life_price(effect: &Effect) -> u32 {
 }
 
 impl<L: Layout> Sources<L> {
-    /// Records what the mana abilities of `extras` that take life cost: that plans are ranked by
-    /// it ([`Sources::price`]), and where the player has too little life for every activation,
-    /// how much they may take together (see CR 119.4). A plan makes the activations that take
+    /// Records what the mana abilities of `extras` that take life or energy cost: that plans are
+    /// ranked by it ([`Sources::price`]), and where the player has too little for every
+    /// activation, how much they may take together (see CR 119.4 and see CR 118.3). A plan makes the activations that take
     /// only life before it taps the sources that deal its payer damage, and those with a price
     /// in mana after, so that damage counts against the life where any has one.
     #[cold]
@@ -104,7 +105,7 @@ impl<L: Layout> Sources<L> {
         }
         let mut have = paying.life_for_mana(s, t, player);
         let priced =
-            |e: &Extra<L>| (e.activations.iter()).any(|a| a.life != 0 && !a.price.is_zero());
+            |e: &Extra<L>| (e.activations.iter()).any(|a| a.toll.life != 0 && !a.price.is_zero());
         if self.extras.iter().any(priced)
             && let Some(prices) = &self.costly
         {
@@ -114,35 +115,47 @@ impl<L: Layout> Sources<L> {
             have = have.saturating_sub(damage);
         }
         let all = (self.extras.iter())
-            .map(|e| u64::from(e.count) * u64::from(e.life()))
+            .map(|e| u64::from(e.count) * u64::from(e.toll().life))
             .fold(0, u64::saturating_add);
         if all > have {
             self.life = Some(have);
             for e in &mut self.extras {
-                e.life_bound = e.life() != 0;
+                e.bound = e.toll().life != 0;
+            }
+        }
+        let all = (self.extras.iter())
+            .map(|e| u64::from(e.count) * u64::from(e.toll().energy))
+            .fold(0, u64::saturating_add);
+        if all != 0 {
+            let have = paying.energy_for_mana(s, t, player);
+            if all > have {
+                self.energy = Some(have);
+                for e in &mut self.extras {
+                    e.bound |= e.toll().energy != 0;
+                }
             }
         }
     }
 
-    /// These sources once a mana ability has taken `life` life and is `exhaust`, `None` where that
+    /// These sources once a mana ability has taken `toll` and is `exhaust`, `None` where that
     /// changes nothing they may take: an exhaust ability keeps any other from being activated
     /// again (see CR 702.177b).
-    pub(in crate::mana) fn after(&self, life: u8, exhaust: ExhaustUse) -> Option<Self> {
+    pub(in crate::mana) fn after(&self, toll: Toll, exhaust: ExhaustUse) -> Option<Self> {
         let reuses = self.reuses && exhaust == ExhaustUse::None;
-        let life = if life == 0 {
-            self.life
-        } else {
-            self.life.map(|left| left.saturating_sub(life.into()))
-        };
-        (life != self.life || reuses != self.reuses).then(|| Sources {
+        let less = |have: Option<u64>, taken: u16| have.map(|n| n.saturating_sub(taken.into()));
+        let life = less(self.life, toll.life);
+        let energy = less(self.energy, toll.energy);
+        let changed = life != self.life || energy != self.energy || reuses != self.reuses;
+        changed.then(|| Sources {
             life,
+            energy,
             reuses,
             ..self.clone()
         })
     }
 
     /// How many costly sources a plan taps ([`Class::is_costly`]) and mana abilities that take
-    /// life it activates, and whether the life their
+    /// life or energy it activates, and whether the life their
     /// mana abilities take would bring its payer to 0 or less: `(false, 0)` where no source is
     /// costly. Plans are ranked by this before any other outcome: a plan taps a costly source
     /// only where every plan tapping fewer would cost the payer the game.

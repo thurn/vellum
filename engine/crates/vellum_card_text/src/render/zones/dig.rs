@@ -62,6 +62,14 @@ impl Ctx {
         if let Taken::RevealedPiles { chooser } = take {
             return self.dig_piles(player, look, *chooser, true);
         }
+        if let Taken::ChooseLooked(choose) = take {
+            // The look is said by the instruction that showed the cards.
+            let choose = Taken::Choose(choose);
+            let mut clauses = self.dig_clauses(player, look, choose, top, top_optional, rest);
+            clauses.remove(0);
+            clauses[0] = clauses[0].replacen("from among them", "from among those cards", 1);
+            return clauses;
+        }
         let reveals = matches!(
             take,
             Taken::OneOfEachType
@@ -193,6 +201,7 @@ impl Ctx {
                     format!("{} from among them {place}", kinds.join(" and/or "))
                 })
             }
+            Taken::ChooseLooked(_) => unreachable!("worded as a `Taken::Choose` is"),
             Taken::Alternate { .. } => unreachable!("worded by `dig_alternate`"),
             Taken::FaceDownPile { .. } | Taken::RevealedPiles { .. } => {
                 unreachable!("worded by `dig_piles`")

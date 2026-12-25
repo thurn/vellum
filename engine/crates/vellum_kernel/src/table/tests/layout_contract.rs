@@ -531,7 +531,7 @@ fn casting_values() {
     let before = (
         plain.player,
         plain.increase,
-        plain.on_adventure,
+        plain.on_adventure(),
         plain.replacement,
     );
     assert_eq!(hashed(&plain), hashed(&before));

@@ -554,18 +554,10 @@ def queue_answer(
     elif kind == "Target" and card is not None:
         name = ability_target(exporter, p, source, card)
         exporter.emit(f"addTarget({who}, {java_string(name)});")
-        # XMage asks for "up to N" targets until N are chosen or it is told to stop.
-        if exporter.targets_short is not None:
-            exporter.targets_short -= 1
-            if "purpose" in action:
-                # Vellum answered silently because the target was the only one left, so
-                # XMage has no candidate to ask about and queues no skip.
-                exporter.targets_short = None
-            elif exporter.targets_short == 0:
-                exporter.targets_short = None
-                exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+        stop_short_of_most(exporter, who, action)
     elif kind == "Target" and what == "Player":
         exporter.emit(f"addTarget({who}, {exporter.player(pick['player'])});")
+        stop_short_of_most(exporter, who, action)
     elif kind == "TargetCount" and what == "Number":
         n = cast(int, pick["n"])
         most = xmage_guards.most_targets(
@@ -718,6 +710,21 @@ def queue_answer(
         exporter.emit(x_answer(exporter, who, p, exporter.announced_x))
     else:
         raise Unsupported(f"answering {kind} with {what}")
+
+
+def stop_short_of_most(exporter: Exporter, who: str, action: Json) -> None:
+    """Tells XMage to stop after the last target chosen, a card or a player: it asks for "up to N"
+    targets until N are chosen or it is told to stop."""
+    if exporter.targets_short is None:
+        return
+    exporter.targets_short -= 1
+    if "purpose" in action:
+        # Vellum answered silently because the target was the only one left, so XMage has no
+        # candidate to ask about and queues no skip.
+        exporter.targets_short = None
+    elif exporter.targets_short == 0:
+        exporter.targets_short = None
+        exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
 
 
 def plays_offer(cards: Cards, card: str | None) -> bool:

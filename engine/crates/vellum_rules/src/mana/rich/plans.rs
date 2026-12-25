@@ -237,7 +237,7 @@ fn run_search<L: Layout>(
                     extra: u16::try_from(ei).expect("fits u16"),
                     activation: ai,
                     price: act.price,
-                    life: act.life,
+                    toll: act.toll,
                     exchanges: unlimited::exchanges(extra),
                     exhaust: act.exhaust,
                     made,
@@ -407,7 +407,7 @@ impl<L: Layout> PlanSearch<'_, L> {
                 continue;
             }
             let option = &self.options[i];
-            let Some(mut budget) = budget.less(option.life, option.exchanges) else {
+            let Some(mut budget) = budget.less(option.toll, option.exchanges) else {
                 continue;
             };
             // One exhaust ability at most is activated again. The order that puts it before the
@@ -709,7 +709,7 @@ pub(super) fn pays_dfs<L: Layout>(
             if !act.price.is_zero() && !pool.pays(act.price) {
                 continue;
             }
-            let left = budget.less(act.life, exchanges);
+            let left = budget.less(act.toll, exchanges);
             let Some(budget) = left.and_then(|b| b.exhausting(act.exhaust)) else {
                 continue;
             };

@@ -411,6 +411,7 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         Taken::None
         | Taken::FaceDown(_)
         | Taken::Choose(_)
+        | Taken::ChooseLooked(_)
         | Taken::ChooseRevealed(_)
         | Taken::OneOfEach(..)
         | Taken::ChooseThen(..)

@@ -43,6 +43,7 @@ mod rich;
 mod scan;
 mod solver;
 mod sources;
+pub(crate) mod toll;
 mod units;
 mod unspent;
 

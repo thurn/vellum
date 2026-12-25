@@ -99,6 +99,12 @@ pub(crate) fn take_fact(take: Taken) -> Value {
             "up_to": choose.up_to,
             "to": format!("{:?}", choose.to),
         }),
+        Taken::ChooseLooked(choose) => serde_json::json!({
+            "count": choose.count,
+            "up_to": choose.up_to,
+            "to": format!("{:?}", choose.to),
+            "looked": true,
+        }),
         Taken::ChooseRevealed(choose) => serde_json::json!({
             "count": choose.count,
             "up_to": choose.up_to,

@@ -433,6 +433,7 @@ pub(crate) fn look_at_instruction<L: Layout>(
         let game = run.game();
         game.state.look_and_record(game.sink, player, cards);
     }
+    run.keep_looked(cards);
     Outcome::acted_on(run.state(), cards)
 }
 

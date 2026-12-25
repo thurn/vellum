@@ -7,7 +7,9 @@ use vellum_kernel::reference::Spell;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::{Reason, Sink};
-use crate::state::{Continuous, Duration, Permission, SpendAs, StackEntry, State, Zone};
+use crate::state::{
+    Continuous, Duration, FacesPermitted, Permission, SpendAs, StackEntry, State, Zone,
+};
 use crate::table::GameTable;
 
 use super::leave_stack;
@@ -41,7 +43,7 @@ pub(super) fn finish_adventure<L: Layout>(
     let permission = Permission {
         player: entry.controller(),
         increase: 0,
-        on_adventure: true,
+        faces: FacesPermitted::NotAdventure,
         unavailable_on_turn: None,
         free: false,
         instead: None,

@@ -3,9 +3,11 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use super::super::words::with_article;
+use super::super::words::{number, with_article};
 use crate::cost::CostAction;
-use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
+use crate::effect::{
+    Amount, Comparison, Condition, Effect, FaceDownWay, Objects, PickLimit, Players, Taken,
+};
 use crate::filter::Filter;
 use crate::{CardDef, CastingKind, CounterKind, LibraryPosition, TargetSpec, Zone};
 
@@ -17,6 +19,120 @@ impl Ctx {
             .or_else(|| self.graveyard_the_rest_for_tokens(effects))
             .or_else(|| self.cast_if_same_mana_value(effects))
             .or_else(|| self.draw_for_each_who_cannot_discard(effects))
+            .or_else(|| self.draw_for_each_manifested(effects))
+            .or_else(|| self.look_then_take_if_you_do(effects))
+    }
+
+    /// "Up to two target players each manifest two cards from their hands. For each card manifested
+    /// this way, you draw a card": each player chooses their cards and manifests them, and the
+    /// count of all of them follows.
+    fn draw_for_each_manifested(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::ForEachPlayer {
+                players,
+                effect: Effect::Sequence([choose, Effect::Manifest(manifest)]),
+                ..
+            },
+            Effect::Draw {
+                player: Players::You,
+                count: Amount::Count(Objects::Those),
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let Effect::ChooseCards {
+            player: Players::ThatPlayer,
+            among:
+                Objects::InZoneOf {
+                    zone: Zone::Hand,
+                    players: Players::ThatPlayer,
+                    filter: Filter::Any,
+                },
+            count: Amount::Fixed(n),
+            limit: PickLimit::Exactly,
+            ..
+        } = choose
+        else {
+            return None;
+        };
+        if (manifest.player, manifest.cards) != (Players::ThatPlayer, Objects::Those) {
+            return None;
+        }
+        let verb = match manifest.way {
+            FaceDownWay::Manifest => "manifest",
+            FaceDownWay::Cloak => "cloak",
+        };
+        let who = self.player(*players);
+        let cards = if *n == 1 {
+            "a card from their hand".to_owned()
+        } else {
+            format!("{} cards from their hands", number(*n))
+        };
+        Some(vec![
+            format!("{who} each {verb} {cards}"),
+            format!("for each card {verb}ed this way, you draw a card"),
+        ])
+    }
+
+    /// "Look at the top seven cards of your library. Then you may sacrifice a creature. If you do,
+    /// you may put a creature card with mana value X or less from among those cards onto the
+    /// battlefield, where X is 1 plus the sacrificed creature's mana value. Put the rest on the
+    /// bottom of your library in a random order." Where nothing was
+    /// sacrificed, the definition puts the top seven cards on the bottom, which are the same
+    /// cards, as nothing has happened since the look.
+    fn look_then_take_if_you_do(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            look @ Effect::LookAt {
+                player: Players::You,
+                cards:
+                    Objects::LibraryTop {
+                        players: Players::You,
+                        count: Amount::Fixed(first),
+                    },
+            },
+            may @ Effect::May {
+                player: Players::You,
+                ..
+            },
+            Effect::If {
+                condition: Condition::Did,
+                then:
+                    take @ Effect::Dig {
+                        player: Players::You,
+                        library: None,
+                        look: Amount::Fixed(again),
+                        take: Taken::ChooseLooked(_),
+                        top: 0,
+                        rest,
+                        ..
+                    },
+                otherwise:
+                    Some(Effect::Dig {
+                        player: Players::You,
+                        library: None,
+                        look: Amount::Fixed(otherwise),
+                        take: Taken::None,
+                        top: 0,
+                        rest: left,
+                        ..
+                    }),
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if first != again || first != otherwise || rest != left {
+            return None;
+        }
+        let mut clauses = self.effect(look);
+        let mut asked = self.effect(may);
+        super::prefix(&mut asked, "then ");
+        clauses.extend(asked);
+        let mut taken = self.effect(take);
+        super::prefix(&mut taken, "if you do, ");
+        clauses.extend(taken);
+        Some(clauses)
     }
 
     /// "Discover X, where X is that spell's mana value" ([`crate::discover`]).

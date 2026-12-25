@@ -17,8 +17,9 @@ mod modes;
 pub(crate) mod outlets;
 
 use crate::table::{
-    is_bare_mana_price, is_consumed, is_consumed_with_mana_price, is_hand_mana, is_life_price,
-    is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price, removed_counter,
+    is_bare_mana_price, is_consumed, is_consumed_with_mana_price, is_energy_price, is_hand_mana,
+    is_life_price, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price,
+    removed_counter,
 };
 use modes::check_modes;
 use outlets::is_outlet_mana;
@@ -31,7 +32,7 @@ pub enum Unpayable {
     /// A mana ability whose cost is outside the supported forms: mana other than {X}, life and
     /// {T}, or any of them, sacrificing or exiling its source with optional {T}, choosing one battlefield
     /// permanent to sacrifice or tap with optional {T}, removing counters of one kind from its
-    /// source with optional {T}, or exiling its card from its owner's hand.
+    /// source with optional {T}, {T} and energy, or exiling its card from its owner's hand.
     ManaAbility,
     /// An effect or an intervening "if" names what a cost took
     /// ([`vellum_card::Objects::Paid`]) where the engine does not keep it: the engine keeps
@@ -351,8 +352,8 @@ fn one_exactly_x(cost: &vellum_card::Cost) -> Result<(), Unpayable> {
 /// optional {T} ([`removed_counter`]), pays a mana price and untaps it
 /// ([`is_untap_with_mana_price`]), pays a mana price and sacrifices or exiles it
 /// ([`is_consumed_with_mana_price`]), pays a mana price alone, as often as its limit allows
-/// ([`is_bare_mana_price`]), pays life with optional {T} ([`is_life_price`]), or exiles its card from its owner's hand
-/// ([`is_hand_mana`]). It may also be activated at priority as an instant-only mana
+/// ([`is_bare_mana_price`]), pays life with optional {T} ([`is_life_price`]), pays energy with {T}
+/// ([`is_energy_price`]), or exiles its card from its owner's hand ([`is_hand_mana`]). It may also be activated at priority as an instant-only mana
 /// ability ([`is_instant_mana`]) or an outlet ([`is_outlet_mana`]).
 pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     if is_instant_mana(a) || is_hand_mana(a) {
@@ -373,6 +374,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
         && !is_bare_mana_price(a)
         && !is_consumed_with_mana_price(a)
         && !is_life_price(a)
+        && !is_energy_price(a)
         && removed_counter(a).is_none()
     {
         return Err(Unpayable::ManaAbility);

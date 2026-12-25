@@ -201,7 +201,7 @@ pub(super) fn order<L: Layout>(
     };
     let early = |step: &Step<L::Mana>| {
         let act = act(step);
-        (act.conditional || act.life != 0) && act.price.is_zero()
+        (act.conditional || !act.toll.is_none()) && act.price.is_zero()
     };
     let mut order: Vec<Op> = (0..seq.steps.len())
         .filter(|&i| early(&seq.steps[i]))
@@ -404,7 +404,7 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
         event::untap(s, t, sink, permanent)?;
     }
     super::super::production::remove_cost_counter(s, t, sink, permanent.into(), act.removes)?;
-    super::super::production::pay_cost_life(s, t, sink, player, act.life)?;
+    super::super::production::pay_cost_toll(s, t, sink, player, act.toll)?;
     if act.consumed
         && let Some(ability) = ability
     {

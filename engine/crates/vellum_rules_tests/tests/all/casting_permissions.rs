@@ -5,13 +5,14 @@
 //! (`CastingOption::FromGraveyard`) and mana for spells from one zone
 //! (`ManaRestriction::from`), with test-only cards.
 
+use vellum_card::definition::Shape;
 use vellum_card::effect::build::{
-    dig_face_down, exile_linked, permit_cast, sequence, those, top_of_library, you,
+    dig_face_down, exile, exile_linked, permit_cast, sequence, those, top_of_library, you,
 };
 use vellum_card::prelude::{
     Ability, AlsoPays, CardDef, CastTerms, CastingOption, Castings, Cost, CostPart, Duration, Face,
     FaceIx, Filter, Governed, ManaRestriction, Players, RuleChange, Term, Types, When, ZoneSet,
-    card, mana,
+    card, card_with_shape, instant_or_sorcery, mana,
 };
 
 use super::LAND;
@@ -137,8 +138,43 @@ static WATCH: CardDef = card(
         ])],
 );
 
+/// "{0}: Exile the top card of your library. You may cast instant and sorcery spells from among
+/// them this turn without paying their mana costs."
+static STUDENT: CardDef = card(
+    "Test Student",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&sequence(&[
+            exile(top_of_library(&you(), 1)),
+            permit_cast(
+                you(),
+                those(),
+                Duration::EndOfTurn,
+                CastTerms::PLAIN.free().spells(&instant_or_sorcery()),
+            ),
+        ]))])],
+);
+
+/// A creature with the instant Test Errand as its Adventure.
+static ERRANT: CardDef = card_with_shape(
+    "Test Errant",
+    Shape::Adventure,
+    &[
+        Face::EMPTY
+            .cost(mana("{2}{W}"))
+            .types(Types::CREATURE)
+            .power_toughness(2, 2),
+        Face::EMPTY
+            .named("Test Errand")
+            .cost(mana("{W}"))
+            .types(Types::INSTANT)
+            .abilities(&[Ability::spell()])
+            .for_shape(Shape::Adventure, FaceIx::BACK),
+    ],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &LIFE, &MANA_RULE, &DEAR, &COLORED, &THIEF, &RETURNING, &WATCH,
+    &LAND, &LIFE, &MANA_RULE, &DEAR, &COLORED, &THIEF, &RETURNING, &WATCH, &STUDENT, &ERRANT,
 ]);
 
 const DECK: &Decklist = &[
@@ -150,6 +186,8 @@ const DECK: &Decklist = &[
     (2, "Test Thief"),
     (4, "Test Returning Creature"),
     (2, "Test Watch"),
+    (2, "Test Student"),
+    (4, "Test Errant"),
 ];
 
 fn game() -> Game {
@@ -160,6 +198,14 @@ fn cast_with(slot: Slot, costs: Castings) -> Opt {
     Opt::Cast {
         slot,
         face: FaceIx::FRONT,
+        costs,
+    }
+}
+
+fn cast_back(slot: Slot, costs: Castings) -> Opt {
+    Opt::Cast {
+        slot,
+        face: FaceIx::BACK,
         costs,
     }
 }
@@ -299,6 +345,38 @@ fn stolen_cards_are_known_to_the_thief_alone_and_paid_with_any_mana() {
     assert_eq!(g.s.object(creature).zone(), Zone::Battlefield);
     assert_eq!(g.s.controller(creature), me);
     assert!(offered(&mut g, Opt::PlayLand(land)));
+}
+
+/// The limit is about the spell and not the card: of a creature card with an Adventure, the
+/// Adventure may be cast and the creature may not, and a creature card gives nothing to cast.
+#[test]
+fn a_permission_for_instants_and_sorceries_reads_the_face_that_is_cast() {
+    let mut g = game();
+    let me = g.me;
+    let student = g.give(me, STUDENT.name, Zone::Battlefield);
+    for _ in 0..3 {
+        g.give(me, LAND.name, Zone::Battlefield);
+    }
+    let errant = g.on_top(me, ERRANT.name);
+    activate(&mut g, student, 0);
+    let creature = g.on_top(me, DEAR.name);
+    activate(&mut g, student, 0);
+    for costs in [Castings::NONE, Castings::FREE] {
+        assert!(!offered(&mut g, cast_with(errant, costs)));
+        assert!(!offered(&mut g, cast_with(creature, costs)));
+    }
+    g.pick(cast_back(errant, Castings::NONE));
+    assert_eq!(g.s.object(errant).zone(), Zone::Stack);
+    let untapped = |g: &Game| {
+        (g.s.battlefield().iter())
+            .filter(|&&slot| !g.s.object(slot).is_tapped())
+            .count()
+    };
+    assert_eq!(untapped(&g), 4, "it was free");
+    // Resolving the Adventure lets the creature be cast, for its cost.
+    g.pass_both();
+    assert!(offered(&mut g, cast_with(errant, Castings::NONE)));
+    assert!(!offered(&mut g, cast_back(errant, Castings::NONE)));
 }
 
 #[test]

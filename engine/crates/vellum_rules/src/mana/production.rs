@@ -10,7 +10,7 @@ use crate::layout::Layout;
 use crate::objects::linked::exiled_colors;
 use crate::replacement::event::{self, Sink};
 use crate::state::{
-    AbilityRef, ManaProduction, ManaType, ObjectRef, Pending, PendingTrigger, State,
+    AbilityRef, CounterKind, ManaProduction, ManaType, ObjectRef, Pending, PendingTrigger, State,
     TriggeredAbility, Zone,
 };
 use crate::table::{Capability, GameTable};
@@ -23,6 +23,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 use super::changes::{self, MatchingChanges};
 use super::remembered;
 use super::solver::lowest_kind;
+use super::toll::Toll;
 
 /// Pays the tap, any self-sacrifice, counter removal and life costs, then adds the product,
 /// asking for its kinds (see [CR 605.3b]): "Rather, it resolves immediately after it is
@@ -61,7 +62,7 @@ pub(super) fn activate_product<L: Layout>(
         event::untap(s, t, sink, permanent)?;
     }
     remove_cost_counter(s, t, sink, source, crate::table::removed_counter(printed))?;
-    pay_cost_life(s, t, sink, player, crate::table::mana_life(printed))?;
+    pay_cost_toll(s, t, sink, player, Toll::of(printed))?;
     let words = s.ability_words(t, slot, ability);
     // Read before a sacrifice moves the source. Replacing or multiplying the ability's mana
     // leaves the restriction on it (see CR 106.6).
@@ -216,19 +217,36 @@ pub(super) fn remove_cost_counter<L: Layout>(
     )
 }
 
-/// Pays `life` life, if any, as a mana ability's cost ([`crate::table::mana_life`]), before the
-/// ability adds its mana. It was offered or planned only while `player` had that much (see
-/// CR 119.4).
-pub(super) fn pay_cost_life<L: Layout>(
+/// Pays the life and energy that a mana ability's cost takes, if any, before the ability adds its
+/// mana. It was offered or planned only while `player` had that much (see CR 119.4 and see CR 118.3).
+pub(super) fn pay_cost_toll<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     player: Seat,
-    life: u8,
+    toll: Toll,
 ) -> Result<(), Full> {
-    if life == 0 {
+    if toll.is_none() {
         return Ok(());
     }
+    if toll.energy != 0 {
+        debug_assert!(
+            super::toll::energy_of(s, t, player) >= toll.energy.into(),
+            "energy to pay for a mana ability"
+        );
+        let count = L::Count::try_from_u64(toll.energy.into()).ok_or(Full::here())?;
+        crate::casting::parts::pay_player_counter_count(
+            s,
+            sink,
+            player,
+            CounterKind::Energy,
+            count,
+        );
+    }
+    if toll.life == 0 {
+        return Ok(());
+    }
+    let life = u8::try_from(toll.life).expect("a cost's life fits in a byte");
     debug_assert!(
         crate::game::life::can_pay(s, t, player, life),
         "life to pay for a mana ability"

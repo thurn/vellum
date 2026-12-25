@@ -123,6 +123,19 @@ fn scenario_strings(scenario: &Scenario) -> BTreeSet<String> {
     into
 }
 
+/// Declares Strip Mine as an interaction of a generated scenario that starts with one on the
+/// battlefield. The generator's recipes put it there to pay each {C} of a cost, since no basic land
+/// that they use makes colorless mana.
+pub(crate) fn declare_colorless_land(def: &CardDef, scenario: &mut Scenario) {
+    const LAND: &str = crate::names::STRIP_MINE;
+    let stands = (scenario.setup.players.iter())
+        .flat_map(|player| player.permanents)
+        .any(|permanent| permanent.card == LAND);
+    if stands && def.name != LAND && !scenario.interaction.contains(&LAND) && !is_shared(LAND) {
+        scenario.interaction = Vec::leak([scenario.interaction, &[LAND]].concat());
+    }
+}
+
 /// Drops from the `interaction` of a scenario of `def` each card that its setup and actions
 /// never name, and each whose name `def`, one of its tokens or a shared card has too: a
 /// Meteorite token beside the card Meteorite, which [`problems`] lets any scenario of `def` name.

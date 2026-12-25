@@ -474,8 +474,11 @@ fn permanent<L: Layout>(
             counters.push(1);
             counter_owners.push((owner, Uses::Limit(ability, a)));
         }
-        // It reads neither life nor an ability activated any number of times.
-        if crate::table::mana_life(a) != 0 || crate::table::is_unlimited(a) {
+        // It reads neither life, energy nor an ability activated any number of times.
+        if crate::table::mana_life(a) != 0
+            || crate::table::mana_energy(a) != 0
+            || crate::table::is_unlimited(a)
+        {
             return None;
         }
         let sacrifices = a.consumes_permanent();

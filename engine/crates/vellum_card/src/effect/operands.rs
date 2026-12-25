@@ -188,12 +188,17 @@ const fn taken_of(take: &Taken) -> Option<&Filter> {
             filter: Filter::Any,
             ..
         })
+        | Taken::ChooseLooked(Choose {
+            filter: Filter::Any,
+            ..
+        })
         | Taken::ChooseRevealed(Choose {
             filter: Filter::Any,
             ..
         }) => None,
         // The first pick of two is of any card ([`Effect::Dig`]'s check).
         Taken::Choose(Choose { filter, .. })
+        | Taken::ChooseLooked(Choose { filter, .. })
         | Taken::ChooseRevealed(Choose { filter, .. })
         | Taken::ChooseThen(_, Choose { filter, .. })
         | Taken::ChooseThenRevealed(_, Choose { filter, .. })
@@ -611,6 +616,7 @@ impl Effect {
                     Taken::PutIf { condition, .. } => Some(condition),
                     Taken::None
                     | Taken::Choose(_)
+                    | Taken::ChooseLooked(_)
                     | Taken::ChooseRevealed(_)
                     | Taken::ChooseThen(..)
                     | Taken::ChooseThenRevealed(..)

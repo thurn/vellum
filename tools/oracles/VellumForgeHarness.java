@@ -1633,9 +1633,12 @@ public final class VellumForgeHarness {
                 if (!alternative && plain == null) {
                     plain = sa;
                 }
-                if (cost == null && card.getOwner() != player && alternative
+                // Forge has such a spell for the Adventure of a card of the player's own too, where
+                // an effect lets them cast it from exile.
+                boolean adventure = card.isInZone(ZoneType.Exile) && step.has("spell") && permitted != null;
+                if (cost == null && (card.getOwner() != player || adventure) && alternative
                         && sa.getPayCosts().getTotalMana().isZero()) {
-                    chosen = sa; // The permission to cast the opponent's card without its mana cost.
+                    chosen = sa; // The permission to cast the card without its mana cost.
                     break;
                 }
                 boolean conditional = "ConditionalAlternative".equals(cost);
