@@ -5,7 +5,7 @@
 use vellum_engine::card::{Castings, Colors, FaceIx, ManaColor, Subtype};
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, Seat, TurnStep, Zone};
-use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Scenario};
+use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::tokens::CLUE_TOKEN;
@@ -28,6 +28,10 @@ const VANILLA: &str = props::VANILLA.card;
 /// Mana value 1.
 const ARTIFACT: &str = props::ARTIFACT.card;
 const DIVINATION: &str = names::DIVINATION;
+/// A creature card (mana value 3) whose Adventure, Stomp, is an instant.
+const GIANT: &str = names::BONECRUSHER_GIANT;
+/// A modal double-faced card (mana value 3): a creature whose back face is a sorcery.
+const WEAVER: &str = names::SELFLESS_GLYPHWEAVER;
 
 const fn casts_for_evidence(card: &'static str, costs: Castings) -> Action {
     Action::Cast {
@@ -275,7 +279,95 @@ pub const EXILED_WITH: &[Scenario] = &[
             Resolve,
             ME.has(Zone::Exile, VOLTSTRIDER, 1),
         ]),
+    Scenario::new("Kylox's Voltstrider offers a creature card as its instant Adventure")
+        .interaction(&[GIANT])
+        .battlefield(P0, &[VOLTSTRIDER, names::MOUNTAIN, names::MOUNTAIN])
+        .graveyard(P0, &[GIANT, FLIER])
+        .library(P0, &[names::PLAINS; 4])
+        .actions(&[
+            RIDES[0],
+            RIDES[1],
+            RIDES[2],
+            RIDES[3],
+            RIDES[4],
+            RIDES[5],
+            RIDES[6],
+            RIDES[7],
+            casts_offered(GIANT),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(18),
+        ]),
+    // Eight lands pay for either face, so the face cast is the one offered.
+    Scenario::new("Kylox's Voltstrider offers a modal double-faced card's sorcery face")
+        .interaction(&[WEAVER])
+        .battlefield(
+            P0,
+            &[
+                VOLTSTRIDER,
+                names::PLAINS,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+            ],
+        )
+        .battlefield(P1, &[DJINN])
+        .graveyard(P0, &[WEAVER, FLIER])
+        .library(P0, &[names::PLAINS; 4])
+        .actions(&[
+            RIDES[0],
+            RIDES[1],
+            RIDES[2],
+            RIDES[3],
+            RIDES[4],
+            RIDES[5],
+            RIDES[6],
+            RIDES[7],
+            casts_offered(WEAVER),
+            Resolve,
+            ME.chooses(DecisionKind::ChooseObject, DJINN),
+            THEM.has(Zone::Battlefield, DJINN, 1),
+            ME.has(Zone::Graveyard, VOLTSTRIDER, 1),
+            ME.has(Zone::Library, WEAVER, 1),
+        ]),
+    // Three Plains pay for the creature face and not for the sorcery, so nothing is offered.
+    Scenario::new("Kylox's Voltstrider does not offer a modal double-faced card's creature face")
+        .interaction(&[WEAVER])
+        .battlefield(
+            P0,
+            &[VOLTSTRIDER, names::PLAINS, names::PLAINS, names::PLAINS],
+        )
+        .graveyard(P0, &[WEAVER, FLIER])
+        .library(P0, &[names::PLAINS; 4])
+        .actions(&[
+            RIDES[0],
+            RIDES[1],
+            RIDES[2],
+            RIDES[3],
+            RIDES[4],
+            RIDES[5],
+            RIDES[6],
+            RIDES[7],
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.has(Zone::Exile, WEAVER, 1),
+        ]),
 ];
+
+/// Casts the back face of `card` when an effect offers it.
+const fn casts_offered(card: &'static str) -> Action {
+    ME.answers(
+        DecisionKind::CastOffer,
+        Pick::Cast {
+            card,
+            face: FaceIx::BACK,
+            costs: Castings::NONE,
+        },
+    )
+}
 
 /// "It becomes a legendary creature named Mileva, the Stalwart ... and it gains "Other creatures
 /// you control have indestructible.""
