@@ -50,6 +50,19 @@ impl CardInputs<'_> {
         }
         false
     }
+
+    /// Narrows the panel by a step, its face with it, down to a face that can still be read.
+    /// Returns false once it is that narrow.
+    pub(super) fn narrow(&mut self) -> bool {
+        let per_point = self.data.stage_height / self.area.height;
+        let least = self.data.readable_face + 2.0 * self.data.pad / per_point;
+        let next = (self.place.panel_width - self.data.narrow_step / per_point).max(least);
+        if next >= self.place.panel_width {
+            return false;
+        }
+        self.place.panel_width = next;
+        true
+    }
 }
 
 /// The inspected card's face in a panel whose lines are `inner` points wide, centered among

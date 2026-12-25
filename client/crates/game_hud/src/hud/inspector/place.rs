@@ -173,11 +173,88 @@ fn avoid_controls_horizontally(
     corner
 }
 
+/// The corner nearest `corner` at which a box of `size` inside `area` hides the middle of none
+/// of `buttons`, where a press on each lands. The inspector lets a press through, so a button
+/// under it looks gone but still acts. `None` when the box fits nowhere so.
+pub(super) fn uncovered_corner(
+    corner: Vec2,
+    size: Vec2,
+    area: Rect,
+    buttons: &[Rect],
+) -> Option<Vec2> {
+    let centre = |b: &Rect| Vec2::new(b.x + b.width / 2.0, b.y + b.height / 2.0);
+    let free = |at: Vec2| {
+        buttons.iter().map(centre).all(|c| {
+            c.x < at.x || c.x > at.x + size.x || c.y < at.y || c.y > at.y + size.y
+        })
+    };
+    if free(corner) {
+        return Some(corner);
+    }
+    let last = Vec2::new(area.right(), area.bottom()) - size;
+    if last.x < area.x || last.y < area.y {
+        return None;
+    }
+    // The nearest free corner keeps one coordinate, or ends just beside a button's middle.
+    let beside = |from: f32, low: f32, high: f32, side: f32, middle: fn(Vec2) -> f32| {
+        [from, low, high]
+            .into_iter()
+            .chain(
+                buttons
+                    .iter()
+                    .flat_map(move |b| [middle(centre(b)) + 1.0, middle(centre(b)) - side - 1.0]),
+            )
+            .filter(move |at| *at >= low && *at <= high)
+    };
+    let mut best: Option<Vec2> = None;
+    for x in beside(corner.x, area.x, last.x, size.x, |c| c.x) {
+        for y in beside(corner.y, area.y, last.y, size.y, |c| c.y) {
+            let at = Vec2::new(x, y);
+            let nearer =
+                best.is_none_or(|b| at.distance_squared(corner) < b.distance_squared(corner));
+            if nearer && free(at) {
+                best = Some(at);
+            }
+        }
+    }
+    best
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{avoid_controls_horizontally, clear_of_toggle};
+    use super::{avoid_controls_horizontally, clear_of_toggle, uncovered_corner};
     use kit_base::tokens::space;
     use kit_ui::input::Rect;
+
+    #[test]
+    fn a_box_too_wide_to_clear_a_phase_toggle_fits_once_narrowed() {
+        let area = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 1440.0,
+            height: 900.0,
+        };
+        let button = |x, y, width, height| Rect {
+            x,
+            y,
+            width,
+            height,
+        };
+        // A phase toggle and two cards of a choice, under a two-faced card's inspector.
+        let buttons = [
+            button(852.0, 80.0, 22.0, 22.0),
+            button(462.0, 185.0, 200.0, 354.0),
+            button(778.0, 185.0, 200.0, 354.0),
+        ];
+        let corner = glam::Vec2::new(860.0, 4.0);
+        let wide = glam::Vec2::new(580.0, 603.0);
+        assert_eq!(uncovered_corner(corner, wide, area, &buttons), None);
+        let narrow = glam::Vec2::new(540.0, 570.0);
+        assert_eq!(
+            uncovered_corner(corner, narrow, area, &buttons),
+            Some(glam::Vec2::new(879.0, 4.0))
+        );
+    }
 
     #[test]
     fn clear_of_toggle_moves_right_when_too_tall_to_fit_below() {

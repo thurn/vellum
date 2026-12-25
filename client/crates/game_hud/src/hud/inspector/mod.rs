@@ -24,7 +24,7 @@ mod permission;
 mod place;
 mod station;
 mod view;
-use place::place_inspector_corner;
+use place::{place_inspector_corner, uncovered_corner};
 pub use view::*;
 
 /// The inspector’s last layout and any card the player pinned.
@@ -50,6 +50,8 @@ pub struct Inspector {
     /// (`Inspected::controls`), gathered again on every frame into the same buffer, so that a
     /// still frame allocates nothing.
     controls: Vec<Rect>,
+    /// Those of `controls` that take a press, which the inspector never hides.
+    buttons: Vec<Rect>,
 }
 
 /// Changes to which card the inspector reads.
@@ -211,6 +213,33 @@ fn fit_to_controls(
     corner
 }
 
+/// Moves the inspector from `corner` so that it hides none of `buttons`, narrowing it where no
+/// place is wide enough. Where even the narrowest hides one, it stays as it was.
+fn clear_of_buttons(
+    layer: &mut Layer,
+    inputs: &mut CardInputs<'_>,
+    area: Rect,
+    buttons: &[Rect],
+    corner: glam::Vec2,
+) -> glam::Vec2 {
+    let (place, mut narrowed) = (inputs.place, false);
+    while let Some(size) = layer.float_size(floats::INSPECTOR) {
+        if let Some(clear) = uncovered_corner(corner, size, area, buttons) {
+            return clear;
+        }
+        if !inputs.narrow() {
+            break;
+        }
+        narrowed = true;
+        layer.float(floats::INSPECTOR, Some(view::inspector(inputs)));
+    }
+    if narrowed {
+        inputs.place = place;
+        layer.float(floats::INSPECTOR, Some(view::inspector(inputs)));
+    }
+    corner
+}
+
 /// Uses the last frame's hovered card to update the inspector's float when needed.
 pub struct Draw<'a> {
     pub layer: &'a mut Layer,
@@ -237,7 +266,11 @@ impl StateUpdate<Inspector> for Draw<'_> {
         if let Some(inspected) = &mut inspected
             && inspected.permission_tip.is_none()
         {
-            inspected.controls = gather_controls(&mut state.controls, self.frame, self.layer);
+            inspected.controls = gather_controls(
+                (&mut state.controls, &mut state.buttons),
+                self.frame,
+                self.layer,
+            );
         }
         let player = self.protected_player.filter(|_| inspected.is_none());
         let player_changed = state.player != player || (player.is_some() && state.due);
@@ -306,6 +339,7 @@ impl StateUpdate<Inspector> for Draw<'_> {
                 &state.controls,
                 self.profile.data().checks.target_points,
             );
+            let corner = clear_of_buttons(self.layer, &mut inputs, area, &state.buttons, corner);
             // A focused hand card rises after this frame. The inspector's chosen screen
             // position must not follow the card over the log toggle as the hand animates.
             self.layer.set_float_look(
@@ -554,16 +588,20 @@ impl Inspector {
 /// as the game log) does not block placement with its previous frame's box. For a control the last
 /// frame already drew, its visible (clipped) box is used; for one opening in this frame or waiting
 /// for the table, its rest layout box is used.
-fn gather_controls(boxes: &mut Vec<Rect>, frame: &Frame, layer: &Layer) -> u64 {
+fn gather_controls(
+    (boxes, buttons): (&mut Vec<Rect>, &mut Vec<Rect>),
+    frame: &Frame,
+    layer: &Layer,
+) -> u64 {
     boxes.clear();
+    buttons.clear();
     layer.live_controls(floats::INSPECTOR, |id, rest| {
-        let rect = (frame.resolved.iter())
-            .find(|element| {
-                element.id == id
-                    && element.place == kit_frame::frame::Place::Layer
-                    && element.interactive
-            })
-            .map_or(rest, |element| {
+        let pressed = (frame.resolved.iter()).find(|element| {
+            element.id == id
+                && element.place == kit_frame::frame::Place::Layer
+                && element.interactive
+        });
+        let rect = pressed.map_or(rest, |element| {
                 let drawn = kit_scene::hit::visible_bounds(element)
                     .unwrap_or_else(|| kit_scene::hit::bounds(element));
                 if (drawn.x - rest.x).abs() > 0.5 || (drawn.y - rest.y).abs() > 0.5 {
@@ -573,6 +611,9 @@ fn gather_controls(boxes: &mut Vec<Rect>, frame: &Frame, layer: &Layer) -> u64 {
                 }
             });
         boxes.push(rect);
+        if pressed.is_some() {
+            buttons.push(rect);
+        }
     });
     if let Some(monitor) = layer.float_rect(floats::FRAME_RATES) {
         boxes.push(monitor);
@@ -585,7 +626,7 @@ fn gather_controls(boxes: &mut Vec<Rect>, frame: &Frame, layer: &Layer) -> u64 {
         }
     }
     let mut hash = std::hash::DefaultHasher::new();
-    for rect in boxes.iter() {
+    for rect in boxes.iter().chain(buttons.iter()) {
         for value in [rect.x, rect.y, rect.width, rect.height] {
             std::hash::Hasher::write_u32(&mut hash, value.to_bits());
         }
