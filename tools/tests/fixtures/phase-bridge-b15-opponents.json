@@ -1,0 +1,1644 @@
+{
+ "chittering witch": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 1,
+        "shards": [
+         "Black"
+        ],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "count": 1,
+       "target": {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       "type": "Sacrifice"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": "{1}{B}, Sacrifice a creature: Target creature gets -2/-2 until end of turn.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "power": {
+      "type": "Fixed",
+      "value": -2
+     },
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": -2
+     },
+     "type": "Pump"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Warlock"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "1c1e7283-4e4f-5646-9783-08a1041e3db7",
+    "74ecab3c-1cad-5140-960a-63fc5bddc600",
+    "9f5df138-c492-5bb0-b519-ce0762663c74",
+    "feb7929b-e7d1-5dae-aa9c-e3a6277f4892"
+   ],
+   "source_printing_ids": [
+    "16e8e655-2da1-46c9-b9fb-223dd366698b",
+    "7e361851-346e-4747-bbce-e2dc19e39b31",
+    "8c298940-4277-4145-9f2f-a284fd2e1a9d",
+    "b57c76be-082e-4552-9830-403a98992619"
+   ]
+  },
+  "name": "Chittering Witch",
+  "non_ability_text": null,
+  "oracle_text": "When this creature enters, create a number of 1/1 black Rat creature tokens equal to the number of opponents you have.\n{1}{B}, Sacrifice a creature: Target creature gets -2/-2 until end of turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "AFC",
+   "BLC",
+   "ELD",
+   "TDC"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "records": [
+   {
+    "artist": "Mike Bierek",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "19",
+    "color_identity": [
+     "B"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "B"
+      ],
+      "mana_cost": "",
+      "name": "Rat Token",
+      "oracle_text": "",
+      "power": "1",
+      "side": "front",
+      "toughness": "1",
+      "type_line": "Token Creature \u2014 Rat"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Rat Token",
+    "oracle_id": "7c753b68-b519-43ba-9c58-4902f4850626",
+    "rarity": "common",
+    "scryfall_id": "d32015d8-9441-4ba6-a59d-a2b6d9f0979c",
+    "set": "tblc"
+   }
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2019-10-04",
+    "text": "In a multiplayer game, opponents who have left the game aren't counted by Chittering Witch's triggered ability."
+   },
+   {
+    "date": "2019-10-04",
+    "text": "You can sacrifice Chittering Witch to pay the cost of its last ability."
+   }
+  ],
+  "scryfall_oracle_id": "8b1aa532-4f19-407e-83a5-13b3160ad8c2",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, create a number of 1/1 black Rat creature tokens equal to the number of opponents you have.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "Black"
+      ],
+      "count": {
+       "qty": {
+        "filter": {
+         "type": "Opponent"
+        },
+        "type": "PlayerCount"
+       },
+       "type": "Ref"
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Rat",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Rat"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "endless foot assault": {
+  "abilities": [],
+  "additional_cost": {
+   "data": {
+    "cost": {
+     "cost": {
+      "generic": 1,
+      "shards": [
+       "White"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "repeatable": true
+   },
+   "type": "Optional"
+  },
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Squad": {
+     "generic": 1,
+     "shards": [
+      "White"
+     ],
+     "type": "Cost"
+    }
+   }
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "c54d9de8-d09a-51f5-b98e-9a0853bcd8a9"
+   ],
+   "source_printing_ids": [
+    "387f6f60-69da-4965-9ab9-57bdb763a013"
+   ]
+  },
+  "name": "Endless Foot Assault",
+  "non_ability_text": null,
+  "oracle_text": "Squad {1}{W} (As an additional cost to cast this spell, you may pay {1}{W} any number of times. When this enchantment enters, create that many tokens that are copies of it.)\nWhenever you attack, for each opponent, create a 1/1 black Ninja creature token that's tapped and attacking that player.",
+  "power": null,
+  "printings": [
+   "TMC"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "records": [
+   {
+    "artist": "Svetlin Velinov",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "5",
+    "color_identity": [
+     "B"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "B"
+      ],
+      "mana_cost": "",
+      "name": "Ninja Token",
+      "oracle_text": "",
+      "power": "1",
+      "side": "front",
+      "toughness": "1",
+      "type_line": "Token Creature \u2014 Ninja"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Ninja Token",
+    "oracle_id": "640ee47b-ed18-424b-9e04-e03ec031ba66",
+    "rarity": "common",
+    "scryfall_id": "a7b76498-d696-40d1-b7c7-91657525b44f",
+    "set": "ttmt"
+   }
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2026-01-27",
+    "text": "Although the tokens created by the last ability are attacking, they were never declared as attacking creatures. Abilities that trigger whenever a creature attacks won't trigger when those tokens enter attacking."
+   },
+   {
+    "date": "2026-01-27",
+    "text": "If the spell is countered, the squad ability will not trigger, and no tokens will be created."
+   },
+   {
+    "date": "2026-01-27",
+    "text": "If the spell resolves but the permanent with squad leaves the battlefield before its squad ability resolves, you'll still create the token copies."
+   },
+   {
+    "date": "2026-01-27",
+    "text": "If, for some reason, the permanent doesn't have the squad ability when it's on the battlefield, the ability won't trigger, even if you've paid the squad cost one or more times."
+   },
+   {
+    "date": "2026-01-27",
+    "text": "The tokens created by the squad ability aren't \"cast,\" so any abilities that trigger when a spell is cast won't trigger for the copies."
+   },
+   {
+    "date": "2026-01-27",
+    "text": "Tokens will be created for each of your opponents, not just opponents that you attacked."
+   },
+   {
+    "date": "2026-01-27",
+    "text": "You may pay the squad cost any number of times. You will create a token that is a copy of that permanent for each time you paid the squad cost. If you paid the squad cost multiple times, the tokens will all enter the battlefield simultaneously."
+   }
+  ],
+  "scryfall_oracle_id": "77ccafd9-6d76-4658-81ab-bde0454fcc15",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you attack, for each opponent, create a 1/1 black Ninja creature token that's tapped and attacking that player.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "attack_destination": {
+       "data": {
+        "filter": {
+         "type": "Opponent"
+        },
+        "scope": "Player"
+       },
+       "type": "EachPlayer"
+      },
+      "colors": [
+       "Black"
+      ],
+      "count": {
+       "qty": {
+        "filter": {
+         "type": "Opponent"
+        },
+        "type": "PlayerCount"
+       },
+       "type": "Ref"
+      },
+      "enters_attacking": true,
+      "keywords": [],
+      "name": "Ninja",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "tapped": true,
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Ninja"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "YouAttack",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": {
+     "origin": "Squad",
+     "origin_ordinal": 0,
+     "source": "NonKicker",
+     "type": "AdditionalCostPaid"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "CR 702.157a + CR 702.157b: When this permanent enters, create a token that's a copy of it for each time its squad cost was paid.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "qty": {
+        "origin": "Squad",
+        "origin_ordinal": 0,
+        "type": "AdditionalCostPaymentCountFor"
+       },
+       "type": "Ref"
+      },
+      "enters_attacking": false,
+      "owner": {
+       "type": "Controller"
+      },
+      "tapped": false,
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "CopyTokenOf"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "ezuri, claw of progress": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Phyrexian",
+    "Elf",
+    "Warrior"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Green",
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Green",
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "05b55c95-a04e-424e-ab53-889b44067ca2",
+    "2fa28c99-98fb-4cc3-8863-e0ae4b88dc1a",
+    "4fab3acf-820f-444a-9169-08cb6f11f6c2",
+    "6bf721b0-2b5a-4085-b50c-89cbe7420673",
+    "703b9b74-e1f3-4218-b504-07bba71187c8",
+    "80f766a3-ec88-46ee-bf07-b6997cd0f95a",
+    "b02cd3e2-2ab4-4bb6-84aa-6f4a0df2eb31",
+    "ef1b62ff-dbb3-4500-9d64-a3047ce193ec"
+   ]
+  },
+  "name": "Ezuri, Claw of Progress",
+  "non_ability_text": null,
+  "oracle_text": "Whenever a creature you control with power 2 or less enters, you get an experience counter.\nAt the beginning of combat on your turn, put X +1/+1 counters on another target creature you control, where X is the number of experience counters you have.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "2X2",
+   "C15",
+   "MUL",
+   "OC15",
+   "PJ21",
+   "PLST",
+   "PZ1"
+  ],
+  "rarities": [
+   "mythic"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2015-11-04",
+    "text": "All experience counters are identical, no matter how you got them. For example, the last ability will count experience counters that you got from the first ability, from another ability, from proliferating, and so on."
+   },
+   {
+    "date": "2015-11-04",
+    "text": "Each game pack includes a card labeled \"Experience\" with the suggestion \"Place your experience counters here.\" This card isn't required for play. It's simply a convenient spot to put your experience counters, which can be represented with dice, glass beads, or other small items."
+   },
+   {
+    "date": "2015-11-04",
+    "text": "Experience counters are the second kind of counters a player can have, joining poison."
+   }
+  ],
+  "scryfall_oracle_id": "40eacdae-fae5-46b9-a9e5-9211469f74fc",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever a creature you control with power 2 or less enters, you get an experience counter.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_kind": "Experience",
+      "target": {
+       "type": "Controller"
+      },
+      "type": "GivePlayerCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": "You",
+     "properties": [
+      {
+       "comparator": "LE",
+       "scope": "Current",
+       "stat": "Power",
+       "type": "PtComparison",
+       "value": {
+        "type": "Fixed",
+        "value": 2
+       }
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of combat on your turn, put X +1/+1 counters on another target creature you control, where X is the number of experience counters you have.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "qty": {
+        "kind": "Experience",
+        "scope": "Controller",
+        "type": "PlayerCounter"
+       },
+       "type": "Ref"
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "controller": "You",
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "BeginCombat",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "kalemne, disciple of iroas": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Giant",
+    "Soldier"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Red",
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [
+   "DoubleStrike",
+   "Vigilance"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Red",
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "3c718940-dc07-4449-ba35-4029f366c3eb",
+    "c049d734-cb1c-4c38-b276-7e5ac9c81254"
+   ]
+  },
+  "name": "Kalemne, Disciple of Iroas",
+  "non_ability_text": null,
+  "oracle_text": "Double strike, vigilance\nWhenever you cast a creature spell with mana value 5 or greater, you get an experience counter.\nKalemne gets +1/+1 for each experience counter you have.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "C15",
+   "CM2",
+   "OC15",
+   "PZ1"
+  ],
+  "rarities": [
+   "mythic"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2015-11-04",
+    "text": "All experience counters are identical, no matter how you got them. For example, the last ability will count experience counters that you got from the first ability, from another ability, from proliferating, and so on."
+   },
+   {
+    "date": "2015-11-04",
+    "text": "Each game pack includes a card labeled \"Experience\" with the suggestion \"Place your experience counters here.\" This card isn't required for play. It's simply a convenient spot to put your experience counters, which can be represented with dice, glass beads, or other small items."
+   },
+   {
+    "date": "2015-11-04",
+    "text": "Experience counters are the second kind of counters a player can have, joining poison."
+   }
+  ],
+  "scryfall_oracle_id": "e100f9fc-b6fb-42ab-b9b3-796bede6804d",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "~ gets +1/+1 for each experience counter you have.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddDynamicPower",
+      "value": {
+       "qty": {
+        "kind": "Experience",
+        "scope": "Controller",
+        "type": "PlayerCounter"
+       },
+       "type": "Ref"
+      }
+     },
+     {
+      "type": "AddDynamicToughness",
+      "value": {
+       "qty": {
+        "kind": "Experience",
+        "scope": "Controller",
+        "type": "PlayerCounter"
+       },
+       "type": "Ref"
+      }
+     }
+    ]
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you cast a creature spell with mana value 5 or greater, you get an experience counter.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_kind": "Experience",
+      "target": {
+       "type": "Controller"
+      },
+      "type": "GivePlayerCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "filters": [
+      {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      {
+       "controller": null,
+       "properties": [
+        {
+         "comparator": "GE",
+         "type": "Cmc",
+         "value": {
+          "type": "Fixed",
+          "value": 5
+         }
+        }
+       ],
+       "type": "Typed",
+       "type_filters": []
+      }
+     ],
+     "type": "And"
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ },
+ "korok, liberated rage": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Klingon",
+    "Borg"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "4a861490-8541-40fe-af7b-f7e242372b69",
+    "eb2c613d-2159-4c41-b6f7-0e102fc1a5c5"
+   ]
+  },
+  "name": "Korok, Liberated Rage",
+  "non_ability_text": null,
+  "oracle_text": "Battlefront \u2014 Whenever Korok attacks, creatures you control get +X/+X until end of turn, where X is the number of opponents you attacked this turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "TRC"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2026-10-07",
+    "text": "Battlefront abilities won't count an opponent if you attacked only planeswalkers that player controlled and/or battles that player protected and not the player themself."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "Opponents you attacked this turn that left the game later in the turn are still counted by battlefront abilities. For example, if you attack three opponents and one of them loses the game as a result, then you cast Own the Day during your second main phase, it will cost {3} less to cast."
+   }
+  ],
+  "scryfall_oracle_id": "2f0bad22-a3f5-4b2b-96bf-ff1473e2262d",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ attacks, creatures you control get +X/+X until end of turn, where X is the number of opponents you attacked this turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "power": {
+       "type": "Quantity",
+       "value": {
+        "inner": {
+         "qty": {
+          "filter": {
+           "scope": "ThisTurn",
+           "subject": "You",
+           "type": "OpponentAttacked"
+          },
+          "type": "PlayerCount"
+         },
+         "type": "Ref"
+        },
+        "minimum": 0,
+        "type": "ClampMin"
+       }
+      },
+      "target": {
+       "controller": "You",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "toughness": {
+       "type": "Quantity",
+       "value": {
+        "inner": {
+         "qty": {
+          "filter": {
+           "scope": "ThisTurn",
+           "subject": "You",
+           "type": "OpponentAttacked"
+          },
+          "type": "PlayerCount"
+         },
+         "type": "Ref"
+        },
+        "minimum": 0,
+        "type": "ClampMin"
+       }
+      },
+      "type": "PumpAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "luxury suite": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "type": "Tap"
+    },
+    "description": "{T}: Add {B} or {R}.",
+    "duration": null,
+    "effect": {
+     "produced": {
+      "color_options": [
+       "Black",
+       "Red"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "AnyOneColor"
+     },
+     "type": "Mana"
+    },
+    "forward_result": false,
+    "is_mana_ability": true,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black",
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "type": "NoCost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "35f76198-f04c-433b-823f-e99ea54c01ee",
+    "3c409d1e-f634-44a2-8fcf-dcdcb0babc3f",
+    "6fc5fc38-4054-4663-9061-df5455788c4a",
+    "81298b0b-9d47-4777-998e-0c17821ef536",
+    "84336633-ee44-4919-b700-5efb41da7e87"
+   ]
+  },
+  "name": "Luxury Suite",
+  "non_ability_text": null,
+  "oracle_text": "This land enters tapped unless you have two or more opponents.\n{T}: Add {B} or {R}.",
+  "power": null,
+  "printings": [
+   "BBD",
+   "CLB",
+   "MSC",
+   "PCLB",
+   "ZNE"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [
+   {
+    "condition": {
+     "type": "UnlessMultipleOpponents"
+    },
+    "description": "~ enters tapped unless you have two or more opponents.",
+    "destination_zone": "Battlefield",
+    "event": "Moved",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Tap"
+      },
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "SetTapState"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    }
+   }
+  ],
+  "rulings": [
+   {
+    "date": "2018-06-08",
+    "text": "If you began the game with two or more opponents but now only have one opponent left, these lands enter the battlefield tapped."
+   }
+  ],
+  "scryfall_oracle_id": "819e1765-8325-4e6f-89c1-63ea86de369f",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "mycosynth fiend": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Phyrexian",
+    "Horror"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "9e60dd79-cc2f-4f53-afe3-cd8ab91005cd",
+    "bdcd1b8e-9f1f-48a3-b7a1-43a32cc03bb1"
+   ]
+  },
+  "name": "Mycosynth Fiend",
+  "non_ability_text": null,
+  "oracle_text": "This creature gets +1/+1 for each poison counter your opponents have.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "NPH",
+   "ONC"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "e7c4bc25-806c-4a75-85bf-a0e66308d5d8",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "~ gets +1/+1 for each poison counter your opponents have.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddDynamicPower",
+      "value": {
+       "qty": {
+        "kind": "Poison",
+        "scope": "Opponents",
+        "type": "PlayerCounter"
+       },
+       "type": "Ref"
+      }
+     },
+     {
+      "type": "AddDynamicToughness",
+      "value": {
+       "qty": {
+        "kind": "Poison",
+        "scope": "Opponents",
+        "type": "PlayerCounter"
+       },
+       "type": "Ref"
+      }
+     }
+    ]
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": []
+ },
+ "strefan, maurer progenitor": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Vampire",
+    "Noble"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Black",
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [
+   "Flying"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Black",
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "3a52a1b5-c7c6-5b34-b8d8-2d794b499785",
+    "57469ddb-d4b7-5e59-9df7-199251b58fc7"
+   ],
+   "source_printing_ids": [
+    "6d37e626-1f2e-4c26-a6a3-93eaddee1233",
+    "8f54c6ce-fde4-47ef-a106-5c68b4397f99",
+    "d467f448-7cad-4bb9-92b9-3529f1e5805f"
+   ]
+  },
+  "name": "Strefan, Maurer Progenitor",
+  "non_ability_text": null,
+  "oracle_text": "Flying\nAt the beginning of your end step, create a Blood token for each player who lost life this turn.\nWhenever Strefan attacks, you may sacrifice two Blood tokens. If you do, you may put a Vampire card from your hand onto the battlefield tapped and attacking. It gains indestructible until end of turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "OVOC",
+   "SLD",
+   "VOC"
+  ],
+  "rarities": [
+   "mythic"
+  ],
+  "records": [
+   {
+    "artist": "Miranda Meeks",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "17",
+    "color_identity": [],
+    "faces": [
+     {
+      "colors": [],
+      "mana_cost": "",
+      "name": "Blood Token",
+      "oracle_text": "{1}, {T}, Discard a card, Sacrifice this token: Draw a card.",
+      "side": "front",
+      "type_line": "Token Artifact \u2014 Blood"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Blood Token",
+    "oracle_id": "03f45075-9423-454f-a256-94dcafb2a779",
+    "rarity": "common",
+    "scryfall_id": "a6f374bc-cd29-469f-808a-6a6c004ee8aa",
+    "set": "tvow"
+   }
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2021-11-19",
+    "text": "Strefan's first triggered ability counts the number of players that lost any amount of life, even if they also gained that much or more life this turn."
+   }
+  ],
+  "scryfall_oracle_id": "3cc745d2-5021-43ff-ace8-35011011e62a",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of your end step, create a Blood token for each player who lost life this turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [],
+      "count": {
+       "qty": {
+        "filter": {
+         "attr": {
+          "player": {
+           "type": "ScopedPlayer"
+          },
+          "type": "LifeLost"
+         },
+         "comparator": "GE",
+         "relation": {
+          "type": "All"
+         },
+         "type": "PlayerAttribute",
+         "value": {
+          "type": "Fixed",
+          "value": 1
+         }
+        },
+        "type": "PlayerCount"
+       },
+       "type": "Ref"
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Blood",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Token",
+      "types": [
+       "Artifact",
+       "Blood"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "End",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ attacks, you may sacrifice two Blood tokens. If you do, you may put a Vampire card from your hand onto the battlefield tapped and attacking. It gains indestructible until end of turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "controller": "You",
+       "properties": [
+        {
+         "type": "Token"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Subtype": "Blood"
+        }
+       ]
+      },
+      "type": "Sacrifice"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": {
+       "signal": "OptionalEffectPerformed",
+       "type": "EffectOutcome"
+      },
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "destination": "Battlefield",
+       "enter_tapped": true,
+       "enter_transformed": false,
+       "enters_attacking": true,
+       "origin": "Hand",
+       "owner_library": false,
+       "target": {
+        "controller": "You",
+        "properties": [
+         {
+          "type": "InZone",
+          "zone": "Hand"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         {
+          "Subtype": "Vampire"
+         }
+        ]
+       },
+       "type": "ChangeZone"
+      },
+      "forward_result": true,
+      "kind": "Spell",
+      "optional": true,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": "UntilEndOfTurn",
+       "effect": {
+        "duration": "UntilEndOfTurn",
+        "static_abilities": [
+         {
+          "active_zones": [],
+          "affected": {
+           "type": "ParentTarget"
+          },
+          "affected_zone": null,
+          "characteristic_defining": false,
+          "condition": null,
+          "description": "gain indestructible",
+          "effect_zone": null,
+          "mode": "Continuous",
+          "modifications": [
+           {
+            "keyword": "Indestructible",
+            "type": "AddKeyword"
+           }
+          ]
+         }
+        ],
+        "target": {
+         "type": "ParentTarget"
+        },
+        "type": "GenericEffect"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "sub_link": "SequentialSibling",
+       "target_prompt": null
+      },
+      "sub_link": "SequentialSibling",
+      "target_choice_timing": "Resolution",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ }
+}
