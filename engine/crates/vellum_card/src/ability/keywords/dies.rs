@@ -58,6 +58,7 @@ const fn return_with(counters: &'static [(CounterKind, Amount)]) -> PutOnto {
         counters,
         changed: &[],
         attacking_if: None,
+        counters_if: None,
     }
 }
 

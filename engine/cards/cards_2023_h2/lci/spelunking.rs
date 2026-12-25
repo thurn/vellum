@@ -28,6 +28,7 @@ static DRAW_THEN_LAND: Effect = sequence(&[
         counters: &[],
         changed: &[],
         attacking_if: None,
+        counters_if: None,
     }),
     if_then(
         Condition::Is(those(), Filter::Subtype(Subtype::Cave)),

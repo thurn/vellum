@@ -699,6 +699,7 @@ fn dungeon_rooms_refuse_instructions_that_need_a_source() {
         counters: &[],
         changed: &[],
         attacking_if: None,
+        counters_if: None,
     });
     static DAMAGE: Effect = deal_damage_to(Players::EachOpponent, 2);
     static NESTED_DAMAGE: Effect = sequence(&[if_then(Condition::TurnOf(Players::You), &DAMAGE)]);
@@ -715,6 +716,7 @@ fn dungeon_rooms_refuse_instructions_that_need_a_source() {
         counters: &[],
         changed: &[],
         attacking_if: None,
+        counters_if: None,
     });
     static PUT_LINKED: Effect = put_onto_battlefield(&PutOnto {
         objects: target(),
@@ -725,6 +727,7 @@ fn dungeon_rooms_refuse_instructions_that_need_a_source() {
         counters: &[],
         changed: &[],
         attacking_if: None,
+        counters_if: None,
     });
 
     let room_checked = |effect: &'static Effect| {

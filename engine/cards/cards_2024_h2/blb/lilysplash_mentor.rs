@@ -26,6 +26,7 @@ pub static CARD: CardDef = Printed::LilysplashMentor
                 counters: &[(CounterKind::PlusOne, Amount::Fixed(1))],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
         ]))])
     .card();

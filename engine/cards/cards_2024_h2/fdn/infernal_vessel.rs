@@ -20,6 +20,7 @@ static RETURN: PutOnto = PutOnto {
     counters: &[(CounterKind::PlusOne, Amount::Fixed(2))],
     changed: &[Modification::AddSubtype(Subtype::Demon)],
     attacking_if: None,
+    counters_if: None,
 };
 /// "If it wasn't a Demon", as it last existed on the battlefield.
 static NOT_DEMON: Condition = Condition::Not(&Condition::Is(

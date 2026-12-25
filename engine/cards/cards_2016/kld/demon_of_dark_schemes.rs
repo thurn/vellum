@@ -8,7 +8,7 @@
 //! {2}{B}, Pay {E}{E}{E}{E}: Put target creature card from a graveyard onto the battlefield tapped
 //! under your control.
 // End of the generated card header.
-// Provisional (unread 886c411f5359, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 1751dfbd1143, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -47,6 +47,7 @@ pub static CARD: CardDef = Printed::DemonOfDarkSchemes
             counters: &[],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         })),
     ])
     .card();

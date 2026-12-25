@@ -8,7 +8,7 @@
 //! {4}{B}: Return this card from your graveyard to the battlefield tapped.
 //! Crew 2
 // End of the generated card header.
-// Provisional (unread a50d1407d420, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread b7b77352b6ff, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -37,6 +37,7 @@ pub static CARD: CardDef = Printed::TheFalconAirshipRestored
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
         Ability::crew(2),
     ])

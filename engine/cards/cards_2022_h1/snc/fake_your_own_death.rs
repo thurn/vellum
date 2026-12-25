@@ -24,6 +24,7 @@ const RETURNS_WITH_TREASURE: &[Effect] = &[
         counters: &[],
         changed: &[],
         attacking_if: None,
+        counters_if: None,
     }),
     create_tokens(you(), &TREASURE, 1),
 ];

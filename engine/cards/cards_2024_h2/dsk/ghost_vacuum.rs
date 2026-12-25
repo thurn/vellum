@@ -25,6 +25,7 @@ static SPIRITS: PutOnto = PutOnto {
         Modification::AddSubtype(Subtype::Spirit),
     ],
     attacking_if: None,
+    counters_if: None,
 };
 
 pub static CARD: CardDef = Printed::GhostVacuum

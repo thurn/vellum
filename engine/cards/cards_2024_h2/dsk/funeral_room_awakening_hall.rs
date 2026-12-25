@@ -37,6 +37,7 @@ pub static CARD: CardDef = room(&doors(
             counters: &[],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         }))]),
     ),
 ));

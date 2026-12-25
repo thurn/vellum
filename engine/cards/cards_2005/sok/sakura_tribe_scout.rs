@@ -25,6 +25,7 @@ pub static CARD: CardDef = Printed::SakuraTribeScout
             counters: &[],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         }),
     ]))])
     .card();

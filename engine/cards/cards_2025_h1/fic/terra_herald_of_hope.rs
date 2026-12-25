@@ -7,7 +7,7 @@
 //! Whenever Terra deals combat damage to a player, you may pay {2}. When you do, return target
 //! creature card with power 3 or less from your graveyard to the battlefield tapped.
 // End of the generated card header.
-// Provisional (unread 49fbb0aab38e, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 223babb5cdba, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -46,6 +46,7 @@ pub static CARD: CardDef = Printed::TerraHeraldOfHope
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
     ])
     .flavor_words(&[FlavorWord::new(0, "Trance")])

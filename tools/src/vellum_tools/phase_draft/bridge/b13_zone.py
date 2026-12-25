@@ -196,7 +196,7 @@ def return_itself(code: Node, build: Build) -> str:
     return (
         "put_onto_battlefield(&PutOnto { objects: this(), under: None, "
         f"tapped: {str(tapped).lower()}, linked: false, attacking: None, "
-        f"counters: &[{', '.join(counters)}], changed: &[], attacking_if: None }})"
+        f"counters: &[{', '.join(counters)}], changed: &[], attacking_if: None, counters_if: None }})"
     )
 
 

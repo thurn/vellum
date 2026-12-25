@@ -55,6 +55,7 @@ pub static CARD: CardDef = Printed::HaviTheAllFather
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
     ])
     .flavor_words(&[FlavorWord::new(1, "Sage Project")])

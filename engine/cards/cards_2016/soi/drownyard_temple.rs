@@ -5,7 +5,7 @@
 //! {T}: Add {C}.
 //! {3}: Return this card from your graveyard to the battlefield tapped.
 // End of the generated card header.
-// Provisional (unread 32a98d9e61d8, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread b2a8b561d67e, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -24,6 +24,7 @@ pub static CARD: CardDef = Printed::DrownyardTemple
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
     ])
     .card();

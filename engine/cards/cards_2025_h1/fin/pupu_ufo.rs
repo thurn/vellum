@@ -37,6 +37,7 @@ pub static CARD: CardDef = Printed::PupuUfo
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
         ])),
         Ability::activated(Cost::mana(mana("{3}"))).effect(&modify(

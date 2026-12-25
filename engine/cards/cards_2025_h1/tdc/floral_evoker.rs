@@ -6,7 +6,7 @@
 //! {G}, Discard a creature card: Return target land card from your graveyard to the battlefield
 //! tapped.
 // End of the generated card header.
-// Provisional (unread de640d7e7be0, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 31b02d70271d, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -40,6 +40,7 @@ pub static CARD: CardDef = Printed::FloralEvoker
             counters: &[],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         })),
     ])
     .card();

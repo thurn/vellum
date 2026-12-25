@@ -21,6 +21,7 @@ const CREATURE_FROM_HAND: PutOnto = PutOnto {
     counters: &[],
     changed: &[],
     attacking_if: None,
+    counters_if: None,
 };
 
 pub static CARD: CardDef = Printed::WumpusAberration

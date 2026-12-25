@@ -36,6 +36,7 @@ pub static CARD: CardDef = Printed::ValkyriesCall
             linked: false,
             attacking: None,
             attacking_if: None,
+            counters_if: None,
         })),
     ])
     .card();

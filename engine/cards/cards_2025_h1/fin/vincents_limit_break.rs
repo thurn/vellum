@@ -27,6 +27,7 @@ const RETURNS: Ability =
         counters: &[],
         changed: &[],
         attacking_if: None,
+        counters_if: None,
     }));
 
 /// A mode's "3/2": the base power and toughness it chooses.

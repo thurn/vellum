@@ -4,7 +4,7 @@
 //!
 //! Put target land card from a graveyard onto the battlefield under your control.
 // End of the generated card header.
-// Provisional (unread fe196388401a, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 0c3101ec0136, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -24,5 +24,6 @@ pub static CARD: CardDef = Printed::Restore
             counters: &[],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         }))])
     .card();

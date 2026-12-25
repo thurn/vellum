@@ -46,6 +46,7 @@ pub static CARD: CardDef = Printed::AnzragsRampage
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
             modify(
                 those(),

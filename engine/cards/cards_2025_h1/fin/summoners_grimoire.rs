@@ -45,6 +45,7 @@ pub static CARD: CardDef = Printed::SummonersGrimoire
             counters: &[],
             changed: &[],
             attacking_if: Some(&Filter::Types(Types::ENCHANTMENT)),
+            counters_if: None,
         }),
     ]))])
     .card()

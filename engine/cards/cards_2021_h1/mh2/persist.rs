@@ -29,5 +29,6 @@ pub static CARD: CardDef = Printed::Persist
             counters: &[(CounterKind::MinusOne, Amount::Fixed(1))],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         }))])
     .card();

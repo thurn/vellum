@@ -5,7 +5,7 @@
 //! Tap five untapped Zombies you control: Put target creature card from a graveyard onto the
 //! battlefield under your control.
 // End of the generated card header.
-// Provisional (unread e70e22376759, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 5348774658e7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -37,5 +37,6 @@ pub static CARD: CardDef = Printed::GravespawnSovereign
         counters: &[],
         changed: &[],
         attacking_if: None,
+        counters_if: None,
     }))])
     .card();

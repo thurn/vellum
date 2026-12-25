@@ -22,7 +22,7 @@ impl Malformed {
                 "an exalted counter gives its permanent the ability: list `Ability::exalted()` in the face's `.grants(...)`"
             }
             Malformed::ArrivalCounters => {
-                "`counters` of a `PutOnto` or an `Arrival` lists each kind once, and at most `MOST_ARRIVAL_COUNTERS` kinds"
+                "`counters` of a `PutOnto` or an `Arrival` lists each kind once, and at most `MOST_ARRIVAL_COUNTERS` kinds, and `counters_if` names a card type and goes with `counters`"
             }
             Malformed::PreventionRider => {
                 "the `then` of an `Effect::PreventDamage` names by index an ability of the face written with `Trigger::REFLEXIVE`, and the shield prevents the next damage to you: build it with `prevent_next_damage_then`"

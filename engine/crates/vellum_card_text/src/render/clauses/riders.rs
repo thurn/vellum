@@ -65,6 +65,7 @@ impl Ctx {
                 linked: false,
                 attacking: None,
                 attacking_if: None,
+                counters_if: None,
                 counters: &[],
                 changed: &[],
             }),
@@ -130,6 +131,7 @@ impl Ctx {
                 counters: [],
                 changed: [],
                 attacking_if: None,
+                counters_if: None,
             }),
         ] = effects
         else {

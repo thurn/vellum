@@ -8,7 +8,7 @@
 //! token copy that attacks that opponent this turn if able. They gain haste. Sacrifice them at the
 //! beginning of the next end step. Activate only as a sorcery.)
 // End of the generated card header.
-// Provisional (unread 3bfe3e865afd, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 0ef715021873, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -32,6 +32,7 @@ pub static CARD: CardDef = Printed::RakshasaDebaser
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
         Ability::encore(
             mana("{6}{B}{B}"),

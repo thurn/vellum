@@ -43,6 +43,7 @@ pub static CARD: CardDef = Printed::ShilgengarSireOfFamine
             linked: false,
             attacking: None,
             attacking_if: None,
+            counters_if: None,
             counters: &[(CounterKind::Finality, Amount::Fixed(1))],
             changed: &[Modification::AddSubtype(Subtype::Vampire)],
         })),

@@ -30,16 +30,16 @@ EXPECTED: dict[str, str] = {
         "if_else(Condition::Is(top_of_library(&you(), 1), Filter::Types(Types::CREATURE.union(Types::PLANESWALKER))), &sequence(&[may(you(), &sequence(&[reveal(top_of_library(&you(), 1)), return_to_hand(top_of_library(&you(), 1))])), if_then(Condition::Not(&Condition::Did), &may(you(), &put_into_library(top_of_library(&you(), 1), LibraryPosition::Bottom)))]), &may(you(), &put_into_library(top_of_library(&you(), 1), LibraryPosition::Bottom)))"
     ),
     "deadbridge chant": (
-        "sequence(&[choose_at_random(cards_in(Zone::Graveyard, &you(), Filter::Any)), if_else(Condition::Is(those(), Filter::Types(Types::CREATURE)), &put_onto_battlefield(&PutOnto { objects: those(), under: None, tapped: false, linked: false, attacking: None, counters: &[], changed: &[], attacking_if: None }), &return_to_hand(those()))])"
+        "sequence(&[choose_at_random(cards_in(Zone::Graveyard, &you(), Filter::Any)), if_else(Condition::Is(those(), Filter::Types(Types::CREATURE)), &put_onto_battlefield(&PutOnto { objects: those(), under: None, tapped: false, linked: false, attacking: None, counters: &[], changed: &[], attacking_if: None, counters_if: None }), &return_to_hand(those()))])"
     ),
     "dredge the mire": (
-        "sequence(&[for_each_player(each_opponent(), &choose(that_player(), cards_in(Zone::Graveyard, &Players::ThatPlayer, creature()), Prompt::new(Purpose::Choose).most(1))), put_onto_battlefield(&PutOnto { objects: those(), under: Some(you()), tapped: false, linked: false, attacking: None, counters: &[], changed: &[], attacking_if: None })])"
+        "sequence(&[for_each_player(each_opponent(), &choose(that_player(), cards_in(Zone::Graveyard, &Players::ThatPlayer, creature()), Prompt::new(Purpose::Choose).most(1))), put_onto_battlefield(&PutOnto { objects: those(), under: Some(you()), tapped: false, linked: false, attacking: None, counters: &[], changed: &[], attacking_if: None, counters_if: None })])"
     ),
     "herald's horn": (
         "if_then(Condition::Is(top_of_library(&you(), 1), Filter::All(&[Filter::Types(Types::CREATURE), Filter::Chosen(ChosenKind::CreatureType)])), &may(you(), &sequence(&[reveal(top_of_library(&you(), 1)), return_to_hand(top_of_library(&you(), 1))])))"
     ),
     "lurking predators": (
-        "if_else(Condition::Is(top_of_library(&you(), 1), Filter::Types(Types::CREATURE)), &put_onto_battlefield(&PutOnto { objects: top_of_library(&you(), 1), under: None, tapped: false, linked: false, attacking: None, counters: &[], changed: &[], attacking_if: None }), &may(you(), &put_into_library(top_of_library(&you(), 1), LibraryPosition::Bottom)))"
+        "if_else(Condition::Is(top_of_library(&you(), 1), Filter::Types(Types::CREATURE)), &put_onto_battlefield(&PutOnto { objects: top_of_library(&you(), 1), under: None, tapped: false, linked: false, attacking: None, counters: &[], changed: &[], attacking_if: None, counters_if: None }), &may(you(), &put_into_library(top_of_library(&you(), 1), LibraryPosition::Bottom)))"
     ),
     "visions": (
         "sequence(&[look_at(you(), top_of_library(&target_player(), 5)), may(you(), &shuffle(target_player()))])"

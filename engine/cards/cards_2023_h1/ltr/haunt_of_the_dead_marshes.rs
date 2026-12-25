@@ -6,7 +6,7 @@
 //! {2}{B}: Return this card from your graveyard to the battlefield tapped. Activate only if you
 //! control a legendary creature.
 // End of the generated card header.
-// Provisional (unread b1047270657e, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread f635d0759489, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -35,6 +35,7 @@ pub static CARD: CardDef = Printed::HauntOfTheDeadMarshes
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
     ])
     .card();

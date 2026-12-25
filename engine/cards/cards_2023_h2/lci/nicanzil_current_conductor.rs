@@ -32,6 +32,7 @@ pub static CARD: CardDef = Printed::NicanzilCurrentConductor
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
         ])),
         Ability::triggered(&Trigger::explores_nonland(vellum_card::Subject::A(

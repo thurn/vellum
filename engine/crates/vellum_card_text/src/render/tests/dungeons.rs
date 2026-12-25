@@ -74,6 +74,7 @@ fn a_card_put_from_among_revealed_cards_renders_as_the_room_says() {
                     counters: &[(CounterKind::PlusOne, Amount::Fixed(3))],
                     changed: &[],
                     attacking_if: None,
+                    counters_if: None,
                 }),
                 modify(
                     those(),

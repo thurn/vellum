@@ -127,7 +127,7 @@ def onto_battlefield(code: Node, build: Build, objects: str, owned: bool) -> str
     return (
         f"put_onto_battlefield(&PutOnto {{ objects: {objects}, under: {player}, "
         f"tapped: {str(tapped).lower()}, linked: false, attacking: None, "
-        f"counters: {counters}, changed: &[], attacking_if: None }})"
+        f"counters: {counters}, changed: &[], attacking_if: None, counters_if: None }})"
     )
 
 

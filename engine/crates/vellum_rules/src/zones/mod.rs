@@ -279,6 +279,7 @@ pub(crate) fn put_onto_instruction<L: Layout>(
     let mut entry = Entry {
         controller,
         changed: entry_change(run, onto.changed),
+        counters_if: onto.counters_if,
         ..entry
     };
     if let Some(host) = host {

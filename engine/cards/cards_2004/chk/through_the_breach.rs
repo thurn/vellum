@@ -35,6 +35,7 @@ pub static CARD: CardDef = Printed::ThroughTheBreach
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
             modify(
                 those(),

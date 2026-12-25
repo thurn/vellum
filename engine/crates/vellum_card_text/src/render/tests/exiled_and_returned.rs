@@ -36,6 +36,7 @@ fn cards_exiled_with_an_artifact_return_as_spirits() {
             Modification::AddSubtype(Subtype::Spirit),
         ],
         attacking_if: None,
+        counters_if: None,
     };
     static VACUUM: CardDef = one_face(
         "Test Vacuum",

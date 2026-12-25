@@ -31,6 +31,7 @@ const PUT: Effect = put_onto_battlefield(&PutOnto {
     counters: &[],
     changed: &[],
     attacking_if: None,
+    counters_if: None,
 });
 
 const POWER_FOUR_OR_GREATER: Filter = power_at_least(4);

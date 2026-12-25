@@ -59,6 +59,7 @@ const fn returned(counters: &'static [(CounterKind, Amount)]) -> PutOnto {
         counters,
         changed: &[],
         attacking_if: None,
+        counters_if: None,
     }
 }
 
@@ -77,6 +78,14 @@ fn a_permanent_enters_with_each_kind_of_counter_once() {
         (Lifelink, Amount::Fixed(1)),
     ]);
     static TWICE: PutOnto = returned(&[(Flying, Amount::Fixed(1)), (Flying, Amount::Fixed(1))]);
+    static NONE_IF: PutOnto = PutOnto {
+        counters_if: Some(crate::Types::CREATURE),
+        ..returned(&[])
+    };
+    static ONE_IF: PutOnto = PutOnto {
+        counters_if: Some(crate::Types::CREATURE),
+        ..returned(&[(Flying, Amount::Fixed(1))])
+    };
     const CARD: &[TargetSpec] = &[TargetSpec::graveyard_card(Filter::Any)];
     const fn spell(effect: &'static Effect) -> [Ability; 1] {
         [Ability::spell().targeting(CARD).effect(effect)]
@@ -84,7 +93,11 @@ fn a_permanent_enters_with_each_kind_of_counter_once() {
     static PUT_THREE: [Ability; 1] = spell(&put_onto_battlefield(&THREE));
     static PUT_FOUR: [Ability; 1] = spell(&put_onto_battlefield(&FOUR));
     static PUT_TWICE: [Ability; 1] = spell(&put_onto_battlefield(&TWICE));
+    static PUT_NONE_IF: [Ability; 1] = spell(&put_onto_battlefield(&NONE_IF));
+    static PUT_ONE_IF: [Ability; 1] = spell(&put_onto_battlefield(&ONE_IF));
     assert_eq!(checked(&PUT_THREE), Ok(()));
+    assert_eq!(checked(&PUT_ONE_IF), Ok(()));
+    assert_eq!(checked(&PUT_NONE_IF), Err(Malformed::ArrivalCounters));
     assert_eq!(checked(&PUT_FOUR), Err(Malformed::ArrivalCounters));
     assert_eq!(checked(&PUT_TWICE), Err(Malformed::ArrivalCounters));
 }

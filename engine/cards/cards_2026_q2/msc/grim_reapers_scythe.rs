@@ -8,7 +8,7 @@
 //! battlefield with a finality counter on it. Activate only as a sorcery. (If a creature with a
 //! finality counter on it would die, exile it instead.)
 // End of the generated card header.
-// Provisional (unread bac4bc8d7107, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread e75c1fccf293, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Grim Reaper's Scythe
@@ -46,6 +46,7 @@ pub static CARD: CardDef =
                 counters: &[(CounterKind::Finality, Amount::Fixed(1))],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
         ])
         .card()

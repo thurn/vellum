@@ -15,7 +15,7 @@
 //! When this creature transforms into Hideous Fleshwheeler, put target permanent card with mana
 //! value 2 or less from a graveyard onto the battlefield under your control.
 // End of the generated card header.
-// Provisional (unread c5cf3194b2db, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 2673d9e4b907, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -51,6 +51,7 @@ pub static CARD: CardDef = card_with_shape(
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }))]),
     ],
 );

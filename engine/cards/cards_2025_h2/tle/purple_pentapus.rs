@@ -7,7 +7,7 @@
 //! {2}{B}, Tap an untapped creature you control: Return this card from your graveyard to the
 //! battlefield tapped.
 // End of the generated card header.
-// Provisional (unread 89779072f790, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 132603ad1fc1, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -41,6 +41,7 @@ pub static CARD: CardDef = Printed::PurplePentapus
             counters: &[],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         })),
     ])
     .card();

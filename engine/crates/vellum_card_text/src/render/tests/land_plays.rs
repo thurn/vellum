@@ -92,6 +92,7 @@ fn putting_the_source_onto_the_battlefield_from_hand_renders_as_the_card_says() 
         counters: &[],
         changed: &[],
         attacking_if: None,
+        counters_if: None,
     };
     const PUT: Effect = put_onto_battlefield(&ONTO);
     const ABILITY: Ability = Ability::activated(Cost::mana(ManaCost::generic(4)))

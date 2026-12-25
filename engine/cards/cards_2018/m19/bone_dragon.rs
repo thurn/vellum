@@ -6,7 +6,7 @@
 //! {3}{B}{B}, Exile seven other cards from your graveyard: Return this card from your graveyard to
 //! the battlefield tapped.
 // End of the generated card header.
-// Provisional (unread f9a72a483554, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread f46c5490ab5a, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -27,5 +27,6 @@ pub static CARD: CardDef = Printed::BoneDragon
         counters: &[],
         changed: &[],
         attacking_if: None,
+        counters_if: None,
     }))])
     .card();

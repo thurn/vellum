@@ -1,11 +1,15 @@
 //! A card put onto the battlefield as a creature in addition to its other types, with X counters
 //! ([CR 205.1b]): "all the object’s prior card types, supertypes, and subtypes are retained".
 //!
+//! Or one that gets counters only if it enters as a creature ([CR 614.12]): "check the
+//! characteristics of the permanent as it would exist on the battlefield".
+//!
 //! [CR 205.1b]: https://yawgatog.com/resources/magic-rules/#R2051b
+//! [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
 
 use vellum_card::{CounterKind, Subtype};
-use vellum_engine::Zone;
-use vellum_scenario::{P0, Scenario};
+use vellum_engine::{DecisionKind, Zone};
+use vellum_scenario::{Action, P0, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM};
 
 use crate::{names, props};
@@ -20,6 +24,11 @@ const PACIFISM: &str = names::PACIFISM;
 const BEAR: &str = props::GREEN_CREATURE.card;
 const PLAINS: &str = names::PLAINS;
 const ISLAND: &str = names::ISLAND;
+
+const JUNO: &str = names::WHAT_MUST_BE_DONE;
+const GRIST: &str = names::GRIST_THE_HUNGER_TIDE;
+const HELIOD: &str = names::HELIOD_SUN_CROWNED;
+const THALIA: &str = names::THALIA_GUARDIAN_OF_THRABEN;
 
 const PLUS: CounterKind = CounterKind::PlusOne;
 
@@ -102,6 +111,69 @@ const AS_A_SPIRIT: &[Scenario] = &[
         ]),
 ];
 
+/// The mode "Return target historic permanent card from your graveyard to the battlefield".
+const RETURN: Action = ME.answers(DecisionKind::Mode, Pick::Number { n: 1 });
+
+/// "It enters with two additional +1/+1 counters on it if it's a creature." Grist is a creature
+/// card in the graveyard and not on the battlefield, and Heliod is a creature there only with a
+/// devotion to white of five or more, which counts his own {W}.
+const IF_A_CREATURE: &[Scenario] = &[
+    Scenario::new("Grist returns as a planeswalker without +1/+1 counters")
+        .interaction(&[GRIST])
+        .battlefield(P0, &[PLAINS; 5])
+        .graveyard(P0, &[GRIST])
+        .hand(P0, &[JUNO])
+        .actions(&[
+            ME.casts(JUNO),
+            RETURN,
+            Resolve,
+            ME.creature(GRIST, false),
+            ME.has_loyalty(GRIST, 3),
+            ME.counters(GRIST, PLUS, 0),
+        ]),
+    Scenario::new("A God below its devotion returns without +1/+1 counters")
+        .interaction(&[HELIOD, ANTHEM])
+        .battlefield(P0, &[ANTHEM, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS])
+        .graveyard(P0, &[HELIOD])
+        .hand(P0, &[JUNO])
+        .actions(&[
+            ME.casts(JUNO),
+            RETURN,
+            Resolve,
+            ME.creature(HELIOD, false),
+            ME.counters(HELIOD, PLUS, 0),
+        ]),
+    Scenario::new("A God whose own mana cost completes its devotion returns with two counters")
+        .interaction(&[HELIOD, ANTHEM])
+        .battlefield(
+            P0,
+            &[ANTHEM, ANTHEM, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS],
+        )
+        .graveyard(P0, &[HELIOD])
+        .hand(P0, &[JUNO])
+        .actions(&[
+            ME.casts(JUNO),
+            RETURN,
+            Resolve,
+            ME.creature(HELIOD, true),
+            ME.counters(HELIOD, PLUS, 2),
+            ME.pt(HELIOD, 9, 9),
+        ]),
+    Scenario::new("A legendary creature returns with two counters")
+        .interaction(&[THALIA])
+        .battlefield(P0, &[PLAINS; 5])
+        .graveyard(P0, &[THALIA])
+        .hand(P0, &[JUNO])
+        .actions(&[
+            ME.casts(JUNO),
+            RETURN,
+            Resolve,
+            ME.counters(THALIA, PLUS, 2),
+            ME.pt(THALIA, 4, 3),
+        ]),
+];
+
 /// This module's scenarios by the card that returns the other, which the oracles play as that
 /// card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(AWAKENING, AS_A_SPIRIT)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
+    &[(AWAKENING, AS_A_SPIRIT), (JUNO, IF_A_CREATURE)];

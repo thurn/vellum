@@ -368,7 +368,8 @@ pub enum Malformed {
     /// triggered ability, which layer 6 grants from there.
     ExaltedCounter,
     /// A permanent that enters with more kinds of counter than
-    /// [`crate::effect::MOST_ARRIVAL_COUNTERS`], or with one kind listed twice.
+    /// [`crate::effect::MOST_ARRIVAL_COUNTERS`], or with one kind listed twice, or a
+    /// [`crate::PutOnto::counters_if`] with no counters or no card type.
     ArrivalCounters,
     /// An [`Effect::PreventDamage`] whose `then` names no [`crate::Trigger::REFLEXIVE`] ability
     /// of the face, or that does more than prevent the next damage to you.

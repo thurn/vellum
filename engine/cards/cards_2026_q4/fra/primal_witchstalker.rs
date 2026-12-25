@@ -7,7 +7,7 @@
 //! graveyard to the battlefield tapped. (To mill four cards, put the top four cards of your library
 //! into your graveyard.)
 // End of the generated card header.
-// Provisional (unread eb65282c6849, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 245aea5f52e2, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -30,6 +30,7 @@ pub static CARD: CardDef = Printed::PrimalWitchstalker
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
     ])
     .card();

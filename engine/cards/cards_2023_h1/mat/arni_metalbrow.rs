@@ -43,6 +43,7 @@ static PAY_TO_PUT: Effect = sequence(&[
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
         ]),
     ),

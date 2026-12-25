@@ -7,7 +7,7 @@
 //! Basic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal
 //! it, put it into your hand, then shuffle.)
 // End of the generated card header.
-// Provisional (unread 5ba54a4f6981, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 1e3b439b16e7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -29,6 +29,7 @@ pub static CARD: CardDef = Printed::GraveUpheaval
                     counters: &[],
                     changed: &[],
                     attacking_if: None,
+                    counters_if: None,
                 }),
                 modify(
                     those(),

@@ -108,7 +108,7 @@ def onto(objects: str, tapped: bool = False, under: str = "None") -> str:
     return (
         f"put_onto_battlefield(&PutOnto {{ objects: {objects}, under: {under}, "
         f"tapped: {str(tapped).lower()}, linked: false, attacking: None, "
-        "counters: &[], changed: &[], attacking_if: None })"
+        "counters: &[], changed: &[], attacking_if: None, counters_if: None })"
     )
 
 

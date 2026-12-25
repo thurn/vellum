@@ -4005,5 +4005,18 @@
     "card": "Kaito, Dancing Shadow",
     "scenario": "After a creature is returned, two loyalty abilities are activated",
     "gap": "Forge asks which creature to return, if any, in one question, where Vellum asks whether to return one and then which. The harness uses the yes and has no question left for the creature. With one creature to return, Forge plays the ability."
+  },
+  {
+    "oracle": "xmage",
+    "card": "What Must Be Done",
+    "scenario": "Grist returns as a planeswalker without +1/+1 counters",
+    "failure": "+1/+1 counters on Grist, the Hunger Tide expected:<0> but was:<2>",
+    "gap": "XMage gives Grist two +1/+1 counters, because it still finds it a creature as it enters. CR 614.12 asks about \"the permanent as it would exist on the battlefield\", and the ruling of 2021-06-18 says that \"once it enters the battlefield, it is no longer a creature\". data/oracle-divergences.json can't record it, since it needs the other oracle to pass and both fail here."
+  },
+  {
+    "oracle": "forge",
+    "card": "What Must Be Done",
+    "scenario": "Grist returns as a planeswalker without +1/+1 counters",
+    "gap": "Forge gives Grist two +1/+1 counters, because it still finds it a creature as it enters. CR 614.12 asks about \"the permanent as it would exist on the battlefield\", and the ruling of 2021-06-18 says that \"once it enters the battlefield, it is no longer a creature\". data/oracle-divergences.json can't record it, since it needs the other oracle to pass and both fail here."
   }
 ]

@@ -32,6 +32,7 @@ pub static CARD: CardDef = Printed::ResurrectedCultist
             counters: &[(CounterKind::Finality, Amount::Fixed(1))],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         }))])
     .flavor_words(&[FlavorWord::new(0, "Delirium")])
     .card();

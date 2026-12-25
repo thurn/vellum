@@ -94,6 +94,7 @@ pub static CARD: CardDef =
                         counters: &[(CounterKind::PlusOne, Amount::Fixed(3))],
                         changed: &[],
                         attacking_if: None,
+                        counters_if: None,
                     }),
                     modify(
                         those(),

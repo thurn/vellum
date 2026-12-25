@@ -12,21 +12,19 @@
 
 use crate::prelude::*;
 
-/// "Return it to the battlefield": with two +1/+1 counters if it is a creature card.
-const fn back(counters: &'static [(CounterKind, Amount)]) -> PutOnto {
-    PutOnto {
-        objects: target(),
-        under: None,
-        tapped: false,
-        linked: false,
-        attacking: None,
-        counters,
-        changed: &[],
-        attacking_if: None,
-    }
-}
-static PLAIN: PutOnto = back(&[]);
-static GROWN: PutOnto = back(&[(CounterKind::PlusOne, Amount::Fixed(2))]);
+/// "Return it to the battlefield. It enters with two additional +1/+1 counters on it if it's a
+/// creature."
+static RETURNED: PutOnto = PutOnto {
+    objects: target(),
+    under: None,
+    tapped: false,
+    linked: false,
+    attacking: None,
+    counters: &[(CounterKind::PlusOne, Amount::Fixed(2))],
+    changed: &[],
+    attacking_if: None,
+    counters_if: Some(Types::CREATURE),
+};
 
 pub static CARD: CardDef = Printed::WhatMustBeDone
     .abilities(&[Ability::modal(&Modal::choose_one(&[
@@ -38,11 +36,7 @@ pub static CARD: CardDef = Printed::WhatMustBeDone
         )
         .costed(ManaCost::NONE, Some("Let the World Burn")),
         Mode::new(
-            &if_else(
-                Condition::Is(target(), creature()),
-                &put_onto_battlefield(&GROWN),
-                &put_onto_battlefield(&PLAIN),
-            ),
+            &put_onto_battlefield(&RETURNED),
             &[TargetSpec::graveyard_card(Filter::All(&[
                 Filter::Types(Types::PERMANENT),
                 Filter::Historic,

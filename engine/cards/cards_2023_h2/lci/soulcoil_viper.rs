@@ -6,7 +6,7 @@
 //! battlefield with a finality counter on it. Activate only as a sorcery. (If a creature with a
 //! finality counter on it would die, exile it instead.)
 // End of the generated card header.
-// Provisional (unread 41653078eba9, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 3703fbc43d8c, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -28,6 +28,7 @@ pub static CARD: CardDef = Printed::SoulcoilViper
                 counters: &[(CounterKind::Finality, Amount::Fixed(1))],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
     ])
     .card();

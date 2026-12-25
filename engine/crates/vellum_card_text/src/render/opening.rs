@@ -25,6 +25,7 @@ impl Ctx {
             "You may reveal this card from your opening hand.".to_owned()
         } else if let Effect::PutOntoBattlefield(onto) = first
             && onto.objects == Objects::This
+            && onto.counters_if.is_none()
         {
             let counters = if onto.counters.is_empty() {
                 String::new()

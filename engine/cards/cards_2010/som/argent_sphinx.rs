@@ -6,7 +6,7 @@
 //! Metalcraft — {U}: Exile this creature. Return it to the battlefield under your control at the
 //! beginning of the next end step. Activate only if you control three or more artifacts.
 // End of the generated card header.
-// Provisional (unread 3a524e7b25a5, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 2d67735d146f, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -35,6 +35,7 @@ pub static CARD: CardDef = Printed::ArgentSphinx
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
         ),
     ])

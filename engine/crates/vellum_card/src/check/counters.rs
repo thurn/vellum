@@ -30,6 +30,12 @@ pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
         _ => {}
     }
     let arriving = effect.arrival_counters();
+    if let Effect::PutOntoBattlefield(put) | Effect::PutOntoAttached { put, .. } = effect
+        && let Some(types) = put.counters_if
+        && (arriving.is_empty() || types.is_empty())
+    {
+        return Err(Malformed::ArrivalCounters);
+    }
     if arriving.len() > MOST_ARRIVAL_COUNTERS {
         return Err(Malformed::ArrivalCounters);
     }

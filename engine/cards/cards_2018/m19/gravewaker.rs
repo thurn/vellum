@@ -5,7 +5,7 @@
 //! Flying (This creature can't be blocked except by creatures with flying or reach.)
 //! {5}{B}{B}: Return target creature card from your graveyard to the battlefield tapped.
 // End of the generated card header.
-// Provisional (unread 4d862d63b01e, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 53805e2372f9, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -26,5 +26,6 @@ pub static CARD: CardDef = Printed::Gravewaker
             counters: &[],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         }))])
     .card();

@@ -8,7 +8,7 @@
 //! counter on it. Activate only as a sorcery. (If a permanent with a finality counter on it would
 //! be put into a graveyard, exile it instead.)
 // End of the generated card header.
-// Provisional (unread 28b0155481e1, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 5ad23f040ecd, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::VIBRANIUM;
@@ -32,6 +32,7 @@ pub static CARD: CardDef = Printed::ShurisFabricator
                 counters: &[(CounterKind::Finality, Amount::Fixed(1))],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
     ])
     .card()

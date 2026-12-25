@@ -36,5 +36,6 @@ pub static CARD: CardDef = Printed::AbuelosAwakening
                 Modification::SetBasePt(&Amount::Fixed(1), &Amount::Fixed(1)),
             ],
             attacking_if: None,
+            counters_if: None,
         }))])
     .card();

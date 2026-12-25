@@ -24,6 +24,7 @@ pub static CARD: CardDef = Printed::RelentlessXAtm092
                 counters: &[(CounterKind::Finality, Amount::Fixed(1))],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
     ])
     .card();

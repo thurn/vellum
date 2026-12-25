@@ -8,7 +8,7 @@
 //! • Put target non-Dragon creature card from a graveyard onto the battlefield under your control.
 //! You lose 2 life.
 // End of the generated card header.
-// Provisional (unread b4b6b02cc4fd, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 0d952fcfe0c8, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -32,6 +32,7 @@ pub static CARD: CardDef = Printed::JunjiTheMidnightSky
                         counters: &[],
                         changed: &[],
                         attacking_if: None,
+                        counters_if: None,
                     }),
                     lose_life(you(), 2),
                 ]),

@@ -8,7 +8,7 @@
 //! Spacecraft. Station only as a sorcery. It's an artifact creature at 10+.)
 //! 10+ | Flying
 // End of the generated card header.
-// Provisional (unread 951b241afc55, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 0a506936da52, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -21,6 +21,7 @@ static JOINED_EFFECT_0: Effect = put_onto_battlefield(&PutOnto {
     counters: &[(CounterKind::Finality, Amount::Fixed(1))],
     changed: &[],
     attacking_if: None,
+    counters_if: None,
 });
 
 pub static CARD: CardDef = Printed::USSReliantFromHellsHeart

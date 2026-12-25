@@ -6,7 +6,7 @@
 //! • You may put a land card from your hand onto the battlefield tapped.
 //! • Return target land card from your graveyard to the battlefield tapped.
 // End of the generated card header.
-// Provisional (unread bc5c64953dfc, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread b1f3ff0a29be, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -40,6 +40,7 @@ pub static CARD: CardDef = Printed::Scaretiller
                     counters: &[],
                     changed: &[],
                     attacking_if: None,
+                    counters_if: None,
                 }),
                 &[TargetSpec::one(
                     TargetKind::GraveyardCard,

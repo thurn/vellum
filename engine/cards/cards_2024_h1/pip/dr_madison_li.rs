@@ -8,7 +8,7 @@
 //! {T}, Pay {E}{E}{E}{E}{E}: Return target artifact card from your graveyard to the battlefield
 //! tapped.
 // End of the generated card header.
-// Provisional (unread 839853435f84, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread dea7af7aabca, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -55,6 +55,7 @@ pub static CARD: CardDef = Printed::DrMadisonLi
             counters: &[],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         })),
     ])
     .card();

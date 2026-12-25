@@ -21,7 +21,7 @@ ANY_CREATURE = f"{GRAVEYARD}Filter::Types(Types::CREATURE))"
 UNDER_YOU = (
     "put_onto_battlefield(&PutOnto { objects: target(), under: Some(you()), "
     "tapped: false, linked: false, attacking: None, counters: &[], changed: &[], "
-    "attacking_if: None })"
+    "attacking_if: None, counters_if: None })"
 )
 HASTE = (
     "modify(those(), &[Modification::AddKeywords(Keywords::HASTE)], "
@@ -89,7 +89,7 @@ def drafted(name: str) -> draft.Draft:
                 "Ability::triggered(&Trigger::DIES).effect(&put_onto_battlefield("
                 "&PutOnto { objects: Objects::TriggeredOnIn(Zone::Graveyard), "
                 "under: None, tapped: true, linked: false, attacking: None, "
-                "counters: &[], changed: &[], attacking_if: None }))"
+                "counters: &[], changed: &[], attacking_if: None, counters_if: None }))"
             ],
         ),
     ],

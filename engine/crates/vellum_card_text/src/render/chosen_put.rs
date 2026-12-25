@@ -42,6 +42,7 @@ impl Ctx {
                 counters,
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
         ) = (choose, next)
         else {
@@ -153,6 +154,7 @@ impl Ctx {
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
         ) = (choose, next)
         else {
@@ -201,6 +203,7 @@ impl Ctx {
                 counters,
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
         ) = (choose, next)
         else {

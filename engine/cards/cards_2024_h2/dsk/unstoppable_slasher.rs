@@ -27,6 +27,7 @@ const RETURN_STUNNED: Effect = put_onto_battlefield(&PutOnto {
     counters: &[(CounterKind::Stun, Amount::Fixed(2))],
     changed: &[],
     attacking_if: None,
+    counters_if: None,
 });
 
 pub static CARD: CardDef = Printed::UnstoppableSlasher

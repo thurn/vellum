@@ -30,6 +30,7 @@ const NINJUTSU_ONTO: PutOnto = PutOnto {
     counters: &[],
     changed: &[],
     attacking_if: None,
+    counters_if: None,
 };
 
 impl Ability {

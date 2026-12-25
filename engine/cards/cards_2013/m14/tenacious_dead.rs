@@ -5,7 +5,7 @@
 //! When this creature dies, you may pay {1}{B}. If you do, return it to the battlefield tapped
 //! under its owner's control.
 // End of the generated card header.
-// Provisional (unread 6b7528543dd1, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 78b9f41a2d98, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -24,6 +24,7 @@ pub static CARD: CardDef = Printed::TenaciousDead
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
         ),
     ]))])

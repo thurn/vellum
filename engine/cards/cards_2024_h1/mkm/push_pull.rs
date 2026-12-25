@@ -43,6 +43,7 @@ pub static CARD: CardDef = card_with_shape(
                         linked: false,
                         attacking: None,
                         attacking_if: None,
+                        counters_if: None,
                         counters: &[],
                         changed: &[],
                     }),

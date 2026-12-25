@@ -28,6 +28,7 @@ pub static CARD: CardDef = Printed::DeadlyPlot
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
             &[TargetSpec::graveyard_card(Filter::All(&[
                 Filter::Types(Types::CREATURE),

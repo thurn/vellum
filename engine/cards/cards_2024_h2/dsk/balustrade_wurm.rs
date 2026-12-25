@@ -38,6 +38,7 @@ pub static CARD: CardDef = Printed::BalustradeWurm
                 counters: &[(CounterKind::Finality, Amount::Fixed(1))],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
     ])
     .flavor_words(&[FlavorWord::new(1, "Delirium")])

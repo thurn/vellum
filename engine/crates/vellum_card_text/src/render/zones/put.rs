@@ -366,7 +366,7 @@ impl Ctx {
     /// "Return this card from your graveyard to the battlefield tapped with a finality counter on
     /// it", "put this card from your hand onto the battlefield": an ability that works in the
     /// zone its card is in, and puts the card itself onto the battlefield.
-    fn put_itself_onto(&self, onto: &PutOnto, tapped: &str) -> Option<String> {
+    fn put_itself_onto(&mut self, onto: &PutOnto, tapped: &str) -> Option<String> {
         // "If this card is exiled, put it onto the battlefield attacking": a triggered ability
         // that works only in exile, which says where the card must be.
         if onto.objects == Objects::This
@@ -379,7 +379,7 @@ impl Ctx {
                 .ability
                 .is_some_and(|a| a.zones() == ZoneSet::EXILE && a.trigger().is_some())
         {
-            let counters = with_counters(onto, false);
+            let counters = self.with_counters(onto, false);
             return Some(format!(
                 "if this card is exiled, put it onto the battlefield{tapped}{counters}"
             ));
@@ -387,7 +387,7 @@ impl Ctx {
         if onto.objects != Objects::This || onto.under.is_some() {
             return None;
         }
-        let counters = with_counters(onto, false);
+        let counters = self.with_counters(onto, false);
         let from = match self.ability?.zones() {
             ZoneSet::GRAVEYARD => "your graveyard",
             zones if zones == ZoneSet::GRAVEYARD.union(ZoneSet::EXILE) => {
@@ -471,7 +471,7 @@ impl Ctx {
         {
             return None;
         }
-        let counters = with_counters(onto, false);
+        let counters = self.with_counters(onto, false);
         let changed = self.changed_as_entering(onto.changed, true)?;
         let changed = changed.replacen("they're ", "those creatures are ", 1);
         self.plural = true;
@@ -546,7 +546,7 @@ impl Ctx {
             && matches!(onto.under, None | Some(Players::You))
             && self.chooses_searched_exile_at_random()
         {
-            let counters = with_counters(onto, false);
+            let counters = self.with_counters(onto, false);
             return self.clause(Players::You, ("put", "puts"), |_| {
                 format!("it onto the battlefield{tapped}{counters}")
             });
@@ -599,7 +599,7 @@ impl Ctx {
             // follows everything said of the card.
             what = what.replacen(" in your graveyard", "", 1) + " from your graveyard";
         }
-        let counters = with_counters(onto, plural && each_exiled.is_none());
+        let counters = self.with_counters(onto, plural && each_exiled.is_none());
         // "Onto the battlefield under your control tapped and attacking" names the control
         // first.
         let rest = if from_graveyard && onto.attacking.is_some() && onto.under.is_some() {
@@ -620,16 +620,20 @@ impl Ctx {
     }
 }
 
-/// " with a hexproof counter and an indestructible counter on it", or nothing.
-fn with_counters(onto: &PutOnto, plural: bool) -> String {
-    if onto.counters.is_empty() {
-        return String::new();
-    }
-    let on = if plural { "each of them" } else { "it" };
-    format!(" with {} on {on}", arrival_counters(onto.counters))
-}
-
 impl Ctx {
+    /// " with a hexproof counter and an indestructible counter on it", or nothing.
+    fn with_counters(&mut self, onto: &PutOnto, plural: bool) -> String {
+        if onto.counters.is_empty() {
+            return String::new();
+        }
+        let on = if plural { "each of them" } else { "it" };
+        let only = onto.counters_if.map_or_else(String::new, |types| {
+            let noun = self.noun(Filter::Types(types), Kind::Permanent);
+            format!(" if it's {}", noun.indefinite(Kind::Permanent))
+        });
+        format!(" with {} on {on}{only}", arrival_counters(onto.counters))
+    }
+
     /// "They are 5/5 Elemental creatures in addition to their other types", "it's a 1/1 Spirit
     /// creature with flying in addition to its other types": a card that enters as a creature of
     /// a fixed size as well. None for any other change.

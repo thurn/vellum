@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- What Must Be Done returned Grist, the Hunger Tide with two +1/+1 counters, and
+  also a God whose controller's devotion was too low for it to be a creature.
+  "It enters with two additional +1/+1 counters on it if it's a creature" asks
+  about the permanent as it enters (see CR 614.12), but the definition asked
+  whether the card in the graveyard was a creature card. `PutOnto::counters_if`
+  now says what the permanent must be, and the rules read it from the permanent
+  as it would exist on the battlefield. Guard: the scenarios `IF_A_CREATURE` in
+  `engine/crates/vellum_cards/src/library/returned_as_creatures.rs`. XMage and
+  Forge both give Grist the counters too, against that rule, so only Vellum
+  guards that one.
+
 - **Tribute to Hunger gained the toughness of the card in the graveyard.** An
   opponent who sacrificed a 2/2 that Giant Growth had made a 5/5 gave its caster
   2 life, not 5. The definition read `Amount::Toughness(those())`, and `those()`

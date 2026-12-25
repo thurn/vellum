@@ -304,7 +304,9 @@ impl Ctx {
             } => self.search_zones(searcher, *owner, zones, filter, count, found, either),
             Effect::Wish { filter } => self.wish(filter),
             // Moves by where an object goes, and looks at hidden cards.
-            Effect::PutOntoBattlefield(onto) => vec![self.put_onto(onto)],
+            Effect::PutOntoBattlefield(onto) => self
+                .additional_counters_if(onto)
+                .unwrap_or_else(|| vec![self.put_onto(onto)]),
             Effect::PutOntoAttached { put, host } => vec![self.put_onto_attached(put, host)],
             Effect::PutIntoLibrary { objects, position } => {
                 self.put_into_library(objects, position)

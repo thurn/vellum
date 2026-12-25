@@ -2070,5 +2070,19 @@
     "scenario": "generated 3: cast from hand with creatures to fight",
     "cr": "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The controller of the spell or ability follows its instructions in the order written. However, replacement effects may modify these actions. In some cases, later text on the card may modify the meaning of earlier text (for example, 'Destroy target creature. It can't be regenerated' or 'Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into its owner's graveyard.') Don't just apply effects step by step without thinking in these cases--read the whole text and apply the rules of English to the text.\"",
     "reason": "Balduvian Bears has power 2 as the first instruction is followed, so it gets no +1/+1 counter and deals only 3 damage to Craw Wurm, which survives; Forge destroys the Wurm."
+  },
+  {
+    "oracle": "xmage",
+    "card": "What Must Be Done",
+    "scenario": "A God below its devotion returns without +1/+1 counters",
+    "cr": "CR 614.12 (https://yawgatog.com/resources/magic-rules/#R61412): \"Some replacement effects modify how a permanent enters the battlefield. (See rules 614.1c-d.) Such effects may come from the permanent itself if they affect only that permanent (as opposed to a general subset of permanents that includes it). They may also come from other sources. To determine which replacement effects apply and how they apply, check the characteristics of the permanent as it would exist on the battlefield, taking into account replacement effects that have already modified how it enters the battlefield (see rule 616.1), continuous effects from the permanent's own static abilities that would apply to it once it's on the battlefield, and continuous effects that already exist and would apply to the permanent.\"",
+    "reason": "XMage asks whether Heliod is a creature before his ability that depends on devotion applies to the entering permanent, so he returns with two +1/+1 counters although he enters as no creature."
+  },
+  {
+    "oracle": "forge",
+    "card": "What Must Be Done",
+    "scenario": "A God whose own mana cost completes its devotion returns with two counters",
+    "cr": "CR 614.12 (https://yawgatog.com/resources/magic-rules/#R61412): \"Some replacement effects modify how a permanent enters the battlefield. (See rules 614.1c-d.) Such effects may come from the permanent itself if they affect only that permanent (as opposed to a general subset of permanents that includes it). They may also come from other sources. To determine which replacement effects apply and how they apply, check the characteristics of the permanent as it would exist on the battlefield, taking into account replacement effects that have already modified how it enters the battlefield (see rule 616.1), continuous effects from the permanent's own static abilities that would apply to it once it's on the battlefield, and continuous effects that already exist and would apply to the permanent.\"",
+    "reason": "Forge does not count the mana cost of the entering Heliod toward his controller's devotion, so it finds a devotion of four and gives no +1/+1 counters although he enters as a creature."
   }
 ]

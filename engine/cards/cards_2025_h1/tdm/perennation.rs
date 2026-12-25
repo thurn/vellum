@@ -30,5 +30,6 @@ pub static CARD: CardDef = Printed::Perennation
             ],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         }))])
     .card();

@@ -6,7 +6,7 @@
 //! At the beginning of your upkeep, put target creature card from a graveyard onto the battlefield
 //! under your control.
 // End of the generated card header.
-// Provisional (unread 17f644b2b53e, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 3ad25b5edb85, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -27,6 +27,7 @@ pub static CARD: CardDef = Printed::DebtorsKnell
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
     ])
     .card();

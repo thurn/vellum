@@ -29,6 +29,7 @@ pub static CARD: CardDef = Printed::Wolfbat
                         counters: &[(CounterKind::Finality, Amount::Fixed(1))],
                         changed: &[],
                         attacking_if: None,
+                        counters_if: None,
                     }),
                 ),
             ])),
