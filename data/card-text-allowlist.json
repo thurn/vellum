@@ -2985,5 +2985,64 @@
       "other",
       "type"
     ]
+  },
+  "Slagstone Refinery": {
+    "reason": "wording",
+    "note": "\"Is put into a graveyard from the battlefield\" is what \"dies\" means, and the exile half says the same without repeating where from.",
+    "missing": [
+      "battlefield",
+      "graveyard"
+    ],
+    "extra": [
+      "die"
+    ]
+  },
+  "Steel Exemplar": {
+    "reason": "wording",
+    "note": "\"Unless two or more colors were spent\" and \"if it's not true that at least 2 were spent\" are the same condition.",
+    "missing": [
+      "unless",
+      "were"
+    ],
+    "extra": [
+      "not",
+      "true"
+    ]
+  },
+  "Su-Chi Cave Guard": {
+    "reason": "wording",
+    "note": "Eight {C} written as eight mana symbols.",
+    "missing": [
+      "8"
+    ],
+    "extra": [
+      "{c}",
+      "{c}",
+      "{c}",
+      "{c}",
+      "{c}",
+      "{c}",
+      "{c}"
+    ]
+  },
+  "Surge Engine": {
+    "reason": "wording",
+    "note": "\"Doesn't have defender\" and \"is a permanent without defender\" are the same condition.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "permanent",
+      "without"
+    ]
+  },
+  "Thran Spider": {
+    "reason": "wording",
+    "note": "You and the target opponent each create one token, written as two instructions in the same order.",
+    "missing": [
+      "you"
+    ],
+    "extra": [],
+    "order": "create -> create, create"
   }
 }
