@@ -3,11 +3,13 @@ effect's parts in, from real cards' Phase JSON."""
 
 import copy
 import json
+import re
 from pathlib import Path
 from typing import Any
 
-from vellum_tools import draft_twins, phase_draft
+from vellum_tools import draft_twins, paths, phase_draft
 from vellum_tools.draft_reading import Reading
+from vellum_tools.phase_draft.oracle_order import DECLARED
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-draft-halves.json"
 CARDS: dict[str, list[dict[str, Any]]] = json.loads(FIXTURE.read_text())
@@ -71,4 +73,13 @@ def test_keywords_keep_the_order_of_the_card() -> None:
         "Modification::AddKeywords(Keywords::TRAMPLE), "
         "Modification::AddKeywords(Keywords::HASTE)"
         in modifications("Chariot of Victory")
+    )
+
+
+def test_the_keyword_order_is_that_of_the_source() -> None:
+    source = paths.REPO / "engine/crates/vellum_card/src/characteristics.rs"
+    block = source.read_text(encoding="utf-8").split("Keywords(u64) {")[1]
+    block = block.split("\n    }\n")[0]
+    assert DECLARED == tuple(
+        re.findall(r"^\s+([A-Z][A-Z_]*) = \d+,", block, re.MULTILINE)
     )

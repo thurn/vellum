@@ -10,32 +10,33 @@ abilities, keeps Phase's order.
 from __future__ import annotations
 
 import re
-from functools import cache
 
-from .. import paths
-
-SOURCE = paths.REPO / "engine/crates/vellum_card/src/characteristics.rs"
 KEYWORDS = re.compile(r"Modification::AddKeywords\((Keywords::[\w.():]+)\)")
 FLAG = re.compile(r"Keywords::([A-Z_]+)")
 SUBTYPE = re.compile(r"Modification::AddSubtype(?:Word)?\(.*?Subtype::(\w+)\)+")
+# Every `Keywords` flag in the order `characteristics.rs` writes them, which the renderer
+# lists them in. A test holds this to the source.
+DECLARED: tuple[str, ...] = tuple(
+    """
+    FIRST_STRIKE DOUBLE_STRIKE BANDING SHADOW ASCEND MENACE FLYING REACH VIGILANCE
+    FLASH HASTE DELVE CONVOKE IMPROVISE TRAMPLE LIFELINK DEATHTOUCH INDESTRUCTIBLE
+    CHANGELING PLAINSWALK ISLANDWALK SWAMPWALK MOUNTAINWALK FORESTWALK PLAINS_MANA
+    ISLAND_MANA SWAMP_MANA MOUNTAIN_MANA FOREST_MANA SHROUD HEXPROOF DEVOID
+    HEXPROOF_FROM_WHITE HEXPROOF_FROM_BLUE HEXPROOF_FROM_BLACK HEXPROOF_FROM_RED
+    HEXPROOF_FROM_GREEN HEXPROOF_FROM_MONOCOLORED HEXPROOF_FROM_INSTANTS
+    HEXPROOF_FROM_ABILITIES HEXPROOF_FROM_MULTICOLORED FLANKING DEFENDER FEAR
+    INTIMIDATE SKULK HORSEMANSHIP INFECT WITHER DECAYED CANT_BLOCK
+    """.split()
+)
 # The pairs the renderer swaps, and only when the set is exactly the pair
 # (`words::keywords`).
 PAIRS = (("TRAMPLE", "HASTE"), ("HEXPROOF", "MENACE"), ("DEATHTOUCH", "LIFELINK"))
 
 
-@cache
-def declared() -> tuple[str, ...]:
-    """Every `Keywords` flag in the order written, which the renderer lists them in."""
-    text = SOURCE.read_text(encoding="utf-8")
-    block = text[text.index("Keywords(u64) {") :]
-    block = block[: block.index("\n    }\n")]
-    return tuple(re.findall(r"^\s+([A-Z][A-Z_]*) = \d+,", block, re.MULTILINE))
-
-
 def canonical(flags: list[str]) -> list[str]:
     """The order `words::keywords` says `flags` in."""
     rank = {"FLASH": 0, "FLYING": 1, "INDESTRUCTIBLE": 3}
-    found = sorted(flags, key=declared().index)
+    found = sorted(flags, key=DECLARED.index)
     found.sort(key=lambda flag: rank.get(flag, 2))
     for first, second in PAIRS:
         if found == [second, first]:
