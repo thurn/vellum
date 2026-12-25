@@ -185,7 +185,7 @@ vellum_card::bit_kinds! {
         /// it ([`crate::event::MatchedEvent::ControlChanged`]), only in a game whose cards
         /// listen to it.
         ControlChanged = 42,
-        /// Cards put into exile from graveyards or the battlefield (`vellum_card`'s
+        /// Cards put into exile from libraries, graveyards or the battlefield (`vellum_card`'s
         /// `TriggerEvent::PutIntoExile`): matched, as "leaves the battlefield" is, before the
         /// cards of the event move (see CR 603.10a), and all of them together.
         PutIntoExile = 43,

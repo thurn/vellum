@@ -38,6 +38,7 @@ mod constrained_choices;
 pub mod continuous;
 pub mod control_changes;
 pub mod copies;
+pub mod copies_of_graveyard_cards;
 pub mod cost_took;
 pub mod costs;
 pub mod counter_clauses;
@@ -168,6 +169,7 @@ pub mod turn_totals;
 pub mod watched_player;
 pub mod x_costs;
 mod x_counters;
+pub mod your_cards_exiled;
 pub mod zone_triggers;
 pub mod zones;
 
@@ -258,7 +260,9 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     exhaust::BY_CARD,
     exiled_and_returned::BY_CARD,
     extended_instructions::BY_CARD,
+    copies_of_graveyard_cards::BY_CARD,
     exiled_as_it_enters::BY_CARD,
+    your_cards_exiled::BY_CARD,
     exiled_by_type::BY_CARD,
     expend::BY_CARD,
     face_down::BY_CARD,

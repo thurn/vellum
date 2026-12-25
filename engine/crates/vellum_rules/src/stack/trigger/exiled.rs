@@ -1,5 +1,5 @@
-//! Matches "whenever one or more cards are put into exile from graveyards and/or the battlefield"
-//! against the cards of one event, before they move.
+//! Matches "whenever one or more cards are put into exile from [zones]" against the
+//! cards of one event, before they move.
 //!
 //! Implements: none. Matches triggers under the rules declared by its parent module.
 
@@ -8,18 +8,23 @@ use vellum_kernel::Number as _;
 use super::subject::MatchSubject;
 use super::times::Caused;
 use crate::card::{TriggerEvent, Words};
+use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::layout::Layout;
-use crate::replacement::event::{EventKind, Reason};
+use crate::replacement::event::EventKind;
 use crate::state::{State, TriggerInfo, Zone};
 use crate::table::GameTable;
 
-/// Matches each "one or more cards are put into exile from graveyards and/or the battlefield"
+/// Matches each "one or more cards are put into exile from [zones]"
 /// listener against all the cards of the batch that go to exile from the zones it names, before
 /// any of them moves (see CR 603.10a), so a permanent exiled with them sees them all. The batch
 /// is one occurrence of the event, from however many zones (see [CR 603.2c]): "An ability
 /// triggers only once each time its trigger event occurs." A token is no card (see CR 111.6), but
 /// a merged permanent that is one may have a card under it.
+///
+/// `exiled` gives each object of the batch that goes to exile and the zone it leaves. "Your
+/// library" and "your graveyard" are the zones of the cards' owner, whoever exiles them
+/// ([`super::graveyard::owner`]), and in the shared-deck format they are every player's.
 ///
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 #[cold]
@@ -27,19 +32,8 @@ use crate::table::GameTable;
 pub(super) fn match_batched_exiles<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
-    leaving: &(impl Iterator<Item = (L::Slot, Zone, Reason)> + Clone),
-    leaving_graveyards: &(impl Iterator<Item = (L::Slot, Zone, Reason)> + Clone),
+    exiled: &(impl Iterator<Item = (L::Slot, Zone)> + Clone),
 ) -> Result<(), Full> {
-    let exiled = (leaving
-        .clone()
-        .map(|(slot, to, _)| (slot, Zone::Battlefield, to)))
-    .chain(
-        leaving_graveyards
-            .clone()
-            .map(|(slot, to, _)| (slot, Zone::Graveyard, to)),
-    )
-    .filter(|&(_, _, to)| to == Zone::Exile)
-    .map(|(slot, from, _)| (slot, from));
     if exiled.clone().next().is_none() {
         return Ok(());
     }
@@ -61,6 +55,12 @@ pub(super) fn match_batched_exiles<L: Layout>(
                 controller: of.controller.seat(),
             };
             let object = s.object_ref(slot);
+            let you = of.controller.seat();
+            if !super::graveyard::owner(s, object, you, true)
+                .is_some_and(|owner| is_for(&trigger.whose, owner, you))
+            {
+                continue;
+            }
             if !subject.matches(object, || {
                 words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
             }) {

@@ -176,6 +176,7 @@ impl<L: Layout> Relayout for LastKnown<L> {
             crewers: self.crewers,
             attacking: self.attacking,
             combat_damaged: self.combat_damaged,
+            modes_chosen: self.modes_chosen,
             copiable: self.copiable.relayout(),
         }
     }

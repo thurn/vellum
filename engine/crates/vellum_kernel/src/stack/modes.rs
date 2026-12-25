@@ -7,8 +7,10 @@ use vellum_card::{ModeIx, ModePicks};
 
 use super::{StackEntry, StackItem};
 use crate::fixed::Full;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::memos::Memo;
+use crate::object::ObjectRef;
+use crate::reference::Permanent;
 use crate::state::{AbilityRef, State, TriggeredAbility};
 
 /// The modes chosen for a modal triggered ability on the stack ([`StackEntry::modes`]), a bit
@@ -121,12 +123,17 @@ impl<L: Layout> State<L> {
     /// The modes the source of the triggered ability `of` remembers were chosen for it, a bit
     /// each by the mode's printed place: since the turn began with `this_turn`
     /// ([`Memo::ModeChosenThisTurn`]), else since the source came to be ([`Memo::ModeChosen`]).
-    /// None for an ability with no source, or whose source has left its zone and is a new
-    /// object (see CR 400.7).
+    /// A source that has left the battlefield is a new object (see CR 400.7), and its last known
+    /// information says which were chosen ([`crate::LastKnown::modes_chosen`]): several triggers
+    /// of one ability that waited as it left still choose different modes. None for an ability
+    /// with no source.
     pub fn modes_chosen_before(&self, of: &AbilityRef<L, TriggeredAbility>, this_turn: bool) -> u8 {
-        let Some(source) = of.source.filter(|&source| self.is_current(source)) else {
+        let Some(source) = of.source else {
             return 0;
         };
+        if !self.is_current(source) {
+            return self.last_known(source).map_or(0, |row| row.modes_chosen);
+        }
         let mut chosen = 0;
         for memo in self.memos(source.slot).iter() {
             let (ability, mode, lasts_the_turn) =
@@ -144,17 +151,46 @@ impl<L: Layout> State<L> {
         chosen
     }
 
+    /// Keeps the last-known information of `source`, a permanent about to leave the battlefield,
+    /// with the modes chosen for its triggered ability `of`, which waits.
+    pub fn keep_modes_chosen(
+        &mut self,
+        source: Permanent<L>,
+        of: &AbilityRef<L, TriggeredAbility>,
+        this_turn: bool,
+    ) -> Result<(), Full> {
+        let modes = self.modes_chosen_before(of, this_turn);
+        self.record_last_known(source)?;
+        let source: ObjectRef<L> = source.into();
+        if let Some(row) =
+            (self.last_known.as_mut_slice().iter_mut()).find(|row| row.object() == source)
+        {
+            row.modes_chosen = modes;
+        }
+        Ok(())
+    }
+
     /// Has the source of the triggered ability `of` remember that `picks` were chosen for it:
-    /// for the rest of the turn with `this_turn`, else for as long as it is the same object.
+    /// for the rest of the turn with `this_turn`, else for as long as it is the same object. For
+    /// a source that has left the battlefield, its last known information remembers them for as
+    /// long as another trigger of it waits.
     pub fn remember_modes_chosen(
         &mut self,
         of: &AbilityRef<L, TriggeredAbility>,
         picks: ModePicks,
         this_turn: bool,
     ) -> Result<(), Full> {
-        let Some(source) = of.source.filter(|&source| self.permanent(source).is_some()) else {
+        let Some(source) = of.source else {
             return Ok(());
         };
+        if self.permanent(source).is_none() {
+            let row =
+                (self.last_known.as_mut_slice().iter_mut()).find(|row| row.object() == source);
+            if let Some(row) = row {
+                row.modes_chosen |= TriggerModes::of(picks).0;
+            }
+            return Ok(());
+        }
         for mode in picks.iter() {
             let ability = of.ability.number();
             let memo = if this_turn {

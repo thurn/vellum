@@ -36,7 +36,13 @@ pub(super) fn look_back<L: Layout>(
         .iter()
         .filter(|&&(_, from, _, _, _)| from == Zone::Graveyard)
         .map(|&(slot, _, dest, _, _)| (slot, dest, reasons.for_slot(slot)));
-    trigger::match_look_back(s, t, leaving, leaving_graveyards)
+    // The objects of the batch going to exile, each with the zone it leaves, which only a game
+    // with an ability that triggers on cards put into exile reads.
+    let exiled = moves
+        .iter()
+        .filter(|&&(_, _, dest, _, _)| dest == Zone::Exile)
+        .map(|&(slot, from, _, _, _)| (slot, from));
+    trigger::match_look_back(s, t, leaving, leaving_graveyards, &exiled)
 }
 
 /// The cards of merged or melded permanents among `moves` going to a graveyard or library,

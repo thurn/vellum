@@ -810,6 +810,10 @@ vellum_card::bit_kinds! {
         /// cards, and an activation may cost its card's mana cost
         /// ([`vellum_card::CostPart::ItsManaCost`]).
         GivesCardAbilities = 199,
+        /// A triggered ability says "choose one that hasn't been chosen"
+        /// ([`vellum_card::ModeCount::ONE_UNCHOSEN`]), so a permanent that leaves while one of
+        /// its own waits keeps the modes chosen for it ([`crate::LastKnown::modes_chosen`]).
+        RemembersModes = 201,
     }
     numbers below Capabilities::BITS;
 }

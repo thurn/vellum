@@ -72,6 +72,11 @@ pub struct LastKnown<L: Layout = Small> {
     /// The players to whom it dealt combat damage the turn it left
     /// ([`State::combat_damaged`]), in a game with a card that asks.
     pub combat_damaged: PlayerSet,
+    /// The modes chosen for its ability that says "choose one that hasn't been chosen" and waited
+    /// as it left, a bit each by the mode's printed place ([`State::keep_modes_chosen`]). The
+    /// waiting triggers of that ability choose among the others and add theirs
+    /// ([`State::modes_chosen_before`]).
+    pub modes_chosen: u8,
     pub copiable: Copiable<L>,
 }
 
@@ -128,6 +133,9 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
         if !self.combat_damaged.is_empty() {
             self.combat_damaged.hash(h);
         }
+        if self.modes_chosen != 0 {
+            self.modes_chosen.hash(h);
+        }
         self.copiable.hash(h);
         self.attached_to().hash(h);
         // Hashed only when a creature crewed it, so any other row hashes as it did before.
@@ -176,6 +184,7 @@ impl<L: Layout> LastKnown<L> {
             && self.crewers == other.crewers
             && self.attacking == other.attacking
             && self.combat_damaged == other.combat_damaged
+            && self.modes_chosen == other.modes_chosen
             && self.copiable == other.copiable
             && self.attached_to() == other.attached_to()
     }
@@ -351,6 +360,7 @@ impl<L: Layout> State<L> {
             crewers: self.crewers(slot),
             attacking: o.is_attacking(),
             combat_damaged: self.combat_damaged(slot),
+            modes_chosen: 0,
             copiable: self.copiable(slot),
         };
         self.last_known.push(row)

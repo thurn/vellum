@@ -30,11 +30,14 @@ use vellum_card::{Amount, Node, Objects, Players};
 /// `leaving_graveyards` are the cards of the batch that leave a graveyard, each with the zone it
 /// goes to and why, read only in a game with an ability that triggers on one
 /// ([`match_leaving_graveyards`]).
+/// `exiled` are the objects of the batch that go to exile, each with the zone it leaves, read only
+/// in a game with an ability that triggers on those ([`super::exiled::match_batched_exiles`]).
 pub(crate) fn match_look_back<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     leaving: impl Iterator<Item = (L::Slot, Zone, Reason)> + Clone,
     leaving_graveyards: impl Iterator<Item = (L::Slot, Zone, Reason)> + Clone,
+    exiled: &(impl Iterator<Item = (L::Slot, Zone)> + Clone),
 ) -> Result<(), Full> {
     let to = |(slot, to, _): (L::Slot, Zone, Reason)| (slot, to);
     if !s.delayed().is_empty() {
@@ -55,6 +58,7 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::CreaturesDyingAgain,
         Capability::LorePutBy,
         Capability::ReadsDamagedPlayers,
+        Capability::RemembersModes,
     ]) {
         if t.can(Capability::LooksBackOnLeaving) {
             match_leaving_triggers(s, t, leaving.clone())?;
@@ -62,7 +66,7 @@ pub(crate) fn match_look_back<L: Layout>(
                 match_batched_leaving(s, t, &leaving)?;
             }
             if t.listens_anywhere().hears(EventKind::PutIntoExile) {
-                super::exiled::match_batched_exiles(s, t, &leaving, &leaving_graveyards)?;
+                super::exiled::match_batched_exiles(s, t, exiled)?;
             }
             if t.listens_anywhere().hears(EventKind::LeavesGraveyard) {
                 if t.can(Capability::BatchedZoneTriggers) {
@@ -93,6 +97,9 @@ pub(crate) fn match_look_back<L: Layout>(
             && t.listens_anywhere().hears(EventKind::PutIntoGraveyard)
         {
             keep_dying_creatures(s, leaving.clone().map(to))?;
+        }
+        if t.can(Capability::RemembersModes) {
+            super::unchosen::keep_sources(s, t, leaving.clone().map(to))?;
         }
         if t.can_any([
             Capability::ReadsSaddled,

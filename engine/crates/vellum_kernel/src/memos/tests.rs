@@ -469,3 +469,32 @@ fn new_memos_and_second_byte_kinds_survive_small_to_large_and_back() {
     assert_eq!(back, small);
     assert_eq!(back.memos.keys(), small.keyed);
 }
+
+/// A permanent that leaves while a "choose one that hasn't been chosen this turn" ability of it
+/// waits keeps the modes chosen for that ability alone, as Silent Hallcreeper, whose own modes
+/// include becoming a copy of another creature, may have become a copy of Genku, Future Shaper.
+/// What the waiting triggers choose is added to them.
+#[test]
+fn a_departed_permanent_keeps_the_modes_of_its_waiting_ability() {
+    let (t, mut s, slots) = bears(1);
+    derive(&t, &mut s);
+    let bear = s.permanent_at(slots[0]).unwrap();
+    let ability = |index| crate::state::AbilityRef {
+        source: Some(bear.into()),
+        card: Default::default(),
+        face: vellum_card::FaceIx::default(),
+        ability: crate::state::TriggeredAbility::own(vellum_card::AbilityIx::new(index)),
+        controller: Seat::P0.into(),
+    };
+    let pick = |mode| vellum_card::ModePicks::default().with(vellum_card::ModeIx::new(mode));
+    let (waiting, other) = (ability(0), ability(1));
+    s.remember_modes_chosen(&waiting, pick(1), true).unwrap();
+    s.remember_modes_chosen(&waiting, pick(3), false).unwrap();
+    s.remember_modes_chosen(&other, pick(2), true).unwrap();
+    s.keep_modes_chosen(bear, &waiting, true).unwrap();
+    s.move_object(&mut Sink::off(), slots[0], Zone::Graveyard, Place::Top)
+        .unwrap();
+    assert_eq!(s.modes_chosen_before(&waiting, true), 0b010);
+    s.remember_modes_chosen(&waiting, pick(0), true).unwrap();
+    assert_eq!(s.modes_chosen_before(&waiting, true), 0b011);
+}

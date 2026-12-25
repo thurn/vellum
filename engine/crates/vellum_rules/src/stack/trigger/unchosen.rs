@@ -1,0 +1,40 @@
+//! The modes chosen for "choose one that hasn't been chosen", of an ability whose source leaves
+//! while it waits.
+//!
+//! Implements: none. The modes are chosen under the rules declared by `casting::modal`.
+
+use super::ability;
+use crate::fixed::Full;
+use crate::layout::Layout;
+use crate::state::{State, Zone};
+use crate::table::GameTable;
+
+/// Keeps the last-known information of each departing permanent that is the source of a waiting
+/// ability that chooses a mode "that hasn't been chosen". The new object it becomes remembers no
+/// modes (see CR 400.7), so its row says which were chosen
+/// ([`vellum_kernel::LastKnown::modes_chosen`]). A permanent that leaves together with others
+/// can trigger for each of them, and the ruling of Genku, Future Shaper says "you must still
+/// choose different modes for each instance of the triggered ability that's put onto the stack".
+#[cold]
+#[inline(never)]
+pub(super) fn keep_sources<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    leaving: impl Iterator<Item = (L::Slot, Zone)>,
+) -> Result<(), Full> {
+    for (slot, _) in leaving {
+        let Some(permanent) = s.permanent_at(slot) else {
+            continue;
+        };
+        let source = Some(permanent.into());
+        let waiting = s.triggers().iter().find_map(|pending| {
+            let modal = ability(t, &pending.of).modes()?;
+            (pending.of.source == source && modal.choose.unchosen)
+                .then_some((pending.of, modal.choose.this_turn))
+        });
+        if let Some((of, this_turn)) = waiting {
+            s.keep_modes_chosen(permanent, &of, this_turn)?;
+        }
+    }
+    Ok(())
+}

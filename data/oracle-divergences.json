@@ -1552,5 +1552,19 @@
     "scenario": "The cards of a merged creature are two creature cards",
     "cr": "CR 731.3 (https://yawgatog.com/resources/magic-rules/#R7313): \"If a merged permanent leaves the battlefield, one permanent leaves the battlefield and each of the individual components are put into the appropriate zone.\"",
     "reason": "XMage counts the merged creature as one card, where two creature cards were put into the graveyard."
+  },
+  {
+    "oracle": "forge",
+    "card": "Laelia, the Blade Reforged",
+    "scenario": "Cards exiled together from a library and a graveyard are one event",
+    "cr": "CR 603.2c (https://yawgatog.com/resources/magic-rules/#R6032c): \"An ability triggers only once each time its trigger event occurs. However, it can trigger repeatedly if one event contains multiple occurrences.\"",
+    "reason": "Surgical Extraction exiles the cards it finds in the graveyard and the library together, which is one event. Forge moves the cards of each zone separately, so Laelia triggers twice. XMage plays it as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Genku, Future Shaper",
+    "scenario": "Genku destroyed with others remembers a mode chosen earlier in the turn",
+    "cr": "CR 603.10a (https://yawgatog.com/resources/magic-rules/#R60310a): \"Some zone-change triggers look back in time. These are leaves-the-battlefield abilities, abilities that trigger when a player sacrifices a permanent, abilities that trigger when a card leaves a graveyard, and abilities that trigger when an object that all players can see is put into a hand or library.\"",
+    "reason": "The waiting triggers are of the Genku that was on the battlefield, for which a mode had been chosen this turn. XMage looks the chosen modes up by the source's current zone change counter, which is new once Genku is in the graveyard, so it offers the mode chosen earlier again. Genku's ruling says that a mode can't be chosen twice for one Genku in a turn."
   }
 ]

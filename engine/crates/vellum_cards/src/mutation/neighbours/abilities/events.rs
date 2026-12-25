@@ -157,7 +157,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::PutIntoGraveyard { from: None } => Event::PutIntoGraveyard {
             from: Some(vellum_card::Zone::Library),
         },
-        // From one of the two zones, or from the other of a card that names one.
+        // From one of the zones, or from another of a card that names one.
         Event::PutIntoExile { from } => Event::PutIntoExile {
             from: if from == ZoneSet::GRAVEYARD {
                 ZoneSet::BATTLEFIELD

@@ -31,6 +31,12 @@ const ISLAND: &str = names::ISLAND;
 const PLAINS: &str = names::PLAINS;
 const MOUNTAIN: &str = names::MOUNTAIN;
 const TREASURE: &str = "Treasure Token";
+const GENKU: &str = names::GENKU_FUTURE_SHAPER;
+const CRYPT: &str = names::TORMODS_CRYPT;
+const CLEANSING: &str = names::PLANAR_CLEANSING;
+const FOX: &str = "Fox Token";
+const MOONFOLK: &str = "Moonfolk Token";
+const RAT: &str = "Rat Token";
 
 /// "Whenever one or more cards are put into exile from graveyards and/or the battlefield during
 /// your turn", and "unless there are seven or more cards in exile".
@@ -398,6 +404,102 @@ const UNCHOSEN: &[Scenario] =
             ]),
     ];
 
+/// "Whenever another nontoken permanent you control leaves the battlefield, choose one that hasn't
+/// been chosen this turn": once for each, and different modes while its source is there or not.
+const CHARACTERISTICS: &[Scenario] = &[
+    Scenario::new("Each permanent that leaves gives another token until all three are made")
+        .interaction(&[CRYPT, SWORDS])
+        .battlefield(P0, &[GENKU, CRYPT, CRYPT, CRYPT, CRYPT, PLAINS])
+        .hand(P0, &[SWORDS])
+        .actions(&[
+            ME.activates(CRYPT, 0),
+            ME.targets_player(THEM),
+            ME.deciding(DecisionKind::Mode, 3),
+            mode(ME, 2),
+            Resolve,
+            ME.token_pt(RAT, 1, 1),
+            Resolve,
+            // A token that leaves makes none.
+            ME.casts(SWORDS),
+            ME.targets(RAT),
+            Resolve,
+            stack(0),
+            ME.activates(CRYPT, 0),
+            ME.targets_player(THEM),
+            ME.deciding(DecisionKind::Mode, 2),
+            mode(ME, 1),
+            Resolve,
+            ME.token_pt(MOONFOLK, 1, 2),
+            Resolve,
+            ME.activates(CRYPT, 0),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.token_pt(FOX, 2, 2),
+            Resolve,
+            // Every mode has been chosen this turn, so only the Crypt's ability is left.
+            ME.activates(CRYPT, 0),
+            ME.targets_player(THEM),
+            ME.has(Zone::Graveyard, CRYPT, 4),
+            ME.controls(FOX, 1),
+            ME.controls(MOONFOLK, 1),
+            ME.controls(RAT, 0),
+        ]),
+    Scenario::new("Genku destroyed with other permanents chooses another mode for each")
+        .interaction(&[CLEANSING])
+        .battlefield(
+            P0,
+            &[
+                GENKU, BEARS, SAMBAR, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
+            ],
+        )
+        .hand(P0, &[CLEANSING])
+        .actions(&[
+            ME.casts(CLEANSING),
+            Resolve,
+            ME.has(Zone::Graveyard, GENKU, 1),
+            ME.chooses(DecisionKind::TriggerOrder, GENKU),
+            ME.deciding(DecisionKind::Mode, 3),
+            mode(ME, 0),
+            ME.deciding(DecisionKind::Mode, 2),
+            mode(ME, 2),
+            stack(2),
+            Resolve,
+            Resolve,
+            ME.controls(FOX, 1),
+            ME.controls(RAT, 1),
+        ]),
+    Scenario::new("Genku destroyed with others remembers a mode chosen earlier in the turn")
+        .interaction(&[CLEANSING, CRYPT])
+        .battlefield(
+            P0,
+            &[
+                GENKU, BEARS, SAMBAR, CRYPT, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
+            ],
+        )
+        .battlefield(P1, &[GENKU])
+        .hand(P0, &[CLEANSING])
+        .actions(&[
+            ME.activates(CRYPT, 0),
+            ME.targets_player(THEM),
+            mode(ME, 1),
+            Resolve,
+            Resolve,
+            ME.controls(MOONFOLK, 1),
+            ME.casts(CLEANSING),
+            Resolve,
+            ME.chooses(DecisionKind::TriggerOrder, GENKU),
+            ME.deciding(DecisionKind::Mode, 2),
+            mode(ME, 0),
+            stack(2),
+            Resolve,
+            Resolve,
+            ME.controls(FOX, 1),
+            ME.controls(RAT, 1),
+            ME.controls(MOONFOLK, 0),
+            THEM.controls(FOX, 0),
+        ]),
+];
+
 /// "If a Pirate and a Vehicle attacked this combat".
 const THIS_COMBAT: &[Scenario] = &[
     Scenario::new("Fearless Swashbuckler attacks with a Vehicle, draws three and discards two")
@@ -465,5 +567,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (STRATEGIST, ATTACK_YOU),
     (THROTTLE, EACH_COMBAT),
     (MONUMENT, UNCHOSEN),
+    (GENKU, CHARACTERISTICS),
     (SWASHBUCKLER, THIS_COMBAT),
 ];
