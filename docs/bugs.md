@@ -54,6 +54,7 @@ was not found and fixed in the same session. Newest first.
   (`XTargets` in `engine/crates/vellum_rules/src/casting/targets/x.rs`), and
   activated abilities now use the same search. Guard: the scenario "Rydia
   returns a Saga when only a larger X has a target".
+
 - An ability that counts unspent mana ("as long as you have six or more unspent
   mana") made the layer results stale as each mana was added, and marking that
   mana as made by a Cave then read the source's subtypes from them, which
@@ -70,6 +71,7 @@ was not found and fixed in the same session. Newest first.
   asks what the permanent last was. Guard:
   `restricted_mana_from_a_sacrificed_cave_counts` in
   `engine/crates/vellum_rules_tests/tests/all/mana_sources.rs`.
+
 - **A spell cast through Festival of Embers could be paid for with life its
   caster did not have.** With 1 life, a Lightning Bolt in the graveyard and Mana
   Confluence as the only land, the Bolt was offered, though the Festival's 1
@@ -6829,6 +6831,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/game/life.rs`). Guard:
   `every_trigger_of_a_batch_is_a_life_gain_event` in
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/events_apart.rs`.
+
 - An activated ability could cost no mana although the reduction says "This
   effect can't reduce the mana in that cost to less than one mana." (Power
   Artifact, Agatha of the Vile Cauldron). The reduction was fixed as the
