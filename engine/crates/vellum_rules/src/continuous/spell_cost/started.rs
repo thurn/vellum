@@ -1,16 +1,18 @@
 //! The changes to what spells cost that resolved effects make for a player, as "Face-down spells
 //! you cast this turn cost {1} less to cast." does.
 //!
-//! Implements: none. Adds up the Effects store's entries of spell-cost rule changes.
+//! Implements: none. Reads the amount such a change starts with, and adds up the entries.
 
-use vellum_card::{Face, Governed};
+use vellum_card::{Face, Governed, RuleChange, SpellCost};
 use vellum_kernel::layout::Layout;
 use vellum_kernel::rule_changes::Rules;
 
 use super::super::rule_change::accepts;
 use super::changes::CostChanges;
 use super::{cast_from_its_zone, would_be_the_nth};
+use crate::fixed::Full;
 use crate::ids::Seat;
+use crate::interpret::Run;
 use crate::state::State;
 use crate::table::GameTable;
 
@@ -33,7 +35,7 @@ pub(super) fn add<L: Layout>(
     x: u64,
     changes: &mut CostChanges,
 ) {
-    for id in s.started_rules_each(player, rules) {
+    for (id, by) in s.started_rules_each(player, rules) {
         let Governed::SpellCosts { spells, change, .. } = t.rule(id).what else {
             unreachable!("a rule change about what a spell costs");
         };
@@ -41,7 +43,28 @@ pub(super) fn add<L: Layout>(
             && cast_from_its_zone(s, t, player, spell, spells)
             && would_be_the_nth(s, t, id, player)
         {
-            changes.add(change, 0);
+            changes.add(change, by);
         }
     }
+}
+
+/// The amount that `rule` takes off what spells cost, if it counts one, for the effect of `run`
+/// that starts it now: "cost {X} less to cast, where X is the amount of life you lost this turn".
+/// Whatever happens later in the turn, the effect keeps this amount (see [CR 608.2h]): "If an
+/// effect requires information from the game (such as the number of creatures on the battlefield),
+/// the answer is determined only once, when the effect is applied."
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+pub(in super::super) fn amount<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    rule: &RuleChange,
+) -> Result<Option<u32>, Full> {
+    let Governed::SpellCosts {
+        change: SpellCost::LessBy(amount),
+        ..
+    } = rule.what
+    else {
+        return Ok(None);
+    };
+    run.scene().count_amount(*amount).map(Some)
 }

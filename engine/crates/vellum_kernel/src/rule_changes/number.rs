@@ -69,8 +69,9 @@ fn comes_with_a_phase(ability: &Ability, rule: &'static RuleChange) -> bool {
 }
 
 /// Whether a change to what spells cost says all of it by itself, so that a resolved effect may
-/// start it: an amount that is counted reads the permanent that makes the rule, and a target or
-/// a value chosen is read for that permanent too.
+/// start it: a target or a value chosen is read for the permanent that makes the rule. A
+/// reduction by an amount is started with the amount as it is then
+/// ([`crate::effects::Continuous::RuleBy`]).
 fn prices_without_its_maker(rule: &RuleChange) -> bool {
     matches!(
         rule.what,
@@ -78,6 +79,7 @@ fn prices_without_its_maker(rule: &RuleChange) -> bool {
             spells,
             change: SpellCost::More(_)
                 | SpellCost::Less(_)
+                | SpellCost::LessBy(_)
                 | SpellCost::AtLeast(_)
                 | SpellCost::LessMana(_),
             ..

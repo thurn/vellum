@@ -104,6 +104,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 }
                 Payload::Move(_)
                 | Payload::Rule(_)
+                | Payload::RuleBy(..)
                 | Payload::RuleWith(..)
                 | Payload::Cast(_)
                 | Payload::Cost(_)
@@ -147,6 +148,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                         matches!(
                             e.payload,
                             Payload::Rule(_)
+                                | Payload::RuleBy(..)
                                 | Payload::Prevent(_)
                                 | Payload::Control(..)
                                 | Payload::ExtraTurn(_)

@@ -149,6 +149,7 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::Layer(change) => Payload::Layer(change.relayout()),
             Payload::Move(replacement) => Payload::Move(replacement),
             Payload::Rule(rule) => Payload::Rule(rule),
+            Payload::RuleBy(rule, by) => Payload::RuleBy(rule, by),
             Payload::Cast(terms) => Payload::Cast(terms),
             Payload::Cost(change) => Payload::Cost(change),
             Payload::Regeneration => Payload::Regeneration,
@@ -301,6 +302,7 @@ impl<L: Layout> State<L> {
                 Payload::Layer(_)
                 | Payload::Move(_)
                 | Payload::Rule(_)
+                | Payload::RuleBy(..)
                 | Payload::RuleWith(..)
                 | Payload::Cast(_)
                 | Payload::Cost(_)

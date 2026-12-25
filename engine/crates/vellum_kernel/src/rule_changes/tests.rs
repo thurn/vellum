@@ -203,8 +203,9 @@ fn only_a_static_cost_change_can_read_its_sources_chosen_name() {
 }
 
 /// A resolved effect may start a cost change that says all of it by itself, for the players it
-/// names. One that counts an amount or asks what a spell targets reads the permanent that makes
-/// it, which an effect has none of.
+/// names, and a reduction by an amount, which it reads as it begins. One that raises a cost by an
+/// amount or asks what a spell targets reads the permanent that makes it, which an effect has none
+/// of.
 #[test]
 fn an_effect_starts_only_a_cost_change_that_reads_no_permanent() {
     use vellum_card::{Objects, Recipients, SpellCost};
@@ -214,6 +215,11 @@ fn an_effect_starts_only_a_cost_change_that_reads_no_permanent() {
         Players::You,
         Filter::Any,
         SpellCost::LessBy(&vellum_card::Amount::X),
+    );
+    static RAISED: RuleChange = RuleChange::spell_costs(
+        Players::You,
+        Filter::Any,
+        SpellCost::MoreBy(&vellum_card::Amount::X),
     );
     static TARGETED: RuleChange = RuleChange::spell_costs(
         Players::You,
@@ -230,7 +236,8 @@ fn an_effect_starts_only_a_cost_change_that_reads_no_permanent() {
         )
     };
     assert_eq!(started(&FACE_DOWN), Ok(Replaces::NONE));
-    assert_eq!(started(&COUNTED), Err(Unchecked::Rule));
+    assert_eq!(started(&COUNTED), Ok(Replaces::NONE));
+    assert_eq!(started(&RAISED), Err(Unchecked::Rule));
     assert_eq!(started(&TARGETED), Err(Unchecked::Rule));
 }
 

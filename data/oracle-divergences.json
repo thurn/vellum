@@ -1685,5 +1685,19 @@
     "scenario": "A Vehicle returned as a creature needs no crew until it leaves",
     "cr": "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An object that moves from one zone to another becomes a new object with no memory of, or relation to, its previous existence. This rule has the following exceptions.\"",
     "reason": "XMage's effect finds the permanent again by the target's card, so it also applies to the Vehicle after it has returned to hand and been cast again. That is a new object, which is no creature until it is crewed. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rowan, Scion of War",
+    "scenario": "Life lost after the ability resolved takes nothing more off",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "reason": "XMage's effect for this ability counts the life its controller lost each time it reduces a spell's cost, so the 3 life lost after the ability resolved also makes the Dragon cost less. The card's ruling of September 1, 2023 says that the value of X is determined only once, as the ability resolves. Forge reads it once."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Likeness Looter",
+    "scenario": "The ability can't be activated when no X the player can pay has a target",
+    "cr": "CR 602.2b (https://yawgatog.com/resources/magic-rules/#R6022b): \"The remainder of the process for activating an ability is identical to the process for casting a spell listed in rules 601.2b-i. Those rules apply to activating an ability just as they apply to casting a spell. An activated ability's analog to a spell's mana cost (as referenced in rule 601.2f) is its activation cost.\"",
+    "reason": "The only creature card in the graveyard has mana value 2 and the player can pay for no X above 1, so no X leaves a legal target. XMage limits the targets to mana value X only after X is announced, and before that it asks only for a creature card in the graveyard, so it offers the ability."
   }
 ]

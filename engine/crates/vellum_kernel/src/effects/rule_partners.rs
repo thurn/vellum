@@ -42,18 +42,26 @@ impl<L: Layout> State<L> {
     }
 
     /// Those of `among` that resolved effects make for `player`, each once for each effect that
-    /// started it: two effects that each take {1} off a cost take {2} off it.
+    /// started it, with the amount the effect read as it began ([`Continuous::RuleBy`]), 0 for one
+    /// that reads none: two effects that each take {1} off a cost take {2} off it.
+    ///
+    /// [`Continuous::RuleBy`]: super::Continuous::RuleBy
     #[cold]
     #[inline(never)]
     pub fn started_rules_each(
         &self,
         player: Seat,
         among: Rules,
-    ) -> impl Iterator<Item = RuleId> + '_ {
+    ) -> impl Iterator<Item = (RuleId, u32)> + '_ {
         let rules = self.effects.of(Kinds::RULE).iter();
         rules.filter_map(move |e| {
             let (whose, rule) = e.player_rule()?;
-            (whose == player && among.contains(rule)).then_some(rule)
+            let by = if let Payload::RuleBy(_, by) = e.payload {
+                by
+            } else {
+                0
+            };
+            (whose == player && among.contains(rule)).then_some((rule, by))
         })
     }
 
