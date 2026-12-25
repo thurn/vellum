@@ -596,8 +596,7 @@ pub(super) fn fire_granted<L: Layout>(
             // often this turn, no later event, no further occurrence in this one and no
             // additional time another effect gives it (see CR 603.2d) triggers it.
             let limited = t.can(Capability::AbilityUsedThisTurn)
-                && (a.limit().most_triggers().is_some()
-                    || a.limit() == crate::card::Limit::Once);
+                && (a.limit().most_triggers().is_some() || a.limit() == crate::card::Limit::Once);
             let again = times::additional(s, t, &of, || times::Caused::by(s, trigger, e));
             if L::Batch::SUPPORTED && t.batches() {
                 let Some(mut batch) = times::batch(s, t, trigger, of.source, e) else {
