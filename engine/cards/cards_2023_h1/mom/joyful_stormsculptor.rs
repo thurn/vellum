@@ -42,7 +42,20 @@ pub mod scenarios {
     const MINE: &str = Card::InvasionOfErgamon;
     const THEIRS: &str = Card::InvasionOfDominaria;
 
+    const ENGINEER: &str = Card::ChiefEngineer;
+    const ARTIFACT: &str = Card::Ornithopter;
+
     pub const SCENARIOS: &[Scenario] = &[
+        // Ornithopter prints no convoke: Chief Engineer gives it to the spell.
+        Scenario::new("a spell another card gives convoke deals damage")
+            .interaction(&[ENGINEER])
+            .battlefield(P0, &[SHAMAN, ENGINEER])
+            .hand(P0, &[ARTIFACT])
+            .actions(&[ME.casts(ARTIFACT), Resolve, THEM.life(19), ME.life(20)]),
+        Scenario::new("a spell without convoke deals no damage")
+            .battlefield(P0, &[SHAMAN])
+            .hand(P0, &[ARTIFACT])
+            .actions(&[ME.casts(ARTIFACT), Resolve, THEM.life(20)]),
         // Each Siege is protected by an opponent of its controller.
         Scenario::new("only the battle an opponent protects is dealt damage")
             .interaction(&[BOOST, MINE, THEIRS])

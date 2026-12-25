@@ -19,7 +19,9 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{MatchedEvent, Reason};
 use crate::state::TriggeredAbility;
-use crate::state::{AbilityRef, ObjectRef, StackEntry, StackItem, State, TriggerInfo, Zone};
+use crate::state::{
+    AbilityRef, ObjectRef, RuleKind, StackEntry, StackItem, State, TriggerInfo, Zone,
+};
 use crate::table::{Capability, GameTable};
 
 /// Whether a trigger of a source controlled by `you` fires on `e`, an event of the kind it
@@ -375,8 +377,11 @@ pub(super) fn fires<L: Layout>(
             if !from_matches || !whose(controller) {
                 return Ok(None);
             }
-            let matches = if t.can_either(Capability::ManaValueAmount, Capability::ReadsChosen) {
-                subject.matches_cast(spell, words)?
+            // A rule may give the spell a keyword the filter asks for, such as convoke.
+            let matches = if t.can_either(Capability::ManaValueAmount, Capability::ReadsChosen)
+                || !t.rules_of(RuleKind::GrantPayment).is_empty()
+            {
+                subject.matches_cast(spell, controller, words)?
             } else {
                 subject.matches(spell, words)
             };

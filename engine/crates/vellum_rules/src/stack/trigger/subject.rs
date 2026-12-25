@@ -3,13 +3,14 @@
 //! Implements: none. Applies the trigger's subject to the object or objects the event names.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Subject, Words};
+use crate::card::{Keywords, Subject, Words};
+use crate::casting::payment_keywords;
 use crate::departed::{departed_matches, explorer_matches};
 use crate::filter::{Evaluate, Filter};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{AttackTarget, ObjectRef, State};
+use crate::state::{AttackTarget, ObjectRef, RuleKind, State};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TokenMultiplicity as _;
@@ -148,7 +149,9 @@ impl<L: Layout> MatchSubject<'_, L> {
     /// [`MatchSubject::matches`] for the spell of a cast, in a game where a cast trigger's
     /// filter may read a value its source chose ([`vellum_card::Filter::Chosen`]), compare the
     /// spell's mana value with an amount ([`vellum_card::StatValue::Amount`]) or ask what the
-    /// spell targets ([`vellum_card::Filter::Targets`]), which reads the ability's source. The
+    /// spell targets ([`vellum_card::Filter::Targets`]), which reads the ability's source, or in
+    /// which a rule may give a spell `caster` casts convoke, delve or improvise
+    /// ([`payment_keywords::of`]). The
     /// amount is read now, for the ability's source, as the spell is cast (see [CR 603.2]):
     /// "Whenever a game event or game state matches a triggered ability's trigger event, that
     /// ability automatically triggers." Nothing reads it again: a counter put on the source
@@ -160,15 +163,23 @@ impl<L: Layout> MatchSubject<'_, L> {
     pub(super) fn matches_cast(
         &self,
         spell: ObjectRef<L>,
+        caster: Seat,
         words: impl FnOnce() -> Words,
     ) -> Result<bool, Full> {
-        let (Subject::A(filter) | Subject::Another(filter)) = self.subject else {
-            return Ok(self.matches(spell, words));
+        let filter = match self.subject {
+            Subject::A(filter) | Subject::Another(filter) => filter,
+            Subject::ThisOr(filter) if self.source != Some(spell.slot) => filter,
+            Subject::This
+            | Subject::AttachedTo
+            | Subject::AttackingYouOrYourPlaneswalkers
+            | Subject::Carried(_)
+            | Subject::ThisOr(_) => return Ok(self.matches(spell, words)),
         };
         let amount = filter.reads_amount();
         let chosen = self.table.can(Capability::ReadsChosen) && filter.reads_chosen();
         let targets = filter.reads_spell_targets();
-        if amount.is_none() && !chosen && !targets {
+        let given = self.given_keywords(spell, caster);
+        if amount.is_none() && !chosen && !targets && given.is_none() {
             return Ok(self.matches(spell, words));
         }
         if (self.source == Some(spell.slot) && matches!(self.subject, Subject::Another(_)))
@@ -192,14 +203,33 @@ impl<L: Layout> MatchSubject<'_, L> {
             (Some(source), None) if targets => crate::filter::source_as_x(source),
             (None, _) | (Some(_), None) => 0,
         };
-        Ok(filter.matches_x(
-            self.state,
-            self.table,
-            spell.slot,
-            self.controller,
-            &words,
-            x,
-        ))
+        let passes = |filter: &Filter| {
+            let (s, t, you) = (self.state, self.table, self.controller);
+            filter.matches_x(s, t, spell.slot, you, &words, x)
+        };
+        Ok(match given {
+            Some(given) => {
+                let has = self.state.keywords(self.table, spell.slot).union(given);
+                passes_with(filter, has, &passes)
+            }
+            None => passes(filter),
+        })
+    }
+
+    /// The keywords of the spell `caster` casts, if a rule change in force gives it one its face
+    /// does not print. A game with no such rule makes the one test.
+    fn given_keywords(&self, spell: ObjectRef<L>, caster: Seat) -> Option<Keywords> {
+        let (s, t) = (self.state, self.table);
+        if t.rules_of(RuleKind::GrantPayment).is_empty() || !s.is_current(spell) {
+            return None;
+        }
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "a spell on the stack is the face being cast alone"
+        )]
+        let face = s.definition(spell.slot).face(t);
+        let has = payment_keywords::of(s, t, caster, spell.slot, face);
+        (has != face.keywords).then_some(has)
     }
 
     /// [`MatchSubject::matches`] for a declared attacker, which a filter may ask to be a Vehicle
@@ -354,5 +384,22 @@ impl<L: Layout> MatchSubject<'_, L> {
                 filter.matches(self.state, self.table, slot, self.controller, words)
             });
         self.state.count_objects(matching)
+    }
+}
+
+/// Whether a spell that has the keywords `has` passes `filter`, of which `passes` answers each
+/// part that does not ask about keywords.
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "every other filter is the caller's to answer"
+)]
+fn passes_with(filter: &Filter, has: Keywords, passes: &impl Fn(&Filter) -> bool) -> bool {
+    let part = |filter: &Filter| passes_with(filter, has, passes);
+    match *filter {
+        Filter::Keywords(wanted) => has.matches(wanted),
+        Filter::Not(filter) => !part(filter),
+        Filter::All(filters) => filters.iter().all(part),
+        Filter::AnyOf(filters) => filters.iter().any(part),
+        _ => passes(filter),
     }
 }
