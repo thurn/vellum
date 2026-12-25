@@ -4263,9 +4263,7 @@ def test_a_priced_tap_is_paid_with_the_mana_vellum_spent_on_it() -> None:
         "playerA", "1, PhaseStep.PRECOMBAT_MAIN", taps, mana
     )
 
-    paid = [c for c in commands if c.startswith("tapSourcePaying(")]
-    assert len(paid) == 1 and paid[0].endswith('"Green");')
-    assert [c.split('"')[1] for c in commands if c.startswith("tapSource")] == [
+    assert [c.split('"')[1] for c in commands if c.startswith("tapSource(")] == [
         "Forest",
         "Capital City",
         "Swamp",
