@@ -94,7 +94,9 @@ def their_graveyard_cards(code: Node, build: Build) -> str:
     ]
     if not isinstance(properties, list) or any(p not in properties for p in needed):
         raise reject("effect:ChangeZoneAll.target", "not their graveyard")
-    wanted["properties"] = [p for p in cast("list[object]", properties) if p not in needed]
+    wanted["properties"] = [
+        p for p in cast("list[object]", properties) if p not in needed
+    ]
     if wanted.get("controller") is not None:
         raise reject("effect:ChangeZoneAll.target.controller", "a controller")
     if wanted.get("type_filters") == ["Card"] and not wanted["properties"]:
@@ -118,9 +120,11 @@ def return_all(code: Node, build: Build) -> str:
     worded(
         build,
         "ChangeZoneAll",
-        rf"\b{GROUPS[players]} {verb} (?:all|each) [^.]*?\btheir graveyard\b"
-        if destination == "Exile"
-        else rf"\b{GROUPS[players]} {verb} (?:all|each) [^.]*?\b{after}\b",
+        (
+            rf"\b{GROUPS[players]} {verb} (?:all|each) [^.]*?\btheir graveyard\b"
+            if destination == "Exile"
+            else rf"\b{GROUPS[players]} {verb} (?:all|each) [^.]*?\b{after}\b"
+        ),
     )
     return f"{function}(cards_in(Zone::Graveyard, &{players}, {cards}))"
 
@@ -161,7 +165,8 @@ def plain(effect: object) -> object:
 
 def after_shuffle(link: Json, following: object) -> Json | None:
     """The link after "each player shuffles their hand and graveyard into their library",
-    when `link` and `following` are that instruction, with a draw of theirs made theirs."""
+    when `link` and `following` are that instruction, with a draw of theirs made theirs.
+    """
     if not shuffle_link(plain(link.get("effect")), "Hand"):
         return None
     if not isinstance(following, dict):

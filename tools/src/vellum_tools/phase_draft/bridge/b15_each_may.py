@@ -35,7 +35,9 @@ OFFERED = {
     "Players::EachOther(&Players::You)": "each other player",
 }
 # Ability fields that would change who is offered what, or when.
-BESIDE = tuple(name for name in b13_scope.PER_PLAYER if name != "optional")
+BESIDE: tuple[str, ...] = tuple(
+    name for name in b13_scope.PER_PLAYER if name != "optional"
+)
 ACCEPTED: dict[str, object] = {
     "type": "Ref",
     "qty": {
