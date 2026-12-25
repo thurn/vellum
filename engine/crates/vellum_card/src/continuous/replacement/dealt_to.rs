@@ -59,6 +59,24 @@ impl Replacement {
         }
     }
 
+    /// "If damage would be dealt to [a recipient], prevent that damage and [players] mill [`times`
+    /// that many] cards" ([`Rewrite::PreventAndMillTimes`]), of the damage `matching` accepts, as
+    /// Angel of Suffering says of damage to you and twice that many cards. Damage that can't be
+    /// prevented is dealt, and the cards are milled all the same ([CR 615.12]): "any additional
+    /// effects they have will take place."
+    ///
+    /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
+    pub const fn prevents_damage_to_mill_times(
+        matching: &'static DamageMatch,
+        players: Players,
+        times: u8,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::PreventAndMillTimes { players, times },
+        }
+    }
+
     /// "If this creature would deal damage to a player, prevent that damage. This creature's
     /// controller and that player each draw half that many cards, rounded down."
     /// ([`Rewrite::PreventAndBothDrawHalf`]), of the damage `matching` accepts, whose source is

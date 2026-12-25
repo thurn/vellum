@@ -96,7 +96,10 @@ impl Ctx {
                 | Rewrite::WinFlips
                 | Rewrite::ExtraDieIgnoreLowest,
             )
-            | (Replaced::Tokens { .. }, Rewrite::PlusToken(_) | Rewrite::PlusTokenTo(..))
+            | (
+                Replaced::Tokens { .. },
+                Rewrite::PlusToken(_) | Rewrite::PlusTokenTo(..) | Rewrite::MayCreateInstead(_),
+            )
             | (Replaced::Tokens { of: Some(_), .. }, Rewrite::Multiply(_))
             | (Replaced::Enters { .. }, Rewrite::EntersUntapped)
             | (Replaced::Explore(_), Rewrite::ScryFirst(_)) => {
@@ -303,7 +306,10 @@ impl Ctx {
             }
             (Replaced::Damage(matching), Rewrite::PreventAll) => vec![self.prevented(*matching)],
             (Replaced::Damage(matching), Rewrite::PreventAndMill(players)) => {
-                vec![self.prevented_to_mill(*matching, players)]
+                vec![self.prevented_to_mill(*matching, players, 1)]
+            }
+            (Replaced::Damage(matching), Rewrite::PreventAndMillTimes { players, times }) => {
+                vec![self.prevented_to_mill(*matching, players, times)]
             }
             (Replaced::Damage(matching), Rewrite::PreventAndBothDrawHalf) => {
                 vec![self.prevented_and_both_draw(*matching)]
@@ -427,6 +433,8 @@ impl Ctx {
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)
+                | Rewrite::MayCreateInstead(_)
+                | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::RevealAndShuffleIntoLibrary
@@ -684,6 +692,8 @@ impl Count {
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
+            | Rewrite::MayCreateInstead(_)
+            | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
             | Rewrite::EntersUnless { .. }

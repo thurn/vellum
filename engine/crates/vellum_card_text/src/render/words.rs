@@ -85,7 +85,7 @@ pub(super) fn article(word: &str) -> &'static str {
 }
 
 /// `word` with its article: "an Island".
-pub(super) fn with_article(word: &str) -> String {
+pub fn with_article(word: &str) -> String {
     format!("{} {word}", article(word))
 }
 

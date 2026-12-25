@@ -1,5 +1,5 @@
 //! The tokens that instructions of a game's cards offer a choice of ([`ChoiceEffect::CreateOneOf`]),
-//! numbered from 1 in the order the cards of the table name them, each once. The question which
+//! or its replacements of token creation do ([`Rewrite::MayCreateInstead`]), numbered from 1 in the order the cards of the table name them, each once. The question which
 //! token to create ([`Purpose::CreateTokenKind`]) offers those numbers, so an answer names its
 //! token even where a permanent has the ability of another card.
 //!
@@ -11,9 +11,10 @@
 //! [`ChoiceEffect::ChooseUnchosenCardCopy`]: vellum_card::ChoiceEffect::ChooseUnchosenCardCopy
 //! [`ChoiceEffect::CreateOneOf`]: vellum_card::ChoiceEffect::CreateOneOf
 //! [`Purpose::CardToCopy`]: vellum_card::Purpose::CardToCopy
+//! [`Rewrite::MayCreateInstead`]: vellum_card::Rewrite::MayCreateInstead
 //! [`Purpose::CreateTokenKind`]: vellum_card::Purpose::CreateTokenKind
 
-use vellum_card::CardDef;
+use vellum_card::{CardDef, Prompt};
 
 use super::{CardTable, GameTable};
 use crate::ids::CardId;
@@ -49,6 +50,19 @@ impl GameTable {
         let nth = usize::from(number.checked_sub(1)?);
         let &index = self.token_choices.get(nth)?;
         Some((C::from_index(index), self.defs[index]))
+    }
+
+    /// What option `number` of a choice of a token to create, asked by `prompt`, stands for: the
+    /// token with that number, or for 0 the token an effect would create, which a replacement of
+    /// it offers to keep. That one may be a copy of any card, so [`Prompt::most`] is its game
+    /// index.
+    #[cold]
+    pub fn offered_token(&self, prompt: Prompt, number: u8) -> Option<&'static CardDef> {
+        if number == 0 {
+            return self.defs.get(usize::from(prompt.most)).copied();
+        }
+        let &index = (self.token_choices).get(usize::from(number) - 1)?;
+        Some(self.defs[index])
     }
 
     /// The number (from 1) of `token` in a choice of a token to create, if a card of the game

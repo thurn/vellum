@@ -651,6 +651,10 @@ pub enum Rewrite {
     /// that would be created, as Worldwalker Helm's "one or more artifact tokens"
     /// ([`Replacement::plus_token_to`]).
     PlusTokenTo(crate::Types, AddedToken),
+    /// "You may instead create that many [tokens] or that many [tokens]"
+    /// ([`Replacement::may_create_instead`]), a replacement of token creation
+    /// ([`Replaced::Tokens`]).
+    MayCreateInstead(&'static [AddedToken]),
     /// The coins ([`Replaced::CoinFlips`]) come up heads and their player wins the flips
     /// ([`Replacement::wins_flips`]).
     WinFlips,
@@ -730,6 +734,9 @@ pub enum Rewrite {
     /// would have been dealt (see CR 615.5), once for all the damage dealt at that time, and
     /// also for damage that can't be prevented (see CR 615.12), which is dealt.
     PreventAndMill(Players),
+    /// [`Rewrite::PreventAndMill`] with `times` as many cards as there was damage
+    /// ([`Replacement::prevents_damage_to_mill_times`]).
+    PreventAndMillTimes { players: Players, times: u8 },
     /// Prevents all of the damage ([`Replaced::Damage`]) that the permanent with the ability would
     /// deal to a player, and its controller and that player each draw half that many cards,
     /// rounded down ([`Replacement::prevents_damage_and_both_draw_half`]). As with

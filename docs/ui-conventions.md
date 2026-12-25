@@ -2665,7 +2665,12 @@ recordings do not show them.
   Food token", opens the choose-one chooser as it resolves, with each token's
   own card side by side. The heading is Choose One. One press on a card creates
   that token. There is no Cancel, since the ability is resolving. The other
-  player sees nothing until the token is created.
+  player sees nothing until the token is created. An effect that lets a player
+  create other tokens instead, as "you may instead create that many 2/2 green
+  Cat creature tokens with haste or that many 3/1 green Dog creature tokens with
+  vigilance", asks the same way, once for everything created at the same time.
+  The first card is the token that would be created, which stands for all of
+  them where there are several kinds, and pressing it keeps them.
 - **Choosing among cards drawn this turn.** Sylvan Library's choice of two cards
   in your hand drawn this turn opens over the hand under "Choose Two": the cards
   drawn this turn are outlined as eligible and "Submit" counts the picks. Then
@@ -2713,6 +2718,14 @@ recordings do not show them.
   attacking a player or planeswalker its controller chooses gets an explicit
   choice of what it attacks, and its line stays drawn throughout (by-l26,
   by-y3sp).
+- **Choosing where a counter of each kind goes.** An instruction that puts one
+  counter of each kind on permanents of the player's choice, as "for each kind
+  of counter among creatures you control, put a counter of that kind on either
+  of those tokens", asks for a permanent on the battlefield once for each kind,
+  under a heading that names the kind: "Put a shield counter on a Fish." There
+  is no Cancel. Two permanents that are still alike are one choice, so the first
+  counter often asks nothing. All the counters go on together after the last
+  choice.
 - **Choosing which target to change.** Where an effect changes one of several
   targets to an object, "Choose a target to change." asks which one, over the
   existing target prompt. The chosen target's arrow moves to the new target.

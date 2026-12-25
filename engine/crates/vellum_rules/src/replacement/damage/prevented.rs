@@ -1,7 +1,7 @@
 //! Damage prevented by an ability with an additional effect that counts it: one of the permanent
 //! it would be dealt to, which puts that many counters on the permanent
 //! ([`Replaced::DamageToThis`]), one of any permanent, which has players mill that many cards
-//! ([`Rewrite::PreventAndMill`]), or one of the permanent that would deal it, which has two
+//! ([`Rewrite::PreventAndMill`]) or a multiple of it ([`Rewrite::PreventAndMillTimes`]), or one of the permanent that would deal it, which has two
 //! players draw half that many ([`Rewrite::PreventAndBothDrawHalf`]). An ability of the permanent
 //! dealt it may instead trigger for that amount ([`Rewrite::PreventAndTrigger`]), or remove up to
 //! that many counters from itself and trigger for the number removed
@@ -204,15 +204,16 @@ impl<L: Layout> Prevented<L> {
     }
 
     /// Adds `amount` damage that `ability` of the permanent `by.0`, which `by.1` controls, applied
-    /// to, for `players` to mill that many cards. Damage that can't be prevented counts too (see
+    /// to, for `players` to mill `times` that many cards. Damage that can't be prevented counts too (see
     /// CR 615.12).
     pub(super) fn mill(
         &mut self,
         (by, you): (ObjectRef<L>, Seat),
         ability: ObjectAbility,
-        players: Players,
+        (players, times): (Players, u8),
         amount: L::Count,
     ) -> Result<(), Full> {
+        let amount = amount.checked_mul(times.into()).ok_or_else(Full::here)?;
         self.then((by, you), ability, Then::Mill(players), amount)
     }
 

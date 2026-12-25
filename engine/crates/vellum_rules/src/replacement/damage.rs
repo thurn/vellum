@@ -248,7 +248,11 @@ enum Change {
     /// Prevents all of it, and these players, read for the controller of the permanent with the
     /// ability, each mill that many cards ([`prevented`]). With `prevents` unset the damage can't
     /// be prevented, and the cards are milled all the same (see CR 615.12).
-    PreventForMill { players: Players, prevents: bool },
+    PreventForMill {
+        /// Who mills, and how many cards for each damage.
+        mills: (Players, u8),
+        prevents: bool,
+    },
     /// Prevents all of it, and the controller of the permanent with the ability and the player it
     /// would be dealt to each draw half that many cards, rounded down ([`prevented`]). With
     /// `prevents` unset the damage can't be prevented, and the cards are drawn all the same (see
@@ -347,11 +351,11 @@ fn replaced<L: Layout>(
                 }
                 L::Count::default()
             }
-            Change::PreventForMill { players, prevents } => {
+            Change::PreventForMill { mills, prevents } => {
                 if let Key::Ability(by, ability) = c.key {
                     let s = game.state();
                     let by = (s.object_ref(by), s.controller(by));
-                    counters.mill(by, ability, players, p.amount)?;
+                    counters.mill(by, ability, mills, p.amount)?;
                 }
                 left(prevents)
             }
@@ -535,7 +539,7 @@ fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable, combat: bool) -> bool {
     clippy::disallowed_methods,
     reason = "reads an ability by the face and place a stored effect recorded"
 )]
-pub(super) fn ability_of<C: vellum_kernel::CardId>(
+pub(crate) fn ability_of<C: vellum_kernel::CardId>(
     t: &GameTable,
     card: C,
     face: vellum_card::FaceIx,
@@ -595,7 +599,10 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         }
         | Effect::ForEachPlayer { effect, .. }
         | Effect::ForEachObject { effect, .. }
-        | Effect::ForEachColor(effect) => find(effect),
+        | Effect::ForEachColor(effect)
+        | Effect::ReplaceNextDraw {
+            instead: effect, ..
+        } => find(effect),
         Effect::Repeat { body, stop, .. } => find(body).or_else(|| stop.action().and_then(find)),
         Effect::Discover { then, .. } => then.and_then(find),
         Effect::Choose { .. }

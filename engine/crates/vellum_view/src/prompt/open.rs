@@ -497,9 +497,7 @@ fn show_choices<L: Layout>(
                 d.prompt.purpose,
                 Purpose::CreateTokenKind | Purpose::CardToCopy
             );
-            let token = (offers_card.then(|| t.token_choice::<L::Card>(number)))
-                .flatten()
-                .map(|(_, token)| token);
+            let token = (offers_card.then(|| t.offered_token(d.prompt, number))).flatten();
             // A dungeon is named with how many rooms its venture marker passes through to
             // complete it, the length of each path from its topmost room to its bottommost.
             let label = if let Some(token) = token {

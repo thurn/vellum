@@ -236,7 +236,9 @@ impl Ability {
                     amount.walk(visit);
                 }
                 Rewrite::PlusAmount(amount) | Rewrite::AtLeast(amount) => amount.walk(visit),
-                Rewrite::LookAtHand(players) | Rewrite::PreventAndMill(players) => {
+                Rewrite::LookAtHand(players)
+                | Rewrite::PreventAndMill(players)
+                | Rewrite::PreventAndMillTimes { players, .. } => {
                     players.walk(visit);
                 }
                 Rewrite::EnterAsCopy { of, .. } | Rewrite::ChoosePermanent(of) => of.walk(visit),
@@ -285,6 +287,7 @@ impl Ability {
                 | Rewrite::OneThenChangeRule
                 | Rewrite::PlusToken(_)
                 | Rewrite::PlusTokenTo(..)
+                | Rewrite::MayCreateInstead(_)
                 | Rewrite::WinFlips
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::ScryFirst(_)

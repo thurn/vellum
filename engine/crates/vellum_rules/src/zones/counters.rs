@@ -25,6 +25,7 @@ use crate::table::GameTable;
 pub(crate) mod any;
 pub(crate) mod at_once;
 pub(crate) mod distribute;
+pub(crate) mod each_kind;
 pub(crate) mod moved;
 mod noted;
 mod picked;

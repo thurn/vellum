@@ -463,7 +463,10 @@ purposes! {
     AddCounterKind = "add-counter-kind" => Mode,
     /// Which token to create, of those an instruction offers, as "create your choice of a Blood
     /// token, a Clue token, or a Food token" (CR 608.2d). Each option is the number the game
-    /// table gives the token's definition, in the card's order.
+    /// table gives the token's definition, in the card's order. Where a replacement of token
+    /// creation offers tokens instead ([`crate::Rewrite::MayCreateInstead`]), the first option is
+    /// 0, which keeps the tokens the effect would create, and [`Prompt::most`] is the game index
+    /// of the card they are.
     CreateTokenKind = "create-token-kind" => Mode,
     /// How many times to pay a creature spell's squad cost as it is cast
     /// ([CR 702.157a](https://yawgatog.com/resources/magic-rules/#R702157a)): "As an additional
@@ -716,4 +719,10 @@ purposes! {
     /// card's order. It is no [`Purpose::CardName`], which numbers names by their place in the
     /// game table and so has no number for a name past the 254th.
     CardToCopy = "card-to-copy" => Mode,
+    /// Which permanent one counter goes on, for an instruction that puts one of each kind on
+    /// permanents its player chooses ([`crate::ChoiceEffect::PutEachKindAmong`]). The prompt's
+    /// count is the kind of counter's place in [`crate::CounterKind::ALL`]
+    /// ([`super::Prompt::put_counter_on`]), and the prompt is about what was already picked for the
+    /// kinds before.
+    PutCounterOn = "put-counter-on" => Pick,
 }

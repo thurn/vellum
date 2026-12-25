@@ -139,7 +139,7 @@ impl CardDef {
     /// creates ([`Effect::CreateTokens`],
     /// [`Effect::Amass`], [`Effect::GetEmblem`], the Ring's emblems of an [`Effect::RingTempts`]
     /// ([`crate::designations::RING_LEVELS`]), the token a replacement adds
-    /// ([`crate::Rewrite::PlusToken`], [`crate::Rewrite::PlusTokenTo`]), and the token of an [`Effect::Keyword`], such
+    /// ([`crate::Rewrite::PlusToken`], [`crate::Rewrite::PlusTokenTo`]) or offers instead ([`crate::Rewrite::MayCreateInstead`]), and the token of an [`Effect::Keyword`], such
     /// as fabricate's Servo): what the card must list among what it creates ([`CardDef::tokens`])
     /// for a game to have them.
     pub fn creates(&self, visit: &mut dyn FnMut(&'static CardDef)) {
@@ -168,6 +168,9 @@ impl CardDef {
                         ..
                     }) = ability.replacement()
                     {
+                        (visit.borrow_mut())(token.0);
+                    }
+                    for token in ability.tokens_instead() {
                         (visit.borrow_mut())(token.0);
                     }
                 }
@@ -219,11 +222,16 @@ impl CardDef {
     }
 
     /// Calls `visit` with every token that an instruction of the card's faces offers its
-    /// controller a choice of ([`ChoiceEffect::CreateOneOf`]), in the card's order.
+    /// controller a choice of ([`ChoiceEffect::CreateOneOf`]), in the card's order, and before a
+    /// face's those that a replacement of token creation offers
+    /// ([`crate::Rewrite::MayCreateInstead`]).
     pub fn offers_tokens(&self, visit: &mut dyn FnMut(&'static CardDef)) {
         let visit = std::cell::RefCell::new(visit);
         for face in self.faces {
             let abilities = face.abilities.iter().chain(face.grants);
+            for token in abilities.clone().flat_map(crate::Ability::tokens_instead) {
+                (visit.borrow_mut())(token.0);
+            }
             for effect in abilities.flat_map(crate::Ability::data_effects) {
                 effect.any(&|instruction| {
                     if let Effect::Choice(ChoiceEffect::CreateOneOf { tokens }) = *instruction {

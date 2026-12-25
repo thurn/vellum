@@ -652,8 +652,20 @@ impl Ctx {
     }
 
     /// "If a source you control would deal damage to an opponent, prevent that damage and each
-    /// opponent mills that many cards" ([`crate::Rewrite::PreventAndMill`]).
-    pub(super) fn prevented_to_mill(&mut self, matching: DamageMatch, players: Players) -> String {
+    /// opponent mills that many cards" ([`crate::Rewrite::PreventAndMill`]), or "if damage would
+    /// be dealt to you, prevent that damage and mill twice that many cards"
+    /// ([`crate::Rewrite::PreventAndMillTimes`]).
+    pub(super) fn prevented_to_mill(
+        &mut self,
+        matching: DamageMatch,
+        players: Players,
+        times: u8,
+    ) -> String {
+        let many = match times {
+            1 => "that many cards".to_owned(),
+            2 => "twice that many cards".to_owned(),
+            n => format!("{} times that many cards", number(n)),
+        };
         let source = self.noun(matching.source, Kind::Source);
         let source = source.indefinite(Kind::Source);
         let damage = damage_kind(matching.combat);
@@ -661,7 +673,10 @@ impl Ctx {
             || "a permanent or player".to_owned(),
             |to| self.one_recipient(to),
         );
-        let mills = self.clause(players, ("mill", "mills"), |_| "that many cards".to_owned());
+        let mills = self.clause(players, ("mill", "mills"), |_| many.clone());
+        if matching.source == Filter::Any {
+            return format!("if {damage} would be dealt to {to}, prevent that damage and {mills}");
+        }
         format!("if {source} would deal {damage} to {to}, prevent that damage and {mills}")
     }
 

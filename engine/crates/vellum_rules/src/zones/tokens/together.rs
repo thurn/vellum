@@ -149,7 +149,7 @@ struct Created<L: Layout> {
     controller: Seat,
     kinds: Vec<(Copiable<L>, L::Count, L::Count)>,
     added: crate::replacement::AddedTokens<L>,
-    /// Whether an effect made them copies of something else instead, attached to nothing.
+    /// Whether an effect made them other tokens instead, attached to nothing.
     instead: bool,
 }
 
@@ -257,16 +257,18 @@ fn replaced<L: Layout>(
     // Asked first, since the numbers may depend on what the tokens are.
     let copied = crate::replacement::copies_instead(game, controller, sum(&counts)?)?;
     let as_kinds = crate::replacement::tokens_of_kinds;
-    as_kinds(game, controller, kinds, copied, &mut counts, &mut added)?;
+    let instead = as_kinds(game, controller, kinds, copied, &mut counts, &mut added)?;
     let total = sum(&counts)?;
-    let kinds = match copied {
+    let kinds = match (instead, copied) {
+        // Every one of them is this token instead.
+        (Some(token), _) => vec![(super::predefined(game.table, token), total, L::Count::ZERO)],
         // Every one of them is a copy of this instead (see CR 707.2).
-        Some(host) => {
+        (None, Some(host)) => {
             let what = game.state.copiable(host);
             let x = sized_x(game.table, what, game.state.x_of(host));
             vec![(what, total, x)]
         }
-        None => (kinds.iter().zip(counts))
+        (None, None) => (kinds.iter().zip(counts))
             .map(|(&(what, _, x), count)| (what, count, x))
             .collect(),
     };
@@ -274,7 +276,7 @@ fn replaced<L: Layout>(
         controller,
         kinds,
         added,
-        instead: copied.is_some(),
+        instead: copied.is_some() || instead.is_some(),
     })
 }
 

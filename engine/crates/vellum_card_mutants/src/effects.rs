@@ -147,6 +147,13 @@ pub(super) fn effect_neighbours(
                 }),
             );
         }
+        Effect::ReplaceNextDraw { player, instead } => {
+            child(
+                instead,
+                format!("{at}, instead of the draw"),
+                Rc::new(move |instead| Effect::ReplaceNextDraw { player, instead }),
+            );
+        }
         Effect::ForEachObject { objects, effect } => {
             child(
                 effect,
@@ -389,6 +396,9 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
         | Effect::ForEachPlayer { effect, .. }
         | Effect::ForEachObject { effect, .. }
         | Effect::ForEachColor(effect)
+        | Effect::ReplaceNextDraw {
+            instead: effect, ..
+        }
         | Effect::ExileUntil {
             when_found: effect, ..
         }

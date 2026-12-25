@@ -32,6 +32,19 @@ pub const fn replace_until(replacement: &'static Replacement, duration: Duration
     }
 }
 
+/// [`Effect::ReplaceNextDraw`]: "the next time [player] would draw a card this turn, instead
+/// [effect]". Within `instead`, [`super::that_player`] is the player whose draw it replaces
+/// ([CR 614.6]): "If an event is replaced, it never happens." It ends with the turn, and the
+/// first draw it replaces uses it up, so in "draw two cards" the first is replaced and the second
+/// drawn ([CR 121.2]), and two such effects replace two draws. A draw from an empty library is
+/// replaced too (see CR 614.11), and then nobody loses for it. Urabrask, Heretic Praetor.
+///
+/// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
+/// [CR 121.2]: https://yawgatog.com/resources/magic-rules/#R1212
+pub const fn replace_next_draw(player: Players, instead: &'static Effect) -> Effect {
+    Effect::ReplaceNextDraw { player, instead }
+}
+
 /// [`Effect::Counter`]: "counter [spell]".
 pub const fn counter(objects: Objects) -> Effect {
     Effect::Counter(objects)

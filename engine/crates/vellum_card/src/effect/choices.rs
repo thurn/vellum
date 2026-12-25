@@ -104,6 +104,9 @@ pub enum ChoiceEffect {
         among: Filter,
         chooser: Players,
     },
+    /// "For each kind of counter among [permanents], put a counter of that kind on either of
+    /// [permanents]" ([`super::build::put_each_kind_among`]).
+    PutEachKindAmong { among: Objects, onto: Objects },
     /// "Choose land or nonland. An opponent guesses whether the top card of your library is the
     /// chosen kind. Reveal that card." The ability's controller chooses a kind as the instruction
     /// is reached ([CR 608.2d]), then one opponent of their choice answers whether the top card of

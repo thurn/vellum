@@ -154,7 +154,20 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
     let mut granted = (def.faces.iter().flat_map(|face| face.grants))
         .filter(|ability| crate::listener::replaces_own_damage(ability));
     kinds(def, &mut granted)?;
-    kinds(def, &mut def.faces.iter().flat_map(|face| face.abilities))
+    let mask = kinds(def, &mut def.faces.iter().flat_map(|face| face.abilities))?;
+    if starts_next_draw(def) {
+        return Ok(mask | ReplacementKind::Draw | ReplacementKind::DrawInstructions);
+    }
+    Ok(mask)
+}
+
+/// Whether a spell or ability of the card replaces a player's next draw as it resolves
+/// ([`Effect::ReplaceNextDraw`]).
+fn starts_next_draw(def: &CardDef) -> bool {
+    (def.faces.iter())
+        .flat_map(|face| face.abilities.iter().chain(face.grants))
+        .flat_map(Ability::data_effects)
+        .any(|effect| effect.any(&|e| matches!(e, Effect::ReplaceNextDraw { .. })))
 }
 
 /// The kinds of event that `abilities`, each of a face of `def` or granted by one, replace, or
@@ -446,7 +459,14 @@ fn kinds(
                 damage_recipients(matching.to)?;
                 mask = mask | ReplacementKind::Damage;
             }
-            (Replaced::Damage(matching), Rewrite::PreventAndMill(players)) => {
+            (
+                Replaced::Damage(matching),
+                Rewrite::PreventAndMill(players)
+                | Rewrite::PreventAndMillTimes {
+                    players,
+                    times: 2..,
+                },
+            ) => {
                 damage_recipients(matching.to)?;
                 reads_players(players)?;
                 mask = mask | ReplacementKind::Damage;
@@ -491,6 +511,17 @@ fn kinds(
                 if !types.is_empty() =>
             {
                 reads_players(players)?;
+                mask = mask | ReplacementKind::Tokens;
+            }
+            // "You may instead": the player who would create the tokens is the one who chooses.
+            (
+                Replaced::Tokens {
+                    players: Players::You,
+                    of: None,
+                    first_each_turn: false,
+                },
+                Rewrite::MayCreateInstead([_, ..]),
+            ) => {
                 mask = mask | ReplacementKind::Tokens;
             }
             (Replaced::Tokens { players, of: None, .. }, Rewrite::PlusToken(_)) => {
@@ -614,6 +645,8 @@ fn kinds(
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)
+                | Rewrite::MayCreateInstead(_)
+                | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::EntersUnless { .. }

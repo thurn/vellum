@@ -30,7 +30,7 @@ use crate::layout::Layout;
 use crate::objects::{copy, linked, one_shot};
 use crate::stack::delayed_triggers::{self, reflexive};
 use crate::zones::{self, counters, drawing, emblems, library, proliferate, tokens};
-use crate::{combat::damage, continuous, mana};
+use crate::{combat::damage, continuous, mana, replacement};
 
 impl<L: Layout> Run<'_, '_, L> {
     /// Carries out one instruction: the table of the entries, each naming its arm. The
@@ -533,7 +533,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 spells,
                 kind,
                 count,
-            } => crate::replacement::enters_with_additional(self, spells, kind, count)?,
+            } => replacement::enters_with_additional(self, spells, kind, count)?,
             Effect::Monstrosity(count) => crate::actions::monstrosity::instruction(self, count)?,
             Effect::Adapt(n) => crate::actions::adapt::instruction(self, n)?,
             Effect::MarkAbilityUsed => self.mark_ability_used()?,
@@ -616,17 +616,18 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ChangeMana { change, duration } => {
                 continuous::change_mana_instruction(self, change, duration)?
             }
+            Effect::ReplaceNextDraw { player, instead } => {
+                replacement::next_instruction(self, player, instead)?
+            }
             Effect::ReplaceUntil {
                 replacement,
                 duration,
-            } => crate::replacement::lasting::instruction(self, replacement, duration)?,
+            } => replacement::lasting::instruction(self, replacement, duration)?,
             Effect::ReplaceDamage {
                 matching,
                 rewrite,
                 duration,
-            } => {
-                crate::replacement::damage::lasting::instruction(self, matching, rewrite, duration)?
-            }
+            } => replacement::damage::lasting::instruction(self, matching, rewrite, duration)?,
             Effect::ControlPlayer(players, span) => {
                 continuous::turns::control_player_instruction(self, players, span)?
             }

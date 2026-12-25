@@ -16,6 +16,7 @@ pub(crate) enum Branches<'a> {
     },
     May(&'static Effect),
     Unless(&'static Effect, &'a Cost),
+    /// An effect in which [`super::Players::ThatPlayer`] is a player the instruction names.
     ForEachPlayer(&'static Effect),
     ForEachObject(&'static Effect),
     /// An [`Effect::Repeat`]'s body, with the condition that keeps it going or the
@@ -61,7 +62,11 @@ impl Effect {
                 cost,
                 ..
             } => Branches::Unless(effect, cost),
-            Effect::ForEachPlayer { effect, .. } => Branches::ForEachPlayer(effect),
+            // Its instructions name the player whose draw they replace as "that player".
+            Effect::ForEachPlayer { effect, .. }
+            | Effect::ReplaceNextDraw {
+                instead: effect, ..
+            } => Branches::ForEachPlayer(effect),
             Effect::ForEachObject { effect, .. } => Branches::ForEachObject(effect),
             Effect::Repeat { body, stop, .. } => Branches::Repeat {
                 body,
@@ -448,6 +453,7 @@ impl Effect {
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }
+            | Effect::ReplaceNextDraw { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::GrantCardAbility(_)
@@ -798,6 +804,7 @@ impl Effect {
             | Effect::Attach { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }
+            | Effect::ReplaceNextDraw { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::GrantCardAbility(_)

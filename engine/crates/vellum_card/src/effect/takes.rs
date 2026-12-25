@@ -72,7 +72,10 @@ impl Effect {
             }
             | Effect::ForEachPlayer { effect, .. }
             | Effect::ForEachObject { effect, .. }
-            | Effect::ForEachColor(effect) => effect.takes(target, how),
+            | Effect::ForEachColor(effect)
+            | Effect::ReplaceNextDraw {
+                instead: effect, ..
+            } => effect.takes(target, how),
             Effect::Repeat { body, stop, .. } => {
                 body.takes(target, how)
                     || match stop.action() {

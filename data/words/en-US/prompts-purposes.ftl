@@ -427,6 +427,12 @@ prompt-attach-to-unnamed = Choose what to attach it to.
 # each. `$what` is "a white Dragon".
 prompt-choose-of-color = Choose { $what }.
 
+# Composed: the instruction of an effect that puts a counter of each kind on a permanent its player
+# chooses, asked once for each kind. `$counter` is "a shield counter" and `$what` is "a Fish".
+prompt-put-counter-on =
+    .title = Put { $counter } on { $what }.
+    .unnamed = Put { $counter } on one of them.
+
 # Arena: lD1ugQMKlDo 1:04:15.0, 1:06:08.0. One pick pays, with no Submit.
 prompt-station =
     .title = Tap a creature to add charge counters equal to its power.

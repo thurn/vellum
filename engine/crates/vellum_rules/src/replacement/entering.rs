@@ -189,8 +189,7 @@ pub(super) fn entering<L: Layout>(
             // See CR 723.3a: "Some spells and abilities cause a permanent with a prepare
             // spell to become prepared or state that a permanent enters prepared."
             Rewrite::EntersPrepared => entry.preparation = Preparation::Prepared,
-            // It becomes day as the permanent arrives ([`super::event::arrive`]), which can
-            // change the game's designation.
+            // It becomes day as the permanent arrives ([`super::event::arrive`]).
             Rewrite::BecomesDay => entry.time_of_day = Some(vellum_card::TimeOfDay::Day),
             Rewrite::EntersTappedUnlessFewLands(n) => {
                 if !few_other_lands(s, controller, n) {
@@ -268,8 +267,7 @@ pub(super) fn entering<L: Layout>(
                     crate::interpret::amount_for_chosen(s, t, slot, controller, amount, chosen)?;
                 entry.enters_with(kind, others::count::<L>(n)?)?;
             }
-            // The mana spent on the spell still in this slot, none for a permanent that was
-            // not cast.
+            // The mana spent on the spell still in this slot, or none if none was cast.
             Rewrite::EntersWithCounters(kind, Amount::ManaSpent(Objects::This)) => {
                 entry.enters_with(kind, others::count::<L>(entry.mana_spent)?)?;
             }
@@ -353,6 +351,8 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
+            | Rewrite::MayCreateInstead(_)
+            | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
             | Rewrite::PlusAmount(_)
@@ -566,6 +566,8 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
+            | Rewrite::MayCreateInstead(_)
+            | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
             | Rewrite::PlusAmount(_)
@@ -750,6 +752,8 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
+            | Rewrite::MayCreateInstead(_)
+            | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
             | Rewrite::PlusAmount(_)

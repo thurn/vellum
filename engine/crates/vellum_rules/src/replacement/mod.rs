@@ -72,8 +72,11 @@ use run_asks::{dredge_may_ask, dredge_may_ask_in_step, miracle_may_ask, miracle_
 pub(crate) mod protection;
 pub(crate) mod turns;
 
+pub(crate) use damage::ability_of;
 pub use draws::dredges;
-pub(crate) use draws::{DrawReplacement, ability_card, draw, draw_count, dredge};
+pub(crate) use draws::{
+    DrawReplacement, DrawnInstead, ability_card, draw, draw_count, dredge, next_instruction,
+};
 pub(crate) use enchant::{
     Attaches, Enchants, enchants, has_nothing_to_enchant, may_enter_attached,
     may_enter_attached_to, may_enter_enchanting,

@@ -352,13 +352,9 @@ impl Effect {
                 }
                 acc
             }
-            Effect::OneOf(effects) => {
-                let mut acc = ToneAcc::None;
-                for effect in effects {
-                    acc = acc.merge(effect.tone_acc(target, kind));
-                }
-                acc
-            }
+            Effect::OneOf(effects) => (effects.iter()).fold(ToneAcc::None, |acc, effect| {
+                acc.merge(effect.tone_acc(target, kind))
+            }),
             Effect::If {
                 then, otherwise, ..
             } => {
@@ -376,7 +372,10 @@ impl Effect {
             }
             | Effect::ForEachPlayer { effect, .. }
             | Effect::ForEachObject { effect, .. }
-            | Effect::ForEachColor(effect) => effect.tone_acc(target, kind),
+            | Effect::ForEachColor(effect)
+            | Effect::ReplaceNextDraw {
+                instead: effect, ..
+            } => effect.tone_acc(target, kind),
             Effect::Repeat { body, stop, .. } => {
                 let acc = body.tone_acc(target, kind);
                 match stop.action() {

@@ -193,6 +193,7 @@ impl Effect {
                 | Effect::Attach { .. }
                 | Effect::ReplaceDamage { .. }
                 | Effect::ReplaceUntil { .. }
+                | Effect::ReplaceNextDraw { .. }
                 | Effect::ChangeMana { .. }
                 | Effect::GrantCardAbility(_)
                 | Effect::GainGraveyardCast { .. }
@@ -399,6 +400,7 @@ impl Effect {
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }
+            | Effect::ReplaceNextDraw { .. }
             | Effect::ChangeMana { .. }
             | Effect::GrantCardAbility(_) | Effect::GainGraveyardCast { .. }
             | Effect::PermitCast { .. }
