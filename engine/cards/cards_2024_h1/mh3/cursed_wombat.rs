@@ -37,32 +37,33 @@ pub mod scenarios {
 
     // The Vampire uses its once-each-turn ability first. The Wombat's own
     // ability must still be unused afterwards.
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Cursed Wombat's once-each-turn limit is kept for each permanent",
-    )
-    .interaction(&[VAMPIRE])
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            WOMBAT,
-            VAMPIRE,
-            Card::Forest,
-            Card::Forest,
-            Card::Forest,
-            Card::Swamp,
-            Card::Swamp,
-            Card::Swamp,
-        ],
-    )
-    .actions(&[
-        ME.activates(VAMPIRE, 0),
-        Resolve,
-        Resolve,
-        Resolve,
-        ME.counters(VAMPIRE, CounterKind::PlusOne, 2),
-        ME.activates(WOMBAT, 0),
-        Resolve,
-        Resolve,
-        ME.counters(WOMBAT, CounterKind::PlusOne, 3),
-    ])];
+            Scenario::new("Cursed Wombat's once-each-turn limit is kept for each permanent")
+                .interaction(&[VAMPIRE])
+                .battlefield(
+                    P0,
+                    &[
+                        WOMBAT,
+                        VAMPIRE,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                    ],
+                )
+                .actions(&[
+                    ME.activates(VAMPIRE, 0),
+                    Resolve,
+                    Resolve,
+                    Resolve,
+                    ME.counters(VAMPIRE, CounterKind::PlusOne, 2),
+                    ME.activates(WOMBAT, 0),
+                    Resolve,
+                    Resolve,
+                    ME.counters(WOMBAT, CounterKind::PlusOne, 3),
+                ]),
+        ];
 }
