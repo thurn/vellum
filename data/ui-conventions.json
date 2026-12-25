@@ -996,9 +996,9 @@
     {
       "kind": "settled",
       "name": "A library while its owner scries",
-      "rule": "In the Enhanced tier, while a scry or surveil prompt holds a library's cards up, a glow lies over that library's pile: an eye-shaped symbol breathing over the top card, pale blue ghost-line wisps rising from it, and a polar wave that leaves the card's outline every half second or so. When the prompt closes, a flash, a shock ring with spokes and thrown motes burst from the pile for 0.65 s. The Baseline tier draws one pale halo while the prompt is up and no burst. Surveil and explore have no symbol or flash of their own yet: every prompt that holds cards from a library in boxes shows the scry glow.",
+      "rule": "In the Enhanced tier, while a scry, surveil or explore prompt holds a library's cards up, a glow lies over that library's pile: a symbol breathing over the top card, which is an eye for a scry or surveil and a compass rose with four points for an explore, pale blue ghost-line wisps rising from it, and a polar wave that leaves the card's outline every half second or so. When the prompt closes, a flash, a shock ring with spokes and thrown motes burst from the pile for 0.65 s. The Baseline tier draws one pale halo while the prompt is up and no burst. The compass fades out during the burst. It has the scry glow's colors and leaves out the letters of Arena's. Surveil has no symbol of its own: apart from explore, every prompt that holds cards from a library in boxes shows the scry glow.",
       "arena": {
-        "does": "Arena shows a symbol, blue wisps and a polar wave over the library while a scry or surveil prompt is up, and ends it in a burst (`Bucket_Card.MultistepEffects_FX` Start and End, `Ability_SubCategory` 15 for scry, 11 for surveil, 8 for explore).",
+        "does": "Arena shows a symbol, blue wisps and a polar wave over the library while a scry or surveil prompt is up, and ends it in a burst (`Bucket_Card.MultistepEffects_FX` Start and End, `Ability_SubCategory` 15 for scry, 11 for surveil, 8 for explore). For an explore the symbol is a gold compass rose with the letters N, E, S and W at the card's edges, and it fades about a second after the answer.",
         "evidence": [
           {
             "recording": "UrGalw_f35w",
@@ -1007,6 +1007,10 @@
           {
             "recording": "UrGalw_f35w",
             "time": "43:24.5"
+          },
+          {
+            "recording": "dozRqzCdFbc",
+            "time": "30:04.5"
           }
         ]
       }
@@ -3912,7 +3916,7 @@
     {
       "kind": "settled",
       "name": "The local player's scry",
-      "rule": "The shaded table shows Scry, one box holding the face-up cards and a card back for the library in one overlapping row, BOTTOM under the box's left end and TOP under its right, and Done. The cards left of the card back go to the bottom of the library and those right of it stay on top, the rightmost on top of all; a card dragged across the card back changes pile (SN9QFe2kM4Y 29:18.5, IHPV6yRaFlk 19:58.0, Q-Hlet3WXig 15:53.5, FHDdnadkX70 6:24.5, HZqIS7wFshc 34:54.5). Surveil shows Graveyard and Library boxes, with a card back behind the face-up cards in the Library box. Done closes the tray and returns the cards to their piles at pile size. A scry result pill can read “Scry: 1 top, 1 bottom.”",
+      "rule": "The shaded table shows Scry, one box holding the face-up cards and a card back for the library in one overlapping row, BOTTOM under the box's left end and TOP under its right, and Done. The cards left of the card back go to the bottom of the library and those right of it stay on top, the rightmost on top of all; a card dragged across the card back changes pile (SN9QFe2kM4Y 29:18.5, IHPV6yRaFlk 19:58.0, Q-Hlet3WXig 15:53.5, FHDdnadkX70 6:24.5, HZqIS7wFshc 34:54.5). Surveil shows Graveyard and Library boxes, with a card back behind the face-up cards in the Library box. Explore asks about its one card in the same two boxes, and the card starts in the Library box (dozRqzCdFbc 30:03.5). Done closes the tray and returns the cards to their piles at pile size. A scry result pill can read “Scry: 1 top, 1 bottom.”",
       "reports": [
         "by-8qq",
         "by-2wn7",

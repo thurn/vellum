@@ -20,7 +20,7 @@ use super::{
     ways,
 };
 use game_play::light::Span;
-use game_table::table::{Held, TrayKind, Turned};
+use game_table::table::{Held, PileSymbol, TrayKind, Turned};
 use glam::Vec2;
 use kit_base::tokens::{color, space};
 use kit_text::text::TypeStyle;
@@ -40,6 +40,8 @@ pub struct Piles<'a> {
     kind: Kind,
     /// Which side of each pile's cards shows.
     turned: [Turned; 2],
+    /// What the library the cards come from shows over it.
+    symbol: PileSymbol,
 }
 
 /// The library row of an Order Cards prompt, in screen order from left to right.
@@ -90,11 +92,20 @@ fn turned(pile: &Pile) -> Turned {
     }
 }
 
+/// What a library shows over it while a split for `purpose` holds its cards up.
+fn symbol(purpose: Purpose) -> PileSymbol {
+    if purpose == Purpose::Explore {
+        PileSymbol::Compass
+    } else {
+        PileSymbol::Eye
+    }
+}
+
 impl Kind {
     /// How a split into `onto` and `from` is laid out, as the web's `trayOf` decides: a fan
     /// while the first pile takes cards out of the library to somewhere else and the second
     /// leaves them on the library (a look that puts two of them into the hand: Arena shows one
-    /// fan). Surveil sorts both destinations in boxes, and a scry lays both in one row with the
+    /// fan). Surveil and explore sort both destinations in boxes, and a scry lays both in one row with the
     /// library between them (`TrayKind::Scry`). A put-back shows the pile
     /// that goes on top of the library beside the rest of the hand. Cards separated into two
     /// piles lie with the first pile, the face-down one, over the second.
@@ -106,7 +117,7 @@ impl Kind {
             )
         );
         let left = matches!(from.place, Some(PlaceName::Top | PlaceName::Bottom));
-        if purpose == Purpose::Surveil {
+        if matches!(purpose, Purpose::Surveil | Purpose::Explore) {
             Self::Surveil
         } else if purpose.separates() {
             Self::Stacked
@@ -177,6 +188,7 @@ impl<'a> Piles<'a> {
             count: 1,
             kind,
             turned: [Turned::Up; 2],
+            symbol: PileSymbol::Eye,
         };
         let closed_empty = |pile: &Pile| pile.closed && pile.cards.is_empty();
         match &prompt.body {
@@ -216,11 +228,9 @@ impl<'a> Piles<'a> {
             ShapeBody::Mode { piles, .. } if !piles.is_empty() => match &piles[..] {
                 [first, second] => Some(Self {
                     cards: [&first.cards, &second.cards],
-                    rooms: [None; 2],
-                    indices: [0, 1],
                     count: 2,
-                    kind: Kind::Choice,
                     turned: [turned(first), turned(second)],
+                    ..one(&[], Kind::Choice)
                 }),
                 _ => None,
             },
@@ -249,6 +259,7 @@ impl<'a> Piles<'a> {
                         count: 1,
                         kind: Kind::SingleBox,
                         turned: [turned(shown), Turned::Up],
+                        symbol: PileSymbol::Eye,
                     })
                 }
                 [first, second] => Some(Self {
@@ -258,6 +269,7 @@ impl<'a> Piles<'a> {
                     count: 2,
                     kind: Kind::of(prompt.purpose, first, second),
                     turned: [turned(first), turned(second)],
+                    symbol: symbol(prompt.purpose),
                 }),
                 _ => None,
             },
@@ -318,6 +330,7 @@ impl<'a> Piles<'a> {
                 .map(|room| room.map(usize::from))
                 .collect(),
             kind,
+            symbol: self.symbol,
             turned: self.turned[..self.count].to_vec(),
         }
     }

@@ -16,7 +16,9 @@ pub fn pile_word(purpose: Purpose, place: Place) -> Msg {
         (Place::None, _) => Msg::default(),
         (Place::Top | Place::OnTop, Purpose::Scry) => Msg::prompt_pile_scry_top(),
         (Place::Bottom, Purpose::Scry) => Msg::prompt_pile_scry_bottom(),
-        (Place::Top | Place::OnTop, Purpose::Surveil) => Msg::prompt_pile_library(),
+        (Place::Top | Place::OnTop, Purpose::Surveil | Purpose::Explore) => {
+            Msg::prompt_pile_library()
+        }
         (Place::Top | Place::OnTop, _) => Msg::prompt_pile_top(),
         (Place::Bottom, _) => Msg::prompt_pile_bottom(),
         (Place::Graveyard, _) => Msg::prompt_pile_graveyard(),

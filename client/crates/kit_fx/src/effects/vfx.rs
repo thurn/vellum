@@ -43,6 +43,16 @@ pub struct StateLoop {
 /// set `Frame::ambient_motion` so live hosts keep ticking through `display_wake` while finite
 /// scripts and `--do still` still settle.
 pub fn write_state_loop(builder: &mut FrameBuilder<'_>, transform: Affine3A, fx: &StateLoop) {
+    write_styled_state_loop(builder, transform, fx, 0);
+}
+
+/// [`write_state_loop`] with the effect's `style` byte, for a kind that draws in several ways.
+pub fn write_styled_state_loop(
+    builder: &mut FrameBuilder<'_>,
+    transform: Affine3A,
+    fx: &StateLoop,
+    style: u8,
+) {
     if builder.tier() != Tier::Enhanced || fx.opacity <= 0.0 {
         return;
     }
@@ -51,10 +61,11 @@ pub fn write_state_loop(builder: &mut FrameBuilder<'_>, transform: Affine3A, fx:
     } else {
         loop_time_s(fx.now)
     };
-    let draw = Draw::vfx(
+    let draw = Draw::vfx_styled(
         transform,
         fx.tint,
         fx.kind,
+        style,
         [time_s, fx.opacity.clamp(0.0, 1.0), fx.seed, fx.aspect],
     );
     if fx.reduced_motion {

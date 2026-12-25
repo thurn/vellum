@@ -548,8 +548,9 @@ impl Table {
             };
             // A pick or a boxed tray that holds the library's top card lights the pile.
             if zone == ZoneName::Library {
-                let scrying = self.in_tray(slot)
-                    && self.held.as_ref().is_some_and(|held| {
+                let held = (self.held.as_ref())
+                    .filter(|_| self.in_tray(slot))
+                    .filter(|held| {
                         matches!(
                             held.kind,
                             TrayKind::Boxes
@@ -560,11 +561,12 @@ impl Table {
                                 | TrayKind::Stacked
                                 | TrayKind::Choice
                         )
-                    });
+                    })
+                    .map(|held| held.symbol);
                 let which = side.map_or(0, Side::index);
                 let card = builder.card();
                 let tuning = &self.data().own.pile_glow;
-                (self.scry_glow).write(tuning, which, (top, card), (scrying, at), builder);
+                (self.scry_glow).write(tuning, which, (top, card), (held, at), builder);
             }
             if self.layout().style.show_pile_sides {
                 write_side(

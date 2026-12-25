@@ -16,6 +16,10 @@
 //! the second, face up, as Arena opens them (`QPaMM489gGE 1:02:40`). The engine asks only which
 //! cards go into the first, the face-down pile.
 //!
+//! An explore asks a yes or no, whether its one card goes to the graveyard, and Arena shows it as
+//! such a split of one card, between "Graveyard" and "Library" (`dozRqzCdFbc 30:04`), so it opens
+//! as one ([`Split::of_one`]) and the pile the card is left in is the answer.
+//!
 //! The engine asks for the first pile's cards one at a time, then for the order of the
 //! second's ([`Part::First`], [`Part::Second`]): the run makes those picks from the piles as
 //! they stand.
@@ -58,6 +62,9 @@ pub struct Split {
     /// card first, as the screen shows it from left to right.
     rising: bool,
     confirm: Msg,
+    /// The part of a yes or no the piles answer: a yes with the card in the first pile. None
+    /// where the engine asks for the piles' cards themselves.
+    answers: Option<Part>,
 }
 
 /// The order a pile's cards are picked in.
@@ -189,6 +196,37 @@ impl Split {
             ends,
             rising,
             confirm: prompt.words.confirm.clone(),
+            answers: None,
+        })
+    }
+
+    /// The state in which `decision`, a yes or no open on `table` about where one card goes,
+    /// opens as a split of that card: a yes puts it in the first of the prompt's places, and a
+    /// no leaves it in the second.
+    pub fn of_one<L: Layout>(table: &Table<'_, L>, decision: &DecisionView) -> Option<Split> {
+        let prompt = &decision.prompt;
+        let [card] = prompt.about[..] else {
+            return None;
+        };
+        let purpose = table.record.purpose;
+        let pile = |place: Place, cards| Pile {
+            place: PlaceName::of(place),
+            label: pile_word(purpose, place),
+            cards,
+            exactly: None,
+            closed: false,
+            face_down: false,
+        };
+        let [yes, no] = table.record.places;
+        Some(Split {
+            purpose,
+            piles: [pile(yes, Vec::new()), pile(no, vec![card])],
+            dealt: vec![card],
+            chooses: false,
+            ends: false,
+            rising: false,
+            confirm: prompt.words.confirm.clone(),
+            answers: Some(table.record.part),
         })
     }
 
@@ -262,6 +300,14 @@ impl Split {
     /// its cards listed the top first.
     fn run(&self) -> Run {
         let [first, second] = &self.piles;
+        if let Some(part) = self.answers {
+            let answer = if first.cards.is_empty() {
+                Want::No
+            } else {
+                Want::Yes
+            };
+            return Run::new(self.purpose, [Step::One(part, answer)]);
+        }
         let mut steps = Vec::new();
         if !first.closed {
             // The face-down pile has no place its cards go to until a pile is chosen, and keeps no

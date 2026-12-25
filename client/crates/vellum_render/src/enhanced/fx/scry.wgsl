@@ -1,7 +1,8 @@
 // Procedural Enhanced-tier glow over a library while its owner scries (`Vfx::PileGlow`, a loop) and
 // the burst it ends with (`Vfx::PileGlowEnd`, one shot over `progress` in `[0, 1]`), after Arena's
 // `Bucket_Card.MultistepEffects_FX` Start and End for the scry sub-category: a symbol, pale
-// blue wisps rising, and a polar wave spreading from the library.
+// blue wisps rising, and a polar wave spreading from the library. Style 1 is an explore's, whose
+// symbol is a compass rose.
 //
 // The quad is square and 2.2 times the library card's width, so the card fills the middle
 // (`SCRY_CARD_HALF`). Zero texture samples; smooth quad-edge feathering.
@@ -30,12 +31,38 @@ fn scry_symbol(p: vec2<f32>, r: f32) -> f32 {
     return outline * 0.9 + pupil * 0.8 + dot_core * 0.7;
 }
 
+// The symbol of an explore: a compass rose, whose four long points lie on a thin ring, `r` from
+// the middle to each tip. Each point is outlined, and one half of it is filled.
+fn compass_symbol(p: vec2<f32>, r: f32) -> f32 {
+    let q = abs(p);
+    let along = max(q.x, q.y);
+    let across = min(q.x, q.y);
+    // How far outside the nearer point's two straight sides, which meet at the tip.
+    let waist = r * 0.24;
+    let side = (across / waist + along / r - 1.0) * waist * 0.97;
+    let outline = exp(-side * side / (2.0 * 0.005 * 0.005));
+    let half_turn = sign(p.x * p.y) * select(-1.0, 1.0, q.y > q.x);
+    let filled = (1.0 - smoothstep(-0.006, 0.0, side)) * smoothstep(-0.2, 0.2, half_turn * across / waist);
+    let ring = exp(-pow(length(p) - r * 0.66, 2.0) / (2.0 * 0.005 * 0.005)) * smoothstep(0.0, 0.012, side);
+    return outline * 0.9 + filled * 0.45 + ring * 0.7;
+}
+
+// The symbol of `style`: 0 is a scry's eye and 1 an explore's compass, drawn larger because its
+// points are thin.
+fn pile_symbol(p: vec2<f32>, r: f32, style: u32) -> f32 {
+    if style == 1u {
+        return compass_symbol(p, r * 1.5);
+    }
+    return scry_symbol(p, r);
+}
+
 fn shade_scry(
     uv: vec2<f32>,
     t: f32,
     seed: f32,
     aspect: f32,
     tint: vec4<f32>,
+    style: u32,
 ) -> vec4<f32> {
     let p = (uv - vec2<f32>(0.5)) * vec2<f32>(1.0, max(aspect, 0.1));
     let pol = vfx_polar(p);
@@ -72,7 +99,7 @@ fn shade_scry(
 
     // 3. The symbol hovering over the card, breathing.
     let breath = 0.5 + 0.5 * sin(t * 2.6);
-    let sym = scry_symbol(p - vec2<f32>(0.0, -0.02), 0.11 + 0.01 * breath) * (0.6 + 0.4 * breath);
+    let sym = pile_symbol(p - vec2<f32>(0.0, -0.02), 0.11 + 0.01 * breath, style) * (0.6 + 0.4 * breath);
 
     // 4. A thin pale cloud over the card.
     let cloud_n = vfx_fbm(p * 3.2 + vec2<f32>(seed * 9.0, -t * 0.25));
@@ -92,6 +119,7 @@ fn shade_scry_end(
     seed: f32,
     aspect: f32,
     tint: vec4<f32>,
+    style: u32,
 ) -> vec4<f32> {
     let p = (uv - vec2<f32>(0.5)) * vec2<f32>(1.0, max(aspect, 0.1));
     let pol = vfx_polar(p);
@@ -123,7 +151,13 @@ fn shade_scry_end(
         motes += exp(-dot(d, d) / (0.010 * 0.010)) * (1.0 - age);
     }
 
-    let add = (hot * flash * 0.9 + blue * ring * 0.9 + blue * spoke * 0.4 + hot * min(motes, 1.5) * 0.8)
+    // 4. An explore's compass stays on the card and fades; a scry's eye goes with the flash.
+    var sym = 0.0;
+    if style == 1u {
+        sym = pile_symbol(p - vec2<f32>(0.0, -0.02), 0.11, style) * (1.0 - smoothstep(0.35, 0.8, t));
+    }
+
+    let add = (hot * flash * 0.9 + hot * sym * 0.7 + blue * ring * 0.9 + blue * spoke * 0.4 + hot * min(motes, 1.5) * 0.8)
         * edge * tint.a;
     let alpha = clamp(ring * 0.08, 0.0, 0.2) * edge * tint.a;
     return vec4<f32>(add, alpha);

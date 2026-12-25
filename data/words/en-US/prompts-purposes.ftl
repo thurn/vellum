@@ -124,6 +124,7 @@ prompt-endure =
 # top of your library or into your graveyard.", its piles "Library" and "Graveyard").
 prompt-explore =
     .title = Explore
+    .subtitle = Drag the card to put it on top of your library or into your graveyard.
     .yes = Graveyard
     .no = Library
 

@@ -75,6 +75,7 @@ pub use region_fit::{
 pub use rows::{Beneath, Groups, NameIds, RowChange, SameName, grouped, reposed};
 pub use scene::{ABILITY_IDS, Motion, RecordAt, Table, Turn};
 pub use scene::{Objects, PileCount, ZoneChange, ability_track};
+pub use scry_glow::PileSymbol;
 pub use shown::{Moves, Relaid};
 pub(crate) use stack::{CentredStack, StackPlacement};
 pub use stack::{FIRST_STACK_COUNT, OnStack, on_stack};

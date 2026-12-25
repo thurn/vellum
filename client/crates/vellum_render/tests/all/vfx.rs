@@ -846,18 +846,29 @@ fn scry_glow_stays_inside_its_quad_runs_blue_and_its_burst_is_gone_by_its_end() 
         Vec3::new(0.0, 0.0, 1.0),
     );
     let blue = [130, 190, 255, 255];
-    let mut shade =
-        |kind, t| render_vfx(&mut renderer, Draw::vfx(tf, blue, kind, [t, 1.0, 0.3, 1.0]));
-    let looped = shade(Vfx::PileGlow, 0.7);
-    for (x, y) in [(0, 0), (199, 0), (0, 199), (199, 199)] {
-        assert_eq!(looped.at(x, y), [0, 0, 0], "corner ({x},{y}) stays dark");
+    // Style 0 is a scry's eye and 1 an explore's compass.
+    let mut shade = |kind, style, t| {
+        let params = [t, 1.0, 0.3, 1.0];
+        render_vfx(
+            &mut renderer,
+            Draw::vfx_styled(tf, blue, kind, style, params),
+        )
+    };
+    let mut loops = Vec::new();
+    for style in [0, 1] {
+        let looped = shade(Vfx::PileGlow, style, 0.7);
+        for (x, y) in [(0, 0), (199, 0), (0, 199), (199, 199)] {
+            assert_eq!(looped.at(x, y), [0, 0, 0], "corner ({x},{y}) stays dark");
+        }
+        let [r, g, b] = channel_sums(&looped);
+        assert!(b > g && g > r, "the loop runs blue: {:?}", [r, g, b]);
+        let burst = channel_sums(&shade(Vfx::PileGlowEnd, style, 0.12));
+        assert!(burst[2] > burst[0], "the burst runs blue: {burst:?}");
+        let late = channel_sums(&shade(Vfx::PileGlowEnd, style, 0.99));
+        assert!(late.iter().sum::<u64>() * 10 < burst.iter().sum::<u64>());
+        loops.push([r, g, b]);
     }
-    let [r, g, b] = channel_sums(&looped);
-    assert!(b > g && g > r, "the loop runs blue: {:?}", [r, g, b]);
-    let burst = channel_sums(&shade(Vfx::PileGlowEnd, 0.12));
-    assert!(burst[2] > burst[0], "the burst runs blue: {burst:?}");
-    let late = channel_sums(&shade(Vfx::PileGlowEnd, 0.99));
-    assert!(late.iter().sum::<u64>() * 10 < burst.iter().sum::<u64>());
+    assert_ne!(loops[0], loops[1], "the two symbols differ");
 }
 
 #[test]

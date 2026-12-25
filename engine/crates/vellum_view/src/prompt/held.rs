@@ -131,6 +131,10 @@ impl Held {
             Shape::YesNo if matches!(purpose, Purpose::Fabricate | Purpose::Endure) => {
                 Shaped::Mode(Mode::open(purpose, decision))
             }
+            // An explore's two answers are two piles its card is dragged between.
+            Shape::YesNo if purpose == Purpose::Explore => {
+                Shaped::Split(Split::of_one(&table, decision)?)
+            }
             Shape::YesNo => Shaped::YesNo(YesNo::open(&table, purpose, decision)?),
             Shape::Number => Shaped::Number(Number::open(purpose, decision, &record)?),
             Shape::Mode => {

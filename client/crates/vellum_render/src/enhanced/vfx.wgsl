@@ -230,10 +230,10 @@ fn dispatch_vfx(in: VfxOut) -> vec4<f32> {
             return shade_shuffle(uv, time_s, seed, aspect, tint);
         }
         case VFX_SCRY: {
-            return shade_scry(uv, time_s, seed, aspect, tint);
+            return shade_scry(uv, time_s, seed, aspect, tint, style);
         }
         case VFX_SCRY_END: {
-            return shade_scry_end(uv, time_s, seed, aspect, tint);
+            return shade_scry_end(uv, time_s, seed, aspect, tint, style);
         }
         case VFX_LIFE_UP: {
             return shade_life_up(uv, time_s, seed, aspect, tint, style);

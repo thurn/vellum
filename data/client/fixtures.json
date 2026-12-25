@@ -1241,7 +1241,8 @@
       "name": "choice-explore",
       "board": "choice-explore",
       "until": "first yesNo decision for seat 0",
-      "where": ["resolving Map Token"]
+      "where": ["resolving Map Token"],
+      "clicks": ["Oust", "press confirm"]
     },
     {
       "name": "revealed-hand",

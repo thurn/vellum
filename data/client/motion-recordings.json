@@ -106,6 +106,7 @@
     "power and toughness plump": [{"scene": "story/kit_fx/pt-plump", "vfx": "frame_swell"}],
     "mill glow and burst": [{"scene": "overlord-of-the-balemurk/balemurk-cast-normally-returns-a-creature-0", "vfx": "mill"}, {"scene": "overlord-of-the-balemurk/balemurk-cast-normally-returns-a-creature-0", "vfx": "mill_end"}],
     "scry and surveil glow": [{"scene": "verbs-scry", "vfx": "pile_glow"}, {"scene": "verbs-scry", "vfx": "pile_glow_end"}],
+    "explore compass": [{"scene": "choice-explore", "vfx": "pile_glow", "style": 1}],
     "combat impact": [{"scene": "story/kit_fx/impact-none", "vfx": "combat_hit", "style": 0}, {"scene": "story/kit_fx/impact", "vfx": "combat_hit", "style": 1}, {"scene": "story/kit_fx/impact-high", "vfx": "combat_hit", "style": 2}],
     "attack dash trail": [{"scene": "verbs-strike-power", "motion": "trail"}],
     "power-scaled strike": [{"scene": "verbs-strike-power", "motion": "strike"}],

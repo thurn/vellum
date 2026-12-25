@@ -235,7 +235,6 @@ fn sweep(kind: Vfx) -> Option<Sweep> {
         | Vfx::BoltHit
         | Vfx::Bounce
         | Vfx::TransformFlare
-        | Vfx::PileGlowEnd
         | Vfx::LifeLoss
         | Vfx::PrismaticOutro
         | Vfx::Death
@@ -249,13 +248,15 @@ fn sweep(kind: Vfx) -> Option<Sweep> {
         | Vfx::Web
         | Vfx::Cycle => Sweep::once(1, 1.0),
         Vfx::CombatHit | Vfx::LifeUp => Sweep::once(3, 1.0),
-        Vfx::Defeat | Vfx::Earthbend => Sweep::once(2, 1.0),
+        Vfx::Defeat | Vfx::Earthbend | Vfx::PileGlowEnd => Sweep::once(2, 1.0),
         // The comet is long along its way, with its front a fifth of the quad from its leading
         // edge, as `game_play::light::streaks` draws it. Its tail joins the bolt's streak.
         Vfx::Bolt => Sweep::once(1, 1.0 / 3.0).open(&[Side::Left]),
         Vfx::PrismaticAura => Sweep::looped(1, 1.6),
-        // The scry glow, and one ambient mote: a round dot in a square quad.
-        Vfx::PileGlow | Vfx::AmbientMote => Sweep::looped(1, 1.0),
+        // The scry glow with its eye, and with an explore's compass.
+        Vfx::PileGlow => Sweep::looped(2, 1.0),
+        // One ambient mote: a round dot in a square quad.
+        Vfx::AmbientMote => Sweep::looped(1, 1.0),
         // The smoke round a card, padded as `game_table`'s marks pad it.
         Vfx::SicknessSmoke => {
             let pad = 2.0 * vfx::SICKNESS_SMOKE_PAD * 63.0;

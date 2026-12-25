@@ -31,6 +31,7 @@ use std::ops::Range;
 use vellum_protocol::protocol::ObjectId;
 
 use super::Camera;
+use super::scry_glow::PileSymbol;
 use kit_base::data::Card;
 use kit_base::data::profiles::TrayTuning;
 use kit_base::pose::Pose;
@@ -190,6 +191,8 @@ pub struct Held {
     /// the tray holds, so that its box keeps its place whatever is moved between the piles.
     pub rooms: Vec<Option<usize>>,
     pub kind: TrayKind,
+    /// What the library the cards come from shows over it meanwhile.
+    pub symbol: PileSymbol,
     /// Which side of each pile's cards shows. A pile with none here lies face up.
     pub turned: Vec<Turned>,
 }

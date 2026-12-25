@@ -117,10 +117,10 @@ impl Holes<'_> {
                 ..Said::default()
             },
             Purpose::Explore => Said {
-                title: Msg::prompt_explore_title(),
+                subtitle: Msg::prompt_explore_subtitle(),
                 yes: Msg::prompt_explore_yes(),
                 no: Msg::prompt_explore_no(),
-                ..Said::default()
+                ..Said::arranges(Msg::prompt_explore_title())
             },
             // Paying a counterspell's tax uses the suggested mana (G-0349Izc0U 12:04.5). Mana
             // and life paid together, as "Ward—{2}, Pay 2 life." asks, name both.

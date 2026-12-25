@@ -198,27 +198,38 @@ fn exploring() -> Play {
     play
 }
 
-/// The card an explore reveals goes to the graveyard or stays on the library: two places for
-/// one card, so neither button is put forward.
+/// The card an explore reveals starts in a box for the library beside an empty one for the
+/// graveyard, as a surveilled card does. Done with the card in the graveyard's box is the engine's
+/// yes, and Done with the card left where it lies is its no.
 #[test]
 fn an_explored_card_goes_to_the_graveyard_or_stays() {
-    let mut play = exploring();
-    let revealed = about(&play);
-    assert_eq!(play.object(revealed).name.as_deref(), Some(COUNTERSPELL));
-    assert_eq!(
-        play.prompt(),
-        format!(
-            "yesNo explore: Explore\n\
-             about #{revealed}\n\
-             0[Graveyard] 1[Library]\n"
-        )
-    );
-    let mut picked = exploring();
-    say(&mut picked, true);
-    assert_eq!(play.press(option(0)), None);
-    assert_eq!(play.game.state(), picked.game.state());
-    assert_eq!(play.game.replay().log, picked.game.replay().log);
-    assert_eq!(play.object(revealed).zone, ZoneName::Graveyard);
+    for buried in [true, false] {
+        let mut play = exploring();
+        let revealed = about(&play);
+        assert_eq!(play.object(revealed).name.as_deref(), Some(COUNTERSPELL));
+        let asked = play.prompt();
+        for line in [
+            "yesNo explore: Explore\n".to_owned(),
+            "pile graveyard \"Graveyard\":\n".to_owned(),
+            format!("pile top \"Library\": #{revealed}\n"),
+        ] {
+            assert!(asked.contains(&line), "{line:?} is not in:\n{asked}");
+        }
+        if buried {
+            assert!(play.on(revealed).is_some(), "the click moves the card");
+        }
+        assert_eq!(play.press(ButtonId::Confirm), None);
+        let mut picked = exploring();
+        say(&mut picked, buried);
+        assert_eq!(play.game.state(), picked.game.state());
+        assert_eq!(play.game.replay().log, picked.game.replay().log);
+        let zone = if buried {
+            ZoneName::Graveyard
+        } else {
+            ZoneName::Library
+        };
+        assert_eq!(play.object(revealed).zone, zone);
+    }
 }
 
 /// The human's main phase with Jace, the Mind Sculptor, and a Counterspell on the opponent's

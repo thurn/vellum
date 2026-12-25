@@ -436,19 +436,23 @@ restore the old behavior.
   3SEgIYXJgdQ 30:05.0, AhTcvQ-lQQQ 12:31.5, 2VW6ZzmS8U4 9:38.5, 3SEgIYXJgdQ
   21:20.5, s8bAMcK1U9c 6:48.0, 9-iWvWANENU 6:41.0, 9-iWvWANENU 5:50.0,
   3sEoP_s4DQE 43:46.5, jD7VqaT8VC8 57:03.5).
-- **A library while its owner scries.** In the Enhanced tier, while a scry or
-  surveil prompt holds a library's cards up, a glow lies over that library's
-  pile: an eye-shaped symbol breathing over the top card, pale blue ghost-line
-  wisps rising from it, and a polar wave that leaves the card's outline every
-  half second or so. When the prompt closes, a flash, a shock ring with spokes
-  and thrown motes burst from the pile for 0.65 s. The Baseline tier draws one
-  pale halo while the prompt is up and no burst. Surveil and explore have no
-  symbol or flash of their own yet: every prompt that holds cards from a library
-  in boxes shows the scry glow. Arena shows a symbol, blue wisps and a polar
-  wave over the library while a scry or surveil prompt is up, and ends it in a
-  burst (`Bucket_Card.MultistepEffects_FX` Start and End, `Ability_SubCategory`
-  15 for scry, 11 for surveil, 8 for explore) (UrGalw_f35w 24:33.5, UrGalw_f35w
-  43:24.5).
+- **A library while its owner scries.** In the Enhanced tier, while a scry,
+  surveil or explore prompt holds a library's cards up, a glow lies over that
+  library's pile: a symbol breathing over the top card, which is an eye for a
+  scry or surveil and a compass rose with four points for an explore, pale blue
+  ghost-line wisps rising from it, and a polar wave that leaves the card's
+  outline every half second or so. When the prompt closes, a flash, a shock ring
+  with spokes and thrown motes burst from the pile for 0.65 s. The Baseline tier
+  draws one pale halo while the prompt is up and no burst. The compass fades out
+  during the burst. It has the scry glow's colors and leaves out the letters of
+  Arena's. Surveil has no symbol of its own: apart from explore, every prompt
+  that holds cards from a library in boxes shows the scry glow. Arena shows a
+  symbol, blue wisps and a polar wave over the library while a scry or surveil
+  prompt is up, and ends it in a burst (`Bucket_Card.MultistepEffects_FX` Start
+  and End, `Ability_SubCategory` 15 for scry, 11 for surveil, 8 for explore).
+  For an explore the symbol is a gold compass rose with the letters N, E, S and
+  W at the card's edges, and it fades about a second after the answer
+  (UrGalw_f35w 24:33.5, UrGalw_f35w 43:24.5, dozRqzCdFbc 30:04.5).
 - **A line from an ability to its source.** It is always shown while the ability
   is on the stack, thin and faint as Arena draws it, and hidden during a prompt.
   A heavy arrow is not that line (by-wkr, by-afh, by-110h).
@@ -1805,15 +1809,17 @@ restore the old behavior.
   top, the rightmost on top of all; a card dragged across the card back changes
   pile (SN9QFe2kM4Y 29:18.5, IHPV6yRaFlk 19:58.0, Q-Hlet3WXig 15:53.5,
   FHDdnadkX70 6:24.5, HZqIS7wFshc 34:54.5). Surveil shows Graveyard and Library
-  boxes, with a card back behind the face-up cards in the Library box. Done
-  closes the tray and returns the cards to their piles at pile size. A scry
-  result pill can read “Scry: 1 top, 1 bottom.” (by-8qq, by-2wn7, by-kyig,
-  by-1mrh). Surveil has the heading “Surveil” above a line explaining how to
-  drag the cards, a Graveyard box on the left, a Library box in the middle, the
-  resolving trigger on the right and Done below the boxes. The Library box
-  retains a card back when the player moves every viewed card to the Graveyard
-  box (SN9QFe2kM4Y 14:50.5, SN9QFe2kM4Y 14:52.7, SN9QFe2kM4Y 13:08.5,
-  iRr-GeSF0lI 21:16.5, 3SEgIYXJgdQ 7:04.7, 2VW6ZzmS8U4 12:47.5).
+  boxes, with a card back behind the face-up cards in the Library box. Explore
+  asks about its one card in the same two boxes, and the card starts in the
+  Library box (dozRqzCdFbc 30:03.5). Done closes the tray and returns the cards
+  to their piles at pile size. A scry result pill can read “Scry: 1 top, 1
+  bottom.” (by-8qq, by-2wn7, by-kyig, by-1mrh). Surveil has the heading
+  “Surveil” above a line explaining how to drag the cards, a Graveyard box on
+  the left, a Library box in the middle, the resolving trigger on the right and
+  Done below the boxes. The Library box retains a card back when the player
+  moves every viewed card to the Graveyard box (SN9QFe2kM4Y 14:50.5, SN9QFe2kM4Y
+  14:52.7, SN9QFe2kM4Y 13:08.5, iRr-GeSF0lI 21:16.5, 3SEgIYXJgdQ 7:04.7,
+  2VW6ZzmS8U4 12:47.5).
 - **The monarch.** The monarch has a badge, a dark plate with a gold crown, in
   its holder's half of the table. On the desktop it stands at the left edge: in
   the viewer's half beside their creatures, in the opponent's half beside their
