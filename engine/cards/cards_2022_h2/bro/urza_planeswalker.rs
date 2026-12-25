@@ -101,10 +101,7 @@ pub mod scenarios {
         .library(P1, &[Card::Island, Card::Island]);
 
     /// The actions that meld them with Lord Protector's {7} ability.
-    const MELD: [Action; 2] = [
-        ME.activates(LORD, 1),
-        Resolve,
-    ];
+    const MELD: [Action; 2] = [ME.activates(LORD, 1), Resolve];
 
     pub const SCENARIOS: &[Scenario] = &[
         // Loyalty 7: +2 to 9, then 0 again, and no third. With the lands tapped to meld, P0 can

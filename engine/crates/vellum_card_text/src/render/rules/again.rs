@@ -117,7 +117,10 @@ impl Ctx {
 
     /// The same rule as an effect starts it, which says "this turn" where a static ability says
     /// "each turn".
-    pub(in super::super) fn loyalty_twice_this_turn(&mut self, rule: &RuleChange) -> Option<String> {
+    pub(in super::super) fn loyalty_twice_this_turn(
+        &mut self,
+        rule: &RuleChange,
+    ) -> Option<String> {
         let Governed::OfPermanents {
             permanents,
             rule: PermanentRule::ActivateLoyaltyTwice,
