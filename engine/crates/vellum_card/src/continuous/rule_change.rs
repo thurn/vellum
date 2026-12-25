@@ -283,6 +283,21 @@ pub enum Governed {
     ///
     /// [CR 702.185a]: https://yawgatog.com/resources/magic-rules/#R702185a
     GrantWarp { cards: Filter, cost: ManaCost },
+    /// The spells a filter accepts may be cast by collecting evidence N rather than for their mana
+    /// costs, as "You may collect evidence 10 rather than pay the mana cost for spells you cast."
+    /// says: an alternative cost ([CR 118.9]): "An alternative cost is a cost listed in a spell's
+    /// text, or applied to it from another effect, that its controller may pay rather than paying
+    /// the spell's mana cost." So X is 0 (see CR 107.3b), and it is never paid with another
+    /// alternative cost (see CR 118.9a). A spell cast so did not have evidence collected by its
+    /// own cost ([CR 701.59c]): "A spell that has an ability that allows a player to collect
+    /// evidence as an additional cost to cast it may have another ability that refers to whether
+    /// evidence was collected. These abilities are linked." Made with [`When::AsUsual`]. The cards
+    /// of a game may name one amount
+    /// ([`crate::KeyedGrants::evidence`]).
+    ///
+    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    /// [CR 701.59c]: https://yawgatog.com/resources/magic-rules/#R70159c
+    CollectEvidenceInstead { spells: Filter, evidence: u8 },
     /// The spells a filter accepts have a keyword that lets their caster do something else than
     /// pay some of their mana: delve, convoke or improvise, as "Spells you cast have delve." says.
     /// Such a keyword works while the spell is on the stack, once its total cost is determined

@@ -39,7 +39,8 @@ pub(in crate::casting) fn substitute(
             | Measure::TotalManaValue(_)
             | Measure::AtLeast(_)
             | Measure::UpTo(_)
-            | Measure::ExactlyX => None,
+            | Measure::ExactlyX
+            | Measure::TargetsManaValue => None,
         },
         CostPart::This(_)
         | CostPart::Loyalty(_)

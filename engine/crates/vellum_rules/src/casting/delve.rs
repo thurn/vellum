@@ -11,7 +11,7 @@ use crate::card::{Castings, Chosen, CostAction, CostPart, Face, FaceIx, Keywords
 use crate::filter::Filter;
 use crate::fixed::Full;
 use crate::game::Game;
-use crate::ids::{Seat, SlotId};
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::mana::{self, Funds};
 use crate::objects::linked::link;
@@ -23,6 +23,7 @@ use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::memos::LinkKind;
 
 use super::convoke;
+use super::parts::graveyard::{self, Share};
 use super::parts::{candidates, payable_with_substitutes};
 use super::payment_keywords;
 use super::waterbend;
@@ -80,7 +81,7 @@ pub(super) fn delve_pays<L: Layout>(
 ) -> bool {
     let cards = delve_candidates(s, t, player, slot);
     let face_ref = s.copiable(slot).turned(t, face).face(t);
-    let most = delve_most(t, face_ref, costs, cards);
+    let most = delve_most(s, t, player, slot, face_ref, costs, cards);
     if let Some(part) = convoke::part_of(s, t, player, face_ref) {
         return convoke::convoke_pays(
             s,
@@ -124,7 +125,8 @@ pub(super) fn pays_without_mana<L: Layout>(
     }
     if delves(s, t, player, face) && mana::most_generic(cost) != 0 {
         let cards = delve_candidates(s, t, player, slot);
-        cost = after_delving::<L>(cost, delve_most(t, face, costs, cards));
+        let most = delve_most(s, t, player, slot, face, costs, cards);
+        cost = after_delving::<L>(cost, most);
     }
     cost.is_zero()
         || convoke::part_of(s, t, player, face)
@@ -238,16 +240,20 @@ pub(super) fn delve_candidates<L: Layout>(
 /// from the graveyard, such as escape's "exile three other cards from your graveyard". Delve
 /// exiles its cards as the mana is paid, before those parts ([`super::parts::pay`] says why), and
 /// [CR 601.2h] says "The player pays the total cost", so delve may not take the cards a later
-/// part needs. Every such part in the card table takes any card ([`ESCAPE_EXILES`]), as delve
-/// does, so a count is enough.
+/// part needs. Every such part in the card table that takes a number of cards takes any card
+/// ([`ESCAPE_EXILES`]), as delve does, so a count is enough. For evidence, it may exile as many
+/// cards as leave enough mana value whichever they are.
 ///
 /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
 /// [`ESCAPE_EXILES`]: crate::card::ESCAPE_EXILES
-pub(super) fn delve_most<S: SlotId>(
+pub(super) fn delve_most<L: Layout>(
+    s: &State<L>,
     t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
     face: &Face,
     costs: Castings,
-    cards: Bitboard<S>,
+    cards: Bitboard<L::Slot>,
 ) -> u8 {
     let held: u32 = face
         .cost_parts(costs, t.keyed_grants())
@@ -282,7 +288,41 @@ pub(super) fn delve_most<S: SlotId>(
         })
         .sum();
     // Graveyard cards available for delve after reserving held cards; floors at 0.
-    u8::try_from(cards.count().saturating_sub(held)).unwrap_or(u8::MAX)
+    let most = u8::try_from(cards.count().saturating_sub(held)).unwrap_or(u8::MAX);
+    if costs.is_empty() && face.additional_cost.is_empty() {
+        return most;
+    }
+    beside_evidence(s, t, player, slot, face, costs, most)
+}
+
+/// The most cards, up to `most`, that delve may exile whichever they are and still leave the
+/// evidence that the spell's other parts collect ([`Share`]).
+#[cold]
+#[inline(never)]
+fn beside_evidence<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+    most: u8,
+) -> u8 {
+    if !(face.cost_parts(costs, t.keyed_grants())).any(graveyard::collects) {
+        return most;
+    }
+    let x = graveyard::targets_evidence(s, slot);
+    let share = Share::of_spell(s, t, player, slot, face, costs, x);
+    if !share.collects_evidence() {
+        return most;
+    }
+    let mut left = graveyard::cards(s, player, slot);
+    let greatest = left.sorted(|slot| (std::cmp::Reverse(s.mana_value(t, slot)), slot));
+    let fits = greatest.into_iter().take_while(|&(_, card)| {
+        left.remove(card);
+        share.fits(s, t, left)
+    });
+    u8::try_from(fits.count()).unwrap_or(u8::MAX).min(most)
 }
 
 /// Links `cards`, which delve or a cost to exile objects has just exiled for the spell on top of
@@ -308,7 +348,7 @@ pub(super) fn link_exiled<L: Layout>(
 ) -> Result<(), Full> {
     let entry = super::steps::top(s);
     let Some(spell) = entry.spell() else {
-        return Ok(());
+        return super::parts::link_activation(s, t, sink, cards);
     };
     let face = t.def(entry.card()).face(entry.face());
     if !t.can(Capability::PaysWithObjects) || !face.reads_exiled_with() {

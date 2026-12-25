@@ -86,6 +86,12 @@ impl RuleKind {
                 }
                 for_players(RuleKind::KeyedCost)
             }
+            (Governed::CollectEvidenceInstead { spells, .. }, When::AsUsual) => {
+                if !of_a_spells_characteristics(spells) {
+                    return Err(Unchecked::Filter);
+                }
+                for_players(RuleKind::EvidenceInstead)
+            }
             (Governed::GrantPayment { spells, .. }, When::AsUsual) => {
                 if !of_a_spells_characteristics(spells) {
                     return Err(Unchecked::Filter);
@@ -457,6 +463,7 @@ impl RuleKind {
                 | Governed::SpellCosts { .. }
                 | Governed::AlternativeCost { .. }
                 | Governed::GrantWarp { .. }
+                | Governed::CollectEvidenceInstead { .. }
                 | Governed::KeyedCost { .. }
                 | Governed::GrantPayment { .. }
                 | Governed::LifeForMana(_)

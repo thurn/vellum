@@ -75,6 +75,10 @@ fn whole_cost(cost: ManaCost, parts: &'static [CostPart]) -> Msg {
         CostPart::Life(n) => Msg::prompt_candidate_life(Arg::Number((*n).into())),
         // A discard an effect asks for rather than the mana cost.
         CostPart::Chosen(CostAction::Discard, _) => Msg::prompt_candidate_discard_card(),
+        // "Collect evidence 10", which an effect lets the caster do rather than pay the mana cost.
+        part if let Some(need) = part.evidence() => {
+            Msg::prompt_candidate_collect_evidence(i64::from(need))
+        }
         part => exile_text(part).unwrap_or_else(|| Msg::literal(part_text(part))),
     }));
     cost_parts(words)

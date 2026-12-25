@@ -65,8 +65,9 @@ pub(crate) use monocolored::{
     most_generic, paying_generic, plans as plans_matching, reduced as reduced_cost,
 };
 pub(crate) use outlet::{
-    Made, activate_paid as activate_outlet, answer_outlet, floats_first, keeps_own_ability,
-    outlet_decision, pick_purpose, products as outlet_products,
+    Made, activate_paid as activate_outlet, answer_outlet, evidence_options, evidence_sets,
+    floats_first, keeps_own_ability, outlet_decision, outlet_evidence, pick_purpose,
+    products as outlet_products,
 };
 pub use pay::activate;
 pub use pay::pay;

@@ -129,16 +129,7 @@ impl RuleChanges {
         {
             return Err(Unchecked::Rules);
         }
-        if let Some(grant) = rule.what.keyed_grant()
-            && !self.keyed_grants.add(grant)
-        {
-            return Err(Unchecked::KeyedGrants);
-        }
-        if let Some(grant) = rule.what.graveyard_grant()
-            && !self.keyed_grants.add_graveyard(grant)
-        {
-            return Err(Unchecked::KeyedGrants);
-        }
+        self.keep_grants(&rule.what)?;
         let id = RuleId(u8::try_from(self.list.len()).expect("fewer than 64 rule changes"));
         self.list.push(rule);
         self.conditions.push(None);
@@ -212,6 +203,24 @@ impl RuleChanges {
         };
         self.locked_types.push(types);
         Ok(id)
+    }
+
+    /// Keeps what a cast names by number of the costs that `what` gives spells, or why a cast
+    /// could not name it: a game has room for one of each kind ([`KeyedGrants`]).
+    fn keep_grants(&mut self, what: &Governed) -> Result<(), Unchecked> {
+        let grants = &mut self.keyed_grants;
+        let kept = what.keyed_grant().is_none_or(|grant| grants.add(grant))
+            && what
+                .graveyard_grant()
+                .is_none_or(|grant| grants.add_graveyard(grant))
+            && what
+                .evidence_instead()
+                .is_none_or(|n| grants.add_evidence(n));
+        if kept {
+            Ok(())
+        } else {
+            Err(Unchecked::KeyedGrants)
+        }
     }
 
     /// Keeps `condition` as the one the static ability that makes `rule` for its own

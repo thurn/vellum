@@ -110,6 +110,9 @@ pub(crate) struct Move<L: Layout> {
     /// has
     /// moved.
     pub shuffle: bool,
+    /// A replacement effect put it on the bottom of its owner's library
+    /// ([`MoveReplacement::BottomInsteadOfGraveyard`]).
+    pub bottom: bool,
 }
 
 /// Applies the replacement effects of a move to `proposal`. If any effect could redirect
@@ -168,8 +171,8 @@ enum Source<S> {
     Lasting,
 }
 
-/// The new destination, the counter the move itself puts on the object, whether the
-/// object is revealed and its new zone, its owner's library, shuffled
+/// The new destination, the counter the move itself puts on the object, whether it goes to the
+/// bottom of a library rather than to its top, whether the object is revealed and its new zone, its owner's library, shuffled
 /// ([`vellum_card::Rewrite::RevealAndShuffleIntoLibrary`]), and the permanent whose ability does something
 /// more once it is exiled ([`vellum_card::Rewrite::ExileLinked`]), or only links the card to its permanent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -177,6 +180,7 @@ struct Destination<S> {
     zone: Zone,
     counter: Option<CounterKind>,
     shuffle: bool,
+    bottom: bool,
     then: Option<(S, ObjectAbility)>,
 }
 
@@ -186,6 +190,7 @@ impl<S> From<Zone> for Destination<S> {
             zone,
             counter: None,
             shuffle: false,
+            bottom: false,
             then: None,
         }
     }
@@ -197,6 +202,16 @@ impl<S> Destination<S> {
         zone: Zone::Library,
         counter: None,
         shuffle: true,
+        bottom: false,
+        then: None,
+    };
+
+    /// "Put it on the bottom of its owner's library instead."
+    const BOTTOM_OF_LIBRARY: Self = Destination {
+        zone: Zone::Library,
+        counter: None,
+        shuffle: false,
+        bottom: true,
         then: None,
     };
 }
@@ -268,7 +283,7 @@ fn moving_with_replacements<L: Layout>(
         };
         for r in s.move_replacements(object) {
             if let Some(instead) = effect_destination(r, to) {
-                add(Source::Effect(r), instead.into())?;
+                add(Source::Effect(r), instead)?;
             }
         }
         if own {
@@ -315,6 +330,7 @@ fn moving_with_replacements<L: Layout>(
                 proposal.to = crate::zones::command::part(s, sink, slot, to)?;
                 proposal.entry.counters = None;
                 proposal.shuffle = false;
+                proposal.bottom = false;
                 declined = (proposal.to == to).then_some(to);
             } else {
                 declined = Some(to);
@@ -329,6 +345,7 @@ fn moving_with_replacements<L: Layout>(
         proposal.to = instead.zone;
         proposal.entry.counters = instead.counter.map(|kind| (kind, L::Count::ONE));
         proposal.shuffle = instead.shuffle;
+        proposal.bottom = instead.bottom;
         if let Some((permanent, ability)) = instead.then {
             exiled_by::note(s, t, sink, slot, permanent, ability);
         }
@@ -380,19 +397,22 @@ fn choose_destination<L: Layout>(
 }
 
 /// Where an entry of the Effects store puts an object that would be put into `to`, if it
-/// applies: "exile it instead" of a graveyard, or a flashback cost's, which exiles the spell
-/// wherever else it would go (see [CR 702.34a]): "If the flashback cost was paid, exile this card
+/// applies: "exile it instead" of a graveyard, "put it on the bottom of its owner's library
+/// instead" of one, or a flashback cost's, which exiles the spell wherever else it would go (see [CR 702.34a]): "If the flashback cost was paid, exile this card
 /// instead of putting it anywhere else any time it would leave the stack."
 ///
 /// [CR 702.34a]: https://yawgatog.com/resources/magic-rules/#R70234a
-fn effect_destination(r: MoveReplacement, to: Zone) -> Option<Zone> {
+fn effect_destination<S>(r: MoveReplacement, to: Zone) -> Option<Destination<S>> {
     let applies = match r {
         MoveReplacement::ExileInsteadOfGraveyard => to == Zone::Graveyard,
+        MoveReplacement::BottomInsteadOfGraveyard => {
+            return (to == Zone::Graveyard).then_some(Destination::BOTTOM_OF_LIBRARY);
+        }
         MoveReplacement::Flashback | MoveReplacement::ExileInsteadOfLeaving => to != Zone::Exile,
         // Read only as the spell resolves (`crate::casting::finish_resolving`).
         MoveReplacement::Rebound => false,
     };
-    applies.then_some(Zone::Exile)
+    applies.then_some(Zone::Exile.into())
 }
 
 /// The replacement abilities the permanent in `p` has now ([`State::abilities`]) that `pick`
@@ -479,7 +499,8 @@ pub(crate) fn replacements<'a, L: Layout, T: 'a>(
 /// must know where its card goes before it moves.
 pub(crate) fn exiled_instead<L: Layout>(s: &State<L>, spell: Spell<L>, to: Zone) -> bool {
     s.move_replacements(spell.into())
-        .any(|r| effect_destination(r, to).is_some())
+        .filter_map(|r| effect_destination::<L::Slot>(r, to))
+        .any(|instead| instead.zone == Zone::Exile)
 }
 
 /// Whether a permanent now has a static ability that replaces damage.

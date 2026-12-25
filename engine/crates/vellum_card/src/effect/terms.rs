@@ -155,6 +155,10 @@ pub struct CastTerms {
     /// ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)): "Effects that use
     /// the word 'instead' are replacement effects."
     pub exiled_instead: bool,
+    /// "If that spell would be put into a graveyard, put it on the bottom of its owner's library
+    /// instead": another replacement effect on the spell (see CR 614.1a), never with
+    /// `exiled_instead`. Kylox's Voltstrider.
+    pub bottomed_instead: bool,
     /// "May play it" rather than "may cast it"
     /// ([CR 701.18b](https://yawgatog.com/resources/magic-rules/#R70118b)): "To play a card
     /// means to play that card as a land or to cast that card as a spell, whichever is
@@ -251,6 +255,7 @@ impl CastTerms {
         costs_more: 0,
         lands_tapped: false,
         exiled_instead: false,
+        bottomed_instead: false,
         played: false,
         later_turns: false,
         free: false,
@@ -391,6 +396,16 @@ impl CastTerms {
     pub const fn exiled_instead(self) -> CastTerms {
         CastTerms {
             exiled_instead: true,
+            ..self
+        }
+    }
+
+    /// These terms, with "if that spell would be put into a graveyard, put it on the bottom of its
+    /// owner's library instead".
+    #[must_use]
+    pub const fn bottomed_instead(self) -> CastTerms {
+        CastTerms {
+            bottomed_instead: true,
             ..self
         }
     }

@@ -232,6 +232,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::AddEveryBasicLandType
         | LayerChange::GrantFlashback
         | LayerChange::AddEveryCreatureType
+        | LayerChange::SetName(_)
         | LayerChange::Lend { .. }) => Ok(change),
     }
 }
@@ -411,6 +412,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::AddEveryBasicLandType
         | LayerChange::GrantFlashback
         | LayerChange::AddEveryCreatureType
+        | LayerChange::SetName(_)
         | LayerChange::Lend { .. } => {}
     }
     modify(t, s.results(), i, change)
@@ -508,7 +510,9 @@ fn modify<L: Layout>(
         | LayerChange::GrantRetrace
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
-        | LayerChange::GrantFlashback => {}
+        | LayerChange::GrantFlashback
+        // A name is read of the effect as it is asked for (see CR 612.8).
+        | LayerChange::SetName(_) => {}
         LayerChange::Grant(..) | LayerChange::Lend { .. } => {
             unreachable!("applied by `apply_to_members`")
         }

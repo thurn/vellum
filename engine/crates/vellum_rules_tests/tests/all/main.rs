@@ -258,6 +258,7 @@ mod repeat_modes;
 mod replace;
 mod replay;
 mod replicate;
+mod resolved_names;
 mod resolving_mana;
 mod restricted_mana;
 mod restricted_product;

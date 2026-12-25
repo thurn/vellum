@@ -522,6 +522,34 @@ impl CostPart {
         )
     }
 
+    /// "Collect evidence X, where X is the total mana value of the permanents this spell targets"
+    /// ([`Measure::TargetsManaValue`]): a spell's additional cost.
+    pub const fn collect_evidence_of_targets() -> CostPart {
+        CostPart::Chosen(
+            CostAction::Exile,
+            Chosen {
+                zone: Zone::Graveyard,
+                filter: Filter::Any,
+                other: false,
+                measure: Measure::TargetsManaValue,
+            },
+        )
+    }
+
+    /// Whether it is [`CostPart::collect_evidence_of_targets`].
+    pub const fn is_evidence_of_targets(&self) -> bool {
+        matches!(
+            self,
+            CostPart::Chosen(
+                CostAction::Exile,
+                Chosen {
+                    measure: Measure::TargetsManaValue,
+                    ..
+                }
+            )
+        )
+    }
+
     /// Whether it is collecting evidence ([`CostPart::collect_evidence`]), and of how much.
     pub const fn evidence(&self) -> Option<u8> {
         if let CostPart::Chosen(

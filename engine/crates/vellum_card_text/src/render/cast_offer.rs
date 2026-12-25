@@ -12,6 +12,10 @@ use crate::ids::Zone;
 /// How text names the one card an exile-until instruction stopped at.
 pub(super) const FOUND_CARD: &str = "that card";
 
+/// What a spell cast on [`CastTerms::bottomed_instead`] does as it leaves the stack.
+pub(super) const BOTTOMED_INSTEAD: &str = "if that spell would be put into a graveyard, put it on \
+                                           the bottom of its owner's library instead";
+
 impl Ctx {
     /// "You may cast [card]" on `terms`, without paying its mana cost where they say so, and only
     /// within the mana value `free_below` sets.
@@ -61,6 +65,9 @@ impl Ctx {
             clauses.push(format!(
                 "if that spell would be put into {graveyard} graveyard, exile it instead"
             ));
+        }
+        if terms.bottomed_instead {
+            clauses.push(BOTTOMED_INSTEAD.to_owned());
         }
         clauses
     }

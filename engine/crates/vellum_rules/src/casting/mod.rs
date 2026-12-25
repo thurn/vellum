@@ -54,6 +54,7 @@ mod steps;
 mod strive;
 mod targeted;
 pub(crate) mod targets;
+mod terms;
 mod timing;
 mod waterbend;
 mod x_from_cost;

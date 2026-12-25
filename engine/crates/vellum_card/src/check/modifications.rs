@@ -291,6 +291,9 @@ impl Scope<'_> {
                 }
                 // The player who gains control is named as the effect begins.
                 Modification::ControlBy(player) => self.players(player),
+                // An object has a name to set, never none.
+                Modification::SetName(name) if name.is_empty() => Err(Malformed::NameOrControl),
+                Modification::SetName(_) => Ok(()),
                 Modification::Control
                 | Modification::AddTypes(_)
                 | Modification::AddSupertypes(_)
@@ -320,7 +323,6 @@ impl Scope<'_> {
                 | Modification::GrantMayhem
                 | Modification::AddEveryBasicLandType
                 | Modification::GrantFlashback { .. }
-                | Modification::SetName(_)
                 | Modification::SetBasePower(_)
                 | Modification::SetBaseToughness(_)
                 | Modification::AddEveryCreatureType
@@ -384,9 +386,9 @@ impl Scope<'_> {
             Modification::SetBasePower(amount) | Modification::SetBaseToughness(amount) => {
                 self.amount(amount)
             }
-            // Only a resolving effect names the player who gains control, and only a static
-            // ability sets a name: [`Scope::resolved_modifications`] and [`Scope::layer`] admit
-            // each where it belongs.
+            // Only a resolving effect names the player who gains control, and the layers read no
+            // name: [`Scope::resolved_modifications`] and [`Scope::layer`] admit each where it
+            // belongs.
             Modification::ControlBy(_) | Modification::SetName(_) => Err(Malformed::NameOrControl),
             // A resolving effect names an ability of its own permanent's face only of that
             // permanent (`resolved_modifications`).

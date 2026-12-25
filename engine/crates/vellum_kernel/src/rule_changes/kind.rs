@@ -375,6 +375,14 @@ pub enum RuleKind {
     ///
     /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
     CantBeAttacked,
+    /// The spells some players cast may be cast by collecting evidence rather than for their mana
+    /// costs ([`vellum_card::Governed::CollectEvidenceInstead`]), an alternative cost (see
+    /// [CR 118.9]): "An alternative cost is a cost listed in a spell's text, or applied to it from
+    /// another effect, that its controller may pay rather than paying the spell's mana cost." The
+    /// amount is the game's [`crate::GameTable::keyed_grants`]'s.
+    ///
+    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    EvidenceInstead,
 }
 
 impl RuleKind {
@@ -382,5 +390,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CantBeAttacked as usize + 1;
+    pub(super) const COUNT: usize = Self::EvidenceInstead as usize + 1;
 }

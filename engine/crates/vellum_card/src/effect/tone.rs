@@ -648,6 +648,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::AbilityCostsBy { .. }
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
+        | Governed::CollectEvidenceInstead { .. }
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
         | Governed::LifeForMana(_)

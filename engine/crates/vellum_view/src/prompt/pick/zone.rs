@@ -88,8 +88,10 @@ impl Objects {
         let most = match opens {
             Opens::Instead(_) => table.record.most.min(all),
             _ if types_need.is_some() => all,
-            _ if evidence.is_some() => all.min(u16::from(u8::MAX)),
-            _ => table.record.most.max(1).min(all),
+            _ => match &evidence {
+                Some(evidence) => all.min(evidence.most),
+                None => table.record.most.max(1).min(all),
+            },
         };
         let searched = searches(table, purpose, lies, &offered);
         let own_hand = lies

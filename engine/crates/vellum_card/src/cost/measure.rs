@@ -1,0 +1,80 @@
+//! [`Measure`]: how many objects pay a cost part.
+
+#[cfg(doc)]
+use super::{CostPart, GrantedKeyword};
+#[cfg(doc)]
+use crate::effect::Objects;
+
+/// How many objects pay a cost part.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Measure {
+    /// This many.
+    Count(u8),
+    /// Any number with at least this much total power, as crew's
+    /// ([CR 702.122a](https://yawgatog.com/resources/magic-rules/#R702122a)): "'Crew N' means
+    /// 'Tap any number of other untapped creatures you control with total power N or
+    /// greater: This permanent becomes an artifact creature until end of turn.'"
+    TotalPower(u8),
+    /// Any number up to this, each rather than one generic mana of the cost, as a
+    /// waterbend cost's
+    /// ([CR 701.67a](https://yawgatog.com/resources/magic-rules/#R70167a)): "'Waterbend
+    /// [cost]' means 'Pay [cost]. For each generic mana in that cost, you may tap an untapped
+    /// artifact or creature you control rather than pay that mana.'" Only that much may be
+    /// paid by tapping ([CR 701.67b](https://yawgatog.com/resources/magic-rules/#R70167b)):
+    /// "the alternate method to pay for mana described in rule 701.67a may be used only to
+    /// pay for the amount of generic mana in the waterbend cost".
+    ForGeneric(u8),
+    /// [`Measure::ForGeneric`] of the X announced for the spell or ability, as "Waterbend {X}"
+    /// has it ([`CostPart::waterbend_x`]).
+    ForGenericX,
+    /// Any number, each rather than one mana of the total cost: one generic mana, or one
+    /// colored mana of a color the object has, as convoke's
+    /// ([CR 702.51a](https://yawgatog.com/resources/magic-rules/#R70251a)): "For each colored
+    /// mana in this spell's total cost, you may tap an untapped creature of that color you
+    /// control rather than pay that mana. For each generic mana in this spell's total cost,
+    /// you may tap an untapped creature you control rather than pay that mana." An object
+    /// never pays a colorless symbol ({C}) this way. The part an ability's cost lists
+    /// ([`CostPart::creatures_pay_mana`]) says "for each mana", so there an object of any color
+    /// pays a colored mana.
+    ForMana,
+    /// Any number with at least this many card types among them, as Nethergoyf's escape
+    /// cost: "Exile any number of other cards from your graveyard with four or more card
+    /// types among them." A card of two types counts for both
+    /// (see [CR 205.2b](https://yawgatog.com/resources/magic-rules/#R2052b)).
+    CardTypes(u8),
+    /// This many or more, as Altar of the Wretched's craft materials "one or more creatures"
+    /// and Radiant Lotus's "Sacrifice one or more artifacts". An effect of an activated ability
+    /// reads how many its player took as the count of [`Objects::Paid`].
+    AtLeast(u8),
+    /// Any number up to this, none included, as harmonize's "tapping up to one untapped
+    /// creature you control" (Mammoth Bellow, Channeled Dragonfire).
+    UpTo(u8),
+    /// Exactly the X announced for the ability, none included: "Tap X untapped artifacts you
+    /// control" and "Exile X artifact cards from your graveyard" ([CR 107.3a]): "If a spell or
+    /// activated ability has a mana cost, alternative
+    /// cost, additional cost, and/or activation cost with an {X}, [-X], or X in it, and the
+    /// value of X isn't defined by the text of that spell or ability, the controller of that
+    /// spell or ability chooses and announces the value of X". X is at most the number of
+    /// objects that could pay ([`CostPart::tap_x`], [`CostPart::exile_x_from_graveyard`]).
+    /// Secluded Starforge and Winter, Cursed Rider.
+    ///
+    /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+    ExactlyX,
+    /// Any number with at least this much total mana value, as collecting evidence
+    /// ([CR 701.59a]): "To “collect evidence N” means to exile any number of cards from your
+    /// graveyard with total mana value N or greater." Forensic Researcher's "{T}, Collect
+    /// evidence 3" and Sample Collector's "you may collect evidence 3" ([`CostPart::collect_evidence`]).
+    ///
+    /// [CR 701.59a]: https://yawgatog.com/resources/magic-rules/#R70159a
+    TotalManaValue(u8),
+    /// [`Measure::TotalManaValue`] of the total mana value of the permanents the spell targets, as
+    /// Urgent Necropsy's "collect evidence X, where X is the total mana value of the permanents
+    /// this spell targets" ([`CostPart::collect_evidence_of_targets`]). The targets are chosen
+    /// before the total cost is determined ([CR 601.2f]): "Then the resulting total cost becomes
+    /// “locked in.” If effects would change the total cost after this time, they have no effect."
+    /// So X is found once, as the last target is chosen, and a target that changes afterwards
+    /// changes nothing. With no targets it is 0. Only a spell's cost has it.
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    TargetsManaValue,
+}

@@ -41,6 +41,7 @@ use super::mana_payment::{self, PermanentCost};
 use super::steps::{after_mana, ask_plan, pay_mana as pay_again, top};
 use super::{owed, spent};
 
+mod evidence;
 mod picks;
 mod resolving;
 pub(super) use picks::{begin_outlet, takes};
@@ -335,9 +336,14 @@ fn ways<L: Layout>(
 }
 
 /// The way that the objects in `paid` pay, all of them chosen; `None` while one is still to
-/// choose.
-fn paid_whole<L: Layout>(ways: &[Outlet<L>], paid: Bitboard<L::Slot>) -> Option<&Outlet<L>> {
+/// choose. `ended` says whether the player has ended the choice of cards that collect evidence.
+fn paid_whole<L: Layout>(
+    ways: &[Outlet<L>],
+    paid: Bitboard<L::Slot>,
+    ended: bool,
+) -> Option<&Outlet<L>> {
     match ways {
+        [o] if o.evidence().is_some() => ended.then_some(o),
         [o] if paid.count() == o.takes => Some(o),
         _ => None,
     }
@@ -486,7 +492,7 @@ fn choose_color<L: Layout>(
     greedy: bool,
 ) -> Result<(), Full> {
     let ways = ways(s, t, c.player, slot, ability, paid, paid_with_itself(s, t));
-    let o = paid_whole(&ways, paid).expect("every object chosen");
+    let o = paid_whole(&ways, paid, true).expect("every object chosen");
     loop {
         let cost = payment.remaining();
         let colors = colors(s, t, o, paid, first, cost, &casting_keeps(t, &c))?;
@@ -495,7 +501,9 @@ fn choose_color<L: Layout>(
             c.step = CastStep::Outlet {
                 slot,
                 ability,
-                paid: OutletPaid::of(paid).after(first),
+                paid: OutletPaid::of(paid)
+                    .after(first)
+                    .ending(o.evidence().is_some()),
                 payment,
             };
             s.ask(Pending::Casting(c));
@@ -552,10 +560,14 @@ pub(super) fn outlet_decision<L: Layout>(
     payment: OutletPayment<L>,
 ) -> Result<Decision<L>, Full> {
     let cost = payment.remaining();
-    let (paid, first) = (paid.slots(), paid.first);
+    let (paid, first, ended) = (paid.slots(), paid.first, paid.ended);
     let ways = ways(s, t, c.player, slot, ability, paid, paid_with_itself(s, t));
     let keeps = casting_keeps(t, c);
-    let Some(o) = paid_whole(&ways, paid) else {
+    let Some(o) = paid_whole(&ways, paid, ended) else {
+        if let Some((o, n)) = evidence::collecting(&ways) {
+            let options = evidence::options(s, t, c.player, o, n, paid, cost, &keeps)?;
+            return Ok(mana::outlet_evidence(c.player, n, options));
+        }
         let able = takes(s, t, &ways, paid, cost, &keeps)?;
         return Ok(pick_decision(&ways, c.player, able, paid));
     };
@@ -614,9 +626,12 @@ pub(super) fn perform_outlet<L: Layout>(
     option: Option<Opt<L>>,
     object: Option<L::Slot>,
 ) -> Result<(), Full> {
-    let (paid, first) = (paid.slots(), paid.first);
+    let (paid, first, ended) = (paid.slots(), paid.first, paid.ended);
     let ways = ways(s, t, c.player, slot, ability, paid, paid_with_itself(s, t));
-    let Some(o) = paid_whole(&ways, paid) else {
+    let Some(o) = paid_whole(&ways, paid, ended) else {
+        if evidence::collecting(&ways).is_some() && option == Some(Opt::Done) {
+            return choose_color(s, t, sink, c, slot, ability, paid, None, payment, false);
+        }
         let next = object
             .or(option.and_then(|o| o.object_named(s)))
             .expect("an object for the outlet");

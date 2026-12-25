@@ -9,9 +9,10 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{CostAction, ObjectAbility};
+use crate::decision::Opt;
 use crate::engine::collapse;
 use crate::fixed::Full;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::mana::Outlet;
 use crate::replacement::event::Sink;
 use crate::state::{CastStep, Casting, OutletPaid, OutletPayment, Pending, State};
@@ -21,7 +22,7 @@ use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use super::{
-    Keeps, casting_keeps, choose_color, kinds, makes, outcome_keeping, paid_whole,
+    Keeps, casting_keeps, choose_color, evidence, kinds, makes, outcome_keeping, paid_whole,
     paid_with_itself, simulate, ways,
 };
 
@@ -47,6 +48,9 @@ fn completes<L: Layout>(
     }
     let mut paid = paid;
     paid.insert(next);
+    if let Some(n) = o.evidence() {
+        return evidence::completes(s, t, s.controller(o.slot), o, n, paid, cost, keeps);
+    }
     if paid.count() < o.takes && o.action == CostAction::Exile {
         // Which other cards go matters only to a cost that takes certain cards from the
         // graveyard too. There are many sets of them, so only the first cards and the last are
@@ -79,7 +83,7 @@ fn completes<L: Layout>(
 
 /// Whether outlet `o`, its cost taking the objects in `paid`, can add mana with `cost` still
 /// payable after.
-fn adds_enough<L: Layout>(
+pub(super) fn adds_enough<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     o: &Outlet<L>,
@@ -209,7 +213,31 @@ fn pick<L: Layout>(
 ) -> Result<(), Full> {
     loop {
         let ways = ways(s, t, c.player, slot, ability, paid, paid_with_itself(s, t));
-        if paid_whole(&ways, paid).is_some() {
+        if let Some((o, n)) = evidence::collecting(&ways) {
+            let cost = payment.remaining();
+            let options =
+                evidence::options(s, t, c.player, o, n, paid, cost, &casting_keeps(t, &c))?;
+            match evidence::forced(options.as_slice(), greedy) {
+                Some(Opt::Object(next)) => {
+                    paid.insert(next);
+                    continue;
+                }
+                Some(_) => {
+                    return choose_color(s, t, sink, c, slot, ability, paid, None, payment, greedy);
+                }
+                None => {
+                    c.step = CastStep::Outlet {
+                        slot,
+                        ability,
+                        paid: OutletPaid::of(paid),
+                        payment,
+                    };
+                    s.ask(Pending::Casting(c));
+                    return Ok(());
+                }
+            }
+        }
+        if paid_whole(&ways, paid, false).is_some() {
             return choose_color(s, t, sink, c, slot, ability, paid, None, payment, greedy);
         }
         let able = takes(

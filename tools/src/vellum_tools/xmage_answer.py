@@ -36,6 +36,7 @@ from .xmage_optional import (
     forced_to_discard_next,
     granted_hand_put,
     may_discard,
+    offered_card,
     optional_answer,
     pays_without_asking,
     optional_pick,
@@ -291,7 +292,9 @@ def queue_answer(
         choices = offered_cast_choices(exporter.cards, who, pick)
         # XMage asks which card to cast first when two or more of the offered cards can be
         # cast, and Vellum's pick of the card is its answer. With one, it asks no such thing.
-        choices.insert(0, cast_card_choice(exporter, who, p, cast(str, pick["card"])))
+        choices.insert(
+            0, offered_card(exporter, who, p, source, cast(str, pick["card"]))
+        )
         if xmage_guards.casts_once_each_turn(
             exporter.faces.oracle.get(source or "", "")
         ):
@@ -688,7 +691,7 @@ def queue_answer(
     elif kind == "CastOffer" and what == "Pass":
         exporter.emit(f"setChoice({who}, false);")
     elif kind == "CastOffer" and what == "Card" and card is not None:
-        exporter.emit(cast_card_choice(exporter, who, p, card))
+        exporter.emit(offered_card(exporter, who, p, source, card))
         exporter.emit(f"setChoice({who}, true);")
     elif kind in YES_NO_KINDS and what in ("Yes", "No", "Card"):
         if action.get("purpose", p.purpose) == "repeat":
@@ -720,13 +723,6 @@ def plays_offer(cards: Cards, card: str | None) -> bool:
         i["kind"] == "MayCast" and i.get("cast_face") == "Played"
         for i in cards.instructions(card)
     )
-
-
-def cast_card_choice(exporter: Exporter, who: str, p: Position, card: str) -> str:
-    """XMage asks which card to cast first when two or more of the cards offered can be cast,
-    and the pick of the card is Vellum's answer. With one, XMage asks nothing, so the pick is
-    optional."""
-    return f"setOptionalChoice({who}, {exporter.at(p)}, {java_string(card)});"
 
 
 def unasked(exporter: Exporter, p: Position) -> None:

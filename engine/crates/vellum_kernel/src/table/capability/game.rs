@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Derives which game mechanics the current card pool can use.
 
-use vellum_card::{Face, Governed};
+use vellum_card::{CardDef, Effect, Face, Governed};
 
 use super::super::GameTable;
 use super::{Capabilities, Capability};
@@ -53,6 +53,26 @@ pub(in crate::table) fn target_prices(changes: &RuleChanges) -> Capabilities {
         )
     });
     Capabilities::when(priced, Capability::PricesByTargets)
+}
+
+/// Whether an effect of one of `defs` lets a spell be cast that goes to the bottom of its owner's
+/// library rather than to a graveyard ([`vellum_card::CastTerms::bottomed_instead`]).
+pub(in crate::table) fn bottoms_spells(defs: &[&CardDef]) -> bool {
+    defs.iter()
+        .flat_map(|def| def.faces)
+        .flat_map(|face| face.abilities.iter().chain(face.grants))
+        .flat_map(vellum_card::Ability::data_effects)
+        .any(|effect| {
+            effect.any(&|instruction| {
+                matches!(
+                    instruction,
+                    Effect::MayCast { terms, .. } if terms.bottomed_instead
+                ) || matches!(
+                    instruction,
+                    Effect::PermitCast { terms, .. } if terms.bottomed_instead
+                )
+            })
+        })
 }
 
 impl GameTable {

@@ -25,8 +25,8 @@ pub use option::{
 /// gives, [`Castings::with_keyed`] for a cast for a keyword cost that a rule change gives, and
 /// [`Castings::ESCAPE`], [`Castings::GRANTED_RETRACE`], [`Castings::GRANTED_MAYHEM`] and
 /// [`Castings::GRANTED_HARMONIZE`] for a cast with the ability an effect grants the card, and
-/// [`Castings::DISCARD_INSTEAD`] for a cast an effect lets its controller pay for by discarding a
-/// card.
+/// [`Castings::DISCARD_INSTEAD`] and [`Castings::EVIDENCE_INSTEAD`] for a cast an effect lets its
+/// controller pay for by discarding a card or by collecting evidence.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Castings(u8);
 
@@ -167,9 +167,11 @@ impl Castings {
     }
 
     /// Whether it is a cast with the retrace an effect grants ([`Castings::GRANTED_RETRACE`]),
-    /// for the face's mana cost or for a granted keyword cost.
+    /// for the face's mana cost or for a granted keyword cost, and not
+    /// [`Castings::EVIDENCE_INSTEAD`], which sets those bits too.
     pub const fn retraces(self) -> bool {
         self.0 & Castings::GRANTED_RETRACE.0 == Castings::GRANTED_RETRACE.0
+            && !self.collects_evidence_instead()
     }
 
     /// Whether it is a cast with the mayhem an effect grants ([`Castings::GRANTED_MAYHEM`]).
@@ -262,6 +264,8 @@ impl Castings {
                 ManaCost::NONE,
                 &option::DISCARD_INSTEAD_PARTS,
             ))
+        } else if self.collects_evidence_instead() {
+            Some(grants.evidence_option()?)
         } else if self.escapes() {
             Some(CastingOption::Escape {
                 cost: face.cost,
@@ -364,7 +368,9 @@ mod tests {
             Castings::NONE.with_graveyard_way(1),
         ] {
             assert!(!costs.discards_instead());
+            assert!(!costs.collects_evidence_instead());
         }
+        assert!(!Castings::DISCARD_INSTEAD.collects_evidence_instead());
     }
 
     #[test]

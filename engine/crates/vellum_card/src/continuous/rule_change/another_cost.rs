@@ -1,5 +1,6 @@
 //! The rule changes that give spells another cost: none or some mana
-//! ([`Governed::AlternativeCost`]), or a keyword's ([`Governed::KeyedCost`], [`Governed::GrantWarp`]).
+//! ([`Governed::AlternativeCost`]), a keyword's ([`Governed::KeyedCost`],
+//! [`Governed::GrantWarp`]), or evidence collected ([`Governed::CollectEvidenceInstead`]).
 
 use crate::cost::{CostKeyword, GrantedKeyword, KeyedGrant};
 use crate::effect::Players;
@@ -35,6 +36,16 @@ impl Governed {
                 },
                 cost,
             })
+        } else {
+            None
+        }
+    }
+
+    /// The evidence that this lets spells be cast by collecting rather than for their mana costs,
+    /// if it does.
+    pub const fn evidence_instead(&self) -> Option<u8> {
+        if let Governed::CollectEvidenceInstead { evidence, .. } = *self {
+            Some(evidence)
         } else {
             None
         }
@@ -170,6 +181,16 @@ impl RuleChange {
                 keyword,
                 cost,
             },
+            when: When::AsUsual,
+        }
+    }
+
+    /// "[Players] may collect evidence [N] rather than pay the mana cost for [spells] [they] cast"
+    /// ([`Governed::CollectEvidenceInstead`]).
+    pub const fn cast_for_evidence(players: Players, spells: Filter, evidence: u8) -> RuleChange {
+        RuleChange {
+            players,
+            what: Governed::CollectEvidenceInstead { spells, evidence },
             when: When::AsUsual,
         }
     }

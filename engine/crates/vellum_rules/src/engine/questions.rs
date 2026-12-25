@@ -175,7 +175,7 @@ fn decision_of<L: Layout>(
             slot,
             ability,
             paid,
-        } => mana::outlet_decision(s, t, slot, ability, paid.slots()),
+        } => mana::outlet_decision(s, t, slot, ability, paid),
         Pending::ManaType(crate::state::ManaType {
             source,
             player,

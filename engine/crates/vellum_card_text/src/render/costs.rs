@@ -20,6 +20,18 @@ use crate::effect::{Amount, Comparison, Condition, Players};
 use crate::ids::Zone;
 use crate::{AbilityKind, CounterKind, Objects, Words};
 
+/// "collect evidence 3" (CR 701.59a), where `part` collects evidence.
+fn evidence_words(part: CostPart) -> Option<String> {
+    if part.is_evidence_of_targets() {
+        return Some(
+            "collect evidence X, where X is the total mana value of the permanents this spell \
+             targets"
+                .to_owned(),
+        );
+    }
+    part.evidence().map(|n| format!("collect evidence {n}"))
+}
+
 impl Ctx {
     /// As much generic mana as `amount` says: "{1} for each card in your graveyard", or "{X},
     /// where X is its power".
@@ -393,10 +405,7 @@ impl Ctx {
                 },
                 self.this
             ),
-            // "collect evidence 3" (CR 701.59a).
-            CostPart::Chosen(..) if let Some(n) = part.evidence() => {
-                format!("collect evidence {n}")
-            }
+            CostPart::Chosen(..) if let Some(words) = evidence_words(part) => words,
             CostPart::Chosen(action, chosen) => return self.chosen(action, chosen),
             CostPart::Materials(chosen) => return self.materials(chosen),
             CostPart::Choose(objects) => format!("choose {}", self.choosable(*objects)?),
@@ -537,7 +546,9 @@ impl Ctx {
             | Measure::ForMana
             | Measure::AtLeast(_)
             | Measure::UpTo(_)
-            | Measure::ExactlyX => String::new(),
+            | Measure::ExactlyX
+            // Only evidence of a spell's targets has it, whose words are above.
+            | Measure::TargetsManaValue => String::new(),
         };
         Some(format!("{verb} {things}{from}{among}"))
     }
@@ -631,11 +642,13 @@ impl Ctx {
                 if chosen.other { "other " } else { "" },
                 noun.plural(kind)
             ),
-            Measure::CardTypes(_) | Measure::TotalManaValue(_) => format!(
-                "any number of {}{}",
-                if chosen.other { "other " } else { "" },
-                noun.plural(kind)
-            ),
+            Measure::CardTypes(_) | Measure::TotalManaValue(_) | Measure::TargetsManaValue => {
+                format!(
+                    "any number of {}{}",
+                    if chosen.other { "other " } else { "" },
+                    noun.plural(kind)
+                )
+            }
             Measure::AtLeast(n) => format!("{} or more {}", number(n), noun.plural(kind)),
             // Harmonize's "up to one untapped creature".
             Measure::UpTo(1) => format!("up to one untapped {}", noun.singular(kind)),

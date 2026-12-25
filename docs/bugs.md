@@ -96,6 +96,24 @@ was not found and fixed in the same session. Newest first.
   `restricted_mana_from_a_sacrificed_cave_counts` in
   `engine/crates/vellum_rules_tests/tests/all/mana_sources.rs`.
 
+- **A static ability that an effect granted did nothing when its own effect
+  belongs to layer 6.** Tenth District Hero became Mileva and gained "Other
+  creatures you control have indestructible", and Doom Blade still destroyed the
+  others. The layers gave the granted ability the timestamp of the creature that
+  has it, which is earlier than the effect that grants it, so its effect came up
+  in layer 6 before the ability was there. Its timestamp is now the later of the
+  two (CR 613.7a). Guard: the scenario "Tenth District Hero becomes Mileva,
+  whose ability keeps others from destruction".
+
+- A spell that collects evidence and then exiles a number of cards from the
+  graveyard as its cost let its caster add cards to the evidence until too few
+  were left for the exile, and the payment stopped the game. The filter that
+  keeps enough cards for later parts of a cost looked only for later evidence.
+  It now looks for every later part that takes cards of the graveyard. Guard:
+  the seeded boards of
+  `each_card_of_a_graveyard_pays_for_one_part_on_seeded_boards`, which play such
+  a cost to its end every way it can be paid.
+
 - A target "attached to that creature" stayed legal when the creature target had
   become illegal: Fiery Annihilation at a creature that gained protection from
   red in response dealt no damage and still exiled its Equipment. The check on

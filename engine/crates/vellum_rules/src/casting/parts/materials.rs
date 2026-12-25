@@ -91,6 +91,48 @@ pub(super) fn pay<L: Layout>(
     link(s, t, source, objects & s.in_zone(Zone::Exile))
 }
 
+/// Links `cards`, which the cost of the activated ability on top of the stack has just exiled, to
+/// the ability's source as it is now, where the source's face reads the cards exiled with it:
+/// "Collect evidence 6: This Vehicle becomes an artifact creature until end of turn" beside "you
+/// may cast an instant or sorcery spell from among cards exiled with it" (see [CR 607.2a]): "If an
+/// object has an activated or triggered ability printed on it that instructs a player to exile one
+/// or more cards and an ability printed on it that refers either to “the exiled cards” or to cards
+/// “exiled with [this object],” these abilities are linked." Any other ability links nothing.
+///
+/// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads whether the abilities printed on the source are linked"
+)]
+pub(in crate::casting) fn link_activation<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    cards: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    let entry = super::top(s);
+    let Some(source) = entry.source() else {
+        return Ok(());
+    };
+    let printed = matches!(
+        entry.item,
+        crate::state::StackItem::Activated { of, .. }
+            if matches!(of.ability, vellum_card::FaceAbility::Own(_))
+    );
+    if !printed || !s.is_current(source) || !s.copiable(source.slot).face(t).reads_exiled_with() {
+        return Ok(());
+    }
+    let exiled = cards & s.in_zone(Zone::Exile);
+    crate::objects::linked::link(
+        &mut Game::new(s, t, sink),
+        exiled,
+        source,
+        LinkKind::ExiledWith,
+    )
+}
+
 /// Links each of `cards`, now in exile, to `source` (see CR 702.167c): the materials, and the
 /// craft card itself, exiled by its own cost. The link names the permanent as it was, which
 /// is no longer current, so the ability's effect finds the card in exile (see

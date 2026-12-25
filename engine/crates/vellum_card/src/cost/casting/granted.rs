@@ -6,7 +6,7 @@ use crate::effect::Condition;
 use crate::filter::Filter;
 use crate::mana::ManaCost;
 
-use super::super::CostPart;
+use super::super::{Cost, CostPart};
 
 use super::{CastingKind, CastingOption, Castings, CostKeyword};
 
@@ -132,18 +132,19 @@ impl GraveyardGrant {
 /// of spells cast from a named zone. A game's card table finds them once, so a cast says which it pays by its number
 /// alone and its cost is read without the rule change, which may end before it is paid: the
 /// permanent that makes it may be the creature returned. The [`GraveyardGrant`] of the game is
-/// beside them for the same reason.
+/// beside them for the same reason, and so is the evidence its cards let spells be cast for.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct KeyedGrants(
     [Option<KeyedGrant>; KeyedGrants::MOST],
     Option<GraveyardGrant>,
+    Option<u8>,
 );
 
 impl KeyedGrants {
     /// The most a game has: a [`Castings`] has one code for each number, so a card that gives a
     /// second different cost of the same number needs a wider [`Castings`].
     pub const MOST: usize = 4;
-    pub const NONE: KeyedGrants = KeyedGrants([None; KeyedGrants::MOST], None);
+    pub const NONE: KeyedGrants = KeyedGrants([None; KeyedGrants::MOST], None, None);
 
     /// Adds `grant` unless it is there already; whether there was room for it.
     #[must_use]
@@ -156,6 +157,26 @@ impl KeyedGrants {
     #[must_use]
     pub fn add_graveyard(&mut self, grant: GraveyardGrant) -> bool {
         *self.1.get_or_insert(grant) == grant
+    }
+
+    /// Adds that spells may be cast by collecting evidence `n`
+    /// ([`crate::Governed::CollectEvidenceInstead`]); whether there was room for it, as a
+    /// [`Castings`] has one code for it and so names one amount.
+    #[must_use]
+    pub fn add_evidence(&mut self, n: u8) -> bool {
+        *self.2.get_or_insert(n) == n
+    }
+
+    /// The evidence that the game's cards let spells be cast for, if some do.
+    #[inline]
+    pub fn evidence(&self) -> Option<u8> {
+        self.2
+    }
+
+    /// The alternative cost of a cast for [`KeyedGrants::evidence`].
+    pub(super) fn evidence_option(&self) -> Option<CastingOption> {
+        let parts = Cost::collect_evidence(self.2?).parts();
+        Some(CastingOption::alternative(ManaCost::NONE, parts))
     }
 
     /// What the game's rule changes ask for beside the other costs of a spell cast from a
@@ -197,6 +218,29 @@ impl Castings {
     /// The same for a cost of spells cast from a named zone, those of [`Castings::WARP`] and
     /// [`Castings::GRANTED_HARMONIZE`]: never with a retrace.
     const COST_FROM: u8 = Castings::WARP | Castings::GRANTED_HARMONIZE.0;
+
+    /// Cast by collecting evidence rather than paying the mana cost, as a rule change lets its
+    /// controller ([`crate::Governed::CollectEvidenceInstead`]), an alternative cost: the bits of
+    /// [`Castings::GRANTED_RETRACE`] and [`Castings::GRANTED_HARMONIZE`]. Both cast a card from a
+    /// graveyard, and no cast is offered for both, so no other cast has these bits alone. It is
+    /// the last code there is, so a granted retrace is not offered for evidence.
+    pub const EVIDENCE_INSTEAD: Castings =
+        Castings(Castings::GRANTED_RETRACE.0 | Castings::GRANTED_HARMONIZE.0);
+
+    /// The same options, collecting evidence rather than paying the mana cost.
+    #[must_use]
+    pub const fn with_evidence_instead(self) -> Castings {
+        assert!(
+            self.0 & Castings::UNLISTED == 0,
+            "one way that no face lists at most"
+        );
+        Castings(self.0 | Castings::EVIDENCE_INSTEAD.0)
+    }
+
+    /// Whether it is that cast ([`Castings::EVIDENCE_INSTEAD`]).
+    pub const fn collects_evidence_instead(self) -> bool {
+        self.0 & Castings::UNLISTED == Castings::EVIDENCE_INSTEAD.0
+    }
 
     /// The same options, cast for the cost a rule change gives that is numbered
     /// `number` among the game's ([`KeyedGrants`]).
@@ -393,6 +437,47 @@ mod tests {
             Castings::GRANTED_RETRACE.with_keyed(0).granted_keyed(),
             Some(0)
         );
+    }
+
+    #[test]
+    fn a_cast_for_evidence_is_told_from_the_other_granted_casts() {
+        let mut grants = KeyedGrants::NONE;
+        assert!(grants.add_evidence(10) && grants.add_evidence(10));
+        assert!(!grants.add_evidence(8), "no room for a second amount");
+        let costs = Castings::only(1).with_evidence_instead();
+        assert!(costs.collects_evidence_instead());
+        assert!(!costs.is_free() && !costs.escapes() && !costs.retraces());
+        assert!(!costs.has_granted_mayhem() && !costs.has_granted_harmonize());
+        assert!(!costs.discards_instead() && !costs.pays_granted_warp());
+        assert!(costs.granted_keyed().is_none() && costs.graveyard_way().is_none());
+        assert_eq!(costs.indices().count(), 1);
+        let paid: Vec<_> = costs.paid(&Face::EMPTY, &grants).collect();
+        let parts = Cost::collect_evidence(10).parts();
+        assert_eq!(paid, [CastingOption::alternative(ManaCost::NONE, parts)]);
+        let kinds = costs.kinds(&Face::EMPTY, &grants);
+        // "If its alternative cost was paid" and "if evidence was collected" are about costs that
+        // the face prints.
+        assert!(!kinds.contains(CastingKind::Alternative));
+        assert!(!kinds.contains(CastingKind::Evidence));
+        for costs in [
+            Castings::NONE,
+            Castings::FREE,
+            Castings::ESCAPE,
+            Castings::GRANTED_RETRACE,
+            Castings::GRANTED_MAYHEM,
+            Castings::GRANTED_HARMONIZE,
+            Castings::DISCARD_INSTEAD,
+            Castings::NONE.with_keyed(0),
+            Castings::NONE.with_keyed(1),
+            Castings::NONE.with_keyed(2),
+            Castings::NONE.with_keyed(3),
+            Castings::GRANTED_RETRACE.with_keyed(0),
+            Castings::GRANTED_RETRACE.with_keyed(2),
+            Castings::NONE.with_graveyard_way(0),
+            Castings::NONE.with_graveyard_way(1),
+        ] {
+            assert!(!costs.collects_evidence_instead());
+        }
     }
 
     #[test]

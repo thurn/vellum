@@ -70,6 +70,7 @@ impl Governed {
             | Governed::AbilityCostsBy { .. }
             | Governed::AlternativeCost { .. }
             | Governed::GrantWarp { .. }
+            | Governed::CollectEvidenceInstead { .. }
             | Governed::KeyedCost { .. }
             | Governed::GrantPayment { .. }
             | Governed::LifeForMana(_)

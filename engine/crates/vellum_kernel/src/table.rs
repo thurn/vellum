@@ -9,7 +9,7 @@ use vellum_card::{
 
 use vellum_card::definition::Shape;
 
-use crate::event::{EventKind, Listens, Replaces};
+use crate::event::{EventKind, Listens, ReplacementKind, Replaces};
 use crate::format::Format;
 use crate::ids::{CardId, CardIx, LargeCardIx, Seat};
 use crate::layout::{Layout, PerLayout};
@@ -36,6 +36,7 @@ mod lists;
 mod mana_abilities;
 mod mana_face;
 mod names;
+mod resolved_names;
 mod ring;
 mod rules;
 
@@ -249,6 +250,8 @@ pub struct GameTable {
     /// Per game index of a card with an effect that lasts while what it affects has a counter,
     /// the kind of counter ([`GameTable::kept_by_counter`]).
     kept_by_counter: Vec<(usize, vellum_card::CounterKind)>,
+    /// The names resolving effects set, numbered ([`GameTable::resolved_name`]).
+    resolved_names: Vec<&'static str>,
     /// The players' win goals and each card's relevance to them ([`GameTable::has_win_goal`]).
     goals: goals::Goals,
 }
@@ -404,7 +407,12 @@ impl GameTable {
         let listens_away = away.all | given | granted.all;
         let listens_any = here.all;
         let listens_anywhere = listens_any | listens_away | delayed;
-        let replaces_any = replaces.iter().fold(Replaces::NONE, |a, &b| a | b);
+        let mut replaces_any = replaces.iter().fold(Replaces::NONE, |a, &b| a | b);
+        // A spell that goes to the bottom of a library rather than to a graveyard, and an effect
+        // that exiles what would go there: its controller chooses which applies (see CR 616.1).
+        if replaces_any.replaces(ReplacementKind::Move) && capability::bottoms_spells(&defs) {
+            replaces_any = replaces_any | ReplacementKind::MoveChoice;
+        }
         let needy = defs.iter().any(|d| {
             d.faces
                 .iter()
@@ -469,6 +477,7 @@ impl GameTable {
             })
             .collect();
         let kept_by_counter = counter_durations::of(&defs);
+        let resolved_names = resolved_names::of(&defs);
         let (tally_reads, tally_layers) = capability::tallies_read(&defs);
         // The five first counts keep their own places through their capabilities; each other
         // count a card reads takes the lowest place left.
@@ -534,6 +543,7 @@ impl GameTable {
             additional_face_names,
             batches: true,
             kept_by_counter,
+            resolved_names,
             goals: goals::Goals::default(),
         };
         let shortcut_wins = goals::shortcut_wins(table.shortcuts());

@@ -65,6 +65,7 @@ pub(super) fn reveal_entering<L: Layout>(
 /// [CR 303.4f]: https://yawgatog.com/resources/magic-rules/#R3034f
 /// [CR 303.4g]: https://yawgatog.com/resources/magic-rules/#R3034g
 #[inline]
+#[allow(clippy::too_many_arguments)]
 pub(super) fn prepare_move<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -73,6 +74,7 @@ pub(super) fn prepare_move<L: Layout>(
     batch: &[L::Slot],
     auras: bool,
     shuffled: &mut Option<Bitboard<L::Slot>>,
+    bottomed: &mut Option<Bitboard<L::Slot>>,
 ) -> Result<Option<PreparedMove<L>>, Full> {
     let replacement::Move { slot, from, to, .. } = proposal;
     // see CR 111.8: "A token that has left the battlefield can't move to another zone or
@@ -159,6 +161,9 @@ pub(super) fn prepare_move<L: Layout>(
     }
     if m.shuffle && m.to == Zone::Library {
         shuffled.get_or_insert(Bitboard::EMPTY).insert(m.slot);
+    }
+    if m.bottom && m.to == Zone::Library {
+        bottomed.get_or_insert(Bitboard::EMPTY).insert(m.slot);
     }
     let mult = L::Multiplicity::of(s.multiplicity(m.slot)).unwrap_or(L::Multiplicity::ONE);
     Ok(Some((m.slot, m.from, m.to, m.entry, mult)))

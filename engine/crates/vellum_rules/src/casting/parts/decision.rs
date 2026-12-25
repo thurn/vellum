@@ -250,6 +250,9 @@ pub(in crate::casting) fn decision<L: Layout>(
             }
             .most(u16::from(left)),
         ),
+        Measure::TargetsManaValue => {
+            unreachable!("read as evidence of the X the spell keeps")
+        }
         Measure::CardTypes(n) | Measure::TotalManaValue(n) => (
             DecisionKind::ChooseUpTo,
             Candidates::Options(totals::answers(s, t, c)?),

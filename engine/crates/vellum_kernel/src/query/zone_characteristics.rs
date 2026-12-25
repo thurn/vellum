@@ -612,6 +612,7 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::GrantFlashback
+        | LayerChange::SetName(_)
         | LayerChange::Lend { .. } => {
             unreachable!("the card table admits only changes of types, colors and keywords here")
         }

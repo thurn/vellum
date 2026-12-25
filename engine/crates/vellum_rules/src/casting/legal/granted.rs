@@ -1,8 +1,9 @@
 //! The casts for an alternative cost that a rule change in force gives a spell: free, as
 //! Omniscience does, for some mana, as "You may pay {W}{U}{B}{R}{G} rather than pay the mana cost
-//! for spells you cast." does, or for a keyword cost, as "Each legendary spell you cast that's one
+//! for spells you cast." does, for a keyword cost, as "Each legendary spell you cast that's one
 //! or more colors has web-slinging {G}{W}{U}." and "Artifact cards and red creature cards in your
-//! hand have warp {2}{R}." do.
+//! hand have warp {2}{R}." do, or for evidence, as "You may collect evidence 10 rather than pay
+//! the mana cost for spells you cast." does.
 //!
 //! Implements: none. The keyword's own rules are `casting::keyed`'s (see CR 702.188a).
 
@@ -190,8 +191,51 @@ fn each<L: Layout, const TARGETS: bool>(
     Ok(())
 }
 
-/// Appends the casts of `face` for a cost of mana that a rule change gives it, in a game with
-/// such a rule: at priority, or during the resolution `from` that offers the cast.
+/// Shows `visit` each cast of `face` by collecting evidence rather than paying its mana cost that
+/// a rule change in force allows ([`Governed::CollectEvidenceInstead`]), with any of the face's
+/// additional costs and the generic mana a permission adds, until it answers `false`. Several
+/// rules that allow it give one cast. The filter reads the characteristics of the face being cast.
+/// It joins the plain way alone, from wherever that lets the card be cast: it is an alternative
+/// cost, so it is not offered where the cast is already free or for another one (see
+/// [CR 118.9a]).
+///
+/// [CR 118.9a]: https://yawgatog.com/resources/magic-rules/#R1189a
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn each_for_evidence<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    slot: L::Slot,
+    face: &Face,
+    ways: Ways,
+    in_own_hand: &dyn Fn() -> bool,
+    visit: &mut dyn FnMut(Castings, u8) -> Result<bool, Full>,
+) -> Result<(), Full> {
+    let in_force = s
+        .rules_for(now.player)
+        .common(t.rules_of(RuleKind::EvidenceInstead));
+    let allowed = in_force.iter().any(|id| {
+        let Governed::CollectEvidenceInstead { spells, .. } = t.rule(id).what else {
+            unreachable!("a rule of kind EvidenceInstead")
+        };
+        rule_change::accepts(spells, face, 0)
+    });
+    if !allowed || !ways.may_be_free() {
+        return Ok(());
+    }
+    for costs in option_sets::<false>(face, true, in_own_hand, |_| false) {
+        let costs = costs.with_evidence_instead();
+        if ways.permitted(s, t, now.player, slot, face, costs) && !visit(costs, ways.increase)? {
+            return Ok(());
+        }
+    }
+    Ok(())
+}
+
+/// Appends the casts of `face` for a cost of mana or for evidence that a rule change gives it, in a
+/// game with such a rule: at priority, or during the resolution `from` that offers the cast.
 #[inline]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn options<L: Layout, const TARGETS: bool>(
@@ -235,6 +279,38 @@ fn offer<L: Layout, const TARGETS: bool>(
         from
     };
     each(
+        s,
+        t,
+        now,
+        slot,
+        face,
+        ways,
+        in_own_hand,
+        &mut |costs, increase| {
+            let refused = refused_on_face(
+                s,
+                t,
+                now,
+                slot,
+                f,
+                face,
+                costs,
+                from,
+                increase,
+                false,
+                || {},
+            );
+            if refused.is_none() {
+                out.push(Opt::Cast {
+                    slot,
+                    face: f,
+                    costs,
+                })?;
+            }
+            Ok(true)
+        },
+    )?;
+    each_for_evidence(
         s,
         t,
         now,
@@ -333,6 +409,27 @@ pub(super) fn castable<L: Layout, const TARGETS: bool>(
                 },
             );
             match refused {
+                None => castable = true,
+                Some(r) => keep_furthest(most, r),
+            }
+            Ok(!castable)
+        },
+    )?;
+    if castable {
+        return Ok(true);
+    }
+    each_for_evidence(
+        s,
+        t,
+        now,
+        slot,
+        face,
+        ways,
+        &|| in_own_hand,
+        &mut |costs, increase| {
+            match checked(s, t, now, slot, f, costs, from, increase, || {
+                *prohibited = true;
+            }) {
                 None => castable = true,
                 Some(r) => keep_furthest(most, r),
             }

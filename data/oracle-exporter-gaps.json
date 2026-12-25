@@ -2998,5 +2998,11 @@
     "card": "Thraben Charm",
     "scenario": "generated 11: cast from hand with a shield counter",
     "gap": "XMage asks for a target that the exporter has no answer to ('Missing TARGET def') when the charm's damage meets a shield counter."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Urgent Necropsy",
+    "scenario": "generated 5: cast from hand with regeneration shields",
+    "gap": "Vellum collects evidence 0 and exiles nothing. XMage's cost takes at least one card, and the exporter has no answer that takes none. Forge plays the scenario."
   }
 ]

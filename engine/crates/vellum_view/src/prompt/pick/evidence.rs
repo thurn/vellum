@@ -1,6 +1,6 @@
 //! The running mana value of the cards picked to collect evidence.
 
-use vellum_engine::state::{CastStep, Pending};
+use vellum_engine::state::{CastStep, MOST_OUTLET_CARDS, Pending};
 use vellum_engine::{Layout, SlotId as _};
 use vellum_messages::Msg;
 
@@ -12,6 +12,8 @@ use crate::script::Subject;
 #[derive(Clone, Debug)]
 pub(super) struct Evidence {
     need: u16,
+    /// The most cards that may still be picked, by what the payment has room for.
+    pub(super) most: u16,
     /// The engine takes the chosen cards from the bottom of the graveyard up.
     cards: Vec<(ObjectId, u64)>,
     /// Cards already chosen before the engine paused to ask the session.
@@ -22,16 +24,18 @@ pub(super) struct Evidence {
 
 impl Evidence {
     pub(super) fn open<L: Layout>(table: &Table<'_, L>, cards: &[ObjectId], need: u16) -> Self {
-        let payment = match table.s.pending() {
+        // The cards of a mana ability that collects evidence are kept apart, and fewer of them.
+        let (payment, most) = match table.s.pending() {
             Pending::Casting(casting) => match &casting.step {
-                CastStep::Objects(payment) => Some(payment),
-                _ => None,
+                CastStep::Objects(payment) => (Some(payment.chosen), u8::MAX),
+                CastStep::Outlet { paid, .. } => (Some(paid.slots()), MOST_OUTLET_CARDS),
+                _ => (None, u8::MAX),
             },
-            _ => None,
+            Pending::Outlet { paid, .. } => (Some(paid.slots()), MOST_OUTLET_CARDS),
+            _ => (None, u8::MAX),
         };
-        let chosen = payment.map_or_else(Vec::new, |payment| {
-            payment
-                .chosen
+        let chosen = payment.map_or_else(Vec::new, |chosen| {
+            chosen
                 .sorted(|slot| ObjectId(slot.num()))
                 .into_iter()
                 .map(card)
@@ -54,8 +58,10 @@ impl Evidence {
             .filter(|&&(slot, _)| chosen.contains(&card(slot)))
             .map(|&(_, value)| value)
             .sum();
+        let most = u16::from(most).saturating_sub(u16::try_from(chosen.len()).unwrap_or(u16::MAX));
         Self {
             need,
+            most,
             cards,
             chosen,
             first,

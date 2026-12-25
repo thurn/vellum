@@ -204,7 +204,13 @@ fn can_pay(price: Price, has: Sources) -> bool {
 
 /// Plays every sequence of answers until the player has priority again. Each question has an
 /// answer, and the cost is paid at the end: the engine asserts what it takes as it pays.
-fn every_sequence_ends(t: &GameTable, s: &State, ctx: &str, leaves: &mut usize, depth: usize) {
+pub(super) fn every_sequence_ends(
+    t: &GameTable,
+    s: &State,
+    ctx: &str,
+    leaves: &mut usize,
+    depth: usize,
+) {
     assert!(depth < MAX_ANSWERS, "a payment that never ends: {ctx}");
     let mut s = *s;
     let mut x = Scratch::new();
