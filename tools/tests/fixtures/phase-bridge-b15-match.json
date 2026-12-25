@@ -1,0 +1,1935 @@
+{
+ "creeping chill": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "~ deals 3 damage to each opponent and you gain 3 life.",
+    "duration": null,
+    "effect": {
+     "amount": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "player_filter": {
+      "type": "Opponent"
+     },
+     "type": "DamageEachPlayer"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "type": "GainLife"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "6c5a3731-cc69-4bd2-acd7-1507c71623d3",
+    "f5456173-7a08-4b5c-8450-7123375f4a86"
+   ]
+  },
+  "name": "Creeping Chill",
+  "non_ability_text": null,
+  "oracle_text": "Creeping Chill deals 3 damage to each opponent and you gain 3 life.\nWhen Creeping Chill is put into your graveyard from your library, you may exile it. If you do, Creeping Chill deals 3 damage to each opponent and you gain 3 life.",
+  "power": null,
+  "printings": [
+   "GRN",
+   "RVR"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2018-10-05",
+    "text": "In a Two-Headed Giant game, Creeping Chill causes the opposing team to lose 6 life and you gain 3 life."
+   }
+  ],
+  "scryfall_oracle_id": "dc0d4e58-db39-4a05-b27c-452180c86d47",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ is put into your graveyard from your library, you may exile it. If you do, ~ deals 3 damage to each opponent and you gain 3 life.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Exile",
+      "enter_tapped": false,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "origin": null,
+      "owner_library": false,
+      "target": {
+       "type": "TriggeringSource"
+      },
+      "type": "ChangeZone"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": {
+       "signal": "OptionalEffectPerformed",
+       "type": "EffectOutcome"
+      },
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "amount": {
+        "type": "Fixed",
+        "value": 3
+       },
+       "player_filter": {
+        "type": "Opponent"
+       },
+       "type": "DamageEachPlayer"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "amount": {
+         "type": "Fixed",
+         "value": 3
+        },
+        "type": "GainLife"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": true,
+    "origin": "Library",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": []
+    }
+   }
+  ]
+ },
+ "diamond lion": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsInstant"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "type": "Tap"
+      },
+      {
+       "count": {
+        "qty": {
+         "player": {
+          "type": "Controller"
+         },
+         "type": "HandSize"
+        },
+        "type": "Ref"
+       },
+       "filter": null,
+       "random": false,
+       "self_ref": false,
+       "type": "Discard"
+      },
+      {
+       "count": 1,
+       "target": {
+        "type": "SelfRef"
+       },
+       "type": "Sacrifice"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": "{T}, Discard your hand, Sacrifice ~: Add three mana of any one color. Activate only as an instant.",
+    "duration": null,
+    "effect": {
+     "produced": {
+      "color_options": [
+       "White",
+       "Blue",
+       "Black",
+       "Red",
+       "Green"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "type": "AnyOneColor"
+     },
+     "type": "Mana"
+    },
+    "forward_result": false,
+    "is_mana_ability": true,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Cat"
+   ],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "2116f1a3-f621-4bef-b5bd-fa4a644f76b1",
+    "317a8ed5-1ec2-4a5d-a606-8c6ba781c8a3",
+    "b4310ee5-a65d-4113-a57c-bb121601e963"
+   ]
+  },
+  "name": "Diamond Lion",
+  "non_ability_text": null,
+  "oracle_text": "{T}, Discard your hand, Sacrifice this creature: Add three mana of any one color. Activate only as an instant.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "MH2",
+   "PMH2",
+   "PRM"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2021-06-18",
+    "text": "Even though you can only activate this as an instant, it is still a mana ability. It doesn't use the stack and cannot be responded to."
+   },
+   {
+    "date": "2021-06-18",
+    "text": "You can't cast an instant (or activate an ability as an instant) while casting a spell. Therefore, much like Lion's Eye Diamond, you can't activate the ability intending to use the mana to cast a spell from your hand."
+   }
+  ],
+  "scryfall_oracle_id": "7ea9bb3b-76e9-4150-9e4f-1cd3abfe8ad7",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": []
+ },
+ "flubs, the fool": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Frog",
+    "Scout"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Green",
+   "Red",
+   "Blue"
+  ],
+  "color_override": [
+   "Green",
+   "Red",
+   "Blue"
+  ],
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Green",
+    "Blue",
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "41e58eb8-e5b9-4ef6-be1f-00e28cebb998"
+   ]
+  },
+  "name": "Flubs, the Fool",
+  "non_ability_text": null,
+  "oracle_text": "You may play an additional land on each of your turns.\nWhenever you play a land or cast a spell, draw a card if you have no cards in hand. Otherwise, discard a card.",
+  "power": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "printings": [
+   "BLC"
+  ],
+  "rarities": [
+   "mythic"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "29356966-652d-4456-84c8-7aeab5fc8d05",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": []
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "You may play an additional land on each of your turns.",
+    "effect_zone": null,
+    "mode": "MayPlayAdditionalLand",
+    "modifications": []
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you play a land, draw a card if you have no cards in hand. Otherwise, discard a card.",
+    "destination": null,
+    "execute": {
+     "condition": {
+      "comparator": "EQ",
+      "lhs": {
+       "qty": {
+        "player": {
+         "type": "Controller"
+        },
+        "type": "HandSize"
+       },
+       "type": "Ref"
+      },
+      "rhs": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "QuantityCheck"
+     },
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "else_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Discard"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "LandPlayed",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you cast a spell, draw a card if you have no cards in hand. Otherwise, discard a card.",
+    "destination": null,
+    "execute": {
+     "condition": {
+      "comparator": "EQ",
+      "lhs": {
+       "qty": {
+        "player": {
+         "type": "Controller"
+        },
+        "type": "HandSize"
+       },
+       "type": "Ref"
+      },
+      "rhs": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "QuantityCheck"
+     },
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "else_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Discard"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ },
+ "ilharg, the raze-boar": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Boar",
+    "God"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [
+   "Trample"
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "08377dd8-62d4-4d59-9d13-5ff98bcc8fee",
+    "3d397fc3-fd4e-45ad-ad40-0f8a585c15fd",
+    "48166129-db13-40a4-86d9-1017c4bb299c",
+    "659893e4-c774-4cb5-b8c3-4355f36d9629",
+    "ad3af587-d08d-4ae0-9599-390ade85c735",
+    "c0109b60-09aa-4a03-92e7-0c651d976d51",
+    "dd34273b-4029-4c9f-9f99-ce2c22001781"
+   ]
+  },
+  "name": "Ilharg, the Raze-Boar",
+  "non_ability_text": null,
+  "oracle_text": "Trample\nWhenever Ilharg attacks, you may put a creature card from your hand onto the battlefield tapped and attacking. Return that creature to your hand at the beginning of the next end step.\nWhen Ilharg dies or is put into exile from the battlefield, you may put it into its owner's library third from the top.",
+  "power": {
+   "type": "Fixed",
+   "value": 6
+  },
+  "printings": [
+   "PWAR",
+   "RVR",
+   "SLD",
+   "WAR"
+  ],
+  "rarities": [
+   "mythic"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2019-05-03",
+    "text": "Although the new creature is attacking, it was never declared as an attacking creature (for the purposes of abilities that trigger whenever a creature attacks, for example, such as those of Trusted Pegasus and Makeshift Battalion)."
+   },
+   {
+    "date": "2019-05-03",
+    "text": "If an effect exiles the God and immediately returns it to the battlefield, its last ability triggers but will have no effect. However, if an effect exiles it and would return it to the battlefield at a later time, the God's ability may return that card to its owner's library first. If it does, the effect that exiled it won't return it later."
+   },
+   {
+    "date": "2019-05-03",
+    "text": "If one of these Gods dies and it's your commander, you may put it into the command zone before its ability puts it into your library. If you save your commander this way, it won't put it into your library. The same is true if it would be exiled."
+   },
+   {
+    "date": "2019-05-03",
+    "text": "If one of these Gods leaves the graveyard or exile while its last ability is on the stack, it will remain in its new zone, even if that zone is a graveyard or exile."
+   },
+   {
+    "date": "2019-05-03",
+    "text": "If the God's owner has two or fewer cards in their library, the God is put on the bottom of their library as its last ability resolves."
+   },
+   {
+    "date": "2019-05-03",
+    "text": "If the new creature has an ability that triggers at the beginning of the end step, that ability will trigger and resolve even if the creature is returned to your hand during the end step before that ability resolves."
+   },
+   {
+    "date": "2019-05-03",
+    "text": "If the new creature leaves the battlefield before the end step, most likely because it died in combat, that card remains in its current zone. It won't return to your hand."
+   },
+   {
+    "date": "2019-05-03",
+    "text": "If you control another player's God when it dies, you decide whether to put that card into its owner's library."
+   },
+   {
+    "date": "2019-05-03",
+    "text": "In a multiplayer game, if you put another player's God onto the battlefield under your control, it will be exiled as you leave the game. If you were still the controller of that God, you would control its triggered ability but you have left the game; that ability won't resolve and the card remains in exile. Similarly, if you lose the game at the same time that another player's God that you put onto the battlefield is destroyed, it remains in its owner's graveyard."
+   },
+   {
+    "date": "2024-01-12",
+    "text": "You choose which player, planeswalker, or battle the new creature is attacking. It doesn't have to be attacking the same player, planeswalker, or battle that Ilharg is attacking."
+   }
+  ],
+  "scryfall_oracle_id": "8d571129-9030-47e0-9624-a49fb63e5a1b",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 6
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ attacks, you may put a creature card from your hand onto the battlefield tapped and attacking. Return that creature to your hand at the beginning of the next end step.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Battlefield",
+      "enter_tapped": true,
+      "enter_transformed": false,
+      "enters_attacking": true,
+      "origin": "Hand",
+      "owner_library": false,
+      "target": {
+       "controller": "You",
+       "properties": [
+        {
+         "type": "InZone",
+         "zone": "Hand"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "ChangeZone"
+     },
+     "forward_result": true,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "condition": {
+        "phase": "End",
+        "type": "AtNextPhase"
+       },
+       "effect": {
+        "condition": null,
+        "cost": null,
+        "description": null,
+        "duration": null,
+        "effect": {
+         "destination": null,
+         "target": {
+          "type": "ParentTarget"
+         },
+         "type": "Bounce"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sub_ability": null,
+        "target_prompt": null
+       },
+       "type": "CreateDelayedTrigger",
+       "uses_tracked_set": false
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_choice_timing": "Resolution",
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ dies, you may put it into its owner's library third from the top.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "position": {
+       "n": 3,
+       "type": "NthFromTop"
+      },
+      "target": {
+       "type": "ParentTarget"
+      },
+      "type": "PutAtLibraryPosition"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": true,
+    "origin": "Battlefield",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ is put into exile from the battlefield, you may put it into its owner's library third from the top.",
+    "destination": "Exile",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "position": {
+       "n": 3,
+       "type": "NthFromTop"
+      },
+      "target": {
+       "type": "ParentTarget"
+      },
+      "type": "PutAtLibraryPosition"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": true,
+    "origin": "Battlefield",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield",
+     "Graveyard",
+     "Exile"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "kaya's ghostform": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Enchant": {
+     "filters": [
+      {
+       "controller": "You",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      {
+       "controller": "You",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Planeswalker"
+       ]
+      }
+     ],
+     "type": "Or"
+    }
+   }
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "8cae3159-b321-4ce5-900d-5b2371e1fedb",
+    "98f3be88-24e2-433f-9138-f0cb59d09a0f"
+   ]
+  },
+  "name": "Kaya's Ghostform",
+  "non_ability_text": null,
+  "oracle_text": "Enchant creature or planeswalker you control\nWhen enchanted permanent dies or is put into exile, return that card to the battlefield under your control.",
+  "power": null,
+  "printings": [
+   "PLST",
+   "WAR"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2019-05-03",
+    "text": "If Kaya’s Ghostform and the enchanted permanent are both put into graveyards and/or exiled at the same time, the enchanted permanent will be returned to the battlefield."
+   },
+   {
+    "date": "2019-05-03",
+    "text": "If Kaya’s Ghostform enchants a permanent you control but don’t own, that permanent will return to the battlefield under your control when it dies or is exiled. In a multiplayer game, if a player leaves the game, all cards that player owns leave as well. If you leave the game, any creatures you control from Kaya’s Ghostform’s effect are exiled."
+   },
+   {
+    "date": "2019-05-03",
+    "text": "If an effect exiles the enchanted permanent and immediately returns it to the battlefield, the last ability of Kaya’s Ghostform triggers but will have no effect. If an effect exiles the enchanted permanent and would return it to the battlefield at a later time, Kaya’s Ghostform will return that card to the battlefield and it won’t be returned later."
+   },
+   {
+    "date": "2019-05-03",
+    "text": "If another player gains control of the enchanted permanent, Kaya’s Ghostform will be put into your graveyard."
+   },
+   {
+    "date": "2019-05-03",
+    "text": "If the enchanted permanent is put into a graveyard or exile but leaves that zone before the last ability of Kaya’s Ghostform resolves, that card stays in its new zone, even if that zone is also a graveyard or exile. You don’t return it to the battlefield."
+   },
+   {
+    "date": "2019-05-03",
+    "text": "Kaya’s Ghostform can enchant a token, but its last ability won’t return the token to the battlefield."
+   },
+   {
+    "date": "2019-05-03",
+    "text": "Kaya’s Ghostform is put into your graveyard once the enchanted permanent leaves the battlefield. It doesn’t return to the battlefield with that permanent."
+   }
+  ],
+  "scryfall_oracle_id": "b15c6203-6311-44eb-916d-a4c271960c74",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When enchanted permanent dies, return that card to the battlefield under your control.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Battlefield",
+      "enter_tapped": false,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "enters_under": "You",
+      "origin": null,
+      "owner_library": false,
+      "target": {
+       "type": "TriggeringSource"
+      },
+      "type": "ChangeZone"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": "Battlefield",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "AttachedTo"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When enchanted permanent is put into exile, return that card to the battlefield under your control.",
+    "destination": "Exile",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Battlefield",
+      "enter_tapped": false,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "enters_under": "You",
+      "origin": null,
+      "owner_library": false,
+      "target": {
+       "type": "TriggeringSource"
+      },
+      "type": "ChangeZone"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "AttachedTo"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "protector of the wastes": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 4,
+      "shards": [
+       "White"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "{4}{W}: Monstrosity 3.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "type": "Monstrosity"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dragon"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [
+    "White",
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "3d0e4790-3ebc-4e2a-96aa-7f1909864baa",
+    "fd68208b-761f-4aa0-bc8e-59977d784211"
+   ]
+  },
+  "name": "Protector of the Wastes",
+  "non_ability_text": null,
+  "oracle_text": "Flying\nWhen this creature enters or becomes monstrous, exile up to two target artifacts and/or enchantments controlled by different players.\n{4}{W}: Monstrosity 3. (If this creature isn't monstrous, put three +1/+1 counters on it and it becomes monstrous.)",
+  "power": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "printings": [
+   "TDC"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2025-04-04",
+    "text": "Monstrous isn’t an ability that a creature has. It’s just something true about that creature. If the creature stops being a creature or loses its abilities, it will continue to be monstrous."
+   },
+   {
+    "date": "2025-04-04",
+    "text": "Once a creature becomes monstrous, it can’t become monstrous again. If the creature is already monstrous when the monstrosity ability resolves, nothing happens."
+   }
+  ],
+  "scryfall_oracle_id": "4534e260-06fd-4054-8077-505c2f6c5767",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, exile up to two target artifacts and/or enchantments controlled by different players.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Exile",
+      "enter_tapped": false,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "origin": null,
+      "owner_library": false,
+      "target": {
+       "filters": [
+        {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Artifact"
+         ]
+        },
+        {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Enchantment"
+         ]
+        }
+       ],
+       "type": "Or"
+      },
+      "type": "ChangeZone"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "multi_target": {
+      "max": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "min": 0
+     },
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_constraints": [
+      {
+       "relation": "DoesNotShare",
+       "type": "ObjectControllers"
+      }
+     ],
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ becomes monstrous, exile up to two target artifacts and/or enchantments controlled by different players.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Exile",
+      "enter_tapped": false,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "origin": null,
+      "owner_library": false,
+      "target": {
+       "filters": [
+        {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Artifact"
+         ]
+        },
+        {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Enchantment"
+         ]
+        }
+       ],
+       "type": "Or"
+      },
+      "type": "ChangeZone"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "multi_target": {
+      "max": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "min": 0
+     },
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_constraints": [
+      {
+       "relation": "DoesNotShare",
+       "type": "ObjectControllers"
+      }
+     ],
+     "target_prompt": null
+    },
+    "mode": "BecomeMonstrous",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "shanid, sleepers' scourge": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Knight"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Black",
+   "Red",
+   "White"
+  ],
+  "color_override": [
+   "Black",
+   "Red",
+   "White"
+  ],
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [
+   "Menace"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Red",
+    "White",
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "1b0fb859-055d-4aa1-814c-0894cd2ccd4a",
+    "2656728b-33b1-4db7-8ad0-f5053fa00286",
+    "417456b4-9701-4504-82a0-dfd6b9022cd5"
+   ]
+  },
+  "name": "Shanid, Sleepers' Scourge",
+  "non_ability_text": null,
+  "oracle_text": "Menace\nOther legendary creatures you control have menace.\nWhenever you play a legendary land or cast a legendary spell, you draw a card and you lose 1 life.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "DMC",
+   "PLST"
+  ],
+  "rarities": [
+   "mythic"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2022-09-09",
+    "text": "A legendary land entering the battlefield without being played does not cause Shanid’s last ability to trigger."
+   },
+   {
+    "date": "2022-09-09",
+    "text": "If casting a legendary spell causes Shanid’s last ability to trigger, that ability goes on the stack above the spell that caused it to trigger and resolves first. It resolves even if that spell is countered or otherwise left the stack."
+   }
+  ],
+  "scryfall_oracle_id": "70e03c58-194f-443d-ab64-646dd14d2f53",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": "You",
+     "properties": [
+      {
+       "type": "HasSupertype",
+       "value": "Legendary"
+      },
+      {
+       "type": "Another"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Other legendary creatures you control have menace.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "keyword": "Menace",
+      "type": "AddKeyword"
+     }
+    ]
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you play a legendary land, you draw a card and you lose 1 life.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "amount": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Controller"
+       },
+       "type": "LoseLife"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "LandPlayed",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "HasSupertype",
+       "value": "Legendary"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Land"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you cast a legendary spell, you draw a card and you lose 1 life.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "amount": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Controller"
+       },
+       "type": "LoseLife"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "HasSupertype",
+       "value": "Legendary"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ },
+ "sludge strider": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Insect"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black",
+   "Blue",
+   "White"
+  ],
+  "color_override": [
+   "Black",
+   "Blue",
+   "White"
+  ],
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "White",
+    "Blue",
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "7b8339ca-2971-4c5a-83ed-2682e5b3838d"
+   ]
+  },
+  "name": "Sludge Strider",
+  "non_ability_text": null,
+  "oracle_text": "Whenever another artifact you control enters or leaves the battlefield, you may pay {1}. If you do, target player loses 1 life and you gain 1 life.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "CON",
+   "HOP"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2009-02-01",
+    "text": "If Sludge Strider and another artifact enter under your control at the same time, Sludge Strider's triggered ability will trigger. Similarly, if Sludge Strider and another artifact you control leave the battlefield at the same time, Sludge Strider's triggered ability will trigger."
+   },
+   {
+    "date": "2009-02-01",
+    "text": "If an artifact creature with 0 toughness enters under your control, Sludge Strider's ability will trigger a total of twice: Once when that creature enters, and once when it's put into a graveyard. Both abilities will be put on the stack after the state-based action check that puts the 0-toughness creature into the graveyard is finished."
+   }
+  ],
+  "scryfall_oracle_id": "fe0d73b6-39eb-49cc-932b-f443d7638176",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever another artifact you control enters, you may pay {1}. If you do, target player loses 1 life and you gain 1 life.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "cost": {
+       "cost": {
+        "generic": 1,
+        "shards": [],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      "payer": {
+       "type": "Controller"
+      },
+      "type": "PayCost"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": {
+       "signal": "OptionalEffectPerformed",
+       "type": "EffectOutcome"
+      },
+      "cost": null,
+      "declares_chosen_group": 2147483648,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "amount": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Player"
+       },
+       "type": "LoseLife"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "amount": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "type": "GainLife"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": "You",
+     "properties": [
+      {
+       "type": "Another"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Artifact"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Player"
+    }
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever another artifact you control leaves the battlefield, you may pay {1}. If you do, target player loses 1 life and you gain 1 life.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "cost": {
+       "cost": {
+        "generic": 1,
+        "shards": [],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      "payer": {
+       "type": "Controller"
+      },
+      "type": "PayCost"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": {
+       "signal": "OptionalEffectPerformed",
+       "type": "EffectOutcome"
+      },
+      "cost": null,
+      "declares_chosen_group": 2147483648,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "amount": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Player"
+       },
+       "type": "LoseLife"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "amount": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "type": "GainLife"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "LeavesBattlefield",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": "You",
+     "properties": [
+      {
+       "type": "Another"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Artifact"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Player"
+    }
+   }
+  ]
+ }
+}

@@ -55,6 +55,7 @@ PHRASE: re.Pattern[str] = re.compile(
 ORIGINS: tuple[tuple[re.Pattern[str], dict[str, str]], ...] = (
     (re.compile(r" ?from exile$"), {"type": "Equals", "data": "Exile"}),
     (re.compile(r" ?from your hand$"), {"type": "Equals", "data": "Hand"}),
+    (re.compile(r" ?from your graveyard$"), {"type": "Equals", "data": "Graveyard"}),
     (
         re.compile(r" ?from anywhere other than (?:your|their) hand$"),
         {"type": "NotEquals", "data": "Hand"},

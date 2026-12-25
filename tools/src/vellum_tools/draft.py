@@ -37,6 +37,7 @@ from .phase_draft.bridge import (
     b14_saga,
     b14_words,
     b14_forms,
+    b15_match,
 )
 from .phase_draft.modal_words import missing_description
 from .draft_reading import Clause as Clause
@@ -233,7 +234,7 @@ def phase_candidates(
             node = phase_draft.Node(raw, field_name)
             description = node.take("description")
             if isinstance(description, str):
-                description = clause_text.description(raw, description)
+                description = clause_text.description(raw, description, lines)
             try:
                 if description is None and field_name == "abilities" and intrinsic:
                     drafted = phase_draft.ability(raw)
@@ -468,9 +469,9 @@ def compose_face(
     audited: list[tuple[Ability, str, str]] = []
     spell_clauses: list[str] = []
     words = b14_words.printed_words(b13_words.printed(oracle.text), name)
-    text = b14_words.split_lines(
-        text, (candidate.text for candidate in phase.abilities), context
-    )
+    said_alone = [candidate.text for candidate in phase.abilities]
+    text = b14_words.split_lines(text, said_alone, context)
+    text = b15_match.split_quoted(text, said_alone, context, clauses)
     while index < len(text):
         if restriction and text[index : index + len(restriction)] == restriction:
             index += len(restriction)
@@ -552,7 +553,7 @@ def compose_face(
             if (
                 candidate.keyword
                 or clause_text.spell_static(ability.expression(0))
-                or (oracle.spell and b14_words.beside_spell(ability.expression(0)))
+                or (oracle.spell and b15_match.beside_spell(ability.expression(0)))
             ):
                 keyword_abilities.extend(abilities)
             else:
@@ -719,7 +720,7 @@ def match_clause(
                 candidate.keyword
                 or (builder == SPELL or builder.startswith(MODAL)) == context.spell
                 or clause_text.spell_static(candidate.ability.expression(0))
-                or (context.spell and b14_words.beside_spell(builder))
+                or (context.spell and b15_match.beside_spell(builder))
             ):
                 return len(parts), candidate
     return None

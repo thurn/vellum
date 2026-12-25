@@ -42,6 +42,7 @@ from ..target_counts import TargetCounts
 
 # Imported first, so that the readers wrapped here are registered.
 from . import b13_controllers as b13_controllers
+from . import b15_match
 from . import b13_multi as b13_multi
 
 PLAYERS = {"Opponent": "opponent", "All": "player"}
@@ -211,6 +212,8 @@ def constraint_of(value: object, build: Build) -> tuple[str, str]:
                 "ability.target_constraints@wording", "not a single graveyard"
             )
         return ".same_owner()", "GraveyardCard"
+    if kind == "ObjectControllers":
+        return b15_match.different_controllers(node, build), ""
     if kind != "Total":
         raise refused(f"ability.target_constraints:{kind}", "no `TargetSpec` method")
     stat = node.take("property")
