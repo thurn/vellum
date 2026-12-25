@@ -1869,14 +1869,7 @@
       "planeswalker",
       "still"
     ],
-    "extra": [
-      "addition",
-      "base",
-      "other",
-      "power",
-      "toughness",
-      "type"
-    ]
+    "extra": []
   },
   "Captain Howler, Sea Scourge": {
     "reason": "wording",
