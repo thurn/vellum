@@ -9,6 +9,7 @@ use crate::{names, props};
 
 const RAGE: &str = names::MONSTROUS_RAGE;
 const ANTICS: &str = names::ASININE_ANTICS;
+const CALGAR: &str = names::MARNEUS_CALGAR;
 const CURSED: &str = "Cursed";
 const BEARS: &str = names::GRIZZLY_BEARS;
 const GIANT: &str = names::HILL_GIANT;
@@ -233,6 +234,26 @@ pub const ON_EACH_CREATURE: &[Scenario] = &[
             ME.controls(CURSED, 2),
             Player(P1).pt(GIANT, 1, 1),
             Player(P2).pt(BEARS, 1, 1),
+        ]),
+    // All the Roles enter in one event (CR 608.2f), so "whenever one or more tokens you control
+    // enter, draw a card" triggers once for the three of them.
+    Scenario::new("Asinine Antics curses three creatures in one event")
+        .hand(P0, &[ANTICS])
+        .battlefield(P0, &[CALGAR, ISLAND, ISLAND, ISLAND, ISLAND])
+        .library(P0, &[ISLAND, ISLAND, ISLAND, ISLAND])
+        .battlefield(P1, &[GIANT, BEARS, VANILLA])
+        .interaction(&[CALGAR])
+        .actions(&[
+            ME.casts(ANTICS),
+            Resolve,
+            stack(1),
+            Resolve,
+            stack(0),
+            ME.has_cards(Zone::Hand, 1),
+            ME.controls(CURSED, 3),
+            THEM.pt(GIANT, 1, 1),
+            THEM.pt(BEARS, 1, 1),
+            THEM.pt(VANILLA, 1, 1),
         ]),
     Scenario::new("Asinine Antics costs {2} more on the other player's turn")
         .at(2, P1, TurnStep::BeginningOfCombat)

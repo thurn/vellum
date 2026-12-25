@@ -158,7 +158,10 @@ pub enum KeywordEffect {
     /// "[Player] creates a [token] attached to [object]": the token, an Aura, enters
     /// attached to the object without targeting it (see CR 303.4f). If the object is gone or
     /// the Aura could not legally enchant it, the token is not created (see CR 303.4i). Role
-    /// tokens are made so: Monstrous Rage, Charmed Clothier, Become Brutes, Cursed Courtier.
+    /// tokens are made so: Monstrous Rage, Charmed Clothier, Cursed Courtier.
+    ///
+    /// When `to` names several objects, it says "for each [object], [player] creates a [token]
+    /// attached to it", all in one event (see CR 608.2f): Asinine Antics, Become Brutes.
     CreateAttached {
         player: Players,
         token: &'static CardDef,

@@ -25,17 +25,7 @@ impl Ctx {
             self.each = saved;
             return clauses;
         }
-        // Targets already named are "those creatures", and one of them is "it": "for each of
-        // those creatures, create a Monster Role token attached to it".
-        let (each, reference) = if let Some(named) = self.named_targets(objects) {
-            (named, "it")
-        } else if let Objects::All { zone, filter } = objects {
-            (self.every_object(zone, filter, false), "it")
-        } else if objects == Objects::Those {
-            ("of those cards".to_owned(), "the card")
-        } else {
-            (format!("of {}", self.objects(objects)), "the card")
-        };
+        let (each, reference) = self.for_each_named(objects);
         let saved = self.each.replace(EachObject {
             yours: objects == Objects::Those && self.those_yours,
             reference,
@@ -59,6 +49,21 @@ impl Ctx {
         self.each = saved;
         prefix(&mut clauses, &format!("for each {each}, "));
         clauses
+    }
+
+    /// What "for each" says of `objects`, and what one of them is called after it.
+    pub(in crate::render) fn for_each_named(&mut self, objects: Objects) -> (String, &'static str) {
+        // Targets already named are "those creatures", and one of them is "it": "for each of
+        // those creatures, create a Monster Role token attached to it".
+        if let Some(named) = self.named_targets(objects) {
+            (named, "it")
+        } else if let Objects::All { zone, filter } = objects {
+            (self.every_object(zone, filter, false), "it")
+        } else if objects == Objects::Those {
+            ("of those cards".to_owned(), "the card")
+        } else {
+            (format!("of {}", self.objects(objects)), "the card")
+        }
     }
 
     /// "Of those creatures", of targets on the battlefield that an earlier instruction named.

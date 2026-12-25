@@ -5,13 +5,20 @@
 use vellum_card::definition::Shape;
 use vellum_card::prelude::*;
 use vellum_card::{KeywordEffect, SubtypeWords};
+use vellum_kernel::event::Sink;
+use vellum_kernel::format::Format;
+use vellum_kernel::zone::Place;
+use vellum_rules::zones::tokens;
 
 use super::LAND;
 use super::cast::{Game, cast};
 use crate::facade::card::ObjectAbility;
 use crate::facade::ids::Slot;
-use crate::facade::replacement::event::{Reason, move_one};
-use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
+use crate::facade::replacement::event::{Event, Reason, move_one};
+use crate::facade::{
+    CardTable, Choice, DecisionKind, Decklist, GameTable, Large, Opt, Profile, Replay, Scratch,
+    State, Step, apply, next,
+};
 
 /// A colorless Aura Role enchantment token whose enchant ability is the target of `abilities`'
 /// first, and whose enchanted creature gets +1/+1, as the Monster Role's does.
@@ -106,7 +113,8 @@ static OPPONENTS_CREATURE: Objects = Objects::All {
     filter: Filter::All(&[creature(), Filter::Whose(&Players::EachOpponent)]),
 };
 
-/// "Create a Role token attached to a creature an opponent controls.", which targets nothing.
+/// "For each creature your opponents control, create a Role token attached to it.", which targets
+/// nothing.
 static ROLE_ON_THEIRS: CardDef = card(
     "Test Role On Theirs",
     &[sorcery(&[Ability::spell().effect(&Effect::Keyword(
@@ -452,6 +460,87 @@ fn a_rage_whose_target_is_gone_creates_no_role() {
     assert!(named(&g, ROLE.name).is_empty());
 }
 
+#[test]
+fn a_role_is_created_on_each_creature_in_one_event_and_doubled_on_each() {
+    let mut g = game();
+    g.give(g.me, DOUBLER.name, Zone::Battlefield);
+    let bears = [BEAR.name, BEAR.name, HEXPROOF.name].map(|name| {
+        let player = g.them;
+        g.give(player, name, Zone::Battlefield)
+    });
+    g.main(g.me);
+    let spell = g.give(g.me, ROLE_ON_THEIRS.name, Zone::Hand);
+    g.pick(cast(spell));
+    g.x.events = Sink::recording();
+    g.pass_both();
+    let created = |event: &&Event| matches!(event, Event::TokensCreated { .. });
+    assert_eq!(g.x.events.events().iter().filter(created).count(), 1);
+    assert_eq!(named(&g, ROLE.name).len(), 6);
+    settle(&mut g);
+    assert_eq!(named(&g, ROLE.name).len(), 3);
+    for bear in bears {
+        assert_eq!(pt(&g, bear), (3, 3));
+    }
+}
+
+/// Five identical tokens that one slot stands for in a [`Large`] game each get a Role of their
+/// own.
+#[test]
+fn each_token_of_a_stack_gets_a_role() {
+    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK, DECK]).unwrap();
+    let mut s = State::<Large>::deal(&t, 7, Profile::EXACT).unwrap();
+    let mut x = Scratch::new();
+    let me = loop {
+        match next(&mut s, &t, &mut x, &mut Replay) {
+            Step::Decide(d) if d.kind == DecisionKind::Priority => break d.player,
+            Step::Decide(_) => apply(&mut s, &t, &mut x, &mut Replay, Choice(0)),
+            Step::Over(o) => panic!("unexpected game over: {o:?}"),
+        }
+    };
+    let them = s.next_player(me);
+    let what = tokens::predefined(&t, &BEAR_TOKEN);
+    let mut sink = Sink::off();
+    let mut game = vellum_rules::game::Game::new(&mut s, &t, &mut sink);
+    tokens::create(&mut game, them, what, 5, tokens::TokenEntry::default()).unwrap();
+    assert!(s.has_stacks());
+    let hand = s.hand_by_definition(me);
+    let mut held = s.library(me).iter().chain(hand.as_slice()).copied();
+    let spell = held
+        .find(|&slot| s.definition_name(&t, slot) == ROLE_ON_THEIRS.name)
+        .unwrap();
+    if s.object(spell).zone() != Zone::Hand {
+        s.move_object(&mut sink, spell, Zone::Hand, Place::Top)
+            .unwrap();
+    }
+    let mut cast = false;
+    let roles = loop {
+        let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+            panic!("unexpected game over");
+        };
+        let roles: Vec<_> = (s.battlefield().iter().copied())
+            .filter(|&slot| s.definition_name(&t, slot) == ROLE.name)
+            .collect();
+        if !roles.is_empty() {
+            break roles;
+        }
+        let pick = (0..d.len()).position(|at| match d.candidates.option(Choice(at as u16)) {
+            Some(Opt::Cast { slot, .. }) => !cast && slot == spell,
+            Some(Opt::Pass) => cast,
+            _ => false,
+        });
+        cast = true;
+        let pick = Choice(pick.expect("the spell is cast, then resolves") as u16);
+        apply(&mut s, &t, &mut x, &mut Replay, pick);
+    };
+    assert!(!s.has_stacks());
+    let mut hosts: Vec<_> = (roles.iter())
+        .map(|&role| s.object(role).attached_to())
+        .collect();
+    hosts.sort();
+    hosts.dedup();
+    assert_eq!((roles.len(), hosts.len()), (5, 5));
+}
+
 /// The player chooses which to keep, as Monstrous Rage's rulings say. Two identical Roles are
 /// interchangeable answers, which the engine offers as one, so nothing is asked here.
 #[test]
@@ -491,7 +580,7 @@ fn incubate(g: &mut Game, x: u8) -> Slot {
     while g.current().kind != DecisionKind::Priority {
         let d = g.decide();
         // X is the largest the lands can pay, then each land pays.
-        g.choose(crate::facade::Choice((d.len() - 1) as u16));
+        g.choose(Choice((d.len() - 1) as u16));
     }
     g.pass_both();
     incubator(g)
@@ -505,7 +594,7 @@ fn transform(g: &mut Game, slot: Slot) {
         ability: ObjectAbility::own(0),
     });
     while g.current().kind != DecisionKind::Priority {
-        g.choose(crate::facade::Choice(0));
+        g.choose(Choice(0));
     }
     g.pass_both();
     settle(g);
@@ -592,7 +681,7 @@ fn populate_copies_a_token_that_is_itself_a_copy() {
     // the choice.
     cast_by(&mut g, true, POPULATE.name);
     while g.current().kind == DecisionKind::ChooseObject {
-        g.choose(crate::facade::Choice(0));
+        g.choose(Choice(0));
     }
     let bears = named(&g, BEAR_TOKEN.name);
     assert_eq!(bears.len(), 3);
