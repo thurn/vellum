@@ -93,6 +93,49 @@ fn protected<L: Layout>(
             && by().is_some_and(|by| s.opponents_of(player).contains(by)))
 }
 
+/// What gives `player` the protection from what `by` controls that [`protected_from`] finds:
+/// the first permanent whose static ability does, or else (as the error) the card of the first
+/// resolved effect that does. Out of line: only a choice between that protection and another
+/// prevention of damage asks.
+#[cold]
+#[inline(never)]
+pub(crate) fn protection_giver<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    by: Option<Seat>,
+) -> Option<Result<L::Slot, L::Card>> {
+    let opponent = by.is_some_and(|by| s.opponents_of(player).contains(by));
+    let mask = if opponent {
+        PlayerRules::PROTECTION_FROM_EVERYTHING.union(PlayerRules::PROTECTION_FROM_OPPONENTS)
+    } else {
+        PlayerRules::PROTECTION_FROM_EVERYTHING
+    };
+    let active = s.rules_for(player).common(t.rules_of(RuleKind::Player));
+    let gives =
+        |id| matches!(t.rule(id).what, Governed::Player(changes) if changes.intersects(mask));
+    let permanent = s.permanents_with_derived().find(|&(slot, derived)| {
+        object_rules(s, t, slot).common(active).iter().any(|id| {
+            gives(id)
+                && crate::filter::is_for(&t.rule(id).players, player, derived.controller)
+                && (!s.any_abilities_lost() || maker_of(s, t, slot, id).is_some())
+                && own_condition_holds(s, t, slot, id)
+        })
+    });
+    if let Some((slot, _)) = permanent {
+        return Some(Ok(slot));
+    }
+    s.effects()
+        .find_map(|effect| match (effect.affected, effect.payload) {
+            (Affects::Player(who), Payload::Rule(id))
+                if who == player && active.contains(id) && gives(id) =>
+            {
+                Some(Err(effect.source))
+            }
+            _ => None,
+        })
+}
+
 /// Whether `player` has protection from each of their opponents, for showing it on them (see
 /// [CR 702.16k]). One AND while no card in the game makes a change to players.
 ///
