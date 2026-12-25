@@ -270,7 +270,12 @@ pub(crate) fn instruction<L: Layout>(
         if !cards.is_empty() && t.listens_anywhere().hears(event::EventKind::DiscardBatch) {
             crate::stack::trigger::discard_batch(s, t, you, cards.count())?;
         }
-        return Ok(Outcome::acted_on(run.state(), cards));
+        let mut outcome = Outcome::acted_on(run.state(), cards);
+        // An empty hand can be discarded, so "you may discard your hand. If you do, draw three
+        // cards" draws for a player with no cards in hand. No rule states this directly: the
+        // instruction asks for every card in the hand, and all of none have been discarded.
+        outcome.did = true;
+        return Ok(outcome);
     }
     let count = run.scene().count_amount(count)?;
     // Whoever has no card to discard, for "each opponent who can't".

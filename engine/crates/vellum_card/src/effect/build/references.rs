@@ -90,6 +90,12 @@ pub const fn top_of_library_amount(players: &'static Players, count: &'static Am
     Objects::LibraryTop { players, count }
 }
 
+/// The bottom `count` cards of each named player's library, `count` read as the instruction
+/// applies: "that many cards from the bottom of your library" (The Temporal Anchor).
+pub const fn bottom_of_library(players: &'static Players, count: &'static Amount) -> Objects {
+    Objects::LibraryBottom { players, count }
+}
+
 /// The set minus the objects the preceding instruction acted on.
 pub const fn except_those(objects: &'static Objects) -> Objects {
     Objects::ExceptThose(objects)

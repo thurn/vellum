@@ -24,9 +24,11 @@ was not found and fixed in the same session. Newest first.
   renderer stops at effects nested 32 deep (`DEEPEST`), so such a card is
   rejected by itself, and the drafter refuses a `reflexive(..)` of an ability
   that is not reflexive.
-- **Alabaster Dragon's and Lembas's owner did not shuffle once the card had
-  left the graveyard.** Exiled in response to its dies trigger, or a token copy that had
-  ceased to exist, it left "its owner" naming nobody, though the library is
+
+- **Alabaster Dragon's and Lembas's owner did not shuffle once the card had left
+  the graveyard.** Exiled in response to its dies trigger, or a token copy that
+  had ceased to exist, it left "its owner" naming nobody, though the library is
+
 - **Alabaster Dragon's and Lembas's owner did not shuffle once the card had left
   the graveyard.** Exiled in response to its dies trigger, or a token copy that
   had ceased to exist, it left "its owner" naming nobody, though the library is
@@ -37,6 +39,7 @@ was not found and fixed in the same session. Newest first.
   `SHUFFLES_A_DEPARTED_ARTIFACT` in
   `engine/crates/vellum_cards/src/library/departed_values.rs`, where Cosi's
   Trickster watches for the shuffle.
+
 - **Casting a spell that divides a counted number of counters stopped the
   game.** "Distribute X +1/+1 counters among any number of target creatures you
   control, where X is the number of creature cards in your graveyard" (Undercity
@@ -79,6 +82,7 @@ was not found and fixed in the same session. Newest first.
   "Aragorn triggers once for the kinds of counters one instruction puts" in
   `engine/crates/vellum_cards/src/library/ring_triggers.rs` guards the engine
   path, and `add_counter_kinds`'s documentation says when to use it.
+
 - **A mode that changed damage or moves for a while stopped the game.** Rankle
   and Torbran's third mode, "if a source would deal damage to a player or battle
   this turn, it deals that much damage plus 2 instead", panicked as it resolved.
@@ -208,6 +212,22 @@ was not found and fixed in the same session. Newest first.
   `the_wither_of_two_sources_at_once_triggers_once` and
   `the_poison_of_two_sources_at_once_triggers_once` in
   `engine/crates/vellum_rules_tests/tests/all/counters_anywhere.rs`.
+
+- **A land played while an effect resolved did not count as played from
+  elsewhere.** A land hidden away by Shelldock Isle and played from exile left
+  Visions of Phyrexia making its Powerstone, and Spider-Man 2099 not dealing its
+  damage. `play_during_resolution` in
+  `engine/crates/vellum_rules/src/casting/land.rs` puts the land onto the
+  battlefield itself and never noted the zone it came from, as `play_land` does.
+  No type makes a new way to play a land note it. Guard: the Shelldock Isle
+  scenario in `engine/cards/cards_2022_h2/bro/visions_of_phyrexia.rs`.
+
+- **"You may discard your hand. If you do" did nothing for an empty hand.** A
+  player with no cards in hand may still discard their hand, and then draws. The
+  outcome of an instruction says it was done only when it acted on an object, so
+  the draw was skipped. Discarding a whole hand now always counts as done.
+  Guard: the empty-hand scenario in
+  `engine/cards/cards_2022_h2/bro/phyrexian_dragon_engine.rs`.
 
 - **A spell's costs and restricted mana ignored the types it had on the stack.**
   A creature spell cast by The Tomb of Aclazotz is a Vampire, but Voldaren

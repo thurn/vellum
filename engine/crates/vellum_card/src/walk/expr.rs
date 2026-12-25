@@ -166,7 +166,7 @@ impl Objects {
                 players.walk(visit);
                 filter.walk(visit);
             }
-            Objects::LibraryTop { players, count } => {
+            Objects::LibraryTop { players, count } | Objects::LibraryBottom { players, count } => {
                 players.walk(visit);
                 count.walk(visit);
             }

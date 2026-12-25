@@ -231,21 +231,26 @@ fn zone_tray<L: Layout>(
 }
 
 /// The card types of each card a pick may take, for a choice that takes one card of each type
-/// or a cost that asks for card types among them; none for any other.
+/// or a cost that asks for card types among them; none for any other. A choice by the types of
+/// the spells cast this turn counts only those types ([`Purpose::TakeByCastType`]).
 fn type_picks<L: Layout>(
     table: &Table<'_, L>,
     purpose: Purpose,
     types_need: Option<u8>,
     takes: &[ObjectId],
 ) -> Vec<(ObjectId, vellum_engine::card::Types)> {
-    if purpose != Purpose::TakeByType && types_need.is_none() {
+    if !purpose.takes_by_type() && types_need.is_none() {
         return Vec::new();
     }
+    let cast = (table.d)
+        .filter(|_| purpose == Purpose::TakeByCastType)
+        .map(|d| table.shown.noncreature_types_cast(d.player));
     takes
         .iter()
         .filter_map(|&slot| {
             let object = L::Slot::from_num(slot.0)?;
-            Some((slot, table.shown.types(table.t, object)))
+            let types = table.shown.types(table.t, object);
+            Some((slot, cast.map_or(types, |cast| types.intersection(cast))))
         })
         .collect()
 }

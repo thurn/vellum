@@ -10,6 +10,7 @@ pub(super) const fn taken_of(take: &Taken) -> Option<&Filter> {
         Taken::None
         | Taken::PutIf { .. }
         | Taken::OneOfEachType
+        | Taken::OneOfEachCastNoncreatureType
         | Taken::ExiledOneOfEachType
         | Taken::IntoHand(_)
         | Taken::MayCastFreeBelow(_)

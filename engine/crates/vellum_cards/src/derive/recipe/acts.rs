@@ -125,6 +125,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         // The rules library plays an exhaust mana ability, which a player floats by hand.
         Act::ActivatesExhaustMana
         | Act::Scry
+        | Act::ScryBottom
         | Act::Surveil
         | Act::SearchOwnLibrary
         | Act::Expend

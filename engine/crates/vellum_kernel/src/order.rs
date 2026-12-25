@@ -47,6 +47,15 @@ impl<L: Layout> State<L> {
             .filter(|&slot| self.card_behind(slot).is_some())
     }
 
+    /// A player's library cards, bottom first. It skips tokens waiting for state-based actions,
+    /// including spell copies represented by tokens in the engine (see CR 111.6, see CR 704.5e).
+    #[inline]
+    pub fn library_cards_from_bottom(&self, player: Seat) -> impl Iterator<Item = L::Slot> + '_ {
+        self.library_from_top(player)
+            .rev()
+            .filter(|&slot| self.card_behind(slot).is_some())
+    }
+
     /// The cards in a hand by definition key. Each card belongs to the owner of the hand,
     /// so a queue with room for every card they can own holds them all. See [CR 400.3]: "If an
     /// object would go to any library, graveyard, or hand other than its owner's, it goes to

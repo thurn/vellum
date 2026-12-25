@@ -55,6 +55,13 @@ crate::bit_kinds! {
         ///
         /// [CR 701.22b]: https://yawgatog.com/resources/magic-rules/#R70122b
         Scry,
+        /// A player chooses to put one or more cards on the bottom of their library while scrying
+        /// ([CR 701.22a]): fires once per scry in which at least one card was put on the bottom,
+        /// carrying the number of cards put on the bottom ([`crate::Amount::Carried`]). The
+        /// Temporal Anchor's.
+        ///
+        /// [CR 701.22a]: https://yawgatog.com/resources/magic-rules/#R70122a
+        ScryBottom,
         /// A player surveils a number above zero ([CR 701.25c]): "If a player is instructed to
         /// surveil 0, no surveil event occurs. Abilities that trigger whenever a player surveils
         /// won't trigger." Dimir Spybug's and Thoughtbound Phantasm's "whenever you surveil".
@@ -235,6 +242,7 @@ impl Act {
             Act::Firebends => Some(1 << 2),
             Act::Waterbends => Some(1 << 3),
             Act::Scry
+            | Act::ScryBottom
             | Act::Surveil
             | Act::SearchOwnLibrary
             | Act::Crews
@@ -274,6 +282,7 @@ pub struct Acts(u32);
 impl Acts {
     /// The acts a player performs, which no object does.
     pub const PLAYERS: Acts = Acts::of(Act::Scry)
+        .or(Acts::of(Act::ScryBottom))
         .or(Acts::of(Act::Surveil))
         .or(Acts::of(Act::SearchOwnLibrary))
         .or(Acts::EXHAUSTS)
@@ -388,6 +397,12 @@ impl Trigger {
     /// "Whenever [whose] scry": Flamespeaker Adept's and Elvish Mariner's.
     pub const fn scries(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::Scry))
+    }
+
+    /// "Whenever [whose] choose to put one or more cards on the bottom of their library while
+    /// scrying": The Temporal Anchor's.
+    pub const fn scries_to_bottom(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::ScryBottom))
     }
 
     /// "Whenever [whose] surveil": Dimir Spybug's and Thoughtbound Phantasm's.

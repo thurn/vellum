@@ -684,4 +684,8 @@ purposes! {
     /// [`Prompt::cost`] is one payment's mana cost and [`Prompt::count`] is the cap `most`. An
     /// answer is a number from 0 to the most the player can afford (at most `most`).
     PayUpTo = "pay-up-to" => Number,
+    /// Cards from a reveal, up to one of each card type among the noncreature spells the player
+    /// cast this turn ([`crate::Taken::OneOfEachCastNoncreatureType`]). A card counts only for
+    /// those types: an artifact creature is an artifact here, never a creature.
+    TakeByCastType = "take-by-cast-type" => Pick,
 }

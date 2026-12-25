@@ -599,6 +599,9 @@ pub enum Taken {
     /// Reveal all the cards, then for each card type, optionally put a card of that type
     /// into hand. A card with multiple types can count for any one of them.
     OneOfEachType,
+    /// As [`Taken::OneOfEachType`], restricted to card types among noncreature spells the
+    /// player cast this turn.
+    OneOfEachCastNoncreatureType,
     /// "Reveal the top N cards of your library. For each card type, you may exile a card of
     /// that type from among them." As [`Taken::OneOfEachType`], but the cards are exiled and
     /// linked to the source ([CR 607.2a]), so that later instructions name those still in

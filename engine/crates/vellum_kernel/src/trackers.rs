@@ -17,7 +17,7 @@
 
 use std::hash::{Hash, Hasher};
 
-use vellum_card::{Colors, Span};
+use vellum_card::{Colors, Span, Types};
 
 use crate::bitboard::Bitboard;
 use crate::fit::{Misfit, fits_number};
@@ -57,12 +57,15 @@ pub struct Trackers<L: Layout = Small> {
     /// Each player's counts, at the places the game's table assigns ([`places`]).
     counts: L::PerPlayer<L::TallyPlaces>,
     /// Each player's [`TurnFlag`]s, one bit each. The turn clears them.
-    turn_flags: L::PerPlayer<u8>,
+    turn_flags: L::PerPlayer<u16>,
     /// Each player's spell count for the entire game.
     game_spells_cast: L::PerPlayer<L::Count>,
     /// The colors of the spells each player cast this turn, kept in a game with
     /// [`Capability::SpellColorsCast`]. The turn clears them.
     colors_cast: L::PerPlayer<Colors>,
+    /// The card types of the noncreature spells each player cast this turn, kept in a game with
+    /// [`Capability::NoncreatureSpellTypesCast`]. The turn clears them.
+    noncreature_types_cast: L::PerPlayer<Types>,
 }
 
 /// Hashes the original two sets, and includes the original three counts, later counts and
@@ -106,7 +109,14 @@ impl<L: Layout> Hash for Trackers<L> {
         }
         if self.turn_flags.iter().any(|&f| f != 0) {
             1u8.hash(h);
-            self.turn_flags.iter().for_each(|f| f.hash(h));
+            for &flags in self.turn_flags.iter() {
+                // The first eight flags hash as the byte that once held them all.
+                if let Ok(flags) = u8::try_from(flags) {
+                    flags.hash(h);
+                } else {
+                    flags.hash(h);
+                }
+            }
         }
         if self.game_spells_cast.iter().any(|&f| !f.is_zero()) {
             2u8.hash(h);
@@ -116,19 +126,26 @@ impl<L: Layout> Hash for Trackers<L> {
             3u8.hash(h);
             self.colors_cast.iter().for_each(|c| c.hash(h));
         }
+        if self
+            .noncreature_types_cast
+            .iter()
+            .any(|&t| t != Types::NONE)
+        {
+            4u8.hash(h);
+            self.noncreature_types_cast.iter().for_each(|t| t.hash(h));
+        }
     }
 }
 
 /// Copied with the state that holds it ([`State<Small>`] is `Copy`).
 impl Copy for Trackers<Small> {}
 
-/// The store is 112 bytes in [`Small`]: a set of slots for each kind keyed by permanent, then
-/// for each of the two players a byte for each of five places of counts, a byte of turn
-/// flags, a byte of game flags and a byte of colors cast, padded to the sets' alignment. Five
-/// places and three bytes of flags and colors of two players fill all sixteen bytes, so a
-/// sixth place would cost the store eight more: a game that keeps more counts goes on in
-/// [`crate::Large`]. The state's room (the crate's contract, "Stores") counts on it.
-const _: () = assert!(size_of::<Trackers<Small>>() == 32 * Tracker::ALL.len() + 16);
+/// The store is 120 bytes in [`Small`]: a set of slots for each kind keyed by permanent, then
+/// for each of the two players a byte for each of five places of counts, two bytes of turn
+/// flags, a byte of game flags, a byte of colors cast, and two bytes of noncreature spell types
+/// cast, padded to the sets' alignment (22 bytes padded to 24). The state's room (the crate's
+/// contract, "Stores") counts on it.
+const _: () = assert!(size_of::<Trackers<Small>>() == 32 * Tracker::ALL.len() + 24);
 
 impl<L: Layout> Trackers<L> {
     /// The store as the next turn begins: nothing has happened in it, and each count `t` keeps
@@ -218,7 +235,7 @@ impl<L: Layout> Trackers<L> {
 }
 
 /// The bits of [`TurnFlag`] that some card of `t` reads.
-fn kept_turn_flags(t: &GameTable) -> u8 {
+fn kept_turn_flags(t: &GameTable) -> u16 {
     [
         TurnFlag::LeftBattlefield,
         TurnFlag::LifeGained,
@@ -228,6 +245,7 @@ fn kept_turn_flags(t: &GameTable) -> u8 {
         TurnFlag::PlayedFromElsewhere,
         TurnFlag::NonlandLeft,
         TurnFlag::SpellWarped,
+        TurnFlag::PlayedFromExile,
     ]
     .into_iter()
     .filter(|flag| t.can(flag.capability()))
@@ -243,6 +261,7 @@ impl<L: Layout> Store<L> for Trackers<L> {
             turn_flags: Table::filled(0),
             game_spells_cast: Table::filled(L::Count::ZERO),
             colors_cast: Table::filled(Colors::NONE),
+            noncreature_types_cast: Table::filled(Types::NONE),
         }
     }
 
@@ -337,6 +356,8 @@ impl<L: Layout> Store<L> for Trackers<L> {
                         || t.can(Capability::SpellsCastThisGame))
                     && (self.colors_cast[p.index()] == Colors::NONE
                         || t.can(Capability::SpellColorsCast))
+                    && (self.noncreature_types_cast[p.index()] == Types::NONE
+                        || t.can(Capability::NoncreatureSpellTypesCast))
             }),
             "a flag or color kept that no card of the game reads",
             None,
@@ -392,6 +413,12 @@ impl<L: Layout> Store<L> for Trackers<L> {
                         (colors != Colors::NONE)
                             .then(|| format!("{player:?}: cast {colors:?} spells this turn"))
                     })
+                    .or_else(|| {
+                        let types = self.noncreature_types_cast[player.index()];
+                        (types != Types::NONE).then(|| {
+                            format!("{player:?}: cast noncreature {types:?} spells this turn")
+                        })
+                    })
             })
         })
     }
@@ -434,6 +461,11 @@ impl<L: Layout> Relayout for Trackers<L> {
             turn_flags: per_player(&self.turn_flags, |&flags| flags, || 0),
             game_spells_cast: per_player(&self.game_spells_cast, |&n| number(n), || M::Count::ZERO),
             colors_cast: per_player(&self.colors_cast, |&colors| colors, || Colors::NONE),
+            noncreature_types_cast: per_player(
+                &self.noncreature_types_cast,
+                |&types| types,
+                || Types::NONE,
+            ),
         }
     }
 }
@@ -636,6 +668,24 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn colors_cast(&self, player: Seat) -> Colors {
         self.trackers.colors_cast[player.index()]
+    }
+
+    /// Adds `types` to the card types of the noncreature spells `player` cast this turn, as a
+    /// noncreature spell becomes cast. Nothing, in a game without
+    /// [`Capability::NoncreatureSpellTypesCast`].
+    #[inline]
+    pub fn note_noncreature_types_cast(&mut self, t: &GameTable, player: Seat, types: Types) {
+        if t.can(Capability::NoncreatureSpellTypesCast) {
+            let cast = &mut self.trackers.noncreature_types_cast[player.index()];
+            *cast = cast.union(types);
+        }
+    }
+
+    /// The card types of the noncreature spells `player` cast this turn. None, in a game without
+    /// [`Capability::NoncreatureSpellTypesCast`].
+    #[inline]
+    pub fn noncreature_types_cast(&self, player: Seat) -> Types {
+        self.trackers.noncreature_types_cast[player.index()]
     }
 }
 

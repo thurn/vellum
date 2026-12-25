@@ -416,6 +416,19 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
+        // "When this creature enters from your graveyard" / "Whenever a creature enters from your
+        // graveyard": the owner of the zone it entered from (see CR 400.3).
+        ref players
+            if matches!(
+                classified,
+                ClassifiedTrigger::Enters(EntersTrigger::EntersFrom(
+                    Zone::Graveyard | Zone::Library | Zone::Hand
+                ))
+            ) && !trigger.delayed
+                && reads(players) =>
+        {
+            Ok(())
+        }
         ref players if has_player && reads(players) => Ok(()),
         Players::You
         | Players::EachOpponent

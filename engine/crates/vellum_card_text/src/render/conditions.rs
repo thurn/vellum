@@ -323,6 +323,7 @@ impl Ctx {
             | Objects::Pair
             | Objects::And(..)
             | Objects::LibraryTop { .. }
+            | Objects::LibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::ExceptThoseOf(..)

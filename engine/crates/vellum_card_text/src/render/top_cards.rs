@@ -89,8 +89,17 @@ impl Ctx {
     /// "The top card of your library", "the top four cards of target player's library", "the
     /// top X cards of your library, where X is one plus the mana value of the sacrificed
     /// artifact".
-    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) fn top_cards(&mut self, player: Players, count: Amount) -> String {
+        self.library_cards(player, count, "top")
+    }
+
+    /// "The bottom card of your library", "that many cards from the bottom of your library".
+    pub(super) fn bottom_cards(&mut self, player: Players, count: Amount) -> String {
+        self.library_cards(player, count, "bottom")
+    }
+
+    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
+    fn library_cards(&mut self, player: Players, count: Amount, end: &str) -> String {
         // A sum is said after the library, as X: "the top X cards of your library, where X is
         // one plus the mana value of the sacrificed artifact".
         if let Amount::Plus(n, amount) = count {
@@ -101,32 +110,33 @@ impl Ctx {
                 self.amount(*amount)
             };
             return format!(
-                "the top X cards of {whose} library, where X is {} plus {amount}",
+                "the {end} X cards of {whose} library, where X is {} plus {amount}",
                 number(n)
             );
         }
-        // "Look at that many cards from the top of your library".
+        // "Look at that many cards from the top of your library" /
+        // "exile that many cards from the bottom of your library".
         if let Amount::ThatMany | Amount::Carried = count {
             let whose = self.possessive(player);
-            return format!("that many cards from the top of {whose} library");
+            return format!("that many cards from the {end} of {whose} library");
         }
         // "Cards equal to its mana value from the top of target player's library".
         if let Amount::ManaValue(Objects::TriggeredOn) = count {
             let amount = self.amount(count);
             let whose = self.possessive(player);
-            return format!("cards equal to {amount} from the top of {whose} library");
+            return format!("cards equal to {amount} from the {end} of {whose} library");
         }
         // "Look at twice X cards from the top of your library".
         if let Amount::Times(2, &Amount::X) = count {
             let whose = self.possessive(player);
-            return format!("twice X cards from the top of {whose} library");
+            return format!("twice X cards from the {end} of {whose} library");
         }
         // "Where X is their total power": of the permanents the instruction before sacrificed.
         if let Amount::Power(Objects::Sacrificed) = count
             && self.plural
         {
             let whose = self.possessive(player);
-            return format!("the top X cards of {whose} library, where X is their total power");
+            return format!("the {end} X cards of {whose} library, where X is their total power");
         }
         // A counted number is said after the library, as X.
         if let Amount::Count(_)
@@ -136,7 +146,7 @@ impl Ctx {
         {
             let whose = self.possessive(player);
             let amount = self.amount(count);
-            return format!("the top X cards of {whose} library, where X is {amount}");
+            return format!("the {end} X cards of {whose} library, where X is {amount}");
         }
         let cards = match count {
             Amount::Fixed(1) => "card".to_owned(),
@@ -200,7 +210,7 @@ impl Ctx {
             | Amount::ManaSpent(_)) => format!("{} cards", self.amount(other)),
         };
         let whose = self.possessive(player);
-        format!("the top {cards} of {whose} library")
+        format!("the {end} {cards} of {whose} library")
     }
 }
 

@@ -817,6 +817,7 @@ const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::Granter
         | Objects::ExiledWithThis
         | Objects::LibraryTop { .. }
+        | Objects::LibraryBottom { .. }
         | Objects::ExceptThose(_)
         | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis

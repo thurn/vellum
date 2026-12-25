@@ -4445,5 +4445,17 @@
     "card": "Gix's Command",
     "scenario": "generated 56: cast and on to the next upkeep from hand with regeneration shields",
     "gap": "XMage asks a TARGET prompt for Gix's Command's non-targeting modal choice on resolution that the exporter does not emit (Forge agrees with Vellum)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Hurkyl, Master Wizard",
+    "scenario": "Hurkyl takes only cards matching card types of noncreature spells cast this turn",
+    "gap": "Forge runs Hurkyl's pick via RepeatEach and ChooseCard per card type rather than a single take-by-type prompt, so VellumForgeHarness never consumes Vellum's recorded take-by-type answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Hurkyl, Master Wizard",
+    "scenario": "Hurkyl takes an artifact creature as the artifact, and a sorcery beside it",
+    "gap": "Forge runs Hurkyl's pick via RepeatEach and ChooseCard per card type rather than a single take-by-type prompt, so VellumForgeHarness never consumes Vellum's recorded take-by-type answer."
   }
 ]

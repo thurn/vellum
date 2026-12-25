@@ -206,6 +206,7 @@ pub(super) fn acted<L: Layout>(
         }
         Act::ActivatesExhaust | Act::ActivatesAbility => aimed_at_subject(subject, words),
         Act::Scry
+        | Act::ScryBottom
         | Act::Surveil
         | Act::SearchOwnLibrary
         | Act::DayNightChanges

@@ -2119,5 +2119,12 @@
     "scenario": "Lembas exiled from the graveyard still has its owner shuffle",
     "cr": "CR 701.24c (https://yawgatog.com/resources/magic-rules/#R70124c): \"If an effect would cause a player to shuffle one or more specific objects into a library, that library is shuffled even if none of those objects are in the zone they're expected to be in or an effect causes all of those objects to be moved to another zone or remain in their current zone.\"",
     "reason": "XMage's Lembas shuffles no library when the card has left the graveyard before the ability resolves."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dredging Claw",
+    "scenario": "Dredging Claw attaches to a creature entering from your graveyard",
+    "cr": "CR 701.3a (https://yawgatog.com/resources/magic-rules/#R7013a): \"To attach an Aura, Equipment, or Fortification to an object or player means to take it from where it currently is and put it onto that object or player.\"",
+    "reason": "XMage's DredgingClawTriggeredAbility.checkTrigger never sets a FixedTarget pointer on its AttachEffect, so choosing yes attaches Dredging Claw to nothing and Wetland Sambar stays 2/1 instead of 3/1. Forge attaches it as Vellum does."
   }
 ]

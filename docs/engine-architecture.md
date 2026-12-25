@@ -1228,8 +1228,10 @@ neither milled nor discarded. `Effect::Dig` can send the rest of the look to the
 graveyard (`LibraryRest::Graveyard`) and can take one card of each type
 (`Taken::OneOfEachType`: each picked card stands for one of its own types, and a
 card is offered only while the picks can still be given distinct types;
-`Purpose::TakeByType`). A search can put its card into the graveyard or on top
-after a shuffle (`Found::IntoGraveyard`, `Found::OnTopAfterShuffle`), and
+`Purpose::TakeByType`). `Taken::OneOfEachCastNoncreatureType` counts only the
+types of the noncreature spells the player cast this turn
+(`Purpose::TakeByCastType`). A search can put its card into the graveyard or on
+top after a shuffle (`Found::IntoGraveyard`, `Found::OnTopAfterShuffle`), and
 `Effect::Shuffle` is a shuffle with nothing moved. A discard is a chosen card
 (`Effect::DiscardCards`), up to a number (`Effect::DiscardUpTo`) or at random
 (`Effect::DiscardAtRandom`, one event group, no decision), and each triggers

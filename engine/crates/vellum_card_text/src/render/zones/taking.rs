@@ -163,6 +163,25 @@ impl Ctx {
         format!("for each card type, {pick}")
     }
 
+    /// "For each card type among noncreature spells you've cast this turn, you may put a card of
+    /// that type from among the revealed cards into your hand"
+    /// ([`Taken::OneOfEachCastNoncreatureType`]).
+    pub(super) fn one_of_each_cast_noncreature_type(&mut self, player: Players) -> String {
+        self.may = true;
+        let pick = self.clause(player, ("put", "puts"), |c| {
+            format!(
+                "a card of that type from among the revealed cards into {} hand",
+                c.possessive(player)
+            )
+        });
+        let cast = if player == Players::You {
+            "you've".to_owned()
+        } else {
+            format!("{} has", self.player(player))
+        };
+        format!("for each card type among noncreature spells {cast} cast this turn, {pick}")
+    }
+
     /// "You may cast a spell from among the exiled cards without paying its mana cost if you
     /// exiled four or more cards this way. Then put the rest of the exiled cards into your
     /// hand."

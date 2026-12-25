@@ -207,6 +207,7 @@ impl Scope<'_> {
             | Objects::Pair
             | Objects::And(..)
             | Objects::LibraryTop { .. }
+            | Objects::LibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::ExceptThoseOf(..)
@@ -493,7 +494,7 @@ impl Scope<'_> {
             Objects::CardsIn { players, .. }
             | Objects::DrawnThisTurn(players)
             | Objects::RevealedBy(players) => self.players(players),
-            Objects::LibraryTop { players, count } => {
+            Objects::LibraryTop { players, count } | Objects::LibraryBottom { players, count } => {
                 both(self.players(players), self.amount(count))
             }
             Objects::Everywhere(_) => Err(Malformed::Everywhere),

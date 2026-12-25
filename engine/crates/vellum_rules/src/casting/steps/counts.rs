@@ -84,6 +84,12 @@ pub(super) fn count_spell<L: Layout>(
     // The counts above may have left the layer results stale, which a filter reads for an
     // effect that gives types or colors to cards off the battlefield.
     layers::refresh(s, t, sink)?;
+    if t.can(Capability::NoncreatureSpellTypesCast) {
+        let types = s.types(t, object.slot);
+        if !types.intersects(vellum_card::Types::CREATURE) {
+            s.note_noncreature_types_cast(t, controller, types);
+        }
+    }
     s.count_cast_filters(t, controller, object.slot)?;
     if (t.tally_place(Count::SpellsCastFromHand, vellum_card::Span::ThisTurn)).is_some()
         && !from_elsewhere(s, controller, object.slot, from)
@@ -127,7 +133,8 @@ fn remember_held<L: Layout>(
 
 /// Notes that `player` plays the card in `slot`, as a land or a spell, from the zone `from`,
 /// for "if you've played a land or cast a spell this turn from anywhere other than your hand"
-/// ([`TurnFlag::PlayedFromElsewhere`]). Kept only in a game with a card that asks.
+/// ([`TurnFlag::PlayedFromElsewhere`]) and "if you played a card from exile this turn"
+/// ([`TurnFlag::PlayedFromExile`]). Kept only in a game with a card that asks.
 #[cold]
 #[inline(never)]
 pub(crate) fn note_played<L: Layout>(
@@ -137,6 +144,11 @@ pub(crate) fn note_played<L: Layout>(
     slot: L::Slot,
     from: Zone,
 ) {
+    // A copy of a card, cast from exile, is a token off the stack, and "a token isn't a card"
+    // (see CR 111.6).
+    if from == Zone::Exile && !s.object(slot).is_token() {
+        s.flag_turn(t, TurnFlag::PlayedFromExile, player);
+    }
     if from_elsewhere(s, player, slot, from) {
         s.flag_turn(t, TurnFlag::PlayedFromElsewhere, player);
     }

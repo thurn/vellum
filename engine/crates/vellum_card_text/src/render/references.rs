@@ -124,6 +124,7 @@ impl Ctx {
                 format!("{} and {}", self.objects(*one), self.objects(*other))
             }
             Objects::LibraryTop { players, count } => self.top_cards(*players, *count),
+            Objects::LibraryBottom { players, count } => self.bottom_cards(*players, *count),
             Objects::ExceptThose(&Objects::ExiledWithThis) => {
                 format!("other cards exiled with {}", self.this)
             }
@@ -283,6 +284,7 @@ impl Ctx {
             | Objects::And(..)
             | Objects::RevealedBy(_)
             | Objects::LibraryTop { .. }
+            | Objects::LibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::ExceptThoseOf(..)
@@ -409,6 +411,7 @@ impl Ctx {
             | Objects::Pair
             | Objects::And(..)
             | Objects::LibraryTop { .. }
+            | Objects::LibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::ExceptThoseOf(..)
@@ -456,7 +459,9 @@ impl Ctx {
             | Objects::And(..)
             | Objects::ExceptThose(_)
             | Objects::ExceptThoseOf(..) => true,
-            Objects::LibraryTop { count, .. } => *count != Amount::Fixed(1),
+            Objects::LibraryTop { count, .. } | Objects::LibraryBottom { count, .. } => {
+                *count != Amount::Fixed(1)
+            }
             // "Each nonland card in your graveyard has": one at a time.
             Objects::Everywhere(filter) => zone_of(filter).is_none(),
             // "Each other creature is" and "each of those creatures gets": one at a time.

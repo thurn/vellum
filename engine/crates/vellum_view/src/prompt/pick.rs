@@ -530,7 +530,7 @@ impl Objects {
                 || !self.declines()
                 || self.submits_none()
                 || optional_discard
-                || self.purpose == Purpose::TakeByType);
+                || self.purpose.takes_by_type());
         enough || self.alone()
     }
 
@@ -559,7 +559,7 @@ impl Objects {
         {
             return Clicked::Same;
         }
-        if self.purpose == Purpose::TakeByType
+        if self.purpose.takes_by_type()
             && self
                 .blocked_by_picks(self.matched_types())
                 .any(|slot| card(slot) == on)
@@ -780,8 +780,7 @@ impl Objects {
             // A distinct-type pick can submit at any count. Arena emphasizes Submit
             // once the last distinct type is picked (krskVfn2v5Q 23:52.0).
             let primary = enabled
-                && (self.purpose != Purpose::TakeByType
-                    || self.picked.len() == usize::from(self.most));
+                && (!self.purpose.takes_by_type() || self.picked.len() == usize::from(self.most));
             buttons.push(labelled(ButtonId::Confirm, label, enabled, primary));
         }
         if self.declines() && !self.submits_none() && (!one_button || waits) {

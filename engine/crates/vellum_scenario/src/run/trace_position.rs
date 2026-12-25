@@ -505,7 +505,7 @@ fn most_kept_tapped(prompt: Option<&Prompt>) -> Option<u16> {
 /// How many cards of each type a take-by-type question may take, if it is that question.
 fn take_by_type_limit(prompt: Option<&Prompt>) -> Option<u8> {
     prompt
-        .filter(|p| p.purpose == Purpose::TakeByType)
+        .filter(|p| p.purpose.takes_by_type())
         .map(|p| u8::try_from(p.most).unwrap_or(u8::MAX))
 }
 

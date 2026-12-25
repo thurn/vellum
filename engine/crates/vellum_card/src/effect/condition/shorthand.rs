@@ -115,6 +115,23 @@ impl Condition {
         )
     }
 
+    /// "If you played a card from exile this turn" (or negated, "if you didn't play a card from
+    /// exile this turn"): at least one of `players` played a land or cast a spell from exile this
+    /// turn ([CR 701.18b]): "To play a card means to play that card as a land or to cast that
+    /// card as a spell, whichever is appropriate." Kept only in a game with a card that reads it
+    /// (`vellum_kernel`'s `TurnFlag::PlayedFromExile`). Visions of Phyrexia asks it of its
+    /// controller.
+    ///
+    /// [CR 701.18b]: https://yawgatog.com/resources/magic-rules/#R70118b
+    #[allow(non_snake_case)]
+    pub const fn PlayedFromExile(players: Players) -> Self {
+        Self::Compare(
+            Amount::Tally(players, Tally::PlayedFromExile, Span::ThisTurn),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        )
+    }
+
     /// "You can't cast ~ during your first, second, or third turns of the game", as what
     /// [`crate::Face::cast_only_if`] takes: it isn't one of the first `turns` turns of the
     /// caster's. Another player's turn is no such turn, so a spell with flash may be cast then.

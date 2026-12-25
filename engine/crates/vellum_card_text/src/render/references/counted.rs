@@ -147,6 +147,7 @@ impl Ctx {
             | Objects::And(..)
             | Objects::RevealedBy(_)
             | Objects::LibraryTop { .. }
+            | Objects::LibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::ExceptThoseOf(..)

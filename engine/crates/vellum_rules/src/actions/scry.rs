@@ -78,6 +78,20 @@ pub fn scry<L: Layout>(
                 Act::Scry,
                 looked,
             )?;
+            // "Whenever you choose to put one or more cards on the bottom of your library while
+            // scrying": once for the whole scry, whose choice of cards for the bottom is one step
+            // of it. CR 701.22a: "To 'scry N' means to look at the top N cards of your library,
+            // then put any number of them on the bottom of your library in any order and the rest
+            // on top of your library in any order."
+            if bottom > L::Count::ZERO {
+                crate::stack::trigger::player_acted_amount(
+                    game.state,
+                    game.table,
+                    player,
+                    Act::ScryBottom,
+                    bottom,
+                )?;
+            }
         }
     }
     Ok(())

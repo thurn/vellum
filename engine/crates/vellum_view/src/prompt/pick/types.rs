@@ -2,7 +2,7 @@
 //! Nethergoyf's escape does: which cards the picks may add, and the types they have.
 
 use vellum_card::DistinctTypes;
-use vellum_engine::card::{Purpose, Types};
+use vellum_engine::card::Types;
 
 use super::{Objects, card};
 use crate::prompt::ObjectId;
@@ -60,7 +60,7 @@ impl Objects {
         matching: DistinctTypes,
     ) -> impl Iterator<Item = ObjectId> + '_ {
         self.type_picks.iter().filter_map(move |&(slot, types)| {
-            (self.purpose == Purpose::TakeByType
+            (self.purpose.takes_by_type()
                 && !self.picked.contains(&card(slot))
                 && !matching.accepts(types))
             .then_some(slot)
@@ -70,7 +70,7 @@ impl Objects {
     pub(super) fn matched_types(&self) -> DistinctTypes {
         let mut matching = DistinctTypes::default();
         for &(slot, types) in &self.type_picks {
-            if self.purpose == Purpose::TakeByType && self.picked.contains(&card(slot)) {
+            if self.purpose.takes_by_type() && self.picked.contains(&card(slot)) {
                 let added = matching.try_add(types);
                 debug_assert!(added);
             }
