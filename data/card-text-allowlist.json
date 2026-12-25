@@ -2038,5 +2038,37 @@
       "tapped"
     ],
     "order": "tap, untap -> untap, tap"
+  },
+  "Kitesail Larcenist": {
+    "reason": "wording",
+    "note": "The renderer words the choice of targets as \"up to one target artifact or creature that player controls\", leaving out \"for each player, choose\" and \"other\", and says that the permanents lose all abilities before it says which one they gain. The new ability is given last, so it stays, as \"all other abilities\" says.",
+    "missing": [
+      "chosen",
+      "other",
+      "permanent"
+    ],
+    "extra": [],
+    "order": "treasure, sacrifice, add, lose -> treasure, lose, sacrifice, add"
+  },
+  "Ojer Taq, Deepest Foundation // Temple of Civilization": {
+    "reason": "wording",
+    "note": "\"You attacked with three or more creatures\" and \"three or more creatures you controlled attacked\" count the same creatures, each once.",
+    "missing": [],
+    "extra": [
+      "controlled"
+    ]
+  },
+  "Unstable Glyphbridge // Sandswirl Wanderglyph": {
+    "reason": "wording",
+    "note": "\"All creatures except creatures chosen this way\" and \"all creatures other than those\" leave out the same creatures, and \"during their turn\" and \"while it's that player's turn\" are the same time.",
+    "missing": [
+      "chosen",
+      "during",
+      "except"
+    ],
+    "extra": [
+      "other",
+      "while"
+    ]
   }
 }

@@ -23,6 +23,7 @@ impl Ctx {
             | Players::Unable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
+            | Players::OpponentsWhoAttackedYou
             | Players::EachOther(_)) => (self.player(other), true),
         };
         match (does, third) {
@@ -52,6 +53,7 @@ impl Ctx {
             | Players::Unable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
+            | Players::OpponentsWhoAttackedYou
             | Players::EachOther(_)) => self.possessive(other),
         }
     }

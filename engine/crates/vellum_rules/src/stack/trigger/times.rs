@@ -309,7 +309,10 @@ fn said_to_trigger_again<L: Layout>(
         }
         let of_these = match (sources, source) {
             (TriggerSources::Permanents(filter), Some(source)) => {
-                of.controller.seat() == you && filter.matches(s, t, source, you, &s.words_of(maker))
+                // "Of the chosen type": the one that this permanent chose as it entered.
+                let x = s.chosen_x(t, maker, &filter);
+                of.controller.seat() == you
+                    && filter.matches_x(s, t, source, you, &s.words_of(maker), x)
             }
             (TriggerSources::ThisOrAttached(filter), Some(source)) => {
                 source == maker

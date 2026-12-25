@@ -90,6 +90,7 @@ impl Ctx {
                 Rewrite::Plus(_) | Rewrite::Multiply(_) | Rewrite::WinFlips,
             )
             | (Replaced::Tokens { .. }, Rewrite::PlusToken(_))
+            | (Replaced::Tokens { of: Some(_), .. }, Rewrite::Multiply(_))
             | (Replaced::Enters { .. }, Rewrite::EntersUntapped) => {
                 vec![self.replaced_happening(replaces, rewrite)]
             }
@@ -572,6 +573,7 @@ impl Ctx {
             | Players::Unable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
+            | Players::OpponentsWhoAttackedYou
             | Players::EachOther(_)) => format!("{}'s", self.player(players)),
         };
         let many = match count {

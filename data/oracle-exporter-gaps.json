@@ -3386,5 +3386,11 @@
     "card": "Granite Witness",
     "scenario": "generated 11: cast back face and turn face up from hand with filter partners",
     "gap": "Forge's trigger is not optional: it asks tap or untap as its own choice and never asks the may, so the script's yes to the may has nothing to answer. Vellum asks the may and then taps an untapped creature or untaps a tapped one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ojer Taq, Deepest Foundation",
+    "scenario": "creature tokens doubled and tripled are six times as many",
+    "gap": "XMage asks which of the two token replacement effects to apply first; Vellum omits that choice because either order gives the same result."
   }
 ]

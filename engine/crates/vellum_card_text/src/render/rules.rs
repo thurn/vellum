@@ -173,6 +173,7 @@ impl Ctx {
             Governed::BeAttacked(objects) => {
                 return format!("{} can't be attacked", self.objects(objects));
             }
+            Governed::BeAttackedWithPlaneswalkers => return self.protected_from_attack(&who),
             Governed::LegendRule(objects) => {
                 let objects = self.group(objects);
                 return format!("the \"legend rule\" doesn't apply to {objects}");
@@ -292,6 +293,7 @@ impl Ctx {
                         | Players::Unable
                         | Players::Unpaid
                         | Players::DealtCombatDamageByThisThisTurn
+                        | Players::OpponentsWhoAttackedYou
                         | Players::EachOther(_)
                         | Players::Enchanted
                         | Players::DefendingPlayer
@@ -667,6 +669,7 @@ impl Ctx {
             | Governed::TurnFaceUp(_)
             | Governed::IgnoreHexproof(_)
             | Governed::TriggerWard(_)
+            | Governed::BeAttackedWithPlaneswalkers
             | Governed::BeAttacked(_)
             | Governed::StationsWith { .. }
             | Governed::CrewsWith { .. } => unreachable!("a combat rule"),

@@ -706,7 +706,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         // Goaded: only `Effect::Goad` starts it, as the one shared `GOADED`, and that effect's
         // own neighbours change what it goads. Umbra armor: the rules read it only of the Aura
         // itself, and its condition has its own neighbours.
-        G::Goaded | G::UmbraArmor(_) => Vec::new(),
+        G::Goaded | G::UmbraArmor(_) | G::BeAttackedWithPlaneswalkers => Vec::new(),
         G::PreventDamage { combat_only } => vec![(
             format!("combat damage only {}", !combat_only),
             G::PreventDamage {

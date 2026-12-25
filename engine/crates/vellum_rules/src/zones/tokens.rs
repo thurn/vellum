@@ -133,17 +133,20 @@ fn create_batch<L: Layout>(
     // The tokens of another kind that an effect adds to these ("those tokens plus a 1/1 green
     // Frog creature token").
     let mut added = crate::replacement::AddedTokens::<L>::new();
+    // Asked first, since the number may depend on what the tokens are.
+    let copied = crate::replacement::copies_instead(game, controller, count)?;
     // Every caller creates tokens from an effect, so `by_effect` is true.
     let count = crate::replacement::tokens(
         game,
         crate::replacement::Tokens {
             controller,
             count,
+            what: &what,
+            copied,
             by_effect: true,
         },
         &mut added,
     )?;
-    let copied = crate::replacement::copies_instead(game, controller, count)?;
     let (s, t) = (&mut *game.state, game.table);
     let mut what = what;
     let mut entry = entry;

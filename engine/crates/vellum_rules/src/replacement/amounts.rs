@@ -100,7 +100,10 @@ fn gained<L: Layout>(
         };
         applied.push(Some(next.from))?;
         life = match next.change {
-            Change::Multiply(times) => life.checked_mul(times.into()),
+            // No life gain has types.
+            Change::Multiply(times) | Change::MultiplyOf(times, _) => {
+                life.checked_mul(times.into())
+            }
             Change::Plus(more) => (i64::from(more).checked_mul(events.to_i64()))
                 .and_then(|more| life.checked_add(more)),
             Change::PlusToken(_) => Some(life),

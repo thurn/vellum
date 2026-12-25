@@ -51,6 +51,7 @@ fn every_event_has_a_recipe() {
         Replaced::Tokens {
             players: Players::You,
             first_each_turn: false,
+            of: None,
         },
         Replaced::Counters {
             objects: &Filter::Any,

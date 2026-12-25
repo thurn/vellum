@@ -742,6 +742,11 @@ pub enum Governed {
     /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
     /// [CR 508.4c]: https://yawgatog.com/resources/magic-rules/#R5084c
     BeAttacked(Objects),
+    /// "They can't attack you or planeswalkers you control this turn.": no creature can be declared
+    /// attacking the player this applies to or a planeswalker they control (see CR 508.1c). A
+    /// battle they protect may still be attacked, and earlier attacks go on. Started by a resolving
+    /// effect with [`When::Never`] for "you". Sandswirl Wanderglyph.
+    BeAttackedWithPlaneswalkers,
     /// "If a triggered ability of an Ally you control triggers, that ability triggers an
     /// additional time." ([CR 603.2d]): "An ability may state that a triggered ability triggers
     /// additional times. In this case, rather than simply determining that such an ability has

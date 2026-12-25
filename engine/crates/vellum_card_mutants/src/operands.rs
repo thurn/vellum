@@ -71,7 +71,8 @@ fn other_players(player: Players) -> Neighbours<Players> {
             .map(|p| (format!("Players::{p:?}"), p))
             .collect(),
         // Whoever's permanents it is, whether or not the source damaged them.
-        Players::DealtCombatDamageByThisThisTurn => {
+        // And every opponent, whether or not they attacked.
+        Players::DealtCombatDamageByThisThisTurn | Players::OpponentsWhoAttackedYou => {
             vec![("Players::EachOpponent".to_owned(), Players::EachOpponent)]
         }
         Players::ControllerOf(o) => vec![("Players::OwnerOf".to_owned(), Players::OwnerOf(o))],
@@ -189,12 +190,14 @@ pub(super) fn replacement_players(event: Replaced) -> Neighbours<Replaced> {
         Replaced::Tokens {
             players: who,
             first_each_turn,
+            of,
         } => players(who)
             .into_iter()
             .map(|(name, players)| {
                 let changed = Replaced::Tokens {
                     players,
                     first_each_turn,
+                    of,
                 };
                 (name, changed)
             })
@@ -203,8 +206,18 @@ pub(super) fn replacement_players(event: Replaced) -> Neighbours<Replaced> {
                 let every = Replaced::Tokens {
                     players: who,
                     first_each_turn: false,
+                    of,
                 };
                 ("every time".to_owned(), every)
+            }))
+            // "Creature tokens" read as tokens of any type.
+            .chain(of.map(|_| {
+                let any = Replaced::Tokens {
+                    players: who,
+                    first_each_turn,
+                    of: None,
+                };
+                ("tokens of any type".to_owned(), any)
             }))
             .collect(),
         Replaced::Damage(matching) => matching
@@ -232,6 +245,7 @@ fn other_chooser(player: Players) -> Neighbours<Players> {
         | Players::Unable
         | Players::Unpaid
         | Players::DealtCombatDamageByThisThisTurn
+        | Players::OpponentsWhoAttackedYou
         | Players::ControllerOf(_)
         | Players::OwnerOf(_) => vec![("Players::You".to_owned(), Players::You)],
         _ => other_players(player),

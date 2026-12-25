@@ -9,7 +9,6 @@ use vellum_kernel::derive::Rederive;
 
 use super::{Apply, Applying, Target, apply};
 use crate::bitboard::Bitboard;
-use crate::filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, PerPlayer};
@@ -142,7 +141,7 @@ pub(super) fn player_rules<L: Layout>(
                     continue;
                 }
                 for player in s.players().in_seat_order() {
-                    if filter::is_for(&rule.players, player, holder) {
+                    if super::player_rules::rule_applies(s, t, &rule.players, player, holder) {
                         rules[player.index()] = rules[player.index()].with(id);
                     }
                 }

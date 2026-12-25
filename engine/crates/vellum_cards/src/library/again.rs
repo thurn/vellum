@@ -8,7 +8,7 @@
 
 use vellum_card::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
@@ -19,6 +19,10 @@ const CLOUD: &str = names::CLOUD_MIDGAR_MERCENARY;
 const BRYNHILDR: &str = names::SUMMON_BRYNHILDR;
 const CRYSTAL: &str = names::THE_DARKNESS_CRYSTAL;
 
+const THRONE: &str = names::ROAMING_THRONE;
+
+/// "When this creature dies, create a 1/1 white Spirit creature token with flying."
+const TRAVELER: &str = names::DOOMED_TRAVELER;
 const WARDEN: &str = names::SOUL_WARDEN;
 const COURSER: &str = names::COURSER_OF_KRUPHIX;
 const CROW: &str = names::STORM_CROW;
@@ -414,10 +418,83 @@ pub const EXILED_INSTEAD_OF_DYING: &[Scenario] = &[
         ]),
 ];
 
+/// "If a triggered ability of another creature you control of the chosen type triggers, it triggers
+/// an additional time."
+const OF_THE_CHOSEN_TYPE: &[Scenario] = &[
+    Scenario::new(
+        "a creature of the chosen type triggers twice as the permanent that chose enters",
+    )
+    .interaction(&[WARDEN])
+    .battlefield(P0, &[WARDEN, PLAINS, PLAINS, PLAINS, PLAINS])
+    .battlefield(P1, &[WARDEN])
+    .hand(P0, &[THRONE])
+    .actions(&[
+        ME.casts(THRONE),
+        Resolve,
+        ME.chooses_named("Human"),
+        stack(3),
+        Resolve,
+        Resolve,
+        Resolve,
+        ME.life(22),
+        THEM.life(21),
+    ]),
+    Scenario::new("a creature of another type than the chosen one triggers once")
+        .interaction(&[WARDEN])
+        .battlefield(P0, &[WARDEN, PLAINS, PLAINS, PLAINS, PLAINS])
+        .hand(P0, &[THRONE])
+        .actions(&[
+            ME.casts(THRONE),
+            Resolve,
+            ME.chooses_named("Golem"),
+            Resolve,
+            stack(0),
+            ME.life(21),
+        ]),
+    Scenario::new("two that chose the same type have an ability trigger three times")
+        .interaction(&[WARDEN])
+        .battlefield(P0, &[WARDEN])
+        .permanents(P0, &[Permanent::new(PLAINS); 8])
+        .hand(P0, &[THRONE, THRONE])
+        .actions(&[
+            ME.casts(THRONE),
+            Resolve,
+            ME.chooses_named("Human"),
+            Resolve,
+            Resolve,
+            ME.casts(THRONE),
+            Resolve,
+            ME.chooses_named("Human"),
+            stack(3),
+            Resolve,
+            Resolve,
+            Resolve,
+            ME.life(25),
+        ]),
+    // CR 603.10a: the ability looks back in time to the Human as it last existed.
+    Scenario::new("a creature of the chosen type triggers twice as it dies")
+        .interaction(&[TRAVELER, BOLT])
+        .battlefield(P0, &[TRAVELER, PLAINS, PLAINS, PLAINS, PLAINS, MOUNTAIN])
+        .hand(P0, &[THRONE, BOLT])
+        .actions(&[
+            ME.casts(THRONE),
+            Resolve,
+            ME.chooses_named("Human"),
+            ME.casts(BOLT),
+            ME.targets(TRAVELER),
+            Resolve,
+            stack(2),
+            Resolve,
+            Resolve,
+            ME.controls("Spirit Token", 2),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (CHOCOBO, A_LAND_OR_BIRD_ENTERING),
+    (THRONE, OF_THE_CHOSEN_TYPE),
     (CLOUD, OF_ITSELF_OR_ITS_EQUIPMENT),
     (MASAMUNE, A_CREATURE_DYING),
     (MASAMUNE, WHILE_IT_ATTACKS),

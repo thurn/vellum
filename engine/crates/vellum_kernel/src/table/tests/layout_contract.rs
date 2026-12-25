@@ -427,6 +427,7 @@ fn turn_trackers() {
         Count::DamageSources,
         Count::CreaturesAttacked,
         Count::CardsPutIntoExile,
+        Count::AttackedPlayers,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

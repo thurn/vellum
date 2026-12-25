@@ -653,6 +653,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::TurnFaceUp(_)
         | Governed::IgnoreHexproof(_)
         | Governed::TriggerWard(_)
+        | Governed::BeAttackedWithPlaneswalkers
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. }

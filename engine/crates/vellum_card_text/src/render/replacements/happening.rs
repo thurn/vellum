@@ -62,6 +62,31 @@ impl Ctx {
                      plus {token} are created instead"
                 )
             }
+            (
+                Replaced::Tokens {
+                    players,
+                    of: Some(types),
+                    ..
+                },
+                Rewrite::Multiply(n),
+            ) => {
+                let under = if players == Players::You {
+                    "your".to_owned()
+                } else {
+                    format!("{}'s", self.would_draw(players))
+                };
+                let kind = Kind::Permanent;
+                let creature = self.noun(Filter::Types(types), kind).singular(kind);
+                let times = if n == 2 {
+                    "twice".to_owned()
+                } else {
+                    format!("{} times", number(n))
+                };
+                format!(
+                    "if one or more {creature} tokens would be created under {under} control, {times} that \
+                     many of those tokens are created instead"
+                )
+            }
             (Replaced::Enters { objects, .. }, Rewrite::EntersUntapped) => {
                 let kind = Kind::Permanent;
                 format!("{} enter untapped", self.noun(*objects, kind).plural(kind))

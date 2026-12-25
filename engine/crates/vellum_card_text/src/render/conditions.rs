@@ -546,6 +546,7 @@ impl Ctx {
                 | Players::Unable
                 | Players::Unpaid
                 | Players::DealtCombatDamageByThisThisTurn
+                | Players::OpponentsWhoAttackedYou
                 | Players::EachOther(_)) => self.player(other),
             };
             let than = match comparison {

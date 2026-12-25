@@ -7,6 +7,10 @@
 //! leave the creature's list of targets. A battle stays on it, whoever protects it, since the
 //! restriction names no battle.
 //!
+//! "They can't attack you or planeswalkers you control this turn."
+//! ([`vellum_card::Governed::BeAttackedWithPlaneswalkers`]) is the same restriction on every
+//! creature, started by a resolved effect on the player it protects.
+//!
 //! The other is a restriction of the creature's own that asks about the defending player, as
 //! "This creature can't attack unless defending player controls an Island." does. With more
 //! than one defending player it is read for each (see CR 508.5, see CR 802.2a), and a player
@@ -85,8 +89,10 @@ fn barred_each_way<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Bar
     }
 }
 
-/// The players whose permanents keep the creature in `slot` from attacking them or their
-/// planeswalkers. Nobody, after one test, in a game with no card that says it.
+/// The players that the creature in `slot` can't attack, nor their planeswalkers: those whose
+/// permanents say so of it, and those a resolved effect protects from every creature
+/// ([`RuleKind::CantBeAttackedWithPlaneswalkers`]). Nobody, after two tests, in a game with no
+/// card that says either.
 #[inline]
 pub(crate) fn barred_by_permanents<L: Layout>(
     s: &State<L>,
@@ -94,10 +100,19 @@ pub(crate) fn barred_by_permanents<L: Layout>(
     slot: L::Slot,
 ) -> PlayerSet {
     let of_kind = t.rules_of(RuleKind::CantAttackYou);
-    if of_kind.is_empty() {
+    let barring = if of_kind.is_empty() {
         PlayerSet::default()
     } else {
         combat_rules::players_barring(s, t, slot, of_kind)
+    };
+    let protecting = t.rules_of(RuleKind::CantBeAttackedWithPlaneswalkers);
+    if protecting.is_empty() {
+        barring
+    } else {
+        barring.union(
+            s.defending_players()
+                .filter(|player| !(s.rules_for(player).common(protecting)).is_empty()),
+        )
     }
 }
 

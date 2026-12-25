@@ -133,6 +133,8 @@ impl<L: Layout> Scene<'_, L> {
             Players::SubgameNonwinners => self.registers.outcome.subgame_nonwinners,
             // "Each opponent who can't": those the sacrifice before found nothing for.
             Players::DealtCombatDamageByThisThisTurn => self.damaged_by_source(),
+            // No card says it of a resolution yet, which would read the same record.
+            Players::OpponentsWhoAttackedYou => self.s.attackers_of(self.t, self.you()),
             Players::Unable => self.registers.unable,
             Players::Unpaid => self.registers.unpaid,
             // An instruction under "each player" uses that player. Otherwise a cast

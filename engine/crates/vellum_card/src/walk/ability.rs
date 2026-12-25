@@ -554,6 +554,7 @@ impl crate::RuleChange {
             | Governed::CastExiledWithThis { .. }
             | Governed::Player(_)
             | Governed::CounterAny
+            | Governed::BeAttackedWithPlaneswalkers
             | Governed::LifeForMana(_)
             | Governed::PreventDamage { .. }
             | Governed::TakeStep(_)

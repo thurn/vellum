@@ -72,6 +72,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             | Players::Unable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
+            | Players::OpponentsWhoAttackedYou
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient

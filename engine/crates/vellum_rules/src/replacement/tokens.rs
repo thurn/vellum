@@ -6,7 +6,7 @@
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 
 use vellum_card::prompt::{Place, Purpose};
-use vellum_card::{AddedToken, Prompt, Span};
+use vellum_card::{AddedToken, Prompt, Span, Types};
 use vellum_kernel::{Number, UnsignedNumber};
 
 use crate::bitboard::Bitboard;
@@ -16,16 +16,22 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
+use crate::query::Copiable;
 use crate::replacement::event::{ReplacementKind, Sink};
 use crate::state::{Count, State, Zone};
 use crate::table::GameTable;
+use crate::zones::tokens::predefined;
 
 /// Token creation proposed before the tokens are made: the proposal that replacement effects
 /// of token creation rewrite ([`tokens`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Tokens<L: Layout> {
+#[derive(Clone, Copy)]
+pub(crate) struct Tokens<'a, L: Layout> {
     pub controller: Seat,
     pub count: L::Count,
+    /// What the tokens are.
+    pub what: &'a Copiable<L>,
+    /// The permanent they are made copies of instead ([`copies_instead`]), if any.
+    pub copied: Option<L::Slot>,
     /// True when an effect creates the tokens ("If an effect would create one or more
     /// tokens...").
     pub by_effect: bool,
@@ -47,7 +53,7 @@ pub(crate) type AddedTokens<L> = Vec<(AddedToken, <L as Layout>::Count)>;
 #[inline]
 pub(crate) fn tokens<L: Layout>(
     game: &mut Game<'_, L>,
-    proposal: Tokens<L>,
+    proposal: Tokens<'_, L>,
     added: &mut AddedTokens<L>,
 ) -> Result<L::Count, Full> {
     if !game
@@ -60,19 +66,38 @@ pub(crate) fn tokens<L: Layout>(
     if !proposal.by_effect || proposal.count.is_zero() {
         return Ok(proposal.count);
     }
-    replaced(game, proposal, &mut [], added)
+    let copied = copied_types(game, proposal.copied);
+    let first = (
+        proposal.count,
+        proposal.what.types(game.table).union(copied),
+    );
+    let mut kinds = [first];
+    replaced(game, proposal.controller, &mut kinds, added)?;
+    Ok(kinds[0].0)
 }
 
-/// [`tokens`] for tokens of several kinds that an effect creates together under `controller`'s
-/// control, `counts` of each: one event, to which each replacement effect applies once
+/// The types of the permanent in `copied`, which tokens are made copies of instead of what an
+/// effect says ([`copies_instead`]). The player may apply that replacement before one that asks
+/// for the tokens' types (see CR 616.1f), so it counts tokens with those of either.
+fn copied_types<L: Layout>(game: &Game<'_, L>, copied: Option<L::Slot>) -> Types {
+    copied.map_or(Types::NONE, |host| {
+        game.state().copiable(host).types(game.table())
+    })
+}
+
+/// [`tokens`] for tokens of several `kinds` that an effect creates together under `controller`'s
+/// control, `counts` of each and all of them copies of the permanent `copied` instead, if any: one event, to which each replacement effect applies once
 /// ([CR 614.5]): "it gets only one opportunity to affect an event". One that multiplies the
 /// number applies to every kind, and one that adds a token adds it once, to the first kind if it
-/// is one of those tokens. No count is zero.
+/// is one of those tokens. One that multiplies tokens of some types applies to the kinds with one
+/// of them. No count is zero.
 ///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
 pub(crate) fn tokens_of_kinds<L: Layout>(
     game: &mut Game<'_, L>,
     controller: Seat,
+    kinds: &[(Copiable<L>, L::Count, L::Count)],
+    copied: Option<L::Slot>,
     counts: &mut [L::Count],
     added: &mut AddedTokens<L>,
 ) -> Result<(), Full> {
@@ -80,15 +105,15 @@ pub(crate) fn tokens_of_kinds<L: Layout>(
     if !replacing.is_some_and(|r| r.replaces(ReplacementKind::Tokens)) {
         return Ok(());
     }
-    let Some((first, others)) = counts.split_first_mut() else {
-        return Ok(());
-    };
-    let proposal = Tokens {
-        controller,
-        count: *first,
-        by_effect: true,
-    };
-    *first = replaced(game, proposal, others, added)?;
+    let copied = copied_types(game, copied);
+    let t = game.table();
+    let mut changed: Vec<_> = (kinds.iter())
+        .map(|&(what, count, _)| (count, what.types(t).union(copied)))
+        .collect();
+    replaced(game, controller, &mut changed, added)?;
+    for (count, (to, _)) in counts.iter_mut().zip(changed) {
+        *count = to;
+    }
     Ok(())
 }
 
@@ -97,7 +122,8 @@ pub(crate) fn tokens_of_kinds<L: Layout>(
 /// that each create tokens may be applied as one event creating their sum, since each
 /// multiplier applies once to every event ([CR 614.5]): "A replacement effect doesn't invoke
 /// itself repeatedly; it gets only one opportunity to affect an event". A product of multipliers
-/// applied to the sum is the sum of it applied to each. An addition ("those tokens plus an
+/// applied to the sum is the sum of it applied to each, for a multiplier of tokens of some types
+/// too, since the tokens summed are of one kind. An addition ("those tokens plus an
 /// additional one") applies once per event, so it would add less to the sum, and a rewrite of
 /// another kind is not read here.
 ///
@@ -119,6 +145,9 @@ pub(crate) fn only_multiplied<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
 pub(super) enum Change {
     /// Multiplies the count by N.
     Multiply(u8),
+    /// Multiplies by N the counts of the tokens with one of these types
+    /// ([`Replacement::multiplies_tokens_of`]).
+    MultiplyOf(u8, Types),
     /// Adds N to the count.
     Plus(u8),
     /// Adds a token of another kind beside those counted ([`Rewrite::PlusToken`]).
@@ -129,7 +158,9 @@ impl Change {
     /// `n` rewritten, or [`Full`] when the result does not fit in the layout.
     pub(super) fn apply<N: UnsignedNumber>(self, n: N) -> Result<N, Full> {
         match self {
-            Change::Multiply(m) => n.checked_mul(m.into()).ok_or(Full::here()),
+            Change::Multiply(m) | Change::MultiplyOf(m, _) => {
+                n.checked_mul(m.into()).ok_or(Full::here())
+            }
             Change::Plus(m) => n.checked_add(m.into()).ok_or(Full::here()),
             Change::PlusToken(_) => Ok(n),
         }
@@ -227,8 +258,8 @@ pub(super) type Applied<L> = <L as Layout>::Queue<Option<OriginIn<L>>, MOST>;
 /// self-replacement effect or changes control, copies or turns a face (CR 616.1a to 616.1d),
 /// so any may be chosen ([CR 616.1e]): "Any of the applicable replacement and/or prevention
 /// effects may be chosen." An effect that adds a token applies once to the event, so never to
-/// the token it added. `others` are the numbers of the tokens of further kinds that the same
-/// event creates ([`tokens_of_kinds`]).
+/// the token it added. `kinds` are the number and the types of the tokens of each kind that the
+/// event creates.
 ///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
 /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
@@ -238,59 +269,95 @@ pub(super) type Applied<L> = <L as Layout>::Queue<Option<OriginIn<L>>, MOST>;
 #[inline(never)]
 fn replaced<L: Layout>(
     game: &mut Game<'_, L>,
-    mut p: Tokens<L>,
-    others: &mut [L::Count],
+    controller: Seat,
+    kinds: &mut [(L::Count, Types)],
     added: &mut AddedTokens<L>,
-) -> Result<L::Count, Full> {
+) -> Result<(), Full> {
+    let types_added = |t: &GameTable, token: AddedToken| predefined::<L>(t, token.0).types(t);
     let mut applied = Applied::<L>::default();
-    while !p.count.is_zero() {
-        let found = candidates(game.state(), game.table(), p, applied.as_slice())?;
+    while kinds.first().is_some_and(|(first, _)| !first.is_zero()) {
+        let t = game.table();
+        let creates = |of: Types| {
+            (kinds.iter()).any(|(_, types)| types.intersects(of))
+                || (added.iter()).any(|&(token, _)| types_added(t, token).intersects(of))
+        };
+        let found = candidates(game.state(), t, controller, creates, applied.as_slice())?;
         let Some(c) = choose(
             game.state,
             game.table,
             game.sink,
-            p.controller,
+            controller,
             found.as_slice(),
         )?
         else {
             break;
         };
         applied.push(Some(c.from))?;
-        p.count = c.change.apply(p.count)?;
         match c.change {
             // "Twice that many of those tokens" doubles the tokens another effect added before.
             Change::Multiply(_) => {
-                for count in others.iter_mut().chain(added.iter_mut().map(|(_, n)| n)) {
+                let counts = kinds.iter_mut().map(|(n, _)| n);
+                for count in counts.chain(added.iter_mut().map(|(_, n)| n)) {
                     *count = c.change.apply(*count)?;
                 }
             }
+            Change::MultiplyOf(_, of) => {
+                for (count, types) in kinds.iter_mut() {
+                    if types.intersects(of) {
+                        *count = c.change.apply(*count)?;
+                    }
+                }
+                for (token, count) in added.iter_mut() {
+                    if types_added(game.table, *token).intersects(of) {
+                        *count = c.change.apply(*count)?;
+                    }
+                }
+            }
             Change::PlusToken(token) => added.push((token, L::Count::ONE)),
-            Change::Plus(_) => {}
+            // "Those tokens plus an additional one": one of the first kind.
+            Change::Plus(_) => {
+                if let Some((first, _)) = kinds.first_mut() {
+                    *first = c.change.apply(*first)?;
+                }
+            }
         }
     }
-    Ok(p.count)
+    Ok(())
 }
 
-/// The static abilities that apply to `p` now and are not among `applied`, in the order of
-/// the battlefield.
+/// The static abilities that apply now to tokens created under `controller`'s control and are not
+/// among `applied`, in the order of the battlefield. `creates` says whether some of the tokens
+/// have one of some types.
 fn candidates<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    p: Tokens<L>,
+    controller: Seat,
+    creates: impl Fn(Types) -> bool,
     applied: &[Option<OriginIn<L>>],
 ) -> Result<Candidates<L>, Full> {
     let mut found = Candidates::<L>::default();
     let pick = |_, a: &Ability, r: &Replacement| match *r {
         Replacement {
-            replaces: Replaced::Tokens { players, .. },
+            replaces: Replaced::Tokens { players, of, .. },
             rewrite,
-        } if a.kind() == AbilityKind::Replacement => Some((players, Change::of(rewrite)?)),
+        } if a.kind() == AbilityKind::Replacement => {
+            let change = match (Change::of(rewrite)?, of) {
+                (Change::Multiply(n), Some(types)) => Change::MultiplyOf(n, types),
+                (change, _) => change,
+            };
+            Some((players, change))
+        }
         _ => None,
     };
     for (slot, ability, a, (players, change)) in
         super::replacements(s, t, ReplacementKind::Tokens, pick)
     {
-        if !crate::filter::is_for(&players, p.controller, s.controller(slot)) {
+        if !crate::filter::is_for(&players, controller, s.controller(slot)) {
+            continue;
+        }
+        if let Change::MultiplyOf(_, of) = change
+            && !creates(of)
+        {
             continue;
         }
         let from = Origin::Ability(slot, ability);
@@ -322,7 +389,7 @@ pub(super) fn choose<L: Layout>(
     found: &[Option<CandidateIn<L>>],
 ) -> Result<Option<CandidateIn<L>>, Full> {
     let found = || found.iter().flatten().copied();
-    let has_mul = found().any(|c| matches!(c.change, Change::Multiply(_)));
+    let has_mul = found().any(|c| matches!(c.change, Change::Multiply(_) | Change::MultiplyOf(..)));
     let has_plus = found().any(|c| matches!(c.change, Change::Plus(_) | Change::PlusToken(_)));
     if !has_mul || !has_plus {
         return Ok(found().next());
@@ -422,6 +489,7 @@ fn offered_copies<L: Layout>(
                 Replaced::Tokens {
                     players,
                     first_each_turn,
+                    ..
                 },
             rewrite: Rewrite::MayCreateCopiesOf(vellum_card::Objects::AttachedTo),
         } if a.kind() == AbilityKind::Replacement => Some((players, first_each_turn)),

@@ -2,6 +2,7 @@
 //! cards milled, more life gained, more counters, one more token, and coins that come up heads.
 
 use super::{Replaced, Replacement, Rewrite};
+use crate::characteristics::Types;
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
 use crate::effect::Players;
@@ -109,6 +110,25 @@ impl Replacement {
         }
     }
 
+    /// "If one or more [types] tokens would be created under [players'] control, [N times] that many
+    /// of those tokens are created instead." (Ojer Taq, Deepest Foundation). It replaces the
+    /// creation of tokens that have one of the types, by what they copy or the effect says they
+    /// are, and multiplies those alone: tokens of other kinds that the same effect creates keep
+    /// their number. A token that another replacement effect adds may be one of them
+    /// ([CR 616.1f]): "Once the chosen effect has been applied, this process is repeated".
+    ///
+    /// [CR 616.1f]: https://yawgatog.com/resources/magic-rules/#R6161f
+    pub const fn multiplies_tokens_of(types: Types, players: Players, n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::Tokens {
+                players,
+                first_each_turn: false,
+                of: Some(types),
+            },
+            rewrite: Rewrite::Multiply(n),
+        }
+    }
+
     /// "If one or more tokens would be created under [players'] control, those tokens plus a
     /// [token] are created instead." (Quina, Qu Gourmet). The added token is created with the others: tapped
     /// or attacking as they are. It has none of the abilities the effect gives them.
@@ -158,10 +178,11 @@ impl Replacement {
     /// or more coins each turn" (Edgar, King of Figaro). Any other replacement is unchanged.
     #[must_use]
     pub const fn first_each_turn(self) -> Replacement {
-        let replaces = if let Replaced::Tokens { players, .. } = self.replaces {
+        let replaces = if let Replaced::Tokens { players, of, .. } = self.replaces {
             Replaced::Tokens {
                 players,
                 first_each_turn: true,
+                of,
             }
         } else if let Replaced::CoinFlips { players, .. } = self.replaces {
             Replaced::CoinFlips {

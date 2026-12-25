@@ -30,6 +30,7 @@ impl Ctx {
             | Players::Unable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
+            | Players::OpponentsWhoAttackedYou
             | Players::EachOther(_)) => format!("{noun} {} controls", self.player(other)),
         }
     }

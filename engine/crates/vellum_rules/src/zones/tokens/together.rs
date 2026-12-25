@@ -213,12 +213,16 @@ fn replaced<L: Layout>(
 ) -> Result<Created<L>, Full> {
     let mut added = crate::replacement::AddedTokens::<L>::new();
     let mut counts: Vec<_> = kinds.iter().map(|&(_, count, _)| count).collect();
-    crate::replacement::tokens_of_kinds(game, controller, &mut counts, &mut added)?;
-    let mut total = L::Count::ZERO;
-    for &count in &counts {
-        total = total.checked_add(count).ok_or(Full::here())?;
-    }
-    let copied = crate::replacement::copies_instead(game, controller, total)?;
+    let sum = |counts: &[L::Count]| {
+        (counts.iter()).try_fold(L::Count::ZERO, |total, &count| {
+            total.checked_add(count).ok_or(Full::here())
+        })
+    };
+    // Asked first, since the numbers may depend on what the tokens are.
+    let copied = crate::replacement::copies_instead(game, controller, sum(&counts)?)?;
+    let as_kinds = crate::replacement::tokens_of_kinds;
+    as_kinds(game, controller, kinds, copied, &mut counts, &mut added)?;
+    let total = sum(&counts)?;
     let kinds = match copied {
         // Every one of them is a copy of this instead (see CR 707.2).
         Some(host) => {

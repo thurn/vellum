@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Classifies the filters of rule changes described by card definitions.
 
-use vellum_card::{Filter, StatValue};
+use vellum_card::{ChosenKind, Filter, StatValue};
 
 /// Whether a filter of the permanents whose abilities can't be activated reads only what a
 /// permanent is and the controller of the permanent that makes the change: no chosen value, no
@@ -80,6 +80,17 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().all(|&filter| of_a_permanent(filter))
         }
+    }
+}
+
+/// [`of_a_permanent`], or in a conjunction with the creature type that the permanent that makes the
+/// change chose. Only the reader of the abilities that trigger an additional time passes that
+/// value (the rules' `said_to_trigger_again`).
+pub(super) fn of_a_permanent_or_the_chosen_type(filter: Filter) -> bool {
+    if let Filter::All(filters) = filter {
+        (filters.iter().copied()).all(of_a_permanent_or_the_chosen_type)
+    } else {
+        filter == Filter::Chosen(ChosenKind::CreatureType) || of_a_permanent(filter)
     }
 }
 

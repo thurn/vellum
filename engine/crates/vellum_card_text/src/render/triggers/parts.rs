@@ -315,6 +315,7 @@ impl Ctx {
                     | Players::Unable
                     | Players::Unpaid
                     | Players::DealtCombatDamageByThisThisTurn
+                    | Players::OpponentsWhoAttackedYou
                     | Players::EachOther(_) => "their",
                 };
                 format!("{whose} {}", zone_name(zone))
@@ -382,6 +383,7 @@ impl Ctx {
             | Players::Unable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
+            | Players::OpponentsWhoAttackedYou
             | Players::EachOther(_)) => (self.player(other), true),
         }
     }

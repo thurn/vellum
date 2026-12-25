@@ -28,6 +28,8 @@ const FORTUNE: &str = names::FORTUNE_LOYAL_STEED;
 /// that's a copy of it. Sacrifice that token at the beginning of the next end step. Repeat this
 /// process once." Saddle 1.
 const CALAMITY: &str = names::CALAMITY_GALLOPING_INFERNO;
+/// "Target creature that crewed it this turn explores." Crew 1.
+const SCHOONER: &str = names::SUBTERRANEAN_SCHOONER;
 /// The saddle ability of each Mount but Fortune, after its attack trigger.
 const SADDLE: u8 = 1;
 const FORTUNE_SADDLE: u8 = 2;
@@ -375,10 +377,48 @@ const COPIED_TWICE: &[Scenario] = &[
         ]),
 ];
 
+/// "Whenever this Vehicle attacks, target creature that crewed it this turn explores."
+const CREW_EXPLORES: &[Scenario] = &[
+    Scenario::new("the creature that crewed the Vehicle explores a land into the hand")
+        .battlefield(P0, &[SCHOONER, WOLF, ELK])
+        .library(P0, &[FOREST, ISLAND])
+        .actions(&[
+            ME.activates(SCHOONER, CREW),
+            taps(ELK),
+            ME.done_picking(),
+            Resolve,
+            TO_COMBAT,
+            ME.passes(),
+            ME.attacks_with(SCHOONER),
+            ME.done_attacking(),
+            // The Wolf crewed nothing, so the Elk is the only legal target.
+            stack(1),
+            Resolve,
+            ME.has(Zone::Hand, FOREST, 1),
+            ME.counters(ELK, CounterKind::PlusOne, 0),
+        ]),
+    Scenario::new("the creature that crewed the Vehicle grows when it explores no land")
+        .battlefield(P0, &[SCHOONER, ELK])
+        .library(P0, &[WOLF, ISLAND])
+        .actions(&[
+            ME.activates(SCHOONER, CREW),
+            Resolve,
+            TO_COMBAT,
+            ME.passes(),
+            ME.attacks_with(SCHOONER),
+            Resolve,
+            ME.yes(),
+            ME.counters(ELK, CounterKind::PlusOne, 1),
+            ME.counters(SCHOONER, CounterKind::PlusOne, 0),
+            ME.has(Zone::Graveyard, WOLF, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (BEAVER, COUNTERS),
+    (SCHOONER, CREW_EXPLORES),
     (POSSUM, RETURNED),
     (GITROG, SACRIFICED),
     (TRAIN, CREWED),

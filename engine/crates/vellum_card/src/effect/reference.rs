@@ -404,6 +404,16 @@ pub enum Players {
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     DealtCombatDamageByThisThisTurn,
+    /// "Each opponent who attacked you or a planeswalker you control this turn" ([CR 508.6]): "A
+    /// player has “attacked [a player]” if the first player declared one or more creatures as
+    /// attackers attacking the second player". An attack on a planeswalker counts for the player
+    /// who controlled it as attackers were declared, and an attack on a battle for nobody. Only
+    /// the static ability of a permanent that keeps these players from casting spells names them
+    /// ([`crate::Governed::CastSpells`] with [`crate::When::Never`]), for its controller now.
+    /// Sandswirl Wanderglyph.
+    ///
+    /// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
+    OpponentsWhoAttackedYou,
     /// "Each player other than [players]", "each other player": everyone in the game (CR
     /// 102.1) but them.
     EachOther(&'static Players),
@@ -555,6 +565,7 @@ impl Players {
             | Players::EachPlayer
             | Players::Enchanted
             | Players::MostLife
+            | Players::OpponentsWhoAttackedYou
             | Players::Chosen => false,
             Players::Target(_)
             | Players::ThatPlayer
@@ -587,6 +598,7 @@ impl Players {
             | Players::Unable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
+            | Players::OpponentsWhoAttackedYou
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient

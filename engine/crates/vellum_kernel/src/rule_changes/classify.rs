@@ -4,14 +4,14 @@
 
 use vellum_card::{
     AbilitySources, Assigns, CostPart, Filter, Governed, GraveyardGrant, Named, Objects, Players,
-    RuleChange, TriggerCause, When,
+    RuleChange, TriggerCause, TriggerSources, When,
 };
 use vellum_card::{TurnStep, Zone};
 
 use super::{
-    RuleKind, Unchecked, of_a_permanent, of_a_spells_characteristics, of_ability_cost,
-    of_cast_zone_and_characteristics, of_casting, of_combat, of_cost, of_library_casts,
-    of_targeting,
+    RuleKind, Unchecked, of_a_permanent, of_a_permanent_or_the_chosen_type,
+    of_a_spells_characteristics, of_ability_cost, of_cast_zone_and_characteristics, of_casting,
+    of_combat, of_cost, of_library_casts, of_targeting,
 };
 
 impl RuleKind {
@@ -60,13 +60,14 @@ impl RuleKind {
                 }
             }
             // A resolving effect may say it of the player it targets, "Target player can't cast
-            // spells this turn", or of the one an event named.
-            (Governed::CastSpells(filter), when) => of_casting(
-                filter,
-                when,
-                supported_players
-                    || matches!(rule.players, Players::Target(_) | Players::ThatPlayer),
-            ),
+            // spells this turn", or of the one an event named. A static ability may say it of
+            // "each opponent who attacked you ... this turn".
+            (Governed::CastSpells(filter), when) => {
+                let named = matches!(rule.players, Players::Target(_) | Players::ThatPlayer);
+                let attackers = matches!(when, When::Never)
+                    && matches!(rule.players, Players::OpponentsWhoAttackedYou);
+                of_casting(filter, when, supported_players || named || attackers)
+            }
             // Each permanent remembers its own use, so once each turn is for "you".
             (
                 Governed::AlternativeCost {
@@ -190,6 +191,11 @@ impl RuleKind {
             (Governed::BeAttacked(Objects::This), When::Never) => {
                 for_controller(RuleKind::CantBeAttacked)
             }
+            // "They can't attack you or planeswalkers you control this turn": of the player a
+            // resolving effect protects, whoever attacks.
+            (Governed::BeAttackedWithPlaneswalkers, When::Never) => {
+                for_controller(RuleKind::CantBeAttackedWithPlaneswalkers)
+            }
             // "Permanents your opponents control can't be turned face up": of the permanents a
             // filter accepts, read for the controller of the one that says it.
             (
@@ -268,9 +274,16 @@ impl RuleKind {
                     | TriggerCause::CreatureDying
                     | TriggerCause::CreatureAttacking => None,
                 };
-                if !(sources.filter().into_iter().chain(entering))
-                    .all(|&filter| of_a_permanent(filter))
-                {
+                // "Another creature you control of the chosen type": the type that the permanent
+                // that says it chose.
+                let sources_read = if let TriggerSources::Permanents(filter) = sources {
+                    of_a_permanent_or_the_chosen_type(filter)
+                } else {
+                    sources
+                        .filter()
+                        .is_none_or(|&filter| of_a_permanent(filter))
+                };
+                if !sources_read || !entering.is_none_or(|&filter| of_a_permanent(filter)) {
                     return Err(Unchecked::Filter);
                 }
                 for_controller(RuleKind::TriggersAgain)
@@ -577,6 +590,7 @@ impl RuleKind {
                 | Governed::UntapAtMost { .. }
                 | Governed::TurnFaceUp(_)
                 | Governed::BeAttacked(_)
+                | Governed::BeAttackedWithPlaneswalkers
                 | Governed::StationsWith { .. }
                 | Governed::CrewsWith { .. },
                 _,

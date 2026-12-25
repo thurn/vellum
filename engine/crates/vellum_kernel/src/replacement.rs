@@ -112,6 +112,7 @@ pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
         | Players::Unable
         | Players::Unpaid
         | Players::DealtCombatDamageByThisThisTurn
+        | Players::OpponentsWhoAttackedYou
         | Players::EachOther(_) => Err(Unreplaced::Players),
     }
 }
@@ -387,24 +388,25 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
             (Replaced::DamageToThis, Rewrite::PreventAndAddCounters(_)) => {
                 mask = mask | ReplacementKind::Damage;
             }
+            // Only a multiplier reads the types of the tokens (the rules' `replacement::tokens`).
             (Replaced::Tokens { players, .. }, Rewrite::Multiply(n)) if n > 1 => {
                 if !reads(&players) {
                     return Err(Unreplaced::Players);
                 }
                 mask = mask | ReplacementKind::Tokens;
             }
-            (Replaced::Tokens { players, .. }, Rewrite::PlusToken(_)) => {
+            (Replaced::Tokens { players, of: None, .. }, Rewrite::PlusToken(_)) => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::Tokens;
             }
-            (Replaced::Tokens { players, .. }, Rewrite::Plus(n)) if n > 0 => {
+            (Replaced::Tokens { players, of: None, .. }, Rewrite::Plus(n)) if n > 0 => {
                 if !reads(&players) {
                     return Err(Unreplaced::Players);
                 }
                 mask = mask | ReplacementKind::Tokens;
             }
             (
-                Replaced::Tokens { players, .. },
+                Replaced::Tokens { players, of: None, .. },
                 Rewrite::MayCreateCopiesOf(vellum_card::Objects::AttachedTo),
             ) => {
                 if !reads(&players) {

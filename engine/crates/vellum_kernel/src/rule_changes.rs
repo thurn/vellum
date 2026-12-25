@@ -183,10 +183,7 @@ impl RuleChanges {
         if kind.of_players() {
             self.of_players = self.of_players.with(id);
         }
-        if matches!(
-            kind,
-            RuleKind::CantAttack | RuleKind::CreaturesCantAttack | RuleKind::CantAttackYou
-        ) {
+        if kind.restricts_attacks() {
             self.restricting_attacks = self.restricting_attacks.with(id);
         }
         self.changes_x_options |= kind == RuleKind::SpellCost || rule.limits_cast_mana_value();
@@ -346,7 +343,7 @@ impl RuleChanges {
 mod combat;
 mod filters;
 use combat::of_combat;
-use filters::of_a_permanent;
+use filters::{of_a_permanent, of_a_permanent_or_the_chosen_type};
 
 #[cfg(test)]
 pub(crate) mod fixtures;

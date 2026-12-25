@@ -4,12 +4,15 @@
 //! Implements: none. The combat module declares the rules of declaring attackers.
 
 use super::{attack_cost, has};
+use vellum_card::Span;
+
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::Keywords;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::{self, Sink};
-use crate::state::State;
+use crate::state::{AttackTarget, Count, State};
 use crate::table::{Capability, GameTable};
 
 /// Finishes the attack declaration: the attackers tap, any cost to attack is paid, then attack
@@ -141,6 +144,36 @@ pub(super) fn announce_attack<L: Layout>(
     if attackers.is_empty() {
         return Ok(());
     }
+    if t.tally_place(Count::AttackedPlayers, Span::ThisTurn)
+        .is_some()
+    {
+        note_attacked(s, t, attackers)?;
+    }
     let declared = s.declare_attack(s.permanents_in(attackers));
     event::settle(s, t, sink, declared)
+}
+
+/// Notes whom the active player attacks with `attackers` (see [CR 508.6]): "A player has
+/// “attacked [a player]” if the first player declared one or more creatures as attackers attacking
+/// the second player". An attack on a planeswalker is noted for the player who controls it now, for
+/// a card that asks who attacked "you or a planeswalker you control". One on a battle is not.
+///
+/// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
+#[cold]
+#[inline(never)]
+fn note_attacked<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    attackers: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    // The order is nothing: each attacker adds a player to a set.
+    let attacked = attackers.fold(PlayerSet::default(), |mut attacked, attacker| {
+        match s.object(attacker).attack_target() {
+            Some(AttackTarget::Player(player)) => attacked.insert(player),
+            Some(AttackTarget::Planeswalker(walker)) => attacked.insert(s.controller(walker)),
+            Some(AttackTarget::Battle(_) | AttackTarget::Removed) | None => {}
+        }
+        attacked
+    });
+    s.note_attacked_players(t, s.turn().active(), attacked)
 }

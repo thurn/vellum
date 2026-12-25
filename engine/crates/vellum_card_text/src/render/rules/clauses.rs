@@ -2,7 +2,7 @@
 //! creatures can attack or block, which can't attack, and a list of zones.
 
 use crate::continuous::When;
-use crate::effect::Objects;
+use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::render::Ctx;
 use crate::render::filters::Kind;
@@ -102,6 +102,16 @@ impl Ctx {
                 format!("{creatures} can attack only at a changed time")
             }
         }
+    }
+
+    /// "They can't attack you or planeswalkers you control", of an ability that triggers on
+    /// something an opponent does ([`crate::Governed::BeAttackedWithPlaneswalkers`]).
+    pub(super) fn protected_from_attack(&self, who: &str) -> String {
+        let theirs = self
+            .trigger
+            .is_some_and(|trigger| trigger.whose == Players::EachOpponent);
+        let attackers = if theirs { "they" } else { "creatures" };
+        format!("{attackers} can't attack {who} or planeswalkers {who} control")
     }
 
     /// "Each creature that's enchanted by an Aura you control can't attack you or planeswalkers

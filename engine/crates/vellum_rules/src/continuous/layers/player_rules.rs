@@ -9,6 +9,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{AbilityIx, AbilityKind, Players};
 use crate::definition::Definition;
 use crate::filter;
+use crate::ids::Seat;
 use crate::layout::{Layout, PerPlayer, Table};
 use crate::replacement::event::{Listens, Replaces};
 use crate::state::{AbilityMask, Derived, Flag, Rules, State};
@@ -167,6 +168,25 @@ fn merged_player_rules<L: Layout>(
     }
 }
 
+/// Whether a rule change for `players`, made by a static ability `controller` controls, applies to
+/// `player` now: [`filter::is_for`], or "each opponent who attacked you or a planeswalker you
+/// control this turn". An opponent may become one of those as they declare attackers, which marks
+/// the layer results stale (`vellum_kernel`'s `Tallies::in_layers`).
+#[inline]
+pub(crate) fn rule_applies<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    players: &Players,
+    player: Seat,
+    controller: Seat,
+) -> bool {
+    if matches!(players, Players::OpponentsWhoAttackedYou) {
+        s.attackers_of(t, controller).contains(player)
+    } else {
+        filter::is_for(players, player, controller)
+    }
+}
+
 /// Adds to `rules` the rules that `what`, the face of the permanent at battlefield position
 /// `i` or, if `merged`, of a card under it, changes for each player, of those in `made`.
 // Always inline: the scan above calls it for every permanent with such a rule, as the
@@ -226,7 +246,7 @@ fn player_rules_of<L: Layout>(
             let applies = if rule.players == Players::Enchanted {
                 s.object(s.battlefield()[i]).enchanted_player() == Some(player)
             } else {
-                filter::is_for(&rule.players, player, controller)
+                rule_applies(s, t, &rule.players, player, controller)
             };
             if applies {
                 rules[player.index()] = rules[player.index()].with(id);

@@ -44,6 +44,9 @@ impl Ctx {
                     self.this_word()
                 )
             }
+            Players::OpponentsWhoAttackedYou => {
+                "each opponent who attacked you or a planeswalker you control this turn".to_owned()
+            }
             Players::Enchanted => "enchanted player".to_owned(),
             Players::DefendingPlayer => "defending player".to_owned(),
             // CR 702.174d: "The chosen player", which a gift's reminder text calls "they".
@@ -83,6 +86,7 @@ impl Ctx {
                 | Players::Unable
                 | Players::Unpaid
                 | Players::DealtCombatDamageByThisThisTurn
+                | Players::OpponentsWhoAttackedYou
                 | Players::EachOther(_)) => {
                     format!("each player other than {}", self.player(other))
                 }
@@ -124,6 +128,7 @@ impl Ctx {
             | Players::Unable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
+            | Players::OpponentsWhoAttackedYou
             | Players::EachOther(_)) => format!("{}'s", self.player(other)),
         }
     }

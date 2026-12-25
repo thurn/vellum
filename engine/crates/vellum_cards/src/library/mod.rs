@@ -13,11 +13,13 @@ pub mod amount_into_hand;
 pub mod amounts;
 pub mod announced_costs;
 pub mod attached_bans;
+mod attacked_players;
 pub mod attackers_count;
 pub mod attacking;
 pub mod barred_attacks;
 pub mod base_power;
 mod battlefield_or_hand;
+mod become_treasures;
 pub mod becoming_attached;
 pub mod behold_and_anchors;
 pub mod bending;
@@ -231,6 +233,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     amounts::BY_CARD,
     amount_into_hand::BY_CARD,
     attached_bans::BY_CARD,
+    attacked_players::BY_CARD,
     attackers_count::BY_CARD,
     attacking::BY_CARD,
     barred_attacks::BY_CARD,
@@ -258,6 +261,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     combat_damage_dealt::BY_CARD,
     combat_roles::BY_CARD,
     continuous::BY_CARD,
+    become_treasures::BY_CARD,
     becoming_attached::BY_CARD,
     control_changes::BY_CARD,
     copies::BY_CARD,

@@ -44,6 +44,7 @@ impl RuleKind {
                 | RuleKind::PlotFromLibraryTop
                 | RuleKind::CastFromGraveyard
                 | RuleKind::PayLife
+                | RuleKind::CantBeAttackedWithPlaneswalkers
         )
     }
 
@@ -58,6 +59,19 @@ impl RuleKind {
                 | RuleKind::CastFromLibraryTop
                 | RuleKind::PlotFromLibraryTop
                 | RuleKind::CastFromGraveyard
+        )
+    }
+
+    /// Whether a change of this kind keeps creatures from attacking, or from attacking some player
+    /// (see CR 508.1c), so that the declaration of attackers asks of each creature.
+    #[inline]
+    pub(super) const fn restricts_attacks(self) -> bool {
+        matches!(
+            self,
+            RuleKind::CantAttack
+                | RuleKind::CreaturesCantAttack
+                | RuleKind::CantAttackYou
+                | RuleKind::CantBeAttackedWithPlaneswalkers
         )
     }
 

@@ -11,6 +11,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
 use crate::memos::Memo;
+use crate::player_set::PlayerSet;
 use crate::state::State;
 use crate::table::GameTable;
 
@@ -81,6 +82,38 @@ impl<L: Layout> State<L> {
         let this_combat = Count::AttackerKindsThisCombat;
         self.note_kinds(t, this_combat, None, player, kinds, false)?;
         Ok(())
+    }
+
+    /// Notes that `player` attacked each of `attacked`, or a planeswalker they control, by
+    /// declaring attackers ([`Count::AttackedPlayers`]). Nothing, in a game no card of which asks
+    /// ([`GameTable::tally_place`]).
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if a seat's number is past the bits of [`Layout::Count`].
+    pub fn note_attacked_players(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        attacked: PlayerSet,
+    ) -> Result<(), Full> {
+        let mut seats = 0;
+        for seat in attacked.in_seat_order() {
+            seats |= kind_bit(seat.index()).ok_or(Full::here())?;
+        }
+        let seats = L::Count::try_from_i64(seats).ok_or(Full::here())?;
+        self.note_kinds(t, Count::AttackedPlayers, None, player, seats, false)?;
+        Ok(())
+    }
+
+    /// The opponents of `you` who attacked them or a planeswalker they controlled this turn
+    /// ([`State::note_attacked_players`]). Nobody, in a game no card of which asks.
+    pub fn attackers_of(&self, t: &GameTable, you: Seat) -> PlayerSet {
+        let bit = kind_bit(you.index()).unwrap_or(0);
+        self.opponents_of(you).filter(|player| {
+            let attacked = self.counted(t, Count::AttackedPlayers, Span::ThisTurn, player);
+            attacked.to_i64() & bit != 0
+        })
     }
 
     /// Notes which of the kinds of source a card of the game asks about

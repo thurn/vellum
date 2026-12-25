@@ -25,6 +25,9 @@ impl Scope<'_> {
             Players::DealtCombatDamageByThisThisTurn => Err(Malformed::NotYet(
                 "the players dealt combat damage by this other than as whose permanents",
             )),
+            Players::OpponentsWhoAttackedYou => Err(Malformed::NotYet(
+                "the opponents who attacked you other than as those a static ability keeps from casting",
+            )),
             Players::Target(target) => match self.target(*target) {
                 Some(
                     TargetKind::Player

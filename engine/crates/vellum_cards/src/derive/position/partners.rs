@@ -495,6 +495,7 @@ pub(in crate::derive) fn matches(
             | Players::Unable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
+            | Players::OpponentsWhoAttackedYou
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient

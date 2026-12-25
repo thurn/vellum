@@ -128,6 +128,7 @@ impl Governed {
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }
             | Governed::UntapAtMost { .. }
+            | Governed::BeAttackedWithPlaneswalkers
             | Governed::PlayFromExile { .. }
             | Governed::SpendAnyTypeToCast(_)
             | Governed::SpendAsAnyColorToCast(_)

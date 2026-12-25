@@ -1,6 +1,7 @@
 //! Gods that return from the graveyard as temples ([CR 712.11a]), and what they and Bloodletter
 //! of Aclazotz replace: how much noncombat damage a source deals, where an instant goes as it
-//! resolves ([CR 702.88a]) and how much life a player loses ([CR 120.3a]).
+//! resolves ([CR 702.88a]) and how much life a player loses ([CR 120.3a]). Ojer Taq triples
+//! creature tokens, and its temple asks how many creatures attacked.
 //!
 //! [CR 712.11a]: https://yawgatog.com/resources/magic-rules/#R71211a
 //! [CR 702.88a]: https://yawgatog.com/resources/magic-rules/#R70288a
@@ -18,6 +19,11 @@ const AXONIL: &str = names::OJER_AXONIL_DEEPEST_MIGHT;
 const KASLEM: &str = names::OJER_KASLEM_DEEPEST_GROWTH;
 const PAKPATIQ: &str = names::OJER_PAKPATIQ_DEEPEST_EPOCH;
 const BLOODLETTER: &str = names::BLOODLETTER_OF_ACLAZOTZ;
+const TAQ: &str = names::OJER_TAQ_DEEPEST_FOUNDATION;
+const CIVILIZATION: &str = "Temple of Civilization";
+const ALARM: &str = names::RAISE_THE_ALARM;
+const ARTISAN: &str = names::METICULOUS_ARTISAN;
+const SOLDIER: &str = "Soldier Token";
 const TEMPLE_OF_POWER: &str = "Temple of Power";
 const TEMPLE_OF_TIME: &str = "Temple of Cyclical Time";
 const BEARS: &str = names::GRIZZLY_BEARS;
@@ -28,6 +34,7 @@ const IMAGE: &str = names::PHANTASMAL_IMAGE;
 const MURDER: &str = names::MURDER;
 const PINGER: &str = names::GOBLIN_FIRESLINGER;
 const MOUNTAIN: &str = names::MOUNTAIN;
+const PLAINS: &str = names::PLAINS;
 const SWAMP: &str = names::SWAMP;
 const ISLAND: &str = names::ISLAND;
 
@@ -405,9 +412,91 @@ pub const DISCARD_OR_DRAW: &[Scenario] = &[
         ]),
 ];
 
+/// "If one or more creature tokens would be created under your control, three times that many of
+/// those tokens are created instead."
+const CREATURE_TOKENS_TRIPLED: &[Scenario] = &[
+    Scenario::new("creature tokens are created in threes")
+        .interaction(&[ALARM])
+        .battlefield(P0, &[TAQ, PLAINS, PLAINS])
+        .hand(P0, &[ALARM])
+        .actions(&[ME.casts(ALARM), Resolve, ME.controls(SOLDIER, 6)]),
+    Scenario::new("an opponent's creature tokens keep their number")
+        .interaction(&[ALARM])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[TAQ])
+        .battlefield(P1, &[PLAINS, PLAINS])
+        .hand(P1, &[ALARM])
+        .actions(&[THEM.casts(ALARM), Resolve, THEM.controls(SOLDIER, 2)]),
+    // CR 614.5: each of them gets one opportunity to affect the event.
+    Scenario::new("creature tokens doubled and tripled are six times as many")
+        .interaction(&[ALARM, names::DOUBLING_SEASON])
+        .battlefield(P0, &[TAQ, names::DOUBLING_SEASON, PLAINS, PLAINS])
+        .hand(P0, &[ALARM])
+        .actions(&[ME.casts(ALARM), Resolve, ME.controls(SOLDIER, 12)]),
+    // The Frog that Quina adds is a creature token of the same event as the Treasure.
+    Scenario::new("a Treasure stays one and the Frog added beside it becomes three")
+        .interaction(&[ARTISAN, names::QUINA_QU_GOURMET])
+        .battlefield(P0, &[TAQ, names::QUINA_QU_GOURMET])
+        .permanents(P0, &[Permanent::new(MOUNTAIN); 4])
+        .hand(P0, &[ARTISAN])
+        .actions(&[
+            ME.casts(ARTISAN),
+            Resolve,
+            Resolve,
+            ME.controls("Treasure Token", 1),
+            ME.controls("Frog Token", 3),
+        ]),
+    Scenario::new("a token that copies a creature is created three times")
+        .interaction(&[names::RITE_OF_REPLICATION])
+        .battlefield(P0, &[TAQ, ISLAND, ISLAND, ISLAND, ISLAND])
+        .battlefield(P1, &[BEARS])
+        .hand(P0, &[names::RITE_OF_REPLICATION])
+        .actions(&[
+            ME.casts(names::RITE_OF_REPLICATION),
+            ME.targets(BEARS),
+            Resolve,
+            ME.controls(BEARS, 3),
+        ]),
+];
+
+/// "Activate only if you attacked with three or more creatures this turn and only as a sorcery."
+const THREE_ATTACKED: &[Scenario] = &[
+    Scenario::new("a temple transforms once three creatures have attacked")
+        .permanents(P0, &[Permanent::new(TAQ).transformed()])
+        .battlefield(P0, &[BEARS, BEARS, BEARS, PLAINS, PLAINS, PLAINS])
+        .actions(&[
+            ME.can_activate(CIVILIZATION, false),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(BEARS),
+            ME.attacks_with(BEARS),
+            ME.attacks_with(BEARS),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.activates(CIVILIZATION, 1),
+            Resolve,
+            ME.controls(TAQ, 1),
+            ME.tapped(TAQ, 1),
+        ]),
+    Scenario::new("two creatures that attacked are too few for a temple")
+        .permanents(P0, &[Permanent::new(TAQ).transformed()])
+        .battlefield(P0, &[BEARS, BEARS, BEARS, PLAINS, PLAINS, PLAINS])
+        .hand(P0, &[PLAINS])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(BEARS),
+            ME.attacks_with(BEARS),
+            ME.done_attacking(),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.can_activate(CIVILIZATION, false),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (TAQ, CREATURE_TOKENS_TRIPLED),
+    (TAQ, THREE_ATTACKED),
     (AXONIL, RETURNS_TAPPED),
     (AXONIL, DAMAGE_RAISED),
     (AXONIL, DAMAGE_COUNTED),

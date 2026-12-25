@@ -62,6 +62,7 @@ impl Ctx {
                     | Players::Unable
                     | Players::Unpaid
                     | Players::DealtCombatDamageByThisThisTurn
+                    | Players::OpponentsWhoAttackedYou
                     | Players::EachOther(_)) => {
                         if self.subject == Some(other) {
                             "they".to_owned()

@@ -357,6 +357,7 @@ const fn tally_players(players: Players) -> Option<Players> {
         | Players::Unable
         | Players::Unpaid
         | Players::DealtCombatDamageByThisThisTurn
+        | Players::OpponentsWhoAttackedYou
         | Players::EachOther(_) => None,
     }
 }

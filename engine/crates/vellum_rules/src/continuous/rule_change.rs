@@ -209,6 +209,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::TurnFaceUp(_)
         | Governed::IgnoreHexproof(_)
         | Governed::TriggerWard(_)
+        | Governed::BeAttackedWithPlaneswalkers
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. }
@@ -753,7 +754,7 @@ pub(crate) fn maker<L: Layout>(
             let made = player_rules_of(s, t, slot).common(of_kind);
             made.iter().any(|id| {
                 let rule = t.rule(id);
-                filter::is_for(&rule.players, player, d.controller)
+                layers::rule_applies(s, t, &rule.players, player, d.controller)
                     && accepts(spells_of(rule), face, 0)
             })
         })

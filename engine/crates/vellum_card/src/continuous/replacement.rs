@@ -3,6 +3,7 @@
 
 use crate::Amount;
 use crate::characteristics::Keywords;
+use crate::characteristics::Types;
 use crate::continuous::Duration;
 use crate::cost::CostPart;
 use crate::counter::CounterKind;
@@ -309,6 +310,7 @@ impl Replacement {
             replaces: Replaced::Tokens {
                 players,
                 first_each_turn: false,
+                of: None,
             },
             rewrite,
         }
@@ -431,6 +433,9 @@ pub enum Replaced {
         /// "The first time you would create one or more tokens each turn"
         /// ([`Replacement::first_each_turn`]).
         first_each_turn: bool,
+        /// "One or more creature tokens": only tokens with one of these types, of any type with
+        /// `None` ([`Replacement::multiplies_tokens_of`]).
+        of: Option<Types>,
     },
     /// One or more counters of `kind` (of any kind with `None`) being put on a permanent the
     /// filter accepts, read for the permanent with the ability's controller. With

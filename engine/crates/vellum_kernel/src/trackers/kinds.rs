@@ -342,6 +342,14 @@ kinds! {
         /// [CR 406.1]: https://yawgatog.com/resources/magic-rules/#R4061
         /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
         CardsPutIntoExile = "cards of theirs put into exile this turn" => None,
+        /// The players this player attacked this turn, one bit for each seat (see [CR 508.6]): "A
+        /// player has “attacked [a player]” if the first player declared one or more creatures as
+        /// attackers attacking the second player". An attack on a planeswalker is noted for its
+        /// controller too, and one on a battle is not. `vellum_card`'s
+        /// `Players::OpponentsWhoAttackedYou` reads it.
+        ///
+        /// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
+        AttackedPlayers = "players they attacked this turn, one bit each" => None,
     }
 }
 

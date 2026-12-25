@@ -458,9 +458,10 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
             let mut seen = false;
             ability.walk(&mut tally_reader(&mut reads, &mut seen));
             // The rule changes in force for each player are found with the layers.
-            let changes_players = ability
-                .rule()
-                .is_some_and(|rule| matches!(rule.what, Governed::Player(_)));
+            let changes_players = ability.rule().is_some_and(|rule| {
+                matches!(rule.what, Governed::Player(_))
+                    || rule.players == Players::OpponentsWhoAttackedYou
+            });
             if seen && (ability.layer().is_some() || changes_players) {
                 layers = true;
             }
@@ -722,6 +723,9 @@ fn tally_reader<'a>(
             }
         } else if let Node::Condition(Condition::DealtCombatDamageBy { .. }) = node {
             read_this_turn(reads, Count::CombatDamagerKinds);
+        } else if let Node::Players(Players::OpponentsWhoAttackedYou) = node {
+            *seen = true;
+            read_this_turn(reads, Count::AttackedPlayers);
         } else if let Node::Condition(Condition::FaceDownPlay(_)) = node {
             read_this_turn(reads, Count::FaceDownPlays);
         } else if let Node::Amount(Amount::YourInstantsAndSorceriesCastBefore) = node {
