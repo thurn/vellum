@@ -132,6 +132,7 @@ fn held_cloud_providers_leave_the_fleet_one_ticket_per_matrix_and_report_the_mis
             blocked: None,
             missing_manifest: false,
             stopped: false,
+            repaired: false,
         }),
     });
     assert_eq!(send(&mut db, "m-2", &done).status, 403);

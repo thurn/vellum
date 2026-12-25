@@ -77,6 +77,7 @@ fn report(job: &Coverage, passed: u32, total: u32) -> Request {
         blocked: None,
         missing_manifest: false,
         stopped: false,
+        repaired: false,
     }
 }
 
@@ -184,6 +185,63 @@ fn a_repair_sweep_that_finds_no_spare_tree_keeps_its_place() {
     apply(&mut conn, &machine, &denied(&job), now(at + 1.)).unwrap();
     at += TURN_S;
     assert_eq!(take(&mut conn, &machine, at).schedule.family, REPAIR);
+}
+
+/// The repair sweep fails a check and the three others then have a turn each, so it is next.
+fn failed_and_next(conn: &mut Connection, machine: &MachineId) -> (f64, Coverage) {
+    lapse(conn, machine);
+    let mut at = REPAIR_AFTER_S;
+    for turn in 0..4 {
+        let job = take(conn, machine, at);
+        assert_eq!(job.schedule.family == REPAIR, turn == 0);
+        let mut ended = report(&job, 1, 3);
+        if turn == 0
+            && let Request::Report { failed, .. } = &mut ended
+        {
+            *failed = Some(CheckName::new(format!("{REPAIR}:broken")).unwrap());
+        }
+        apply(conn, machine, &ended, now(at + 1.)).unwrap();
+        at += TURN_S;
+    }
+    let job = take(conn, machine, at);
+    assert_eq!(job.schedule.family, REPAIR);
+    (at, job)
+}
+
+/// Being refused a tree used to count as a turn, so a sweep that takes ordinary turns went
+/// behind every other due sweep without having run.
+#[test]
+fn a_failing_repair_sweep_that_finds_no_spare_tree_keeps_its_turn() {
+    let (mut conn, machine) = host();
+    let (at, job) = failed_and_next(&mut conn, &machine);
+    apply(&mut conn, &machine, &denied(&job), now(at + 1.)).unwrap();
+    let again = take(&mut conn, &machine, at + 61.);
+    assert_eq!(again.schedule.family, REPAIR);
+    // A turn that ran does count.
+    apply(&mut conn, &machine, &report(&again, 1, 3), now(at + 62.)).unwrap();
+    assert_ne!(
+        take(&mut conn, &machine, at + TURN_S).schedule.family,
+        REPAIR
+    );
+}
+
+/// A long matrix needs several turns, so it cannot wait for a full pass to show its repair.
+#[test]
+fn a_repair_sweep_goes_first_again_once_its_failing_check_passes() {
+    let (mut conn, machine) = host();
+    let (at, job) = failed_and_next(&mut conn, &machine);
+    assert!(job.failing());
+    let mut ended = report(&job, 2, 3);
+    if let Request::Report {
+        stopped, repaired, ..
+    } = &mut ended
+    {
+        (*stopped, *repaired) = (true, true);
+    }
+    apply(&mut conn, &machine, &ended, now(at + 1.)).unwrap();
+    let next = take(&mut conn, &machine, at + TURN_S);
+    assert_eq!(next.schedule.family, REPAIR);
+    assert!(!next.failing());
 }
 
 fn denied(job: &Coverage) -> Request {

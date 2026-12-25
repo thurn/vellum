@@ -209,12 +209,13 @@ impl Coverage {
     /// sweep on its host overdue. So does one with a failing check, which needs a fix rather
     /// than turns: on cygnus in December 2026 an `oracle-nightly` sweep that failed on every
     /// attempt took three turns in a row, while a `client-windows-test` sweep that was three
-    /// days overdue and had no failing check waited over ten hours for one.
+    /// days overdue and had no failing check waited over ten hours for one. The failure lasts
+    /// until its check passes on a later commit, which the next attempt tries first.
     pub fn urgent(&self, now: Timestamp) -> bool {
         self.repair(now) && !self.stalled && !self.failing()
     }
-    /// Whether `failure` names a check of this family, which failed and has not been followed by
-    /// a full pass, rather than why an attempt ended without a verdict.
+    /// Whether `failure` names a check of this family, which failed and has not passed since,
+    /// rather than why an attempt ended without a verdict.
     pub fn failing(&self) -> bool {
         self.failure
             .as_deref()
@@ -344,6 +345,10 @@ pub enum Request {
         /// on its own, so `incomplete` says nothing about why it cannot finish.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         stopped: bool,
+        /// The check that `Coverage::failure` names passed on this commit in this attempt, so it
+        /// no longer fails. An older daemon leaves it out.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        repaired: bool,
     },
 }
 

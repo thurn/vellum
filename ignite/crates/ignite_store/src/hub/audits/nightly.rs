@@ -627,6 +627,7 @@ pub(super) fn settle_matrix(
             blocked: None,
             missing_manifest: false,
             stopped: false,
+            repaired: false,
         },
     };
     native_coverage::report_lease(conn, &held.schedule, &report, now)

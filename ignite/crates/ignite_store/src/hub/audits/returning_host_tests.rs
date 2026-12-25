@@ -142,6 +142,7 @@ fn native_and_cloud_reports_survive_a_returning_hosts_debt_and_repayment() {
         blocked: None,
         missing_manifest: false,
         stopped: false,
+        repaired: false,
     };
     native::apply(&mut db, &host, &pass, now).unwrap();
     let offers = nightly::offers(&db, now, -480, &BTreeSet::new()).unwrap();

@@ -312,6 +312,7 @@ fn accept(
         missing_manifest,
         blocked,
         stopped,
+        repaired,
     } = request
     else {
         unreachable!("only reports reach acceptance");
@@ -346,7 +347,16 @@ fn accept(
         let ran = *total > 0 || *blocked == Some(Blocker::Build);
         row.set_stuck(row.stalled && ran && !stopped && !missing_manifest);
     }
-    row.end_turn(now);
+    if *blocked == Some(Blocker::NoTree) && row.repair(now) {
+        // It never ran, so it keeps the place its last real turn gave it. A refusal once counted
+        // as a turn: on cygnus in December 2026 every due sweep was refused a tree within ten
+        // minutes, and `oracle-nightly`, two days overdue, then waited behind all of them. No
+        // other sweep waits because of this, since a sweep past its repair deadline may take any
+        // tree that another may.
+        row.claimed = row.turns.last().map(|turn| turn.start);
+    } else {
+        row.end_turn(now);
+    }
     // A report without a listing (no tree was free, or the manifest was unreadable) measured
     // nothing, and a stopped attempt may have checked fewer exact keys than an earlier one on
     // the same pin. Keep the best count observed for this assignment and its time, never the
@@ -361,10 +371,12 @@ fn accept(
         row.failure = None;
     } else if let Some(check) = failed {
         row.failure = Some(check.to_string());
-    } else if *found > 0 || !row.failing() {
+    } else if *found > 0 || *repaired || !row.failing() {
         // Only an exploration reports `found`, and a failed check of one needs no owner here.
         // A retry that found no verdict cannot clear the last confirmed failing check, even
-        // on a potential repair commit, so the failure keeps its owner until a verdict.
+        // on a potential repair commit, so the failure keeps its owner until a verdict. A pass
+        // of that check is one. The sweep once stayed `failing` until a full pass, so it kept
+        // waiting for ordinary turns after its repair, too few to finish a long matrix.
         row.failure = incomplete.as_deref().map(|s| s.chars().take(512).collect());
     }
     if complete {

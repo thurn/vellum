@@ -373,6 +373,7 @@ fn native_sweep_alert_skips_cloud_during_quota_hold_and_auto_closes_when_recover
             blocked: None,
             missing_manifest: false,
             stopped: false,
+            repaired: false,
         },
         overdue.plus_seconds(60.0),
     )

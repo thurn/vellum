@@ -80,6 +80,7 @@ fn attempt(conn: &mut Connection, now: Timestamp, incomplete: &str) {
             blocked: None,
             missing_manifest: false,
             stopped: false,
+            repaired: false,
         },
         now.plus_seconds(1800.0),
     )

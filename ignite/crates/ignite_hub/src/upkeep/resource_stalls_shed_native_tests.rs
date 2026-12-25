@@ -65,6 +65,7 @@ fn report(conn: &mut Connection, master: &str, minute: u32, outcome: Option<bool
         blocked: None,
         missing_manifest: false,
         stopped: false,
+        repaired: false,
     }
 }
 
@@ -324,6 +325,7 @@ fn sweep(conn: &mut Connection, master: &str, minute: u32, names: &[String]) -> 
         blocked: None,
         missing_manifest: false,
         stopped: false,
+        repaired: false,
     }
 }
 

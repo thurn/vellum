@@ -26,6 +26,8 @@ struct Sweep {
     blocked: bool,
     /// Something outside the sweep ended a check command, so the attempt was interrupted.
     ended_outside: bool,
+    /// The check that failed in an earlier attempt passed in this one.
+    repaired: bool,
 }
 
 impl Checks {
@@ -57,6 +59,7 @@ impl Checks {
                 &job.schedule.family,
                 reserve.then(|| job.cores(ctx.clock.now())),
                 job.rotation.then_some(&job.selected),
+                job.failure.as_deref().filter(|_| job.failing()),
             )
         } else {
             Err(wrong())
@@ -78,6 +81,7 @@ impl Checks {
             findings,
             blocked,
             ended_outside,
+            repaired,
         } = result.unwrap_or_else(|error| Sweep {
             incomplete: Some(error.to_string()),
             ..Sweep::default()
@@ -109,6 +113,7 @@ impl Checks {
             blocked: (blocked && !stopped).then_some(native::Blocker::Build),
             missing_manifest,
             stopped,
+            repaired,
         })
     }
 
@@ -139,12 +144,13 @@ impl Checks {
         family: &str,
         reserve: bool,
     ) -> Result<(u32, u32, Option<CheckName>, Option<String>)> {
-        let sweep = self.run_selection(ctx, tree, family, reserve.then_some(1), None)?;
+        let sweep = self.run_selection(ctx, tree, family, reserve.then_some(1), None, None)?;
         Ok((sweep.passed, sweep.total, sweep.failed, sweep.incomplete))
     }
 
     /// `reserve` is the most cores of the tip reserve each command and build may use, or `None`
-    /// for a sweep that runs as idle work.
+    /// for a sweep that runs as idle work. `failing` is the check that failed in an earlier
+    /// attempt. It runs first, so a repair shows at once and not hours into a long matrix.
     fn run_selection(
         &self,
         ctx: &Context,
@@ -152,6 +158,7 @@ impl Checks {
         family: &str,
         reserve: Option<u32>,
         selected: Option<&Vec<CheckName>>,
+        failing: Option<&str>,
     ) -> Result<Sweep> {
         let (checks, open) = self.open_for(ctx, tree, RunStage::TipAfter)?;
         let declaration = checks
@@ -221,19 +228,26 @@ impl Checks {
                 |check| states.get(check) != Some(&CheckState::Off),
                 &mut run,
             );
+            p.keyed
+                .sort_by_key(|k| Some(k.listed.check.as_str()) != failing);
         }
         // A sweep can run for hours. The runner stores each bounded batch's results before the
         // next command starts (see `split::native_batches`), so a stop or a daemon restart
         // loses at most the batch in flight, and a later attempt at the same commit reuses the
         // stored passes.
         checks.run_prepared_keeping(&ctx, &open, prepared, &options, &mut run, None, &reusable);
-        Ok(Sweep::from_run(
+        let mut sweep = Sweep::from_run(
             &run,
             family,
             declaration,
             total,
             selected.as_ref().map(std::collections::HashSet::len),
-        ))
+        );
+        sweep.repaired = run
+            .passed_keys
+            .iter()
+            .any(|key| Some(key.check.as_str()) == failing);
+        Ok(sweep)
     }
 }
 
@@ -290,6 +304,7 @@ impl Sweep {
             incomplete,
             findings,
             ended_outside: run.ended_outside,
+            repaired: false,
             blocked: !run.build_failures.is_empty()
                 || !run.listing_build_failures.is_empty()
                 || run.incomplete_families.iter().any(|(f, _)| f == family),

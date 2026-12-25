@@ -541,6 +541,7 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
                 missing_manifest: false,
                 incomplete: (passed < 4).then(|| "<offline>".into()),
                 stopped: false,
+                repaired: false,
             },
             at,
         )
@@ -640,6 +641,7 @@ fn overdue_native_coverage_is_a_card_that_needs_a_person() {
                 blocked: None,
                 missing_manifest: false,
                 stopped: false,
+                repaired: false,
             },
             start.plus_seconds(900.0),
         )

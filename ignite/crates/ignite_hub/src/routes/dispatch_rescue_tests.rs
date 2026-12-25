@@ -263,6 +263,7 @@ fn an_overdue_linux_sweep_goes_to_the_cloud_in_the_daytime_unless_it_needs_a_hos
             blocked: None,
             missing_manifest: false,
             stopped: false,
+            repaired: false,
         }),
     });
     let finished = leased.plus_seconds(1800.);

@@ -37,6 +37,7 @@ pub(super) fn report(job: &Coverage, passed: u32) -> Request {
         blocked: None,
         missing_manifest: false,
         stopped: false,
+        repaired: false,
     }
 }
 pub(super) fn setup() -> (Connection, MachineId, MachineId) {

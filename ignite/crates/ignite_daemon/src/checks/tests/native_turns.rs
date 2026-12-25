@@ -241,6 +241,35 @@ fn an_interrupted_matrix_yields_its_turn_to_a_later_deadline_and_resumes_on_its_
     }
 }
 
+/// The check that failed in an earlier attempt runs first, so the hub learns of its repair in
+/// the first command of a long matrix, and the report says that it passed.
+#[test]
+fn a_check_that_failed_before_runs_first_and_reports_its_repair() {
+    let world = turns_world();
+    let pin = Commit::new("abc1234").unwrap();
+    world.git.set_tip("master", pin.clone());
+    let mut hub = hub(&world);
+    let claim = Request::Claim {
+        master: pin,
+        yielding: None,
+    };
+    let now = Timestamp::EPOCH.plus_seconds(RESERVE_AFTER_S);
+    let mut job = native::apply(&mut hub, &world.ctx.machine, &claim, now)
+        .unwrap()
+        .job
+        .unwrap();
+    job.failure = Some("matrix:c".into());
+    let ctx = at(&world, RESERVE_AFTER_S + 60.);
+    let report = world.checks.native_report(&ctx, &tree(), &job, true);
+    assert!(matches!(
+        report.unwrap(),
+        Request::Report { repaired: true, .. }
+    ));
+    let runs = world.launcher.runs.lock().unwrap();
+    let first = runs.iter().find(|spec| spec.args[0] == "runner").unwrap();
+    assert_eq!(first.args[1], "matrix:c");
+}
+
 #[test]
 fn two_overdue_families_retry_in_turn_when_a_landing_releases_the_only_tree() {
     use crate::land::env::MachineTrees;

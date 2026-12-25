@@ -275,6 +275,7 @@ impl NativeSweep {
                 )),
                 failures: Vec::new(),
                 missing_manifest: false,
+                repaired: false,
             }),
         }
     }
