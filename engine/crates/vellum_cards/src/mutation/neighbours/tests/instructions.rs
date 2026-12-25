@@ -370,7 +370,7 @@ fn objects_in_falls_back_to_all_creatures_when_primary_candidates_fail_check() {
         Effect::Exile(Objects::Target(vellum_card::SpecIx::new(0))),
         Effect::GainLife {
             player: Players::You,
-            amount: Amount::Power(Objects::This),
+            amount: Amount::ManaValue(Objects::This),
         },
     ]);
     static DEF: CardDef = Face {

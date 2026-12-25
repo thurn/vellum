@@ -2129,10 +2129,15 @@
   },
   "Isildur's Fateful Strike": {
     "reason": "wording",
-    "note": "The renderer splits \"they exile cards from their hand equal to the difference\" into the choice of that many cards among the hand and their exile, which one player does with nothing between the two.",
-    "missing": [],
+    "note": "The renderer splits \"they exile cards from their hand equal to the difference\" into choosing a card for each card beyond the first four from among their hand and exiling them, which one player does with nothing between the two.",
+    "missing": [
+      "difference"
+    ],
     "extra": [
-      "among"
+      "4",
+      "among",
+      "beyond",
+      "first"
     ]
   },
   "Nahiri, the Unforgiving": {
@@ -2317,14 +2322,12 @@
   },
   "Shadowfax, Lord of Horses": {
     "reason": "wording",
-    "note": "The renderer spells out lesser power and words the put from your hand as a choice; you own every card in your hand.",
+    "note": "The renderer spells out \"lesser power\" as \"power less than ~'s power\".",
     "missing": [
       "lesser"
     ],
     "extra": [
-      "control",
-      "less",
-      "owner"
+      "less"
     ]
   },
   "Strider, Ranger of the North": {

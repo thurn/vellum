@@ -178,6 +178,7 @@ struct CheckPrompt<'a> {
     card: &'a str,
     scenario: &'a str,
     prev_yes_no: bool,
+    prev_yes_no_mana: bool,
     previous_hand: Option<(Seat, u32)>,
     prev_resolving: bool,
 }
@@ -188,6 +189,7 @@ impl DecisionVisitor for CheckPrompt<'_> {
             card,
             scenario,
             prev_yes_no,
+            prev_yes_no_mana,
             previous_hand,
             prev_resolving,
         } = self;
@@ -219,10 +221,17 @@ impl DecisionVisitor for CheckPrompt<'_> {
         // The question and the choice must be put to the same player: provoke's "may" is
         // answered by its controller, and the provoked creature's controller then declares
         // blockers, which is a different decision of a different step.
+        // Agreeing to pay mana in a resolving ability (for example, Phantasmal Forces' upkeep
+        // paid through Phyrexian Altar, or Arni Metalbrow's "you may pay {1}{R}. If you do, you
+        // may put a creature card from your hand...") cannot be folded into the mana payment or
+        // the choice gated behind paying mana.
+        let pays_offered_mana =
+            *prev_yes_no_mana && matches!(state.pending(), Pending::Resolving(_));
         let same_player = previous_hand.is_none_or(|(player, _)| player == d.player);
         if *prev_yes_no
             && same_player
             && !asks_for_targets
+            && !pays_offered_mana
             && d.prompt.purpose != Purpose::Mulligan
             && d.prompt.purpose != Purpose::Search
             && !drew_before_choice
@@ -231,6 +240,7 @@ impl DecisionVisitor for CheckPrompt<'_> {
             panic!("yes/no question followed directly by a choice: {at}");
         }
         *prev_yes_no = d.kind == DecisionKind::YesNo && shape == Shape::YesNo;
+        *prev_yes_no_mana = *prev_yes_no && !d.prompt.cost.is_zero();
         *previous_hand = (*prev_yes_no).then_some((d.player, hand_count));
         *prev_resolving = matches!(state.pending(), Pending::Resolving(_));
         // Each part belongs to the shapes whose runs have it.
