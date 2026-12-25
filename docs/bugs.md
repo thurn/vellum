@@ -35,6 +35,7 @@ was not found and fixed in the same session. Newest first.
   `a_vehicle_that_has_left_remembers_its_assassin` and
   `an_assassin_tapped_past_the_crew_cost_counts` in
   `engine/crates/vellum_rules_tests/tests/all/crew_triggers.rs`.
+
 - **A delayed ability could not copy a permanent that had left the
   battlefield.** Esoteric Duplicator's "at the beginning of the next end step,
   create a token that's a copy of that artifact" made no token, because a
