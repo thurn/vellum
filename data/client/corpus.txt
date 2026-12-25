@@ -748,6 +748,10 @@ armasaur-guide/s-counter-is-still-added-after-the-guide-leaves-combat
 army-of-allah/generated-1-cast-from-hand
 army-of-allah/generated-10-use-ability-0-after-blocks-from-hand-and-on-to-the-next-upkeep
 army-of-allah/generated-11-modify-a-surviving-attacker-from-hand-and-on-to-the-next-upkeep
+army-of-allah/generated-14-act-on-a-group-with-one-member-from-hand
+army-of-allah/generated-15-act-on-a-group-with-one-member-from-hand
+army-of-allah/generated-16-act-on-a-group-with-one-member-from-hand-and-on-to-the-next-upkeep
+army-of-allah/generated-17-act-on-a-group-with-one-member-from-hand-and-on-to-the-next-upkeep
 army-of-allah/generated-2-cast-and-on-to-the-next-upkeep-from-hand
 army-of-allah/generated-3-modify-a-surviving-attacker-from-hand
 army-of-allah/generated-4-modify-a-surviving-attacker-from-hand

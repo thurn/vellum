@@ -117,6 +117,7 @@ digest_inputs = [
   "docs/sample-decks/**",
 ]
 inputs = [
+  "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/ignite/script.py",
   "tools/src/vellum_tools/card_files.py",
   "tools/src/vellum_tools/card_store.py",

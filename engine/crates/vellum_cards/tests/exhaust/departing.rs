@@ -8,7 +8,10 @@
 //! the ability's source in the other, so that both spend the same cards and mana, then the
 //! ability resolves alone and the two positions are compared.
 
-use vellum_card::{Ability, AbilityKind, Amount, CardDef, CounterKind, Effect, Node, Objects};
+use vellum_card::{
+    Ability, AbilityKind, Amount, CardDef, CounterKind, Effect, Filter, Node, Objects, Words,
+    Zone as CardZone,
+};
 use vellum_cards::{CARDS, derive, names};
 use vellum_engine::state::StackEntry;
 use vellum_engine::{DecisionKind, Number as _, Step, TurnStep, Zone};
@@ -106,9 +109,32 @@ fn deals_damage(ability: &Ability) -> bool {
     })
 }
 
+/// Whether the ability counts permanents of a subtype its source has, as Dáin of the Ancient
+/// Halls counts the Dwarves you control. A source that has left is no longer one of them, so
+/// the count is correctly one lower.
+fn counts_its_source(def: &CardDef, ability: &Ability) -> bool {
+    let own = def.front().subtypes.read(&Words::NONE);
+    let is_own = |filter: &Filter| matches!(filter, Filter::SubtypeWord(word) if own.contains(word.printed()));
+    let mut counts = false;
+    ability.walk(&mut |node| {
+        if let Node::Amount(Amount::Count(Objects::All {
+            zone: CardZone::Battlefield,
+            filter,
+        })) = node
+        {
+            counts |= match filter {
+                Filter::All(all) => all.iter().any(is_own),
+                one => is_own(one),
+            };
+        }
+    });
+    counts
+}
+
 fn takes(def: &CardDef, ability: &Ability, variant: Variant) -> bool {
     // Graft moves a counter off its source, so it correctly does nothing once that has left.
     !ability.is_graft_move()
+        && !counts_its_source(def, ability)
         && matches!(
             ability.kind(),
             AbilityKind::Activated | AbilityKind::Triggered
