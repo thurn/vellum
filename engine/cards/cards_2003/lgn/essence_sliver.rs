@@ -4,7 +4,7 @@
 //!
 //! Whenever a Sliver deals damage, its controller gains that much life.
 // End of the generated card header.
-// Provisional (unread 78f128fcd6cf, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, Subject};
