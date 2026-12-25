@@ -38,6 +38,7 @@ mod common;
 mod compile_in_parts;
 mod console;
 mod contract;
+mod craft_piles;
 mod creature_row;
 mod drawn;
 mod driver;

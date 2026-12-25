@@ -239,6 +239,13 @@ impl Client {
             .inspect(&game_hud::hud::inspector::Message::Pin(None));
         self.features.screen_cards.row_prompt = self.prompt_key();
         self.features.show_viewer(viewed, revealed);
+        let browsing = matches!(
+            viewed,
+            Some(Viewed::Pile(None | Some(Side::YOU), ZoneName::Graveyard))
+        );
+        self.features
+            .prompts
+            .browse(browsing, self.views, &self.show);
         self.show_screen();
         self.wake = kit_frame::frame::Wake::Now;
     }

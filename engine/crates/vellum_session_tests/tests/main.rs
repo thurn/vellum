@@ -44,6 +44,7 @@ mod cost_replay;
 mod counters;
 mod counters_among;
 mod counters_or_tokens;
+mod craft_materials;
 mod decider_saves;
 mod declarations;
 mod delegate;

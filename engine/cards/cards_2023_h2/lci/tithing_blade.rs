@@ -57,6 +57,88 @@ pub mod scenarios {
                 ME.controls(SEPULCHER, 1),
                 ME.controls(Prop::Vanilla, 0),
             ]),
+        // One pick over both zones: the card in the graveyard is the material here, and the
+        // creature on the battlefield stays.
+        Scenario::new("Tithing Blade crafts with a card from the graveyard or a creature")
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[BLADE, Prop::Vanilla, SW, SW, SW, SW, SW])
+            .graveyard(P0, &[Prop::Instant, Prop::GreenCreature])
+            .actions(&[
+                ME.activates(BLADE, 1),
+                ME.picks(Prop::GreenCreature),
+                ME.has(Zone::Exile, Prop::GreenCreature, 1),
+                Resolve,
+                ME.controls(SEPULCHER, 1),
+                ME.controls(Prop::Vanilla, 1),
+            ]),
+        // The same pick, taking the permanent.
+        Scenario::new("Tithing Blade crafts with a creature and leaves the graveyard")
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[BLADE, Prop::Vanilla, SW, SW, SW, SW, SW])
+            .graveyard(P0, &[Prop::Instant, Prop::GreenCreature])
+            .actions(&[
+                ME.activates(BLADE, 1),
+                ME.picks(Prop::Vanilla),
+                ME.has(Zone::Exile, Prop::Vanilla, 1),
+                Resolve,
+                ME.controls(SEPULCHER, 1),
+                ME.has(Zone::Graveyard, Prop::GreenCreature, 1),
+            ]),
+        // Every material is a card in the graveyard, among cards that are not materials.
+        Scenario::new("Tithing Blade crafts with one of two creature cards in a full graveyard")
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[BLADE, SW, SW, SW, SW, SW])
+            .graveyard(
+                P0,
+                &[
+                    Prop::Instant,
+                    Prop::GreenCreature,
+                    Prop::Sorcery,
+                    Prop::Removal,
+                    SW,
+                    SW,
+                    Prop::Vanilla,
+                    Prop::Instant,
+                    Prop::Sorcery,
+                    SW,
+                    Prop::Removal,
+                    SW,
+                ],
+            )
+            .actions(&[
+                ME.activates(BLADE, 1),
+                ME.picks(Prop::Vanilla),
+                ME.has(Zone::Exile, Prop::Vanilla, 1),
+                Resolve,
+                ME.controls(SEPULCHER, 1),
+                ME.has(Zone::Graveyard, Prop::GreenCreature, 1),
+            ]),
+        // Two of the three creatures are alike, and each of them can be picked.
+        Scenario::new("Tithing Blade crafts with one of two creatures that are alike")
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    BLADE,
+                    Prop::Vanilla,
+                    Prop::Vanilla,
+                    Prop::GreenCreature,
+                    SW,
+                    SW,
+                    SW,
+                    SW,
+                    SW,
+                ],
+            )
+            .actions(&[
+                ME.activates(BLADE, 1),
+                ME.picks(Prop::Vanilla),
+                ME.has(Zone::Exile, Prop::Vanilla, 1),
+                Resolve,
+                ME.controls(SEPULCHER, 1),
+                ME.controls(Prop::Vanilla, 1),
+                ME.controls(Prop::GreenCreature, 1),
+            ]),
         // The opponent's creature is not a material, so craft is not offered.
         Scenario::new("Tithing Blade cannot craft with no creature of its controller's")
             .at(1, P0, TurnStep::PrecombatMain)

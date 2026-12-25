@@ -8428,7 +8428,15 @@ tithing-blade/countering-tithing-blades-craft-leaves-it-and-its-material-in-exil
 tithing-blade/crafts-by-exiling-a-creature-its-controller-controls
 tithing-blade/crafts-by-exiling-a-creature-its-controller-controls-bounced-0
 tithing-blade/crafts-by-exiling-a-creature-its-controller-controls-pass
+tithing-blade/crafts-with-a-card-from-the-graveyard-or-a-creature
+tithing-blade/crafts-with-a-card-from-the-graveyard-or-a-creature-0
+tithing-blade/crafts-with-a-creature-and-leaves-the-graveyard
 tithing-blade/crafts-with-a-creature-card-from-the-graveyard
+tithing-blade/crafts-with-one-of-two-creature-cards-in-a-full-graveyard
+tithing-blade/crafts-with-one-of-two-creature-cards-in-a-full-graveyard-0
+tithing-blade/crafts-with-one-of-two-creatures-that-are-alike
+tithing-blade/crafts-with-one-of-two-creatures-that-are-alike-0
+tithing-blade/lands-tapped
 tokens
 tomb-of-annihilation/cradle-of-the-death-god-creates-one-atropal
 tomb-of-annihilation/generated-1-cast-from-hand-by-acererak-the-archlich

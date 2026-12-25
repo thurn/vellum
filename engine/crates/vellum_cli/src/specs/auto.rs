@@ -23,7 +23,7 @@ use vellum_engine::TurnStep;
 use vellum_engine::card::{CardDef, CastingOption, Governed, Purpose};
 use vellum_scenario::{Action, P0, Permanent, Scenario};
 use vellum_session::prompt::ShapeBody;
-use vellum_session::protocol::{Combat, PlayerView, Status, ViewDigest};
+use vellum_session::protocol::{Combat, PlayerView, Status, ViewDigest, ZoneName};
 use vellum_session::script::Subject;
 
 use super::describe::{Reached, play_to_decision_from};
@@ -234,12 +234,16 @@ struct Recorded {
     /// Two looks can ask the same question and offer the same cards but require different
     /// numbers of them, so keep a live picker for each required count.
     split_pick_count: Option<u16>,
+    /// The zones the choices of an exile cost lie in. A craft that takes permanents, one that
+    /// takes graveyard cards and one that takes either ask one question in three layouts.
+    cost_zones: Vec<ZoneName>,
 }
 
 impl Recorded {
     fn same_question(&self, other: &Self) -> bool {
         self.step_choices == other.step_choices
             && self.split_pick_count == other.split_pick_count
+            && self.cost_zones == other.cost_zones
             && question_of(&self.conditions[0]) == question_of(&other.conditions[0])
     }
 }
@@ -281,6 +285,24 @@ fn split_pick_count(view: &PlayerView) -> Option<u16> {
         return None;
     };
     piles.first().and_then(|pile| pile.exactly)
+}
+
+fn cost_zones(view: &PlayerView) -> Vec<ZoneName> {
+    let Status::Deciding { decision } = &view.status else {
+        return Vec::new();
+    };
+    if decision.prompt.purpose != Purpose::ExileCost {
+        return Vec::new();
+    }
+    let marked = |slot| (decision.prompt.marks.iter()).any(|m| m.on == Subject::Object { slot });
+    let mut zones = Vec::new();
+    for object in view.objects.iter().filter(|o| marked(o.slot)) {
+        if !zones.contains(&object.zone) {
+            zones.push(object.zone);
+        }
+    }
+    zones.sort_unstable_by_key(|&zone| zone as u8);
+    zones
 }
 
 /// Each candidate played from both seats to its first live decision, and what held there; each
@@ -345,6 +367,7 @@ fn record(
             Ok(Recorded {
                 step_choices: step_choices(&yours, def).or_else(|| step_choices(&theirs, def)),
                 split_pick_count: split_pick_count(&yours),
+                cost_zones: cost_zones(&yours),
                 conditions: [snapshot(&yours, def), snapshot(&theirs, def)],
             })
         })

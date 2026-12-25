@@ -37,12 +37,13 @@ use vellum_protocol::protocol::RowName;
 
 /// The viewer the game screen shows, if one is open (`HudIn::viewing`): the cards of a pile,
 /// the top one first, or the faces of the Revealed Cards pile, in a grid that scrolls past two
-/// rows. Its close button and Escape close it (`Dismiss::Viewer`).
+/// rows. Its close button, or "Done" while a prompt is `picking` cards in it, and Escape close it
+/// (`Dismiss::Viewer`).
 #[must_use]
 pub(super) fn dialog(
     (window, centre, card): (Size, Vec2, Card),
     view: Option<&PlayerView>,
-    viewing: Option<Viewed>,
+    (viewing, picking): (Option<Viewed>, bool),
     revealed: &[RevealedFace],
     words: &Words,
 ) -> Option<Element> {
@@ -90,7 +91,20 @@ pub(super) fn dialog(
         }
     };
     let count = boxes.len();
-    let close = icon_button(icons::CLOSE, "close").on_press(Message::Close);
+    // Arena's browser of a graveyard a cost picks from closes by "Done", and the prompt's own
+    // Submit answers (`92KeSu_ByBg` 21:34.0).
+    let done = picking
+        && matches!(
+            viewing?,
+            Viewed::Pile(None | Some(Side::YOU), ZoneName::Graveyard)
+        );
+    let (close, actions) = if done {
+        let done = primary(&words.format(&Msg::prompt_done())).on_press(Message::Close);
+        (None, vec![done.grow(1.0)])
+    } else {
+        let close = icon_button(icons::CLOSE, "close").on_press(Message::Close);
+        (Some(close), Vec::new())
+    };
     let available = window.width - 2.0 * space::L;
     let columns =
         Grid::fitting_columns(available, size::VIEWER_CARD, size::VIEWER_GAP).min(viewer_columns());
@@ -102,9 +116,9 @@ pub(super) fn dialog(
         ),
         count.min(columns),
         size::VIEWER_MIN_WIDTH.min(window.width),
-        Some(close),
+        close,
         scroll_grid(boxes, columns),
-        vec![],
+        actions,
     ))
 }
 

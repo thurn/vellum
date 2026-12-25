@@ -11,6 +11,7 @@ mod damage;
 mod evidence;
 mod labels;
 mod limits;
+pub(super) mod materials;
 mod offered;
 mod priority;
 mod sight;
@@ -113,10 +114,14 @@ impl Pick {
                 ))))
             }
             // "Exile one or more other artifacts you control with total mana value 3": permanents,
-            // each picked where it lies.
-            (Purpose::ExileCost, PartName::Pick) if limits::exact(table).is_some() => Some(
-                Pick::Objects(Box::new(Objects::on_table(table, purpose, decision))),
-            ),
+            // each picked where it lies. So are craft's materials (`materials.rs`).
+            (Purpose::ExileCost, PartName::Pick)
+                if limits::exact(table).is_some() || materials::asked(table) =>
+            {
+                Some(Pick::Objects(Box::new(Objects::on_table(
+                    table, purpose, decision,
+                ))))
+            }
             // A yes or no before the picks, and cards of a hand or a library: looked over
             // and confirmed (`zone.rs`). A cost's cards are too, whose graveyard the engine
             // takes them from in its own order.
@@ -483,7 +488,9 @@ impl Objects {
             Opens::Count => self.ends || self.least == 0,
             // A cost of one or more ends only once it has its least.
             Opens::Picks | Opens::Instead(_) => {
-                (self.ends && (self.purpose != Purpose::Sacrifice || self.least == 0))
+                (self.ends
+                    && (!matches!(self.purpose, Purpose::Sacrifice | Purpose::ExileCost)
+                        || self.least == 0))
                     || self.may_target
                     || self.purpose == Purpose::Retarget
             }

@@ -1200,6 +1200,24 @@ restore the old behavior.
   exiled cards. The hovered candidate's inspector names the Void counter. The
   chosen card moves to the hand fan (RwKoGGUmw2k 32:13.5, bJQDi6NIrZA 31:03.5,
   bJQDi6NIrZA 42:14.5, bJQDi6NIrZA 61:07.5).
+- **Craft's materials.** A craft asks for all of its materials in one pick,
+  after its mana is paid and the craft permanent is exiled. With a permanent
+  among them, the pick is made on the table under one sentence, "Exile a
+  creature." or "Exile one or more Dinosaurs.", over "Cancel" and a "Submit"
+  that counts, and nothing dims. Each permanent is outlined where it stands. The
+  player's graveyard is outlined when it holds a material, and a click on it
+  opens the pile viewer, where the materials are outlined, a click picks one and
+  "Done" closes it. The picks stay when it closes, and "Submit" answers. With
+  every material in the graveyard, they are laid out in a browser, "Choose
+  Option" over the same sentence. A card that is no material can't be selected.
+  "Exile an artifact." stands across the table over "Cancel" and "Submit 0". The
+  artifacts that can be taken have a blue outline where they stand, and so do
+  those in the graveyard, whose pile spreads into a small fan. A click on the
+  pile opens a browser of the whole graveyard with "Done", and after a pick the
+  pile shows the chosen card in an orange outline and the button says "Submit
+  1". Saheeli's Lattice, with Dinosaurs in the graveyard alone, opens a browser
+  titled "Choose Option" over "Exile one or more Dinosaurs.", with "Submit 1"
+  and "Cancel" (92KeSu_ByBg 21:33, 92KeSu_ByBg 1:12:08, dozRqzCdFbc 25:38).
 - **Defender line.** Inspecting a battlefield permanent with defender shows "A
   creature with defender can't attack." beside its other keyword lines. It is
   not offered as an attacker, and pressing it says "Can't attack". The Defender
