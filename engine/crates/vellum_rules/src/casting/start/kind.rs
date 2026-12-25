@@ -21,17 +21,23 @@ use crate::table::GameTable;
 /// card is. A land is played, not cast, so no kind of spell covers it.
 #[cold]
 #[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face an option would cast"
+)]
 pub(super) fn retain_kind<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     options: &mut L::Queue<Opt<L>, OPTIONS>,
     kind: Filter,
 ) {
-    options.retain(|option| match *option {
-        Opt::Cast { slot, face, .. } => s
-            .card_def(t, slot)
-            .is_some_and(|def| is_kind(s, t, slot, def.face(face), kind)),
-        _ => matches!(option, Opt::Pass),
+    options.retain(|option| {
+        if let Opt::Cast { slot, face, .. } = *option {
+            s.card_def(t, slot)
+                .is_some_and(|def| is_kind(s, t, slot, def.face(face), kind))
+        } else {
+            matches!(option, Opt::Pass)
+        }
     });
 }
 
