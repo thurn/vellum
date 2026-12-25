@@ -66,6 +66,7 @@ was not found and fixed in the same session. Newest first.
   include carried objects. No type stops a new amount from reading a row that
   nothing keeps. Guard: the carried-bound scenarios in
   `engine/crates/vellum_cards/src/library/checks_and_targeting.rs`.
+
 - **A spell was not given a keyword cost for a type that an effect gives it.**
   With Maskwood Nexus, a creature spell is an Assassin, but "Assassin spells you
   cast have freerunning" passed it by, since `accepts` in
