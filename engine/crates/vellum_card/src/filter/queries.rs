@@ -31,6 +31,7 @@ impl Filter {
     /// Whether this reads whether an object is tapped ([`Filter::Tapped`]) or its power or
     /// toughness, itself or through a filter it is made of: what tapping permanents for mana
     /// can change about which objects pass, directly or through a continuous effect.
+    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub const fn reads_tapped_or_size(&self) -> bool {
         match self {
             Filter::Tapped => true,
@@ -77,6 +78,7 @@ impl Filter {
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::AttackingPlayer(_)
+            | Filter::ProtectedBy(_)
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked
@@ -89,12 +91,14 @@ impl Filter {
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
+            | Filter::ActivatedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::SharesCardTypeWith(_)
             | Filter::AttachedTo(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
@@ -111,11 +115,13 @@ impl Filter {
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
+            | Filter::Transformed
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
             | Filter::HasAdventure
+            | Filter::DoubleFaced
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
@@ -173,6 +179,7 @@ impl Filter {
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::AttackingPlayer(_)
+            | Filter::ProtectedBy(_)
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked
@@ -185,12 +192,14 @@ impl Filter {
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
+            | Filter::ActivatedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::SharesCardTypeWith(_)
             | Filter::AttachedTo(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
@@ -208,11 +217,13 @@ impl Filter {
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
+            | Filter::Transformed
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
             | Filter::HasAdventure
+            | Filter::DoubleFaced
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
@@ -250,6 +261,7 @@ impl Filter {
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::AttackingPlayer(_)
+            | Filter::ProtectedBy(_)
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked
@@ -262,6 +274,7 @@ impl Filter {
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
+            | Filter::ActivatedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Tapped
@@ -269,6 +282,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::SharesCardTypeWith(_)
             | Filter::AttachedTo(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
@@ -289,11 +303,13 @@ impl Filter {
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
+            | Filter::Transformed
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
             | Filter::HasAdventure
+            | Filter::DoubleFaced
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
@@ -319,6 +335,7 @@ impl Filter {
     pub const fn compares_names(&self) -> bool {
         match self {
             Filter::SameNameAs(_)
+            | Filter::SharesCardTypeWith(_)
             | Filter::OneOf(_)
             | Filter::AttachedTo(_)
             | Filter::InCombatWith(..)
@@ -352,6 +369,7 @@ impl Filter {
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::AttackingPlayer(_)
+            | Filter::ProtectedBy(_)
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked
@@ -364,6 +382,7 @@ impl Filter {
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
+            | Filter::ActivatedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token
@@ -382,11 +401,13 @@ impl Filter {
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
+            | Filter::Transformed
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
             | Filter::HasAdventure
+            | Filter::DoubleFaced
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
@@ -433,6 +454,7 @@ impl Filter {
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
+            | Filter::ActivatedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Tapped
@@ -450,11 +472,13 @@ impl Filter {
             | Filter::SharesNameWithAnother(_)
             | Filter::Unpaired
             | Filter::FaceDown
+            | Filter::Transformed
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
             | Filter::HasAdventure
+            | Filter::DoubleFaced
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::DealtDamageByThisThisTurn
@@ -476,6 +500,7 @@ impl Filter {
             // value is remembered by the permanent too, and read where the filter is.
             Filter::Chosen(kind) => matches!(kind, ChosenKind::CardName),
             Filter::SameNameAs(objects)
+            | Filter::SharesCardTypeWith(objects)
             | Filter::OneOf(objects)
             | Filter::AttachedTo(objects)
             | Filter::InCombatWith(_, objects) => objects.needs_a_resolution(),
@@ -490,7 +515,8 @@ impl Filter {
             Filter::Whose(players)
             | Filter::Owned(players)
             | Filter::RingBearer(players)
-            | Filter::AttackingPlayer(players) => players.needs_a_resolution(),
+            | Filter::AttackingPlayer(players)
+            | Filter::ProtectedBy(players) => players.needs_a_resolution(),
             Filter::Not(filter) => filter.needs_a_resolution(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut i = 0;
@@ -514,6 +540,24 @@ impl Filter {
         matches!(
             self,
             Filter::Whose(Players::DefendingPlayer) | Filter::Owned(Players::DefendingPlayer)
+        )
+    }
+
+    /// Whether it asks for the objects of the player a triggered ability carries, "defending
+    /// player" ([`Players::DefendingPlayer`]) or "that player" ([`Players::ThatPlayer`]), as a
+    /// target of that ability may: the reader passes the player, plus one, as X.
+    pub fn reads_carried_player(&self) -> bool {
+        if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            return filters.iter().any(Filter::reads_carried_player);
+        }
+        if let Filter::Not(filter) = self {
+            return filter.reads_carried_player();
+        }
+        matches!(
+            self,
+            Filter::Whose(Players::ThatPlayer | Players::DefendingPlayer)
+                | Filter::Owned(Players::ThatPlayer | Players::DefendingPlayer)
+                | Filter::ProtectedBy(Players::ThatPlayer)
         )
     }
 

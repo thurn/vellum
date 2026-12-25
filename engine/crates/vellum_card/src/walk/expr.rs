@@ -7,6 +7,7 @@ use super::{Node, Visit};
 
 impl Filter {
     /// Calls `visit` with this filter and then with every part inside it.
+    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub fn walk(&self, visit: Visit) {
         visit(Node::Filter(self));
         match self {
@@ -33,6 +34,7 @@ impl Filter {
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
+            | Filter::ActivatedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::OwnedByController
@@ -50,11 +52,13 @@ impl Filter {
             | Filter::GreatestOfController(..)
             | Filter::Unpaired
             | Filter::FaceDown
+            | Filter::Transformed
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
             | Filter::HasAdventure
+            | Filter::DoubleFaced
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
@@ -71,7 +75,8 @@ impl Filter {
             Filter::Whose(players)
             | Filter::Owned(players)
             | Filter::RingBearer(players)
-            | Filter::AttackingPlayer(players) => {
+            | Filter::AttackingPlayer(players)
+            | Filter::ProtectedBy(players) => {
                 players.walk(visit);
             }
             Filter::Stat { value, .. } => {
@@ -80,6 +85,7 @@ impl Filter {
                 }
             }
             Filter::SameNameAs(objects)
+            | Filter::SharesCardTypeWith(objects)
             | Filter::OneOf(objects)
             | Filter::AttachedTo(objects)
             | Filter::InCombatWith(_, objects) => {

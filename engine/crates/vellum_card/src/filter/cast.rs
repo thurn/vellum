@@ -48,6 +48,21 @@ impl Filter {
         matches!(self, Filter::Owned(crate::Players::EachPlayer))
     }
 
+    /// The objects a spell must share a card type with to pass this
+    /// ([`Filter::SharesCardTypeWith`]), itself or through a filter it is made of. The caller
+    /// passes their card types as X.
+    pub fn shares_card_type_with(&self) -> Option<crate::Objects> {
+        if let Filter::SharesCardTypeWith(objects) = self {
+            Some(**objects)
+        } else if let Filter::Not(filter) = self {
+            filter.shares_card_type_with()
+        } else if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            filters.iter().find_map(Filter::shares_card_type_with)
+        } else {
+            None
+        }
+    }
+
     /// Whether every spell this accepts has a target: it is [`Filter::Targets`], or a conjunction
     /// with one.
     pub const fn needs_a_target(&self) -> bool {
@@ -99,6 +114,7 @@ impl Filter {
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::AttackingPlayer(_)
+            | Filter::ProtectedBy(_)
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked
@@ -111,12 +127,14 @@ impl Filter {
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
+            | Filter::ActivatedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::SharesCardTypeWith(_)
             | Filter::AttachedTo(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
@@ -135,11 +153,13 @@ impl Filter {
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
+            | Filter::Transformed
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
             | Filter::HasAdventure
+            | Filter::DoubleFaced
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn

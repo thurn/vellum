@@ -286,6 +286,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_)
+        | Filter::ProtectedBy(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -298,6 +299,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped
@@ -306,6 +308,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
@@ -323,6 +326,8 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasAdventure
+        | Filter::DoubleFaced
+        | Filter::Transformed
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn

@@ -297,6 +297,13 @@ impl Ctx {
             Filter::Types(Types::PERMANENT) => noun.kind_or_adjective(vec!["permanent".to_owned()]),
             Filter::Types(set) => noun.card_types(types(set)),
             Filter::Supertypes(set) => noun.supertypes(supertypes(set)),
+            // "Whenever you cast a spell that has convoke".
+            Filter::Keywords(crate::Keywords::CONVOKE) if kind == Kind::Spell => {
+                noun.numbered_suffix(
+                    "that has convoke".to_owned(),
+                    "that have convoke".to_owned(),
+                );
+            }
             Filter::Keywords(set) => {
                 noun.before_opponents(format!("with {}", list(&keywords(set), "and")));
             }
@@ -339,6 +346,29 @@ impl Ctx {
             }
             Filter::AttackingPlayer(players) => {
                 noun.suffix(format!("that's attacking {}", combat::attacked(*players)));
+            }
+            // "Battle that player protects", "each battle they protect".
+            Filter::ProtectedBy(players) => {
+                let protects = self.protects(*players);
+                noun.suffix(protects);
+            }
+            Filter::ActivatedThisTurn => {
+                noun.numbered_suffix(
+                    "that was activated this turn".to_owned(),
+                    "that were activated this turn".to_owned(),
+                );
+            }
+            // "That shares a card type with it": the spell the ability triggered on.
+            Filter::SharesCardTypeWith(objects) => {
+                let with = if *objects == Objects::TriggeredOn {
+                    "it".to_owned()
+                } else {
+                    self.objects(*objects)
+                };
+                noun.numbered_suffix(
+                    format!("that shares a card type with {with}"),
+                    format!("that share a card type with {with}"),
+                );
             }
             Filter::DealtDamageThisTurn => {
                 noun.suffix("that was dealt damage this turn".to_owned());
@@ -458,6 +488,8 @@ impl Ctx {
                 noun.suffix(self.controls(*players, true));
             }
             Filter::FaceDown => noun.adjectives.push("face-down".to_owned()),
+            Filter::DoubleFaced => noun.adjectives.push("double-faced".to_owned()),
+            Filter::Transformed => noun.adjectives.push("transformed".to_owned()),
             Filter::Nameless => noun.numbered_suffix(
                 "that doesn't have a name".to_owned(),
                 "that don't have a name".to_owned(),
@@ -589,6 +621,24 @@ impl Ctx {
             return;
         }
         let typed = |f: &Filter| matches!(f, Filter::Types(_) | Filter::SubtypeWord(_));
+        // "A land or double-faced card": the quality stands among the types before the noun.
+        if Noun::head(kind).is_some()
+            && filters.contains(&Filter::DoubleFaced)
+            && filters
+                .iter()
+                .all(|f| typed(f) || *f == Filter::DoubleFaced)
+        {
+            let mut kinds = Vec::new();
+            for &each in filters {
+                let mut one = Noun::default();
+                self.add(&mut one, each, kind);
+                kinds.extend(one.adjectives);
+                kinds.extend(one.kinds);
+            }
+            noun.kind_or_adjective(kinds);
+            noun.one_article = true;
+            return;
+        }
         // "Artifact creatures and Heroes": a pair of types is one kind of its own.
         let simple = filters.iter().all(|f| {
             typed(f)

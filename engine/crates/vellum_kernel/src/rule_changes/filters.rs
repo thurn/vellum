@@ -13,6 +13,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         Filter::Chosen(_)
         | Filter::ChosenNumberIs(_)
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
@@ -44,6 +45,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_)
+        | Filter::ProtectedBy(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -58,11 +60,13 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Transformed
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasAdventure
+        | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::DealtDamageByThisThisTurn
@@ -78,6 +82,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped
@@ -115,6 +120,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::ProtectedBy(_)
         | Filter::EnchantedByYou => true,
         Filter::Not(filter) | Filter::EquippedWith(filter) => reads_block_rule_source(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
@@ -141,6 +147,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
@@ -158,11 +165,13 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Transformed
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasAdventure
+        | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
@@ -175,6 +184,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::HasActivatedAbility
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)

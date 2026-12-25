@@ -35,10 +35,12 @@ impl Filter {
             Filter::AttachedTo(_)
             | Filter::InCombatWith(..)
             | Filter::AttackedThisCombat
+            | Filter::ActivatedThisTurn
             | Filter::AttackedThisTurn
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::AttackingPlayer(_)
+            | Filter::ProtectedBy(_)
             | Filter::Blocked
             | Filter::Blocking
             | Filter::Chosen(_)
@@ -60,6 +62,7 @@ impl Filter {
             | Filter::Equipped
             | Filter::EquippedWith(_)
             | Filter::FaceDown
+            | Filter::Transformed
             | Filter::Nameless
             | Filter::GreatestOfController(..)
             | Filter::SharesNameWithAnother(_)
@@ -71,6 +74,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::HasDisguise
             | Filter::HasAdventure
+            | Filter::DoubleFaced
             | Filter::Modal
             | Filter::Modified
             | Filter::Multicolored
@@ -86,6 +90,7 @@ impl Filter {
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::DealtDamageByThisThisTurn
             | Filter::SameNameAs(_)
+            | Filter::SharesCardTypeWith(_)
             | Filter::SharesColorWithThis
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility

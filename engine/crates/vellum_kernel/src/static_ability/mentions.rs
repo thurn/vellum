@@ -28,6 +28,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_)
+        | Filter::ProtectedBy(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -40,6 +41,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
@@ -58,11 +60,13 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Transformed
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasAdventure
+        | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
@@ -76,6 +80,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::NoAbilities
         | Filter::SharesCreatureTypeWithThis
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
@@ -109,6 +114,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::Owned(_)
         | Filter::OwnedByController
         | Filter::Tapped
+        | Filter::ProtectedBy(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -121,6 +127,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
@@ -138,11 +145,13 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Transformed
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasAdventure
+        | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
@@ -156,6 +165,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::HasActivatedAbility
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
@@ -205,6 +215,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_)
+        | Filter::ProtectedBy(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -217,6 +228,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::Token
         | Filter::Commander
@@ -234,6 +246,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Transformed
         | Filter::Nameless
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
@@ -247,6 +260,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::HasActivatedAbility
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
@@ -256,6 +270,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasAdventure
+        | Filter::DoubleFaced
         | Filter::Modal
         | Filter::InZone(_) => false,
     }

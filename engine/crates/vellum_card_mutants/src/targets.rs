@@ -360,6 +360,14 @@ fn parts_with(
                 .chain([("filter attacking anyone".to_owned(), Filter::Attacking)])
                 .collect()
         }
+        // Protected by other players, or by anyone.
+        Filter::ProtectedBy(who) => {
+            let swap = |p| valid(rebuild(Filter::ProtectedBy(leak(p))));
+            operands::chooser_matching(*who, &swap)
+                .into_iter()
+                .map(|(name, who)| (name, Filter::ProtectedBy(leak(who))))
+                .collect()
+        }
         Filter::RingBearer(who) => {
             operands::chooser_matching(*who, &|p| valid(rebuild(Filter::RingBearer(leak(p)))))
                 .into_iter()
@@ -510,11 +518,14 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::FaceDown
+        | Filter::Transformed
         | Filter::Nameless
         | Filter::HasWarp
         | Filter::HasAdventure
+        | Filter::DoubleFaced
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected
@@ -587,6 +598,10 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
                 }
             }
             out
+        }
+        // Shares none of them.
+        Filter::SharesCardTypeWith(_) => {
+            vec![("shares no card type".to_owned(), Filter::Not(leak(filter)))]
         }
         Filter::SharesCreatureTypeWithThis => vec![(
             "filter types Artifact".to_owned(),
@@ -796,11 +811,14 @@ fn not_parts(
                 | Filter::DealtDamageAsSourceThisTurn
                 | Filter::DealtCombatDamageToYouThisTurn
                 | Filter::AttackedThisCombat
+                | Filter::ActivatedThisTurn
                 | Filter::AttackedThisTurn
                 | Filter::FaceDown
+                | Filter::Transformed
                 | Filter::Nameless
                 | Filter::HasWarp
                 | Filter::HasAdventure
+                | Filter::DoubleFaced
                 | Filter::Warped
                 | Filter::Renowned
                 | Filter::Suspected

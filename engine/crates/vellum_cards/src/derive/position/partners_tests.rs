@@ -62,6 +62,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::ManaCostIs(_)
         | Filter::HasWarp
         | Filter::HasAdventure
+        | Filter::DoubleFaced
         | Filter::ManaCostHasX
         | Filter::HasActivatedAbility
         | Filter::NoAbilities
@@ -90,6 +91,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_)
+        | Filter::ProtectedBy(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -102,6 +104,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Warped
@@ -109,6 +112,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Suspected
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Transformed
         | Filter::Nameless
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
@@ -130,6 +134,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::GreatestOfController(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)

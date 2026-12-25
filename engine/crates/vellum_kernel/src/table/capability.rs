@@ -22,6 +22,7 @@ pub(in crate::table) use game::{
 };
 mod set;
 mod targets;
+mod turn_facts;
 
 pub use set::Capabilities;
 
@@ -847,6 +848,8 @@ vellum_card::bit_kinds! {
         ExploresAfterLeaving = 216,
         /// A card asks what kind of source damaged a permanent this turn ([`crate::Memo::Met`]).
         ReadsDamagedByKinds = 217,
+        /// [`vellum_card::Filter::ActivatedThisTurn`]: each permanent activated is marked.
+        ReadsActivated = 218,
     }
     numbers below Capabilities::BITS;
 }

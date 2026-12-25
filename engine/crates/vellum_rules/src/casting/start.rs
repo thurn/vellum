@@ -9,7 +9,7 @@
 //! Implements: CR 608.2g
 
 use vellum_card::{
-    Amount, CastFace, CastSubstitute, CastTerms, Objects, OptionKind, PermitStatus, Players,
+    Amount, CastFace, CastSubstitute, CastTerms, Filter, Objects, OptionKind, PermitStatus, Players,
 };
 use vellum_kernel::reference::Spell;
 
@@ -78,6 +78,7 @@ pub fn offer<L: Layout>(
         false,
         CastFace::Up,
         None,
+        0,
     )
     .map(|taken| taken.map(|taken| taken.slot))
 }
@@ -106,6 +107,7 @@ pub(crate) fn offer_free_at_most<L: Layout>(
         false,
         CastFace::Up,
         None,
+        0,
     )?;
     Ok(cast.is_some())
 }
@@ -133,6 +135,7 @@ fn offer_spell<L: Layout>(
     copy: bool,
     face: CastFace,
     instead: Option<CastSubstitute>,
+    shared: u64,
 ) -> Result<Option<OfferTaken<L>>, Stop> {
     if cards.is_empty() {
         return Ok(None);
@@ -172,7 +175,7 @@ fn offer_spell<L: Layout>(
         }
     };
     if let Some(kind) = terms.spell {
-        kind::retain_kind(game.state, game.table, &mut options, *kind);
+        kind::retain_kind(game.state, game.table, &mut options, *kind, shared);
     }
     if let Some(kind) = terms.counters_for_mana_value {
         let (s, t) = (&*game.state, game.table);
@@ -600,6 +603,11 @@ pub(crate) fn may_cast_instruction<L: Layout>(
     let below = free_below
         .map(|amount| run.scene().value(amount))
         .transpose()?;
+    // "That shares a card type with it" is asked of the objects as they are, or last were, as the
+    // offer is made.
+    let shared = (terms.spell)
+        .and_then(Filter::shares_card_type_with)
+        .map_or(0, |objects| run.scene().types_among(objects).into());
     let Some(player) = run.one(player) else {
         return Ok(Outcome::NOTHING);
     };
@@ -608,11 +616,13 @@ pub(crate) fn may_cast_instruction<L: Layout>(
         cards = within_spent(game.state, game.table, cards, resolution.entry.spent_on_x());
     }
     if any_number {
-        let cast = offer_any_number(game, resolution, cards, player, terms, below, copy, face)?;
+        let cast = offer_any_number(
+            game, resolution, cards, player, terms, below, copy, face, shared,
+        )?;
         return Ok(Outcome::acted_on(run.state(), cast));
     }
     let cast = offer_spell(
-        game, resolution, cards, player, terms, below, copy, face, instead,
+        game, resolution, cards, player, terms, below, copy, face, instead, shared,
     )?;
     Ok(cast.map_or(Outcome::NOTHING, |spell| {
         Outcome::acted_on(run.state(), Bitboard::single(spell.slot))

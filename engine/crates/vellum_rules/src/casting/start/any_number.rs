@@ -32,10 +32,11 @@ pub(super) fn offer_any_number<L: Layout>(
     below: Option<i64>,
     copy: bool,
     face: CastFace,
+    shared: u64,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let mut cast = Bitboard::EMPTY;
     while let Some(spell) = offer_spell(
-        game, resolution, cards, player, terms, below, copy, face, None,
+        game, resolution, cards, player, terms, below, copy, face, None, shared,
     )? {
         cast.insert(spell.slot);
         cards.remove(spell.card);

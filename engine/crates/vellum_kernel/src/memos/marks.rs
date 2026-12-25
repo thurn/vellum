@@ -76,6 +76,11 @@ impl ObjectMarks {
     /// with [`crate::Capability::AttackedThisCombat`].
     pub const ATTACKED_THIS_COMBAT: ObjectMarks = ObjectMarks::of(1 << 13);
 
+    /// An activated ability of the permanent was activated this turn
+    /// ([`vellum_card::Filter::ActivatedThisTurn`]). Written only in a game with
+    /// [`crate::Capability::ReadsActivated`], and cleared as the next turn begins.
+    pub const ACTIVATED_THIS_TURN: ObjectMarks = ObjectMarks::of(1 << 14);
+
     /// The statuses the layers read: renowned, saddled, suspected, harnessed and having dealt
     /// damage.
     pub const LAYER_INPUTS: ObjectMarks = ObjectMarks::RENOWNED
@@ -227,6 +232,16 @@ impl<L: Layout> State<L> {
     pub(crate) fn forget_counters_put(&mut self) {
         for slot in self.marked(ObjectMarks::COUNTERS_PUT).iter() {
             self.unmark(slot, ObjectMarks::COUNTERS_PUT);
+        }
+    }
+
+    /// Forgets which permanents had an ability activated this turn
+    /// ([`ObjectMarks::ACTIVATED_THIS_TURN`]), as the next turn begins.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn forget_activated(&mut self) {
+        for slot in self.marked(ObjectMarks::ACTIVATED_THIS_TURN).iter() {
+            self.unmark(slot, ObjectMarks::ACTIVATED_THIS_TURN);
         }
     }
 

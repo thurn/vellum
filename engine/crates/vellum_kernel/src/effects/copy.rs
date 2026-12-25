@@ -54,7 +54,7 @@ impl<L: Layout> Effects<L> {
     /// earlier timestamp is applied before an effect with a later timestamp."
     ///
     /// [CR 613.7]: https://yawgatog.com/resources/magic-rules/#R6137
-    fn latest_copy(&self, slot: L::Slot) -> Option<&ContinuousEffect<L>> {
+    pub(crate) fn latest_copy(&self, slot: L::Slot) -> Option<&ContinuousEffect<L>> {
         self.of(Kinds::COPY)
             .iter()
             .filter(|e| {

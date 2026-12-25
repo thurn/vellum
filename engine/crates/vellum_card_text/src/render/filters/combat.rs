@@ -50,6 +50,19 @@ fn words(side: CombatSide) -> &'static str {
 }
 
 impl Ctx {
+    /// Who protects a battle ([`Filter::ProtectedBy`]): "that player protects", "you protect". A
+    /// clause about each opponent has named them, as Joyful Stormsculptor's "each opponent and each
+    /// battle they protect" does.
+    pub(super) fn protects(&mut self, players: Players) -> String {
+        match players {
+            Players::You => "you protect".to_owned(),
+            Players::EachOpponent => "they protect".to_owned(),
+            Players::EachPlayer => "a player protects".to_owned(),
+            Players::ThatPlayer => "that player protects".to_owned(),
+            other => format!("{} protects", self.player(other)),
+        }
+    }
+
     /// "Blocking it": the side of a block with `objects`. This object is "it" once the ability has
     /// named it: "whenever this creature becomes blocked, it deals 1 damage to each creature
     /// blocking it", but "destroy target creature blocking this creature".

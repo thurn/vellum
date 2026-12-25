@@ -297,6 +297,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::OwnedByController
         | Filter::EnchantedByYou
         | Filter::AttackingPlayer(_)
+        | Filter::ProtectedBy(_)
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::DealtDamageByMatchingThisTurn(_)
@@ -322,12 +323,14 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
@@ -343,11 +346,13 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Transformed
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasAdventure
+        | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn

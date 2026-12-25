@@ -1,0 +1,92 @@
+//! Whether a filter's answer depends on the player it is read for.
+//!
+//! Implements: none. Classifies filters for the counts of permanents its parent makes.
+
+use vellum_card::{Filter, Players};
+
+/// Whether `filter` reads `you` (through a player reference other than `EachPlayer`).
+pub(super) fn depends_on_you(filter: Filter) -> bool {
+    match filter {
+        Filter::Whose(p)
+        | Filter::Owned(p)
+        | Filter::AttackingPlayer(p)
+        | Filter::ProtectedBy(p) => !matches!(p, Players::EachPlayer),
+        Filter::Not(f) | Filter::SharesNameWithAnother(f) | Filter::EquippedWith(f) => {
+            depends_on_you(*f)
+        }
+        // What a spell targets is read for its controller, and an Aura "you control" is one
+        // of the reader's.
+        Filter::Targets { .. }
+        | Filter::EnchantedByYou
+        | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::DealtCombatDamageToYouThisTurn => true,
+        Filter::All(fs) | Filter::AnyOf(fs) => fs.iter().any(|&f| depends_on_you(f)),
+        Filter::Any
+        | Filter::Types(_)
+        | Filter::Supertypes(_)
+        | Filter::Historic
+        | Filter::SubtypeWord(_)
+        | Filter::ColorWords(_)
+        | Filter::Colorless
+        | Filter::SharesColorWithThis
+        | Filter::Colored
+        | Filter::OwnedByController
+        | Filter::Tapped
+        | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
+        | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
+        | Filter::DealtDamageThisTurn
+        | Filter::HasDealtDamage
+        | Filter::DealtDamageAsSourceThisTurn
+        | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
+        | Filter::AttackedThisTurn
+        | Filter::WithCounter(_)
+        | Filter::Token
+        | Filter::Commander
+        | Filter::Named(_)
+        | Filter::Stat { .. }
+        | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
+        | Filter::Keywords(_)
+        | Filter::HasWarp
+        | Filter::Warped
+        | Filter::Renowned
+        | Filter::Suspected
+        | Filter::GreatestOfController(..)
+        | Filter::Unpaired
+        | Filter::RingBearer(_)
+        | Filter::FaceDown
+        | Filter::Transformed
+        | Filter::Nameless
+        | Filter::Saddled
+        | Filter::HasFlashback
+        | Filter::HasDisguise
+        | Filter::HasAdventure
+        | Filter::DoubleFaced
+        | Filter::Modal
+        | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
+        | Filter::SharesCreatureTypeWithThis
+        | Filter::HasActivatedAbility
+        | Filter::NoAbilities
+        | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
+        | Filter::AttachedTo(_)
+        | Filter::InCombatWith(..)
+        | Filter::OneOf(_)
+        | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
+        | Filter::InZone(_) => false,
+    }
+}

@@ -13,6 +13,7 @@ use crate::state::{
     Tracker, Zone,
 };
 use crate::table::{Capability, GameTable};
+use vellum_kernel::memos::ObjectMarks;
 
 use super::super::costs::lock_activation_changes;
 use super::super::own_mana_cost;
@@ -56,6 +57,10 @@ pub(crate) fn begin_activate<L: Layout>(
         && let Some(permanent) = s.permanent_at(slot)
     {
         s.track(t, Tracker::LoyaltyActivated, permanent);
+    }
+    if t.can(Capability::ReadsActivated) && !a.is_special_action() && s.permanent_at(slot).is_some()
+    {
+        s.mark(slot, ObjectMarks::ACTIVATED_THIS_TURN)?;
     }
     // A special action is no activated ability, and foretell exiles its card unseen.
     if s.object(slot).zone() == Zone::Hand && !a.is_special_action() {

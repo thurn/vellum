@@ -22,10 +22,12 @@ fn says_where(filter: Filter) -> bool {
                 | Filter::Attacking
                 | Filter::AttackingYouOrYourPlaneswalkers
                 | Filter::AttackingPlayer(_)
+                | Filter::ProtectedBy(_)
                 | Filter::Blocking
                 | Filter::Blocked
                 | Filter::Unblocked
                 | Filter::AttackedThisCombat
+                | Filter::ActivatedThisTurn
                 | Filter::AttackedThisTurn
                 | Filter::EnteredThisTurn
                 | Filter::DealtDamageThisTurn

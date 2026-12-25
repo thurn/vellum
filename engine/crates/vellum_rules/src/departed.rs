@@ -77,6 +77,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::Owned(_)
         | Filter::Tapped
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
@@ -87,6 +88,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::OneOf(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
@@ -99,12 +101,14 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_)
+        | Filter::ProtectedBy(_)
         | Filter::Unblocked
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Transformed
         | Filter::Nameless
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
@@ -119,6 +123,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasAdventure
+        | Filter::DoubleFaced
         | Filter::Modal
         | Filter::HasWarp
         | Filter::Warped

@@ -25,9 +25,10 @@ pub(super) fn compared_with<L: Layout>(
     itself: &Itself<L>,
 ) -> Option<u64> {
     // "Defending player's graveyard" reads the player the attack trigger recorded as it went
-    // on the stack (see CR 508.5), and stays the one the creature was attacking.
+    // on the stack (see CR 508.5), and stays the one the creature was attacking. "Battle that
+    // player protects" reads the player any trigger carries.
     if let Some(player) = itself.carried
-        && spec.filter.reads_defending_player()
+        && spec.filter.reads_carried_player()
     {
         return Some(u64::from(player.get()) + 1);
     }

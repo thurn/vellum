@@ -73,10 +73,12 @@ pub(super) fn owned_by_all<L: Layout>(
 }
 
 /// [`is_for`] for a filter's [`Filter::Whose`] or [`Filter::Owned`], which also reads
-/// [`Players::Chosen`] against the chosen player's seat passed as `x` ([`crate::chosen::ChosenValue::x`]).
+/// [`Players::Chosen`] against the chosen player's seat passed as `x`
+/// ([`crate::chosen::ChosenValue::x`]), and [`Players::DefendingPlayer`] and
+/// [`Players::ThatPlayer`] against the seat of the player a triggered ability carries, plus one.
 #[inline]
 pub(super) fn is_for_x(players: &Players, player: Seat, you: Seat, x: u32) -> bool {
-    if let Players::Chosen | Players::DefendingPlayer = players {
+    if let Players::Chosen | Players::DefendingPlayer | Players::ThatPlayer = players {
         x.checked_sub(1)
             .is_some_and(|seat| u32::from(player.get()) == seat)
     } else {

@@ -163,7 +163,9 @@ impl Scope<'_> {
         }
         match filter {
             Filter::Whose(Players::DealtCombatDamageByThisThisTurn) => Ok(()),
-            Filter::Whose(players) | Filter::Owned(players) => self.players(players),
+            Filter::Whose(players) | Filter::Owned(players) | Filter::ProtectedBy(players) => {
+                self.players(players)
+            }
             Filter::AttackingPlayer(players) => attacked(players),
             Filter::Not(filter) => self.set_filter(filter),
             Filter::All(filters) | Filter::AnyOf(filters) => {
@@ -184,6 +186,7 @@ impl Scope<'_> {
                 ..
             } => Err(Malformed::StatValue(*value)),
             Filter::SameNameAs(objects)
+            | Filter::SharesCardTypeWith(objects)
             | Filter::OneOf(objects)
             | Filter::AttachedTo(objects)
             | Filter::InCombatWith(_, objects) => self.objects(objects),
@@ -228,6 +231,7 @@ impl Scope<'_> {
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
+            | Filter::ActivatedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Tapped
@@ -250,11 +254,13 @@ impl Scope<'_> {
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
+            | Filter::Transformed
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
             | Filter::HasAdventure
+            | Filter::DoubleFaced
             | Filter::Modal
             | Filter::Modified
             | Filter::Equipped

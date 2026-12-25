@@ -78,6 +78,10 @@ impl Ctx {
             ),
             Filter::Token => noun.adjectives.push("nontoken".to_owned()),
             Filter::FaceDown => noun.adjectives.push("face-up".to_owned()),
+            Filter::DoubleFaced => noun.adjectives.push("single-faced".to_owned()),
+            Filter::ActivatedThisTurn => {
+                noun.suffix("that wasn't activated this turn".to_owned());
+            }
             Filter::Nameless => noun.suffix("with a name".to_owned()),
             Filter::Commander => noun.adjectives.push("noncommander".to_owned()),
             Filter::Whose(players) => noun.suffix(self.controls(*players, false)),
@@ -156,6 +160,8 @@ impl Ctx {
             | Filter::GreatestOfController(..)
             | Filter::AttachedTo(_)
             | Filter::InCombatWith(..)
+            | Filter::ProtectedBy(_)
+            | Filter::Transformed
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::Saddled
@@ -175,6 +181,7 @@ impl Ctx {
             | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::SameNameAs(_)
+            | Filter::SharesCardTypeWith(_)
             | Filter::Chosen(_)
             | Filter::ChosenNumberIs(_)
             | Filter::Targets { .. }

@@ -1986,5 +1986,26 @@
     "scenario": "Two Bewitching Leechcrafts each take a counter before the creature untaps",
     "cr": "CR 614.5 (https://yawgatog.com/resources/magic-rules/#R6145): \"A replacement effect doesn't invoke itself repeatedly; it gets only one opportunity to affect an event or any modified events that may replace that event.\"",
     "reason": "Forge applies the ability of only one of the two Auras: it removes one counter and untaps the creature without asking the other ability about that untap. The untap that follows the first removal is a modified event, which the second ability has not had its one opportunity to replace, so it takes a second counter, as in Vellum and XMage."
+  },
+  {
+    "oracle": "forge",
+    "card": "Baral and Kari Zev",
+    "scenario": "generated 18: cast a matching spell on the battlefield and on to the next upkeep",
+    "cr": "CR 111.3 (https://yawgatog.com/resources/magic-rules/#R1113): \"The spell or ability that creates a token may define the values of any number of characteristics for the token. This becomes the token's 'text.' The characteristic values defined this way are functionally equivalent to the characteristic values that are printed on a card; for example, they define the token's copiable values. A token doesn't have any characteristics not defined by the spell or ability that created it.\"",
+    "reason": "Forge's First Mate Ragavan token has the creature type Monkey alone. The ability creates a Monkey Pirate, as Vellum and XMage have it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Baral and Kari Zev",
+    "scenario": "with no spell to cast First Mate Ragavan arrives with haste",
+    "cr": "CR 111.3 (https://yawgatog.com/resources/magic-rules/#R1113): \"The spell or ability that creates a token may define the values of any number of characteristics for the token. This becomes the token's 'text.' The characteristic values defined this way are functionally equivalent to the characteristic values that are printed on a card; for example, they define the token's copiable values. A token doesn't have any characteristics not defined by the spell or ability that created it.\"",
+    "reason": "Forge's First Mate Ragavan token has the creature type Monkey alone. The ability creates a Monkey Pirate, as Vellum and XMage have it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Mutagen Connoisseur",
+    "scenario": "only transformed permanents you control count",
+    "cr": "CR 701.27h (https://yawgatog.com/resources/magic-rules/#R70127h): \"Some spells and abilities refer to a 'transformed permanent.' This phrase refers to a double-faced permanent on the battlefield with its back face up. A permanent with its front face up is never considered a transformed permanent, even if it had its back face up previously. Similarly, an object represented by more than one card, such as a melded or merged permanent, is never considered a transformed permanent, even if it has components that are back face up. See rules 701.42, 'Meld,' and 731, 'Merging with Permanents.'\"",
+    "reason": "Forge counts Soporific Springs, a modal double-faced card with its back face up, as a transformed permanent. The card's ruling of 2023-04-14 says that modal double-faced permanents are never transformed permanents, no matter which faces are up. XMage counts one permanent, as Vellum does."
   }
 ]

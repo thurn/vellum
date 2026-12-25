@@ -600,6 +600,8 @@ impl<L: Layout> State<L> {
             self.has_subtype_without_reach(t, slot, word.read(words))
         } else if matches!(filter, Filter::HasAdventure) {
             self.has_adventure(t, slot)
+        } else if matches!(filter, Filter::DoubleFaced) {
+            self.is_double_faced(t, slot)
         } else if matches!(filter, Filter::Historic) {
             (Filter::HISTORIC_PARTS.iter()).any(|&part| self.passes_printed(t, slot, part, words))
         } else if let Filter::Not(filter) = filter {
@@ -773,87 +775,8 @@ pub fn basic_land_types_among(has: impl Fn(vellum_card::Subtype) -> bool) -> usi
         .count()
 }
 
-/// Whether `filter` reads `you` (through a player reference other than `EachPlayer`).
-fn depends_on_you(filter: Filter) -> bool {
-    match filter {
-        Filter::Whose(p) | Filter::Owned(p) | Filter::AttackingPlayer(p) => {
-            !matches!(p, Players::EachPlayer)
-        }
-        Filter::Not(f) | Filter::SharesNameWithAnother(f) | Filter::EquippedWith(f) => {
-            depends_on_you(*f)
-        }
-        // What a spell targets is read for its controller, and an Aura "you control" is one
-        // of the reader's.
-        Filter::Targets { .. }
-        | Filter::EnchantedByYou
-        | Filter::DealtDamageByMatchingThisTurn(_)
-        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
-        | Filter::DealtCombatDamageToYouThisTurn => true,
-        Filter::All(fs) | Filter::AnyOf(fs) => fs.iter().any(|&f| depends_on_you(f)),
-        Filter::Any
-        | Filter::Types(_)
-        | Filter::Supertypes(_)
-        | Filter::Historic
-        | Filter::SubtypeWord(_)
-        | Filter::ColorWords(_)
-        | Filter::Colorless
-        | Filter::SharesColorWithThis
-        | Filter::Colored
-        | Filter::OwnedByController
-        | Filter::Tapped
-        | Filter::Attacking
-        | Filter::AttackingYouOrYourPlaneswalkers
-        | Filter::Unblocked
-        | Filter::Blocking
-        | Filter::Blocked
-        | Filter::EnteredThisTurn
-        | Filter::PutIntoGraveyardThisTurn
-        | Filter::DealtDamageThisTurn
-        | Filter::HasDealtDamage
-        | Filter::DealtDamageAsSourceThisTurn
-        | Filter::AttackedThisCombat
-        | Filter::AttackedThisTurn
-        | Filter::WithCounter(_)
-        | Filter::Token
-        | Filter::Commander
-        | Filter::Named(_)
-        | Filter::Stat { .. }
-        | Filter::ManaCostIs(_)
-        | Filter::ManaCostHasX
-        | Filter::Keywords(_)
-        | Filter::HasWarp
-        | Filter::Warped
-        | Filter::Renowned
-        | Filter::Suspected
-        | Filter::GreatestOfController(..)
-        | Filter::Unpaired
-        | Filter::RingBearer(_)
-        | Filter::FaceDown
-        | Filter::Nameless
-        | Filter::Saddled
-        | Filter::HasFlashback
-        | Filter::HasDisguise
-        | Filter::HasAdventure
-        | Filter::Modal
-        | Filter::CrewedByThisThisTurn
-        | Filter::CrewedOrSaddledThisThisTurn
-        | Filter::DealtDamageByThisThisTurn
-        | Filter::Modified
-        | Filter::Equipped
-        | Filter::Enchanted { .. }
-        | Filter::Multicolored
-        | Filter::SharesCreatureTypeWithThis
-        | Filter::HasActivatedAbility
-        | Filter::NoAbilities
-        | Filter::SameNameAs(_)
-        | Filter::AttachedTo(_)
-        | Filter::InCombatWith(..)
-        | Filter::OneOf(_)
-        | Filter::Chosen(_)
-        | Filter::ChosenNumberIs(_)
-        | Filter::InZone(_) => false,
-    }
-}
+mod depends_on_you;
+use depends_on_you::depends_on_you;
 
 #[cfg(test)]
 mod tests;
