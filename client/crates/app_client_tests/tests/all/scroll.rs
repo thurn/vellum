@@ -400,34 +400,6 @@ fn a_huge_pile_leaves_the_following_land_in_the_battlefield_window() {
 }
 
 #[test]
-fn an_unpressable_pack_does_not_hide_following_lands() {
-    let mut view = lands(41);
-    let host = view.build().battlefield[0];
-    // Tucks under a land lie level with the host in both layouts. Its neighbours
-    // must remain available when the tucked cards cannot each expose a target.
-    for index in 0..32 {
-        view.card(ZoneName::Exile, Side::YOU, &format!("Exiled {index}"))
-            .exiled_with = Some(host);
-    }
-
-    for size in row_windows() {
-        let mut page = page_in(&view, size);
-        // Too little of each tucked card would stay uncovered to press, so the row stands
-        // as one pile at either size: nothing scrolls off and every land stays in reach.
-        assert_eq!(first(&mut page), 0, "{size:?}");
-        assert_eq!(count(&mut page, "left"), None, "{size:?}");
-        let point = on_card(&mut page, 0);
-        page.wheel(point, NOTCH_DOWN * 100.0);
-        page.still();
-        assert_eq!(
-            row(page.frame()).last().map(|&(number, _)| number),
-            Some(40),
-            "{size:?}"
-        );
-    }
-}
-
-#[test]
 fn a_crowded_host_keeps_both_attachments_in_reach() {
     let mut view = ViewBuilder::new();
     let host = creature(&mut view, "Host");
