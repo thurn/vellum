@@ -16,8 +16,9 @@ pub enum Join {
     /// "Draw a card. Then scry 1."
     StopThen,
     /// "Put a +1/+1 counter on this creature and a +1/+1 counter on target creature": "and",
-    /// with the verb said once.
-    AndSharedVerb,
+    /// with the verb said once. Also a subject said once: "gets +3/+3 until end of turn
+    /// and must be blocked".
+    AndShared,
 }
 
 /// The word Oracle text uses for an object that the ability has named. The text writes the

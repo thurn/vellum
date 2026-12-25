@@ -108,4 +108,4 @@ def test_a_verb_that_two_counters_share_is_recorded() -> None:
         "Put a +1/+1 counter on target creature and a +1/+1 counter on up to one "
         "target Merfolk.",
     )
-    assert join_marks(lines) == ".joined(&[Join::AndSharedVerb])"
+    assert join_marks(lines) == ".joined(&[Join::AndShared])"

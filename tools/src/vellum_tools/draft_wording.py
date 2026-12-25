@@ -54,8 +54,8 @@ JOIN: re.Pattern[str] = re.compile(
     # "Put a counter on this creature and a counter on that one": one verb for two.
     r"|(?P<shared> and (?=(?:a|an|one|two|three) (?:[+-]\d/[+-]\d|[a-z]+) counters? on\b))"
     # What a creature that the first instruction changed can or does next.
-    r"|(?P<also>(?<=until end of turn) and (?=(?:can't|must|can)\b)"
-    r"|,? and (?=(?:it|that creature) (?:gains|loses|can't)\b|it must\b|"
+    r"|(?P<bare>(?<=until end of turn) and (?=(?:can't|must|can)\b))"
+    r"|(?P<also>,? and (?=(?:it|that creature) (?:gains|loses|can't)\b|it must\b|"
     r"you may choose new targets\b))",
     re.IGNORECASE,
 )
@@ -169,7 +169,8 @@ def join_marks(lines: Sequence[str]) -> str:
                 "stop_then": "StopThen",
                 "stop": "Stop",
                 "then": "Then",
-                "shared": "AndSharedVerb",
+                "shared": "AndShared",
+                "bare": "AndShared",
             }.get(kind, "And")
         )
     you = you_marks(text, bounds)
