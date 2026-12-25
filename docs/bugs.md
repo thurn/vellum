@@ -18,6 +18,7 @@ was not found and fixed in the same session. Newest first.
   countered, and the damage read its mana value as 0. The spell was kept as it
   last was only for a trigger that copies it itself, not for one that carries it
   to a reflexive ability. Guard: the same scenarios.
+
 - A player with five or more Powerstone tokens, in a game with a priced mana
   ability such as Standing Stones, was counted as able to pay any cost. Random
   games reported "the cached funds disagree with the sequence reference", and a
@@ -30,6 +31,7 @@ was not found and fixed in the same session. Newest first.
   `the_funds_count_a_fifth_source_beside_a_priced_ability` and
   `a_convoke_spell_is_not_offered_for_five_sources_it_cannot_spend` in
   `engine/crates/vellum_rules_tests/tests/all/spent_on_anything_else.rs`.
+
 - Countering the ability of one token of a stack, with an effect that says its
   source loses all abilities, stripped every token of the stack, because the
   stack is one object to a continuous effect. One token is now split off before
@@ -152,6 +154,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/casting/colorless_as_color.rs`. No
   type can guard the class, since the checks of a cast before it is on the stack
   read the permission by hand.
+
 - **A spell cast through Festival of Embers could be paid for with life its
   caster did not have.** With 1 life, a Lightning Bolt in the graveyard and Mana
   Confluence as the only land, the Bolt was offered, though the Festival's 1
