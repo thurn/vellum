@@ -121,8 +121,10 @@ def graveyard_used_up(
     """Whether `source` targets cards "from a single graveyard" and the last one chosen, a card
     that only one player's graveyard started with, leaves no other card there to choose.
     """
+    if source is None:
+        return False
     left = p.graveyard_cards
-    if source is None or left is None:
+    if left is None:
         return False
     if "single graveyard" not in ex.faces.oracle.get(source, ""):
         return False
