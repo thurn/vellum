@@ -631,16 +631,18 @@ def refuse_card_bugs(setup: Json, actions: list[Json]) -> None:
     writes with its effect for "target player sacrifices" and no target."""
     bugs = cast(dict[str, Json], json.loads(CARD_BUGS.read_text(encoding="utf-8")))
     asserted = [cast(Json, a["assertion"]) for a in actions if a["action"] == "Assert"]
-    states = [a for a in asserted if a["assert"] == "PermanentState"]
+    states = [
+        (cast(Json, a["object"]), cast(Json, a["state"]))
+        for a in asserted
+        if a["assert"] == "PermanentState"
+    ]
     for card, bug in bugs.items():
         if subtype := bug.get("counts_every_players"):
-            owners = {
-                a["object"]["player"] for a in states if a["object"]["name"] == card
-            }
+            owners = {of["player"] for of, _ in states if of["name"] == card}
             if owners and any(
-                a["object"]["player"] not in owners
-                and subtype in a["state"]["subtypes"]
-                for a in states
+                of["player"] not in owners
+                and subtype in cast(list[str], state["subtypes"])
+                for of, state in states
             ):
                 raise Unsupported(f"XMage's {card} counts another player's {subtype}s")
         # A card that started in one of these zones says nothing about its leaving.
