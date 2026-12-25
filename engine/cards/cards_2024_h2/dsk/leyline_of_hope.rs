@@ -66,6 +66,14 @@ pub mod scenarios {
                 ME.life(27),
                 ME.pt(BEARS, 6, 6),
             ]),
+        // "If you would gain life": an opponent gains the 5 alone.
+        Scenario::new("Leyline of Hope adds nothing to an opponent's life gain")
+            .interaction(&[PASSAGE])
+            .at(2, P1, TurnStep::PrecombatMain)
+            .battlefield(P0, &[LEYLINE])
+            .battlefield(P1, &[PLAINS, PLAINS])
+            .hand(P1, &[PASSAGE])
+            .actions(&[THEM.casts(PASSAGE), Resolve, THEM.life(25)]),
         Scenario::new("a Leyline of Hope in the opening hand begins on the battlefield")
             .pregame(P1)
             .library(
