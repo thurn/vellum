@@ -547,7 +547,10 @@ impl Mode {
             .flat_map(|way| &way.captions)
             .any(|caption| {
                 caption.casting.as_ref().is_some_and(|cost| {
-                    matches!(cost.kind, CastingName::Kicker | CastingName::Gift)
+                    matches!(
+                        cost.kind,
+                        CastingName::Kicker | CastingName::Gift | CastingName::Bargain
+                    )
                 })
             })
             // The chooser of a spell that may collect evidence (`vYdcbVfqAvQ 29:46`).

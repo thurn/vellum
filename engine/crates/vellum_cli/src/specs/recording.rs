@@ -4,7 +4,7 @@
 use vellum_engine::card::Purpose;
 use vellum_session::ipc::FixtureMessage;
 use vellum_session::prompt::{ButtonId, PromptView, ShapeBody};
-use vellum_session::script::Mark;
+use vellum_session::script::{Mark, Subject};
 use vellum_session::{GameUpdate, Status};
 
 use super::describe::play_to_decision;
@@ -13,7 +13,9 @@ use crate::Catalog;
 use crate::fixture::clicks::{self, Written};
 
 /// Record the same opening views as the live spec. For a range of modes or an
-/// optional multi-card look, also record the first two presses and confirmation.
+/// optional multi-card look, also record the first two presses and confirmation. For a
+/// sacrifice that can take something behind another permanent, record that pick without its
+/// confirmation, so that a replay rests on the selected strip.
 /// The other seat sees only the actions its own session publishes.
 pub fn recording(
     catalog: &'static Catalog,
@@ -31,7 +33,13 @@ pub fn recording(
     if view == View::Yours
         && let Status::Deciding { decision } = &reached.update.view.status
     {
-        let picks = presses(&decision.prompt);
+        let attached = super::auto::sacrifices(&reached.update.view)
+            .into_iter()
+            .find(|object| object.attached_to.is_some());
+        let picks = attached.map_or_else(
+            || presses(&decision.prompt),
+            |object| vec![Written::On(Subject::Object { slot: object.slot })],
+        );
         if !picks.is_empty() {
             clicks::play(
                 &picks,

@@ -426,7 +426,7 @@ impl Objects {
                 Opens::Picks
             },
             ends,
-            confirmed: costs::waits_for_button(purpose),
+            confirmed: costs::waits_for_button(purpose, decision.cancellable),
             pile: None,
             friendly: None,
             aim: None,
@@ -765,7 +765,7 @@ impl Objects {
         }
         let confirms = !self.answers_by_click();
         let ready = self.ready();
-        // A required sacrifice and a target with no Submit 0 of its own show a disabled one
+        // A sacrifice an effect requires and a target with no Submit 0 of its own show a disabled one
         // until a click answers, so the target step reads as its own prompt before a cost's.
         let target = self.friendly.is_some() && (!self.declines() || self.may_target);
         // Arena has one button for a sacrifice or a discard: the decline until something is
