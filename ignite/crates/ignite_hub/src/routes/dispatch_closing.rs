@@ -530,9 +530,86 @@ fn switch_proven(
     Ok(matches)
 }
 
-/// Settle a gate run on staging without a push. The daemon re-reads the remote
-/// after the gate. Check the latest receipt again under the landing write lock
-/// so a landing accepted in the meantime invalidates the report.
+fn restore_staging_accepted_at(
+    tx: &Transaction,
+    ticket: &Ticket,
+    proof: &RegressionRestore,
+    now: Timestamp,
+) -> Result<Timestamp, Response> {
+    let accepted_at: Option<String> = tx
+        .query_row(
+            "SELECT accepted_at FROM candidate_receipts
+         WHERE commit_sha = ?1 AND accepted_at IS NOT NULL",
+            params![proof.staging.as_str()],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(sql_failure)?;
+    let Some(accepted_at) = accepted_at else {
+        return Err(conflict(
+            "the gate ran on an unaccepted staging commit. Run ignite land again",
+            Some(ticket),
+        ));
+    };
+    let accepted_at = Timestamp::parse(&accepted_at)
+        .map_err(|e| Response::json(500, &json!({"error": e.to_string()})))?;
+    let latest: Option<String> = tx
+        .query_row(
+            "SELECT commit_sha FROM candidate_receipts WHERE accepted_at IS NOT NULL
+         ORDER BY accepted_at DESC, commit_sha DESC LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(sql_failure)?;
+    let max_age_s = ignite_core::config::Land::default().max_base_age_hours * 3600.0;
+    if latest.as_deref() != Some(proof.staging.as_str())
+        && now.seconds_since(accepted_at) > max_age_s
+    {
+        return Err(conflict(
+            "the gate ran on a staging commit older than the base age limit. Run ignite land again",
+            Some(ticket),
+        ));
+    }
+    Ok(accepted_at)
+}
+
+fn ensure_after_switch_off(
+    tx: &Transaction,
+    ticket: &Ticket,
+    check: &CheckName,
+    accepted_at: Timestamp,
+) -> Result<(), Response> {
+    let switched_off_at: Option<String> = tx
+        .query_row(
+            "SELECT at FROM check_state_changes
+         WHERE check_name = ?1 AND state = 'off'
+         ORDER BY id DESC LIMIT 1",
+            params![check.as_str()],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(sql_failure)?;
+    if let Some(off_at) = switched_off_at {
+        let off_at = Timestamp::parse(&off_at)
+            .map_err(|e| Response::json(500, &json!({"error": e.to_string()})))?;
+        if accepted_at < off_at {
+            return Err(conflict(
+                &format!(
+                    "the gate ran on a staging commit from before {check} was switched off. Run ignite land again"
+                ),
+                Some(ticket),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Settle a gate run on staging without a push. Accepts any accepted staging commit in
+/// `candidate_receipts` that is at least as recent as each check's switch-off and, when
+/// `staging` has moved since, within the default `max_base_age_hours` window. If a later
+/// commit on `staging` broke the check again, tip verification catches it as it does for
+/// any other commit.
 pub(crate) fn restore(
     conn: &mut Connection,
     writer: &crate::auth::Writer,
@@ -551,21 +628,7 @@ pub(crate) fn restore(
             Some(&ticket),
         ));
     }
-    let latest: Option<String> = tx
-        .query_row(
-            "SELECT commit_sha FROM candidate_receipts WHERE accepted_at IS NOT NULL
-         ORDER BY accepted_at DESC, commit_sha DESC LIMIT 1",
-            [],
-            |row| row.get(0),
-        )
-        .optional()
-        .map_err(sql_failure)?;
-    if latest.as_deref() != Some(proof.staging.as_str()) {
-        return Err(conflict(
-            "the gate needs the latest accepted staging commit. Run ignite land again",
-            Some(&ticket),
-        ));
-    }
+    let accepted_at = restore_staging_accepted_at(&tx, &ticket, proof, now)?;
     if proof.passes.is_empty() {
         return Err(conflict(
             "the gate reported no passing checks",
@@ -574,6 +637,7 @@ pub(crate) fn restore(
     }
     let families = super::family_platforms(&tx).map_err(|e| store_failure(&e))?;
     for key in &proof.passes {
+        ensure_after_switch_off(&tx, &ticket, &key.check, accepted_at)?;
         let note = format!(
             "The gate passed on staging {} with input hash {}.",
             proof.staging, key.hash

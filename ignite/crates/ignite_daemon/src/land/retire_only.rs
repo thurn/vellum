@@ -7,8 +7,9 @@
 //!
 //! Such a landing judges only the ticket's held switched-off checks, their required builds, and
 //! authoritative listings of the families needed for explicit retirements at the staging tip,
-//! without running unrelated families. When `staging` advances before restoration completes, it
-//! rebases onto the new tip and revalidates the held inputs there.
+//! without running unrelated families. It sends a passing run's staging commit to the hub even
+//! when `staging` advanced meanwhile, and rebases onto the new tip only if the hub rejects that
+//! staging commit as unaccepted or stale.
 
 use ignite_core::ids::{Commit, SessionId, TicketId};
 use ignite_core::protocol::Class;
@@ -29,8 +30,9 @@ use crate::steps;
 impl Landing {
     /// Verify held checks against staging without manufacturing a landing.
     ///
-    /// Loops when `staging` advances while the held checks run, rebasing onto the new tip and
-    /// revalidating only the held checks and retirement families against the new tip's inputs.
+    /// Sends the passing run's staging commit to the hub even when `staging` moved during the
+    /// gate. Loops only if the hub rejects that staging commit as unaccepted or stale, rebasing
+    /// onto the new tip and revalidating only the held checks and retirement families there.
     pub(super) fn settle_without_commits(
         &self,
         ctx: &Context,
@@ -42,7 +44,6 @@ impl Landing {
         if !off.any() {
             return Err(nothing_to_land(&staging));
         }
-        let io = |e: Error| Box::new(error_reply(&e));
         let ticket = held.ticket.clone();
         let session = held.session.clone().ok_or_else(|| {
             stop(
@@ -77,9 +78,6 @@ impl Landing {
                         "held checks still fail on staging. Fix them and run ignite land again",
                     )],
                 ));
-            }
-            if !settled.switch_on.is_empty() && ctx.git.tip(&staging).map_err(io)? != tip {
-                continue;
             }
             match finish_staging(ctx, args, &ticket, &session, &tip, &settled, &run) {
                 Ok(reply) => return Ok(reply),
@@ -203,7 +201,10 @@ fn finish_staging(
         };
         match ctx.hub.restore_regressions(&proof) {
             Ok(()) => {}
-            Err(Error::Conflict(_)) if ctx.git.tip(staging).map_err(io)? != *tip => {
+            Err(Error::Conflict(message))
+                if is_stale_staging_conflict(&message)
+                    && ctx.git.tip(staging).map_err(io)? != *tip =>
+            {
                 return Err(FinishError::Moved);
             }
             Err(error) => return Err(io(error)),
@@ -232,4 +233,8 @@ fn finish_staging(
     }
     lines.push(line("next", "run ignite close -m \"<reason>\""));
     Ok(Reply::text(Exit::Success, render(&lines)))
+}
+
+fn is_stale_staging_conflict(message: &str) -> bool {
+    message.contains("staging commit")
 }

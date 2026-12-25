@@ -83,6 +83,8 @@ pub struct LeaseHub {
     pub emergency_down: AtomicBool,
     /// Proofs passed to `POST /regressions/restore`, in call order.
     pub restored: Mutex<Vec<ignite_core::protocol::hub::RegressionRestore>>,
+    /// Queued conflict messages returned by `POST /regressions/restore`, in call order.
+    pub restore_conflicts: Mutex<VecDeque<String>>,
 }
 
 impl LeaseHub {
@@ -478,6 +480,9 @@ impl Hub for LeaseHub {
         &self,
         proof: &ignite_core::protocol::hub::RegressionRestore,
     ) -> Result<()> {
+        if let Some(message) = self.restore_conflicts.lock().unwrap().pop_front() {
+            return Err(Error::Conflict(message));
+        }
         self.restored.lock().unwrap().push(proof.clone());
         let mut open = self.open_regressions()?;
         for key in &proof.passes {

@@ -133,6 +133,7 @@ fn world_with(
         moves_to: Mutex::new(None),
         emergency_down: AtomicBool::new(false),
         restored: Mutex::default(),
+        restore_conflicts: Mutex::default(),
     });
     hub.hub.set_open_regressions(Vec::new());
     let git = Arc::new(TestGit::with_clock(

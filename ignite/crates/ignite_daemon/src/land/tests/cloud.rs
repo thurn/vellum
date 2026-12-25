@@ -99,6 +99,7 @@ impl Container {
             moves_to: Mutex::new(None),
             emergency_down: AtomicBool::new(false),
             restored: Mutex::default(),
+            restore_conflicts: Mutex::default(),
         });
         let gate = Arc::new(CacheGate {
             checks,
@@ -373,6 +374,12 @@ fn a_gate_on_staging_carries_over_when_an_unrelated_landing_moves_staging() {
         }]);
     let land_other = container.f.land_other_hook();
     container
+        .hub
+        .restore_conflicts
+        .lock()
+        .unwrap()
+        .push_back("the gate ran on an unaccepted staging commit. Run ignite land again".into());
+    container
         .gate
         .hooks
         .lock()
@@ -405,6 +412,12 @@ fn a_gate_on_staging_reruns_when_staging_touches_a_held_check_input() {
             retiring: false,
         }]);
     let land_other = container.f.land_other_hook();
+    container
+        .hub
+        .restore_conflicts
+        .lock()
+        .unwrap()
+        .push_back("the gate ran on an unaccepted staging commit. Run ignite land again".into());
     container
         .gate
         .hooks

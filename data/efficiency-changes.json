@@ -3925,5 +3925,10 @@
     "label": "Compiling `vellum_engine` takes about a quarter less CPU. Rules code that took a closure as a generic parameter was compiled again for every caller and both layouts, and the largest such functions now take a `dyn` closure, so they are compiled once for each layout. A large game also pays every cost in one integer width instead of three, and short lists share one sort. On one Mac a non-incremental compile fell from a mean of 178 to 131 CPU-seconds over three alternating pairs. Baseline on December 24, 2026 (Pacific): 169 CPU-seconds for one compile on the fleet and 252 in the cloud. Judge it by those two figures, and by the median and ninth in ten of all landings (18 and 86 minutes that day), which must not rise.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A commit-less restoration of switched-off checks (`POST /regressions/restore`) no longer discards a passing run when `staging` advances while the held checks run, and the hub accepts any accepted `staging` commit at least as recent as each check's switch-off (and within `max_base_age_hours` when superseded) instead of requiring the single latest accepted commit. On December 24, 2026 between 10:19 PM and 11:24 PM Pacific, one triage ticket lost five consecutive passes (over 71 minutes, including 30.4 minutes rebuilding `client-headless` and 25.0 minutes running `client-corpus-coverage:cards_1993`) because `staging` moved every few minutes during each 10-to-13-minute pass. Judge it by passes lost to a moved `staging` in commit-less restorations (5 passes and 71+ minutes on December 24), and by the overall 6-hour landing median (18 minutes) and ninth in ten (143 minutes).",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

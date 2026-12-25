@@ -288,13 +288,15 @@ fn a_check_unowned_for_an_hour_files_an_alert() {
 }
 
 #[test]
-fn only_a_current_staging_gate_restores_held_checks_through_two_upkeep_passes() {
+fn staging_gate_restores_held_checks_after_staging_advances_and_rejects_stale_commits() {
     use crate::routes::dispatch::tests::{claim, post};
     use crate::routes::{Request, checks};
     use serde_json::json;
 
     let mut conn = hub::open_in_memory().unwrap();
     let clock = start();
+    hub::candidate_round::accept(&conn, &"aaaa".parse().unwrap(), clock.now(), false).unwrap();
+    clock.advance(1.0);
     let names = ["pytest:one", "pytest:two"];
     for name in names {
         off(&mut conn, name, "train", &clock);
@@ -311,7 +313,7 @@ fn only_a_current_staging_gate_restores_held_checks_through_two_upkeep_passes() 
     );
     let close =
         json!({"ticket": owner, "machine": "m-1", "session": "local_a", "reason": "already fixed"});
-    for commit in ["aaaa", "bbbb"] {
+    for commit in ["bbbb", "cccc"] {
         clock.advance(1.0);
         hub::candidate_round::accept(&conn, &commit.parse().unwrap(), clock.now(), false).unwrap();
     }
@@ -337,6 +339,7 @@ fn only_a_current_staging_gate_restores_held_checks_through_two_upkeep_passes() 
     let mut wrong = two.clone();
     wrong["platform"] = json!("macos");
     for (commit, passes) in [
+        ("dead", json!([one, two])),
         ("aaaa", json!([one, two])),
         ("bbbb", json!([])),
         ("bbbb", json!([one])),
@@ -353,6 +356,7 @@ fn only_a_current_staging_gate_restores_held_checks_through_two_upkeep_passes() 
             );
         }
     }
+    // `bbbb` is accepted after the switch-off; it still restores after `cccc` has landed.
     assert_eq!(prove(&mut conn, "bbbb", json!([one, two])), 200);
     assert_eq!(post(&mut conn, "/close", &close, clock.now()).0, 200);
     for _ in 0..2 {
@@ -365,4 +369,45 @@ fn only_a_current_staging_gate_restores_held_checks_through_two_upkeep_passes() 
             );
         }
     }
+}
+
+#[test]
+fn restore_rejects_superseded_staging_commit_past_base_age_limit() {
+    use crate::routes::dispatch::tests::{claim, post};
+    use crate::routes::{Request, checks};
+    use serde_json::json;
+
+    let mut conn = hub::open_in_memory().unwrap();
+    let clock = start();
+    off(&mut conn, "pytest:one", "train", &clock);
+    let owner = restore(&mut conn, clock.now()).unwrap().remove(0);
+    assert_eq!(
+        post(&mut conn, "/claims", &claim(&owner, "local_a"), clock.now()).0,
+        200
+    );
+    clock.advance(1.0);
+    hub::candidate_round::accept(&conn, &"bbbb".parse().unwrap(), clock.now(), false).unwrap();
+    clock.advance(1.0);
+    hub::candidate_round::accept(&conn, &"cccc".parse().unwrap(), clock.now(), false).unwrap();
+    clock.advance(ignite_core::config::Land::default().max_base_age_hours * 3600.0 + 1.0);
+    let pass = json!([{"check":"pytest:one", "hash":"a".repeat(64), "platform":null}]);
+    let prove = |conn: &mut Connection, staging: &str| {
+        let request = Request {
+            method: "POST".into(),
+            path: "/regressions/restore".into(),
+            query: vec![],
+            headers: vec![],
+            writer: Some(crate::auth::Writer {
+                machine: "m-1".parse().unwrap(),
+                actor: "local_a".into(),
+            }),
+            body: serde_json::to_vec(
+                &json!({"ticket":owner,"session":"local_a","staging":staging,"passes":pass}),
+            )
+            .unwrap(),
+        };
+        checks::handle(conn, &request, clock.now()).unwrap().status
+    };
+    assert_eq!(prove(&mut conn, "bbbb"), 409);
+    assert_eq!(prove(&mut conn, "cccc"), 200);
 }

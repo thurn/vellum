@@ -3672,8 +3672,20 @@ The steps, in order:
    2026 such a ticket ran its whole gate on the newest `staging` commit instead,
    again at each new one: that day two finished changes lost 12 passes, 331
    minutes, because a commit reached `staging` every few minutes and a gate took
-   25 to 45. Strict mode, a change to Ignite's own source and one that the
-   express lane takes still gate on the exact tip.
+   25 to 45. A landing with no commit to push that restores a held switched-off
+   check (`POST /regressions/restore`) does not wait for `staging` to hold still
+   either. It runs only the ticket's held checks at the current `staging` tip
+   and sends that commit to the hub even if `staging` moved while the checks
+   ran. The hub accepts any accepted `staging` commit in `candidate_receipts`
+   that is at least as recent as each check's switch-off and, when `staging`
+   has moved since, within `max_base_age_hours`. If a later commit on `staging`
+   broke the check again, tip verification catches it as it does for any other
+   commit. Until December 24, 2026 such a restoration discarded a passing run
+   whenever `staging` moved and required the single latest accepted commit, so a
+   triage ticket for a 10-to-13-minute check lost five consecutive passes (over
+   71 minutes) between 10:19 PM and 11:24 PM Pacific while `staging` advanced
+   every few minutes. Strict mode, a change to Ignite's own source and one that
+   the express lane takes still gate on the exact tip.
 5. Tell the hub, record the commits and the files they touch on the ticket with
    the agent's note, close the ticket, and release the ticket tree parked at its
    own `HEAD`, which is what its builds match: the pushed commit exists only in

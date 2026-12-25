@@ -876,13 +876,14 @@ fn held_with_unrelated_family() -> World {
     world
 }
 
-/// A worker whose fix already reached staging has no commit to land. When staging moves with an
-/// unrelated landing while the held check runs, revalidating only the held check skips unrelated
-/// families, reuses the passing key on unchanged inputs, and restores at the current staging tip.
+/// A worker whose fix already reached staging has no commit to land. When staging moves while the
+/// held check runs, `settle_without_commits` skips unrelated families and restores the check in
+/// one pass on the staging commit that passed, without discarding the run.
 #[test]
-fn no_commit_restoration_on_moving_staging_skips_unrelated_families_and_restores_on_current_pass() {
+fn no_commit_restoration_on_moving_staging_skips_unrelated_families_and_restores_in_one_pass() {
     let world = held_with_unrelated_family();
     world.hold("tree-01", "t.1", "local_a", &[]);
+    let first_tip = world.git.tip_now();
     let git = world.git.clone();
     world
         .gate
@@ -902,13 +903,14 @@ fn no_commit_restoration_on_moving_staging_skips_unrelated_families_and_restores
         reply.text
     );
     assert!(world.landings().is_empty());
+    assert_ne!(world.git.tip_now(), first_tip);
     let restored = world.hub.restored.lock().unwrap();
     assert_eq!(restored.len(), 1, "{restored:?}");
-    assert_eq!(restored[0].staging, world.git.tip_now());
+    assert_eq!(restored[0].staging, first_tip);
     assert_eq!(restored[0].passes.len(), 1);
     assert_eq!(restored[0].passes[0].check.as_str(), "platform:ffi");
     let judged = world.gate.judged.lock().unwrap();
-    assert_eq!(judged.len(), 2, "{judged:?}");
+    assert_eq!(judged.len(), 1, "{judged:?}");
     assert!(
         judged
             .iter()
@@ -916,19 +918,15 @@ fn no_commit_restoration_on_moving_staging_skips_unrelated_families_and_restores
         "unrelated families were judged: {judged:?}"
     );
     let passes = world.gate.passes.lock().unwrap();
-    assert_eq!(passes.len(), 2, "{passes:?}");
+    assert_eq!(passes.len(), 1, "{passes:?}");
     assert_eq!(passes[0], vec!["platform:ffi".to_owned()]);
-    assert!(
-        passes[1].is_empty(),
-        "unchanged held inputs should hit cache on the moved tip: {passes:?}"
-    );
 }
 
-/// If staging advances during a no-commit restoration and breaks the held check's inputs, the
-/// revalidation pass re-runs the held check against the new tip and rejects the stale pass from
-/// the earlier tip.
+/// If the hub rejects the first pass's staging commit as unaccepted or stale after staging
+/// advances and breaks the held check's inputs, the retry pass re-runs the held check against the
+/// new tip and fails instead of restoring.
 #[test]
-fn no_commit_restoration_rejects_stale_evidence_when_moving_staging_breaks_held_check() {
+fn no_commit_restoration_retries_on_stale_staging_conflict_and_rejects_broken_new_tip() {
     let world = held_with_unrelated_family();
     world
         .gate
@@ -937,6 +935,12 @@ fn no_commit_restoration_rejects_stale_evidence_when_moving_staging_breaks_held_
         .unwrap()
         .push(("platform:ffi", "a.txt", "broken"));
     world.hold("tree-01", "t.1", "local_a", &[]);
+    world
+        .hub
+        .restore_conflicts
+        .lock()
+        .unwrap()
+        .push_back("the gate ran on an unaccepted staging commit. Run ignite land again".into());
     let git = world.git.clone();
     world
         .gate
@@ -960,6 +964,36 @@ fn no_commit_restoration_rejects_stale_evidence_when_moving_staging_breaks_held_
             .all(|(_, families)| families == &vec!["platform".to_owned()]),
         "unrelated families were judged: {judged:?}"
     );
+}
+
+/// A conflict from `POST /regressions/restore` that is not about an unaccepted or stale staging
+/// commit (such as a platform mismatch) returns immediately without retrying even when staging
+/// moved during the gate.
+#[test]
+fn no_commit_restoration_does_not_retry_non_staging_conflict() {
+    let world = held_with_unrelated_family();
+    world.hold("tree-01", "t.1", "local_a", &[]);
+    world
+        .hub
+        .restore_conflicts
+        .lock()
+        .unwrap()
+        .push_back("platform:ffi needs a pass on its owner's required platform".into());
+    let git = world.git.clone();
+    world
+        .gate
+        .hooks
+        .lock()
+        .unwrap()
+        .push_back(Box::new(move || {
+            git.land_other(&[("c.txt", "unrelated ui change")]);
+        }));
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+    assert!(world.hub.restored.lock().unwrap().is_empty());
+    assert_eq!(world.gate.judged.lock().unwrap().len(), 1);
 }
 
 /// A failing held check on staging is rejected without running unrelated families or restoring
