@@ -57,6 +57,10 @@ pub enum DesignationView {
     Level { level: u8 },
     /// A Case that is solved ([CR 720.3b](https://yawgatog.com/resources/magic-rules/#R7203b)).
     Solved,
+    /// A permanent with a "To solve" ability printed on it that is not solved yet
+    /// ([CR 720.3a](https://yawgatog.com/resources/magic-rules/#R7203a)). Not a rules
+    /// designation; Arena badges it (`VBLoMG5n7uQ` 21:12).
+    Unsolved,
     /// A monstrous permanent ([CR 701.37b](https://yawgatog.com/resources/magic-rules/#R70137b)).
     Monstrous,
     /// A saddled Mount ([CR 702.171b](https://yawgatog.com/resources/magic-rules/#R702171b)); Arena badges it (`3sEoP_s4DQE` 54:08.0).

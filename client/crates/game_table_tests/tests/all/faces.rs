@@ -137,6 +137,10 @@ fn a_triggered_ability_is_found_by_its_lead_word_or_reminder_text() {
     assert!(triggered("Ward—Discard a card."));
     assert!(triggered("Flying, ward {2}"));
     assert!(!triggered("Equipped creature has ward {1}."));
+    // A Case's reminder text says when it is solved with no "At".
+    assert!(triggered(
+        "To solve — You have no cards in hand. (If unsolved, solve at the beginning of your end step.)"
+    ));
 }
 
 #[test]
@@ -622,4 +626,40 @@ fn a_room_shows_one_half_only_on_the_stack_and_for_its_abilities() {
     }
     let island = list.find("Island").unwrap();
     assert_eq!(shows(island), None);
+}
+
+/// A Case has its "Solved" ability only once it is solved (CR 720.3c), so until then its face says
+/// which paragraphs hold, and the host dims the other.
+#[test]
+fn an_unsolved_case_dims_its_solved_paragraph() {
+    use vellum_protocol::protocol::{DesignationView, Side, ZoneName};
+
+    let name = "Case of the Crimson Pulse";
+    let mut list = FaceList::from_records(&card_records_among([name], TokenMakers::NONE));
+    list.add_plates();
+    let base = list.find(name).unwrap();
+    let mut builder = ViewBuilder::new();
+    for designation in [DesignationView::Unsolved, DesignationView::Solved] {
+        let case = builder.card(ZoneName::Battlefield, Side::YOU, name);
+        case.designations = vec![designation];
+    }
+    builder.card(ZoneName::Hand, Side::YOU, name);
+    let view = builder.build();
+    assert!(list.sync_view(&view, &game_table::words::english()));
+    assert!(!list.sync_view(&view, &game_table::words::english()));
+    // The ability that solves it is the second trigger and wears its own paragraph on the stack.
+    for (nth, lead) in [(0, "When this Case"), (1, "To solve"), (2, "Solved")] {
+        let plate = list.plate(name, None, true, nth).expect("a trigger plate");
+        let says = &list.get(plate).unwrap().plate.as_ref().unwrap().rules;
+        assert!(says.starts_with(lead), "{nth}: {says}");
+    }
+    let [unsolved, solved, in_hand] =
+        [0, 1, 2].map(|nth| list.find_object(&view.objects[nth]).unwrap());
+    assert_ne!(unsolved, base);
+    assert_eq!((solved, in_hand), (base, base));
+    let face = list.get(unsolved).unwrap();
+    let printed: Vec<_> = face.text.rules.as_deref().unwrap().lines().collect();
+    let held: Vec<_> = face.mode.as_deref().unwrap().lines().collect();
+    assert_eq!(held, printed[..2]);
+    assert!(printed[2].starts_with("Solved \u{2014} "));
 }

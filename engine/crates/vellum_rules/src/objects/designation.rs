@@ -149,6 +149,15 @@ pub fn resolve<L: Layout>(
         Designation::ToSolve if !s.is_solved(source.slot) => {
             s.remember(source.slot, Memo::Solved)?;
             layers::refresh(s, t, sink)?;
+            // For the cue on the Case, which nothing in the rules reads.
+            if sink.records_resolution() {
+                sink.note(Event::PermanentAffected {
+                    object: source,
+                    controller: s.controller(source.slot),
+                    source_controller: controller,
+                    impact: None,
+                });
+            }
             if t.listens_anywhere().hears(EventKind::Acted) {
                 trigger::player_acted(s, t, controller, Act::SolvesCase)?;
             }

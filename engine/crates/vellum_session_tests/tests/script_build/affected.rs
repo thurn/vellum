@@ -6,8 +6,8 @@ use vellum_card::prelude::{
     modify, permanents, permanents_controlled_by, scry, sequence, you,
 };
 use vellum_cards::names::{
-    BATTLEWISE_VALOR, CHARGE, GLORIOUS_ANTHEM, J_JONAH_JAMESON, MOUNTAIN, PLAINS, SWAMP,
-    THE_ELDEST_REBORN, THE_SOUL_STONE,
+    BATTLEWISE_VALOR, CASE_OF_THE_CRIMSON_PULSE, CHARGE, GLORIOUS_ANTHEM, J_JONAH_JAMESON,
+    MOUNTAIN, PLAINS, SWAMP, THE_ELDEST_REBORN, THE_SOUL_STONE,
 };
 use vellum_cards::{CARDS, props::Prop};
 use vellum_engine::{CardTable, Seat};
@@ -209,6 +209,30 @@ fn both_seats_see_a_permanent_become_suspected_or_harnessed() {
         &HARNESS,
         THE_SOUL_STONE,
         DesignationView::Harnessed,
+        [AffectTone::Helpful; 2],
+    );
+    assert_eq!(abilities, [const { Vec::<String>::new() }; 2]);
+}
+
+/// Nothing but this cue tells a watcher which of two Cases was solved (CR 720.3a).
+#[test]
+fn both_seats_see_a_case_solved() {
+    const SOLVE: Scenario = Scenario::new("The Case is solved with an empty hand")
+        .battlefield(P0, &[CASE_OF_THE_CRIMSON_PULSE])
+        .library(P0, &[MOUNTAIN; 4])
+        .library(P1, &[MOUNTAIN; 4])
+        .actions(&[advance_to(1, TurnStep::End), Resolve]);
+    let views = common::views(&SOLVE, |_, _, _| {});
+    for view in &views[0] {
+        let case = (view.objects.iter())
+            .find(|card| card.name.as_deref() == Some(CASE_OF_THE_CRIMSON_PULSE))
+            .expect("the Case");
+        assert_eq!(case.designations, [DesignationView::Unsolved]);
+    }
+    let abilities = designated(
+        &SOLVE,
+        CASE_OF_THE_CRIMSON_PULSE,
+        DesignationView::Solved,
         [AffectTone::Helpful; 2],
     );
     assert_eq!(abilities, [const { Vec::<String>::new() }; 2]);

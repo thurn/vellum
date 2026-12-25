@@ -29,6 +29,7 @@
 
 mod adventure;
 mod back;
+mod case;
 mod doors;
 mod inset;
 mod layout;

@@ -138,7 +138,10 @@ pub fn special_action_words(paragraph: &str) -> Option<&str> {
 /// or a flavor word, as "Landfall — Whenever a land you control enters, ..." does
 /// ([CR 207.2c](https://yawgatog.com/resources/magic-rules/#R2072c)): "An ability word appears
 /// in italics at the beginning of some abilities." Ward counts with or without its reminder text
-/// (`lists_ward`).
+/// (`lists_ward`). So does a Case's "To solve", whose trigger only its reminder text says
+/// ([CR 720.3a](https://yawgatog.com/resources/magic-rules/#R7203a)): "“To solve — [condition]”
+/// means “At the beginning of your end step, if [condition] and this Case is not solved, this
+/// Case becomes solved.”"
 #[must_use]
 pub fn is_triggered_ability_paragraph(paragraph: &str) -> bool {
     let condition = after_label(paragraph);
@@ -150,7 +153,7 @@ pub fn is_triggered_ability_paragraph(paragraph: &str) -> bool {
             .iter()
             .any(|word| has_word(inside, word))
     });
-    lead || reminder || lists_ward(paragraph)
+    lead || reminder || lists_ward(paragraph) || paragraph.starts_with("To solve — ")
 }
 
 /// Whether a printed paragraph is a keyword line that lists ward: "Ward—Discard a card.", or

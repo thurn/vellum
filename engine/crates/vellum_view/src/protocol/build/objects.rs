@@ -124,8 +124,8 @@ pub(super) fn counter_views<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -
 }
 
 /// The designations of the permanent in `slot` that the view shows ([`DesignationView`]): a
-/// Class's level, from its memo or 1 without one, when `class` says it is a Class, solved,
-/// monstrous, saddled, suspected, harnessed, prepared, earthbent, a battle's protector and the
+/// Class's level, from its memo or 1 without one, when `class` says it is a Class, whether a Case
+/// is solved, monstrous, saddled, suspected, harnessed, prepared, earthbent, a battle's protector and the
 /// number of unused exhaust abilities; none off the battlefield, as `on_battlefield` says.
 /// Designations are public.
 pub(super) fn designations<L: Layout>(
@@ -152,6 +152,8 @@ pub(super) fn designations<L: Layout>(
     }
     if memos.iter().any(|memo| memo == Memo::Solved) {
         out.push(DesignationView::Solved);
+    } else if is_case(t, obs, slot) {
+        out.push(DesignationView::Unsolved);
     }
     if memos.iter().any(|memo| memo == Memo::Monstrous) {
         out.push(DesignationView::Monstrous);
@@ -188,6 +190,20 @@ pub(super) fn designations<L: Layout>(
         out.push(DesignationView::Exhaust { left });
     }
     out
+}
+
+/// Whether the face up of the permanent in `slot` prints a "To solve" ability ([CR 720.3a]). A copy
+/// of a Case prints it too. A game with no Class or Case pays one capability test.
+///
+/// [CR 720.3a]: https://yawgatog.com/resources/magic-rules/#R7203a
+fn is_case<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> bool {
+    let face = obs.object(slot).face();
+    if face.is_face_down() || !t.can(Capability::DesignatedAbilities) {
+        return false;
+    }
+    obs.card(slot).is_some_and(|card| {
+        (t.def(card).face(face).abilities.iter()).any(|a| a.designation() == Designation::ToSolve)
+    })
 }
 
 /// How many exhaust abilities that the permanent in `slot` has now were never activated

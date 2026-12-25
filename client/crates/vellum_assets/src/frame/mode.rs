@@ -19,7 +19,8 @@ const SCAN_RULES: [f32; 4] = [0.074, 0.926, 0.625, 0.906];
 pub(super) const LIGHT_INK: Rgb = [0xf3, 0xee, 0xe4];
 
 /// `pixels`, a decoded scan of `face` at `size`, with the rules box covered in its own paper
-/// color and the face's modes and/or declared X printed in it. Leaves the scan alone outside
+/// color and the face's modes and/or declared X printed in it. The scan of an unsolved Case keeps
+/// its own words, the last section's dimmed. Leaves the scan alone outside
 /// the chooser and the stack.
 #[must_use]
 pub fn mode_over(pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<u8> {
@@ -35,9 +36,22 @@ pub fn mode_over(pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<u8> {
         return Vec::new();
     };
     FRAMES_DRAWN.with(|drawn| drawn.set(drawn.get() + 1));
+    let case = super::case::is_case(face);
+    let pixmap = if case {
+        match super::case::dim_solved(pixmap) {
+            Ok(dimmed) => return dimmed,
+            Err(pixmap) => pixmap,
+        }
+    } else {
+        pixmap
+    };
     with_typesetter(|text| {
         let card = Geometry::new(size).card;
-        let [left, right, top, bottom] = SCAN_RULES;
+        let [left, right, top, bottom] = if case {
+            super::case::SCAN_RULES
+        } else {
+            SCAN_RULES
+        };
         let rules = Box2 {
             x: card.x + left * card.width,
             y: card.y + top * card.height,
@@ -265,7 +279,7 @@ pub(super) fn draw_modes(
 }
 
 /// How much of its ink a faded line keeps over the paper.
-const FADED: f32 = 0.38;
+pub(super) const FADED: f32 = 0.38;
 
 /// Draws `lines` one under another, each in its style. A faded line gives the paper its mana
 /// symbols fade into.

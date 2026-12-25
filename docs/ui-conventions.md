@@ -272,6 +272,23 @@ restore the old behavior.
   3sEoP_s4DQE 35:47.5, IHPV6yRaFlk 28:03.8, mO8wiR8IHXU 25:12.5, Q-Hlet3WXig
   13:15.7, T83EnnSBzLA 8:50.0, EyXrltZ1IBE 6:12, SN9QFe2kM4Y 42:50, SN9QFe2kM4Y
   51:31.9).
+- **A Case.** A Case wears a lamp in the tiles at the lower left of its card:
+  dark while the Case is unsolved and gold from the moment it is solved. Until
+  then the "Solved" paragraph of its text is dim, on the table and when the card
+  is inspected. As the ability that solves it resolves, the light that plays on
+  a permanent an effect changes plays on the Case, and nothing moves. A copy of
+  a solved Case is unsolved. Both players see all of it. Arena's badge has a
+  number until the Case is solved, the count that its condition asks for. Vellum
+  does not show that count yet. A Case is an upright card at its controller's
+  right, with its art at the left and its three paragraphs at the right. While
+  it is unsolved the third paragraph is gray and a yellow badge at the lower
+  left has a number, 0 for Case of the Stashed Skeleton when its controller has
+  no suspected Skeletons. The "To solve" ability goes on the stack at the
+  beginning of the end step. As it resolves the paragraph turns black and the
+  number becomes a lamp in the same badge. A Case that is not going to be solved
+  puts nothing on the stack (VBLoMG5n7uQ 15:37.0, VBLoMG5n7uQ 21:12.0,
+  VBLoMG5n7uQ 21:15.0, VBLoMG5n7uQ 49:48.0, vYdcbVfqAvQ 26:07.0, vYdcbVfqAvQ
+  32:15.0).
 - **A Class's level.** A Class shows which levels it has reached. On the table
   its numbered badges brighten from the first level through the current one, and
   its inspector names the current level. The level changes when the level

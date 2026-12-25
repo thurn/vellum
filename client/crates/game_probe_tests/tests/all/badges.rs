@@ -508,3 +508,61 @@ fn unused_exhaust_abilities_wear_a_tile_that_counts_from_two() {
         }
     }
 }
+
+/// A Case's lamp is dark until the Case is solved, on an enchantment and beside the plaque of a
+/// Case that became a creature. The generic checks see the card as one element.
+#[test]
+fn a_case_wears_a_lamp_that_lights_once_it_is_solved() {
+    use kit_base::tokens::{badge, color};
+    use kit_ui::widgets::icons::LAMP;
+    use vellum_protocol::protocol::{CardType, DesignationView, PowerToughness, Side, ZoneName};
+    use vellum_protocol::testing::ViewBuilder;
+
+    let cell = IconCell {
+        icon: LAMP,
+        size: LOCK_SIDE,
+        rect: [48, 0, 48, 48],
+        shadow: 0,
+    };
+    for (designation, ink) in [
+        (None, None),
+        (
+            Some(DesignationView::Unsolved),
+            Some(color::WAY_DISABLED_INK),
+        ),
+        (Some(DesignationView::Solved), Some(badge::PLAQUE_INK)),
+    ] {
+        for creature in [false, true] {
+            let mut view = ViewBuilder::new();
+            let case = view.card(ZoneName::Battlefield, Side::OPPONENT, "Case");
+            case.types = vec![CardType::Enchantment];
+            case.designations = designation.into_iter().collect();
+            if creature {
+                case.types.push(CardType::Creature);
+                case.pt = Some(PowerToughness {
+                    power: 3,
+                    toughness: 3,
+                });
+            }
+            for (width, height) in [(1728.0, 1117.0), (393.0, 852.0)] {
+                let mut show = badged(
+                    Show::new(Table::new(crate::test_data::data(), window(width, height))),
+                    &view.update(),
+                );
+                show.badges_mut().add_icons(3, &[cell]);
+                let mut scratch = empty_frame();
+                let frame = frame(&mut show, &mut scratch, 1_000 * MS);
+                let lamp = (frame.draws[..frame.layer as usize].iter())
+                    .find(|draw| draw.material == Material::Icon as u8);
+                assert_eq!(lamp.map(|draw| draw.tint), ink, "{designation:?}");
+                let labels: &[_] = match (ink.is_some(), creature) {
+                    (true, true) => &[(0, "3/3"), (0, "")],
+                    (true, false) => &[(0, "")],
+                    (false, true) => &[(0, "3/3")],
+                    (false, false) => &[],
+                };
+                assert_badges(&frame, &show, labels);
+            }
+        }
+    }
+}

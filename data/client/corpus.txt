@@ -1459,6 +1459,7 @@ case-of-the-crimson-pulse/drawing-in-response-prevents-the-case-from-solving
 case-of-the-crimson-pulse/one-card-in-hand-prevents-the-case-from-triggering
 case-of-the-crimson-pulse/the-case-solves-with-an-empty-hand-and-draws-in-upkeep
 case-of-the-crimson-pulse/the-unsolved-case-still-draws-when-there-is-nothing-to-discard
+cases
 cast-evoke
 cast-exile-choice
 cast-kicker

@@ -11,8 +11,8 @@ use kit_ui::input::FaceId;
 use vellum_protocol::card_records::CardRecords;
 use vellum_protocol::prompt::{ModeOption, PromptView, Purpose, ShapeBody};
 use vellum_protocol::protocol::{
-    Candidate, CandidateView, CastingName, ObjectId, ObjectView, PlayerView, StackItem, Status,
-    ZoneName,
+    Candidate, CandidateView, CastingName, DesignationView, ObjectId, ObjectView, PlayerView,
+    StackItem, Status, ZoneName,
 };
 use vellum_protocol::script::{Act, Fact};
 
@@ -60,6 +60,7 @@ impl Faces {
         if shown.cost.is_some()
             || shown.type_line.is_some()
             || shown.copy_name.is_some()
+            || shows_unsolved(shown)
             || (shown.zone == ZoneName::Stack && (shown.text.is_some() || stack_x.is_some()))
         {
             let changed = self.listed_board_at(self.list.find_object_with_x(shown, stack_x));
@@ -113,6 +114,22 @@ pub(super) struct ChangedFace {
 enum ModeDisplay {
     Chooser,
     Announced,
+    /// The whole text of a Case that is not solved, its "Solved —" paragraph dimmed.
+    Unsolved,
+}
+
+/// Whether `object` is a Case whose printed text is shown while it is not solved. Its "Solved —"
+/// ability is one it does not have yet (CR 720.3c).
+fn shows_unsolved(object: &ObjectView) -> bool {
+    object.text.is_none() && (object.designations).contains(&DesignationView::Unsolved)
+}
+
+/// The paragraphs of a Case's `rules` that hold before it is solved.
+fn unsolved_rules(rules: &str) -> String {
+    let held: Vec<&str> = (rules.lines())
+        .filter(|line| !line.starts_with("Solved — "))
+        .collect();
+    held.join("\n")
 }
 
 /// What a changed face prints in place of the printed name, type line, rules or cost.
@@ -136,11 +153,15 @@ impl<'a> Changed<'a> {
             cost: object.cost.as_deref(),
             // A permanent that chose an anchor word shows its whole text with the other word's
             // paragraph dimmed, as a modal spell on the stack shows the modes not chosen.
-            mode: (match &object.text {
-                Some(_) => object.zone == ZoneName::Stack,
-                None => object.anchored.is_some(),
-            })
-            .then_some(ModeDisplay::Announced),
+            mode: if shows_unsolved(object) {
+                Some(ModeDisplay::Unsolved)
+            } else {
+                (match &object.text {
+                    Some(_) => object.zone == ZoneName::Stack,
+                    None => object.anchored.is_some(),
+                })
+                .then_some(ModeDisplay::Announced)
+            },
             declared_x,
         }
     }
@@ -435,6 +456,7 @@ impl FaceList {
             || object.copy_name.is_some()
             || object.text.is_some()
             || object.anchored.is_some()
+            || shows_unsolved(object)
             || object.cost.is_some()
             || declared_x.is_some()
         {
@@ -458,6 +480,7 @@ impl FaceList {
             && object.copy_name.is_none()
             && object.text.is_none()
             && object.anchored.is_none()
+            && !shows_unsolved(object)
             && object.cost.is_none()
             && declared_x.is_none()
         {
@@ -618,6 +641,9 @@ impl FaceList {
             if stack_modes || mode == Some(ModeDisplay::Chooser) {
                 printed.mode = Some(rules.to_owned());
             }
+        }
+        if mode == Some(ModeDisplay::Unsolved) {
+            printed.mode = printed.text.rules.as_deref().map(unsolved_rules);
         }
         if let Some(cost) = cost
             && printed.text.mana_cost.as_deref() != Some(cost)

@@ -3,7 +3,7 @@
 use kit_base::atlas::artwork::Artwork;
 
 use super::icons::{filled, mark, pierced, stroked};
-use crate::widgets::icons::{AIRBEND, GIFT, MAYHEM, OMEN, PLOT, WEB};
+use crate::widgets::icons::{AIRBEND, GIFT, LAMP, MAYHEM, OMEN, PLOT, WEB};
 
 /// The badges, in ID order, but for [`PLOTTED`].
 pub(super) const ALL: [Artwork; 5] = [
@@ -74,4 +74,18 @@ pub(super) const PLOTTED: Artwork = mark(
     &[pierced(
         "M8.00 0.60 L9.53 4.30 L13.23 2.77 L11.70 6.47 L15.40 8.00 L11.70 9.53 L13.23 13.23 L9.53 11.70 L8.00 15.40 L6.47 11.70 L2.77 13.23 L4.30 9.53 L0.60 8.00 L4.30 6.47 L2.77 2.77 L6.47 4.30 Z M8 5.9 A2.1 2.1 0 1 0 8 10.1 A2.1 2.1 0 1 0 8 5.9 Z",
     )],
+);
+
+/// A light bulb over its screw, the tile that says whether a Case is solved (`table::badges`). MTG
+/// Arena puts a lamp there once the Case is (`VBLoMG5n7uQ` 21:15).
+///
+/// Its ID follows the keyhole's, so its artwork does too (`TABLE_MARKS` in [`super::icons`]).
+pub(super) const LAMP_LIT: Artwork = mark(
+    LAMP,
+    &[
+        filled(
+            "M8 0.7 A5.2 5.2 0 0 0 4.9 10.1 C5.5 10.6 5.8 11.1 5.8 11.7 H10.2 C10.2 11.1 10.5 10.6 11.1 10.1 A5.2 5.2 0 0 0 8 0.7 Z",
+        ),
+        filled("M5.8 12.5 H10.2 V13.7 H5.8 Z M6.6 14.4 H9.4 V15.5 H6.6 Z"),
+    ],
 );

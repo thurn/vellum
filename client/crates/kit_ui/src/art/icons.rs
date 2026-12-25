@@ -189,8 +189,8 @@ const fn join<const N: usize>(first: &[Artwork], second: &[Artwork]) -> [Artwork
 }
 
 /// The widgets' own icons, in ID order: the corner badges a spell's costs give it, then the
-/// symbol that stands in a line of text, the exhaust tile's battery and the chevrons of a
-/// player's speed come last.
+/// symbol that stands in a line of text, the exhaust tile's battery, the chevrons of a
+/// player's speed, a Room's keyhole and a Case's lamp come last.
 const OWN: [Artwork; WIDGETS.len() + super::corner::ALL.len() + LAST.len()] = join(
     &join::<{ WIDGETS.len() + super::corner::ALL.len() }>(&WIDGETS, &super::corner::ALL),
     &LAST,
@@ -210,12 +210,12 @@ const SYMBOLS: [Artwork; 2] = [
     ),
 ];
 
-const LAST: [Artwork; SYMBOLS.len() + super::speed::ALL.len() + KEYHOLES.len()] = join(
+const LAST: [Artwork; SYMBOLS.len() + super::speed::ALL.len() + TABLE_MARKS.len()] = join(
     &join::<{ SYMBOLS.len() + super::speed::ALL.len() }>(&SYMBOLS, &super::speed::ALL),
-    &KEYHOLES,
+    &TABLE_MARKS,
 );
 
-const KEYHOLES: [Artwork; 1] = [
+const TABLE_MARKS: [Artwork; 2] = [
     // The keyhole over a locked half of a Room (`table::doors`): a round hole over a flared slot.
     Artwork {
         icon: KEYHOLE,
@@ -223,6 +223,7 @@ const KEYHOLES: [Artwork; 1] = [
         view: BOX_16,
         shapes: &[filled("M6.1 8.4 A3.9 3.9 0 1 1 9.9 8.4 L11.6 15 H4.4 Z")],
     },
+    super::corner::LAMP_LIT,
 ];
 
 /// The widgets' icons before the corner badges of [`super::corner`], in ID order.

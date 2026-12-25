@@ -1,10 +1,10 @@
 //! Boards that show designations: a player's, such as the city's blessing, and a permanent's.
 
 use vellum_card_names::names::{
-    BURNOUT_BASHTRONAUT, DARK_RITUAL, DARKSTEEL_COLOSSUS, FOREST, GRISELBRAND, GRIZZLY_BEARS,
-    ISLAND, J_JONAH_JAMESON, LIGHTNING_BOLT, LOOT_THE_PATHFINDER, MOUNTAIN, NULL_ROD, OCELOT_PRIDE,
-    PLAINS, REKI_THE_HISTORY_OF_KAMIGAWA, SHOCK, SWAMP, THE_SOUL_STONE, URZA_LORD_HIGH_ARTIFICER,
-    VITALIZE, WALKING_SARCOPHAGUS,
+    BURNOUT_BASHTRONAUT, CASE_OF_THE_CRIMSON_PULSE, DARK_RITUAL, DARKSTEEL_COLOSSUS, FOREST,
+    GRISELBRAND, GRIZZLY_BEARS, ISLAND, J_JONAH_JAMESON, LIGHTNING_BOLT, LOOT_THE_PATHFINDER,
+    MOUNTAIN, NULL_ROD, OCELOT_PRIDE, PLAINS, REKI_THE_HISTORY_OF_KAMIGAWA, SHOCK, SWAMP,
+    THE_SOUL_STONE, URZA_LORD_HIGH_ARTIFICER, VITALIZE, WALKING_SARCOPHAGUS,
 };
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::prelude::{ME, Resolve, THEM, advance_to};
@@ -114,6 +114,50 @@ pub(super) const DESIGNATIONS: &[Scenario] = &[
             Resolve,
             ME.activates(LOOT_THE_PATHFINDER, 2),
             ME.targets_player(THEM),
+        ]),
+    // The first player solved one Case with an empty hand, drew two cards for it and cast the
+    // other, so their badges differ. The second player's Case is not solved.
+    Scenario::new("cases")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                CASE_OF_THE_CRIMSON_PULSE,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+                GRIZZLY_BEARS,
+            ],
+        )
+        .battlefield(P1, &[CASE_OF_THE_CRIMSON_PULSE, MOUNTAIN])
+        .hand(P1, &[FOREST, GRIZZLY_BEARS])
+        .library(
+            P0,
+            &[
+                CASE_OF_THE_CRIMSON_PULSE,
+                MOUNTAIN,
+                MOUNTAIN,
+                CASE_OF_THE_CRIMSON_PULSE,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+                CASE_OF_THE_CRIMSON_PULSE,
+                MOUNTAIN,
+                MOUNTAIN,
+                CASE_OF_THE_CRIMSON_PULSE,
+            ],
+        )
+        .library(P1, LANDS)
+        .actions(&[
+            advance_to(1, TurnStep::End),
+            Resolve,
+            advance_to(3, TurnStep::Upkeep),
+            Resolve,
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.casts(CASE_OF_THE_CRIMSON_PULSE),
+            Resolve,
+            Resolve,
         ]),
     // The Bolt that just resolved cost the opponent life, so the ability that raises the first
     // player's speed from 2 to 3 is on the stack.

@@ -8,6 +8,7 @@
 //! for a permanent's chosen value and copy label.
 
 mod abilities;
+mod case;
 mod cast;
 pub mod discs;
 mod exhaust;
@@ -33,8 +34,8 @@ use kit_frame::frame::{Band, Draw, FrameBuilder, RECORDS_PER_OBJECT, Sprite};
 use kit_text::text::{Block, Glyphs, Text, TypeStyle};
 use kit_ui::input::{GlyphCell, IconCell};
 use kit_ui::widgets::icons::{
-    AIRBEND, BOOK, CHAIN, EARTHBEND, EXHAUST, GIFT, KEYHOLE, KEYHOLE_SIDE, LOCK, LOCK_SIDE, MAYHEM,
-    MONSTROUS, OMEN, PLOT, SADDLED, SHIELD, STUN, WARP, WEB,
+    AIRBEND, BOOK, CHAIN, EARTHBEND, EXHAUST, GIFT, KEYHOLE, KEYHOLE_SIDE, LAMP, LOCK, LOCK_SIDE,
+    MAYHEM, MONSTROUS, OMEN, PLOT, SADDLED, SHIELD, STUN, WARP, WEB,
 };
 
 /// The style every badge's number is shaped in: the card font's bold, at the size in points a
@@ -122,6 +123,8 @@ pub struct Badges {
     keyhole: Option<Sprite>,
     /// Where it holds the battery of the exhaust tile.
     exhaust: Option<Sprite>,
+    /// Where it holds the lamp of a Case's tile.
+    lamp: Option<Sprite>,
     /// Where it holds the icons of the ability tiles.
     abilities: abilities::AbilitySprites,
     /// Where the atlas holds the marks of stun and shield counters' discs.
@@ -231,6 +234,7 @@ impl Badges {
             (MONSTROUS, &mut self.monstrous),
             (SADDLED, &mut self.saddled),
             (EXHAUST, &mut self.exhaust),
+            (LAMP, &mut self.lamp),
             (CHAIN, &mut self.chain),
             (STUN, &mut self.stun),
             (SHIELD, &mut self.shield),
@@ -465,6 +469,7 @@ impl Badges {
             }
         }
         foot.x += taken;
+        self.write_case(object, &mut foot, (card, on), &mut left, builder);
         self.write_exhaust(object, &mut foot, (card, on), &mut left, builder);
         self.write_abilities(object, &mut foot, (card, on), &mut left, builder);
         if let Some(line) = self.tags.copy(object).filter(|_| on.show_copy_label) {

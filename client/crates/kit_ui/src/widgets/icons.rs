@@ -113,9 +113,11 @@ pub const PLOT: IconId = IconId(83);
 pub const KEYHOLE: IconId = IconId(84);
 /// The atlas size of [`KEYHOLE`], in logical points: it stands half as tall as its card.
 pub const KEYHOLE_SIDE: u16 = 64;
+/// A light bulb, the tile that says whether a Case is solved (`table::badges`).
+pub const LAMP: IconId = IconId(85);
 /// The first of the controller buttons' icons, one for each of `PadButton::ALL` in its order,
 /// which the Input settings show in the Controller column.
-const PAD_FIRST: u16 = KEYHOLE.0 + 1;
+const PAD_FIRST: u16 = LAMP.0 + 1;
 /// The atlas size of a controller button's icon, in logical points.
 pub const PAD_SIDE: u16 = 24;
 
@@ -205,10 +207,11 @@ impl AbilityIcon {
     }
 }
 
-/// The corner badges' icons, the counter marks and the exhaust tile's battery, each drawn at [`LOCK_SIDE`].
-pub const CORNER_MARKS: [IconId; 16] = [
+/// The corner badges' icons, the counter marks, the exhaust tile's battery and a Case's lamp,
+/// each drawn at [`LOCK_SIDE`].
+pub const CORNER_MARKS: [IconId; 17] = [
     LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD, SADDLED, WEB, AIRBEND, MAYHEM,
-    GIFT, OMEN, EXHAUST, PLOT,
+    GIFT, OMEN, EXHAUST, PLOT, LAMP,
 ];
 /// The atlas size of the corner badges' icons, in logical points: large enough that a
 /// table card drawn big on a Retina display still samples it at about one texel a pixel.

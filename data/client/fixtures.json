@@ -50,6 +50,12 @@
       "until": "first priority decision for seat 0 from turn 5"
     },
     {
+      "name": "cases",
+      "board": "cases",
+      "until": "first priority decision for seat 0 from turn 3",
+      "where": ["controls 2 Case of the Crimson Pulse", "not spell on the stack"]
+    },
+    {
       "name": "exhaust-on-stack",
       "board": "exhaust-on-stack",
       "stops": { "fullControl": true },

@@ -225,6 +225,11 @@
       "at": "end",
       "shows": "button \"View Browser\""
     },
+    "A Case": {
+      "recording": "cases",
+      "at": "end",
+      "shows": "card \"Case of the Crimson Pulse\" battlefield.yours.others"
+    },
     "A Class's level": {
       "recording": "stormchasers-talent/gains-levels-two-and-three",
       "at": "end",
