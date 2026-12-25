@@ -581,6 +581,30 @@ def test_a_card_the_forge_build_lacks_makes_the_scenario_unsupported(
                 },
             ],
         ),
+        # "You may discard a card" as combat begins comes after the main phase's priority.
+        (
+            "activeplayer=p0\nactivephase=MAIN1\np0battlefield=Furyblade Vampire\n"
+            "p0hand=Island\np0library=Island\np1library=Island",
+            [
+                {
+                    "op": "answer",
+                    "player": 0,
+                    "kind": "YesNo",
+                    "purpose": "discard",
+                    "pick": {"pick": "No"},
+                },
+                {
+                    "op": "assert",
+                    "assertion": {
+                        "assert": "Count",
+                        "player": 0,
+                        "zone": "Hand",
+                        "card": "Island",
+                        "count": 1,
+                    },
+                },
+            ],
+        ),
         # CR 702.62a: the offer comes in the owner's next upkeep.
         (
             "activeplayer=p1\nactivephase=MAIN1\np0library=Island;Island\n"
@@ -3077,3 +3101,24 @@ def test_forge_replays_what_vellum_played(
     [scenario] = [s for s in replays if s["card"] == card]
     result = played_in_forge(scenario, tmp_path, monkeypatch)
     assert result["status"] == "pass", result
+
+
+def test_a_madness_answer_after_a_pass_adds_no_resolve() -> None:
+    # The pass already resolves the madness trigger, and Forge asks as it resolves.
+    entry = dumped()[0]
+    passed = {"pick": "Pass"}
+    yes = {"pick": "Yes"}
+    entry["actions"] = [
+        {"action": "Answer", "kind": "Priority", "player": 0, "pick": passed},
+        {"action": "Answer", "kind": "YesNo", "player": 0, "pick": yes},
+    ]
+    entry["trace"] = [
+        {"kind": "Priority", "purpose": "priority", "flips": []},
+        {"kind": "YesNo", "purpose": "madness", "flips": []},
+    ]
+
+    scenarios, skipped = forge.export([entry], card_store.STORE)
+
+    assert skipped == []
+    assert [s["op"] for s in steps(scenarios[0])] == ["answer", "answer"]
+
