@@ -58,7 +58,8 @@ const MARKS: [(MarkedAbility, Keywords); 17] = [
         Keywords::BANDING
             .union(Keywords::FLANKING)
             .union(Keywords::INFECT)
-            .union(Keywords::WITHER),
+            .union(Keywords::WITHER)
+            .union(Keywords::UNTARGETABLE_BY_NONGREEN),
     ),
 ];
 

@@ -2,7 +2,11 @@
 //! it would be dealt to, which puts that many counters on the permanent
 //! ([`Replaced::DamageToThis`]), one of any permanent, which has players mill that many cards
 //! ([`Rewrite::PreventAndMill`]), or one of the permanent that would deal it, which has two
-//! players draw half that many ([`Rewrite::PreventAndBothDrawHalf`]).
+//! players draw half that many ([`Rewrite::PreventAndBothDrawHalf`]). An ability of the permanent
+//! dealt it may instead trigger for that amount ([`Rewrite::PreventAndTrigger`]), and a shield may
+//! carry out an effect that reads it ([`ShieldFilter::Then`]).
+//!
+//! [`ShieldFilter::Then`]: crate::state::ShieldFilter::Then
 //!
 //! Implements: CR 615.5
 //!
@@ -11,7 +15,8 @@
 //! The prevention takes place at the time the original event would have happened; the rest of
 //! the effect takes place immediately afterward."
 
-use vellum_card::Players;
+use vellum_card::{AbilityIx, FaceIx, Players};
+use vellum_kernel::stacks::TriggerBatch as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{Candidate, Change, Key};
@@ -20,9 +25,14 @@ use crate::card::{Ability, AbilityKind, ObjectAbility, Replaced, Replacement, Re
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
+use crate::interpret;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, ReplacementKind};
-use crate::state::{CounterKind, ObjectRef, State};
+use crate::resolution::Resolution;
+use crate::state::{
+    AbilityRef, CounterKind, ObjectRef, PendingTrigger, ShieldRider, State, TriggerInfo,
+    TriggeredAbility,
+};
 use crate::table::GameTable;
 use crate::zones::counters;
 
@@ -39,24 +49,43 @@ pub(crate) struct Row<L: Layout> {
     amount: L::Count,
 }
 
-/// What an ability has players do with cards for the damage it prevented.
+/// An ability of a card's face, which outlasts the permanent it was read from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-enum Then {
+struct On<L: Layout> {
+    card: L::Card,
+    face: FaceIx,
+    ability: AbilityIx,
+}
+
+/// What follows for the damage an ability or a shield prevented.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Then<L: Layout> {
     /// These players each mill that many, "you" being the permanent's controller.
     Mill(Players),
     /// The permanent's controller and this player each draw that many, which is half the damage.
     BothDraw(Seat),
+    /// This reflexive ability triggers and carries that much, as "When damage is prevented
+    /// this way, [effect]" says (see CR 603.12).
+    ///
+    /// It triggers this many times: once, or for damage other than combat damage once for each
+    /// token of the stack dealt it, as each is dealt the amount and has the ability.
+    Trigger(On<L>, u64),
+    /// The body of this ability is carried out, and reads that much as the amount it carries:
+    /// "If damage is prevented this way, [effect]". It never uses the stack.
+    CarryOut(On<L>),
 }
 
-/// The cards that one ability has players mill or draw, for the damage it prevented so far.
+/// What follows for the damage one ability or shield prevented so far.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct Cards<L: Layout> {
-    /// The permanent with the ability, which may leave before the cards are milled or drawn.
-    by: ObjectRef<L>,
-    /// Its controller.
+    /// The permanent with the ability, which may leave before the cards are milled or drawn. None
+    /// for the shield of an ability with no source.
+    by: Option<ObjectRef<L>>,
+    /// Its controller, or the player who made the shield.
     you: Seat,
-    ability: ObjectAbility,
-    then: Then,
+    /// The ability, or none for a shield.
+    ability: Option<ObjectAbility>,
+    then: Then<L>,
     amount: L::Count,
 }
 
@@ -87,13 +116,14 @@ impl<L: Layout> Prevented<L> {
         }
     }
 
-    /// An empty list where a permanent now replaces damage, or none, so that a game without
-    /// such a permanent keeps nothing.
+    /// An empty list where a permanent now replaces damage or a shield is on something, or none,
+    /// so that a game without either keeps nothing.
     #[inline]
     pub(crate) fn while_replacing(s: &State<L>) -> Option<Self> {
-        s.replacing()
+        (s.replacing()
             .is_some_and(|r| r.replaces(ReplacementKind::Damage))
-            .then(Self::new)
+            || s.has_prevention_shields())
+        .then(Self::new)
     }
 
     /// Counts the damage prevented from now on once for each of `tokens`, which one replacement of
@@ -172,25 +202,71 @@ impl<L: Layout> Prevented<L> {
         self.then(by, ability, Then::BothDraw(player), half)
     }
 
+    /// Adds `amount` damage that `ability` of the permanent `by` prevented, for the reflexive
+    /// ability at `then` of the same face to trigger once for all of it.
+    pub(super) fn trigger(
+        &mut self,
+        game: &Game<'_, L>,
+        (by, ability): (L::Slot, ObjectAbility),
+        then: AbilityIx,
+        (amount, combat): (L::Count, bool),
+    ) -> Result<(), Full> {
+        let s = game.state();
+        let (card, face, _) = crate::replacement::ability_card(s, game.table(), by, ability);
+        let on = On {
+            card,
+            face,
+            ability: then,
+        };
+        // Combat damage to a stack of blockers is all dealt to one of them.
+        let times = if combat { 1 } else { s.multiplicity(by) };
+        let by = (s.object_ref(by), s.controller(by));
+        self.then(by, ability, Then::Trigger(on, times), amount)
+    }
+
+    /// Adds `amount` damage that a shield made by the card `rider.0` prevented, for the player who
+    /// made it to carry out its additional effect (see CR 615.5). Each shield is used up by the
+    /// damage it prevents, so each has a row of its own.
+    pub(super) fn shield_rider(
+        &mut self,
+        (card, rider): (L::Card, ShieldRider<L>),
+        amount: L::Count,
+    ) -> Result<(), Full> {
+        let on = On {
+            card,
+            face: rider.face,
+            ability: rider.ability,
+        };
+        self.cards.push(Some(Cards {
+            by: rider.by,
+            you: rider.you,
+            ability: None,
+            then: Then::CarryOut(on),
+            amount,
+        }))
+    }
+
     /// Adds `amount` cards, for each token of the stack that deals the damage, to those that
     /// `ability` of the permanent `by.0`, which `by.1` controls, has players mill or draw.
     fn then(
         &mut self,
         (by, you): (ObjectRef<L>, Seat),
         ability: ObjectAbility,
-        then: Then,
+        then: Then<L>,
         amount: L::Count,
     ) -> Result<(), Full> {
         let amount = crate::combat::stacks::scale_damage::<L>(amount, self.tokens);
         let mut cards = self.cards.as_mut_slice().iter_mut().flatten();
-        if let Some(row) = cards.find(|c| (c.by, c.ability, c.then) == (by, ability, then)) {
+        if let Some(row) =
+            cards.find(|c| (c.by, c.ability, c.then) == (Some(by), Some(ability), then))
+        {
             row.amount = row.amount.checked_add(amount).ok_or_else(Full::here)?;
             return Ok(());
         }
         self.cards.push(Some(Cards {
-            by,
+            by: Some(by),
             you,
-            ability,
+            ability: Some(ability),
             then,
             amount,
         }))
@@ -210,6 +286,14 @@ impl<L: Layout> Prevented<L> {
             }
         }
         for cards in self.cards.iter().flatten() {
+            if let Then::Trigger(on, times) = cards.then {
+                trigger_for(game, cards, on, times)?;
+                continue;
+            }
+            if let Then::CarryOut(on) = cards.then {
+                carry_out(game, cards, on)?;
+                continue;
+            }
             for player in game.state.players_in_turn_order(game.state.players()) {
                 let times = match cards.then {
                     Then::Mill(players) => {
@@ -218,18 +302,20 @@ impl<L: Layout> Prevented<L> {
                     Then::BothDraw(that) => {
                         u8::from(player == cards.you) + u8::from(player == that)
                     }
+                    Then::Trigger(..) | Then::CarryOut(_) => 0,
                 };
                 for _ in 0..times {
-                    game.sink.enter_source(|| cards.by);
-                    let done = match cards.then {
-                        Then::Mill(_) => {
-                            crate::actions::mill::mill(game, player, cards.amount).map(|_| ())
-                        }
-                        Then::BothDraw(_) => {
-                            crate::zones::drawing::draw(game, player, cards.amount)
-                        }
+                    if let Some(by) = cards.by {
+                        game.sink.enter_source(|| by);
+                    }
+                    let done = if let Then::Mill(_) = cards.then {
+                        crate::actions::mill::mill(game, player, cards.amount).map(|_| ())
+                    } else {
+                        crate::zones::drawing::draw(game, player, cards.amount)
                     };
-                    game.sink.leave();
+                    if cards.by.is_some() {
+                        game.sink.leave();
+                    }
                     done?;
                 }
             }
@@ -238,8 +324,68 @@ impl<L: Layout> Prevented<L> {
     }
 }
 
-/// Whether an ability of the permanent `to` puts counters on it for the damage it would be
-/// dealt. One test in a game where no permanent replaces damage.
+/// The ability `on` with the amount of `row` for it to read, controlled by the player whose
+/// ability or shield prevented the damage.
+fn waiting<L: Layout>(row: &Cards<L>, on: On<L>) -> PendingTrigger<L> {
+    PendingTrigger {
+        of: AbilityRef {
+            source: row.by,
+            card: on.card,
+            face: on.face,
+            ability: TriggeredAbility::own(on.ability),
+            controller: row.you.into(),
+        },
+        info: TriggerInfo {
+            amount: row.amount,
+            ..TriggerInfo::default()
+        },
+        words: None,
+        batch: Default::default(),
+    }
+}
+
+/// "When damage is prevented this way, [effect]": the reflexive ability `on` triggers for all the
+/// damage of `row`, `times` times. It waits with the other triggers, and chooses its targets as it is put
+/// on the stack.
+fn trigger_for<L: Layout>(
+    game: &mut Game<'_, L>,
+    row: &Cards<L>,
+    on: On<L>,
+    times: u64,
+) -> Result<(), Full> {
+    let Some(batch) = L::Batch::of(times, times > 1) else {
+        return Ok(());
+    };
+    let trigger = PendingTrigger {
+        batch,
+        ..waiting(row, on)
+    };
+    crate::stack::trigger::enqueue_reflexive(game.state, game.table, trigger)
+}
+
+/// "If damage is prevented this way, [effect]": carries out the body of the ability `on` as a
+/// resolution carries out instructions, though nothing is on the stack. The card table refuses a
+/// body that asks something (`vellum_card`'s check of [`vellum_card::Replacement::IF_PREVENTED`]).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the ability is one printed on the face whose ability made the shield"
+)]
+fn carry_out<L: Layout>(game: &mut Game<'_, L>, row: &Cards<L>, on: On<L>) -> Result<(), Full> {
+    let ability = &game.table.def(on.card).face(on.face).abilities[on.ability.index()];
+    crate::coverage::hit(ability);
+    let mut resolution = Resolution::of_trigger(&waiting(row, on), ability);
+    if let Some(by) = row.by {
+        game.sink.enter_source(|| by);
+    }
+    let flow = interpret::resolve_own(game, &mut resolution);
+    if row.by.is_some() {
+        game.sink.leave();
+    }
+    interpret::finish(game, flow).map(|_| ())
+}
+
+/// Whether an ability of the permanent `to` counts the damage it would be dealt, to put
+/// counters on it or to trigger for that much. One test in a game where no permanent replaces damage.
 #[inline]
 pub(crate) fn puts_counters<L: Layout>(s: &State<L>, t: &GameTable, to: Recipient<L>) -> bool {
     s.replacing()
@@ -247,26 +393,27 @@ pub(crate) fn puts_counters<L: Layout>(s: &State<L>, t: &GameTable, to: Recipien
         && matches!(to, Recipient::Permanent(r) if s.is_current(r) && of(s, t, r).next().is_some())
 }
 
-/// The abilities of the permanent `to` that prevent damage to it and put counters on it.
+/// The abilities of the permanent `to` that prevent damage to it, and put counters on it or
+/// trigger: each with its rewrite.
 fn of<'a, L: Layout>(
     s: &'a State<L>,
     t: &'a GameTable,
     to: ObjectRef<L>,
-) -> impl Iterator<Item = (ObjectAbility, &'static Ability, CounterKind)> + 'a {
+) -> impl Iterator<Item = (ObjectAbility, &'static Ability, Rewrite)> + 'a {
     let puts = move |slot, a: &Ability, r: &Replacement| match *r {
         Replacement {
             replaces: Replaced::DamageToThis,
-            rewrite: Rewrite::PreventAndAddCounters(kind),
-        } if slot == to.slot && a.kind() == AbilityKind::Replacement => Some(kind),
+            rewrite: rewrite @ (Rewrite::PreventAndAddCounters(_) | Rewrite::PreventAndTrigger(_)),
+        } if slot == to.slot && a.kind() == AbilityKind::Replacement => Some(rewrite),
         _ => None,
     };
     super::super::replacements(s, t, ReplacementKind::Damage, puts)
-        .map(|(_, ability, a, kind)| (ability, a, kind))
+        .map(|(_, ability, a, rewrite)| (ability, a, rewrite))
 }
 
-/// Adds the abilities of the permanent `to` that prevent damage to it and put counters on it.
-/// With `prevents` unset the damage can't be prevented, and only the counters are put (see
-/// CR 615.12).
+/// Adds the abilities of the permanent `to` that prevent damage to it, and put counters on it or
+/// trigger. With `prevents` unset the damage can't be prevented: the counters are put all the same
+/// (see CR 615.12), but nothing triggers "when damage is prevented this way".
 #[cold]
 #[inline(never)]
 pub(super) fn candidates<L: Layout>(
@@ -276,11 +423,18 @@ pub(super) fn candidates<L: Layout>(
     prevents: bool,
     add: &mut impl FnMut(Candidate<L::Slot>) -> Result<(), Full>,
 ) -> Result<(), Full> {
-    for (ability, a, kind) in of(s, t, to) {
+    for (ability, a, rewrite) in of(s, t, to) {
+        let change = if let Rewrite::PreventAndAddCounters(kind) = rewrite {
+            Change::PreventForCounters { kind, prevents }
+        } else if let (Rewrite::PreventAndTrigger(then), true) = (rewrite, prevents) {
+            Change::PreventForTrigger { then }
+        } else {
+            continue;
+        };
         crate::coverage::hit(a);
         add(Candidate {
             key: Key::Ability(to.slot, ability),
-            change: Change::PreventForCounters { kind, prevents },
+            change,
             at: 0,
             shown: Some(to.slot),
         })?;

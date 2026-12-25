@@ -5,6 +5,7 @@ use super::{DamageMatch, Replaced, Replacement, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
+use crate::index::AbilityIx;
 
 impl Replacement {
     /// "Prevent all damage that would be dealt to [players]" (Glacial Chasm, Solitary
@@ -22,6 +23,16 @@ impl Replacement {
         Replacement {
             replaces: Replaced::DamageToThis,
             rewrite: Rewrite::PreventAndAddCounters(kind),
+        }
+    }
+
+    /// "If damage would be dealt to [this permanent], prevent that damage. When damage is prevented
+    /// this way, [effect]" ([`Rewrite::PreventAndTrigger`]), `then` being the place on the face of
+    /// the [`crate::Trigger::REFLEXIVE`] ability with that effect. (Phyrexian Vindicator)
+    pub const fn prevents_damage_then(then: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::DamageToThis,
+            rewrite: Rewrite::PreventAndTrigger(AbilityIx::new(then)),
         }
     }
 

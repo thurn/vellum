@@ -14,7 +14,10 @@ use crate::filter::Filter;
 #[derive(Clone, Copy, Debug)]
 pub enum BlockedBy {
     /// "Can't be blocked by [filter]": Juggernaut (Walls), Questing Beast (creatures with
-    /// power 2 or less).
+    /// power 2 or less). A resolving spell or ability can say it of
+    /// `Filter::Chosen(ChosenKind::Color)`, the color that a [`crate::Effect::ChooseValue`]
+    /// earlier in the same resolution chose: "It can't be blocked by creatures of that color
+    /// this turn." (Skrelv, Defector Mite). The effect keeps the color it began with.
     Matching(&'static Filter),
     /// "Can't be blocked except by [filter]": Treetop Rangers (creatures with flying).
     OnlyMatching(&'static Filter),
@@ -46,6 +49,15 @@ pub enum BlockedBy {
 }
 
 impl BlockedBy {
+    /// Whether this is "can't be blocked by creatures of that color", of a color chosen in the
+    /// resolution that says it ([`BlockedBy::Matching`]).
+    pub const fn names_a_chosen_color(self) -> bool {
+        matches!(
+            self,
+            BlockedBy::Matching(Filter::Chosen(crate::ChosenKind::Color))
+        )
+    }
+
     /// Whether this restriction is about each blocker on its own rather than about how many
     /// block: [`BlockedBy::Matching`], [`BlockedBy::OnlyMatching`],
     /// [`BlockedBy::GreaterPower`], [`BlockedBy::LesserPower`] and

@@ -766,7 +766,8 @@ fn escapes_with(ability: &Ability) -> bool {
 
 /// Whether an ability is printed as a paragraph of its own: not one a keyword line says
 /// ([`part_of_keyword`]), a delayed ability an effect makes
-/// ([CR 603.7](https://yawgatog.com/resources/magic-rules/#R6037)), nor the spell ability
+/// ([CR 603.7](https://yawgatog.com/resources/magic-rules/#R6037)), the additional effect a shield
+/// says ([`crate::Replacement::IF_PREVENTED`]), nor the spell ability
 /// of a permanent spell, which says nothing.
 fn printed(ability: &Ability) -> bool {
     // Rebound's delayed ability and enlist's reflexive trigger are each keyword's whole text.
@@ -787,5 +788,6 @@ fn printed(ability: &Ability) -> bool {
         || ability.is_suspend_trigger()
         || part_of_keyword(ability)
         || delayed
+        || ability.replacement() == Some(&crate::Replacement::IF_PREVENTED)
         || silent)
 }

@@ -330,6 +330,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
@@ -534,6 +535,7 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
@@ -713,6 +715,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty

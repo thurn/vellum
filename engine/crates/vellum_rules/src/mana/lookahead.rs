@@ -328,6 +328,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty

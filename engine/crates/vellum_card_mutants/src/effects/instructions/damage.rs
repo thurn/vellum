@@ -92,7 +92,7 @@ pub(super) fn preventing(
         }
     }
     let preventions = match prevention {
-        Prevention::AllFromSources => Vec::new(),
+        Prevention::AllFromSources | Prevention::NextTimeThisCombat => Vec::new(),
         Prevention::All => vec![("the next time".to_owned(), Prevention::NextTime)],
         Prevention::NextTime => vec![("the next 1".to_owned(), Prevention::Next(1))],
         Prevention::Next(n) => {

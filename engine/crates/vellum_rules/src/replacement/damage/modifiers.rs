@@ -405,9 +405,10 @@ fn shown_by_its_card<L: Layout>(
 /// as is protection that no permanent or public card gives.
 ///
 /// An ability of the permanent that prevents the damage and puts that many counters on it
-/// ([`Change::PreventForCounters`]) is chosen over every effect that only prevents, which would
+/// ([`Change::PreventForCounters`]), or triggers for that amount
+/// ([`Change::PreventForTrigger`]), is chosen over every effect that only prevents, which would
 /// leave it less or nothing to count. Against a multiplier or an addition the order changes how
-/// many counters it puts, so the player chooses, offered the ability last.
+/// many counters it puts, or how much the trigger carries, so the player chooses, offered the ability last.
 ///
 /// An ability that prevents the damage and has players mill that many cards
 /// ([`Change::PreventForMill`]) comes after an effect that prevents all of it, which spares the
@@ -430,7 +431,12 @@ pub(super) fn choose<L: Layout>(
 ) -> Result<Option<Candidate<L::Slot>>, Full> {
     let found = || found.iter().flatten().copied();
     let counter = Change::ShieldCounter { prevents: true };
-    let for_counters = found().find(|c| matches!(c.change, Change::PreventForCounters { .. }));
+    let for_counters = found().find(|c| {
+        matches!(
+            c.change,
+            Change::PreventForCounters { .. } | Change::PreventForTrigger { .. }
+        )
+    });
     let mut redirects = found().filter(|c| matches!(c.change, Change::RedirectTo { .. }));
     let (redirect, other_redirect) = (redirects.next(), redirects.next());
     let prevention = found()

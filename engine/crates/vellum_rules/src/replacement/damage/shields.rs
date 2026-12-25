@@ -29,7 +29,7 @@ pub(super) fn applies<L: Layout>(
     // A shield outlives the object that made it, so its filter is read through the color
     // words it kept.
     match shield.shield.filter {
-        ShieldFilter::Any => true,
+        ShieldFilter::Any | ShieldFilter::Then(_) => true,
         ShieldFilter::Source(chosen) => {
             let words = Words::of_color_changes(chosen.chosen_by.colors);
             chosen.object == p.source

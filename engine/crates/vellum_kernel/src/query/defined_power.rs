@@ -141,6 +141,7 @@ impl<L: Layout> State<L> {
                     | Modification::SwitchPt
                     | Modification::AddProtection(_)
                     | Modification::GrantEscape
+                    | Modification::HexproofFromChosenColor
                     | Modification::GrantRetrace
                     | Modification::GrantJumpStart
                     | Modification::BorrowKeywords { .. }

@@ -39,6 +39,7 @@ pub mod chosen;
 pub mod cloaks_and_exiles;
 mod clues_and_found;
 pub mod coins;
+mod color_refusals;
 pub mod combat;
 pub mod combat_and_exile;
 pub mod combat_costs;
@@ -170,6 +171,7 @@ pub mod pilots;
 mod played_from_elsewhere;
 pub mod player_counter_triggers;
 pub mod plotting;
+mod prevented_this_way;
 mod proliferating;
 pub mod punisher;
 pub mod references;
@@ -387,6 +389,8 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     library::BY_CARD,
     library_acts::BY_CARD,
     library_statics::BY_CARD,
+    color_refusals::BY_CARD,
+    prevented_this_way::BY_CARD,
     life::BY_CARD,
     life_for_colors::BY_CARD,
     linked::BY_CARD,

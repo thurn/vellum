@@ -61,6 +61,7 @@ pub(super) fn targetable_objects<L: Layout>(
         if !keywords.contains(Keywords::SHROUD)
             && !keywords.contains(Keywords::HEXPROOF)
             && !keywords.hexproof_from_quality()
+            && !keywords.contains(Keywords::UNTARGETABLE_BY_NONGREEN)
         {
             return true;
         }
@@ -69,6 +70,14 @@ pub(super) fn targetable_objects<L: Layout>(
         }
         if !hexproof || !s.opponents_of(s.controller(slot)).contains(you) {
             return true;
+        }
+        // "Can't be the target of nongreen spells your opponents control or abilities from
+        // nongreen sources your opponents control" is no hexproof ability, so nothing that
+        // ignores hexproof ignores it.
+        if keywords.contains(Keywords::UNTARGETABLE_BY_NONGREEN)
+            && !source_colors(s, t, source, itself).contains(Colors::GREEN)
+        {
+            return false;
         }
         !(keywords.contains(Keywords::HEXPROOF)
             || keywords.hexproof_from_quality() && quality_refuses(s, t, source, &itself, keywords))

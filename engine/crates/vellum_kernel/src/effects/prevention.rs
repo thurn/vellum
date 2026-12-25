@@ -17,7 +17,7 @@ use crate::object::ObjectRef;
 use crate::reference::Permanent;
 use crate::relayout::{Relayout, number, slot};
 use crate::state::State;
-use vellum_card::{ColorChanges, FaceAbility, FaceIx, PreventSide};
+use vellum_card::{AbilityIx, ColorChanges, FaceAbility, FaceIx, PreventSide};
 
 use super::{Affects, ContinuousEffect, Kinds, Payload, Subject};
 
@@ -50,6 +50,22 @@ pub enum ShieldFilter<L: Layout = Small> {
     /// damage, with no source chosen ([`vellum_card::Prevention::AllFromSources`]): "Prevent all
     /// damage that would be dealt to you [...] this turn by creatures."
     Sources(FilterAt),
+    /// Damage from any source, as [`ShieldFilter::Any`], and what the shield does right after it
+    /// prevents some: "If damage is prevented this way, [effect]" (see CR 615.5).
+    Then(ShieldRider<L>),
+}
+
+/// The additional effect of a prevention shield, which is carried out right after the damage
+/// would have been dealt ([`vellum_card::Replacement::IF_PREVENTED`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ShieldRider<L: Layout = Small> {
+    /// The permanent whose ability made the shield, as it was then. It may have left since.
+    pub by: Option<ObjectRef<L>>,
+    /// The face of the shield's card with the effect, and the place of the ability that holds it.
+    pub face: FaceIx,
+    pub ability: AbilityIx,
+    /// The player whose ability made the shield: "you" to the effect.
+    pub you: Seat,
 }
 
 /// Where the filter of a shield is written, and the words it is read through.
@@ -95,6 +111,9 @@ pub enum ShieldScope {
     CombatTo,
     CombatBy,
     CombatToAndBy,
+    /// Damage by the permanent it is on to a player.
+    ByToPlayers,
+    CombatByToPlayers,
 }
 
 impl ShieldScope {
@@ -107,18 +126,26 @@ impl ShieldScope {
             (PreventSide::To, true) => Self::CombatTo,
             (PreventSide::By, true) => Self::CombatBy,
             (PreventSide::ToAndBy, true) => Self::CombatToAndBy,
+            (PreventSide::ByToPlayers, false) => Self::ByToPlayers,
+            (PreventSide::ByToPlayers, true) => Self::CombatByToPlayers,
         }
     }
 
+    /// Whether it is only about damage dealt to players.
+    pub const fn is_to_players(self) -> bool {
+        matches!(self, Self::ByToPlayers | Self::CombatByToPlayers)
+    }
+
     /// Whether it matches damage on whose recipient side (`to`) and source side (`by`) the
-    /// shield is.
+    /// shield is. Whether that recipient is a player is asked apart
+    /// ([`ShieldScope::is_to_players`]).
     pub fn matches(self, to: bool, by: bool, combat: bool) -> bool {
         match self {
             Self::To => to,
-            Self::By => by,
+            Self::By | Self::ByToPlayers => by,
             Self::ToAndBy => to || by,
             Self::CombatTo => combat && to,
-            Self::CombatBy => combat && by,
+            Self::CombatBy | Self::CombatByToPlayers => combat && by,
             Self::CombatToAndBy => combat && (to || by),
         }
     }
@@ -196,6 +223,15 @@ impl<L: Layout> Relayout for Payload<L> {
                     }),
                     ShieldFilter::Permanents(at) => ShieldFilter::Permanents(at),
                     ShieldFilter::Sources(at) => ShieldFilter::Sources(at),
+                    ShieldFilter::Then(rider) => ShieldFilter::Then(ShieldRider {
+                        by: rider.by.map(|by| ObjectRef {
+                            slot: slot(by.slot),
+                            incarnation: by.incarnation,
+                        }),
+                        face: rider.face,
+                        ability: rider.ability,
+                        you: rider.you,
+                    }),
                 },
             }),
         }
@@ -286,14 +322,16 @@ impl<L: Layout> State<L> {
                 Payload::Prevent(shield)
                     if match shield.filter {
                         ShieldFilter::Permanents(_) => shield.scope.matches(true, true, combat),
-                        ShieldFilter::Any | ShieldFilter::Source(_) | ShieldFilter::Sources(_) => {
-                            shield.scope.matches(
-                                e.affected == recipient,
-                                e.affected == source,
-                                combat,
-                            )
-                        }
-                    } =>
+                        ShieldFilter::Any
+                        | ShieldFilter::Source(_)
+                        | ShieldFilter::Sources(_)
+                        | ShieldFilter::Then(_) => shield.scope.matches(
+                            e.affected == recipient,
+                            e.affected == source,
+                            combat,
+                        ),
+                    } && (!shield.scope.is_to_players()
+                        || matches!(recipient, Affects::Player(_))) =>
                 {
                     Some(ShieldAt {
                         at,

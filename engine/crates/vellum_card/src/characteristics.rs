@@ -374,6 +374,16 @@ bitset! {
         /// the chosen number of lore counters on it.”" Love Song of Night and Day and The Elder
         /// Dragon War have it.
         READ_AHEAD = 52,
+        /// "This permanent can't be the target of nongreen spells your opponents control or
+        /// abilities from nongreen sources your opponents control." A colorless source is
+        /// nongreen. It is no keyword of the rules, and no hexproof ability, so an effect that
+        /// removes hexproof or ignores it leaves it ([CR 702.11d] names the abilities that are:
+        /// "A “hexproof from [quality]” ability is a hexproof ability."). A static ability gives
+        /// it to its own permanent, as a bit that goes with the abilities the layers take.
+        /// Thrun, Breaker of Silence.
+        ///
+        /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
+        UNTARGETABLE_BY_NONGREEN = 53,
     }
 }
 

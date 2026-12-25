@@ -20,7 +20,7 @@ use crate::layout::Layout;
 use crate::stack::delayed_triggers::wait_for_prevention;
 use crate::state::{
     ChosenSource, Continuous, DelayedTrigger, Duration, FilterAt, Shield, ShieldFilter,
-    ShieldLimit, ShieldScope, StackEntry, Subject, ZoneKey,
+    ShieldLimit, ShieldRider, ShieldScope, StackEntry, Subject, ZoneKey,
 };
 use crate::{continuous, interpret::choices};
 
@@ -37,7 +37,8 @@ use super::parts;
 /// ([`Prevention::AllFromSources`]) chooses no source: each shield reads the filter as damage
 /// would be dealt. The outcome is the
 /// permanents shielded. With `then`, that ability waits for the shield to prevent damage
-/// ([`wait_for_prevention`]).
+/// ([`wait_for_prevention`]), or the shield keeps it and carries it out ([`ShieldFilter::Then`]).
+/// A shield for "this combat" ends as the combat phase does.
 ///
 /// [CR 615.3]: https://yawgatog.com/resources/magic-rules/#R6153
 /// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
@@ -68,7 +69,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
     };
     let limit = match prevention {
         Prevention::All | Prevention::AllFromSources => ShieldLimit::All,
-        Prevention::NextTime => ShieldLimit::NextTime,
+        Prevention::NextTime | Prevention::NextTimeThisCombat => ShieldLimit::NextTime,
         Prevention::Next(n) => ShieldLimit::Next(n),
     };
     let written = {
@@ -79,6 +80,25 @@ pub(crate) fn prevent_instruction<L: Layout>(
             colors: resolution.words(game).color_changes(),
         }
     };
+    let duration = if prevention == Prevention::NextTimeThisCombat {
+        Duration::EndOfCombat
+    } else {
+        Duration::EndOfTurn
+    };
+    // "If damage is prevented this way, ..." is kept with the shield, which carries it out. The
+    // card table lets only a shield on what would deal the damage have one, and a reflexive
+    // ability waits by itself, below.
+    let rider = then
+        .filter(|_| side == PreventSide::ByToPlayers)
+        .map(|ability| {
+            let entry = &run.resolution().entry;
+            ShieldRider {
+                by: entry.object(),
+                face: entry.face(),
+                ability,
+                you: entry.controller(),
+            }
+        });
     let shield = Shield {
         limit,
         scope: ShieldScope::new(side, combat_only),
@@ -88,7 +108,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
                 chosen_by: written,
             }),
             None if from_all => ShieldFilter::Sources(written),
-            None => ShieldFilter::Any,
+            None => rider.map_or(ShieldFilter::Any, ShieldFilter::Then),
         },
     };
     let (players, permanents) = parts(run, to)?;
@@ -132,7 +152,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
     while let Some(permanent) = run.state().next_permanent(&mut left) {
         let (game, resolution) = run.resolving();
         let effect = Continuous::Prevent(Subject::Object(permanent.into()), shield);
-        continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
+        continuous::start(game, resolution, effect, duration)?;
     }
     Ok(Outcome::acted_on(run.state(), shielded.slots()))
 }

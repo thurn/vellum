@@ -231,7 +231,10 @@ fn kinds(
             }
             (Replaced::ThisTransforms, Rewrite::Also)
                 if matches!(ability.body(), Behavior::Data(effect) if !effect.asks()) => {}
-            (
+            // `(None, Also)` is what a shield of the same face does once it has prevented damage: it
+            // replaces no event by itself, and the card's check holds its body.
+            (Replaced::None, Rewrite::Also)
+            | (
                 Replaced::ThisTransforms,
                 Rewrite::Choose(ChosenKind::Player | ChosenKind::Opponent, None),
             )
@@ -457,7 +460,10 @@ fn kinds(
                 }
                 mask = mask | ReplacementKind::Damage;
             }
-            (Replaced::DamageToThis, Rewrite::PreventAndAddCounters(_))
+            (
+                Replaced::DamageToThis,
+                Rewrite::PreventAndAddCounters(_) | Rewrite::PreventAndTrigger(_),
+            )
             | (Replaced::AllLoyaltyFromDamage(_), Rewrite::LeaveOneLoyalty) => {
                 mask = mask | ReplacementKind::Damage;
             }
@@ -587,6 +593,7 @@ fn kinds(
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty

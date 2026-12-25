@@ -315,6 +315,15 @@ pub enum Modification {
     ///
     /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
     AddProtection(Protection),
+    /// Layer 6: "gains hexproof from that color", of the color that a
+    /// [`crate::Effect::ChooseValue`] earlier in the same resolution chose, or that its
+    /// controller is asked for as the effect begins ([CR 702.11d]): "This permanent can’t be the
+    /// target of [quality] spells your opponents control or abilities your opponents control
+    /// from [quality] sources." The effect keeps the color it began with. Only a resolving spell
+    /// or ability says it. Skrelv, Defector Mite.
+    ///
+    /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
+    HexproofFromChosenColor,
     /// Layer 6: "has escape. The escape cost is equal to the card's mana cost plus exile
     /// three other cards from your graveyard." ([CR 702.138a]): "Escape represents a static
     /// ability that functions while the card with escape is in a player's graveyard." Of a
@@ -544,6 +553,7 @@ impl Modification {
             | Modification::SwitchPt
             | Modification::AddProtection(_)
             | Modification::GrantEscape
+            | Modification::HexproofFromChosenColor
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
             | Modification::BorrowKeywords { .. }
@@ -564,7 +574,9 @@ impl Modification {
     /// Whether this grants a keyword or increases power or toughness without reducing either.
     pub(crate) fn helps_target(&self) -> bool {
         match *self {
-            Modification::AddKeywords(_) | Modification::MultiplyPt { .. } => true,
+            Modification::AddKeywords(_)
+            | Modification::HexproofFromChosenColor
+            | Modification::MultiplyPt { .. } => true,
             // An amount is never less than zero (CR 107.1b), so the sign of power decides, as
             // it does for most "+X/-X" pump spells.
             Modification::ModifyPtBy { signs, .. } => !signs.lowers_power(),
@@ -651,6 +663,7 @@ impl Modification {
             | Modification::SwitchPt
             | Modification::AddProtection(_)
             | Modification::GrantEscape
+            | Modification::HexproofFromChosenColor
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
             | Modification::BorrowKeywords { .. }
@@ -674,6 +687,7 @@ impl Modification {
         let mut i = 0;
         while i < modifications.len() {
             if let Modification::AddProtection(Protection::ChosenColor)
+            | Modification::HexproofFromChosenColor
             | Modification::Chosen { .. } = modifications[i]
             {
                 return true;

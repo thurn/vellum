@@ -143,6 +143,26 @@ pub const fn prevent_next_damage_then(filter: &'static Filter, then: u8) -> Effe
     }
 }
 
+/// [`Effect::PreventDamage`] of the next combat damage a creature would deal to players this
+/// combat, with an additional effect: "the next time target creature would deal
+/// combat damage to one or more players this combat, prevent that damage. If damage is prevented
+/// this way, [effect]". `then` is the place on the face of the ability with that effect, written
+/// `Ability::replacing(&Replacement::IF_PREVENTED).effect(...)`. The player whose ability made
+/// the shield carries it out right after the damage would have been dealt, with no trigger and
+/// no use of the stack, and [`Amount::Carried`] in it is the amount prevented. Damage that can't
+/// be prevented leaves the shield as it was. Ria Ivor, Bane of Bladehold.
+/// The timing of the additional effect is that of CR 615.5.
+pub const fn prevent_next_combat_damage_to_players(creature: Objects, then: u8) -> Effect {
+    Effect::PreventDamage {
+        to: Recipients::Permanents(creature),
+        prevention: Prevention::NextTimeThisCombat,
+        from: None,
+        side: PreventSide::ByToPlayers,
+        combat_only: true,
+        then: Some(AbilityIx::new(then)),
+    }
+}
+
 /// Prevents all combat damage that would be dealt to, by, or to and by the named permanents
 /// this turn.
 pub const fn prevent_all_combat_damage(permanents: Objects, side: PreventSide) -> Effect {

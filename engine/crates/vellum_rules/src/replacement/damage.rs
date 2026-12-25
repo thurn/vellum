@@ -18,10 +18,12 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, ReplacementKind};
 use crate::replacement::protection;
 use crate::stack::delayed_triggers::fire_on_prevention;
-use crate::state::{CounterKind, ObjectRef, RuleKind, ShieldLimit, State, Subject, Zone, ZoneKey};
+use crate::state::{
+    CounterKind, ObjectRef, RuleKind, ShieldFilter, ShieldLimit, State, Subject, Zone, ZoneKey,
+};
 use crate::table::{Capability, GameTable};
 
-use vellum_card::{Filter, Players};
+use vellum_card::{AbilityIx, Filter, Players};
 
 pub(crate) mod lasting;
 mod modifiers;
@@ -231,6 +233,9 @@ enum Change {
     /// dealt to ([`prevented`]). With `prevents` unset the damage can't be prevented, and only
     /// the counters are put (see CR 615.12).
     PreventForCounters { kind: CounterKind, prevents: bool },
+    /// Prevents all of it, and the reflexive ability at this place of the same face triggers for
+    /// that amount ([`prevented`]). It applies only to damage that can be prevented.
+    PreventForTrigger { then: AbilityIx },
     /// Prevents all of it, and these players, read for the controller of the permanent with the
     /// ability, each mill that many cards ([`prevented`]). With `prevents` unset the damage can't
     /// be prevented, and the cards are milled all the same (see CR 615.12).
@@ -303,18 +308,7 @@ fn replaced<L: Layout>(
         p.amount = match c.change {
             Change::PreventAll => L::Count::default(),
             Change::PreventNextTime | Change::PreventSome => {
-                let shield = (game.state)
-                    .shields_for(subject(p.to), p.source, p.combat)
-                    .find(|shield| shield.at == c.at)
-                    .map(|shield| shield.source);
-                let prevented = game.state.prevent_with(c.at, p.amount);
-                if let (Some(card), Recipient::Player(player)) = (shield, p.to)
-                    && !game.state.delayed().is_empty()
-                {
-                    let (s, t) = (&mut *game.state, game.table);
-                    fire_on_prevention(s, t, (card, player), p.source, prevented)?;
-                }
-                p.amount - prevented
+                p.amount - prevented_by_shield(game, &p, c.at, counters)?
             }
             Change::Multiply(n) => {
                 vellum_kernel::Number::checked_mul(p.amount, n.into()).ok_or(Full::here())?
@@ -331,6 +325,12 @@ fn replaced<L: Layout>(
                     counters.add(on, ability, kind, p.amount)?;
                 }
                 left(prevents)
+            }
+            Change::PreventForTrigger { then } => {
+                if let Key::Ability(by, ability) = c.key {
+                    counters.trigger(game, (by, ability), then, (p.amount, p.combat))?;
+                }
+                L::Count::default()
             }
             Change::PreventForMill { players, prevents } => {
                 if let Key::Ability(by, ability) = c.key {
@@ -377,6 +377,34 @@ fn replaced<L: Layout>(
         own.put(game)?;
     }
     Ok(p)
+}
+
+/// Applies the consumable shield at `at` in the store to `p`, and returns how much it prevented.
+/// What the shield does about it is kept in `counters` until the damage has been dealt, and a
+/// reflexive ability that waits for a player's shield triggers.
+fn prevented_by_shield<L: Layout>(
+    game: &mut Game<'_, L>,
+    p: &Damage<L>,
+    at: usize,
+    counters: &mut Prevented<L>,
+) -> Result<L::Count, Full> {
+    let shield = (game.state)
+        .shields_for(subject(p.to), p.source, p.combat)
+        .find(|shield| shield.at == at);
+    let prevented = game.state.prevent_with(at, p.amount);
+    let Some(shield) = shield else {
+        return Ok(prevented);
+    };
+    if let ShieldFilter::Then(rider) = shield.shield.filter {
+        counters.shield_rider((shield.source, rider), prevented)?;
+    }
+    if let Recipient::Player(player) = p.to
+        && !game.state.delayed().is_empty()
+    {
+        let (s, t) = (&mut *game.state, game.table);
+        fire_on_prevention(s, t, (shield.source, player), p.source, prevented)?;
+    }
+    Ok(prevented)
 }
 
 /// The effects that apply to `p` now and are not among `applied`, protection first, then the

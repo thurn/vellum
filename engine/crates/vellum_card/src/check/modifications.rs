@@ -51,6 +51,12 @@ impl Scope<'_> {
     /// "Except by one or more creatures" and "by more than no creatures" say nothing and "can't
     /// be blocked" ([`Governed::BeBlocked`]): the blocker count reads neither.
     const fn blocked_by(self, by: BlockedBy) -> Checked {
+        // The rules read the color from the effect that began with it.
+        if by.names_a_chosen_color() && matches!(self.ability.kind(), crate::AbilityKind::Static) {
+            return Err(Malformed::NotYet(
+                "a static \"can't be blocked by creatures of the chosen color\"",
+            ));
+        }
         match by {
             BlockedBy::AtLeast(0 | 1) | BlockedBy::AtMost(0) => Err(Malformed::BlockedBy),
             BlockedBy::Matching(filter)
@@ -298,7 +304,8 @@ impl Scope<'_> {
                         | crate::ChosenKind::CreatureType
                         | crate::ChosenKind::BasicLandType,
                     ..
-                } => Ok(()),
+                }
+                | Modification::HexproofFromChosenColor => Ok(()),
                 Modification::Chosen { .. } => Err(Malformed::ChosenColor),
                 // "This card's other abilities" are the face's grants, all but its last
                 // ability, and its keywords. Each is a part of the effect.
@@ -523,6 +530,9 @@ impl Scope<'_> {
             | Modification::AddEveryCreatureType => Ok(()),
             Modification::GrantToCards(grant) => self.given_to_cards(*grant),
             Modification::Chosen { .. } => Err(Malformed::ChosenColor),
+            Modification::HexproofFromChosenColor => Err(Malformed::NotYet(
+                "a static ability that gives hexproof from the color chosen as its permanent entered",
+            )),
         }
     }
 }

@@ -4313,5 +4313,23 @@
     "card": "Tyrannical Pitlord",
     "scenario": "generated 10: destroy a creature on the battlefield",
     "gap": "XMage asks for the creature Tyrannical Pitlord chooses as it enters while the setup puts it onto the battlefield beside another creature, before the first turn, and the exporter writes no target for a choice made then."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thrun, Breaker of Silence",
+    "scenario": "Shadowspear does not let an opponent's white spell target Thrun",
+    "gap": "XMage enforces Thrun's restriction only as a target is chosen (`ThrunBreakerOfSilenceEffect` watches the TARGET event), so the harness's check that the cast is not available, which chooses nothing, fails. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thrun, Breaker of Silence",
+    "scenario": "Thrun can be the target of an opponent's green spell, not of their white one",
+    "gap": "XMage enforces Thrun's restriction only as a target is chosen (`ThrunBreakerOfSilenceEffect` watches the TARGET event), so the harness's check that the white cast is not available, which chooses nothing, fails. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thrun, Breaker of Silence",
+    "scenario": "Thrun can't be the target of an ability of an opponent's colorless source",
+    "gap": "XMage enforces Thrun's restriction only as a target is chosen (`ThrunBreakerOfSilenceEffect` watches the TARGET event), so the harness's check that the activation is not available, which chooses nothing, fails. Forge plays the scenario successfully."
   }
 ]
