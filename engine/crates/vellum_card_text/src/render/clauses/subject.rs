@@ -170,6 +170,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Fight(..)
         | Effect::BecomeCopy { .. }
         | Effect::Attach { .. }
+        | Effect::EquipPlaneswalker(_)
         | Effect::ChangeRule { .. }
         | Effect::ReplaceDamage { .. }
         | Effect::ReplaceUntil { .. }

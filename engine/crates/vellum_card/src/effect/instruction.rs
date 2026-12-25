@@ -583,9 +583,10 @@ pub enum Effect {
     ExchangeControl(Objects, Objects),
     /// "Exchange life totals with [player]". Its rules are on the docs of `build::exchange_life`.
     ExchangeLife { with: Players },
-    /// "Attach [objects] to [host]": an Equipment the objects name moves onto the one creature `to`
-    /// names (see CR 701.3a). Equip's ability says it ([`crate::Ability::equip`]).
+    /// "Attach [objects] to [host]" (see CR 701.3a), as equip does ([`crate::Ability::equip`]).
     Attach { objects: Objects, to: Objects },
+    /// "Attach this to [a planeswalker] as though it were a creature" (see CR 702.6e).
+    EquipPlaneswalker(Objects),
     /// "[Rule change] [duration]": a continuous effect from a resolving spell or ability that
     /// changes a rule of the game for the players it names
     /// ([CR 613.11](https://yawgatog.com/resources/magic-rules/#R61311)): "Some continuous

@@ -7,6 +7,7 @@ use crate::characteristics::Types;
 use crate::continuous::{Duration, Governed, Group, RuleChange, When};
 use crate::effect::{Effect, Objects};
 use crate::filter::Filter;
+use crate::ids::Zone;
 
 impl Ctx {
     /// "This creature attacks each combat if able" or "Those tokens attack that player if able",
@@ -26,6 +27,33 @@ impl Ctx {
             "attacks"
         };
         format!("{} {verb} {what} if able", self.objects(objects))
+    }
+
+    /// "This creature attacks a player each combat if able", "those tokens attack each opponent if
+    /// able", or "all creatures attack enchanted creature's controller each combat if able": a
+    /// requirement to attack the players `who`.
+    pub(in crate::render) fn attacks_players(&mut self, objects: Objects, who: &str) -> String {
+        if who == "each player" {
+            return self.attacks_if_able(objects, "a player each combat");
+        }
+        let every_creature = Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::Types(Types::CREATURE),
+        };
+        if objects == every_creature {
+            return format!("all creatures attack {who} each combat if able");
+        }
+        if matches!(objects, Objects::All { .. }) {
+            let creatures = self.banned_creatures(objects);
+            return format!("{creatures} attack {who} each combat if able");
+        }
+        self.attacks_if_able(objects, who)
+    }
+
+    /// The text of an equip planeswalker ability's effect (see CR 702.6e).
+    pub(in crate::render) fn equips_planeswalker(&mut self, to: Objects) -> String {
+        let (this, host) = (self.objects(Objects::This), self.objects(to));
+        format!("attach {this} to {host} as though it were a creature")
     }
 
     /// "This creature blocks each combat if able" or "Target creature blocks this turn if able",

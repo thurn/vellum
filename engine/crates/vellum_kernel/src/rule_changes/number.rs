@@ -175,12 +175,14 @@ fn number_for(
             Err(Unchecked::Rule)
         }
         // A requirement to attack some players reads them for the creature's owner, and one to
-        // block an attacker names a pair of creatures, which only a resolved effect says.
+        // block an attacker names a pair of creatures, which only a resolved effect says. One to
+        // attack the player who controls the enchanted creature is a static ability's.
         (true, false)
-            if matches!(
-                rule.what,
-                Governed::AttacksPlayerIfAble(_) | Governed::BlocksIfAble { .. }
-            ) =>
+            if kind != RuleKind::AttacksHostsController
+                && matches!(
+                    rule.what,
+                    Governed::AttacksPlayerIfAble(_) | Governed::BlocksIfAble { .. }
+                ) =>
         {
             Err(Unchecked::Rule)
         }

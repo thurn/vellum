@@ -190,6 +190,19 @@ impl Ctx {
                     self.objects(Objects::This)
                 ))
             }
+            // "There are five or more mana values among cards in your graveyard".
+            Amount::Distinct(Quality::ManaValue, objects)
+                if matches!(
+                    objects,
+                    Objects::InZoneOf {
+                        zone: Zone::Graveyard,
+                        ..
+                    }
+                ) =>
+            {
+                let among = self.counted_objects(*objects);
+                Some(format!("there are {many} mana values among {among}"))
+            }
             // Coven: "you control three or more creatures with different powers", and Field of
             // the Dead's "seven or more lands with different names".
             Amount::Distinct(

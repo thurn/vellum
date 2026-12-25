@@ -295,6 +295,12 @@ impl<L: Layout> State<L> {
                     .max();
                 usize::try_from(greatest.unwrap_or(0)).unwrap_or(usize::MAX)
             }
+            // An object off the battlefield has exiled no cards, since it is a new object there (see
+            // CR 400.7).
+            Amount::Count(Objects::ExiledWithThis) => {
+                usize::try_from(self.exiled_with_count(t, self.object_ref(slot)))
+                    .unwrap_or(usize::MAX)
+            }
             Amount::Count(objects) if exiled_you_own(objects) => self.cards_owned_in_exile(you),
             // Its owner's hand counts the card itself while it is there. Only a permanent has
             // chosen a player.
@@ -516,7 +522,7 @@ impl<L: Layout> State<L> {
     /// The players whose graveyards `scope` names for `you`, the controller of the ability or
     /// the owner of its card off the battlefield. Nobody's without one, and a shared graveyard,
     /// which is every player's, once.
-    fn graveyard_owners(&self, scope: GraveyardScope, you: Option<Seat>) -> PlayerSet {
+    pub(super) fn graveyard_owners(&self, scope: GraveyardScope, you: Option<Seat>) -> PlayerSet {
         match scope {
             GraveyardScope::All => self.zone_owners(Zone::Graveyard),
             GraveyardScope::Controller => you.map_or(PlayerSet::NOBODY, PlayerSet::only),

@@ -539,10 +539,12 @@ impl<L: Layout> Policy<'_, L> {
         // does, equipping again and again passes priority to nobody and never ends the turn.
         if matches!(
             a.body(),
-            Behavior::Data(Effect::Attach {
-                objects: Objects::This,
-                ..
-            })
+            Behavior::Data(
+                Effect::Attach {
+                    objects: Objects::This,
+                    ..
+                } | Effect::EquipPlaneswalker(_)
+            )
         ) && o.attached_to().is_some()
         {
             return 0;

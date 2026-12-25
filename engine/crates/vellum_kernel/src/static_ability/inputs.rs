@@ -348,13 +348,17 @@ fn amount_mentions(amount: &Amount, mentions: fn(vellum_card::Filter) -> bool) -
 }
 
 /// Whether the layers' reading of `amount` counts the counters on the permanents a filter
-/// accepts ([`Amount::Counters`] of [`Objects::All`]).
+/// accepts ([`Amount::Counters`] of [`Objects::All`]), or those on the permanent that the one
+/// with the ability is attached to ([`Amount::AllCounters`] of [`Objects::AttachedTo`]).
 fn counts_others_counters(amount: &Amount) -> bool {
     let mut found = false;
     amount.walk(&mut |node| {
         found |= matches!(
             node,
-            vellum_card::Node::Amount(Amount::Counters(Objects::All { .. } | Objects::Those, _))
+            vellum_card::Node::Amount(
+                Amount::Counters(Objects::All { .. } | Objects::Those, _)
+                    | Amount::AllCounters(Objects::AttachedTo)
+            )
         );
     });
     found
@@ -472,7 +476,9 @@ fn linked_inputs(amount: &Amount) -> Inputs {
     amount.walk(&mut |node| {
         if let vellum_card::Node::Amount(Amount::Power(Objects::ExiledWithThis)) = node {
             inputs = inputs.union(Inputs::LINKED_POWER);
-        } else if let vellum_card::Node::Amount(Amount::Distinct(_, Objects::ExiledWithThis)) = node
+        } else if let vellum_card::Node::Amount(
+            Amount::Distinct(_, Objects::ExiledWithThis) | Amount::Count(Objects::ExiledWithThis),
+        ) = node
         {
             inputs = inputs.union(Inputs::LINKED);
         }

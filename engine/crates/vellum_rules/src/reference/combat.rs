@@ -145,6 +145,7 @@ fn goad_requirements<L: Layout>(
         .map(|p| {
             goaders.without(p).count()
                 + crate::combat::attacks_player::obeyed_by(s, t, slot, on, p)
+                + crate::combat::attacks_player::of_hosts(s, t, slot, Some(p))
                 + crate::combat::attacks_others::obeyed_by(s, t, slot, p)
         })
         .max()

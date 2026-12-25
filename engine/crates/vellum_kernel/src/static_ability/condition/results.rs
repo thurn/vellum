@@ -115,8 +115,11 @@ fn amount_reads_results(amount: &Amount) -> bool {
         amount,
         Amount::Count(_)
             | Amount::Counters(vellum_card::Objects::All { .. }, _)
+            | Amount::AllCounters(vellum_card::Objects::All { .. })
             | Amount::Distinct(
-                vellum_card::Quality::CardType | vellum_card::Quality::CounterKind,
+                vellum_card::Quality::CardType
+                    | vellum_card::Quality::CounterKind
+                    | vellum_card::Quality::ManaValue,
                 _,
             )
             | Amount::Life(_)
@@ -139,6 +142,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
                 | Counted::MostOpposingGraveyard(_)
                 | Counted::OwnedInExile(_)
                 | Counted::GraveyardTypes(_)
+                | Counted::GraveyardManaValues(_)
                 | Counted::Life
                 | Counted::StartingLife
                 | Counted::LowestOpposingLife
@@ -146,6 +150,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
                 | Counted::Devotion(_)
                 | Counted::CounterKinds(_)
                 | Counted::CountersOn(..)
+                | Counted::CountersAmong(_)
                 | Counted::UnlockedDoors(_)
         )
     )

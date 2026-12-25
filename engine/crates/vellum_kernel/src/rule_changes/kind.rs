@@ -474,6 +474,12 @@ pub enum RuleKind {
     /// The mana abilities of the permanent with the ability take more life (see CR 601.2f). Asked
     /// as the mana that a player can make is found, and as one of those abilities is paid for.
     ManaAbilitiesCostLife,
+    /// The creatures a filter accepts attack, each combat if able, the player who controls the
+    /// permanent that the one with the ability is attached to (see [CR 508.1d]). Only a static
+    /// ability makes it, and the declaration of attackers reads the permanents that say it.
+    ///
+    /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
+    AttacksHostsController,
 }
 
 impl RuleKind {
@@ -481,5 +487,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::ManaAbilitiesCostLife as usize + 1;
+    pub(super) const COUNT: usize = Self::AttacksHostsController as usize + 1;
 }

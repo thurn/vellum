@@ -86,6 +86,7 @@ impl Effect {
             | Effect::AdditionalStepPhases(..)
             | Effect::Amass { .. }
             | Effect::Attach { .. }
+            | Effect::EquipPlaneswalker(_)
             | Effect::BecomeCopy { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }

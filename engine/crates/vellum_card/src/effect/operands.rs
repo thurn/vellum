@@ -7,11 +7,15 @@
 
 use super::taken_filters::{first_taken_of, taken_of};
 use crate::PutOnto;
-use crate::cost::{Chosen, Cost, CostPart};
+use crate::cost::CostPart;
 use crate::effect::{
     Amount, Arrival, Attacking, Condition, Effect, Objects, Players, Recipients, Taken,
 };
 use crate::filter::Filter;
+
+mod chosen;
+
+use chosen::chosen_for;
 
 /// The expressions one instruction holds, without those of any instructions it holds
 /// ([`Effect::Sequence`], [`Effect::If`], [`Effect::May`] and the like): theirs are their own.
@@ -127,33 +131,6 @@ impl<'a> Operands<'a> {
         }
         players || others || objects || amount || condition || parts
     }
-}
-
-/// The filter of the objects a cost is paid with, where it is such a cost: what an
-/// [`Effect::Unless`] may have its player discard, or an [`Effect::MayPay`] may have its player
-/// tap. Of a choice of costs, as forage is, the one that says which objects pay it: a Food.
-const fn chosen_for(cost: &Cost) -> Option<&Filter> {
-    match cost.parts() {
-        [CostPart::Chosen(_, Chosen { filter, .. })] => Some(filter),
-        [CostPart::OneOf(costs)] => chosen_among(costs),
-        _ => None,
-    }
-}
-
-/// [`chosen_for`] of a choice of `costs`, the first that names the objects that pay it.
-#[cold]
-#[inline(never)]
-const fn chosen_among(costs: &[Cost]) -> Option<&Filter> {
-    let mut i = 0;
-    while i < costs.len() {
-        if let Some(filter) = chosen_for(&costs[i])
-            && !matches!(filter, Filter::Any)
-        {
-            return Some(filter);
-        }
-        i += 1;
-    }
-    None
 }
 
 impl Effect {
@@ -429,6 +406,10 @@ impl Effect {
             } => Operands {
                 to: Some(to),
                 ..Operands::of_objects(objects)
+            },
+            Effect::EquipPlaneswalker(to) => Operands {
+                to: Some(to),
+                ..Operands::of_objects(&Objects::This)
             },
             // The source is the permanent it acts on, which no operand names.
             Effect::Monstrosity(count) => Operands::NONE.amount(count),

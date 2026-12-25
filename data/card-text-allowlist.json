@@ -4368,5 +4368,13 @@
       "every-opponent"
     ],
     "extra": []
+  },
+  "Luxior, Giada's Gift": {
+    "reason": "wording",
+    "note": "The renderer names what an Equipment is attached to \"equipped creature\" where this sentence says \"equipped permanent\"; both are the one permanent it is attached to.",
+    "missing": [
+      "permanent"
+    ],
+    "extra": []
   }
 }

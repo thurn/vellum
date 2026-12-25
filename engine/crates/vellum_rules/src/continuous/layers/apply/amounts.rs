@@ -175,6 +175,16 @@ pub(super) fn defined<L: Layout>(
                 .collect();
             usize::try_from(s.unlocked_doors(t, rooms)).map_err(|_| Full::here())?
         }
+        // "The number of cards exiled with it" (see CR 607.2a).
+        Amount::Count(Objects::ExiledWithThis) => {
+            usize::try_from(s.exiled_with_count(t, exiling(s, by, member)))
+                .map_err(|_| Full::here())?
+        }
+        // "For each counter on it", of the permanent that the one with the ability is attached to.
+        Amount::AllCounters(Objects::AttachedTo) => (by.at)
+            .and_then(|at| s.object(s.battlefield()[at]).attached_to())
+            .filter(|&host| s.battlefield_position(host).is_some())
+            .map_or(0, |host| s.all_counters_on_each(host)),
         // "The number of cards you own in exile", of the controller as layer 2 left the
         // permanent.
         Amount::Count(objects) if static_ability::exiled_you_own(objects) => {

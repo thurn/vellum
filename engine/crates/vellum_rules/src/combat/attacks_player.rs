@@ -6,6 +6,10 @@
 //! restrictions, the declaration of attackers is illegal." It is obeyed only by attacking one
 //! of the players it names, so attacking a planeswalker or a battle obeys none of it.
 //!
+//! A static ability can make the requirement of a group of creatures too: "All creatures attack
+//! enchanted creature's controller each combat if able."
+//! ([`RuleKind::AttacksHostsController`]).
+//!
 //! Every function here is out of line and asked only in a game whose cards have a combat
 //! requirement ([`crate::table::Capability::CombatRequirements`]).
 //!
@@ -13,9 +17,11 @@
 //!
 //! Implements: none. Counts the requirements of the declaration of attackers (CR 508.1).
 
-use vellum_card::{Governed, Players};
+use vellum_card::{Governed, Objects, Players};
 
 use crate::PlayerSet;
+use crate::continuous::rule_change::makers;
+use crate::filter::Evaluate as _;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
@@ -73,4 +79,49 @@ fn named<L: Layout>(s: &State<L>, players: Players, owner: Seat) -> PlayerSet {
     } else {
         PlayerSet::default()
     }
+}
+
+/// How many static abilities require the creature in `slot` to attack the player who controls what
+/// the permanent with the ability is attached to ([`RuleKind::AttacksHostsController`]): all of
+/// them, or with `player` given those that attacking that player obeys. None, after one test, in a
+/// game with no card that says it. A creature of that player has the requirement and can't obey
+/// it, since a player's creatures attack only the defending players (see CR 508.1b).
+#[inline]
+pub(crate) fn of_hosts<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Option<Seat>,
+) -> u32 {
+    if (t.rules_of(RuleKind::AttacksHostsController)).is_empty() {
+        0
+    } else {
+        of_hosts_in_force(s, t, slot, player)
+    }
+}
+
+/// [`of_hosts`] in a game with a card that says it. The filter is read for the controller of the
+/// permanent with the ability, through the words of its text.
+#[cold]
+#[inline(never)]
+fn of_hosts_in_force<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Option<Seat>,
+) -> u32 {
+    let mut count = 0;
+    for (maker, id, you) in makers(s, t, RuleKind::AttacksHostsController) {
+        let Governed::AttacksPlayerIfAble(Objects::All { filter, .. }) = t.rule(id).what else {
+            continue;
+        };
+        let host = (s.object(maker).attached_to()).filter(|&host| s.object(host).on_battlefield());
+        if let Some(host) = host
+            && player.is_none_or(|player| s.controller(host) == player)
+            && filter.matches(s, t, slot, you, &s.words_of(maker))
+        {
+            count += 1;
+        }
+    }
+    count
 }

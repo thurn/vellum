@@ -85,6 +85,7 @@ impl Effect {
                 None => false,
             },
             Effect::Attach { .. }
+            | Effect::EquipPlaneswalker(_)
             | Effect::Mutate(_)
             | Effect::CopySpell { .. }
             | Effect::ExchangeLife { .. }

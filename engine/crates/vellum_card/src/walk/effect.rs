@@ -191,6 +191,7 @@ impl Effect {
                 | Effect::DealDamageFrom { .. }
                 | Effect::Fight(..)
                 | Effect::Attach { .. }
+                | Effect::EquipPlaneswalker(_)
                 | Effect::ReplaceDamage { .. }
                 | Effect::ReplaceUntil { .. }
                 | Effect::ChangeMana { .. }
@@ -396,6 +397,7 @@ impl Effect {
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
+            | Effect::EquipPlaneswalker(_)
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }

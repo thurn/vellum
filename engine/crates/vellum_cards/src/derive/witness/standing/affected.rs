@@ -167,7 +167,11 @@ fn grown_by_counters(
         } => Some(*kind),
         _ => None,
     });
-    let equip = def.front().abilities.iter().position(Ability::is_equip);
+    let equip = def
+        .front()
+        .abilities
+        .iter()
+        .position(Ability::equips_a_creature);
     let (Objects::AttachedTo, Some(kind), Some(equip)) = (layer.affected, counter, equip) else {
         return;
     };

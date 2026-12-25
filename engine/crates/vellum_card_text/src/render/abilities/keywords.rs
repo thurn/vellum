@@ -166,6 +166,10 @@ impl Ctx {
         if ability.is_craft() {
             return self.craft_line(ability, reminder);
         }
+        // A variant of equip (see CR 702.6e).
+        if ability.is_equip_planeswalker() && cost.parts().is_empty() {
+            return Some(format!("Equip planeswalker {}", mana_text(cost.mana)));
+        }
         // Equip's whole ability (CR 702.6a): "[Cost]: Attach this permanent to target creature
         // you control. Activate only as a sorcery."
         // With a quality (see CR 702.6c), as Dúnedain Blade's Equip Human {1} and Blackblade
