@@ -31,6 +31,7 @@ impl Filter {
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
+            | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
@@ -98,7 +99,9 @@ impl Filter {
             },
             Filter::Not(filter)
             | Filter::SharesNameWithAnother(filter)
-            | Filter::EquippedWith(filter) => filter.walk(visit),
+            | Filter::EquippedWith(filter)
+            | Filter::DealtDamageByMatchingThisTurn(filter)
+            | Filter::BlockedOrBlockedByMatchingThisTurn(filter) => filter.walk(visit),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 for filter in *filters {
                     filter.walk(visit);

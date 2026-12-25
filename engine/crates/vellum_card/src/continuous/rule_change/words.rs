@@ -294,6 +294,9 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)

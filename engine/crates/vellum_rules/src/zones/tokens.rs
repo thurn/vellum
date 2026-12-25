@@ -408,8 +408,8 @@ fn this_card<L: Layout>(run: &Run<'_, '_, L>) -> Copiable<L> {
 
 /// [`Effect::CreateCopies`](vellum_card::Effect::CreateCopies): "[Player] creates [count] tokens
 /// that are copies of [object]" (see [CR 707.2]): "the copy acquires the copiable values of the
-/// original object's characteristics". Once the ability's source leaves or the effect
-/// moves a target, the copy uses last-known information (see CR 608.2h). An exiled token
+/// original object's characteristics". Once the ability's source or what it triggered on
+/// leaves, or the effect moves a target, the copy uses last-known information (see CR 608.2h). An exiled token
 /// has ceased to exist ([CR 111.7]) and is copied all the same. A card that an instruction
 /// before put into a public zone is copied there (see [CR 400.7j]): "If an effect causes an object
 /// to move to a public zone, other parts of that effect can find that object." The outcome is
@@ -461,6 +461,15 @@ pub(crate) fn create_copies_instruction<L: Layout>(
             .scene()
             .departed_source_copiable()
             .unwrap_or_else(|| this_card(run));
+        copy(what, count, L::Count::ZERO)?;
+    }
+    // What the ability triggered on, "that creature" that died or has left since, as it last
+    // existed on the battlefield.
+    if originals.is_empty()
+        && matches!(of, Objects::TriggeredOn)
+        && let Some(row) = run.scene().departed_triggered_on_row()
+    {
+        let what = row.copiable;
         copy(what, count, L::Count::ZERO)?;
     }
     let scale_by_stack = !matches!(of, Objects::This);

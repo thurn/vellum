@@ -50,6 +50,9 @@ impl Filter {
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
+            | Filter::DealtDamageByMatchingThisTurn(_)
+            | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+            | Filter::DealtCombatDamageToYouThisTurn
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::EnteredThisTurn

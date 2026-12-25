@@ -48,6 +48,7 @@ mod kinds;
 mod link;
 mod marks;
 mod memo;
+mod met;
 mod paired;
 mod piles;
 mod preparation;
@@ -61,6 +62,7 @@ use kinds::Kinds;
 pub use link::{Link, LinkKind};
 pub use marks::ObjectMarks;
 pub use memo::Memo;
+pub use met::Met;
 
 /// The memos a [`Small`] game holds at once. One past it stalls the game into
 /// [`crate::Large`], whose store grows.

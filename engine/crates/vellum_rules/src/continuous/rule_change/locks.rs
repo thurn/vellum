@@ -299,6 +299,9 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::AttackingPlayer(_)
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
+        | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::DealtCombatDamageToYouThisTurn
         | Filter::Targets { .. } => true,
         Filter::Not(filter) | Filter::EquippedWith(filter) => reads_its_maker(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {

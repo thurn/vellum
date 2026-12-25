@@ -13,7 +13,7 @@ use crate::table::GameTable;
 
 impl<L: Layout> Copiable<L> {
     /// `printed`, the card types of the face that is up, with those the exceptions add
-    /// ([CR 707.9b]): "The final set of values for that characteristic becomes part of the
+    /// or set ([CR 707.9b]): "The final set of values for that characteristic becomes part of the
     /// copiable values of the copy." [`Copiable::types`] calls it for values with an exception.
     ///
     /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
@@ -25,6 +25,8 @@ impl<L: Layout> Copiable<L> {
             .fold(printed, |types, change| {
                 if let CopyChange::AddCardTypes(added) = *change {
                     types.union(added)
+                } else if let CopyChange::SetCardTypes(set) = *change {
+                    set
                 } else {
                     types
                 }
@@ -75,6 +77,10 @@ impl<L: Layout> Copiable<L> {
                     (subtypes.without_types(t.subtypes(), subtype.card_type()))
                         .with(t.subtypes(), subtype)
                 }
+                // See CR 205.1a: "If an object’s card type is removed, the subtypes correlated with
+                // that card type will remain if they are also the subtypes of a card type the
+                // object currently has; otherwise, they are also removed".
+                CopyChange::SetCardTypes(set) => subtypes.of_types(t.subtypes(), set),
                 // "Except it has changeling": "“Changeling” means “This object is every
                 // creature type.”" (see [CR 702.73a]) The ability is part of the copiable
                 // values ([CR 707.9a]), so it defines the copy's creature types.

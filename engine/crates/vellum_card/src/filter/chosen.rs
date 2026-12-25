@@ -49,6 +49,9 @@ impl Filter {
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
+            | Filter::DealtDamageByMatchingThisTurn(_)
+            | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+            | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
@@ -136,6 +139,9 @@ impl Filter {
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
+            | Filter::DealtDamageByMatchingThisTurn(_)
+            | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+            | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
@@ -226,6 +232,9 @@ impl Filter {
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
+            | Filter::DealtDamageByMatchingThisTurn(_)
+            | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+            | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
@@ -319,6 +328,9 @@ impl Filter {
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
+            | Filter::DealtDamageByMatchingThisTurn(_)
+            | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+            | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)

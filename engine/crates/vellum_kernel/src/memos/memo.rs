@@ -480,6 +480,12 @@ pub enum Memo<L: Layout = Small> {
     /// This creature was blocked by the creature the link names as that creature left the
     /// battlefield, kept as [`Memo::WasBlocking`] is.
     WasBlockedBy(Link<L>),
+    /// An object of the kind the question with this number asks about
+    /// ([`crate::trackers::Tallies::met`]) damaged this permanent this turn, or was in a
+    /// declared block with it: an answer for each of these players as the question's "you",
+    /// never nobody. Written only in a game with a card that asks ([`State::note_met`]), and
+    /// ended as the next turn begins.
+    Met(PlayerSet, u8),
 }
 
 impl<L: Layout> Memo<L> {
@@ -525,6 +531,7 @@ impl<L: Layout> Memo<L> {
             | Memo::FirstCast(..)
             | Memo::PutIntoGraveyardThisTurn
             | Memo::CombatDamaged(_)
+            | Memo::Met(..)
             | Memo::FirstEntry(..) => Kinds::USED_THIS_TURN,
             Memo::ControlledBy(_)
             | Memo::Protector(_)
@@ -614,6 +621,7 @@ impl<L: Layout> Memo<L> {
             | Memo::TributePaid
             | Memo::FirstCast(..)
             | Memo::CombatDamaged(_)
+            | Memo::Met(..)
             | Memo::FirstEntry(..) => Zone::Battlefield,
             Memo::ExiledWith(_)
             | Memo::LastChosenBy(_)
@@ -747,6 +755,7 @@ impl<L: Layout> Memo<L> {
             | Memo::FirstCast(..)
             | Memo::PutIntoGraveyardThisTurn
             | Memo::CombatDamaged(_)
+            | Memo::Met(..)
             | Memo::FirstEntry(..)
             | Memo::HeldAsCast(_)
             | Memo::SpellTakenFrom(_)
@@ -814,6 +823,7 @@ impl<L: Layout> Memo<L> {
             | Memo::FirstCast(..)
             | Memo::PutIntoGraveyardThisTurn
             | Memo::CombatDamaged(_)
+            | Memo::Met(..)
             | Memo::FirstEntry(..)
             | Memo::HeldAsCast(_)
             | Memo::CrewedByKinds(_)

@@ -3,12 +3,16 @@
 //!
 //! Implements: CR 702.54a
 
+use crate::departed::departed_matches;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{Count, ObjectRef, State};
-use crate::table::Capability;
+use crate::table::{Capability, GameTable};
+use vellum_card::Words;
+use vellum_kernel::filter::Evaluate as _;
+use vellum_kernel::memos::Met;
 
 /// Notes that `player` was dealt damage this turn, for bloodthirst ([CR 702.54a]): "If an
 /// opponent was dealt damage this turn, this permanent enters with N +1/+1 counters on it."
@@ -45,7 +49,8 @@ pub(super) fn note_dealt_damage<L: Layout>(
 }
 
 /// Notes what a card of the game asks of the damage a permanent was dealt this turn: that it was,
-/// by what, and how much. The tokens split from a `stacked` permanent note the amount themselves.
+/// by what, and how much. The tokens split from a `stacked` permanent note the amount and the kinds
+/// of source themselves.
 #[inline]
 pub(super) fn note_permanent<L: Layout>(
     game: &mut Game<'_, L>,
@@ -65,7 +70,36 @@ pub(super) fn note_permanent<L: Layout>(
     if !stacked && game.table.can(Capability::ReadsDamageTaken) {
         game.state.remember_damage_taken(slot, amount)?;
     }
+    if !stacked && game.table.can(Capability::ReadsDamagedByKinds) {
+        note_damaged_by_kinds(game.state, game.table, source, slot)?;
+    }
     Ok(())
+}
+
+/// Has the permanent in `slot`, dealt damage by `source`, remember which of the kinds of source a
+/// card asks about that was ([`vellum_card::Filter::DealtDamageByMatchingThisTurn`]). "A Spider"
+/// is a permanent (see CR 109.2), so a spell or a card elsewhere is of no kind. A permanent that
+/// left or phased out before its ability dealt the damage is what it last was (see CR 608.2h).
+#[cold]
+#[inline(never)]
+pub(super) fn note_damaged_by_kinds<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    source: ObjectRef<L>,
+    slot: L::Slot,
+) -> Result<(), Full> {
+    s.note_met(t, slot, &|s, met, you| {
+        let Met::DamagedBy(filter) = met else {
+            return false;
+        };
+        if s.is_current(source) && !s.object(source.slot).is_phased_out() {
+            return s.object(source.slot).on_battlefield()
+                && filter.matches(s, t, source.slot, you, &Words::NONE);
+        }
+        s.last_known(source).is_some_and(|row| {
+            departed_matches(s, t, *filter, (source.slot, row), you, &Words::NONE)
+        })
+    })
 }
 
 /// Has the permanent in `slot`, dealt damage by `source`, remember it for the turn, for an

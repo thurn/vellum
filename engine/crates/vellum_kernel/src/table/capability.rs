@@ -845,6 +845,8 @@ vellum_card::bit_kinds! {
         ReadsBlocks = 215,
         /// An ability has its permanent explore ([`vellum_card::Ability::explores`]).
         ExploresAfterLeaving = 216,
+        /// A card asks what kind of source damaged a permanent this turn ([`crate::Memo::Met`]).
+        ReadsDamagedByKinds = 217,
     }
     numbers below Capabilities::BITS;
 }

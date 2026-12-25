@@ -53,6 +53,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::AddColors(_)
                 | CopyChange::AddSubtype(_)
                 | CopyChange::AddCardTypes(_)
+                | CopyChange::SetCardTypes(_)
                 | CopyChange::WithoutSupertypes(_)
                 | CopyChange::WithSupertypes(_)
                 | CopyChange::CreatureType(_)

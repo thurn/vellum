@@ -96,6 +96,7 @@ impl Ctx {
                 | CopyChange::AddColors(_)
                 | CopyChange::AddSubtype(_)
                 | CopyChange::AddCardTypes(_)
+                | CopyChange::SetCardTypes(_)
                 | CopyChange::Name(_)
                 | CopyChange::WithoutSupertypes(_)
                 | CopyChange::WithSupertypes(_)
@@ -240,6 +241,22 @@ impl Ctx {
                     subtype.name()
                 )))
             }
+            // "Except it's a Food artifact with "...," and it loses all other card types", with a
+            // comma in place of the quoted sentence's period.
+            [
+                CopyChange::SetCardTypes(types),
+                CopyChange::CreatureType(subtype),
+                CopyChange::Has(ix),
+            ] if count == Amount::Fixed(1) => {
+                let types = super::words::types(*types).join(" ");
+                let kind = with_article(&format!("{} {types}", subtype.name()));
+                let this = std::mem::replace(&mut self.this, "this token".to_owned());
+                let granted = self.granted(*ix).replace(".\"", ",\"");
+                self.this = this;
+                Some(format!(
+                    "{kind} with {granted} and it loses all other card types"
+                ))
+            }
             // "Except it's a 1/1 red Balloon creature in addition to its other colors and
             // types", then what it has.
             [
@@ -351,6 +368,7 @@ impl Ctx {
             | CopyChange::PowerToughness(..)
             | CopyChange::AddSubtype(_)
             | CopyChange::AddCardTypes(_)
+            | CopyChange::SetCardTypes(_)
             | CopyChange::Name(_)
             | CopyChange::WithoutSupertypes(_)
             | CopyChange::WithSupertypes(_)
@@ -370,6 +388,7 @@ impl Ctx {
                 | CopyChange::AddColors(_)
                 | CopyChange::AddSubtype(_)
                 | CopyChange::AddCardTypes(_)
+                | CopyChange::SetCardTypes(_)
                 | CopyChange::Name(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
@@ -441,6 +460,15 @@ impl Ctx {
                     super::words::a_types(types)
                 };
                 format!("{is} {types} in addition to {possessive} other types")
+            }
+            CopyChange::SetCardTypes(types) => {
+                let types = if plural {
+                    super::words::plural_types(types)
+                } else {
+                    super::words::a_types(types)
+                };
+                let lose = if plural { "they lose" } else { "it loses" };
+                format!("{is} {types} and {lose} all other card types")
             }
             CopyChange::CreatureType(subtype) => {
                 format!("{is} {}", with_article(subtype.name()))
@@ -547,6 +575,7 @@ impl Ctx {
                     CopyChange::AddSubtype(subtype) => Some(subtype.name()),
                     CopyChange::PowerToughness(..)
                     | CopyChange::AddCardTypes(_)
+                    | CopyChange::SetCardTypes(_)
                     | CopyChange::Colors(_)
                     | CopyChange::AddColors(_)
                     | CopyChange::Name(_)

@@ -44,6 +44,19 @@ impl Ctx {
             Filter::DealtDamageAsSourceThisTurn => {
                 noun.suffix("that didn't deal damage this turn".to_owned());
             }
+            Filter::DealtCombatDamageToYouThisTurn => {
+                noun.suffix("that didn't deal combat damage to you this turn".to_owned());
+            }
+            Filter::DealtDamageByMatchingThisTurn(by) => {
+                let by = self.met_earlier(*by);
+                noun.suffix(format!("not dealt damage this turn by {by}"));
+            }
+            Filter::BlockedOrBlockedByMatchingThisTurn(by) => {
+                let by = self.met_earlier(*by);
+                noun.suffix(format!(
+                    "that neither blocked nor was blocked by {by} this turn"
+                ));
+            }
             Filter::AttackedThisTurn => noun.suffix("that didn't attack this turn".to_owned()),
             Filter::AttackedThisCombat => {
                 noun.suffix("that didn't attack this combat".to_owned());

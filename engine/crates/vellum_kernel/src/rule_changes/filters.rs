@@ -74,6 +74,9 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
@@ -109,6 +112,9 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::AttackingPlayer(_)
+        | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::DealtCombatDamageToYouThisTurn
         | Filter::EnchantedByYou => true,
         Filter::Not(filter) | Filter::EquippedWith(filter) => reads_block_rule_source(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {

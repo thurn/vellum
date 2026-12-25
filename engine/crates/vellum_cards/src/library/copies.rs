@@ -424,7 +424,40 @@ const CAMERA: &[Permanent] =
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
+/// A copy of "that creature" is made though it has left the battlefield before the ability
+/// resolves ([CR 608.2h]): "the effect uses the object's last known information."
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+pub const COPIES_WHAT_LEFT: &[Scenario] =
+    &[
+        Scenario::new("Necroduality copies a Zombie destroyed before its ability resolves")
+            .interaction(&[names::DREGSCAPE_ZOMBIE, names::LIGHTNING_BOLT])
+            .battlefield(
+                P0,
+                &[
+                    names::NECRODUALITY,
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::MOUNTAIN,
+                ],
+            )
+            .hand(P0, &[names::DREGSCAPE_ZOMBIE, names::LIGHTNING_BOLT])
+            .actions(&[
+                ME.casts(names::DREGSCAPE_ZOMBIE),
+                Resolve,
+                stack(1),
+                ME.casts(names::LIGHTNING_BOLT),
+                ME.targets(names::DREGSCAPE_ZOMBIE),
+                Resolve,
+                ME.has(Zone::Graveyard, names::DREGSCAPE_ZOMBIE, 1),
+                ME.controls(names::DREGSCAPE_ZOMBIE, 0),
+                Resolve,
+                ME.controls(names::DREGSCAPE_ZOMBIE, 1),
+            ]),
+    ];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::NECRODUALITY, COPIES_WHAT_LEFT),
     (names::SYNDIC_OF_TITHES, EXTORT),
     (names::POWDER_GANGER, SQUAD),
     (names::GHASTLY_DISCOVERY, CONSPIRE),

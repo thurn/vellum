@@ -12,6 +12,7 @@ use super::super::TableError;
 use super::keywords::counter_capabilities;
 use super::rule_facts::facts_read_by_rule;
 use super::{Capabilities, Capability};
+use crate::memos::Met;
 use crate::rule_changes::Unchecked;
 use crate::trackers::{AS_CAST_CONDITIONS, AsCast, Count, HistoryFilters, TurnFlag};
 
@@ -306,6 +307,13 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::DealtDamageThisTurn) => Capability::PermanentDamaged.bit(),
         Node::Filter(Filter::HasDealtDamage) => Capability::DealtDamageMark.bit(),
         Node::Filter(Filter::DealtDamageAsSourceThisTurn) => Capability::RecordsDamageSources.bit(),
+        // A source that has left as its ability deals the damage is what it last was.
+        Node::Filter(Filter::DealtDamageByMatchingThisTurn(_)) => {
+            Capability::ReadsDamagedByKinds.bit() | Capability::DamageTriggersReadSource.bit()
+        }
+        Node::Filter(Filter::BlockedOrBlockedByMatchingThisTurn(_)) => {
+            Capability::BlockDeclarationRules.bit()
+        }
         Node::Amount(Amount::TimesResolvedThisTurn) => Capability::CountsResolutions.bit(),
         Node::Filter(Filter::AttackedThisTurn) => Capability::AttackedThisTurn.bit(),
         Node::Filter(Filter::AttackedThisCombat) => Capability::AttackedThisCombat.bit(),
@@ -383,7 +391,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         }
         Node::Filter(Filter::DealtDamageByThisThisTurn) => Capability::ReadsDamagedBy.bit(),
         // Combat damage to a player is noted only in a game that counts it.
-        Node::Players(Players::DealtCombatDamageByThisThisTurn) => {
+        Node::Players(Players::DealtCombatDamageByThisThisTurn)
+        | Node::Filter(Filter::DealtCombatDamageToYouThisTurn) => {
             Capability::ReadsDamagedPlayers.bit() | Capability::CombatDamageDealt.bit()
         }
         Node::Objects(Objects::DrawnThisTurn(_)) => Capability::DrawnMemo.bit(),
@@ -627,6 +636,7 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             Node::Condition(&Condition::CrewedThisTurnBy(filter)) => {
                 add(&mut found.crewer, filter);
             }
+            Node::Filter(&filter) => Met::add_asked(filter, &mut found.met),
             Node::Amount(&Amount::Tally(_, Tally::PutIntoGraveyard { filter, from }, _))
                 if !found.buried.contains(&(filter, from)) =>
             {
@@ -642,8 +652,7 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
                 found.first_casts = true;
                 found.ranks_casts |= besides_this;
             }
-            Node::Filter(_)
-            | Node::Amount(_)
+            Node::Amount(_)
             | Node::Condition(_)
             | Node::Objects(_)
             | Node::Players(_)

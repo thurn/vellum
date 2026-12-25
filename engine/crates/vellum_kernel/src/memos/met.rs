@@ -1,0 +1,103 @@
+//! What kinds of object damaged a permanent this turn, or were in a declared block with it: "a
+//! creature dealt damage this turn by a Spider you controlled", "a creature that blocked or was
+//! blocked by a legendary creature this turn".
+//!
+//! Each kind a card of the game asks about is a [`Met`], numbered by its place in
+//! [`crate::trackers::Tallies::met`]. What the other object is counts as the damage is dealt or
+//! the blocks are declared, so its filter is read then, once for each player as "you", and the
+//! permanent remembers the players whose filter accepted it ([`Memo::Met`]). The other object may
+//! leave or change afterward.
+//!
+//! Implements: none. Stores what the combat and damage rules of `vellum_rules` note.
+
+use vellum_card::Filter;
+
+use super::{Kinds, Memo};
+use crate::PlayerSet;
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::{Layout, Queue as _};
+use crate::state::State;
+use crate::table::GameTable;
+
+/// One question a card of the game asks about the objects a permanent met this turn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Met {
+    /// A source this filter accepts dealt it damage
+    /// ([`Filter::DealtDamageByMatchingThisTurn`]).
+    DamagedBy(&'static Filter),
+    /// It blocked, or was blocked by, a creature this filter accepts
+    /// ([`Filter::BlockedOrBlockedByMatchingThisTurn`]).
+    Blocked(&'static Filter),
+}
+
+impl Met {
+    /// Adds the question `filter` itself asks, if it asks one, to `asked`, unless it is there.
+    pub(crate) fn add_asked(filter: Filter, asked: &mut Vec<Met>) {
+        let met = if let Filter::DealtDamageByMatchingThisTurn(by) = filter {
+            Met::DamagedBy(by)
+        } else if let Filter::BlockedOrBlockedByMatchingThisTurn(by) = filter {
+            Met::Blocked(by)
+        } else {
+            return;
+        };
+        if !asked.contains(&met) {
+            asked.push(met);
+        }
+    }
+}
+
+impl<L: Layout> State<L> {
+    /// Has the permanent in `slot` remember each question of the game that `accepts` answers yes
+    /// for some player as "you", about the object it just met.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_met(
+        &mut self,
+        t: &GameTable,
+        slot: L::Slot,
+        accepts: &dyn Fn(&State<L>, Met, Seat) -> bool,
+    ) -> Result<(), Full> {
+        for (number, &met) in t.tallies().met().iter().enumerate() {
+            let players = (self.players()).filter(|player| accepts(self, met, player));
+            if !players.is_empty() {
+                let number = u8::try_from(number).map_err(|_| Full::here())?;
+                self.remember_met(slot, players, number)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Adds `players` to those for whom the permanent in `slot` met the kind `number`.
+    fn remember_met(&mut self, slot: L::Slot, players: PlayerSet, number: u8) -> Result<(), Full> {
+        for e in self.memos.entries.as_mut_slice() {
+            if e.slot == slot
+                && let Memo::Met(known, of) = &mut e.memo
+                && *of == number
+            {
+                for player in players.in_seat_order() {
+                    known.insert(player);
+                }
+                return Ok(());
+            }
+        }
+        self.remember(slot, Memo::Met(players, number))
+    }
+
+    /// Whether the permanent in `slot` met what `met` asks about this turn, read for `you`. With
+    /// no memo of the turn in the game, one AND.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn has_met(&self, t: &GameTable, slot: L::Slot, met: Met, you: Seat) -> bool {
+        (self.memos.of(Kinds::USED_THIS_TURN).iter()).any(|e| {
+            e.slot == slot
+                && matches!(e.memo, Memo::Met(players, number)
+                    if players.contains(you)
+                        && t.tallies().met().get(usize::from(number)) == Some(&met))
+        })
+    }
+}
