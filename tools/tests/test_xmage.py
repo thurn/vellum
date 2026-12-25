@@ -5027,7 +5027,10 @@ def test_entering_counters_reads_a_counter_put_on_her() -> None:
                 'setChoice(playerB, "Black Lotus");',
             ],
         ),
-        ("Corrupted Shapeshifter", ['addCard(Zone.GRAVEYARD, playerB, "Corrupted Shapeshifter");']),
+        (
+            "Corrupted Shapeshifter",
+            ['addCard(Zone.GRAVEYARD, playerB, "Corrupted Shapeshifter");'],
+        ),
     ],
 )
 def test_xmage_answers_what_a_setup_permanent_asks_as_it_enters(

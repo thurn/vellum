@@ -567,7 +567,9 @@ def refuse_unanswered_scry(trace: Sequence[Position]) -> None:
     """XMage asks every scry and surveil, so a script that ends at one Vellum has not had
     answered runs into a question it has no answer for."""
     if trace and trace[-1].purpose in ("scry", "surveil"):
-        raise Unsupported(f"an unanswered {trace[-1].purpose} at the end of the scenario")
+        raise Unsupported(
+            f"an unanswered {trace[-1].purpose} at the end of the scenario"
+        )
 
 
 def has_tapped_for_mana_trigger(cards: Cards, taps: list[str]) -> bool:
