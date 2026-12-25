@@ -13,6 +13,7 @@
 //! Ephara has lifelink and indestructible as long as you control at least three other enchantments.
 //! Whenever another enchantment you control enters, draw a card.
 // End of the generated card header.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

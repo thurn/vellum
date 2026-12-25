@@ -14,6 +14,7 @@
 //! At the beginning of your end step, create a 1/1 white and black Spirit creature token with
 //! flying.
 // End of the generated card header.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

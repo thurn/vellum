@@ -14,6 +14,7 @@
 //! At the beginning of your end step, put a +1/+1 counter on this creature if a permanent was put
 //! into a graveyard from the battlefield this turn.
 // End of the generated card header.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

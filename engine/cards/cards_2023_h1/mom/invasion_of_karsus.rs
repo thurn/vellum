@@ -12,6 +12,7 @@
 //! Ward—Pay 2 life.
 //! Whenever you cast a spell, this creature deals 2 damage to each opponent.
 // End of the generated card header.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

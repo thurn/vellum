@@ -15,6 +15,7 @@
 //! Sacrifice this enchantment: Creatures you control gain hexproof and indestructible until end of
 //! turn.
 // End of the generated card header.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

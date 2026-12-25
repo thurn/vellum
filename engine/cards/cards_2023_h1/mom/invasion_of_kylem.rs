@@ -13,6 +13,7 @@
 //! Create two 3/2 red and white Warrior creature tokens with "Whenever this token and at least one
 //! other creature token attack, put a +1/+1 counter on this token."
 // End of the generated card header.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

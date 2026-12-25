@@ -13,6 +13,7 @@
 //! At the beginning of each opponent's upkeep, if that player has two or fewer cards in hand, this
 //! creature deals 2 damage to them.
 // End of the generated card header.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

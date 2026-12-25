@@ -14,6 +14,7 @@
 //! If a noncreature source you control would deal damage to a creature, battle, or opponent, it
 //! deals that much damage plus 2 instead.
 // End of the generated card header.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

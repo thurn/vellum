@@ -14,6 +14,7 @@
 //! Whenever you discard a land card, exile the top card of your library. You may play that card
 //! this turn.
 // End of the generated card header.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
