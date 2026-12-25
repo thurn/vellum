@@ -749,6 +749,7 @@ impl Ctx {
                 rewrite,
                 duration,
             } => vec![self.lasting_damage(matching, rewrite, duration)],
+            Effect::ReplaceNextDraw { player, instead } => self.next_draw(player, instead),
             Effect::ReplaceUntil {
                 replacement,
                 duration,

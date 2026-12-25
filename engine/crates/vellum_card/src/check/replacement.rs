@@ -120,6 +120,8 @@ impl Scope<'_> {
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndMill(_)
+                | Rewrite::MayCreateInstead(_)
+                | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::EntersUnless { .. }

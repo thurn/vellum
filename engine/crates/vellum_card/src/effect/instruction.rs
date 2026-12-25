@@ -317,14 +317,10 @@ pub enum Effect {
     /// ([CR 121.2](https://yawgatog.com/resources/magic-rules/#R1212)).
     Draw { player: Players, count: Amount },
     /// "[Player] discards [count] cards", of that player's choice
-    /// ([CR 701.9a](https://yawgatog.com/resources/magic-rules/#R7019a)): "To discard a card, move
-    /// it from its owner's hand to that player's graveyard."
-    /// [CR 701.9b](https://yawgatog.com/resources/magic-rules/#R7019b): "By default, effects that
+    /// ([CR 701.9b](https://yawgatog.com/resources/magic-rules/#R7019b)): "By default, effects that
     /// cause a player to discard a card allow the affected player to choose which card to discard."
     Discard { player: Players, count: Amount },
-    /// "[Player] mills [count] cards"
-    /// ([CR 701.17a](https://yawgatog.com/resources/magic-rules/#R70117a)): "that player puts
-    /// that many cards from the top of their library into their graveyard."
+    /// "[Player] mills [count] cards", from the top of their library (see CR 701.17a).
     Mill { player: Players, count: Amount },
     /// "[Player] scries [count]"
     /// ([CR 701.22a](https://yawgatog.com/resources/magic-rules/#R70122a)): "To 'scry N'
@@ -620,6 +616,12 @@ pub enum Effect {
         replacement: &'static crate::Replacement,
         duration: Duration,
     },
+    /// "The next time [player] would draw a card this turn, instead [effect]"
+    /// ([`super::build::replace_next_draw`]).
+    ReplaceNextDraw {
+        player: Players,
+        instead: &'static Effect,
+    },
     /// "[Objects] gain [keyword] until end of turn. The [keyword] cost is equal to its mana
     /// cost." Its rules are on the docs of `build::gain_flashback` and `build::gain_harmonize`.
     GainGraveyardCast {
@@ -705,15 +707,13 @@ pub enum Effect {
         player: Players,
         designation: crate::PlayerDesignation,
     },
-    /// "[Player] ventures into Undercity", the initiative's: nothing until a game keeps dungeons.
+    /// "[Player] ventures into Undercity", the initiative's.
     VentureIntoUndercity { player: Players },
     /// The player ventures into the dungeon (CR 701.49a–c).
     Venture { player: Players },
-    /// "[Player] wins the game" ([CR 104.2b](https://yawgatog.com/resources/magic-rules/#R1042b)):
-    /// "An effect may state that a player wins the game."
+    /// "[Player] wins the game" (see CR 104.2b).
     WinGame(Players),
-    /// "[Player] loses the game" ([CR 104.3e](https://yawgatog.com/resources/magic-rules/#R1043e)):
-    /// "An effect may state that a player loses the game."
+    /// "[Player] loses the game" (see CR 104.3e).
     LoseGame(Players),
     /// "You control [player] during [span]" ([CR 724.1](https://yawgatog.com/resources/magic-rules/#R7241)):
     /// "Some cards allow a player to control another player during that player's next turn."
@@ -739,8 +739,7 @@ pub enum Effect {
     /// waiting for the next end step waits for the next one that begins. Triggers from ending the
     /// turn go on the stack in cleanup, where priority is followed by another cleanup step.
     EndTurn,
-    /// Restarts the game and keeps the linked cards that pass the filter in exile, which the
-    /// controller puts onto the battlefield after mulligans (see CR 728.4 and CR 728.5).
+    /// Restarts the game with the linked cards that pass the filter kept (CR 728.4, CR 728.5).
     RestartGame { filter: Filter },
     /// "Reveal a [filter] card you own from outside the game" into your hand (see CR 400.11b).
     Wish { filter: Filter },

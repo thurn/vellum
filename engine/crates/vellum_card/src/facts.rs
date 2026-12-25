@@ -287,6 +287,7 @@ impl Effect {
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }
+            | Effect::ReplaceNextDraw { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::GrantCardAbility(_)

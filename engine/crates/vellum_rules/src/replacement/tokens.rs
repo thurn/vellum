@@ -6,8 +6,8 @@
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 
 use vellum_card::prompt::{Place, Purpose};
-use vellum_card::{AddedToken, Players, Prompt, Span, Types};
-use vellum_kernel::{Number, UnsignedNumber};
+use vellum_card::{AddedToken, CardDef, Players, Prompt, Span, Types};
+use vellum_kernel::{CardId as _, Number, UnsignedNumber};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, AbilityKind, ObjectAbility, Replaced, Replacement, Rewrite};
@@ -53,7 +53,8 @@ fn may_replace_tokens<L: Layout>(s: &State<L>) -> bool {
 }
 
 /// Applies the replacement effects of token creation to `proposal` and returns the number of
-/// tokens to create. The tokens of other kinds to create with them are put in `added`.
+/// tokens to create, and the token its player chose to create that many of instead, if one
+/// ([`Rewrite::MayCreateInstead`]). The tokens of other kinds to create with them are put in `added`.
 ///
 /// Gated on [`may_replace_tokens`]: while nothing replaces token creation, the proposal's count
 /// is returned.
@@ -65,12 +66,12 @@ pub(crate) fn tokens<L: Layout>(
     game: &mut Game<'_, L>,
     proposal: Tokens<'_, L>,
     added: &mut AddedTokens<L>,
-) -> Result<L::Count, Full> {
+) -> Result<(L::Count, Option<&'static CardDef>), Full> {
     if !may_replace_tokens(game.state()) {
-        return Ok(proposal.count);
+        return Ok((proposal.count, None));
     }
     if !proposal.by_effect || proposal.count.is_zero() {
-        return Ok(proposal.count);
+        return Ok((proposal.count, None));
     }
     let copied = copied_types(game, proposal.copied);
     let first = (
@@ -78,8 +79,19 @@ pub(crate) fn tokens<L: Layout>(
         proposal.what.types(game.table).union(copied),
     );
     let mut kinds = [first];
-    replaced(game, proposal.controller, &mut kinds, added)?;
-    Ok(kinds[0].0)
+    let shown = shown(game, proposal.what, proposal.copied);
+    let instead = replaced(game, proposal.controller, &mut kinds, shown, added)?;
+    Ok((kinds[0].0, instead))
+}
+
+/// The game index of the card whose face the tokens an effect would create have: `what`, or the
+/// permanent in `copied` that they are made copies of instead.
+fn shown<L: Layout>(game: &Game<'_, L>, what: &Copiable<L>, copied: Option<L::Slot>) -> usize {
+    let (card, _) = match copied {
+        Some(host) => game.state().copiable(host).record(game.table()),
+        None => what.record(game.table()),
+    };
+    card.index()
 }
 
 /// The types of the permanent in `copied`, which tokens are made copies of instead of what an
@@ -96,7 +108,8 @@ fn copied_types<L: Layout>(game: &Game<'_, L>, copied: Option<L::Slot>) -> Types
 /// ([CR 614.5]): "it gets only one opportunity to affect an event". One that multiplies the
 /// number applies to every kind, and one that adds a token adds it once, to the first kind if it
 /// is one of those tokens. One that multiplies tokens of some types applies to the kinds with one
-/// of them. No count is zero.
+/// of them. No count is zero. Returns the one token that all of them are instead, if the player
+/// chose one ([`Rewrite::MayCreateInstead`]).
 ///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
 pub(crate) fn tokens_of_kinds<L: Layout>(
@@ -106,20 +119,24 @@ pub(crate) fn tokens_of_kinds<L: Layout>(
     copied: Option<L::Slot>,
     counts: &mut [L::Count],
     added: &mut AddedTokens<L>,
-) -> Result<(), Full> {
+) -> Result<Option<&'static CardDef>, Full> {
     if !may_replace_tokens(game.state()) {
-        return Ok(());
+        return Ok(None);
     }
+    let Some((what, ..)) = kinds.first() else {
+        return Ok(None);
+    };
+    let shown = shown(game, what, copied);
     let copied = copied_types(game, copied);
     let t = game.table();
     let mut changed: Vec<_> = (kinds.iter())
         .map(|&(what, count, _)| (count, what.types(t).union(copied)))
         .collect();
-    replaced(game, controller, &mut changed, added)?;
+    let instead = replaced(game, controller, &mut changed, shown, added)?;
     for (count, (to, _)) in counts.iter_mut().zip(changed) {
         *count = to;
     }
-    Ok(())
+    Ok(instead)
 }
 
 /// Whether every replacement effect of token creation on the battlefield multiplies the
@@ -165,6 +182,9 @@ pub(super) enum Change {
     /// Adds a token of another kind beside those counted ([`Rewrite::PlusToken`],
     /// [`Rewrite::PlusTokenTo`]).
     PlusToken(AddedToken),
+    /// Offers that many of one of these tokens instead of all of them
+    /// ([`Rewrite::MayCreateInstead`]).
+    Instead(&'static [AddedToken]),
 }
 
 impl Change {
@@ -177,7 +197,7 @@ impl Change {
             Change::Plus(m) => n.checked_add(m.into()).ok_or(Full::here()),
             Change::Minus(m) => Ok(n.saturating_sub(m.into())),
             Change::One => Ok(N::ONE),
-            Change::PlusToken(_) => Ok(n),
+            Change::PlusToken(_) | Change::Instead(_) => Ok(n),
         }
     }
 
@@ -190,6 +210,7 @@ impl Change {
             Rewrite::PlusToken(token) | Rewrite::PlusTokenTo(_, token) => {
                 Some(Change::PlusToken(token))
             }
+            Rewrite::MayCreateInstead(tokens) => Some(Change::Instead(tokens)),
             Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::None
@@ -229,6 +250,7 @@ impl Change {
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
+            | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
             | Rewrite::EntersUnless { .. }
@@ -288,7 +310,11 @@ pub(super) type Applied<L> = <L as Layout>::Queue<Option<OriginIn<L>>, MOST>;
 /// so any may be chosen ([CR 616.1e]): "Any of the applicable replacement and/or prevention
 /// effects may be chosen." An effect that adds a token applies once to the event, so never to
 /// the token it added. `kinds` are the number and the types of the tokens of each kind that the
-/// event creates.
+/// event creates, and `shown` the game index of the card that the first of them is.
+///
+/// A player who chooses another token to create instead ([`Rewrite::MayCreateInstead`]) creates
+/// it in place of all of them, those another effect added before included. It is returned, and
+/// the numbers in `kinds` are then all of that token.
 ///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
 /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
@@ -300,10 +326,12 @@ fn replaced<L: Layout>(
     game: &mut Game<'_, L>,
     controller: Seat,
     kinds: &mut [(L::Count, Types)],
+    mut shown: usize,
     added: &mut AddedTokens<L>,
-) -> Result<(), Full> {
+) -> Result<Option<&'static CardDef>, Full> {
     let types_added = |t: &GameTable, token: AddedToken| predefined::<L>(t, token.0).types(t);
     let mut applied = Applied::<L>::default();
+    let mut instead = None;
     while kinds.first().is_some_and(|(first, _)| !first.is_zero()) {
         let t = game.table();
         let creates = |of: Types| {
@@ -343,6 +371,21 @@ fn replaced<L: Layout>(
                 }
             }
             Change::PlusToken(token) => added.push((token, L::Count::ONE)),
+            Change::Instead(offered) => {
+                let Some(token) = chosen_instead(game, controller, offered, shown)? else {
+                    continue;
+                };
+                let what = predefined::<L>(game.table, token);
+                (instead, shown) = (Some(token), what.record(game.table).0.index());
+                for (_, types) in kinds.iter_mut() {
+                    *types = what.types(game.table);
+                }
+                if let Some((first, _)) = kinds.first_mut() {
+                    for (_, n) in added.drain(..) {
+                        *first = first.checked_add(n).ok_or(Full::here())?;
+                    }
+                }
+            }
             // "Those tokens plus an additional one": one of the first kind.
             Change::Plus(_) => {
                 if let Some((first, _)) = kinds.first_mut() {
@@ -353,7 +396,39 @@ fn replaced<L: Layout>(
             Change::Minus(_) | Change::One => {}
         }
     }
-    Ok(())
+    Ok(instead)
+}
+
+/// The token of `offered` that `player` creates instead of those an effect would create, or none
+/// where they keep those (see [CR 614.1a]): "Effects that use the word “instead” are replacement
+/// effects." The first option, 0, keeps them: it stands for all of them where there are several
+/// kinds, and shows the card at the game index `shown`. The others are the numbers the game table
+/// gives the tokens.
+///
+/// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+fn chosen_instead<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    offered: &'static [AddedToken],
+    shown: usize,
+) -> Result<Option<&'static CardDef>, Full> {
+    let t = game.table;
+    let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+    options.push(Opt::Number(L::Count::ZERO))?;
+    for token in offered {
+        let number = (t.token_choice_number(token.0)).expect("the table numbers what cards offer");
+        options.push(Opt::Number(number.into()))?;
+    }
+    let shown = u16::try_from(shown).map_err(|_| Full::here())?;
+    let prompt = Prompt::new(Purpose::CreateTokenKind).most(shown);
+    let d = Decision::options(player, DecisionKind::Mode, options, prompt);
+    let chosen = super::answer(game.state, game.sink, &d)?;
+    Ok(match d.candidates.option(chosen) {
+        Some(Opt::Number(n)) if !n.is_zero() => t
+            .token_choice::<L::Card>(n.to_u8_saturating())
+            .map(|(_, token)| token),
+        _ => None,
+    })
 }
 
 /// Whose tokens a replacement effect of token creation applies to and what it does to their
@@ -435,6 +510,11 @@ fn candidates<L: Layout>(
 /// the effect. An effect whose card is in no public zone has nothing to be shown as. When that
 /// leaves one effect to show, nothing is asked and the addition applies first, which gives the
 /// larger number.
+///
+/// An offer to create other tokens instead ([`Change::Instead`]) gives the same result in any
+/// order with effects that change only the number, so it is made first, without asking for an
+/// order. An effect that adds a token of its own, or multiplies tokens of some types, gives
+/// another result before it than after it, so the order is asked.
 pub(super) fn choose<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -443,6 +523,13 @@ pub(super) fn choose<L: Layout>(
     found: &[Option<CandidateIn<L>>],
 ) -> Result<Option<CandidateIn<L>>, Full> {
     let found = || found.iter().flatten().copied();
+    let other_tokens = found().find(|c| matches!(c.change, Change::Instead(_)));
+    let by_kind =
+        |c: CandidateIn<L>| matches!(c.change, Change::PlusToken(_) | Change::MultiplyOf(..));
+    let ordered = other_tokens.is_some() && found().any(by_kind);
+    if other_tokens.is_some() && !ordered {
+        return Ok(other_tokens);
+    }
     let has_mul = found().any(|c| matches!(c.change, Change::Multiply(_) | Change::MultiplyOf(..)));
     let has_plus = found().any(|c| {
         matches!(
@@ -451,7 +538,7 @@ pub(super) fn choose<L: Layout>(
         )
     });
     let ones = found().filter(|c| c.change == Change::One).count();
-    if (!has_mul || !has_plus) && (ones == 0 || ones == found().count()) {
+    if !ordered && (!has_mul || !has_plus) && (ones == 0 || ones == found().count()) {
         return Ok(found().next());
     }
     let mut reps = <L::Queue<Option<(L::Slot, CandidateIn<L>)>, MOST>>::default();

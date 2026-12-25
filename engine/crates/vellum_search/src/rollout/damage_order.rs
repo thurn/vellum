@@ -44,7 +44,11 @@ impl<L: Layout> Policy<'_, L> {
                 None => 3,
                 // It deals nothing, but has the player mill what a shield did not prevent.
                 // Or it takes counters that a shield would spare.
-                Some(Rewrite::PreventAndMill(_) | Rewrite::PreventAndRemoveCounters(..)) => 2,
+                Some(
+                    Rewrite::PreventAndMill(_)
+                    | Rewrite::PreventAndMillTimes { .. }
+                    | Rewrite::PreventAndRemoveCounters(..),
+                ) => 2,
                 // It deals nothing, and the player draws.
                 Some(Rewrite::PreventAndBothDrawHalf) => 4,
                 Some(Rewrite::Multiply(_)) => 1,
@@ -76,6 +80,7 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::OneThenChangeRule
                     | Rewrite::AtLeast(_)
                     | Rewrite::PreventAndMill(_)
+                    | Rewrite::PreventAndMillTimes { .. }
                     | Rewrite::PreventAndBothDrawHalf),
                 )
                 | (

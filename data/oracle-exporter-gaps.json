@@ -5081,5 +5081,65 @@
     "card": "Kotose, the Silent Spider",
     "scenario": "Kotose's controller casts one of three exiled copies with black mana",
     "gap": "XMage asks for the cards with the same name in the graveyard, the hand and the library one zone after another, even where a zone holds none. Vellum asks once for all three zones, so the exporter has no answer for each zone. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "Jinnie Fay may keep the tokens an effect would create",
+    "gap": "XMage asks two yes or no questions, whether to replace the tokens and then Cat or Dog, where Vellum asks one choice among three cards. The script gives XMage the name of a token, which neither question takes."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "Jinnie Fay turns two Soldiers into two Cats",
+    "gap": "XMage asks two yes or no questions, whether to replace the tokens and then Cat or Dog, where Vellum asks one choice among three cards. The script gives XMage the name of a token, which neither question takes."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "a doubled token event asks once and makes four Cats",
+    "gap": "XMage asks two yes or no questions, whether to replace the tokens and then Cat or Dog, where Vellum asks one choice among three cards. The script gives XMage the name of a token, which neither question takes. Beside another replacement it also asks which effect applies first, which Vellum doesn't where the order changes nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "the token another effect adds afterwards stays as it is",
+    "gap": "XMage asks two yes or no questions, whether to replace the tokens and then Cat or Dog, where Vellum asks one choice among three cards. The script gives XMage the name of a token, which neither question takes."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "the token another effect adds first becomes a Cat too",
+    "gap": "XMage asks two yes or no questions, whether to replace the tokens and then Cat or Dog, where Vellum asks one choice among three cards. The script gives XMage the name of a token, which neither question takes."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "Jinnie Fay may keep the tokens an effect would create",
+    "gap": "Forge offers the replacement to its AI player as an optional effect with a choice of its own, and the harness has no answer for that choice, so the scripted token is reported as never asked for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "Jinnie Fay turns two Soldiers into two Cats",
+    "gap": "Forge offers the replacement to its AI player as an optional effect with a choice of its own, and the harness has no answer for that choice, so the scripted token is reported as never asked for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "a doubled token event asks once and makes four Cats",
+    "gap": "Forge offers the replacement to its AI player as an optional effect with a choice of its own, and the harness has no answer for that choice, so the scripted token is reported as never asked for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "the token another effect adds afterwards stays as it is",
+    "gap": "Both effects replace the same tokens. The harness can't script which of the two replacements Forge applies first, so the game goes on past the scripted choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "the token another effect adds first becomes a Cat too",
+    "gap": "Both effects replace the same tokens. The harness can't script which of the two replacements Forge applies first, so the game goes on past the scripted choice."
   }
 ]

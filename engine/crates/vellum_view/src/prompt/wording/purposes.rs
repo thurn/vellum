@@ -428,6 +428,15 @@ impl Holes<'_> {
                 self.what
                     .map_or_else(|| Msg::prompt_choose_title(1), Msg::prompt_choose_of_color),
             ),
+            // Composed: "Put a shield counter on a Fish." for each kind in turn.
+            Purpose::PutCounterOn => {
+                let counter = format!("{} counter", counter_name(prompt.count));
+                let counter = vellum_card_text::with_article(&counter);
+                Said::picks(match self.what {
+                    Some(what) => Msg::prompt_put_counter_on_title(counter, what),
+                    None => Msg::prompt_put_counter_on_unnamed(counter),
+                })
+            }
             Purpose::Convoke => Said {
                 title: Msg::prompt_convoke_title(),
                 auto: Msg::prompt_auto_pay(),

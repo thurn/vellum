@@ -127,9 +127,10 @@ pub fn catalog_label<L: Layout>(
         d.prompt.purpose
         && let Opt::Number(number) = o
     {
+        let number = vellum_engine::UnsignedNumber::to_u8_saturating(number);
         return t
-            .token_choice::<L::Card>(vellum_engine::UnsignedNumber::to_u8_saturating(number))
-            .map(|(_, def)| def.name.to_owned());
+            .offered_token(d.prompt, number)
+            .map(|def| def.name.to_owned());
     }
     if d.prompt.purpose == vellum_card::Purpose::CostChoice
         && let Opt::Number(index) = o

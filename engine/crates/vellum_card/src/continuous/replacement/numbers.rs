@@ -29,6 +29,20 @@ impl std::hash::Hash for AddedToken {
     }
 }
 
+impl crate::Ability {
+    /// The tokens this ability lets its controller create instead of others
+    /// ([`Rewrite::MayCreateInstead`]).
+    pub fn tokens_instead(&self) -> &'static [AddedToken] {
+        match self.replacement() {
+            Some(&Replacement {
+                rewrite: Rewrite::MayCreateInstead(tokens),
+                ..
+            }) => tokens,
+            _ => &[],
+        }
+    }
+}
+
 impl Replacement {
     /// "If [players] would mill one or more cards, they mill that many cards plus N instead."
     /// (The Water Crystal). An instruction to mill no cards mills none
@@ -147,6 +161,16 @@ impl Replacement {
         token: &'static CardDef,
     ) -> Replacement {
         Replacement::tokens_created(players, Rewrite::PlusTokenTo(types, AddedToken(token)))
+    }
+
+    /// "If you would create one or more tokens, you may instead create that many [tokens] or that
+    /// many [tokens]" ([`Rewrite::MayCreateInstead`]). The player chooses among `tokens` and the
+    /// tokens the effect would create, once for everything it creates at the same time, and
+    /// tokens of several kinds all become the one chosen. How many there are stays, and how they
+    /// arrive: tapped, attacking or with counters. The card lists the tokens among those it
+    /// creates ([`crate::CardDef::tokens`]). Jinnie Fay, Jetmir's Second.
+    pub const fn may_create_instead(tokens: &'static [AddedToken]) -> Replacement {
+        Replacement::tokens_created(Players::You, Rewrite::MayCreateInstead(tokens))
     }
 
     /// "If [a permanent the filter accepts] would explore, instead you scry [n], then that

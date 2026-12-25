@@ -5,6 +5,7 @@
 use vellum_card::{Amount, ChoiceEffect, Effect, Filter, Players, Prompt};
 
 use super::super::super::leak_slice;
+use super::super::super::operands::objects;
 use super::super::super::targets::{Scope, filters_matching};
 use super::super::accepted;
 use super::Kind;
@@ -79,6 +80,15 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             among,
             prompt,
         } => in_each_graveyard(players, among, prompt, add),
+        // The kinds of counters among other permanents.
+        ChoiceEffect::PutEachKindAmong { among, onto } => {
+            for (name, among) in objects(among) {
+                let changed = Effect::Choice(ChoiceEffect::PutEachKindAmong { among, onto });
+                if accepted(changed) {
+                    add(Kind::EffectObjects, name, changed);
+                }
+            }
+        }
         // Each half of the choice made without asking.
         ChoiceEffect::PutOrRemoveCounter { on, kind } => {
             let count = Amount::Fixed(1);

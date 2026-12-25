@@ -172,6 +172,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::ChangeRule { .. }
         | Effect::ReplaceDamage { .. }
         | Effect::ReplaceUntil { .. }
+        | Effect::ReplaceNextDraw { .. }
         | Effect::ChangeMana { .. }
         | Effect::GainGraveyardCast { .. }
         | Effect::GrantCardAbility(_)

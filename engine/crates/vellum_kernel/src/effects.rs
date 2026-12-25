@@ -48,6 +48,7 @@ pub mod extra_turn;
 mod kinds;
 mod mana;
 mod moves;
+mod next_draw;
 mod on;
 mod one_use;
 mod permission;
@@ -70,6 +71,7 @@ pub use damage::{DamageEffect, DamageEffectAt};
 use kinds::Kinds;
 pub use mana::ManaEffect;
 pub use moves::MoveReplacement;
+pub use next_draw::{NextDraw, NextDrawAt};
 pub use on::EffectsOn;
 pub use permission::{FacesPermitted, Free, Instead, Permission, Permitted, Plays, SpendAs};
 pub use prevention::{
@@ -171,6 +173,8 @@ pub enum Continuous<L: Layout = Small> {
     /// Changes nothing: notes that the object has dealt the player this much damage this turn
     /// ([`State::note_damage_to_player`]).
     DamageToPlayer(Seat, ObjectRef<L>, L::Count),
+    /// Replaces the player's next draw ([`next_draw`]).
+    NextDraw(Seat, NextDraw<L>),
     /// Gives a card that is no permanent the activated ability at this place of its
     /// source card's grants ([`crate::object::GrantRef`], [`State::card_grant`]). It ends as the card moves (see CR 400.7).
     CardAbility(ObjectRef<L>, GrantIx),
@@ -320,6 +324,8 @@ pub enum Payload<L: Layout = Small> {
     /// The object has dealt the affected player this much damage this turn
     /// ([`Continuous::DamageToPlayer`]). It may have left since.
     DamageToPlayer(ObjectRef<L>, L::Count),
+    /// Replaces the affected player's next draw ([`Continuous::NextDraw`]).
+    NextDraw(NextDraw<L>),
 }
 
 /// A continuous effect from a resolved spell or ability
@@ -645,6 +651,7 @@ impl<L: Layout> State<L> {
                 | Continuous::Damage(..)
                 | Continuous::EntersWith(..)
                 | Continuous::Replacing(..)
+                | Continuous::NextDraw(..)
                 | Continuous::DamageSource(..)
                 | Continuous::DamageToPlayer(..)
                 | Continuous::CardAbility(..)

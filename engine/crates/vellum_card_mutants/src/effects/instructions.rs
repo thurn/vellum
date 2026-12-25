@@ -210,6 +210,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::SkipNextUntap(o) => objects_of(o, Effect::SkipNextUntap, &mut add),
         Effect::Unattach(o) => objects_of(o, Effect::Unattach, &mut add),
         Effect::ExiledInstead { objects, of } => exiled_instead::exiled_instead(objects, of, &mut add),
+        Effect::ReplaceNextDraw { player: who, instead } => for (name, player) in players(who) { add(Kind::EffectPlayers, name, Effect::ReplaceNextDraw { player, instead }); },
         Effect::ReplaceUntil { replacement, duration } => exiled_instead::replaced_until(replacement, duration, &mut add),
         Effect::PhaseOut(o) => objects_of(o, Effect::PhaseOut, &mut add),
         Effect::Goad(o) => objects_of(o, Effect::Goad, &mut add),

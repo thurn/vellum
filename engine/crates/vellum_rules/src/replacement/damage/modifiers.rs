@@ -48,6 +48,7 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::AtLeast(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndMill(_)
+                | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf),
         } if a.kind() == AbilityKind::Replacement
             && (preventable || change != Rewrite::PreventAll) =>
@@ -82,7 +83,12 @@ pub(super) fn changed<L: Layout>(
                 Change::PreventAll
             } else if let Rewrite::PreventAndMill(players) = rewrite {
                 Change::PreventForMill {
-                    players,
+                    mills: (players, 1),
+                    prevents: preventable,
+                }
+            } else if let Rewrite::PreventAndMillTimes { players, times } = rewrite {
+                Change::PreventForMill {
+                    mills: (players, times),
                     prevents: preventable,
                 }
             } else if rewrite == Rewrite::PreventAndBothDrawHalf {
@@ -414,6 +420,8 @@ fn shown_by_its_card<L: Layout>(
 /// ([`Change::PreventForMill`]) comes after an effect that prevents all of it, which spares the
 /// affected player the cards. Against a shield of an amount, a multiplier or an addition the
 /// order changes how many cards are milled or what is left of the shield, so the player chooses.
+/// Two such abilities that have other players mill, or another number of cards, are both offered:
+/// the one applied first leaves the other no damage to prevent.
 ///
 /// An ability that prevents the damage and has that player and its controller draw cards
 /// ([`Change::PreventForDraw`]) is offered beside an effect that prevents all of it, since the
@@ -465,6 +473,11 @@ pub(super) fn choose<L: Layout>(
         .find(|c| c.change == Change::PreventSome)
         .filter(|_| for_counters.is_none());
     let for_mill = found().find(|c| matches!(c.change, Change::PreventForMill { .. }));
+    // Damage that can't be prevented meets both, in either order alike.
+    let other_mill = found().find(|c| {
+        matches!(c.change, Change::PreventForMill { prevents: true, .. })
+            && for_mill.is_some_and(|first| first.change != c.change)
+    });
     let multiplier = found().find(|c| matches!(c.change, Change::Multiply(_)));
     let plus = found().find(|c| matches!(c.change, Change::Plus(_)));
     let least = found().find(|c| matches!(c.change, Change::AtLeast(_)));
@@ -472,6 +485,7 @@ pub(super) fn choose<L: Layout>(
         prevention,
         shield,
         for_mill,
+        other_mill,
         for_draw,
         multiplier,
         plus,

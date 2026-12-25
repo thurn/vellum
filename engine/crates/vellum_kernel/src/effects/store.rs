@@ -121,6 +121,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::InPhase(..)
                 | Payload::Damage(_)
                 | Payload::Replacing(_)
+                | Payload::NextDraw(_)
                 | Payload::DamageSource(_)
                 | Payload::CardAbility(_)
                 | Payload::Mana(_) => {}
@@ -160,11 +161,12 @@ impl<L: Layout> Store<L> for Effects<L> {
                                 | Payload::InPhase(..)
                                 | Payload::Damage(_)
                                 | Payload::Replacing(_)
+                                | Payload::NextDraw(_)
                                 | Payload::DamageSource(_)
                                 | Payload::DamageToPlayer(..)
                         ),
-                        "an effect on a player that is no rule change, shield, damage change, move \
-                         replacement, source of damage, control or extra turn",
+                        "an effect on a player that is no rule change, shield, damage change, move or \
+                         draw replacement, source of damage, control or extra turn",
                         Some(At::Player(player)),
                     )?;
                     None

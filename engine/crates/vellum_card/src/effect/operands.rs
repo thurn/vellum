@@ -217,6 +217,7 @@ impl Effect {
             },
             Effect::RestartGame { filter } => Operands::NONE.filter(Some(filter)),
             Effect::May { player, .. }
+            | Effect::ReplaceNextDraw { player, .. }
             | Effect::MayPayAnyLife { player }
             | Effect::MayPayUpTo { player, .. }
             | Effect::MayPayAnyCounters { player, .. }
@@ -243,13 +244,10 @@ impl Effect {
             | Effect::ExchangeLife { with: player } => Operands::of_players(player),
             Effect::RollDie(crate::Roll {
                 player, subtract, ..
-            }) => {
-                let operands = Operands::of_players(player);
-                match subtract {
-                    Some(amount) => operands.amount(amount),
-                    None => operands,
-                }
-            }
+            }) => Operands {
+                amount: *subtract,
+                ..Operands::of_players(player)
+            },
             Effect::ChooseValue { player, among, .. } => Operands::of_players(player).filter(*among),
             Effect::CopySpell { spells, count, .. } => Operands::of_objects(spells).amount(count),
             Effect::LoseLifeUnlessEach { players, times, .. } => {
@@ -558,6 +556,9 @@ impl Effect {
                 | crate::ChoiceEffect::ChooseCardInEachGraveyard { players, among, .. },
             ) => {
                 Operands::of_players(players).filter(Some(among))
+            }
+            Effect::Choice(crate::ChoiceEffect::PutEachKindAmong { among, onto }) => {
+                Operands::of_objects(among).objects(onto)
             }
             Effect::Choice(crate::ChoiceEffect::PutOrRemoveCounter { on, .. }) => {
                 Operands::of_objects(on)
