@@ -606,6 +606,10 @@ impl Ctx {
                 Found::OntoBattlefieldTapped => {
                     format!("{put} {it} onto the battlefield tapped")
                 }
+                Found::DifferentNamesExileWithThis => {
+                    let exile = verb("exile", "exiles");
+                    return format!("{library} library for {cards} that have different names, {exile} {it}, then {shuffle}");
+                }
                 Found::DifferentNamesOntoBattlefieldTapped => {
                     // "Up to two basic land cards and/or Town cards with different names".
                     let cards = format!("up to {}", c.count_of(count, &one, &many));
@@ -707,6 +711,7 @@ impl Ctx {
                 Found::OntoBattlefieldTappedWithoutShuffle
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOntoBattlefieldTapped
+                | Found::DifferentNamesExileWithThis
                 | Found::Sorted { .. }
                 | Found::ByType(_)
                 | Found::TappedWithCounters { .. } => unreachable!("library search only"),
@@ -828,7 +833,7 @@ fn exiles_by_search(instruction: &Effect) -> bool {
     matches!(
         instruction,
         Effect::Search {
-            found: Found::ExileWithThis | Found::ExileFaceDown,
+            found: Found::ExileWithThis | Found::DifferentNamesExileWithThis | Found::ExileFaceDown,
             ..
         } | Effect::SearchZones {
             found: Found::ExileWithThis | Found::ExileFaceDown,
@@ -841,6 +846,9 @@ fn exiles_by_search(instruction: &Effect) -> bool {
 const fn exiles(found: Found) -> bool {
     matches!(
         found,
-        Found::Exile | Found::ExileWithThis | Found::ExileFaceDown
+        Found::Exile
+            | Found::ExileWithThis
+            | Found::DifferentNamesExileWithThis
+            | Found::ExileFaceDown
     )
 }

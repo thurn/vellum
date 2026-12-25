@@ -70,6 +70,14 @@ pub enum Found {
     ///
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     ExileWithThis,
+    /// [`Found::ExileWithThis`] for cards that have different names, as Omenpath Journey's
+    /// "search your library for up to five land cards that have different names, exile them".
+    /// Names are compared as [CR 201.2b] says: "A group of two or more objects have different
+    /// names if each of them has at least one name and no two objects in that group have a name
+    /// in common".
+    ///
+    /// [CR 201.2b]: https://yawgatog.com/resources/magic-rules/#R2012b
+    DifferentNamesExileWithThis,
     /// "Put one [first] and the other [rest]", as Cultivate's "put one onto the battlefield
     /// tapped and the other into your hand": the searcher chooses which found card goes to
     /// `first`, and the others go to `rest`. One card found goes to `first`.

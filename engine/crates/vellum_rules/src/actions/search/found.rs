@@ -20,9 +20,9 @@ use crate::zones;
 pub(super) const fn purpose(found: Found) -> Purpose {
     match found {
         Found::RevealOneOfEachToHand | Found::OneOfEach(_) => Purpose::SearchPair,
-        Found::DifferentNamesOpponentSplit { .. } | Found::DifferentNamesOntoBattlefieldTapped => {
-            Purpose::SearchDifferentNames
-        }
+        Found::DifferentNamesOpponentSplit { .. }
+        | Found::DifferentNamesOntoBattlefieldTapped
+        | Found::DifferentNamesExileWithThis => Purpose::SearchDifferentNames,
         Found::OntoBattlefieldTappedWithoutShuffle
         | Found::ToHand
         | Found::ItToHand

@@ -399,7 +399,9 @@ pub(crate) fn instruction<L: Layout>(
             Found::Exile => {
                 zones::move_all_by(game, player, cards, Zone::Exile, Reason::Effect)?;
             }
-            Found::ExileWithThis => exile_with_source(game, resolution, player, cards)?,
+            Found::ExileWithThis | Found::DifferentNamesExileWithThis => {
+                exile_with_source(game, resolution, player, cards)?;
+            }
             Found::ExileFaceDown => {
                 exile_face_down_with_source(game, resolution, player, cards)?;
             }

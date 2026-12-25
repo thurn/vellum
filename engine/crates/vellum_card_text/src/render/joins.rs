@@ -734,6 +734,11 @@ pub(super) fn joined_by_and(before: &Effect, after: &Effect, following: Option<&
     matches!(
         (before, after),
         (
+            // "Choose a card at random exiled with this enchantment and put it onto the
+            // battlefield tapped."
+            Effect::ChooseAtRandom(Objects::ExiledWithThis),
+            Effect::PutOntoBattlefield(_)
+        ) | (
             // "Sacrifice it and each opponent loses 1,000 life."
             Effect::Sacrifice(Objects::This),
             // "Sacrifice it and create a Treasure token."

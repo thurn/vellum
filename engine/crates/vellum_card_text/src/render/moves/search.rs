@@ -76,6 +76,7 @@ impl Ctx {
             | Found::RevealOnTopAfterShuffle
             | Found::Exile
             | Found::ExileWithThis
+            | Found::DifferentNamesExileWithThis
             | Found::Split { .. }
             | Found::Sorted { .. }
             | Found::ByType(_)

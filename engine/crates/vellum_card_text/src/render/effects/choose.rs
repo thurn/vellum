@@ -144,6 +144,10 @@ impl Ctx {
     /// "it".
     pub(super) fn choose_at_random(&mut self, among: Objects) -> Vec<String> {
         let clause = self.clause(Players::You, ("choose", "chooses"), |c| {
+            // "A card at random exiled with this enchantment": "at random" follows the noun.
+            if among == Objects::ExiledWithThis {
+                return format!("a card at random exiled with {}", c.this);
+            }
             format!("{} at random", c.one_of(among))
         });
         self.plural = false;

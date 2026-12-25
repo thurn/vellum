@@ -69,6 +69,7 @@ pub mod departed_values;
 pub mod designations;
 mod detain_and_piles;
 pub mod devotion;
+mod different_names_exiled;
 pub mod do_once;
 pub mod door_costs;
 pub mod door_counts;
@@ -460,6 +461,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     targets_filter::BY_CARD,
     targets_together::BY_CARD,
     linked_search_and_attached::BY_CARD,
+    different_names_exiled::BY_CARD,
     tokens::BY_CARD,
     tokens_of_choice::BY_CARD,
     tokens_pay::BY_CARD,

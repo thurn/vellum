@@ -535,6 +535,7 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
                 | Found::TappedWithCounters { .. }
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOntoBattlefieldTapped
+                | Found::DifferentNamesExileWithThis
                 | Found::OntoBattlefieldTappedWithoutShuffle,
             ..
         }

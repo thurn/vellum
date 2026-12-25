@@ -223,7 +223,13 @@ impl Effects {
                 count,
                 found,
                 ..
-            } if !matches!(found, Found::Exile | Found::ExileWithThis) => e.cards = amount(count),
+            } if !matches!(
+                found,
+                Found::Exile | Found::ExileWithThis | Found::DifferentNamesExileWithThis
+            ) =>
+            {
+                e.cards = amount(count);
+            }
             Effect::Dig {
                 player: Players::You,
                 look,

@@ -85,6 +85,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::ExileFaceDown => prompt::Place::Exile,
         Found::DifferentNamesOpponentSplit { .. }
         | Found::DifferentNamesOntoBattlefieldTapped
+        | Found::DifferentNamesExileWithThis
         | Found::RevealOneOfEachToHand
         | Found::Sorted { .. }
         | Found::ByType(_)
@@ -119,6 +120,7 @@ pub(crate) fn zones_instruction<L: Layout>(
     match found {
         Found::DifferentNamesOpponentSplit { .. }
         | Found::DifferentNamesOntoBattlefieldTapped
+        | Found::DifferentNamesExileWithThis
         | Found::RevealOneOfEachToHand
         | Found::Sorted { .. }
         | Found::ByType(_)

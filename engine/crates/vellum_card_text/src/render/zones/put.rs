@@ -15,8 +15,8 @@ use super::owners;
 use crate::Types;
 use crate::continuous::Modification;
 use crate::effect::{
-    Amount, Attacking, Choose, Defenders, LibraryRest, Objects, Players, PutOnto, PutTo, Quality,
-    Revealed,
+    Amount, Attacking, Choose, Defenders, Effect, LibraryRest, Objects, Players, PutOnto, PutTo,
+    Quality, Revealed,
 };
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
@@ -408,6 +408,18 @@ impl Ctx {
         Some(format!("each {noun} exiled with {}", self.this))
     }
 
+    /// Whether this ability chooses at random among the cards that a search of the face
+    /// exiled with this object.
+    fn chooses_searched_exile_at_random(&self) -> bool {
+        let chooses = |instruction: &Effect| {
+            matches!(instruction, Effect::ChooseAtRandom(Objects::ExiledWithThis))
+        };
+        self.searches_into_exile()
+            && self.ability.is_some_and(|ability| {
+                matches!(ability.body(), crate::Behavior::Data(effect) if effect.any(&chooses))
+            })
+    }
+
     /// "Return each creature card from your graveyard to the battlefield with a finality
     /// counter on it. Those creatures are Vampires in addition to their other types."
     fn return_each_from_your_graveyard(&mut self, onto: &PutOnto, tapped: &str) -> Option<String> {
@@ -496,6 +508,18 @@ impl Ctx {
         {
             return self.clause(Players::You, ("put", "puts"), |_| {
                 format!("the exiled card onto the battlefield{tapped}")
+            });
+        }
+        // "Choose a card at random exiled with this enchantment and put it onto the
+        // battlefield tapped": a card a search exiled was never on the battlefield, so it is
+        // put there, not returned, and it is yours already.
+        if onto.objects == Objects::Those
+            && matches!(onto.under, None | Some(Players::You))
+            && self.chooses_searched_exile_at_random()
+        {
+            let counters = with_counters(onto, false);
+            return self.clause(Players::You, ("put", "puts"), |_| {
+                format!("it onto the battlefield{tapped}{counters}")
             });
         }
         // "Return this card and target land card from your graveyard to the battlefield": both
