@@ -135,6 +135,41 @@ fn a_prompt_view_with_plain_strings_reads_as_literals() {
     assert!(written.get("subtitle").is_none(), "{written}");
 }
 
+/// A cost that carries a word, as beholding a Dragon does, is written with the rest of a spell
+/// as it was announced.
+#[test]
+fn a_script_names_what_was_beheld_to_cast_a_spell() {
+    use vellum_protocol::script::{Act, Fact, Script, Step, Subject};
+    use vellum_protocol::protocol::{ObjectId, PaidCost, StackItem};
+
+    let item = StackItem::Spell {
+        slot: ObjectId(7),
+        targets: Vec::new(),
+        x: 0,
+        paid: vec![
+            PaidCost::Kicker,
+            PaidCost::Beheld {
+                what: "Dragon".into(),
+            },
+        ],
+        taps_to_pay: None,
+        count: 1,
+    };
+    let subject = Subject::Object { slot: ObjectId(7) };
+    let script = Script {
+        reset: None,
+        beats: vec![vec![Step {
+            act: Act::Set {
+                fact: Fact::Item { subject, item },
+            },
+            cause: None,
+        }]],
+        timing: Vec::new(),
+    };
+    let text = script.to_string();
+    assert!(text.ends_with("#7 kicker beheld Dragon\n"), "{text}");
+}
+
 mod multiplayer;
 mod shortcut;
 mod side;

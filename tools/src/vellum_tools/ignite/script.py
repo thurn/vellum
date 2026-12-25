@@ -419,6 +419,9 @@ def run_script(names: Sequence[str], root: Path, results: Path) -> None:
         )
         panics = failures(done.stdout)
         if not scratch_results.exists():
+            # No check was judged, so Ignite records them all as `incomplete`. The run's log
+            # is the only place that can say why.
+            sys.stderr.write(done.stdout + done.stderr)
             return
         lines: list[dict[str, Any]] = []
         for text in scratch_results.read_text().splitlines():

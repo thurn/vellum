@@ -25,14 +25,16 @@ use crate::prompt::MsgText;
 use super::{Act, Fact, Notice, Script, Span, Step, Stream, Subject, Tally};
 use crate::protocol::{
     CardHandling, Combat, Counter, CounterAction, Facing, ManaPool, ObjectRecord, ObjectView,
-    StackItem, TargetRef, ZoneName,
+    PaidCost, StackItem, TargetRef, ZoneName,
 };
 
-/// A fieldless enum's name on the wire.
+/// An enum's name on the wire. A variant that carries data is written as its JSON, so that
+/// giving an enum such a variant cannot stop a script from being written.
 pub fn wire<T: Serialize>(value: T) -> String {
     match serde_json::to_value(value) {
         Ok(serde_json::Value::String(name)) => name,
-        _ => unreachable!("only fieldless enums are named this way"),
+        Ok(value) => value.to_string(),
+        Err(error) => format!("<{error}>"),
     }
 }
 
@@ -141,7 +143,10 @@ impl Display for Announced<'_> {
         }
         if let StackItem::Spell { paid, .. } = self.0 {
             for cost in paid {
-                write!(f, " {}", wire(cost))?;
+                match cost {
+                    PaidCost::Beheld { what } => write!(f, " beheld {what}")?,
+                    _ => write!(f, " {}", wire(cost))?,
+                }
             }
         }
         for (i, target) in targets.iter().enumerate() {
