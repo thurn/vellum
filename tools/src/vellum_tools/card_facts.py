@@ -778,13 +778,16 @@ class Cards:
         text = self.oracle.get(card, "")
         # Sorcerous Spyglass looks at a hand first and then chooses "any" name.
         return any(
-            re.search(rf"enters, (?:look at [^.]*, then )?choose (?:a|any) {choice}", text)
+            re.search(
+                rf"enters, (?:look at [^.]*, then )?choose (?:a|any) {choice}", text
+            )
             for choice in choices
         )
 
     def mode_chosen_as_it_enters(self, card: str) -> str | None:
         """The first of the two modes `card` chooses between as it enters, such as Barrensteppe
-        Siege's "choose Abzan or Mardu" (CR 614.12a), or None if it has no such choice."""
+        Siege's "choose Abzan or Mardu" (CR 614.12a), or None if it has no such choice.
+        """
         found = re.search(
             r"enters, choose ([A-Z]\w*) or [A-Z]\w*\.", self.oracle.get(card, "")
         )
