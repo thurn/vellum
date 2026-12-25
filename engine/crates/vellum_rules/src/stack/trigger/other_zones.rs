@@ -16,7 +16,7 @@ use crate::game::designations;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
-use crate::replacement::event::{EventKind, Reason};
+use crate::replacement::event::{EventKind, MatchedEvent, Reason};
 use crate::state::{
     AbilityController, AbilityMask, AbilityRef, CounterKind, Flag, GrantRow, GrantSource,
     ObjectRef, State, TriggeredAbility, Zone,
@@ -116,6 +116,7 @@ pub(super) fn match_granted<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     k: EventKind,
+    e: Option<&MatchedEvent<L>>,
     visit: &mut impl FnMut(
         &mut State<L>,
         &Trigger,
@@ -147,8 +148,24 @@ pub(super) fn match_granted<L: Layout>(
             let (face, index) = row.grant_ref().printed(t);
             let ability = TriggeredAbility::of(FaceAbility::Grant(index));
             let of = of_permanent(s, slot, row.card, face, ability);
+            // "Equipped creature has '... you may sacrifice Sunfire Torch'": the granting
+            // permanent goes with the trigger (see CR 201.5a).
+            let granter = if let GrantSource::Permanent(granter) = row.source
+                && t.can(Capability::ReadsGranter)
+                && super::ability(t, &of).names_granter()
+            {
+                Some(s.object_ref(granter))
+            } else {
+                None
+            };
             for _ in 0..instances(s, t, slot, row) {
-                visit(s, l.trigger, of, Some(s.grant_words(row)))?;
+                let words = Some(s.grant_words(row));
+                match (granter, e) {
+                    (Some(_), Some(e)) => {
+                        super::fire_granted(s, t, l.trigger, of, e, words, granter)?;
+                    }
+                    _ => visit(s, l.trigger, of, words)?,
+                }
             }
         }
     }

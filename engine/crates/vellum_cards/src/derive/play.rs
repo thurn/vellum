@@ -565,7 +565,10 @@ pub(super) fn walk(
             } else if picks.is_empty() && d.prompt.purpose == Purpose::LegendRule {
                 // Two copies of one legendary partner are alike, so either is kept.
                 picks.extend(walk.live.picks(&d).first().map(|&(_, action)| action));
-            } else if picks.is_empty() && d.kind == DecisionKind::Target {
+            } else if picks.is_empty()
+                && matches!(d.kind, DecisionKind::Target | DecisionKind::ChooseObject)
+            {
+                // Two tokens of one name too, as craft's material.
                 picks.extend(silent::one_of_alike(&mut walk, &d));
             } else if ordered_by_name {
                 walk.run.unordered = true;

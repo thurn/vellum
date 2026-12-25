@@ -2,11 +2,13 @@
 //! on stacked tokens in `State<Large>`.
 
 use vellum_card::definition::Shape;
-use vellum_card::effect::build::{gain_life, sacrifice_chosen, you};
+use vellum_card::effect::build::{
+    counter, gain_life, modify, sacrifice_chosen, sequence, target, you,
+};
 use vellum_card::{
-    Ability, Amount, CardDef, Colors, Cost, CostAction, CostPart, Effect, Face, Filter, LayerSpec,
-    ManaCost, Measure, Modification, Objects, Players, Supertypes, TargetSpec, Types,
-    Zone as CardZone,
+    Ability, Amount, CardDef, Colors, Cost, CostAction, CostPart, Duration, Effect, Face, Filter,
+    LayerSpec, ManaCost, Measure, Modification, Objects, Players, SourceBound, Supertypes,
+    TargetSpec, Types, Zone as CardZone,
 };
 use vellum_kernel::format::Format;
 use vellum_kernel::ids::{LargeCardIx, LargeSlot};
@@ -254,6 +256,44 @@ static ESCORT: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "{0}: You gain 1 life."
+static PINGING_TOKEN: CardDef = CardDef {
+    name: "Test Pinging Token",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        has_mana_cost: true,
+        abilities: &[
+            Ability::activated(Cost::of(ManaCost::generic(0), &[])).effect(&gain_life(you(), 1))
+        ],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// "{0}: Counter target activated ability. Its source loses all abilities for as long as this
+/// remains on the battlefield."
+static SILENCER: CardDef = CardDef {
+    name: "Test Silencer",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        has_mana_cost: true,
+        abilities: &[Ability::activated(Cost::of(ManaCost::generic(0), &[]))
+            .target(&TargetSpec::ability())
+            .effect(&sequence(&[
+                counter(target()),
+                modify(
+                    Objects::CounteredSources,
+                    &[Modification::LoseAllAbilities],
+                    Duration::WhileSource(SourceBound::REMAINS),
+                ),
+            ]))],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 static STACK_CARDS: CardTable = CardTable::new(&[
     &LAND,
     &WHITE_TOKEN_SOURCE,
@@ -276,8 +316,20 @@ const STACK_DECK: &Decklist = &[
     (4, "Test Escort"),
 ];
 
+static SILENCE_CARDS: CardTable = CardTable::new(&[&LAND, &PINGING_TOKEN, &SILENCER]);
+
+const SILENCE_DECK: &Decklist = &[
+    (52, "Test Land"),
+    (4, "Test Pinging Token"),
+    (4, "Test Silencer"),
+];
+
 pub(super) fn large_game() -> (GameTable, State<Large>) {
-    let t = GameTable::new(Format::CONSTRUCTED, &STACK_CARDS, [STACK_DECK, STACK_DECK]).unwrap();
+    large_game_of(&STACK_CARDS, STACK_DECK)
+}
+
+fn large_game_of(cards: &'static CardTable, deck: &Decklist) -> (GameTable, State<Large>) {
+    let t = GameTable::new(Format::CONSTRUCTED, cards, [deck, deck]).unwrap();
     let mut s = State::<Large>::deal(&t, 42, Profile::EXACT).unwrap();
     let mut x = Scratch::new();
     loop {
@@ -507,4 +559,48 @@ fn legend_rule_on_one_million_legendary_tokens_and_reclaim_tokens() {
     assert!(!s.has_stacks());
     assert_eq!(graveyard_moves, 1);
     assert_eq!(s.in_zone(Zone::Graveyard), Bitboard::EMPTY);
+}
+
+/// One token of a stack activates an ability, which is countered with "that permanent loses all
+/// abilities": that token alone does (see CR 608.2c), and the others still have theirs.
+#[test]
+fn a_countered_ability_of_a_stack_strips_one_token() {
+    let (t, mut s) = large_game_of(&SILENCE_CARDS, SILENCE_DECK);
+    let seat = refresh_and_decide(&t, &mut s).player;
+    let stack = put_token_stack_on_battlefield(&t, &mut s, seat, &PINGING_TOKEN, 3);
+    let silencer = put_token_stack_on_battlefield(&t, &mut s, seat, &SILENCER, 1);
+    let mut x = Scratch::new();
+    for source in [stack, silencer] {
+        let d = refresh_and_decide(&t, &mut s);
+        let at = options(&d)
+            .position(|opt| matches!(opt, Opt::Activate { slot, .. } if slot == source))
+            .expect("the ability can be activated");
+        apply(&mut s, &t, &mut x, &mut Replay, Choice(at as u16));
+    }
+    // The only ability to target is chosen, and both players pass until the stack is empty.
+    loop {
+        let d = refresh_and_decide(&t, &mut s);
+        if d.kind == DecisionKind::Priority && s.stack().is_empty() {
+            break;
+        }
+        let at = options(&d)
+            .position(|opt| matches!(opt, Opt::Pass))
+            .unwrap_or(0);
+        apply(&mut s, &t, &mut x, &mut Replay, Choice(at as u16));
+    }
+    let d = refresh_and_decide(&t, &mut s);
+    let able: Vec<_> = options(&d)
+        .filter_map(|opt| match opt {
+            Opt::Activate { slot, .. } => Some(slot),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        s.battlefield().len(),
+        3,
+        "the stack, the stripped token and the silencer"
+    );
+    // The Silencer has nothing to target now, and the stripped token has no ability.
+    assert_eq!(able, [stack], "only the other two tokens can activate");
+    assert_eq!(s.multiplicity(stack), 2);
 }

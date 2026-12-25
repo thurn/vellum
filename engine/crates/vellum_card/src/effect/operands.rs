@@ -30,6 +30,8 @@ pub struct Operands<'a> {
     /// the counters [`Effect::CreateTokensWithCounters`] puts.
     pub size: Option<&'a Amount>,
     pub filter: Option<&'a Filter>,
+    /// A second filter, as the first of a look's two picks where it names a kind of card.
+    pub also: Option<&'a Filter>,
     pub condition: Option<&'a Condition>,
     /// The recipients and amounts of an [`Effect::DealDamageSplit`]; empty for any other.
     pub parts: &'a [(Recipients, Amount)],
@@ -44,6 +46,7 @@ impl<'a> Operands<'a> {
         amount: None,
         size: None,
         filter: None,
+        also: None,
         condition: None,
         parts: &[],
     };
@@ -193,9 +196,21 @@ const fn taken_of(take: &Taken) -> Option<&Filter> {
         Taken::Choose(Choose { filter, .. })
         | Taken::ChooseRevealed(Choose { filter, .. })
         | Taken::ChooseThen(_, Choose { filter, .. })
+        | Taken::ChooseThenRevealed(_, Choose { filter, .. })
         | Taken::ChooseElse(Choose { filter, .. }, _)
         | Taken::MayTakeRevealed(filter) => Some(filter),
         Taken::OneOfEach(filter, _) => Some(filter),
+    }
+}
+
+/// The filter of the first of an [`Effect::Dig`]'s two picks, where it names a kind of card.
+const fn first_taken_of(take: &Taken) -> Option<&Filter> {
+    if let Taken::ChooseThen(first, _) | Taken::ChooseThenRevealed(first, _) = take
+        && !matches!(first.filter, Filter::Any)
+    {
+        Some(&first.filter)
+    } else {
+        None
     }
 }
 
@@ -590,6 +605,7 @@ impl Effect {
                     | Taken::Choose(_)
                     | Taken::ChooseRevealed(_)
                     | Taken::ChooseThen(..)
+                    | Taken::ChooseThenRevealed(..)
                     | Taken::ChooseElse(..)
                     | Taken::MayTakeRevealed(_)
                     | Taken::OneOfEach(..)
@@ -606,6 +622,7 @@ impl Effect {
                 } else {
                     None
                 },
+                also: first_taken_of(take),
                 ..Operands::of_players(player)
                     .amount(look)
                     .filter(taken_of(take))

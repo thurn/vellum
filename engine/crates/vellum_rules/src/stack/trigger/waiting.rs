@@ -107,6 +107,8 @@ fn same_grant<L: Layout>(t: &GameTable, a: &PendingTrigger<L>, b: &PendingTrigge
             == (b.of.card, b.of.face, b.of.ability, b.of.controller, b.words)
         && ability(t, &a.of).targets().is_empty()
         && ability(t, &a.of).modes().is_none()
+        // Two permanents that grant it are two things to sacrifice.
+        && (a.info.object == b.info.object || !ability(t, &a.of).names_granter())
 }
 
 /// Triggers of the same ability from interchangeable sources, on the same event with

@@ -735,6 +735,24 @@ impl Ctx {
         let noun = self.noun(filter, Kind::Permanent);
         format!("that {}", noun.singular(Kind::Permanent))
     }
+
+    /// "Each player sacrifices all other creatures they control."
+    pub(in crate::render) fn each_sacrifices_others(&mut self, filter: Filter) -> String {
+        let kind = Kind::Permanent;
+        let noun = self.noun(filter, kind).plural(kind);
+        format!("each player sacrifices all other {noun} they control")
+    }
+
+    /// "Each player returns all creature cards from their graveyard that weren't put there
+    /// this way to the battlefield."
+    pub(in crate::render) fn each_returns_the_rest(&mut self, filter: Filter) -> String {
+        let kind = Kind::Card(None);
+        let noun = self.noun(filter, kind).plural(kind);
+        format!(
+            "each player returns all {noun} from their graveyard that weren't put there this \
+             way to the battlefield"
+        )
+    }
 }
 
 /// "Exile it from their graveyard with a stash counter on it", of the card a player discarded

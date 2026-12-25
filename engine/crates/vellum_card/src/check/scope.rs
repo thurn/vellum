@@ -183,6 +183,7 @@ impl Scope<'_> {
             | Objects::LastOfThose
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
+            | Objects::CounteredSources
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -373,10 +374,11 @@ impl Scope<'_> {
                 Err(Malformed::CastCondition)
             }
             // An activated ability keeps one object as it is activated: what gave it, or what
-            // its cost took.
+            // its cost took. A granted attack trigger keeps what gave it (see CR 201.5a).
             Objects::Granter => {
-                if matches!(self.ability.kind(), crate::AbilityKind::Activated)
-                    && !self.ability.names_paid()
+                if (matches!(self.ability.kind(), crate::AbilityKind::Activated)
+                    && !self.ability.names_paid())
+                    || self.granted_attack()
                 {
                     Ok(())
                 } else {
@@ -390,6 +392,7 @@ impl Scope<'_> {
             | Objects::LastOfThose
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
+            | Objects::CounteredSources
             | Objects::Paid(_)
             | Objects::ExiledWithThis
             | Objects::Pair
@@ -399,6 +402,11 @@ impl Scope<'_> {
             Objects::And(one, other) => both(self.objects(one), self.objects(other)),
             Objects::Each if self.for_an_object => Ok(()),
             Objects::Each => Err(Malformed::Each),
+            // The attacking creature is "this creature" there, and the object the trigger
+            // keeps is its granter.
+            Objects::TriggeredOn | Objects::TriggeredOnIn(_) if self.granted_attack() => {
+                Err(Malformed::TriggeredOn)
+            }
             Objects::TriggeredOn | Objects::TriggeredOnIn(_) => match self.ability.trigger() {
                 Some(trigger)
                     if trigger.batched

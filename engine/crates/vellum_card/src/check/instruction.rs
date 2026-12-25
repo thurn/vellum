@@ -725,6 +725,10 @@ impl Scope<'_> {
             Some(filter) => self.filter(filter),
             None => Ok(()),
         };
+        let filter = match operands.also {
+            Some(also) => both(filter, self.filter(also)),
+            None => filter,
+        };
         let condition = match operands.condition {
             Some(condition) => self.condition(condition),
             None => Ok(()),

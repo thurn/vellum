@@ -131,6 +131,9 @@ pub(crate) struct Registers<L: Layout> {
     /// The cards the destroy instructions of this resolution have put into a graveyard
     /// ([`Objects::DestroyedBySpell`]), kept in a game with a card that reads them.
     pub(crate) destroyed: Bitboard<L::Slot>,
+    /// The permanents whose abilities the last counter instruction countered
+    /// ([`Objects::CounteredSources`]).
+    pub(crate) countered_sources: Bitboard<L::Slot>,
     /// What the last choice of "any number of" objects took, in the order the player chose them
     /// ([`vellum_card::Effect::ChooseCards`] with a [`vellum_card::PickLimit`]), for an instruction that acts on one
     /// after another. Empty until such a choice.
@@ -156,6 +159,7 @@ impl<L: Layout> Default for Registers<L> {
             unable: PlayerSet::NOBODY,
             unpaid: PlayerSet::NOBODY,
             destroyed: Bitboard::EMPTY,
+            countered_sources: Bitboard::EMPTY,
             picked: Vec::new(),
         }
     }
@@ -360,6 +364,7 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::LastOfThose
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
+            | Objects::CounteredSources
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -470,6 +475,10 @@ impl<L: Layout> Scene<'_, L> {
             .map_or(Bitboard::EMPTY, Bitboard::single),
             Objects::Those => self.registers.outcome.objects,
             Objects::Sacrificed => self.registers.sacrificed.objects,
+            Objects::CounteredSources => self
+                .registers
+                .countered_sources
+                .filter(|slot| s.object(slot).zone() == Zone::Battlefield),
             Objects::DestroyedBySpell => self
                 .registers
                 .destroyed

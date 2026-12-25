@@ -105,6 +105,22 @@ impl Ctx {
         then: Choose,
         rest: LibraryRest,
     ) -> Vec<String> {
+        // "You may put a creature card and/or a land card from among them into your hand."
+        let one = |pick: Choose| {
+            pick.count == 1 && pick.up_to && matches!(pick.to, PutTo::Hand { reveal: false })
+        };
+        if one(first) && one(then) {
+            self.may = true;
+            let takes = self.clause(player, ("put", "puts"), |c| {
+                let card = Kind::Card(None);
+                let [a, b] =
+                    [first.filter, then.filter].map(|filter| c.noun(filter, card).indefinite(card));
+                let library = c.possessive(player);
+                format!("{a} and/or {b} from among them into {library} hand")
+            });
+            let rest = dig_rest_place(rest, &self.possessive(player));
+            return vec![looks, takes, format!("put the rest {rest}")];
+        }
         let first = self.dig_choose(player, first);
         let then = self.dig_choose(player, then);
         let rest = dig_rest_place(rest, &self.possessive(player));

@@ -104,6 +104,7 @@ pub(crate) fn into_instruction<L: Layout>(
     let mut abilities = run.scene().abilities(objects);
     run.remember(spells)?;
     let mut countered = Bitboard::EMPTY;
+    let mut sources = Bitboard::EMPTY;
     // The topmost first: an entry leaving moves the places of those above it, and none of
     // those still to counter is above it.
     while let Some((place, spell)) = topmost(run.state(), spells, abilities) {
@@ -119,12 +120,24 @@ pub(crate) fn into_instruction<L: Layout>(
         } else {
             abilities &= !(1 << place);
             // "Spells and abilities can't be countered." keeps it where it is.
-            let controller = run.state().stack()[place].controller();
+            let entry = &run.state().stack()[place];
+            let (controller, source) = (entry.controller(), entry.source());
             let table = run.game().table;
-            if !rule_change::protects_abilities(run.state(), table, controller) {
-                counter_ability(run.game(), place)?;
+            if !rule_change::protects_abilities(run.state(), table, controller)
+                && counter_ability(run.game(), place)?
+                && let Some(source) = source.and_then(|source| run.state().current(source))
+            {
+                // Read before anything else moves: a card elsewhere is no permanent.
+                let slot = source.reference().slot;
+                if run.state().object(slot).zone() == Zone::Battlefield {
+                    // One token of a stack of them had the ability: it alone loses any.
+                    let game = run.game();
+                    let one = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
+                    sources.insert(one);
+                }
             }
         }
     }
+    run.keep_countered_sources(sources);
     Ok(Outcome::acted_on(run.state(), countered))
 }

@@ -399,7 +399,7 @@ impl Effect {
         for amount in [operands.amount, operands.size].into_iter().flatten() {
             amount.walk(visit);
         }
-        if let Some(filter) = operands.filter {
+        for filter in [operands.filter, operands.also].into_iter().flatten() {
             filter.walk(visit);
         }
         for (to, amount) in operands.parts {

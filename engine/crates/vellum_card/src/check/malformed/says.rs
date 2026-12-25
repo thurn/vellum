@@ -182,7 +182,7 @@ impl Malformed {
                 "only \"attacks alone\" names a creature by filter; say \"this creature\" or \"equipped creature\""
             }
             Malformed::Granter => {
-                "`Objects::Granter` works only in an activated ability the face grants (`.grants(...)`) whose effect does not also name `Objects::Paid`"
+                "`Objects::Granter` works only in an ability the face grants (`.grants(...)`): an activated one whose effect does not also name `Objects::Paid`, or a \"whenever this creature attacks\" one, which names no `Objects::TriggeredOn`"
             }
             Malformed::TargetsTogether => {
                 "`TargetSpec::sharing` takes `Quality::CreatureType` of a fixed number of permanents, and `TargetSpec::total_at_most` an optional number of permanents or graveyard cards and `Amount::Fixed`, `Amount::X` or `Amount::Carried`"

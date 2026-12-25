@@ -529,6 +529,12 @@ pub enum Taken {
     ChooseRevealed(&'static Choose),
     /// [`Taken::Choose`] of the first, "then" of the second from among the cards left.
     ChooseThen(&'static Choose, &'static Choose),
+    /// [`Taken::ChooseThen`] of cards that every player is shown first ([CR 701.20a]): "To
+    /// reveal a card, show that card to all players for a brief time." A card that both
+    /// picks accept may be either one's. In the Presence of Ages.
+    ///
+    /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
+    ChooseThenRevealed(&'static Choose, &'static Choose),
     /// [`Taken::Choose`] of the first; "if you don't", of the second, from among the same
     /// cards ([CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The
     /// controller of the spell or ability follows its instructions in the order written."

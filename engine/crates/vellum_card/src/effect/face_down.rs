@@ -75,7 +75,7 @@ impl Effect {
         {
             puts(choose)
         } else if let Effect::Dig {
-            take: Taken::ChooseThen(first, then),
+            take: Taken::ChooseThen(first, then) | Taken::ChooseThenRevealed(first, then),
             ..
         } = self
         {

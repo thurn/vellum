@@ -110,6 +110,11 @@ pub(crate) fn take_fact(take: Taken) -> Value {
             "first": take_fact(Taken::Choose(first)),
             "then": take_fact(Taken::Choose(then)),
         }),
+        Taken::ChooseThenRevealed(first, then) => serde_json::json!({
+            "first": take_fact(Taken::Choose(first)),
+            "then": take_fact(Taken::Choose(then)),
+            "revealed": true,
+        }),
         Taken::ChooseElse(first, otherwise) => serde_json::json!({
             "first": take_fact(Taken::Choose(first)),
             "else": take_fact(Taken::Choose(otherwise)),

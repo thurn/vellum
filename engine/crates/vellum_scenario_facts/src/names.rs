@@ -45,6 +45,7 @@ pub(crate) fn objects_name(objects: &Objects) -> String {
         Objects::Target(i) => format!("Target {}", i.get()),
         Objects::InZoneOf { zone, .. } => format!("InZoneOf {}", variant(&zone)),
         Objects::Matching(&Objects::DestroyedBySpell, _) => "DestroyedBySpell".to_owned(),
+        Objects::Matching(&Objects::CounteredSources, _) => "CounteredSources".to_owned(),
         Objects::All { zone, .. } => format!("All {}", variant(&zone)),
         _ => variant(objects),
     }

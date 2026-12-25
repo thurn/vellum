@@ -118,10 +118,10 @@ impl CardDef {
                 && face.types.0 & crate::Types::DUNGEON.0 == 0;
             let abilities = both(
                 both(casting::check_casting(face), face_generic_x(face)),
-                check_abilities(face, face.abilities, has_source),
+                check_abilities(face, face.abilities, has_source, false),
             );
             let grants = both(
-                check_abilities(face, face.grants, true),
+                check_abilities(face, face.grants, true, true),
                 both(check_excepts(face), check_granted_riders(face.grants)),
             );
             let rules = both(casting::conditions(face, has_source), flanking::face(face));
@@ -158,7 +158,12 @@ const fn check_excepts(face: &Face) -> Checked {
     Ok(())
 }
 
-const fn check_abilities(face: &Face, abilities: &[Ability], has_source: bool) -> Checked {
+const fn check_abilities(
+    face: &Face,
+    abilities: &[Ability],
+    has_source: bool,
+    granted: bool,
+) -> Checked {
     if let Err(malformed) = both(check_rooms(face, abilities), choices::revealed(abilities)) {
         return Err(malformed);
     }
@@ -169,6 +174,7 @@ const fn check_abilities(face: &Face, abilities: &[Ability], has_source: bool) -
             ability: &abilities[i],
             for_a_player: abilities[i].replaces_draws(),
             for_an_object: false,
+            granted,
             source: Source::of_ability(has_source && abilities[i].room_of().is_none()),
             moved: Moved::NONE,
         };
@@ -263,7 +269,7 @@ const fn check_emblem(emblem: &CardDef) -> Checked {
     let mut i = 0;
     while i < emblem.faces.len() {
         let face = &emblem.faces[i];
-        if let Err(malformed) = check_abilities(face, face.abilities, false) {
+        if let Err(malformed) = check_abilities(face, face.abilities, false, false) {
             return Err(malformed);
         }
         i += 1;
@@ -296,6 +302,8 @@ struct Scope<'a> {
     for_a_player: bool,
     /// Within an [`Effect::ForEachObject`].
     for_an_object: bool,
+    /// Whether it is one of the abilities the face grants ([`Face::grants`]).
+    granted: bool,
     source: Source,
     /// What the instructions before this one may have moved.
     moved: Moved,
@@ -304,6 +312,20 @@ struct Scope<'a> {
 impl Scope<'_> {
     const fn casting(self) -> bool {
         matches!(self.source, Source::ProposedSpell)
+    }
+
+    /// Whether this is a granted "Whenever this creature attacks", whose trigger has nothing
+    /// else to keep than the permanent that granted it.
+    const fn granted_attack(self) -> bool {
+        self.granted
+            && matches!(
+                self.ability.trigger(),
+                Some(crate::Trigger {
+                    subject: crate::Subject::This,
+                    event: crate::TriggerEvent::Attacks,
+                    ..
+                })
+            )
     }
 }
 

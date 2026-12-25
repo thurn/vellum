@@ -68,6 +68,7 @@ impl Ctx {
                 | Taken::ExiledOneOfEachType
                 | Taken::MayTakeRevealed(_)
                 | Taken::ChooseRevealed(_)
+                | Taken::ChooseThenRevealed(..)
                 | Taken::OneOfEach(..)
         );
         let looks = if reveals {
@@ -181,7 +182,9 @@ impl Ctx {
             Taken::FaceDownPile { .. } | Taken::RevealedPiles { .. } => {
                 unreachable!("worded by `dig_piles`")
             }
-            Taken::ChooseThen(&a, &b) => return self.dig_twice(player, looks, a, b, rest),
+            Taken::ChooseThen(&a, &b) | Taken::ChooseThenRevealed(&a, &b) => {
+                return self.dig_twice(player, looks, a, b, rest);
+            }
             Taken::ChooseElse(&a, &b) => return self.dig_else(player, looks, a, b, rest),
         };
         // "Put any number of land cards from among them onto the battlefield tapped, then

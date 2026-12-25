@@ -220,6 +220,10 @@ impl Ctx {
                     self.carried_noun()
                 )]
             }
+            Effect::Sacrifice(Objects::Other(&Objects::All {
+                zone: crate::Zone::Battlefield,
+                filter,
+            })) => vec![self.each_sacrifices_others(filter)],
             Effect::Sacrifice(objects) => {
                 vec![self.acts(("sacrifice", "sacrifices"), objects, "")]
             }
@@ -251,6 +255,10 @@ impl Ctx {
             }
             Effect::ReturnToHand(objects) => self.return_to_hand(objects),
             Effect::PutIntoGraveyard(objects) => self.put_into_graveyard(objects),
+            Effect::ReturnToBattlefield(Objects::ExceptThose(&Objects::All {
+                zone: crate::Zone::Graveyard,
+                filter,
+            })) => vec![self.each_returns_the_rest(filter)],
             Effect::ReturnToBattlefield(objects) => {
                 self.return_to_battlefield(objects, false, None)
             }

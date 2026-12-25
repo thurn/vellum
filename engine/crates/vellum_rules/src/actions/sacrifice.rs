@@ -77,11 +77,48 @@ pub(crate) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Full> {
     let game = run.game();
     layers::refresh(game.state, game.table, game.sink)?;
-    let permanents = run.permanents(objects);
+    let mut permanents = run.permanents(objects);
+    if objects == Objects::Granter {
+        let you = run.scene().you();
+        permanents = run.state().permanents_in(granters(run, you));
+    }
     if permanents.is_empty() {
         return Ok(Outcome::NOTHING);
     }
     carry_out(run, permanents)
+}
+
+/// The permanent that granted the ability ([`Objects::Granter`]), if `player` can sacrifice it
+/// (see CR 701.21a): "A player can’t sacrifice something that isn’t a permanent, or something
+/// that’s a permanent they don’t control". Equipment on a creature of another player is still
+/// its own controller's.
+fn granters<L: Layout>(run: &Run<'_, '_, L>, player: Seat) -> Bitboard<L::Slot> {
+    let state = run.state();
+    let named = run.permanents(Objects::Granter).slots();
+    let theirs = named.filter(|slot| state.controller(slot) == player);
+    rule_change::sacrificable(state, run.scene().t, theirs)
+}
+
+/// "You may sacrifice Sunfire Torch", in an ability that Equipment grants: one question, over
+/// the permanent that granted it, and none when `player` can't sacrifice it (see CR 608.2d):
+/// "The player can't choose an option that's illegal or impossible".
+#[cold]
+#[inline(never)]
+pub(crate) fn optional_granter<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+) -> Result<Outcome<L>, Stop> {
+    let candidates = granters(run, player);
+    let (game, resolution) = run.resolving();
+    let prompt = Prompt::new(Purpose::Sacrifice).most(1);
+    let picked = resolution.described_by(Filter::Any, |resolution| {
+        choices::may_pick(game, resolution, player, candidates, prompt)
+    })?;
+    let Some(slot) = picked else {
+        return Ok(Outcome::NOTHING);
+    };
+    let permanents = run.state().permanents_in([slot].into_iter().collect());
+    Ok(carry_out(run, permanents)?)
 }
 
 /// "You may sacrifice a [permanent]": `player` may choose one permanent they control that

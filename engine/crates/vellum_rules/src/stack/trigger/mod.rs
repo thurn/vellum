@@ -16,7 +16,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Event, EventKind, Listens, MatchedEvent};
 use crate::state::TriggeredAbility;
 use crate::state::{
-    AbilityController, AbilityRef, PendingTrigger, State, TriggerInfo, Zone, ZoneKey,
+    AbilityController, AbilityRef, ObjectRef, PendingTrigger, State, TriggerInfo, Zone, ZoneKey,
 };
 use crate::table::{Capability, GameTable};
 
@@ -363,7 +363,7 @@ pub(super) fn match_kind<L: Layout>(
     t: &GameTable,
     e: &MatchedEvent<L>,
 ) -> Result<(), Full> {
-    visit_kind(s, t, e.kind(), |s, trigger, of, words| {
+    visit_kind_for(s, t, e.kind(), Some(e), |s, trigger, of, words| {
         if let TriggerEvent::PlayerAttacks(declared) = trigger.event
             && declared.per_player()
             && let &MatchedEvent::Attack { player, attackers } = e
@@ -402,6 +402,25 @@ fn visit_kind<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     k: EventKind,
+    visit: impl FnMut(
+        &mut State<L>,
+        &Trigger,
+        AbilityRef<L, TriggeredAbility>,
+        Option<Words>,
+    ) -> Result<(), Full>,
+) -> Result<(), Full> {
+    visit_kind_for(s, t, k, None, visit)
+}
+
+/// [`visit_kind`] of the event `e`, if there is one to match: a granted attack trigger that
+/// names what granted it is matched against it here rather than visited, so that each grant
+/// keeps its own granter ([`other_zones::match_granted`]).
+#[inline]
+fn visit_kind_for<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    k: EventKind,
+    e: Option<&MatchedEvent<L>>,
     mut visit: impl FnMut(
         &mut State<L>,
         &Trigger,
@@ -447,7 +466,7 @@ fn visit_kind<L: Layout>(
             other_zones::match_given(s, t, k, &mut visit)?;
         }
         if t.listens_granted().intersects(mask) && !s.grant_rows().is_empty() {
-            other_zones::match_granted(s, t, k, &mut visit)?;
+            other_zones::match_granted(s, t, k, e, &mut visit)?;
         }
     }
     // Triggers wait in the order found, which the queue of them keeps: by seat.
@@ -495,19 +514,34 @@ pub(super) fn fire_through<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     trigger: &Trigger,
+    of: AbilityRef<L, TriggeredAbility>,
+    e: &MatchedEvent<L>,
+    words: Option<Words>,
+) -> Result<(), Full> {
+    fire_granted(s, t, trigger, of, e, words, None)
+}
+
+/// [`fire_through`] for an ability that names `granter`, the permanent that granted it
+/// ([`vellum_card::Objects::Granter`]), which the trigger keeps as its object.
+pub(super) fn fire_granted<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
     mut of: AbilityRef<L, TriggeredAbility>,
     e: &MatchedEvent<L>,
     words: Option<Words>,
+    granter: Option<ObjectRef<L>>,
 ) -> Result<(), Full> {
     if let &MatchedEvent::Attack { player, attackers } = e
         && attack::each_attacker(trigger)
         && attackers.sole().is_none()
     {
-        return attack::fire_each(s, t, trigger, of, player, attackers, words);
+        return attack::fire_each(s, t, trigger, of, (player, attackers), words, granter);
     }
-    if let Some(info) = fires(s, t, trigger, &mut of, e, words)?
+    if let Some(mut info) = fires(s, t, trigger, &mut of, e, words)?
         && !times::entering_is_silent(s, t, trigger, e)
     {
+        info.object = granter.or(info.object);
         let mut pending = PendingTrigger {
             of,
             info,

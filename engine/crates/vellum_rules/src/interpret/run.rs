@@ -662,6 +662,12 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.registers.sacrificed = sacrificed;
     }
 
+    /// Keeps the permanents whose abilities an instruction countered
+    /// ([`Objects::CounteredSources`]).
+    pub(crate) fn keep_countered_sources(&mut self, sources: Bitboard<L::Slot>) {
+        self.registers.countered_sources = sources;
+    }
+
     /// Keeps the players who did not pay what an instruction offered each of them, for the rest of
     /// the effect ([`Players::Unpaid`]).
     pub(crate) fn keep_unpaid(&mut self, unpaid: PlayerSet) {

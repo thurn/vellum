@@ -385,6 +385,14 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
                 ..
             },
             _,
+        )
+        | Taken::ChooseThenRevealed(
+            &Choose {
+                count,
+                to: PutTo::Hand { .. },
+                ..
+            },
+            _,
         ) => i16::from(count),
         Taken::OneOfEach(Filter::AnyOf(kinds), PutTo::Hand { .. }) => kinds.len() as i16,
         // One of the two picks takes a card; only the second names the hand.
@@ -405,6 +413,7 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         | Taken::Choose(_)
         | Taken::ChooseRevealed(_)
         | Taken::OneOfEach(..)
-        | Taken::ChooseThen(..) => 0,
+        | Taken::ChooseThen(..)
+        | Taken::ChooseThenRevealed(..) => 0,
     }
 }

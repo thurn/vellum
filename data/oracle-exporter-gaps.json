@@ -2936,5 +2936,11 @@
     "card": "Krenko's Buzzcrusher",
     "scenario": "generated 12: cast from hand with a shield counter",
     "gap": "XMage asks which nonbasic land to destroy even of a player who controls none. Vellum skips that player, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dire Flail",
+    "scenario": "generated 11: activate ability 1 on the battlefield with exclusive partners",
+    "gap": "XMage's test player finds no \"Equip {1}\" command on Dire Flail here, though Vellum offers the equip ability. The position is a legal equip (CR 702.6a: the player's own main phase, an empty stack, an untapped land and a creature they control), so the exporter cannot drive XMage there."
   }
 ]

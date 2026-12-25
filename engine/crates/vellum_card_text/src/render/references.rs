@@ -78,6 +78,13 @@ impl Ctx {
             Objects::LastOfThose => "that card".to_owned(),
             Objects::Sacrificed => self.sacrificed_noun(),
             Objects::DestroyedBySpell => "the cards put into a graveyard this way".to_owned(),
+            Objects::CounteredSources => "that permanent".to_owned(),
+            // The condition stands before the permanent it is about.
+            Objects::Matching(&Objects::CounteredSources, filter) => {
+                let kind = Kind::Permanent;
+                let of = self.noun(filter, kind).indefinite(kind);
+                format!("if an ability of {of} is countered this way, that permanent")
+            }
             // "For each of those cards, pay 4 life or put the card on top of your library."
             Objects::Each => self
                 .each
@@ -237,6 +244,7 @@ impl Ctx {
             | Objects::LastOfThose
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
+            | Objects::CounteredSources
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -356,6 +364,7 @@ impl Ctx {
             | Objects::Granter
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
+            | Objects::CounteredSources
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::And(..)
@@ -383,6 +392,8 @@ impl Ctx {
         match objects {
             Objects::Target(n) => self.target_is_plural(n),
             Objects::Those => self.plural,
+            // "That permanent": one target ability has one source.
+            Objects::CounteredSources | Objects::Matching(&Objects::CounteredSources, _) => false,
             Objects::Carried
                 if self.carried_exiled
                     || self.carried_milled

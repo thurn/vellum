@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Countering the ability of one token of a stack, with an effect that says its
+  source loses all abilities, stripped every token of the stack, because the
+  stack is one object to a continuous effect. One token is now split off before
+  the source is recorded (`into_instruction` in
+  `engine/crates/vellum_rules/src/actions/counter.rs`). Guard:
+  `a_countered_ability_of_a_stack_strips_one_token` in
+  `engine/crates/vellum_rules_tests/tests/all/stacks.rs`.
+
 - A discard cost could take the only card that made its mana: a Blood token
   offered to discard Simian Spirit Guide, which then had to be exiled from hand
   to pay the {1}, and the engine stopped. A spell with a discard cost was
