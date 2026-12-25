@@ -399,6 +399,21 @@ impl Ctx {
         } else {
             self.condition(condition)
         };
+        // A restriction or requirement is said "if": "this creature doesn't untap during your
+        // untap step if you control a Reflection", "attacks each combat if able if ...",
+        // "can't be blocked if an artifact entered the battlefield under your control this
+        // turn".
+        let asked_if = text.ends_with("doesn't untap during your untap step")
+            || text.ends_with("attacks each combat if able")
+            || text.ends_with("can't be blocked") && condition.starts_with("an artifact entered ");
+        if asked_if {
+            // The sentence has just named the permanent: "... if it has a depletion counter".
+            let condition = match condition.strip_prefix(&self.this) {
+                Some(rest) if rest.starts_with(" has ") => format!("it{rest}"),
+                _ => condition,
+            };
+            return format!("{text} if {condition}");
+        }
         if condition.starts_with("any player controls ") {
             return format!("{text} as long as {condition}");
         }

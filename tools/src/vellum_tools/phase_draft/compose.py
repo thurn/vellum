@@ -17,7 +17,7 @@ from .ability_conditions import (
 from .ability_fields import read_fields
 from .amounts import cost_facts
 from .build import Ability, Build, Link
-from .chains import fold, prefix_fold, split, without_if_you_do
+from .chains import fold, prefix_fold, split, without_if_you_do, without_repeats
 from .costs import cost, restrictions
 from .effects import effect
 from .heads import read_head
@@ -259,6 +259,8 @@ def ability(
     searches = conditions.follows == "IfYouDo" and effect_type == "SearchLibrary"
     if searches:
         child = without_if_you_do(child)
+    elif conditions.follows == "IfYouDo":
+        child = without_repeats(child)
     elif conditions.follows == "WhenYouDo" and effect_type == "SearchLibrary":
         child = without_if_you_do(child, "WhenYouDo")
     # A fold reads the whole chain as the controller's, so it never takes a scoped one.

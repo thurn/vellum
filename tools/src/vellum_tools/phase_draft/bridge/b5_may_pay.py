@@ -21,6 +21,7 @@ import copy
 import re
 from typing import cast
 
+from ..chains import without_repeats
 from ..build import Ability, Build
 from ..compose import ability
 from ..costs import mana_cost
@@ -137,6 +138,7 @@ def pay_cost(chain: list[Node], build: Build) -> str | None:
     kind = cast(Json, condition).get("type") if isinstance(condition, dict) else None
     if kind == "IfYouDo":
         says(build, f"you may {words}. If you do, ")
+        then.fields["sub_ability"] = without_repeats(then.fields.get("sub_ability"))
         return (
             f"sequence(&[{constructor}(you(), {cost}), "
             f"if_then(if_you_do(), &{body(then, build)})])"

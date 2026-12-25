@@ -391,7 +391,7 @@ impl Ctx {
             .or_else(|| self.reveal_from_hand_or_top(effects))
             .or_else(|| self.any_number_from_milled(effects))
             .or_else(|| self.draw_for_each_who_did_not_discard(effects))
-            .or_else(|| self.return_then_if_another(effects))
+            .or_else(|| self.said_together(effects))
         {
             return clauses;
         }

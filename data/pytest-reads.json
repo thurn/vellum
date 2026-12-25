@@ -1660,6 +1660,14 @@
     "tools/tests/test_phase_bridge_b15_looked_card.py": [
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b15-looked-card.json"
+    ],
+    "tools/tests/test_phase_bridge_b15_words.py": [
+      "data/card-store.tsv",
+      "data/catalogs.json",
+      "data/set-groups.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/src/vellum_tools/draft.py",
+      "tools/tests/fixtures/phase-bridge-b15-words.json"
     ]
   }
 }

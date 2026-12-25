@@ -5,6 +5,9 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::subject_of;
+use crate::Purpose;
+use crate::TriggerEvent;
+use crate::continuous::{Governed, RuleChange, When};
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
 
 /// The condition after "unless" where Oracle text says "[instruction] unless [condition]" for
@@ -49,6 +52,109 @@ pub(super) fn unless(condition: Condition, then: &Effect) -> Option<&'static Con
 }
 
 impl Ctx {
+    /// Instructions that Oracle text says as one, tried after the other whole shapes.
+    pub(super) fn said_together(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        self.return_then_if_another(effects)
+            .or_else(|| self.unless_returning(effects))
+            .or_else(|| self.attack_or_block_banned(effects))
+    }
+
+    /// "Sacrifice it unless you return a land you control to its owner's hand": a choice of
+    /// what to return, the return, and a penalty done only when nothing was returned
+    /// ([CR 118.12a](https://yawgatog.com/resources/magic-rules/#R11812a)): "This means the
+    /// same thing as '[A player may do something else]. If [that player doesn't], [do
+    /// something].'"
+    fn unless_returning(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            before @ ..,
+            choice @ Effect::Choose {
+                optional: true,
+                prompt,
+                ..
+            },
+            Effect::ReturnToHand(Objects::Those),
+            Effect::If {
+                condition: Condition::Not(Condition::Did),
+                then,
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if prompt.purpose != Purpose::ReturnToHandCost {
+            return None;
+        }
+        let mut clauses = self.sequence(before);
+        let mut penalty = self.effect(then);
+        let chosen = self.effect(choice).join(" ");
+        let chosen = chosen.split_once("may choose ")?.1;
+        // "When this land enters, sacrifice it": the trigger has just named the permanent.
+        if matches!(then, Effect::Sacrifice(Objects::This))
+            && self
+                .trigger
+                .is_some_and(|trigger| trigger.event == TriggerEvent::Enters)
+            && let Some(first) = penalty.first_mut()
+        {
+            *first = first.replacen(&self.this, "it", 1);
+        }
+        if !before.is_empty()
+            && let Some(first) = penalty.first_mut()
+        {
+            first.insert_str(0, "then ");
+        }
+        let first = penalty.first_mut()?;
+        *first = [
+            first.as_str(),
+            " unless you return ",
+            chosen,
+            " to its owner's hand",
+        ]
+        .concat();
+        clauses.extend(penalty);
+        Some(clauses)
+    }
+
+    /// "Target creature can't attack or block this turn", said of the two bans together.
+    fn attack_or_block_banned(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::ChangeRule {
+                rule:
+                    RuleChange {
+                        players,
+                        what:
+                            Governed::Attack {
+                                attackers,
+                                unless_defender_controls: None,
+                            },
+                        when: When::Never,
+                    },
+                duration,
+            },
+            Effect::ChangeRule {
+                rule:
+                    RuleChange {
+                        what: Governed::Block(blockers),
+                        when: When::Never,
+                        ..
+                    },
+                duration: same,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if attackers != blockers || duration != same {
+            return None;
+        }
+        let both = RuleChange {
+            players: *players,
+            what: Governed::AttackOrBlock(*attackers),
+            when: When::Never,
+        };
+        Some(self.change_rule(&both, *duration))
+    }
+
     /// A conditional instruction that Oracle text says with "unless" or by who did not.
     pub(super) fn unless_forms(
         &mut self,

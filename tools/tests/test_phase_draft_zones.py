@@ -246,7 +246,7 @@ def test_translates_a_permission_to_play_the_card_an_effect_exiled() -> None:
     drafted = phase_draft.triggered(node("exile_then_grant_play")).expression()
     assert (
         "exile(top_of_library(&you(), 1)), permit_cast(you(), those(), "
-        "Duration::EndOfTurn, CastTerms::PLAIN.played().worded_this_turn())" in drafted
+        "Duration::EndOfTurn, CastTerms::PLAIN.played())" in drafted
     )
 
 

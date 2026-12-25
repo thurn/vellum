@@ -19,6 +19,7 @@ mod creature_types;
 mod designations;
 mod dice;
 mod dies_keywords;
+mod drafted_words;
 mod draws;
 mod dungeons;
 mod entry_and_prevention;
