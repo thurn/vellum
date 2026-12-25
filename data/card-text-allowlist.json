@@ -2123,5 +2123,44 @@
     "extra": [
       "another"
     ]
+  },
+  "Chain Assassination": {
+    "reason": "wording",
+    "note": "An exception for the same result: the definition asks whether a permanent died before it destroys the target, so the target can't count as the other creature, and draws in one branch of that question instead of after the destruction.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "otherwise",
+      "permanent"
+    ],
+    "order": "destroy, draw -> destroy, draw, destroy"
+  },
+  "Monastery Raid": {
+    "reason": "wording",
+    "note": "An exception for the same result: the definition has two branches, paid and not paid, where the Oracle text has one instruction and replaces it, so the same cards are exiled and may be played either way.",
+    "missing": [
+      "exiled",
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "exile, exile, play -> exile, play, exile, play"
+  },
+  "Petty Larceny": {
+    "reason": "wording",
+    "note": "Exiling face down with permission to look, as Outrageous Robbery words it, shows you the same two cards as looking and then exiling them, and spending mana as though it were any type is the same permission as \"mana of any type can be spent\".",
+    "missing": [
+      "can",
+      "spent"
+    ],
+    "extra": [
+      "spell",
+      "spend",
+      "though",
+      "were"
+    ],
+    "order": "look, exile, play, create, treasure -> exile, look, play, create, treasure"
   }
 }
