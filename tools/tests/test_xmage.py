@@ -2006,10 +2006,11 @@ def test_what_pays_a_cost_is_told_by_the_prompts_purpose() -> None:
         creatures=[1, 0],
     )
     crypt: card_facts.Json = {"pick": "Card", "card": "Mana Crypt"}
-    paid: list[card_facts.Json] = [
-        {"action": "Answer", "player": 0, "kind": "ManaPayment", "pick": pick}
-        for pick in (crypt, {"pick": "Done"})
-    ]
+    done: card_facts.Json = {"pick": "Done"}
+    paid: list[card_facts.Json] = []
+    for pick in (crypt, done):
+        answer: card_facts.Json = {"action": "Answer", "kind": "ManaPayment"}
+        paid.append(answer | {"player": 0, "pick": pick})
     writer.actions, writer.trace = paid, [position, position]
     for writer.index, action in enumerate(paid):
         writer.answer(action, position)
