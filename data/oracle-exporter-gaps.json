@@ -3166,5 +3166,11 @@
     "card": "Coveted Falcon",
     "scenario": "Coveted Falcon turned face up gives away two lands, draws two and can take one back",
     "gap": "XMage chooses the permanents to give away without using the targets the script sets up for any number of them, so the script is left with an unused answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shrieking Drake",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage's test player needs a target for the creature that Shrieking Drake returns, though the ability targets nothing. Vellum chooses it as the ability resolves, so the exporter gives it no target."
   }
 ]

@@ -1841,5 +1841,25 @@
       "your"
     ],
     "extra": []
+  },
+  "Phlage, Titan of Fire's Fury": {
+    "reason": "wording",
+    "note": "\"Sacrifice it if it didn't escape\" is \"sacrifice it unless it escaped\": the same condition on the same permanent.",
+    "missing": [
+      "escaped",
+      "unless"
+    ],
+    "extra": [
+      "escape",
+      "not"
+    ]
+  },
+  "Skoa, Embermage": {
+    "reason": "wording",
+    "note": "The card discarded is in your hand while the ability is activated from Skoa on the battlefield, so any card of that name there is another card.",
+    "missing": [
+      "another"
+    ],
+    "extra": []
   }
 }
