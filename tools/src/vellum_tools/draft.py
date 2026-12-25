@@ -32,6 +32,7 @@ from .phase_draft.bridge import (
     b13_keywords,
     b13_words,
     b13_zoneall,
+    b14_saga,
     b14_words,
 )
 from .phase_draft.modal_words import missing_description
@@ -58,8 +59,13 @@ MODAL = "Ability::modal("
 FACE_LAYOUTS: frozenset[str] = frozenset(
     {"transform", "adventure", "split", "modal_dfc"}
 )
+# The layouts of one face that are drafted as a normal card is: the rules of a Saga, a
+# leveler, a Class or a Case are all said by its abilities.
+ONE_FACE_LAYOUTS: frozenset[str] = frozenset(
+    {"normal", "saga", "leveler", "class", "case"}
+)
 # The layouts `just card ingest` drafts.
-DRAFTED_LAYOUTS: frozenset[str] = FACE_LAYOUTS | {"normal"}
+DRAFTED_LAYOUTS: frozenset[str] = FACE_LAYOUTS | ONE_FACE_LAYOUTS
 KEYWORDS = {
     "FirstStrike": "first strike",
     "DoubleStrike": "double strike",
@@ -169,6 +175,7 @@ def phase_candidates(
     for finish in phase_draft.registry.KEYWORD_FINISHERS:
         for text, convert in finish(build):
             reading.attempt(text, convert, keyword=True)
+    entry = b14_saga.read(entry, reading)
     abilities = phase_draft.items(entry.get("abilities", []))
     modes = modal_modes(entry.get("modal"), abilities)
     for field_name in phase_draft.card.FIELDS:
@@ -357,7 +364,7 @@ def compose(
 ) -> Draft:
     """The draft of a card of one face from its Phase entry."""
     faces = render_diff.oracle_faces(record)
-    if record.get("layout") != "normal" or len(faces) != 1:
+    if record.get("layout") not in ONE_FACE_LAYOUTS or len(faces) != 1:
         return Draft(
             "",
             (Clause(f"Layout {record.get('layout')}", "requires a manual definition"),),
