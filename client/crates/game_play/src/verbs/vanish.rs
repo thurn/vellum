@@ -9,6 +9,9 @@
 //! cause to the permanent between them, and the permanent is held where it lies until the bolt
 //! lands and fades from then to the step's end.
 //!
+//! Where an earlier step of the beat moved the card's place in its row, and the card has not got
+//! there yet, it moves there first.
+//!
 //! An airbent token, which ceases to exist, is lifted by the wind and fades out in the air.
 
 use super::{Interval, StepIn, StepOut};
@@ -42,8 +45,39 @@ pub fn play(step: &StepIn<'_>, out: &mut StepOut<'_>) {
         blow_away(step, out, (subject, from));
         return;
     }
-    let mut fades = step.own;
-    if let (Some(hit), Some(cause)) = (bolt_lands(step), step.cause) {
+    let bolt = bolt_lands(step).zip(step.cause);
+    // A row that makes room as this card goes may still owe it a move, one that has not begun
+    // or is under way. The card finishes it before it fades: its neighbours move too, and a
+    // card held at its old place would lie under one of them.
+    let lands = bolt.map_or(step.own.to, |(hit, _)| hit);
+    let owed = (step.places.owed(subject, step.own.from))
+        .filter(|(over, at)| over.from < lands && at.position != from.position);
+    let (mut at, mut to, mut held_from) = (from, to, step.own.from);
+    if let Some((over, owed)) = owed {
+        let over = Interval {
+            from: over.from,
+            to: over.to.min(lands),
+        };
+        let wait = Interval {
+            from: step.own.from,
+            to: over.from,
+        };
+        out.segment(subject, Segment::between(from, from, wait, Curve::LINEAR));
+        out.segment(subject, super::slide(from, owed, over));
+        // Where the act gives the card no new place, it fades out where the move leaves it.
+        if to.position == from.position {
+            to = Pose {
+                opacity: to.opacity,
+                ..owed
+            };
+        }
+        (at, held_from) = (owed, over.to);
+    }
+    let mut fades = Interval {
+        from: held_from,
+        to: step.own.to,
+    };
+    if let Some((hit, cause)) = bolt {
         out.streak(StreakRun {
             flow: Flow::Bolt,
             from: Some(cause),
@@ -59,25 +93,18 @@ pub fn play(step: &StepIn<'_>, out: &mut StepOut<'_>) {
         });
         // The permanent is held where it lies while the bolt flies: the first part of the
         // step's motion, which the fading part follows at once.
-        out.segment(
-            subject,
-            Segment::between(
-                from,
-                from,
-                Interval {
-                    from: step.own.from,
-                    to: hit,
-                },
-                Curve::LINEAR,
-            ),
-        );
+        let held = Interval {
+            from: held_from,
+            to: hit,
+        };
+        out.segment(subject, Segment::between(at, at, held, Curve::LINEAR));
         fades.from = hit;
     }
     out.segment(
         subject,
         Segment {
             shape: Shape::Fading,
-            ..Segment::between(from, to, fades, step.curve)
+            ..Segment::between(at, to, fades, step.curve)
         },
     );
 }

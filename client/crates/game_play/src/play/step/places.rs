@@ -85,6 +85,26 @@ impl Places<'_> {
         }
     }
 
+    /// The move the card in `subject` still owes at `t`: when it is over and where it takes the
+    /// card. An earlier step of the beat moved the card's resting place, and the card has not
+    /// got there yet. `None` for a card that is where it belongs, and for anything but a card.
+    #[must_use]
+    pub fn owed(&self, subject: Subject, t: u64) -> Option<(Interval, Pose)> {
+        let Subject::Object { slot } = subject else {
+            return None;
+        };
+        let track = self.motion.tracks.get(usize::from(slot.0))?;
+        let last = track.segments().last()?;
+        let end = last.start + last.duration;
+        (end > t && last.to.opacity > 0.0).then_some((
+            Interval {
+                from: last.start.max(t),
+                to: end,
+            },
+            last.to,
+        ))
+    }
+
     /// Where `subject` rests after this step's act.
     #[must_use]
     pub fn rest(&self, subject: Subject) -> Option<Pose> {
