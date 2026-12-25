@@ -19,30 +19,43 @@ impl Noun {
         joiner: &str,
     ) -> String {
         let (bare, color, tail) = self.without_shared(kind);
+        if matches!(kind, Kind::Card(_))
+            && let Some(kinds) = one_noun(&bare)
+        {
+            // "Artifact or creature card": the noun said once, after every kind.
+            let mut one = Noun::default();
+            one.kinds = kinds;
+            return with_shared(say(&one), color, tail);
+        }
         let each: Vec<String> = bare.iter().map(say).collect();
         with_shared(list(&each, joiner), color, tail)
+    }
+
+    /// Takes `alternatives` as one kind: "artifact or enchantment with mana value 3 or less".
+    pub(super) fn join_alternatives(&mut self, alternatives: Vec<Noun>, kind: Kind) {
+        let all = Noun {
+            alternatives,
+            ..Noun::default()
+        };
+        let (bare, color, tail) = all.without_shared(kind);
+        let each: Vec<String> = bare.iter().map(|one| one.singular(kind)).collect();
+        self.kinds = vec![list(&each, "or")];
+        if let Some(color) = color {
+            self.suffix(format!("that's {color}"));
+        }
+        for suffix in tail {
+            self.suffix(suffix);
+        }
     }
 
     /// One of the alternatives, with its article. Plain kinds before a head noun share one
     /// article and the noun: "a Knight, Aura, or legendary artifact card".
     pub(super) fn indefinite_alternatives(&self, kind: Kind) -> String {
         let (bare, color, tail) = self.without_shared(kind);
-        let plain = |one: &Noun| {
-            one.alternatives.is_empty() && one.suffixes.is_empty() && !one.token
-        };
         if let Some(head) = Noun::head(kind)
-            && let Some((last, rest)) = bare.split_last()
-            && plain(last)
-            && !last.kinds.is_empty()
-            && rest
-                .iter()
-                .all(|one| plain(one) && one.adjectives.is_empty() && one.kinds.len() == 1)
+            && let Some(kinds) = one_noun(&bare)
         {
-            let mut each: Vec<String> = rest.iter().map(|one| one.kinds[0].clone()).collect();
-            let mut words = last.adjectives.clone();
-            words.push(list(&last.kinds, "or"));
-            each.push(words.join(" "));
-            let listed = with_article(&list(&each, "or"));
+            let listed = with_article(&list(&kinds, "or"));
             return with_shared(format!("{listed} {head}"), color, tail);
         }
         let each: Vec<String> = bare.iter().map(|one| one.indefinite(kind)).collect();
@@ -77,6 +90,26 @@ impl Noun {
         }
         (bare, color, tail)
     }
+}
+
+/// The kinds of `alternatives` that can stand before one noun: each a single word, but the
+/// last, which may say more ("legendary artifact"). `None` where one of them says anything
+/// else of itself.
+fn one_noun(alternatives: &[Noun]) -> Option<Vec<String>> {
+    let plain =
+        |one: &Noun| one.alternatives.is_empty() && one.suffixes.is_empty() && !one.token;
+    let (last, rest) = alternatives.split_last()?;
+    let simple = rest
+        .iter()
+        .all(|one| plain(one) && one.adjectives.is_empty() && one.kinds.len() == 1);
+    if !plain(last) || last.kinds.is_empty() || !simple {
+        return None;
+    }
+    let mut kinds: Vec<String> = rest.iter().map(|one| one.kinds[0].clone()).collect();
+    let mut words = last.adjectives.clone();
+    words.push(list(&last.kinds, "or"));
+    kinds.push(words.join(" "));
+    Some(kinds)
 }
 
 /// "green or white" for the adjective "white or green".

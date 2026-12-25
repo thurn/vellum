@@ -165,14 +165,14 @@ impl Ctx {
         } = objects
         {
             let noun = self.counted_noun(Zone::Battlefield, filter);
-            noun.plural(Kind::Permanent)
+            noun.some_of_each(Kind::Permanent)
         } else if let Objects::Other(&Objects::All {
             zone: Zone::Battlefield,
             filter,
         }) = objects
         {
             let noun = self.counted_noun(Zone::Battlefield, filter);
-            format!("other {}", noun.plural(Kind::Permanent))
+            format!("other {}", noun.some_of_each(Kind::Permanent))
         } else {
             self.counted_objects(objects)
         }

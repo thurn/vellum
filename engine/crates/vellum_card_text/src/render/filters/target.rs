@@ -87,17 +87,9 @@ impl Ctx {
             };
             (prefix, named)
         };
-        // "Another target creature", where the filter is what leaves this one out.
-        let besides = format!("other than {}", self.this);
-        let without_this = (!several && spec.count == 1 && !spec.optional)
-            .then(|| named.strip_suffix(&format!(" {besides}")))
-            .flatten()
-            .map(str::to_owned);
-        let left_out = without_this.is_some();
-        let named = without_this.unwrap_or(named);
         // "Return another target creature card": than the one that died.
         let of_the_dead = spec.other_than_that && spec.kind == TargetKind::GraveyardCard;
-        let other = match spec.other || spec.distinct || of_the_dead || left_out {
+        let other = match spec.other || spec.distinct || of_the_dead {
             true if spec.count == 1 && !spec.optional => "another ",
             true => "other ",
             false => "",

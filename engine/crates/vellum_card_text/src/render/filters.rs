@@ -555,14 +555,8 @@ impl Ctx {
             noun.alternatives = filters.iter().map(|&f| self.alternative(f, kind)).collect();
             noun.shared_graveyard();
         } else {
-            let each: Vec<String> = filters
-                .iter()
-                .map(|&f| {
-                    let one = self.noun(f, kind);
-                    one.singular(kind)
-                })
-                .collect();
-            noun.kinds = vec![list(&each, "or")];
+            let each = filters.iter().map(|&f| self.noun(f, kind)).collect();
+            noun.join_alternatives(each, kind);
         }
     }
 
