@@ -44,6 +44,11 @@ def check(expression: str) -> None:
             "ability: a mana ability is not activated as a sorcery",
             "ability.restriction:AsSorcery@Mana",
         )
+    if re.search(r"\bcards_in\(Zone::(Exile|Stack)\b", expression):
+        raise Unsupported(
+            "objects: `Objects::InZoneOf` holds no cards of exile or the stack",
+            "set:InZoneOf@zone",
+        )
     for spec in calls(expression, r"\bTargetSpec::\w+\("):
         if AMOUNT_LIMIT.search(spec):
             raise Unsupported(

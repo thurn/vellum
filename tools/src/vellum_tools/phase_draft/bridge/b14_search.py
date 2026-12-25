@@ -372,19 +372,6 @@ def one_of_each(node: Node, links: list[Json], build: Build) -> tuple[str, int]:
         )
     ):
         found = "OneOfEach(PutTo::Graveyard)"
-    elif (
-        move
-        == {
-            "type": "ChangeZone",
-            "origin": "Library",
-            "destination": "Battlefield",
-            "target": {"type": "Any"},
-            "enter_tapped": True,
-        }
-        and not reveal
-        and "put them onto the battlefield tapped, then shuffle" in text
-    ):
-        found = "OneOfEach(PutTo::Battlefield { tapped: true })"
     else:
         raise reject("SearchLibrary.selection_constraint@move")
     following = bare(at(links, used))

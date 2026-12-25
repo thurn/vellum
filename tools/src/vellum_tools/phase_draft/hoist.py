@@ -46,20 +46,26 @@ def spelled(name: str, code: str) -> bool:
 def imports(uses: set[str], code: str) -> list[str]:
     """The `use` lines of a card file whose code is `code`: those of `uses` cut to the names
     the code spells, since the card crate refuses an unused import, and one for each name of
-    `IMPORTS` it spells. Any other line of `uses`, such as a comment, stays."""
-    lines = {line for name, line in IMPORTS.items() if spelled(name, code)}
-    for line in uses:
+    `IMPORTS` it spells. The names of one path share a line, since the card crate refuses a
+    name imported twice. Any other line of `uses`, such as a comment, stays."""
+    lines: set[str] = set()
+    paths: dict[str, set[str]] = {}
+    imported = [line for name, line in IMPORTS.items() if spelled(name, code)]
+    for line in [*uses, *imported]:
         found = USE.match(line)
         if found is None:
             lines.add(line)
             continue
         path, group, single = found.groups()
         named = [n.strip() for n in (group or single).split(",")]
-        kept = [n for n in named if n and spelled(n, code)]
-        if len(kept) > 1:
-            lines.add(f"use {path}::{{{', '.join(kept)}}};")
-        elif kept:
-            lines.add(f"use {path}::{kept[0]};")
+        paths.setdefault(path, set()).update(
+            n for n in named if n and spelled(n, code)
+        )
+    for path, names in paths.items():
+        if len(names) > 1:
+            lines.add(f"use {path}::{{{', '.join(sorted(names))}}};")
+        elif names:
+            lines.add(f"use {path}::{min(names)};")
     return sorted(lines)
 
 

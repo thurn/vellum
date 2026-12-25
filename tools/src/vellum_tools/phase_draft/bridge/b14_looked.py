@@ -25,6 +25,7 @@ from ..node import Json, Node, Unsupported, fixed, items, node_kind, tag
 from ..registry import EFFECT_CHOICES, FOLDS, PREFIX_FOLDS, Reader
 from ..targets import filter_of, target
 from .b1_library_put import REST_PHRASES, bottom_order, put_to
+from .b13_players import CONTROLLED_MODES, that_player
 from .b13_dig import (
     ANY_NUMBER,
     bare,
@@ -290,7 +291,14 @@ def library_player(value: object, build: Build) -> tuple[str, str]:
         return "you()", ""
     text = build.description.lower()
     if value == {"type": "TriggeringPlayer"} and "that player" in text:
-        return "that_player()", ""
+        # CR 608.2h: a land entering names no player, so "that player" of such a
+        # trigger is its controller.
+        if build.trigger_mode not in CONTROLLED_MODES:
+            return "that_player()", ""
+        subject = that_player(build)
+        if subject is None or not subject.players:
+            raise reject("ExileTop.player:TriggeringPlayer")
+        return subject.players, ""
     if value == {"type": "DefendingPlayer"} and "defending player" in text:
         return "defending_player()", ""
     if value == {"type": "ParentTargetController"} and len(build.targets) == 1:

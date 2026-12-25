@@ -15,9 +15,10 @@ from vellum_tools import (
 from vellum_tools.card_ingest import driver
 from vellum_tools.card_store import Json
 from vellum_tools.draft_reading import Clause
-from vellum_tools.phase_draft import delayed, hoist
+from vellum_tools.phase_draft import delayed, hoist, refused
 from vellum_tools.phase_draft.bridge import b7_keywords_costs
 from vellum_tools.phase_draft.build import Build, put_onto
+from vellum_tools.phase_draft.node import Unsupported
 from vellum_tools.phase_draft.targets import any_of
 
 
@@ -207,6 +208,25 @@ def test_a_use_line_keeps_only_the_names_the_file_spells() -> None:
     # A name spelled without its `use` line gets one; a full path needs none.
     assert hoist.imports(set(), "SpecIx::new(0)") == ["use vellum_card::SpecIx;"]
     assert hoist.imports(set(), "vellum_card::ColorWords::new(x)") == []
+
+
+def test_names_of_one_path_share_a_use_line() -> None:
+    uses = {
+        "use crate::tokens::{ROYAL_ROLE, create_role};",
+        "use crate::tokens::{MONSTER_ROLE, create_role};",
+        "use vellum_card::{DividedTotal, SpecIx};",
+    }
+    code = "create_role(ROYAL_ROLE, MONSTER_ROLE) DividedTotal SpecIx::new(0)"
+    assert hoist.imports(uses, code) == [
+        "use crate::tokens::{MONSTER_ROLE, ROYAL_ROLE, create_role};",
+        "use vellum_card::{DividedTotal, SpecIx};",
+    ]
+
+
+def test_cards_of_exile_are_not_named_by_their_zone() -> None:
+    with pytest.raises(Unsupported) as caught:
+        refused.check("put_into_graveyard(cards_in(Zone::Exile, &you(), Filter::Any))")
+    assert caught.value.node_kind == "set:InZoneOf@zone"
 
 
 @pytest.mark.parametrize(
