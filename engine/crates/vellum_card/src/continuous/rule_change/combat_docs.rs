@@ -1,0 +1,245 @@
+//! The full rules of the attacking and blocking variants of
+//! [`Governed`](super::Governed), one section for each variant. The module holds no code:
+//! the variants' doc comments link here so that the enum stays short.
+//!
+//! # `Block`
+//!
+//! Blocking with these creatures, as "This creature can't block." says
+//! ([CR 509.1a]): "The defending player chooses which creatures they control, if any,
+//! will block." The players are those who would declare the block: "you", the
+//! creatures' controller. Falter says it of a [`Group`].
+//!
+//! # `BlockAnyNumber`
+//!
+//! The creature may block any number of attackers. This changes the limit of one in
+//! [CR 509.1a], which says "For each of the chosen creatures, the defending player chooses one
+//! creature for it to block". Use with [`When::AsUsual`] and read it during declaration.
+//!
+//! # `Attack`
+//!
+//! Attacking with these creatures, as "This creature can't attack." says ([CR 508.1c]):
+//! "The active player checks each creature they control to see whether it's affected by any
+//! restrictions (effects that say a creature can't attack, or that it can't attack unless
+//! some condition is met)." A condition of the ability that names
+//! [`Players::DefendingPlayer`], as "unless defending player controls an Island" and "if
+//! defending player controls an untapped land" do, is asked of each player the creature
+//! could attack, through the words of the text of the permanent with the ability: when a
+//! text change makes Dandân's "Island" read as "Swamp", it asks for a Swamp. The players
+//! are those who would declare the attack: "you", the creatures' controller.
+//!
+//! # `AttackYouOrYourPlaneswalkers`
+//!
+//! Attacking "you" or a planeswalker you control with these creatures, as Eriette of the
+//! Charmed Apple's "Each creature that's enchanted by an Aura you control can't attack you
+//! or planeswalkers you control." says. It is a restriction ([CR 508.1c]) on what each
+//! creature attacks, so the creature may still attack another player, a planeswalker of
+//! theirs, or a battle, whoever protects it. "You" is the controller of the permanent with
+//! the ability, and the filter is read for them. A creature put onto the battlefield
+//! attacking may attack them all the same ([CR 508.4c]): "A creature that's put onto the
+//! battlefield attacking or that is stated to be attacking isn't affected by requirements or
+//! restrictions that apply to the declaration of attackers." Made with [`When::Never`], of
+//! the creatures a filter accepts on the battlefield.
+//!
+//! # `MustBlock`
+//!
+//! "All creatures able to block [objects] do so.": each creature able to block one of
+//! these attackers has, for each of them, a requirement to block it ([CR 509.1c]): "The
+//! defending player checks each creature they control to see whether it's affected by
+//! any requirements (effects that say a creature must block, or that it must block if
+//! some condition is met)." Made with [`When::AsUsual`]. Of the creature with the
+//! ability ([`Objects::This`]) or the one its Aura or Equipment is attached to
+//! ([`Objects::AttachedTo`]).
+//!
+//! # `MustBeBlocked`
+//!
+//! "[Objects] must be blocked if able": one requirement for each of these attackers,
+//! obeyed when one or more creatures block it ([CR 509.1c]): "If the number of
+//! requirements that are being obeyed is fewer than the maximum possible number of
+//! requirements that could be obeyed without disobeying any restrictions, the
+//! declaration of blockers is illegal." Made with [`When::AsUsual`], usually by an effect
+//! about its target for a turn.
+//!
+//! # `BlockedBy`
+//!
+//! These attackers can be blocked only as `by` allows: by the creatures a filter accepts
+//! or refuses, by enough or few enough creatures, or by no creature with greater power
+//! ([CR 509.1b]). Made with [`When::AsUsual`]. Said of the creatures a filter accepts
+//! (`Objects::All` on the battlefield), the declaration of blockers reads it from the
+//! permanents and emblems that make it, as the Ring's "Your Ring-bearer ... can't be
+//! blocked by creatures with greater power." is.
+//!
+//! # `BlocksOnly`
+//!
+//! These blockers can block only attackers accepted by the filter ([CR 509.1b]).
+//! Made with [`When::AsUsual`].
+//!
+//! # `AttackDespiteDefender`
+//!
+//! The creatures `Objects` names can attack as though they didn't have defender (see
+//! [CR 702.3b]). Made with [`When::AsUsual`]. Drowsing Tyrannodon (with a condition), Wall
+//! of One Thousand Cuts (this turn), High Alert, Assault Formation.
+//!
+//! # `MustAttack`
+//!
+//! "[Objects] attacks each combat if able": a requirement of each of these creatures
+//! ([CR 508.1d]): "The active player checks each creature they control to see whether
+//! it's affected by any requirements (effects that say a creature attacks if able, or
+//! that it attacks if some condition is met)." Made with [`When::AsUsual`]. Or of a [`Group`].
+//!
+//! # `BlocksAnyIfAble`
+//!
+//! "[Objects] blocks this turn if able": a requirement that each of these creatures blocks,
+//! whatever attacker it blocks ([CR 509.1c]): "The defending player checks each creature they
+//! control to see whether it's affected by any requirements (effects that say a creature must
+//! block, or that it must block if some condition is met)." One that is tapped or can't block
+//! any attacker can obey none, so the requirement asks nothing of it. [`Governed::MustBlock`]
+//! is about the attacker everyone must block, and [`Governed::BlocksIfAble`] names the one
+//! attacker. Made with [`When::AsUsual`]. Culvert Ambusher. "Attacks or blocks this turn if
+//! able" is this beside [`Governed::MustAttack`].
+//!
+//! # `Goaded`
+//!
+//! The creature an effect goaded ([CR 701.15b]): "A goaded creature attacks each combat
+//! if able and attacks a player other than the controller of the permanent, spell, or
+//! ability that caused it to be goaded if able." Only [`crate::Effect::Goad`] starts it,
+//! as [`GOADED`], on each creature it goads until the goading player's next turn, so it
+//! names no objects: each effect that started it is about one creature and was made by
+//! one player.
+//!
+//! # `Alone`
+//!
+//! "[Creatures] can't attack or block alone": a restriction on each of these creatures
+//! as an attacker if `attack`, and as a blocker if `block`, broken when it is the only
+//! creature declared ([CR 508.1c]): "The active player checks each creature they control
+//! to see whether it's affected by any restrictions (effects that say a creature can't
+//! attack, or that it can't attack unless some condition is met)." And blocking
+//! ([CR 509.1b]): "If any restrictions are being disobeyed, the declaration of blockers
+//! is illegal." Made with [`When::AsUsual`].
+//!
+//! # `CombatLimit`
+//!
+//! "No more than [n] creatures can attack each combat", and the same of blocking: a
+//! restriction on the declaration as a whole ([CR 508.1c], [CR 509.1b]), at most
+//! `attackers` attackers and at most `blockers` blockers where each is given. Made with
+//! [`When::AsUsual`] for each player.
+//!
+//! # `AttackCost`
+//!
+//! "Creatures can't attack you unless their controller pays [cost] for each creature they
+//! control that's attacking you": a cost to attack the players it applies to, paid once
+//! for each creature attacking them ([CR 508.1h]): "If any of the chosen creatures require
+//! paying costs to attack, or if any optional costs to attack were chosen, the active
+//! player determines the total cost to attack." A requirement to attack that only paying
+//! it could obey need not be ([CR 508.1d]): "If a creature can't attack unless a player
+//! pays a cost, that player is not required to pay that cost". Made with
+//! [`When::AsUsual`] for "you".
+//!
+//! # `AttackCostWithPlaneswalkers`
+//!
+//! "Creatures can't attack you or planeswalkers you control unless their controller pays [cost]
+//! for each of those creatures": [`Governed::AttackCost`], owed too for each creature that
+//! attacks a planeswalker the player controls ([CR 508.1h]): "If any of the chosen creatures
+//! require paying costs to attack, or if any optional costs to attack were chosen, the active
+//! player determines the total cost to attack." Attacking a battle costs nothing. Made with
+//! [`When::AsUsual`] for "you", as Archangel of Tithes says it while it is untapped.
+//!
+//! # `BlockCost`
+//!
+//! "Creatures can't block unless their controller pays [cost] for each of those creatures": a
+//! cost to block, paid once for each creature that blocks, however many attackers it blocks
+//! ([CR 509.1d]): "If any of the chosen creatures require paying costs to block, the
+//! defending player determines the total cost to block." A requirement to block need not be
+//! obeyed by paying it ([CR 509.1c]): "If a creature can't block unless a player pays a cost,
+//! that player is not required to pay that cost". Made with [`When::AsUsual`] for each player,
+//! as Archangel of Tithes says it while it is attacking. The cost must be generic mana, as on
+//! every such card: a colored symbol could be paid with life ([`Governed::LifeForMana`]),
+//! which this payment does not ask.
+//!
+//! # `AttacksPlayerIfAble`
+//!
+//! "[Objects] attacks [player] this turn if able": a requirement of each of these creatures
+//! ([CR 508.1d]): "The active player checks each creature they control to see whether
+//! it's affected by any requirements (effects that say a creature attacks if able, or
+//! that it attacks if some condition is met)." It is obeyed only by attacking one of the
+//! rule change's `players`, read for the creature's owner as "you": the player who made a
+//! token is its owner ([CR 111.2]), so the copies encore makes must attack an opponent of
+//! the player who activated it (Trove Tracker). [`Players::EachPlayer`] is "a player". Made
+//! with [`When::AsUsual`] by a resolving effect about the creatures it names.
+//!
+//! # `AttacksOthersIfAble`
+//!
+//! "Each creature attacks each combat if able and attacks a player other than you if
+//! able": two requirements of each creature a filter accepts, whoever controls it
+//! ([CR 508.1d]), one obeyed by attacking and one by attacking a player other than the
+//! rule's player. They are goad's requirements without the designation (see
+//! [CR 701.15b]). A resolving effect starts it, with [`When::AsUsual`] for "you", and
+//! the declaration of attackers finds the creatures, so one that enters later has the
+//! requirements too.
+//!
+//! # `BeBlocked`
+//!
+//! Blocking these attacking creatures, as "This creature can't be blocked." and Kappa
+//! Cannoneer's "It can't be blocked this turn." say ([CR 509.1b]): "The defending player
+//! checks each creature they control to see whether it's affected by any restrictions
+//! (effects that say a creature can't block, or that it can't block unless some condition
+//! is met)." Made with [`When::AsUsual`], for "you", the attackers'
+//! controller. Phantom Warrior has it, and Deepchannel Mentor of a [`Group`].
+//!
+//! # `BlocksIfAble`
+//!
+//! "[Blockers] block [attackers] this combat if able": for each pair of a blocker and an
+//! attacker these name, a requirement that the blocker block that attacker
+//! ([CR 509.1c]): "If the number of requirements that are being obeyed is fewer than the
+//! maximum possible number of requirements that could be obeyed without disobeying any
+//! restrictions, the declaration of blockers is illegal." A blocker that is tapped or
+//! can't block that attacker can obey none, so the requirement asks nothing of it. Only a
+//! resolving effect starts it, which settles both sides as it resolves (as a target and
+//! "this creature" are read then), so it is about one attacker even after that attacker
+//! changes. Made with [`When::AsUsual`]. Provoke says it of its target and its creature
+//! ([CR 702.39a]), Avalanche Tusker of "target creature" and "it", and Hunt Down and
+//! Rimehorn Aurochs of two targets.
+//!
+//! # `AttackOrBlock`
+//!
+//! Attacking and blocking with these creatures, as Pacifism's "Enchanted creature can't
+//! attack or block." and Blind-Spot Giant's "This creature can't attack or block unless you
+//! control another Giant." say. It is a restriction on attacking ([CR 508.1c]) and on blocking
+//! ([CR 509.1b]). The rules read it wherever they read [`Governed::Attack`] and
+//! [`Governed::Block`], so one static ability says both, as Arrest's and Bound in Silence's
+//! first sentences do. The players are the creatures' controller: "you".
+//!
+//! # `BeAttacked`
+//!
+//! "The Aetherspark can't be attacked": creatures can't be declared attacking the
+//! planeswalker (see [CR 508.1c]). A creature an effect puts onto the battlefield attacking
+//! may still attack it ([CR 508.4c]): "A creature that's put onto the battlefield attacking or
+//! that is stated to be attacking isn't affected by requirements or restrictions that apply
+//! to the declaration of attackers." One that attacks it already goes on doing so. Made with
+//! [`When::Never`] for "you" as a static ability of the planeswalker, whose condition is
+//! the ability's own.
+//!
+//! # `BeAttackedWithPlaneswalkers`
+//!
+//! "They can't attack you or planeswalkers you control this turn.": no creature can be declared
+//! attacking the player this applies to or a planeswalker they control (see CR 508.1c). A
+//! battle they protect may still be attacked, and earlier attacks go on. Started by a resolving
+//! effect with [`When::Never`] for "you". Sandswirl Wanderglyph.
+//!
+//! [CR 111.2]: https://yawgatog.com/resources/magic-rules/#R1112
+//! [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+//! [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
+//! [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
+//! [CR 508.4c]: https://yawgatog.com/resources/magic-rules/#R5084c
+//! [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
+//! [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+//! [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+//! [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
+//! [CR 701.15b]: https://yawgatog.com/resources/magic-rules/#R70115b
+//! [CR 702.39a]: https://yawgatog.com/resources/magic-rules/#R70239a
+//! [CR 702.3b]: https://yawgatog.com/resources/magic-rules/#R7023b
+
+// The names that the sections link to.
+#[cfg(doc)]
+use super::{GOADED, Governed, Group, When};
+#[cfg(doc)]
+use crate::effect::{Objects, Players};

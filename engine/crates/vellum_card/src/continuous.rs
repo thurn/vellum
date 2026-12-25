@@ -22,6 +22,7 @@ pub use mana_change::{Added, ManaChange, Tapped};
 pub use player_rules::{PlayerRules, UnspentMana};
 pub use protection::{Protection, SparedAuras};
 pub use pt_signs::PtSigns;
+pub use rule_change::combat_docs;
 pub(crate) use rule_change::next_spell_has_rule;
 pub use rule_change::payment_keyword;
 pub use rule_change::{
