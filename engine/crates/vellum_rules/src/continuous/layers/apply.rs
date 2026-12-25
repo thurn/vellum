@@ -231,6 +231,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::ModifyPt(..)
         | LayerChange::SwitchPt
         | LayerChange::SetSubtype(_)
+        | LayerChange::SetUnnamedCreatureType
         | LayerChange::DefinedPt(..)
         | LayerChange::AddProtection(_)
         | LayerChange::Protect { .. }
@@ -418,6 +419,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::SwitchPt
         | LayerChange::Read { .. }
         | LayerChange::SetSubtype(_)
+        | LayerChange::SetUnnamedCreatureType
         | LayerChange::DefinedPt(..)
         | LayerChange::AddProtection(_)
         | LayerChange::Protect { .. }
@@ -491,6 +493,11 @@ fn modify<L: Layout>(
         LayerChange::SetSubtype(subtype) => {
             let kept = d.subtypes.without_types(t.subtypes(), subtype.card_type());
             d.subtypes = kept.with(t.subtypes(), subtype);
+        }
+        // The same (CR 205.1a) for a new creature type that no card of the game names, which
+        // the set has no place for: the game's own creature types go.
+        LayerChange::SetUnnamedCreatureType => {
+            d.subtypes = d.subtypes.without_types(t.subtypes(), Types::CREATURE);
         }
         // CR 305.7: "If an effect sets a land's subtype to one or more of the basic land
         // types, the land no longer has its old land type. It loses all abilities generated

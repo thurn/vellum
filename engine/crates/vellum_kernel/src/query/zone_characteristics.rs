@@ -634,6 +634,9 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
             let kept = (so_far.subtypes).without_types(t.subtypes(), subtype.card_type());
             so_far.subtypes = kept.with(t.subtypes(), subtype);
         }
+        LayerChange::SetUnnamedCreatureType => {
+            so_far.subtypes = so_far.subtypes.without_types(t.subtypes(), Types::CREATURE);
+        }
         // see CR 205.3d: "An object can’t gain a subtype that doesn’t correspond to one of
         // that object’s types."
         LayerChange::AddEveryCreatureType => {
@@ -694,6 +697,7 @@ pub fn reaches<L: Layout>(change: LayerChange<L>) -> bool {
             | LayerChange::SetTypes(_)
             | LayerChange::AddSubtype(_)
             | LayerChange::SetSubtype(_)
+            | LayerChange::SetUnnamedCreatureType
             | LayerChange::SetColors(_)
             | LayerChange::AddColors(_)
             | LayerChange::AddKeywords(_)

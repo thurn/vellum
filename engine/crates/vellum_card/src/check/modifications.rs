@@ -283,6 +283,14 @@ impl Scope<'_> {
         let mut i = 0;
         while i < modifications.len() {
             let part = match modifications[i] {
+                // The value is chosen as the effect begins, or was earlier in the resolution.
+                Modification::Chosen {
+                    kind:
+                        crate::ChosenKind::Color
+                        | crate::ChosenKind::CreatureType
+                        | crate::ChosenKind::BasicLandType,
+                    ..
+                } => Ok(()),
                 Modification::Chosen { .. } => Err(Malformed::ChosenColor),
                 // "This card's other abilities" are the face's grants, all but its last
                 // ability, and its keywords. Each is a part of the effect.

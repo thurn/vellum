@@ -268,7 +268,7 @@ impl Malformed {
                 "`Effect::ExileUntil` and `Effect::RevealUntil` read one library: name one player, or wrap it in `for_each_player(...)` with `Players::ThatPlayer`"
             }
             Malformed::ChosenColor => {
-                "`Modification::Chosen` works only in a static ability for Color, CreatureType or BasicLandType (each add/set)"
+                "`Modification::Chosen` works only for Color, CreatureType or BasicLandType (each add/set)"
             }
             Malformed::Room => {
                 "an `Ability::room` belongs on a face of type Dungeon, and each name in its `leads_to` must be the name of another `Ability::room` of the same face, as the card prints it"

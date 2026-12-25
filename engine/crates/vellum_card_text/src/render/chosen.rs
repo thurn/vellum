@@ -106,6 +106,36 @@ pub(super) fn modification(verb: &str, plural: bool, kind: ChosenKind, set: bool
     }
 }
 
+/// What [`crate::Modification::Chosen`] says in a resolving effect, after its verb: "becomes the
+/// creature type of your choice", or the value of an `earlier` sentence, "becomes that type" and
+/// "becomes the chosen color".
+pub(super) fn becomes(
+    verb: &str,
+    plural: bool,
+    (kind, set): (ChosenKind, bool),
+    earlier: bool,
+) -> String {
+    let what = match (kind, earlier) {
+        (ChosenKind::Color, true) => "the chosen color".to_owned(),
+        (_, true) => "that type".to_owned(),
+        (_, false) => {
+            let kind = self::kind(kind);
+            let noun = kind.strip_prefix("a ").unwrap_or(&kind);
+            format!("the {noun} of your choice")
+        }
+    };
+    if set {
+        return format!("{verb} {what}");
+    }
+    let its = if plural { "their" } else { "its" };
+    let others = if kind == ChosenKind::Color {
+        "colors"
+    } else {
+        "types"
+    };
+    format!("{verb} {what} in addition to {its} other {others}")
+}
+
 /// What [`crate::mana::Kinds::Chosen`] says after its count: "one mana of the chosen color".
 pub(super) fn mana(count: &str) -> String {
     format!("{count} mana of the chosen color")

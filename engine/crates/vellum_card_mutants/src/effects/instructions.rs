@@ -1,6 +1,8 @@
 //! The neighbouring values of a single effect instruction, with its children left alone.
 
-use vellum_card::{Arrival, Attacking, CardGrant, Effect, Objects, Players, Regeneration};
+use vellum_card::{
+    Arrival, Attacking, CardGrant, Effect, Modification, Objects, Players, Regeneration,
+};
 
 use super::super::continuous::rules;
 use super::super::operands::{
@@ -29,6 +31,27 @@ mod search;
 mod tokens;
 mod turn;
 
+/// Whether the first of `steps` chooses a value that the next one would ask the same player for
+/// without it: "Choose a basic land type. Each land you control becomes that type" does what "each
+/// land you control becomes the basic land type of your choice" does
+/// ([`Modification::Chosen`]), so dropping the choice changes nothing.
+fn asks_again(steps: &[Effect]) -> bool {
+    let [
+        Effect::ChooseValue {
+            player: Players::You,
+            kind: chosen,
+            among: None,
+        },
+        Effect::Modify { modifications, .. },
+        ..,
+    ] = steps
+    else {
+        return false;
+    };
+    (modifications.iter())
+        .any(|part| matches!(part, Modification::Chosen { kind, .. } if kind == chosen))
+}
+
 /// The neighbours of the node `effect` itself, its children unchanged.
 #[expect(
     clippy::too_many_lines,
@@ -43,6 +66,9 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::Subgame => add(Kind::SequenceStep, "skip".to_owned(), Effect::NOTHING),
         Effect::Sequence(effects) => {
             for i in 0..effects.len() {
+                if asks_again(&effects[i..]) {
+                    continue;
+                }
                 let mut steps = effects.to_vec();
                 steps.remove(i);
                 add(

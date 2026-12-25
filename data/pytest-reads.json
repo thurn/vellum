@@ -1704,6 +1704,11 @@
       "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b15-protection.json"
+    ],
+    "tools/tests/test_phase_bridge_b15_set_chosen.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b15-set-chosen.json"
     ]
   }
 }

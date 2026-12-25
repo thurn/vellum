@@ -472,8 +472,8 @@ def set_land_type(node: Node, build: Build) -> str:
 
 
 def chosen_land_type(node: Node, build: Build) -> str:
-    """ "Enchanted land is the chosen type", chosen as the permanent entered. A type
-    chosen as an ability resolves has no vocabulary."""
+    """ "Enchanted land is the chosen type", chosen as the permanent entered.
+    `b15_set_chosen` reads a type chosen as an ability resolves."""
     if not re.search(r"\benchanted land is the chosen type\b", build.description, re.I):
         raise refused(
             "a type chosen on resolution",

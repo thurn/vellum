@@ -1,4 +1,5 @@
-//! Values a permanent chooses as it enters and the abilities that read them back
+//! Values a player chooses: as an effect that uses them resolves, and as a permanent enters
+//! whose abilities then read them back
 //! ([CR 607.2d]): "If an object has an ability printed on it that causes a player to 'choose a
 //! [value]' and an ability printed on it that refers to 'the chosen [value],' ... those
 //! abilities are linked."
@@ -8,7 +9,7 @@
 use vellum_card::{Colors, CounterKind};
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_scenario_types::{ME, Permanent, Resolve, THEM, advance_to};
 
 use crate::names;
 
@@ -321,6 +322,41 @@ pub const CHOSEN_NUMBER_ENTERING: &[Scenario] = &[
         ]),
 ];
 
+const TOMB: &str = names::ALCHORS_TOMB;
+
+/// Alchor's Tomb makes a permanent the color chosen as its ability resolves (see [CR 608.2d]).
+/// The effect keeps that color, so the color chosen two turns later for another permanent
+/// leaves the first one as it is.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+pub const COLOR_CHOSEN_ON_RESOLUTION: &[Scenario] =
+    &[
+        Scenario::new("A color Alchor's Tomb chose stays when it chooses another color")
+            .interaction(&[RAGING_GOBLIN, MOTHER])
+            .battlefield(P0, &[TOMB, ISLAND, ISLAND])
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(RAGING_GOBLIN).tapped(),
+                    Permanent::new(MOTHER).tapped(),
+                ],
+            )
+            .actions(&[
+                ME.activates(TOMB, 0),
+                ME.targets(RAGING_GOBLIN),
+                Resolve,
+                ME.chooses_color(Colors::BLUE),
+                ME.colored(Zone::Battlefield, RAGING_GOBLIN, Colors::BLUE),
+                advance_to(3, TurnStep::PrecombatMain),
+                ME.activates(TOMB, 0),
+                ME.targets(MOTHER),
+                Resolve,
+                ME.chooses_color(Colors::RED),
+                ME.colored(Zone::Battlefield, MOTHER, Colors::RED),
+                ME.colored(Zone::Battlefield, RAGING_GOBLIN, Colors::BLUE),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -332,4 +368,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::HERALDIC_BANNER, CHOSEN_COLOR_MANA),
     (names::EXPEL_THE_INTERLOPERS, CHOSEN_NUMBER_RESOLUTION),
     (names::TALION_THE_KINDLY_LORD, CHOSEN_NUMBER_ENTERING),
+    (names::ALCHORS_TOMB, COLOR_CHOSEN_ON_RESOLUTION),
 ];
