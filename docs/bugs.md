@@ -8,14 +8,15 @@ was not found and fixed in the same session. Newest first.
 
 - **One creature that two sources together dealt excess damage triggered an
   ability twice.** With Fall of Cair Andros, two Craw Wurms that dealt damage to
-  one creature at once through Allies at Last made it amass Orcs 4 and then
-  Orcs 6. All of that damage is one event (CR 603.2c), and the excess is what
-  the sources "together dealt" past lethal damage (CR 120.10), so it amasses
-  Orcs 10 once. Each source's part was offered to the triggers as it was dealt.
+  one creature at once through Allies at Last made it amass Orcs 4 and then Orcs
+  6\. All of that damage is one event (CR 603.2c), and the excess is what the
+  sources "together dealt" past lethal damage (CR 120.10), so it amasses Orcs 10
+  once. Each source's part was offered to the triggers as it was dealt.
   `excess::Shared` in `engine/crates/vellum_rules/src/combat/damage/excess.rs`
   now adds up the parts and offers each creature once. Guard: the scenario "two
   creatures that deal excess damage at once make one Army of the total" in
   `engine/crates/vellum_cards/src/library/scry_and_triggers.rs`.
+
 - **A permanent's plain mana ability could not be tapped at priority beside one
   with a condition.** Fanatic of Rhonas has "{T}: Add {G}." and "{T}: Add
   {G}{G}{G}{G}. Activate only if you control a creature with power 4 or
@@ -30,6 +31,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/conditional_mana.rs`. A mana
   ability that makes several mana can also no longer use `if_you_control`, whose
   options name only a color.
+
 - **An effect "until your next turn" never ended once "you" had left a
   multiplayer game.** The effect ends as that player's next turn begins, and a
   player who has left begins no turn, so the effect stayed for the rest of the
@@ -44,6 +46,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/multiplayer/leave/durations.rs`,
   which tries each kind of duration that names a turn. No type can require it,
   because a duration is a value that ends only when a turn asks for it.
+
 - **+1/+2, -0/-1 and other counters did not change power or toughness.** Armor
   Thrull's +1/+2 counter and Shield Sphere's -0/-1 counter appeared on the
   creature and did nothing. Layer 7c applied only the +1/+1 and -1/-1 counters,
@@ -7398,6 +7401,7 @@ was not found and fixed in the same session. Newest first.
   `Effect::AddCountersToBoth` now puts both counters on at once, and two on a
   permanent that both objects name. Guard: the scenarios of
   `engine/cards/cards_2024_h1/mkm/sumala_sentry.rs`.
+
 - A spell with convoke or delve could be cast without the color it needs while
   its caster could spend mana of any type on it. With Vizier of the Menagerie,
   five green creatures cast Venerated Loxodon, which costs {4}{W}, and with
