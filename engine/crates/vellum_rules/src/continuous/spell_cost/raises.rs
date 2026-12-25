@@ -358,6 +358,7 @@ fn verdict(
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasAdventure
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn

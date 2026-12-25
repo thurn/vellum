@@ -6,6 +6,7 @@ use vellum_scenario::Scenario;
 
 pub mod ability_costs;
 pub mod actions;
+pub mod adventures;
 pub mod again;
 pub mod aggregates;
 pub mod amount_costs;
@@ -236,6 +237,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     actions::shuffle::BY_CARD,
     actions::tap::BY_CARD,
     actions::transform::BY_CARD,
+    adventures::BY_CARD,
     aggregates::BY_CARD,
     amount_costs::BY_CARD,
     amounts::BY_CARD,

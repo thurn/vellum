@@ -209,6 +209,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasAdventure
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
@@ -283,6 +284,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::Named(_)
         | Filter::Keywords(_)
         | Filter::FaceDown
+        | Filter::HasAdventure
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX => true,
         Filter::Stat {

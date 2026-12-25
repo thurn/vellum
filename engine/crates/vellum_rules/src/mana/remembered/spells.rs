@@ -72,6 +72,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face) -> bool {
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasAdventure
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
@@ -169,6 +170,7 @@ pub(super) fn spell_has_chosen(
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasAdventure
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn

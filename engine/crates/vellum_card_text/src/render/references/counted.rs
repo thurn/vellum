@@ -159,7 +159,9 @@ impl Ctx {
 
     /// The objects whose number is taken: "creatures on the battlefield".
     pub(in crate::render) fn tallied(&mut self, objects: Objects) -> String {
-        if let Objects::All {
+        if let Some(cards) = self.types_or_adventures(objects) {
+            cards
+        } else if let Objects::All {
             zone: Zone::Battlefield,
             filter,
         } = objects

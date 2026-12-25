@@ -565,6 +565,10 @@ fn large_life_and_counters_compare_in_i64() {
         fn own_graveyard_cards(&self, _: Filter) -> usize {
             0
         }
+
+        fn own_exiled_cards(&self, _: Filter) -> usize {
+            0
+        }
         fn graveyard_types(&self, _: GraveyardScope) -> usize {
             0
         }

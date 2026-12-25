@@ -163,14 +163,43 @@ pub const fn exiled_you_own(objects: &Objects) -> bool {
     )
 }
 
+/// The quality of "cards you own in exile" that a static ability's condition counts, such as "a card
+/// in exile that has an Adventure": what `filter`, read over exile, asks beside "you own", if the
+/// card alone answers it ([`reads_printed`]). A negated quality is refused, because a card exiled
+/// face down "has no characteristics" (see [CR 406.3a]) and the count leaves every such card out.
+///
+/// [CR 406.3a]: https://yawgatog.com/resources/magic-rules/#R4063a
+pub fn owned_quality(filter: Filter) -> Option<Filter> {
+    if let Filter::All([Filter::Owned(Players::You), quality]) = filter
+        && !matches!(quality, Filter::Any)
+        && reads_printed(*quality)
+        && !negates(*quality)
+    {
+        Some(*quality)
+    } else {
+        None
+    }
+}
+
+/// Whether `filter`, one that [`reads_printed`] accepts, negates a part of itself.
+fn negates(filter: Filter) -> bool {
+    if let Filter::All(filters) | Filter::AnyOf(filters) = filter {
+        filters.iter().any(|&part| negates(part))
+    } else {
+        matches!(filter, Filter::Not(_))
+    }
+}
+
 /// Whether `filter` asks only for card types, supertypes and subtypes, which the layers read
-/// of a card in a graveyard from its own type line, where it has no layer results.
+/// of a card in a graveyard or in exile from its own type line, where it has no layer results, and
+/// for an Adventure, which is on the card itself.
 pub fn reads_printed(filter: Filter) -> bool {
     match filter {
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
         | Filter::Historic
+        | Filter::HasAdventure
         | Filter::SubtypeWord(_) => true,
         Filter::Not(filter) => reads_printed(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {

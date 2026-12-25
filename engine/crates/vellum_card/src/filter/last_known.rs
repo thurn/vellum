@@ -64,6 +64,7 @@ impl Filter {
             | Filter::ManaCostHasX
             | Filter::HasFlashback
             | Filter::HasDisguise
+            | Filter::HasAdventure
             | Filter::Modal
             | Filter::Modified
             | Filter::Multicolored

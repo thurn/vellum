@@ -115,7 +115,10 @@ impl CardDef {
             } else {
                 FaceUse::of(self.shape, i == 0)
             };
-            if face.use_of_face as u8 != expected_use as u8 {
+            let expected_adventure = i == 0 && matches!(self.shape, Shape::Adventure);
+            if face.use_of_face as u8 != expected_use as u8
+                || face.has_adventure != expected_adventure
+            {
                 return Err(Malformed::FaceUse);
             }
             // A designation's and a dungeon's own abilities have no source object (CR 309.4c);

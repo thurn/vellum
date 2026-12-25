@@ -38,7 +38,9 @@ pub use condition::{
     holds, reads_counters, reads_only_controller, reads_results, shared, state_condition, watched,
 };
 pub(crate) use emblems::{check_emblem, has_static as emblem_has_static};
-pub use graveyards::{GraveyardScope, HandScope, exiled_you_own, graveyard_cards, reads_printed};
+pub use graveyards::{
+    GraveyardScope, HandScope, exiled_you_own, graveyard_cards, owned_quality, reads_printed,
+};
 pub use inputs::Inputs;
 pub use results::{LayerResults, NoResults};
 
@@ -560,6 +562,8 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // `State::unattach`), and a counter's change is an input ([`Inputs::ANY_COUNTERS`]).
         | Filter::HasFlashback
         | Filter::Modal
+        // Which card a permanent is a copy of is settled in layer 1.
+        | Filter::HasAdventure
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

@@ -67,6 +67,7 @@ impl Face {
             abilities: self.abilities,
             casting: self.casting,
             use_of_face: FaceUse::Bestowed,
+            has_adventure: self.has_adventure,
             additional_cost: self.additional_cost,
             cast_condition: self.cast_condition,
             flash_if: self.flash_if,

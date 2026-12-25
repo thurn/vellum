@@ -52,6 +52,8 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
         Filter::Named(name) => face.name == name,
         // "Creature spell with flying": a keyword the spell's own face has.
         Filter::Keywords(keywords) => face.keywords.matches(keywords),
+        // "Permanent spells you cast that have an Adventure" (see CR 716.2a).
+        Filter::HasAdventure => face.has_adventure,
         // "Face-down spells you cast": the face the spell is cast with says it (see CR 708.4).
         Filter::FaceDown => vellum_card::is_face_down_face(face),
         Filter::Whose(_)

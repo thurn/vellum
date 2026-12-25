@@ -476,7 +476,11 @@ pub fn faces(record: &Record, subtypes: &Subtypes) -> Result<Vec<(String, String
                 face
             };
             let mut source = face_source(face, i, subtypes)?;
-            if (i == 1 || (record.layout == "meld" && record.meld.is_none()))
+            // The normal face of a card with an Adventure says so (CR 716.2a,
+            // https://yawgatog.com/resources/magic-rules/#R7162a).
+            let on_front = (record.layout == "meld" && record.meld.is_none())
+                || (record.layout == "adventure" && !is_omen(record));
+            if (i == 1 || on_front)
                 && let Some(shape) = shape_source(record)
             {
                 write!(

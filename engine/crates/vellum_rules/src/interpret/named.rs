@@ -243,6 +243,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
+            | Filter::HasAdventure
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::DealtDamageByThisThisTurn

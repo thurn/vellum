@@ -200,6 +200,16 @@ fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
         let spell = None;
         out.push(("any kind of spell", CastTerms { spell, ..terms }));
     }
+    if terms.adventure_only {
+        let adventure_only = false;
+        out.push((
+            "as either face",
+            CastTerms {
+                adventure_only,
+                ..terms
+            },
+        ));
+    }
     out
 }
 

@@ -95,6 +95,7 @@ pub(crate) fn departed_matches<L: Layout>(
         | Filter::Targets { .. }
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasAdventure
         | Filter::Modal
         | Filter::HasWarp
         | Filter::Warped

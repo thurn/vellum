@@ -74,6 +74,7 @@ impl Filter {
             | Filter::Targets { .. }
             | Filter::HasFlashback
             | Filter::HasDisguise
+            | Filter::HasAdventure
             | Filter::Modal
             | Filter::Modified
             | Filter::Equipped

@@ -183,6 +183,12 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
             "a lasting permission to cast one kind of spell, but for instants and sorceries",
         ));
     }
+    // A permission keeps one limit on the faces it allows, and an Adventure is no land.
+    if terms.adventure_only && (terms.spell.is_some() || terms.played) {
+        return Err(Malformed::NotYet(
+            "a permission to cast a card as an Adventure that also plays lands or names a kind of spell",
+        ));
+    }
     let Some(cost) = terms.instead else {
         return Ok(());
     };
@@ -222,6 +228,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         status,
         worded_this_turn,
         spell,
+        adventure_only,
     } = *terms;
     if (free && counters_for_mana_value.is_some())
         || costs_more > 0
@@ -234,6 +241,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         || during_your_turn
         || only_if.is_some()
         || worded_this_turn
+        || adventure_only
         || (exiled_instead && bottomed_instead)
         || !matches!(status, PermitStatus::None)
         || matches!(spell, Some(kind) if !of_a_face(kind))

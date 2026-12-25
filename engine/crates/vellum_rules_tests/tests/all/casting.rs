@@ -180,7 +180,7 @@ fn an_adventure_permission_ends_when_the_card_is_exiled_again() {
                 power: Some(2),
                 toughness: Some(2),
                 has_mana_cost: true,
-                ..Face::EMPTY
+                ..Face::EMPTY.for_shape(Shape::Adventure, FaceIx::FRONT)
             },
             Face {
                 cost: ManaCost::generic(1),

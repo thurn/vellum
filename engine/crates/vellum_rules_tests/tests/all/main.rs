@@ -21,6 +21,7 @@ mod activation_costs;
 mod activation_limits;
 mod activation_locks;
 mod added_to_types;
+mod adventures;
 mod affinity;
 mod aggregates;
 mod airbend;

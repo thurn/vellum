@@ -4,7 +4,7 @@
 
 use std::num::NonZeroU16;
 
-use vellum_card::{CastTerms, FaceIx, PermitStatus, Types};
+use vellum_card::{CastTerms, Face, FaceIx, PermitStatus, Subtype, Words};
 
 use crate::ids::Seat;
 use crate::layout::{Layout, Small};
@@ -60,6 +60,9 @@ pub enum FacesPermitted {
     /// "You may cast instant and sorcery spells from among them": a face that is one
     /// ([`CastTerms::spell`]).
     InstantsAndSorceries,
+    /// "You may cast it ... as an Adventure" ([`CastTerms::adventure_only`]): the back face of a
+    /// card that has one.
+    AdventureOnly,
 }
 
 impl FacesPermitted {
@@ -69,6 +72,8 @@ impl FacesPermitted {
     pub const fn of(terms: &CastTerms) -> FacesPermitted {
         if terms.of_instants_and_sorceries() {
             FacesPermitted::InstantsAndSorceries
+        } else if terms.adventure_only {
+            FacesPermitted::AdventureOnly
         } else {
             FacesPermitted::Any
         }
@@ -205,6 +210,9 @@ impl std::hash::Hash for Permission {
         if self.faces == FacesPermitted::InstantsAndSorceries {
             "instants and sorceries".hash(h);
         }
+        if self.faces == FacesPermitted::AdventureOnly {
+            "only as an Adventure".hash(h);
+        }
         match self.spends {
             SpendAs::Itself => {}
             SpendAs::AnyType => "any mana".hash(h),
@@ -291,14 +299,17 @@ impl Permission {
         self.instead == airbent.map(|cost| Instead::pay(cost.generic))
     }
 
-    /// Whether this permission authorizes casting `face`, whose card types are `types`.
+    /// Whether this permission authorizes casting the face `ix` of its card, which is `face`.
     #[inline]
-    pub fn allows_face(self, face: FaceIx, types: Types) -> bool {
+    pub fn allows_face(self, ix: FaceIx, face: &Face) -> bool {
         match self.faces {
             FacesPermitted::Any => true,
-            FacesPermitted::NotAdventure => face != FaceIx::BACK,
-            FacesPermitted::InstantsAndSorceries => {
-                types.intersects(Types::INSTANT.union(Types::SORCERY))
+            FacesPermitted::NotAdventure => ix != FaceIx::BACK,
+            FacesPermitted::InstantsAndSorceries => face.is_instant_or_sorcery(),
+            // An Adventure is known by its subtype, which no other back face has.
+            FacesPermitted::AdventureOnly => {
+                ix == FaceIx::BACK
+                    && (face.subtypes.read(&Words::NONE)).contains(Subtype::Adventure)
             }
         }
     }

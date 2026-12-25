@@ -660,6 +660,9 @@ impl Ctx {
         if let Some(spells) = self.spells_from_among_them(cards, duration, terms) {
             return vec![self.clause(player, ("cast", "casts"), |_| spells)];
         }
+        if terms.adventure_only {
+            return vec![self.cast_as_an_adventure(player, cards, duration)];
+        }
         let what = self.taken_from(cards);
         // "It becomes plotted." (see CR 702.170c): the card's owner may cast it as a plotted
         // card, which the reminder text says.
