@@ -456,6 +456,13 @@
         "line_height": 1.2,
         "note": "The caption under a mode choice, measured on the stage in `.stage-way-says`."
       },
+      "WAY_HEADING": {
+        "font": "OpenSans",
+        "weight": 600,
+        "size": 22,
+        "line_height": 1.2,
+        "note": "The heading over a way's name, such as Cast With over Kicker: larger than the name under it."
+      },
       "LOG": {
         "font": "OpenSans",
         "weight": 400,

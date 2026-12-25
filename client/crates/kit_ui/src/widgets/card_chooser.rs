@@ -84,7 +84,7 @@ fn captions_above<'a>(
             };
             column()
                 .align_items(Align::Center)
-                .children((!heading.is_empty()).then(|| line(heading, type_style::BODY)))
+                .children((!heading.is_empty()).then(|| line(heading, type_style::WAY_HEADING)))
                 .child(line(&detail, type_style::WAY_CAPTION))
                 .child(Element::new(Role::Region).height(space::S * scale))
         }))

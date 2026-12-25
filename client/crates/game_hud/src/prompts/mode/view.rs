@@ -224,7 +224,7 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
                     let heading = if !starts_group || caption.heading.is_empty() {
                         0.0
                     } else {
-                        line_height(type_style::BODY)
+                        line_height(type_style::WAY_HEADING)
                     };
                     (heading + line_height(type_style::WAY_CAPTION)) * input.font_scale + space::S
                 })
