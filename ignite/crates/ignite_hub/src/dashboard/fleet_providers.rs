@@ -172,12 +172,7 @@ fn settings_fields(
         (
             state.to_owned(),
             share.to_string(),
-            if fallback {
-                "Only as fallback"
-            } else {
-                "No"
-            }
-            .to_owned(),
+            if fallback { "Only as fallback" } else { "No" }.to_owned(),
             format!("{five_hour_stop}%"),
             format!("{stop_percent}%"),
             if ignore_usage_threshold {
