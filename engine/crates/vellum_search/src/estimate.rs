@@ -241,7 +241,7 @@ impl Effects {
             Effect::ManifestDread(Players::You)
             | Effect::Wish { .. }
             | Effect::Bring(Bring::SearchZonesOrOutside { .. } | Bring::ExileUntilCastOne { .. }) => {
-                e.cards = 1
+                e.cards = 1;
             }
             Effect::CreateTokens {
                 player: Players::You,
