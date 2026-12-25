@@ -1,0 +1,1192 @@
+{
+ "majestic auricorn": {
+  "record": {
+   "name": "Majestic Auricorn",
+   "layout": "mutate",
+   "faces": [
+    {
+     "name": "Majestic Auricorn",
+     "mana_cost": "{4}{W}",
+     "type_line": "Creature — Unicorn",
+     "oracle_text": "Mutate {3}{W} (If you cast this spell for its mutate cost, put it over or under target non-Human creature you own. They mutate into the creature on top plus all abilities from under it.)\nVigilance\nWhenever this creature mutates, you gain 4 life.",
+     "power": "4",
+     "toughness": "4",
+     "colors": [
+      "W"
+     ],
+     "side": "front"
+    }
+   ],
+   "keywords": [
+    "Mutate",
+    "Vigilance"
+   ]
+  },
+  "phase": {
+   "name": "Majestic Auricorn",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [
+     "White"
+    ],
+    "generic": 4
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Unicorn"
+    ]
+   },
+   "power": {
+    "type": "Fixed",
+    "value": 4
+   },
+   "toughness": {
+    "type": "Fixed",
+    "value": 4
+   },
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "Mutate {3}{W} (If you cast this spell for its mutate cost, put it over or under target non-Human creature you own. They mutate into the creature on top plus all abilities from under it.)\nVigilance\nWhenever this creature mutates, you gain 4 life.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [
+    "Vigilance",
+    {
+     "Mutate": {
+      "type": "Cost",
+      "shards": [
+       "White"
+      ],
+      "generic": 3
+     }
+    }
+   ],
+   "abilities": [],
+   "triggers": [
+    {
+     "mode": "Mutates",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "GainLife",
+       "amount": {
+        "type": "Fixed",
+        "value": 4
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "origin": null,
+     "destination": null,
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "Whenever ~ mutates, you gain 4 life.",
+     "constraint": null,
+     "condition": null,
+     "batched": false
+    }
+   ],
+   "static_abilities": [],
+   "replacements": [],
+   "color_override": null,
+   "color_identity": [
+    "White"
+   ],
+   "scryfall_oracle_id": "9c13f77a-800c-4fb6-b54a-89a96e12d279",
+   "metadata": {
+    "source_printing_ids": [
+     "3d63b878-4d0d-444c-9db2-05cf5dd3fa8c",
+     "8df320c9-449a-457e-8688-f611aceb3352"
+    ]
+   },
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pioneer": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "IKO",
+    "PRM"
+   ],
+   "rarities": [
+    "uncommon"
+   ]
+  }
+ },
+ "rust goliath": {
+  "record": {
+   "name": "Rust Goliath",
+   "layout": "prototype",
+   "faces": [
+    {
+     "name": "Rust Goliath",
+     "mana_cost": "{10}",
+     "type_line": "Artifact Creature — Construct",
+     "oracle_text": "Prototype {3}{G}{G} — 3/5 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)\nReach, trample",
+     "power": "10",
+     "toughness": "10",
+     "colors": [],
+     "side": "front"
+    }
+   ],
+   "keywords": [
+    "Reach",
+    "Trample",
+    "Prototype"
+   ]
+  },
+  "phase": {
+   "name": "Rust Goliath",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [],
+    "generic": 10
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Artifact",
+     "Creature"
+    ],
+    "subtypes": [
+     "Construct"
+    ]
+   },
+   "power": {
+    "type": "Fixed",
+    "value": 10
+   },
+   "toughness": {
+    "type": "Fixed",
+    "value": 10
+   },
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "Prototype {3}{G}{G} — 3/5 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)\nReach, trample",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [
+    "Reach",
+    "Trample",
+    {
+     "Prototype": {
+      "cost": {
+       "type": "Cost",
+       "shards": [
+        "Green",
+        "Green"
+       ],
+       "generic": 3
+      },
+      "power": 3,
+      "toughness": 5
+     }
+    }
+   ],
+   "abilities": [],
+   "triggers": [],
+   "static_abilities": [],
+   "replacements": [],
+   "color_override": null,
+   "color_identity": [
+    "Green"
+   ],
+   "scryfall_oracle_id": "61df991d-32e7-4b6b-b8e6-700ba915c3f2",
+   "metadata": {
+    "source_printing_ids": [
+     "8348f73d-4226-4296-9d51-a2c497ee8270",
+     "9345f5ff-3020-4a81-b3a5-4d0b38ef1fc5"
+    ]
+   },
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pauper": "legal",
+    "paupercommander": "legal",
+    "pioneer": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "BRO",
+    "PLST"
+   ],
+   "rulings": [
+    {
+     "date": "2022-10-14",
+     "text": "A prototype card is a colorless card in every zone except the stack or the battlefield, as well as while on the stack or the battlefield if not cast as a prototyped spell. Ignore its alternative characteristics in those cases. For example, while it's in your graveyard, Blitz Automaton is a colorless creature card with mana value 7. It can't be the target of Recommission, a spell that targets an artifact or creature card with mana value 3 or less in your graveyard."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "Casting a prototyped spell isn't the same as casting it for an alternative cost, and an alternative cost may be applied to a spell cast this way. For example, if an effect allows you to cast an artifact card without paying its mana cost, you could either cast Blitz Automaton normally, or as a prototyped spell."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "If an effect copies a prototyped spell, that copy (as well as the token it becomes on the battlefield) will have the same characteristics as the prototyped spell. Similarly, if an effect creates a token that's a copy of a prototyped permanent or causes another permanent to become a copy of it, the copy would have the same characteristics as the prototyped permanent."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "Regardless of how it was cast, a prototype card always has the same name, abilities, types, and so on. Only the mana cost, mana value, color, power, and toughness change depending on whether the card was cast as a prototyped spell."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "The prototype ability functions in any zone that the spell could be cast from. For example, if an effect allows you to cast artifact spells from your graveyard, you could cast a prototyped Blitz Automaton from your graveyard."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "When cast as a prototyped spell, that spell has the mana cost, power, and toughness characteristics shown in its colored, secondary text box rather than the normal values of those characteristics. Its color and mana value are determined by that mana cost. The permanent that spell becomes as it resolves has the same characteristics. If the spell leaves the stack in any other way, or the permanent it becomes leaves the battlefield, it immediately resumes using its normal characteristics."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "When casting a prototyped spell, use only its prototype characteristics to determine whether it's legal to cast it. For example, if Blitz Automaton is exiled with the last ability of Chandra, Dressed to Kill, you would be able to cast it for {2}{R} (because it's a red spell), even though you wouldn't be able to cast it as a colorless spell for its normal cost."
+    }
+   ],
+   "rarities": [
+    "common"
+   ]
+  }
+ },
+ "graf rats": {
+  "record": {
+   "name": "Graf Rats",
+   "layout": "meld",
+   "faces": [
+    {
+     "name": "Graf Rats",
+     "mana_cost": "{1}{B}",
+     "type_line": "Creature — Rat",
+     "oracle_text": "At the beginning of combat on your turn, if you both own and control this creature and a creature named Midnight Scavengers, exile them, then meld them into Chittering Host.",
+     "power": "2",
+     "toughness": "1",
+     "colors": [
+      "B"
+     ],
+     "side": "front"
+    }
+   ],
+   "keywords": [
+    "Meld"
+   ]
+  },
+  "phase": {
+   "name": "Graf Rats",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [
+     "Black"
+    ],
+    "generic": 1
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Rat"
+    ]
+   },
+   "power": {
+    "type": "Fixed",
+    "value": 2
+   },
+   "toughness": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "At the beginning of combat on your turn, if you both own and control this creature and a creature named Midnight Scavengers, exile them, then meld them into Chittering Host.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [],
+   "abilities": [],
+   "triggers": [
+    {
+     "mode": "Phase",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Meld",
+       "source": "Graf Rats",
+       "partner": "Midnight Scavengers",
+       "result": "Chittering Host",
+       "source_filter": {
+        "type": "SelfRef"
+       },
+       "partner_filter": {
+        "type": "Any"
+       },
+       "entry": {
+        "type": "Normal"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": null,
+     "origin": null,
+     "destination": null,
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": "BeginCombat",
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "At the beginning of combat on your turn, if you both own and control ~ and a creature named Midnight Scavengers, exile them, then meld them into Chittering Host.",
+     "constraint": {
+      "type": "OnlyDuringYourTurn"
+     },
+     "condition": {
+      "type": "And",
+      "conditions": [
+       {
+        "type": "ControlCount",
+        "minimum": 1,
+        "filter": {
+         "type": "And",
+         "filters": [
+          {
+           "type": "SelfRef"
+          },
+          {
+           "type": "Typed",
+           "type_filters": [],
+           "controller": "You",
+           "properties": [
+            {
+             "type": "Owned",
+             "controller": "You"
+            }
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "type": "ControlCount",
+        "minimum": 1,
+        "filter": {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": "You",
+         "properties": [
+          {
+           "type": "Named",
+           "name": "Midnight Scavengers"
+          },
+          {
+           "type": "Owned",
+           "controller": "You"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "batched": false
+    }
+   ],
+   "static_abilities": [],
+   "replacements": [],
+   "color_override": null,
+   "color_identity": [
+    "Black"
+   ],
+   "scryfall_oracle_id": "852edc00-9d98-427c-9869-7d0c8c121118",
+   "metadata": {
+    "source_printing_ids": [
+     "3dedaff6-bd69-4fe3-a301-f7ea7c2f2861",
+     "f830ede6-ddbf-49b9-80cd-e3dbeccbf208"
+    ]
+   },
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pauper": "legal",
+    "paupercommander": "legal",
+    "pioneer": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "layout": "meld",
+   "face_index": 0,
+   "printings": [
+    "EMN",
+    "INR",
+    "SIR"
+   ],
+   "rulings": [
+    {
+     "date": "2016-07-13",
+     "text": "For more information on meld cards, see the Eldritch Moon mechanics article (https://magic.wizards.com/en/articles/archive/feature/eldritch-moon-mechanics-2016-06-27)."
+    },
+    {
+     "date": "2016-07-13",
+     "text": "The set of creatures affected by Chittering Host’s triggered ability is determined as the ability resolves. Creatures you begin to control later in the turn won’t get +1/+0 or gain menace."
+    }
+   ],
+   "rarities": [
+    "common",
+    "uncommon"
+   ]
+  }
+ },
+ "lore drakkis": {
+  "record": {
+   "name": "Lore Drakkis",
+   "layout": "mutate",
+   "faces": [
+    {
+     "name": "Lore Drakkis",
+     "mana_cost": "{1}{U}{R}",
+     "type_line": "Creature — Lizard Beast",
+     "oracle_text": "Mutate {U/R}{U/R} (If you cast this spell for its mutate cost, put it over or under target non-Human creature you own. They mutate into the creature on top plus all abilities from under it.)\nWhenever this creature mutates, return target instant or sorcery card from your graveyard to your hand.",
+     "power": "2",
+     "toughness": "3",
+     "colors": [
+      "R",
+      "U"
+     ],
+     "side": "front"
+    }
+   ],
+   "keywords": [
+    "Mutate"
+   ]
+  },
+  "phase": {
+   "name": "Lore Drakkis",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [
+     "Blue",
+     "Red"
+    ],
+    "generic": 1
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Lizard",
+     "Beast"
+    ]
+   },
+   "power": {
+    "type": "Fixed",
+    "value": 2
+   },
+   "toughness": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "Mutate {U/R}{U/R} (If you cast this spell for its mutate cost, put it over or under target non-Human creature you own. They mutate into the creature on top plus all abilities from under it.)\nWhenever this creature mutates, return target instant or sorcery card from your graveyard to your hand.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [
+    {
+     "Mutate": {
+      "type": "Cost",
+      "shards": [
+       "BlueRed",
+       "BlueRed"
+      ],
+      "generic": 0
+     }
+    }
+   ],
+   "abilities": [],
+   "triggers": [
+    {
+     "mode": "Mutates",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "ChangeZone",
+       "origin": "Graveyard",
+       "destination": "Hand",
+       "target": {
+        "type": "Or",
+        "filters": [
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Instant"
+          ],
+          "controller": "You",
+          "properties": [
+           {
+            "type": "InZone",
+            "zone": "Graveyard"
+           }
+          ]
+         },
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Sorcery"
+          ],
+          "controller": "You",
+          "properties": [
+           {
+            "type": "InZone",
+            "zone": "Graveyard"
+           }
+          ]
+         }
+        ]
+       },
+       "owner_library": false,
+       "enter_transformed": false,
+       "enter_tapped": false,
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "origin": null,
+     "destination": null,
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "Whenever ~ mutates, return target instant or sorcery card from your graveyard to your hand.",
+     "constraint": null,
+     "condition": null,
+     "batched": false
+    }
+   ],
+   "static_abilities": [],
+   "replacements": [],
+   "color_override": [
+    "Red",
+    "Blue"
+   ],
+   "color_identity": [
+    "Red",
+    "Blue"
+   ],
+   "scryfall_oracle_id": "3ec271d8-8264-4574-8c4c-e57b35872b1e",
+   "metadata": {
+    "source_printing_ids": [
+     "83e035ca-eccd-4b63-817c-f2c676b9c98d",
+     "e938fac3-544a-4f27-9726-a67153392031"
+    ]
+   },
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pioneer": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "IKO",
+    "PRM"
+   ],
+   "rarities": [
+    "uncommon"
+   ]
+  }
+ },
+ "skitterbeam battalion": {
+  "record": {
+   "name": "Skitterbeam Battalion",
+   "layout": "prototype",
+   "faces": [
+    {
+     "name": "Skitterbeam Battalion",
+     "mana_cost": "{9}",
+     "type_line": "Artifact Creature — Construct",
+     "oracle_text": "Prototype {3}{R}{R} — 2/2 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)\nTrample, haste\nWhen this creature enters, if you cast it, create two tokens that are copies of it.",
+     "power": "4",
+     "toughness": "4",
+     "colors": [],
+     "side": "front"
+    }
+   ],
+   "keywords": [
+    "Haste",
+    "Trample",
+    "Prototype"
+   ]
+  },
+  "phase": {
+   "name": "Skitterbeam Battalion",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [],
+    "generic": 9
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Artifact",
+     "Creature"
+    ],
+    "subtypes": [
+     "Construct"
+    ]
+   },
+   "power": {
+    "type": "Fixed",
+    "value": 4
+   },
+   "toughness": {
+    "type": "Fixed",
+    "value": 4
+   },
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "Prototype {3}{R}{R} — 2/2 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)\nTrample, haste\nWhen this creature enters, if you cast it, create two tokens that are copies of it.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [
+    "Haste",
+    "Trample",
+    {
+     "Prototype": {
+      "cost": {
+       "type": "Cost",
+       "shards": [
+        "Red",
+        "Red"
+       ],
+       "generic": 3
+      },
+      "power": 2,
+      "toughness": 2
+     }
+    }
+   ],
+   "abilities": [],
+   "triggers": [
+    {
+     "mode": "ChangesZone",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "CopyTokenOf",
+       "target": {
+        "type": "TriggeringSource"
+       },
+       "owner": {
+        "type": "Controller"
+       },
+       "enters_attacking": false,
+       "tapped": false,
+       "count": {
+        "type": "Fixed",
+        "value": 2
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "origin": null,
+     "destination": "Battlefield",
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "When ~ enters, if you cast it, create two tokens that are copies of it.",
+     "constraint": null,
+     "condition": {
+      "type": "WasCast"
+     },
+     "batched": false
+    }
+   ],
+   "static_abilities": [],
+   "replacements": [],
+   "color_override": null,
+   "color_identity": [
+    "Red"
+   ],
+   "scryfall_oracle_id": "ff1dd9c1-d1e5-49dd-b8b2-df3e4a41d3e5",
+   "metadata": {
+    "source_printing_ids": [
+     "20c76db5-4d24-4eb5-b356-f544b6866008",
+     "38fc1715-4ddb-4404-83c6-0b8a61922578",
+     "733ec128-4f64-4ba0-9cd7-89c15418dcbb",
+     "db1fb5c7-f3e7-4c98-a5a4-3cf0571b6334"
+    ]
+   },
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pioneer": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "BRO",
+    "PBRO",
+    "PRM"
+   ],
+   "rulings": [
+    {
+     "date": "2022-10-14",
+     "text": "A prototype card is a colorless card in every zone except the stack or the battlefield, as well as while on the stack or the battlefield if not cast as a prototyped spell. Ignore its alternative characteristics in those cases. For example, while it's in your graveyard, Blitz Automaton is a colorless creature card with mana value 7. It can't be the target of Recommission, a spell that targets an artifact or creature card with mana value 3 or less in your graveyard."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "Casting a prototyped spell isn't the same as casting it for an alternative cost, and an alternative cost may be applied to a spell cast this way. For example, if an effect allows you to cast an artifact card without paying its mana cost, you could either cast Blitz Automaton normally, or as a prototyped spell."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "If an effect copies a prototyped spell, that copy (as well as the token it becomes on the battlefield) will have the same characteristics as the prototyped spell. Similarly, if an effect creates a token that's a copy of a prototyped permanent or causes another permanent to become a copy of it, the copy would have the same characteristics as the prototyped permanent."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "Regardless of how it was cast, a prototype card always has the same name, abilities, types, and so on. Only the mana cost, mana value, color, power, and toughness change depending on whether the card was cast as a prototyped spell."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "The copies will have the same mana cost, mana value, color, power, and toughness as Skitterbeam Battalion, which vary depending on whether it was cast as a prototyped spell."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "The prototype ability functions in any zone that the spell could be cast from. For example, if an effect allows you to cast artifact spells from your graveyard, you could cast a prototyped Blitz Automaton from your graveyard."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "When cast as a prototyped spell, that spell has the mana cost, power, and toughness characteristics shown in its colored, secondary text box rather than the normal values of those characteristics. Its color and mana value are determined by that mana cost. The permanent that spell becomes as it resolves has the same characteristics. If the spell leaves the stack in any other way, or the permanent it becomes leaves the battlefield, it immediately resumes using its normal characteristics."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "When casting a prototyped spell, use only its prototype characteristics to determine whether it's legal to cast it. For example, if Blitz Automaton is exiled with the last ability of Chandra, Dressed to Kill, you would be able to cast it for {2}{R} (because it's a red spell), even though you wouldn't be able to cast it as a colorless spell for its normal cost."
+    }
+   ],
+   "rarities": [
+    "mythic"
+   ]
+  }
+ },
+ "urza, lord protector": {
+  "record": {
+   "name": "Urza, Lord Protector",
+   "layout": "meld",
+   "faces": [
+    {
+     "name": "Urza, Lord Protector",
+     "mana_cost": "{1}{W}{U}",
+     "type_line": "Legendary Creature — Human Artificer",
+     "oracle_text": "Artifact, instant, and sorcery spells you cast cost {1} less to cast.\n{7}: If you both own and control Urza, Lord Protector and an artifact named The Mightstone and Weakstone, exile them, then meld them into Urza, Planeswalker. Activate only as a sorcery.",
+     "power": "2",
+     "toughness": "4",
+     "colors": [
+      "U",
+      "W"
+     ],
+     "side": "front"
+    }
+   ],
+   "keywords": [
+    "Meld"
+   ]
+  },
+  "phase": {
+   "name": "Urza, Lord Protector",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [
+     "White",
+     "Blue"
+    ],
+    "generic": 1
+   },
+   "card_type": {
+    "supertypes": [
+     "Legendary"
+    ],
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Human",
+     "Artificer"
+    ]
+   },
+   "power": {
+    "type": "Fixed",
+    "value": 2
+   },
+   "toughness": {
+    "type": "Fixed",
+    "value": 4
+   },
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "Artifact, instant, and sorcery spells you cast cost {1} less to cast.\n{7}: If you both own and control Urza, Lord Protector and an artifact named The Mightstone and Weakstone, exile them, then meld them into Urza, Planeswalker. Activate only as a sorcery.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [],
+   "abilities": [
+    {
+     "kind": "Activated",
+     "effect": {
+      "type": "Meld",
+      "source": "Urza, Lord Protector",
+      "partner": "The Mightstone and Weakstone",
+      "result": "Urza, Planeswalker",
+      "source_filter": {
+       "type": "And",
+       "filters": [
+        {
+         "type": "SelfRef"
+        },
+        {
+         "type": "Typed",
+         "type_filters": [],
+         "controller": "You",
+         "properties": [
+          {
+           "type": "Owned",
+           "controller": "You"
+          }
+         ]
+        }
+       ]
+      },
+      "partner_filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Artifact"
+       ],
+       "controller": "You",
+       "properties": [
+        {
+         "type": "Named",
+         "name": "The Mightstone and Weakstone"
+        },
+        {
+         "type": "Owned",
+         "controller": "You"
+        }
+       ]
+      },
+      "entry": {
+       "type": "Normal"
+      }
+     },
+     "cost": {
+      "type": "Mana",
+      "cost": {
+       "type": "Cost",
+       "shards": [],
+       "generic": 7
+      }
+     },
+     "sub_ability": null,
+     "duration": null,
+     "description": "{7}: If you both own and control ~ and an artifact named The Mightstone and Weakstone, exile them, then meld them into Urza, Planeswalker. Activate only as a sorcery.",
+     "target_prompt": null,
+     "activation_restrictions": [
+      {
+       "type": "AsSorcery"
+      }
+     ],
+     "condition": {
+      "type": "And",
+      "conditions": [
+       {
+        "type": "SourceMatchesFilter",
+        "filter": {
+         "type": "And",
+         "filters": [
+          {
+           "type": "SelfRef"
+          },
+          {
+           "type": "Typed",
+           "type_filters": [],
+           "controller": "You",
+           "properties": [
+            {
+             "type": "Owned",
+             "controller": "You"
+            }
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "type": "ControllerControlsMatching",
+        "filter": {
+         "type": "Typed",
+         "type_filters": [
+          "Artifact"
+         ],
+         "controller": "You",
+         "properties": [
+          {
+           "type": "Named",
+           "name": "The Mightstone and Weakstone"
+          },
+          {
+           "type": "Owned",
+           "controller": "You"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    }
+   ],
+   "triggers": [],
+   "static_abilities": [
+    {
+     "mode": {
+      "ModifyCost": {
+       "mode": "Reduce",
+       "amount": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 1
+       },
+       "spell_filter": {
+        "type": "Or",
+        "filters": [
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Artifact"
+          ],
+          "controller": null,
+          "properties": []
+         },
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Instant"
+          ],
+          "controller": null,
+          "properties": []
+         },
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Sorcery"
+          ],
+          "controller": null,
+          "properties": []
+         }
+        ]
+       }
+      }
+     },
+     "affected": {
+      "type": "Typed",
+      "type_filters": [
+       "Card"
+      ],
+      "controller": "You",
+      "properties": []
+     },
+     "modifications": [],
+     "condition": null,
+     "affected_zone": null,
+     "effect_zone": null,
+     "active_zones": [],
+     "characteristic_defining": false,
+     "description": "Artifact, instant, and sorcery spells you cast cost {1} less to cast."
+    }
+   ],
+   "replacements": [],
+   "color_override": [
+    "Blue",
+    "White"
+   ],
+   "color_identity": [
+    "Blue",
+    "White"
+   ],
+   "scryfall_oracle_id": "df2af646-3e5b-43a3-8f3e-50565889f456",
+   "brawl_commander": true,
+   "is_commander": true,
+   "metadata": {
+    "source_printing_ids": [
+     "600259ab-2bb7-4e09-b957-b07dbd37a521",
+     "8aefe8bd-216a-4ec1-9362-3f9dbf7fd083"
+    ]
+   },
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pioneer": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "layout": "meld",
+   "face_index": 0,
+   "printings": [
+    "BRO",
+    "PBRO"
+   ],
+   "rulings": [
+    {
+     "date": "2022-10-14",
+     "text": "A player prompted to name a card may name the combined back face, and each player has the right to know that combined back face's characteristics at all times."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "During each of your turns, you may activate Urza, Planeswalker's loyalty abilities twice, whether that's activating the same ability two times, or activating two different abilities once each."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "If an effect moves a melded permanent to a new zone and then affects \"that card,\" it affects both cards."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "In the Commander variant, a meld card's color identity is determined only by the mana costs and mana symbols in the rules text of its front face. No symbols or rules text of the permanent it melds into are considered."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "Note that the permanent represented by the combined back faces has a color indicator."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "One card in each pair of meld cards has an ability that instructs you to exile the two cards and meld them. If you control more than one object with one of those names, you select one object with that name to exile."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "Only two cards belonging to the same meld pair can be melded. Tokens, cards that aren't meld cards, or meld cards that don't form a meld pair can't be melded. If an effect instructs a player to meld cards that can't be melded, those cards remain in exile."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "The mana value of a melded permanent is the sum of the mana values of its front faces. A creature that becomes a copy of a melded permanent has only the characteristics of that combined back face, and its mana value is 0."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "Urza, Lord Protector's first ability can't reduce the colored mana costs of spells you cast."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "When a pair of cards are melded, the result is a single creature that's represented by two cards. If the melded creature dies, both cards are put into your graveyard. As it leaves the battlefield, both of those cards are turned face up again. If the cards are put on the top or bottom of your library, you choose their relative order."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "When two cards are exiled and melded, they each leave the battlefield, then return together as one new object with no relation to either of the objects that left the battlefield. Counters, Auras, Equipment, and other effects that affected those two cards don't affect the melded permanent."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "While a meld card is in any zone other than the battlefield, it has only the characteristics of its front face. The same is true while it's on the battlefield with its front face up."
+    },
+    {
+     "date": "2022-10-14",
+     "text": "While a melded permanent is on the battlefield, it has only the characteristics of its combined back face. Any effects that modify how the new object enters the battlefield will consider only the combined back face."
+    }
+   ],
+   "rarities": [
+    "mythic"
+   ]
+  }
+ }
+}
