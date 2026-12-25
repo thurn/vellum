@@ -273,9 +273,9 @@ pub struct TargetSpec {
     /// "Attached to that creature": only permanents attached to the object chosen for the spec
     /// at this index ([`TargetSpec::attached_to_target`]).
     pub attached_to_target: Option<u8>,
-    /// "That player controls", after an earlier target permanent: only permanents controlled by
-    /// the controller of the object chosen for the spec at this index
-    /// ([`TargetSpec::controlled_by_target`]).
+    /// "That player controls", after an earlier target permanent or player: only permanents
+    /// controlled by that player, or by the controller of the object chosen for the spec at
+    /// this index ([`TargetSpec::controlled_by_target`]).
     pub controlled_by_target: Option<u8>,
 }
 
@@ -355,6 +355,10 @@ impl TargetSpec {
     /// ([CR 115.1]): "The targets are object(s) and/or player(s) the spell or ability will
     /// affect." The spec is also [`TargetSpec::distinct`], and the earlier one is offered only
     /// permanents that leave it a choice. Breaking of the Fellowship.
+    ///
+    /// The earlier spec may instead be one target player ("target land that player controls"
+    /// after "target opponent"): only players who leave the permanent a choice are offered.
+    /// The Fall of Kroog.
     ///
     /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
     /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151

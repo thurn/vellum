@@ -4754,5 +4754,17 @@
     "card": "Falco Spara, Pactweaver",
     "scenario": "Falco Spara asks no more of X than the spell does beside another permission",
     "gap": "The spell on top of the library may be cast under Glarb's permission or under Falco Spara's. Forge has a cast for each, and the harness has no way to say which one the script means. In one run of two Forge took Glarb's before X was chosen, so no counter was removed."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Fall of Kroog",
+    "scenario": "a copy given a new opponent takes that opponent's land",
+    "gap": "The script cannot give Forge's copy both a new target opponent and that opponent's land: after the copy resolves, the Island of the new opponent is still on the battlefield."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Fall of Kroog",
+    "scenario": "a copy given a new opponent takes that opponent's land",
+    "gap": "XMage never offers to cast The Fall of Kroog: its land target finds nothing until the spell is on the stack."
   }
 ]

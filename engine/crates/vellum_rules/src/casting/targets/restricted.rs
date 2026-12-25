@@ -53,12 +53,16 @@ pub(super) fn attached_to_chosen<L: Layout>(
     chosen_object(s, entry, of).is_some_and(|host| s.object(object).attached_to() == Some(host))
 }
 
-/// The controller of the object chosen for the spec `of` of `entry`, as it is now, or as it
-/// last existed once it has left (see CR 608.2h).
+/// "That player" of the spec `of` of `entry`: the player chosen for it, or the controller of
+/// the object chosen for it, as it is now, or as it last existed once it has left (see
+/// CR 608.2h).
 fn chosen_controller<L: Layout>(s: &State<L>, entry: &StackEntry<L>, of: u8) -> Option<Seat> {
-    let chosen = placed(entry.targets.as_slice())
-        .filter(|&(_, target)| target.spec().index() == usize::from(of))
-        .find_map(|(_, target)| target.as_object())?;
+    let (_, target) = placed(entry.targets.as_slice())
+        .find(|&(_, target)| target.spec().index() == usize::from(of))?;
+    if let Some(player) = target.as_player() {
+        return Some(player);
+    }
+    let chosen = target.as_object()?;
     if s.is_current(chosen) {
         Some(s.controller(chosen.slot))
     } else {
@@ -66,8 +70,8 @@ fn chosen_controller<L: Layout>(s: &State<L>, entry: &StackEntry<L>, of: u8) -> 
     }
 }
 
-/// Whether the permanent `object` is controlled by "that player", the controller of the object
-/// chosen for the spec `of` ([`TargetSpec::controlled_by_target`]). True where nothing says
+/// Whether the permanent `object` is controlled by "that player" of the spec `of`
+/// ([`TargetSpec::controlled_by_target`]). True where nothing says
 /// who that was.
 pub(super) fn controlled_as_chosen<L: Layout>(
     s: &State<L>,
@@ -78,10 +82,10 @@ pub(super) fn controlled_as_chosen<L: Layout>(
     chosen_controller(s, entry, of).is_none_or(|player| s.controller(object) == player)
 }
 
-/// Takes out of `set`, the options of the spec at `ix`, the permanents whose controller has no
-/// other permanent for a later spec of "that player controls"
-/// ([`TargetSpec::controlled_by_target`]), so that the spell is never left with a target it
-/// can't choose.
+/// Takes out of `set`, the options of the spec at `ix`, the players who control no permanent
+/// for a later spec of "that player controls" ([`TargetSpec::controlled_by_target`]), and the
+/// permanents whose controller has no other one, so that the spell is never left with a target
+/// it can't choose.
 #[cold]
 #[inline(never)]
 pub(super) fn narrow_shared<L: Layout>(
@@ -95,8 +99,16 @@ pub(super) fn narrow_shared<L: Layout>(
         if spec.controlled_by_target.map(usize::from) == Some(ix) {
             let others = candidates(spec).objects;
             set.objects = set.objects.filter(|slot| shares(s, others, slot));
+            set.players = set.players.filter(|player| controls(s, others, player));
         }
     }
+}
+
+/// Whether `others` has a permanent that `player` controls.
+fn controls<L: Layout>(s: &State<L>, others: Bitboard<L::Slot>, player: Seat) -> bool {
+    !others
+        .filter(|other| s.controller(other) == player)
+        .is_empty()
 }
 
 /// Whether `others` has a permanent other than `slot` with its controller.
@@ -118,17 +130,21 @@ pub(super) fn pairable<L: Layout>(
     specs.iter().all(|spec| {
         spec.controlled_by_target.is_none_or(|of| {
             let others = candidates(spec).objects;
-            let mut firsts = candidates(&specs[usize::from(of)]).objects;
-            firsts = firsts.filter(|slot| shares(s, others, slot));
-            !firsts.is_empty()
+            let firsts = candidates(&specs[usize::from(of)]);
+            !firsts.objects.filter(|slot| shares(s, others, slot)).is_empty()
+                || !firsts
+                    .players
+                    .filter(|player| controls(s, others, player))
+                    .is_empty()
         })
     })
 }
 
-/// Takes out of `set` the permanents that can't replace the target at `place`, for the spec
-/// at `ix`, while something "attached to" it is chosen: all but the current one and those with
-/// a legal permanent of the later spec, one of `candidates`, attached. The later target could
-/// otherwise not follow it (see CR 115.7a).
+/// Takes out of `set` what can't replace the target at `place`, for the spec at `ix`, because
+/// a later target could not follow it (see CR 115.7a). While "that player controls" is chosen,
+/// that is a player, or the controller of a permanent, with nothing for the later spec, one of
+/// `candidates`. While something "attached to" it is chosen, it is every permanent but the
+/// current one and those with a legal permanent of the later spec attached.
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -159,11 +175,13 @@ pub(super) fn narrow_host<L: Layout>(
                     if let Some(object) = target.as_object().filter(|&o| s.is_current(o)) {
                         let theirs = s.controller(object.slot);
                         set.objects = set.objects.filter(|slot| s.controller(slot) == theirs);
+                        set.players = set.players.filter(|player| player == theirs);
                     }
                 }
                 Some(_) => {
                     let others = candidates(spec).objects;
                     set.objects = set.objects.filter(|slot| shares(s, others, slot));
+                    set.players = set.players.filter(|player| controls(s, others, player));
                 }
                 None => {}
             }

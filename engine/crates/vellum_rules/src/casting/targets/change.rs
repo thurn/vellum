@@ -81,7 +81,7 @@ pub(crate) fn new_targets<L: Layout>(
     if !set.players.is_empty() {
         super::restricted::narrow_owner(s, t, entry, spec_ix, &mut set);
     }
-    if !set.objects.is_empty() {
+    if !set.objects.is_empty() || !set.players.is_empty() {
         let candidates = |later: &TargetSpec| {
             candidates_through(
                 s,

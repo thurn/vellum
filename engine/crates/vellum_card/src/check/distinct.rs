@@ -90,13 +90,13 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
         {
             return Err(Malformed::TargetsTogether);
         }
-        // "That player controls" names the controller of the one permanent an earlier target
-        // chose, for one other permanent.
+        // "That player controls" names the one player an earlier target chose, or the
+        // controller of the one permanent it chose, for one other permanent.
         if let Some(of) = targets[i].controlled_by_target
             && !((of as usize) < i
                 && targets[i].distinct
                 && one_permanent(&targets[i])
-                && one_permanent(&targets[of as usize]))
+                && (one_permanent(&targets[of as usize]) || one_player(&targets[of as usize])))
         {
             return Err(Malformed::TargetsTogether);
         }
@@ -119,6 +119,11 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
 /// Whether `spec` asks for exactly one target permanent.
 const fn one_permanent(spec: &TargetSpec) -> bool {
     matches!(spec.kind, TargetKind::Permanent) && spec.count == 1 && !spec.optional
+}
+
+/// Whether `spec` asks for exactly one target player.
+const fn one_player(spec: &TargetSpec) -> bool {
+    matches!(spec.kind, TargetKind::Player) && spec.count == 1 && !spec.optional
 }
 
 /// Whether the rules can compare the targets of `spec` with each other as it asks

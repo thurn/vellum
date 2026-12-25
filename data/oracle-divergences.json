@@ -2210,5 +2210,26 @@
     "scenario": "Falco Spara casts a card with morph face down for a counter too",
     "cr": "CR 702.37a (https://yawgatog.com/resources/magic-rules/#R70237a): \"Morph is a static ability that functions in any zone from which you could play the card it’s on\"",
     "reason": "XMage offers no morph cast of the top card of the library, because its class for Falco Spara gives the added cost to the card's own cost alone. A face-down creature spell is a spell like any other, so Falco Spara lets it be cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Fall of Kroog",
+    "scenario": "an opponent with no land cannot be chosen",
+    "cr": "CR 601.2c (https://yawgatog.com/resources/magic-rules/#R6012c): \"The player announces their choice of an appropriate object or player for each target the spell requires.\"",
+    "reason": "XMage cannot cast The Fall of Kroog at all: TheFallOfKroogTarget.possibleTargets reads the chosen opponent from the spell on the stack, and returns nothing while the card is still in hand, so the cast is never offered. Forge plays it as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Fall of Kroog",
+    "scenario": "only the chosen opponent's land may be destroyed",
+    "cr": "CR 601.2c (https://yawgatog.com/resources/magic-rules/#R6012c): \"The player announces their choice of an appropriate object or player for each target the spell requires.\"",
+    "reason": "XMage cannot cast The Fall of Kroog at all: TheFallOfKroogTarget.possibleTargets reads the chosen opponent from the spell on the stack, and returns nothing while the card is still in hand, so the cast is never offered. Forge plays it as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Fall of Kroog",
+    "scenario": "generated 2: cast from hand with regeneration shields",
+    "cr": "CR 601.2c (https://yawgatog.com/resources/magic-rules/#R6012c): \"The player announces their choice of an appropriate object or player for each target the spell requires.\"",
+    "reason": "XMage cannot cast The Fall of Kroog at all: TheFallOfKroogTarget.possibleTargets reads the chosen opponent from the spell on the stack, and returns nothing while the card is still in hand, so the cast is never offered. Forge plays it as Vellum does."
   }
 ]

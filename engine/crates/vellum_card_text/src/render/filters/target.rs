@@ -95,7 +95,13 @@ impl Ctx {
         };
         // "Return another target creature card": than the one that died.
         let of_the_dead = spec.other_than_that && spec.kind == TargetKind::GraveyardCard;
-        let other = match spec.other || spec.distinct || of_the_dead {
+        // "That player controls" of a player target is distinct only so that the rules link
+        // the two: a permanent is never "another" than a player.
+        let follows_player = spec.controlled_by_target.is_some_and(|of| {
+            (self.targets.get(usize::from(of)))
+                .is_some_and(|first| first.kind == TargetKind::Player)
+        });
+        let other = match spec.other || (spec.distinct && !follows_player) || of_the_dead {
             true if spec.count == 1 && !spec.optional => "another ",
             true => "other ",
             false => "",
