@@ -7,7 +7,7 @@ use vellum_card::{Face, Filter, Words, Zone};
 use vellum_kernel::chosen::{CARD_TYPES, ChosenValue};
 use vellum_kernel::layout::Layout;
 
-use super::super::rule_change::accepts;
+use super::super::rule_change::{Spelled, accepts_spelled as accepts};
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 
@@ -25,6 +25,7 @@ pub(super) fn reads_chosen(t: &GameTable, spells: Filter) -> bool {
 /// spell is.
 #[cold]
 #[inline(never)]
+#[allow(clippy::too_many_arguments)]
 pub(super) fn accepts_with_chosen<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -32,13 +33,14 @@ pub(super) fn accepts_with_chosen<L: Layout>(
     spell: L::Slot,
     face: &Face,
     spells: Filter,
+    spelled: Option<&Spelled>,
     x: u64,
 ) -> bool {
     let one = |part: Filter| {
         if let Filter::Chosen(_) = part {
-            has_chosen_value(s, t, source, spell, face)
+            has_chosen_value(s, t, source, spell, face, spelled)
         } else {
-            accepts(part, face, x)
+            accepts(part, face, spelled, x)
         }
     };
     if let Filter::All(parts) = spells {
@@ -58,14 +60,19 @@ fn has_chosen_value<L: Layout>(
     source: L::Slot,
     spell: L::Slot,
     face: &Face,
+    spelled: Option<&Spelled>,
 ) -> bool {
+    let types = spelled.map_or(face.types, |c| c.types);
     match s.chosen(source) {
-        Some(ChosenValue::CardType(n)) => face.types.intersects(CARD_TYPES[usize::from(n)].0),
+        Some(ChosenValue::CardType(n)) => types.intersects(CARD_TYPES[usize::from(n)].0),
         Some(value @ ChosenValue::CreatureType(_)) => value.is_of(
             t,
-            face.types,
+            types,
             face.defined_colors(),
-            t.subtypes().of(face.subtypes.read(&Words::NONE)),
+            spelled.map_or_else(
+                || t.subtypes().of(face.subtypes.read(&Words::NONE)),
+                |c| c.subtypes,
+            ),
         ),
         _ => has_chosen_name(s, t, source, spell, face),
     }

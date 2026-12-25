@@ -3,11 +3,11 @@
 //!
 //! Implements: none. Reads and updates the count of matching spells cast each turn.
 
-use vellum_card::{Face, Governed};
+use vellum_card::{Castings, Face, Governed};
 use vellum_kernel::layout::{Layout, UnsignedNumber as _};
 use vellum_kernel::rule_changes::RuleId;
 
-use super::super::rule_change::accepts;
+use super::super::rule_change::{Spelled, accepts_spelled};
 use super::cast_from_its_zone;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -52,13 +52,17 @@ pub(crate) fn count_matching_casts<L: Layout>(
     face: &Face,
     x: u64,
 ) -> Result<(), Full> {
+    // The spell is on the stack by now, so the options it was cast with say nothing more.
+    let spelled = Spelled::of(s, t, player, spell, face, Castings::NONE);
     for id in t.rules_counting_spells().iter() {
         let (Governed::SpellCosts { spells, .. } | Governed::AlternativeCost { spells, .. }) =
             t.rule(id).what
         else {
             unreachable!("a rule change about what a spell costs");
         };
-        if accepts(spells, face, x) && cast_from_its_zone(s, t, player, spell, spells) {
+        if accepts_spelled(spells, face, spelled.as_ref(), x)
+            && cast_from_its_zone(s, t, player, spell, spells)
+        {
             s.count_matching(t, id, player)?;
         }
     }

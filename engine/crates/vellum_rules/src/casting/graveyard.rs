@@ -30,7 +30,7 @@ use vellum_card::{
 use vellum_kernel::effects::{LayerChange, Resolved};
 use vellum_kernel::reference::Spell;
 
-use crate::continuous::rule_change;
+use crate::continuous::rule_change::{self, Spelled};
 use crate::decision::Opt;
 use crate::fixed::Full;
 use crate::game::{Game, life};
@@ -363,7 +363,41 @@ pub(super) fn life_to_begin<L: Layout>(
     if !t.can(Capability::CastsFromGraveyard) || s.object(slot).zone() != Zone::Graveyard {
         return 0;
     }
-    life_of_permission(s, t, player, slot, at, costs, x)
+    permission_to_begin(s, t, player, slot, at, costs, x).map_or(0, |(_, life)| life)
+}
+
+/// Adds to `spelled` what the permission that casting the card in `slot`, still in `player`'s
+/// graveyard, relies on would say of the spell, as it says once the spell is on the stack
+/// ([`change_spell`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn types_to_come<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    at: FaceIx,
+    costs: Castings,
+    spelled: &mut Spelled,
+) {
+    if !t.can(Capability::CastsFromGraveyard) || s.object(slot).zone() != Zone::Graveyard {
+        return;
+    }
+    let Some((rule, _)) = permission_to_begin(s, t, player, slot, at, costs, 0) else {
+        return;
+    };
+    for &modification in terms(t, rule).changed {
+        match LayerChange::<L>::resolve(modification, t, player, &Words::NONE, &|| None) {
+            Ok(Resolved::Apply(LayerChange::AddTypes(types))) => {
+                spelled.types = spelled.types.union(types);
+            }
+            Ok(Resolved::Apply(LayerChange::AddSubtype(subtype))) => {
+                spelled.subtypes = spelled.subtypes.with(t.subtypes(), subtype);
+            }
+            // The definition check holds these to added card types and subtypes.
+            _ => {}
+        }
+    }
 }
 
 #[cold]
@@ -372,7 +406,7 @@ pub(super) fn life_to_begin<L: Layout>(
     clippy::disallowed_methods,
     reason = "reads the face being cast (see CR 709.3b)"
 )]
-fn life_of_permission<L: Layout>(
+fn permission_to_begin<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
@@ -380,7 +414,7 @@ fn life_of_permission<L: Layout>(
     at: FaceIx,
     costs: Castings,
     x: u64,
-) -> u8 {
+) -> Option<(RuleId, u8)> {
     let face = s.copiable(slot).turned(t, at).face(t);
     let own_cost = costs.paid(face, t.keyed_grants()).any(|option| {
         option.from_graveyard()
@@ -390,10 +424,10 @@ fn life_of_permission<L: Layout>(
         || super::start::permission(s, t, player, slot, at).is_some()
         || super::legal::use_self_graveyard_permission(s, t, player, slot, at)
     {
-        return 0;
+        return None;
     }
     let x = u8::try_from(x).unwrap_or(u8::MAX);
-    relied_on(s, t, player, face, x).map_or(0, |(_, life)| life)
+    relied_on(s, t, player, face, x)
 }
 
 /// The counter that the permanent the spell in `slot` becomes enters with, as the rule change it

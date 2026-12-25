@@ -321,6 +321,30 @@ def sacrifice_tap_text(abilities: list[Json], made: Json) -> str | None:
     return "{T}, Sacrifice {this}: Add " + SYMBOLS[color] * printed
 
 
+def restricted_life_text(abilities: list[Json], made: Json) -> str | None:
+    """Voldaren Estate's "{T}, Pay 1 life: Add one mana of any color. Spend this mana only
+    to ...", as XMage's text starts, where it made `made`."""
+    if not made["restricted"] or made.get("amount", 1) != 1:
+        return None
+    found = []
+    for ability in abilities:
+        cost = cast(Json, ability.get("cost", {}))
+        parts = cast(list[Json], cost.get("parts", []))
+        if (
+            ability["kind"] != "Mana"
+            or not ability.get("restricted")
+            or cost.get("mana")
+            or [p["action"] for p in parts] != ["Tap", "Life"]
+        ):
+            continue
+        colors = cast(list[str], cast(Json, ability["produces"])["colors"])
+        if set(colors) == set(SYMBOLS) - {"Colorless"}:
+            found.append(
+                f"{{T}}, Pay {parts[1]['amount']} life: Add one mana of any color"
+            )
+    return found[0] if len(found) == 1 else None
+
+
 def priced_made_text(
     abilities: list[Json], paragraphs: list[str], made: list[Json]
 ) -> str | None:

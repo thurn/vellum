@@ -16,7 +16,7 @@ use vellum_card::{AlsoPays, ManaRestriction, ObjectAbility, ZoneSet};
 
 use crate::card::{Castings, Face, FaceIx, Keywords, ManaColor, Words};
 use crate::continuous::ability_cost::is_raised;
-use crate::continuous::rule_change;
+use crate::continuous::rule_change::{self, Spelled};
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -86,6 +86,10 @@ pub struct Paying<L: Layout = Small> {
     /// Whether the cost paid has an {X} symbol in it ([`AlsoPays::CostsWithX`], [`with_x`]).
     contains_x: bool,
     spared: Spared<L>,
+    /// The card of a spell not yet on the stack, and the options it would be cast with, which
+    /// say what types it would have there ([`Paying::spelled`]).
+    card_at: Option<L::Slot>,
+    costs: Castings,
 }
 
 impl<L: Layout> Paying<L> {
@@ -104,6 +108,8 @@ impl<L: Layout> Paying<L> {
         exhausts: false,
         contains_x: false,
         spared: Spared::None,
+        card_at: None,
+        costs: Castings::NONE,
     };
 
     /// A payment for casting `face` of `card`, which is not yet on the stack.
@@ -167,6 +173,7 @@ impl<L: Layout> Paying<L> {
             from: Some(s.object(slot).zone()),
             contains_x: contains_x(t, t.def(card).face(face), Castings::NONE, false),
             spared,
+            card_at: Some(slot),
             ..Paying::card(card, face)
         }
     }
@@ -374,9 +381,29 @@ impl<L: Layout> Paying<L> {
         }
         let spell: &Face = t.def(card).face(face);
         if restriction.cast.reads_chosen() {
-            return spell_has_chosen(t, restriction.cast, card, face, spell, chosen_type);
+            let spelled = self.spelled(s, t, spell);
+            return spell_has_chosen(
+                t,
+                restriction.cast,
+                card,
+                face,
+                spell,
+                spelled.as_ref(),
+                chosen_type,
+            );
         }
-        rule_change::accepts(restriction.cast, spell, 0)
+        let spelled = self.spelled(s, t, spell);
+        rule_change::accepts_spelled(restriction.cast, spell, spelled.as_ref(), 0)
+    }
+
+    /// The types of the spell paid for, where they may differ from those of its face `spell`
+    /// ([`Spelled::of`]). The player only matters to a card not yet on the stack, which is cast
+    /// by its owner, or on their own turn from a graveyard that all share.
+    #[inline]
+    fn spelled<'t>(&self, s: &State<L>, t: &'t GameTable, spell: &Face) -> Option<Spelled<'t>> {
+        let slot = self.object.map(Spell::slot).or(self.card_at)?;
+        let player = (s.controller_or_owner(slot)).unwrap_or_else(|| s.turn().active());
+        Spelled::of(s, t, player, slot, spell, self.costs)
     }
 }
 
@@ -711,7 +738,7 @@ pub(crate) fn accepted_entries<L: Layout>(
             && !out.push_if_room((
                 i,
                 u8::try_from(mana.color.index()).expect("one of six mana kinds"),
-                paying.rides(t, mana.restriction),
+                paying.rides(s, t, mana.restriction),
             ))
         {
             break;

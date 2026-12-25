@@ -8,7 +8,7 @@ use vellum_kernel::layout::Layout;
 use vellum_kernel::rule_changes::RuleKind;
 
 use super::changes::CostChanges;
-use super::{accepts, cost_rule_holds, count_of, own};
+use super::{Spelled, accepts_spelled as accepts, cost_rule_holds, count_of, own};
 use crate::filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -54,6 +54,7 @@ pub(crate) struct TargetPrices<'a, L: Layout> {
     s: &'a State<L>,
     t: &'a GameTable,
     face: &'a Face,
+    spelled: Option<Spelled<'a>>,
     x: u64,
     rules: Vec<PricedRule<L>>,
 }
@@ -74,6 +75,7 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
         x: u64,
     ) -> Result<Self, Full> {
         let mut rules = Vec::new();
+        let spelled = spell.and_then(|spell| Spelled::of(s, t, player, spell, face, costs));
         let mut add = |spells, source, you, change| -> Result<(), Full> {
             let mut changes = CostChanges::default();
             changes.add(change, count_of(s, t, source, you, player, change)?);
@@ -99,7 +101,7 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
         let may_apply = |spells: Filter, players: &Players, you| {
             spells.reads_spell_targets()
                 && filter::is_for(players, player, you)
-                && verdict(spells, face, x, &mut |_, _| None) != Some(false)
+                && verdict(spells, face, spelled.as_ref(), x, &mut |_, _| None) != Some(false)
         };
         if t.can(Capability::SelfCostReduction)
             && let Some(spell) = spell
@@ -134,6 +136,7 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
             s,
             t,
             face,
+            spelled,
             x,
             rules,
         })
@@ -194,10 +197,16 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
         let mut answers = Vec::new();
         for rule in &self.rules {
             // Leaves every question open, so that none is skipped for one target and not another.
-            verdict(rule.spells, self.face, self.x, &mut |what, _| {
-                answers.push(self.matches(rule, &[target], what, false));
-                None
-            });
+            verdict(
+                rule.spells,
+                self.face,
+                self.spelled.as_ref(),
+                self.x,
+                &mut |what, _| {
+                    answers.push(self.matches(rule, &[target], what, false));
+                    None
+                },
+            );
         }
         answers
     }
@@ -213,7 +222,13 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
         rule: &PricedRule<L>,
         mut asks: impl FnMut(&Recipients, bool) -> Option<bool>,
     ) -> Option<bool> {
-        verdict(rule.spells, self.face, self.x, &mut asks)
+        verdict(
+            rule.spells,
+            self.face,
+            self.spelled.as_ref(),
+            self.x,
+            &mut asks,
+        )
     }
 
     fn matches(
@@ -260,12 +275,13 @@ pub(super) fn targeted<L: Layout>(
     t: &GameTable,
     spells: Filter,
     face: &Face,
+    spelled: Option<&Spelled>,
     x: u64,
     source: L::Slot,
     you: Seat,
     targets: &[Target<L>],
 ) -> bool {
-    verdict(spells, face, x, &mut |what, only| {
+    verdict(spells, face, spelled, x, &mut |what, only| {
         Some(targets_match(s, t, source, you, targets, what, only))
     }) == Some(true)
 }
@@ -291,6 +307,7 @@ fn targets_match<L: Layout>(
 fn verdict(
     spells: Filter,
     face: &Face,
+    spelled: Option<&Spelled>,
     x: u64,
     targets: &mut dyn FnMut(&Recipients, bool) -> Option<bool>,
 ) -> Option<bool> {
@@ -312,9 +329,9 @@ fn verdict(
     }
     match spells {
         Filter::Targets { what, only } => targets(what, only),
-        Filter::Not(inner) => verdict(*inner, face, x, targets).map(|answer| !answer),
-        Filter::All(filters) => joined(filters, false, |f| verdict(f, face, x, targets)),
-        Filter::AnyOf(filters) => joined(filters, true, |f| verdict(f, face, x, targets)),
+        Filter::Not(inner) => verdict(*inner, face, spelled, x, targets).map(|answer| !answer),
+        Filter::All(filters) => joined(filters, false, |f| verdict(f, face, spelled, x, targets)),
+        Filter::AnyOf(filters) => joined(filters, true, |f| verdict(f, face, spelled, x, targets)),
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
@@ -379,6 +396,6 @@ fn verdict(
         | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::Blocking
-        | Filter::Blocked => Some(accepts(spells, face, x)),
+        | Filter::Blocked => Some(accepts(spells, face, spelled, x)),
     }
 }

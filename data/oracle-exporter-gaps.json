@@ -3208,6 +3208,30 @@
   {
     "oracle": "xmage",
     "card": "Tarrian's Journal",
+    "scenario": "Voldaren Estate's mana pays for a Vampire spell of The Tomb of Aclazotz",
+    "gap": "XMage judges what may pay for a card in a graveyard by the types it has there, so it offers no cast paid with mana for Vampire spells, although the card's ruling makes the spell a Vampire on the stack. Neither oracle can play it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tarrian's Journal",
+    "scenario": "Voldaren Estate's mana pays for a Vampire spell of The Tomb of Aclazotz",
+    "gap": "Forge makes only the permanent a Vampire, not the spell, so it offers no cast paid with mana for Vampire spells. Neither oracle can play it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tarrian's Journal",
+    "scenario": "Urza's Incubator naming Vampire makes The Tomb of Aclazotz's spell cheaper",
+    "gap": "XMage determines the cost before the spell is a Vampire, so Urza's Incubator takes nothing off it. Neither oracle can play it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tarrian's Journal",
+    "scenario": "Urza's Incubator naming Vampire makes The Tomb of Aclazotz's spell cheaper",
+    "gap": "Forge makes only the permanent a Vampire, not the spell, so Urza's Incubator takes nothing off it. Neither oracle can play it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tarrian's Journal",
     "scenario": "two activations of The Tomb of Aclazotz allow two spells",
     "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "XMage asks which of the two activations' permissions allows the first cast, although they are alike. Vellum uses the first without asking, so the exporter has no answer to this extra choice. Forge plays the scenario."

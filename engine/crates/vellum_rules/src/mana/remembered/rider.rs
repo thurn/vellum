@@ -30,13 +30,21 @@ impl<L: Layout> Paying<L> {
         clippy::disallowed_methods,
         reason = "reads the face of the spell the mana is spent on"
     )]
-    pub(in crate::mana) fn rides(&self, t: &GameTable, restriction: RestrictionId) -> bool {
+    pub(in crate::mana) fn rides(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        restriction: RestrictionId,
+    ) -> bool {
         let Some(rider) = t.restriction(restriction).rider else {
             return false;
         };
         rider.spells().is_none_or(|spells| {
-            (self.spell)
-                .is_some_and(|(card, face)| rule_change::accepts(spells, t.def(card).face(face), 0))
+            (self.spell).is_some_and(|(card, face)| {
+                let spell = t.def(card).face(face);
+                let spelled = self.spelled(s, t, spell);
+                rule_change::accepts_spelled(spells, spell, spelled.as_ref(), 0)
+            })
         })
     }
 
@@ -48,10 +56,10 @@ impl<L: Layout> Paying<L> {
     /// [CR 106.6a]: https://yawgatog.com/resources/magic-rules/#R1066a
     #[cold]
     #[inline(never)]
-    pub(in crate::mana) fn counts_riders(&self, t: &GameTable) -> bool {
+    pub(in crate::mana) fn counts_riders(&self, s: &State<L>, t: &GameTable) -> bool {
         t.restrictions().iter().any(|&restriction| {
             matches!(restriction.rider, Some(Rider::Triggers { .. }))
-                && (t.restriction_id(restriction)).is_some_and(|id| self.rides(t, id))
+                && (t.restriction_id(restriction)).is_some_and(|id| self.rides(s, t, id))
         })
     }
 }

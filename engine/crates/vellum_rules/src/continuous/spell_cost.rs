@@ -13,7 +13,9 @@ use vellum_kernel::layout::{Layout, Queue};
 use vellum_kernel::rule_changes::{RuleId, RuleKind, Rules};
 use vellum_kernel::trackers::Count;
 
-use super::rule_change::{accepts, any_maker_holds, in_a_scene, maker_of, merged_rules};
+use super::rule_change::{
+    Spelled, accepts, accepts_spelled, any_maker_holds, in_a_scene, maker_of, merged_rules,
+};
 use crate::filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -244,11 +246,23 @@ impl<L: Layout> SpellCosts<L> {
         if self.len == 0 && changes.is_none() && !own && self.started.is_empty() {
             return Ok(cost);
         }
+        let spelled = Spelled::of(s, t, player, spell, face, costs);
+        let spelled = spelled.as_ref();
         if !self.started.is_empty() {
-            started::add(s, t, self.started, player, spell, face, x, &mut changes);
+            started::add(
+                s,
+                t,
+                self.started,
+                player,
+                spell,
+                face,
+                spelled,
+                x,
+                &mut changes,
+            );
         }
         if own {
-            own_changes(s, t, player, spell, face, costs, x, &mut changes)?;
+            own_changes(s, t, player, spell, face, costs, spelled, x, &mut changes)?;
         }
         for (id, source) in self.active[..usize::from(self.len)].iter().flatten() {
             let Governed::SpellCosts { spells, change, .. } = t.rule(*id).what else {
@@ -257,12 +271,13 @@ impl<L: Layout> SpellCosts<L> {
             let applies = if !cast_from_its_zone(s, t, player, spell, spells) {
                 false
             } else if reads_chosen(t, spells) {
-                accepts_with_chosen(s, t, *source, spell, face, spells, x)
+                accepts_with_chosen(s, t, *source, spell, face, spells, spelled, x)
             } else if spells.reads_spell_targets() {
                 let controller = s.derived(*source).controller;
-                targeted(s, t, spells, face, x, *source, controller, chosen(s, spell))
+                let targets = chosen(s, spell);
+                targeted(s, t, spells, face, spelled, x, *source, controller, targets)
             } else {
-                accepts(spells, face, x)
+                accepts_spelled(spells, face, spelled, x)
             };
             if applies {
                 let by = match change {
@@ -554,12 +569,14 @@ fn changed_cost<L: Layout, S: SymbolCount>(
 ) -> Result<ManaCost<u64, S>, Full> {
     let mut changes = CostChanges::default();
     changes.less = less;
+    let spelled = Spelled::of(s, t, player, spell, face, costs);
+    let spelled = spelled.as_ref();
     if t.can(Capability::SelfCostReduction) {
-        own_changes(s, t, player, spell, face, costs, x, &mut changes)?;
+        own_changes(s, t, player, spell, face, costs, spelled, x, &mut changes)?;
     }
     let started = s.started_rules_for(player).common(rules);
     if !started.is_empty() {
-        started::add(s, t, started, player, spell, face, x, &mut changes);
+        started::add(s, t, started, player, spell, face, spelled, x, &mut changes);
     }
     if first_spell_has_no_tax(s, t, player, rules) {
         return Ok(changes.apply(cost));
@@ -571,7 +588,8 @@ fn changed_cost<L: Layout, S: SymbolCount>(
         };
         if reads_chosen(t, spells)
             || spells.reads_spell_targets()
-            || accepts(spells, face, x) && cast_from_its_zone(s, t, player, spell, spells)
+            || accepts_spelled(spells, face, spelled, x)
+                && cast_from_its_zone(s, t, player, spell, spells)
         {
             matching = matching.with(id);
         }
@@ -594,9 +612,11 @@ fn changed_cost<L: Layout, S: SymbolCount>(
             if filter::is_for(&rule.players, player, d.controller)
                 && would_be_the_nth(s, t, id, player)
                 && (!reads_chosen(t, spells)
-                    || accepts_with_chosen(s, t, slot, spell, face, spells, x))
-                && (!spells.reads_spell_targets()
-                    || targeted(s, t, spells, face, x, slot, d.controller, chosen(s, spell)))
+                    || accepts_with_chosen(s, t, slot, spell, face, spells, spelled, x))
+                && (!spells.reads_spell_targets() || {
+                    let targets = chosen(s, spell);
+                    targeted(s, t, spells, face, spelled, x, slot, d.controller, targets)
+                })
                 && cost_rule_holds(s, t, slot, id, lost)
             {
                 let by = count_of(s, t, slot, d.controller, player, change)?;

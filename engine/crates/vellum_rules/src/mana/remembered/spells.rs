@@ -6,7 +6,7 @@ use vellum_card::Filter;
 use vellum_kernel::chosen::ChosenValue;
 
 use crate::card::{Face, FaceIx};
-use crate::continuous::rule_change;
+use crate::continuous::rule_change::{self, Spelled};
 use crate::layout::Small;
 use crate::table::GameTable;
 
@@ -14,14 +14,15 @@ use crate::table::GameTable;
 /// `spell`, before the mana is known: a part that reads the value the mana's source chose
 /// ([`Filter::Chosen`]) may pass, as each source of such mana chose its own. The payment
 /// reads that value of each mana it spends ([`super::Paying::accepts`]).
-pub(crate) fn may_pay_for(filter: Filter, spell: &Face) -> bool {
+pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled>) -> bool {
+    let may = |f: Filter| may_pay_for(f, spell, spelled);
     if !filter.reads_chosen() {
-        return rule_change::accepts(filter, spell, 0);
+        return rule_change::accepts_spelled(filter, spell, spelled, 0);
     }
     match filter {
         Filter::Chosen(_) | Filter::Not(_) => true,
-        Filter::All(fs) => fs.iter().all(|&f| may_pay_for(f, spell)),
-        Filter::AnyOf(fs) => fs.iter().any(|&f| may_pay_for(f, spell)),
+        Filter::All(fs) => fs.iter().all(|&f| may(f)),
+        Filter::AnyOf(fs) => fs.iter().any(|&f| may(f)),
         other @ (Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
@@ -86,7 +87,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face) -> bool {
         | Filter::HasActivatedAbility
         | Filter::NoAbilities
         | Filter::Targets { .. }
-        | Filter::InZone(_)) => rule_change::accepts(other, spell, 0),
+        | Filter::InZone(_)) => rule_change::accepts_spelled(other, spell, spelled, 0),
     }
 }
 
@@ -105,16 +106,17 @@ pub(super) fn spell_has_chosen(
     card: impl crate::ids::CardId,
     face: FaceIx,
     spell: &Face,
+    spelled: Option<&Spelled>,
     chosen: u8,
 ) -> bool {
-    let passes = |f: Filter| spell_has_chosen(t, f, card, face, spell, chosen);
+    let passes = |f: Filter| spell_has_chosen(t, f, card, face, spell, spelled, chosen);
     match filter {
         Filter::Chosen(kind) => ChosenValue::<Small>::of_number(kind, chosen).is_some_and(|v| {
             v.is_of(
                 t,
-                spell.types,
+                spelled.map_or(spell.types, |c| c.types),
                 spell.defined_colors(),
-                t.face_subtypes(card, face),
+                spelled.map_or_else(|| t.face_subtypes(card, face), |c| c.subtypes),
             )
         }),
         Filter::Not(f) => !passes(*f),
@@ -184,6 +186,6 @@ pub(super) fn spell_has_chosen(
         | Filter::HasActivatedAbility
         | Filter::NoAbilities
         | Filter::Targets { .. }
-        | Filter::InZone(_)) => rule_change::accepts(other, spell, 0),
+        | Filter::InZone(_)) => rule_change::accepts_spelled(other, spell, spelled, 0),
     }
 }
