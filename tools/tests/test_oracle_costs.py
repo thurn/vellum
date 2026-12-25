@@ -225,7 +225,7 @@ def test_learn_is_declined_only_for_the_ability_that_learns() -> None:
     # A decline queued as the other ability resolves would answer the real learn's questions.
     gain: Json = {"kind": "Activated", "instructions": [{"kind": "GainLife"}]}
     learn: Json = {"kind": "Activated", "instructions": [{"kind": "Learn"}]}
-    arch = cards("Arch", "", gain, learn)
+    arch: Cards = cards("Arch", "", gain, learn)
     top: Json = {"name": "Arch", "spell": False, "controller": 0}
     before = cast(Position, SimpleNamespace(stack=[top]))
 
