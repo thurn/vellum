@@ -234,7 +234,7 @@ impl Number {
                 _ => self.confirm.clone(),
             },
             caption: match self.purpose {
-                Purpose::CombatDamage => Msg::literal(value.n.to_string()),
+                Purpose::CombatDamage | Purpose::ChooseNumber => Msg::literal(value.n.to_string()),
                 Purpose::PhyrexianCost
                 | Purpose::Replicate
                 | Purpose::Multikicker

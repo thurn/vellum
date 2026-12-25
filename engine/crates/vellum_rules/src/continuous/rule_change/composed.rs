@@ -110,7 +110,8 @@ pub(super) fn accepts_composed(
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
-        | Filter::Chosen(_) => {
+        | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_) => {
             unreachable!("the card table refuses a filter that is not of a spell's own")
         }
     }

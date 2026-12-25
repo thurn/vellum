@@ -46,19 +46,20 @@ pub(super) fn anchors(this: &str, words: &[&str]) -> String {
 }
 
 /// What a player chooses a value of `kind` as: "a color", "a card name", "an opponent".
-pub(super) const fn kind(kind: ChosenKind) -> &'static str {
+pub(super) fn kind(kind: ChosenKind) -> String {
     match kind {
-        ChosenKind::Color => "a color",
-        ChosenKind::CreatureType => "a creature type",
-        ChosenKind::CardName => "a card name",
-        ChosenKind::Word => "a color word or a basic land type",
-        ChosenKind::Player => "a player",
-        ChosenKind::Opponent => "an opponent",
-        ChosenKind::BasicLandType => "a basic land type",
-        ChosenKind::CardType => "a card type",
-        ChosenKind::Parity => "odd or even",
+        ChosenKind::Color => "a color".to_owned(),
+        ChosenKind::CreatureType => "a creature type".to_owned(),
+        ChosenKind::CardName => "a card name".to_owned(),
+        ChosenKind::Word => "a color word or a basic land type".to_owned(),
+        ChosenKind::Player => "a player".to_owned(),
+        ChosenKind::Opponent => "an opponent".to_owned(),
+        ChosenKind::BasicLandType => "a basic land type".to_owned(),
+        ChosenKind::CardType => "a card type".to_owned(),
+        ChosenKind::Parity => "odd or even".to_owned(),
         // The face's own words are listed instead ([`anchors`]).
-        ChosenKind::Anchor => "an anchor word",
+        ChosenKind::Anchor => "an anchor word".to_owned(),
+        ChosenKind::Number { min, max } => format!("a number between {min} and {max}"),
     }
 }
 
@@ -78,6 +79,7 @@ pub(super) const fn filter(kind: ChosenKind) -> &'static str {
         ChosenKind::Word => "with the chosen word",
         ChosenKind::Parity => "with mana value of the chosen quality",
         ChosenKind::Anchor => "of the chosen word",
+        ChosenKind::Number { .. } => "of the chosen number",
     }
 }
 
@@ -94,6 +96,7 @@ pub(super) fn modification(verb: &str, plural: bool, kind: ChosenKind, set: bool
         ChosenKind::Word | ChosenKind::Anchor => ("word", "words"),
         ChosenKind::Player | ChosenKind::Opponent => ("player", "players"),
         ChosenKind::Parity => ("quality", "qualities"),
+        ChosenKind::Number { .. } => ("number", "numbers"),
     };
     if set {
         format!("{verb} the chosen {noun}")

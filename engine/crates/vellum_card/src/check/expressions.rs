@@ -123,6 +123,7 @@ impl Scope<'_> {
             | Amount::ColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::X
+            | Amount::ChosenNumber
                 if self.casting() =>
             {
                 Err(Malformed::CastCondition)
@@ -131,6 +132,7 @@ impl Scope<'_> {
             Amount::Fixed(_)
             | Amount::CrewersThisTurn
             | Amount::X
+            | Amount::ChosenNumber
             | Amount::ThatMany
             | Amount::CountersPaid
             | Amount::KeptOnTop

@@ -44,6 +44,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX

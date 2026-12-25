@@ -80,6 +80,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::HasWarp

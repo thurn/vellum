@@ -111,6 +111,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::Blocking
         | Filter::Blocked
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::Targets { .. }
         | Filter::HasFlashback
         | Filter::HasDisguise

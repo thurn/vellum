@@ -130,7 +130,8 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
-        | Filter::Chosen(_) => (false, false),
+        | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_) => (false, false),
         Filter::Not(part) => {
             let (t, f) = printed_outcomes(*part);
             (f, t)

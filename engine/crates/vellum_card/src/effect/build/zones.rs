@@ -596,6 +596,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::HasWarp

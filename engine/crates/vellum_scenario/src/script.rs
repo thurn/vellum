@@ -211,7 +211,8 @@ pub(crate) fn value_name<L: Layout>(
         ChosenValue::Color(_)
         | ChosenValue::Name(_)
         | ChosenValue::Word(_)
-        | ChosenValue::Player(_) => return None,
+        | ChosenValue::Player(_)
+        | ChosenValue::Number(_) => return None,
         ChosenValue::BasicLandType(n) => BASIC_LAND_TYPES[usize::from(n)],
         ChosenValue::CardType(n) => CARD_TYPES[usize::from(n)].1,
         ChosenValue::Parity(n) => PARITIES[usize::from(n)],

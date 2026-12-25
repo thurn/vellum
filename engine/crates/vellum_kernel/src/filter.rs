@@ -290,6 +290,7 @@ impl Evaluate for Filter {
             | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::Chosen(_)
+            | Filter::ChosenNumberIs(_)
             | Filter::Targets { .. }
             | Filter::SharesColorWithThis => combined(self, s, t, slot, you, words, u64::from(x)),
         }
@@ -503,6 +504,7 @@ fn matches_printed(
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
@@ -630,6 +632,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Token
         | Filter::Commander
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)

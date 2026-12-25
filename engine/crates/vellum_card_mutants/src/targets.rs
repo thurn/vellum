@@ -567,6 +567,21 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
             format!("not chosen {kind:?}"),
             Filter::Not(leak(Filter::Chosen(kind))),
         )],
+        Filter::ChosenNumberIs(stats) => {
+            let mut out = vec![(
+                "not chosen number".to_owned(),
+                Filter::Not(leak(Filter::ChosenNumberIs(stats))),
+            )];
+            if stats.len() > 1 {
+                for i in 0..stats.len() {
+                    let mut rest = stats.to_vec();
+                    let dropped = rest.remove(i);
+                    let rest: &'static [vellum_card::Stat] = Box::leak(rest.into_boxed_slice());
+                    out.push((format!("without {dropped:?}"), Filter::ChosenNumberIs(rest)));
+                }
+            }
+            out
+        }
         Filter::SharesCreatureTypeWithThis => vec![(
             "filter types Artifact".to_owned(),
             Filter::Types(Types::ARTIFACT),
@@ -792,6 +807,7 @@ fn not_parts(
                 | Filter::Commander
                 | Filter::WithCounter(None)
                 | Filter::Chosen(_)
+                | Filter::ChosenNumberIs(_)
         ))
     } else {
         inner_found.len()

@@ -352,6 +352,10 @@ prompt-distribute-counters =
 # confirms a division.
 prompt-submit-alone = Submit
 
+# Composed: no recording shows a number choice; "Submit" is `prompt-submit-alone`.
+prompt-choose-number =
+    .title = Choose a number.
+
 # Arena: UrGalw_f35w 57:11.5, RwKoGGUmw2k 23:07.5 ("Tap any number of other creatures you control
 # with total power 3 or more.", with Cancel and Submit; Submit counts the selected creatures'
 # total power, RwKoGGUmw2k 23:09.0). Auto Pay follows UI Conventions, "Paying with permanents".

@@ -263,6 +263,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::SpellsCastBefore
         | Amount::YourInstantsAndSorceriesCastBefore
         | Amount::ModesChosen
+        | Amount::ChosenNumber
         | Amount::TimesReplicated
         | Amount::TimesKicked
         | Amount::DamageTakenThisTurn(_)

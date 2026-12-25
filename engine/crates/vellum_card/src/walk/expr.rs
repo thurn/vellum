@@ -12,6 +12,7 @@ impl Filter {
         match self {
             Filter::Any
             | Filter::Chosen(_)
+            | Filter::ChosenNumberIs(_)
             | Filter::Types(_)
             | Filter::Supertypes(_)
             | Filter::Historic
@@ -207,6 +208,7 @@ impl Amount {
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
+            | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::CrewersThisTurn

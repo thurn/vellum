@@ -265,6 +265,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::Targets { .. }
         | Filter::InZone(_) => false,
     }

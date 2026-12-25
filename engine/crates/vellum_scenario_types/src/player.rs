@@ -294,6 +294,11 @@ impl Player {
         self.answers(DecisionKind::X, Pick::Number { n: n as u64 })
     }
 
+    /// Chooses a number in a range ("choose a number between 0 and 10").
+    pub const fn chooses_number(self, n: u8) -> Action {
+        self.answers(DecisionKind::Mode, Pick::Number { n: n as u64 })
+    }
+
     /// Declares the creature named `card` as an attacker.
     pub const fn attacks_with(self, card: &'static str) -> Action {
         self.chooses(DecisionKind::Attacker, card)

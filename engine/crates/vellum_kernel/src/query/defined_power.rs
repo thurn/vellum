@@ -368,6 +368,7 @@ impl<L: Layout> State<L> {
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
+            | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::DamageTakenThisTurn(_)
@@ -845,6 +846,7 @@ fn depends_on_you(filter: Filter) -> bool {
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::InZone(_) => false,
     }
 }

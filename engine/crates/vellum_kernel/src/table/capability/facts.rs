@@ -387,9 +387,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::ReadsDamagedPlayers.bit() | Capability::CombatDamageDealt.bit()
         }
         Node::Objects(Objects::DrawnThisTurn(_)) => Capability::DrawnMemo.bit(),
-        Node::Filter(Filter::Chosen(_)) | Node::Players(Players::Chosen) => {
-            Capability::ReadsChosen.bit()
-        }
+        Node::Filter(Filter::Chosen(_) | Filter::ChosenNumberIs(_))
+        | Node::Players(Players::Chosen) => Capability::ReadsChosen.bit(),
         Node::Players(Players::ControllerOf(Objects::TriggeredOn))
         | Node::Amount(
             Amount::Power(Objects::TriggeredOn)

@@ -285,6 +285,7 @@ impl Ctx {
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
+            | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::DamageTakenThisTurn(_)

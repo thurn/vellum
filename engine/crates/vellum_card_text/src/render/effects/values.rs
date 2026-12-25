@@ -30,7 +30,7 @@ impl Ctx {
         among: Option<&Filter>,
     ) -> String {
         let what = match (kind, among) {
-            (_, None) => crate::render::chosen::kind(kind).to_owned(),
+            (_, None) => crate::render::chosen::kind(kind),
             // "Choose artifact or enchantment".
             (ChosenKind::CardType, Some(&Filter::Types(types))) => {
                 crate::render::words::types(types).join(" or ")

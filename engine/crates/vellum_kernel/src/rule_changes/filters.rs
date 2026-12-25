@@ -11,6 +11,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
     match filter {
         // What a spell targets is no permanent's.
         Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
@@ -172,6 +173,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::Targets { .. }
         | Filter::InZone(_) => false,
     }

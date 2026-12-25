@@ -329,6 +329,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::Stat { .. }
         | Filter::HasWarp
         | Filter::Warped

@@ -208,6 +208,11 @@ impl Holes<'_> {
                 confirm: Msg::prompt_pay_any_life_confirm(0),
                 ..Said::default()
             },
+            Purpose::ChooseNumber => Said {
+                title: Msg::prompt_choose_number_title(),
+                confirm: Msg::prompt_submit_alone(),
+                ..Said::default()
+            },
             Purpose::PutCounters => Said {
                 title: Msg::prompt_put_counters_unnamed(counter_name(prompt.most)),
                 confirm: Msg::prompt_put_counters_confirm(0),

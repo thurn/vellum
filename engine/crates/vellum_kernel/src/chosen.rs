@@ -99,6 +99,11 @@ pub enum ChosenValue<L: Layout = Small> {
     ///
     /// [CR 607.2m]: https://yawgatog.com/resources/magic-rules/#R6072m
     Anchor(u8),
+    /// A number chosen in a range (see [CR 608.2d], see [CR 614.12a]).
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+    Number(u8),
 }
 
 /// Filler for a fixed-capacity list's unused places, never a value of its own.
@@ -129,7 +134,13 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
         | ChosenKind::CreatureType
         | ChosenKind::CardName
         | ChosenKind::Player
-        | ChosenKind::Opponent => None,
+        | ChosenKind::Opponent
+        | ChosenKind::Number { .. } => None,
+    };
+    let range = if let ChosenKind::Number { min, max } = kind {
+        Some(min..=max)
+    } else {
+        None
     };
     let creature_types =
         (kind == ChosenKind::CreatureType).then(|| t.subtypes().creature_types().map(|(n, _)| n));
@@ -140,6 +151,7 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
         matches!(kind, ChosenKind::CreatureType | ChosenKind::CardName).then_some(ANOTHER);
     (colors.into_iter().flatten())
         .chain(words.into_iter().flatten())
+        .chain(range.into_iter().flatten())
         .chain(creature_types.into_iter().flatten())
         .chain(names.into_iter().flatten())
         .chain(another)
@@ -159,6 +171,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::CardType(_) => ChosenKind::CardType,
             ChosenValue::Parity(_) => ChosenKind::Parity,
             ChosenValue::Anchor(_) => ChosenKind::Anchor,
+            ChosenValue::Number(_) => ChosenKind::ANY_NUMBER,
         }
     }
 
@@ -188,7 +201,8 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenKind::BasicLandType
             | ChosenKind::CardType
             | ChosenKind::Parity
-            | ChosenKind::Anchor => PlayerSet::NOBODY,
+            | ChosenKind::Anchor
+            | ChosenKind::Number { .. } => PlayerSet::NOBODY,
         };
         s.players_in_turn_order_from(chooser, players)
     }
@@ -218,6 +232,9 @@ impl<L: Layout> ChosenValue<L> {
                 ChosenValue::Parity(n)
             }
             ChosenKind::Anchor => ChosenValue::Anchor(n),
+            ChosenKind::Number { min, max } => {
+                (min..=max).contains(&n).then_some(ChosenValue::Number(n))?
+            }
             ChosenKind::CardName => match named {
                 Some(n) => ChosenValue::Name(Some(L::Card::try_from_index(usize::from(n))?)),
                 None => ChosenValue::Name(None),
@@ -240,7 +257,8 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::BasicLandType(n)
             | ChosenValue::CardType(n)
             | ChosenValue::Parity(n)
-            | ChosenValue::Anchor(n) => n,
+            | ChosenValue::Anchor(n)
+            | ChosenValue::Number(n) => n,
             ChosenValue::Player(seat) => seat.get(),
         }
     }
@@ -272,6 +290,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::CardType(n) => CARD_TYPES[usize::from(n)].1.to_owned(),
             ChosenValue::Parity(n) => PARITIES[usize::from(n)].to_owned(),
             ChosenValue::Anchor(n) => t.anchor(n).map_or("No word", |a| a.word()).to_owned(),
+            ChosenValue::Number(n) => n.to_string(),
         }
     }
 
@@ -316,7 +335,8 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::Word(_)
             | ChosenValue::Player(_)
             | ChosenValue::Parity(_)
-            | ChosenValue::Anchor(_) => false,
+            | ChosenValue::Anchor(_)
+            | ChosenValue::Number(_) => false,
         }
     }
 
@@ -341,7 +361,8 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::BasicLandType(_)
             | ChosenValue::CardType(_)
             | ChosenValue::Parity(_)
-            | ChosenValue::Anchor(_) => None,
+            | ChosenValue::Anchor(_)
+            | ChosenValue::Number(_) => None,
         }
     }
 
@@ -357,7 +378,8 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::BasicLandType(_)
             | ChosenValue::CardType(_)
             | ChosenValue::Parity(_)
-            | ChosenValue::Anchor(_) => None,
+            | ChosenValue::Anchor(_)
+            | ChosenValue::Number(_) => None,
         }
     }
 
@@ -373,7 +395,8 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::BasicLandType(_)
             | ChosenValue::CardType(_)
             | ChosenValue::Parity(_)
-            | ChosenValue::Anchor(_) => true,
+            | ChosenValue::Anchor(_)
+            | ChosenValue::Number(_) => true,
         }
     }
 
@@ -390,6 +413,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::CardType(n) => ChosenValue::CardType(n),
             ChosenValue::Parity(n) => ChosenValue::Parity(n),
             ChosenValue::Anchor(n) => ChosenValue::Anchor(n),
+            ChosenValue::Number(n) => ChosenValue::Number(n),
         }
     }
 }

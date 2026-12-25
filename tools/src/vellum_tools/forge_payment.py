@@ -134,6 +134,7 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
         "create-token-kind",
         "door",
         "one-of",
+        "choose-number",
     ):
         # Forge asks learn's one card, whether to forage, which token to create, an entering
         # permanent's anchor word or form, the door to unlock or lock, or which of two

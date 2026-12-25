@@ -126,7 +126,12 @@ pub(crate) fn decision_among<L: Layout>(
     for &n in Values::kept(t, kind, &keep).all() {
         options.push(Opt::Number(L::Count::from(n)))?;
     }
-    Ok(Decision::options(player, DecisionKind::ChooseObject, options, prompt).about(about))
+    let decision_kind = if matches!(kind, ChosenKind::Number { .. }) {
+        DecisionKind::Mode
+    } else {
+        DecisionKind::ChooseObject
+    };
+    Ok(Decision::options(player, decision_kind, options, prompt).about(about))
 }
 
 /// The values a page of a long catalog offers before its "another card" ([`page`]).
@@ -171,7 +176,12 @@ pub(crate) fn page<L: Layout>(
     if another {
         options.push(Opt::Number(L::Count::from(ANOTHER)))?;
     }
-    let d = Decision::options(player, DecisionKind::ChooseObject, options, prompt).about(about);
+    let decision_kind = if matches!(kind, ChosenKind::Number { .. }) {
+        DecisionKind::Mode
+    } else {
+        DecisionKind::ChooseObject
+    };
+    let d = Decision::options(player, decision_kind, options, prompt).about(about);
     Ok((d, more))
 }
 

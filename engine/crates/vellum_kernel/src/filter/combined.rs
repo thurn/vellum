@@ -146,6 +146,31 @@ pub(super) fn combined<L: Layout>(
         // which its reader passes; zero, no value, passes nothing.
         Filter::Chosen(kind) => crate::chosen::ChosenValue::<L>::of_x(kind, x)
             .is_some_and(|value| has_chosen(s, t, slot, value)),
+        // See CR 202.3e, see CR 208.3: X is the chosen number plus one; zero passes nothing.
+        // A creature, or a noncreature object off the battlefield with printed power and
+        // toughness (such as a Vehicle spell), has power and toughness; other objects have
+        // only mana value.
+        Filter::ChosenNumberIs(stats) => {
+            let Some(crate::chosen::ChosenValue::Number(chosen)) =
+                crate::chosen::ChosenValue::<L>::of_x(vellum_card::ChosenKind::ANY_NUMBER, x)
+            else {
+                return false;
+            };
+            let target = i64::from(chosen);
+            let has_pt = || {
+                s.types(t, slot).contains(vellum_card::Types::CREATURE)
+                    || (!s.object(slot).on_battlefield() && {
+                        let copiable = s.copiable(slot);
+                        copiable.excepted_pt(t).is_some()
+                            || (copiable.face(t).power.is_some()
+                                && copiable.face(t).toughness.is_some())
+                    })
+            };
+            stats.iter().any(|&stat| match stat {
+                Stat::ManaValue => s.filter_stat(t, slot, Stat::ManaValue) == target,
+                Stat::Power | Stat::Toughness => has_pt() && s.filter_stat(t, slot, stat) == target,
+            })
+        }
         Filter::Targets { what, only } => spell_targets(s, t, slot, what, only, you, words, x),
         Filter::HasFlashback => printed_flashback(s, t, slot),
         Filter::HasDisguise => has_disguise(s, t, slot),
@@ -539,6 +564,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::SharesColorWithThis => filter.matches(s, t, slot, you, words),
     }
 }

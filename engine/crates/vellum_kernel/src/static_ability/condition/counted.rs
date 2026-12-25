@@ -195,6 +195,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::SpellsCastBefore
         | Amount::YourInstantsAndSorceriesCastBefore
         | Amount::ModesChosen
+        | Amount::ChosenNumber
         | Amount::TimesReplicated
         | Amount::TimesKicked
         | Amount::DamageTakenThisTurn(_)

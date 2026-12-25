@@ -430,6 +430,13 @@ pub enum Amount {
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     OfEach(&'static Amount),
+    /// The number chosen earlier in this resolution ([`crate::Effect::ChooseValue`] of
+    /// [`crate::ChosenKind::Number`]; [CR 608.2d]), or else the number the source chose as it
+    /// entered ([CR 614.12a]). Zero if none was chosen.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+    ChosenNumber,
 }
 
 impl Amount {
@@ -497,6 +504,7 @@ impl Amount {
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
+            | Amount::ChosenNumber
             | Amount::ColorsSpent
             | Amount::ManaSpentOnEntrants
             | Amount::Divided { .. }
@@ -569,6 +577,7 @@ impl Amount {
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
+            | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::CrewersThisTurn

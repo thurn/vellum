@@ -118,6 +118,7 @@ impl Filter {
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
+            | Filter::ChosenNumberIs(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX

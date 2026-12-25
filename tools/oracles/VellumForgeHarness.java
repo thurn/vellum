@@ -4728,8 +4728,12 @@ public final class VellumForgeHarness {
             }
             // "Put up to three lore counters on it": Forge asks for each permanent.
             JsonObject put = run.takeFor(player, "put-counters");
-            return put == null ? super.chooseNumber(sa, title, min, max, params)
-                    : counters(put, min, max);
+            if (put != null) {
+                return counters(put, min, max);
+            }
+            JsonObject chosen = run.takeFollowingFor(player, "choose-number");
+            return chosen == null ? super.chooseNumber(sa, title, min, max, params)
+                    : counters(chosen, min, max);
         }
 
         /** The scripted number of counters, which Forge must allow. */
@@ -4745,6 +4749,10 @@ public final class VellumForgeHarness {
         public int chooseNumber(SpellAbility sa, String title, int min, int max) {
             if (sa != null && sa.isHarmonize()) {
                 return harmonizePower();
+            }
+            JsonObject chosen = run.takeFollowingFor(player, "choose-number");
+            if (chosen != null) {
+                return counters(chosen, min, max);
             }
             JsonObject pick = run.takeFor(player, "pay-any-counters");
             if (pick == null && min < max) {

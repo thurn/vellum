@@ -138,7 +138,8 @@ fn chooses_among(kind: ChosenKind, among: &Filter) -> bool {
         | ChosenKind::Anchor
         | ChosenKind::Player
         | ChosenKind::Opponent
-        | ChosenKind::BasicLandType => false,
+        | ChosenKind::BasicLandType
+        | ChosenKind::Number { .. } => false,
     }
 }
 
@@ -195,6 +196,12 @@ fn kinds(
             // (`Pending::EnterChoosing`), which an anchor word is not.
             (Replaced::ThisEnters, Rewrite::Choose(ChosenKind::Anchor, _))
                 if def.faces.iter().any(|face| face.types.contains(Types::LAND)) =>
+            {
+                return Err(Unreplaced::Rewrite);
+            }
+            // A number range must be non-empty.
+            (Replaced::ThisEnters, Rewrite::Choose(ChosenKind::Number { min, max }, _))
+                if min > max =>
             {
                 return Err(Unreplaced::Rewrite);
             }

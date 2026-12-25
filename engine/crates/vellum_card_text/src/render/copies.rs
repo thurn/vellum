@@ -319,6 +319,7 @@ impl Ctx {
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::ModesChosen
+            | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::DamageTakenThisTurn(_)

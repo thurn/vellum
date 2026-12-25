@@ -486,6 +486,11 @@ impl Ctx {
                 None => (then && !matches!(effect, Effect::GainLife { .. })) || joined_gain,
             };
             self.continued = goes_on && previous.and_then(subject_of) == subject_of(effect);
+            self.state_you |= and
+                && subject_of(effect) == Some(Players::You)
+                && previous
+                    .and_then(subject_of)
+                    .is_some_and(|s| s != Players::You);
             self.new_sentence(previous, effect, then || and);
             self.still_land_follows = super::combined::keeps_land(effect, rest.first());
             let mut more = self.sequence_step(previous, made, effect, clauses.is_empty());

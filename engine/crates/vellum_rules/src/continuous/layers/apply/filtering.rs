@@ -150,6 +150,7 @@ pub(super) fn passes<L: Layout>(
         Filter::All(filters) => filters.iter().all(|&filter| passes(s, t, filter, i, by)),
         Filter::AnyOf(filters) => filters.iter().any(|&filter| passes(s, t, filter, i, by)),
         Filter::Stat { .. }
+        | Filter::ChosenNumberIs(_)
         | Filter::HasDisguise
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::HasWarp
@@ -247,6 +248,7 @@ pub(super) fn any<L: Layout>(
 /// The characteristics `filter` reads of a permanent's layer results ([`passes`]): whether it
 /// is tapped or attacking, is a token, its name and its mana value are the object's, which no layer after
 /// the first changes.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
     match filter {
         Filter::Any
@@ -296,8 +298,10 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
             | ChosenKind::Opponent
             | ChosenKind::Word
             | ChosenKind::Parity
-            | ChosenKind::Anchor,
+            | ChosenKind::Anchor
+            | ChosenKind::Number { .. },
         )
+        | Filter::ChosenNumberIs(_)
         | Filter::HasFlashback
         | Filter::HasAdventure
         | Filter::Modal

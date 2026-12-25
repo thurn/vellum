@@ -164,7 +164,7 @@ def queue_answer(
     if chosen := oracle_choices.xmage_choice(exporter.faces.oracle, asked, pick, p):
         exporter.emit(f"setChoice({who}, {chosen});")
         return
-    if asked in ("pay-any-counters", "pay-any-life", "put-counters"):
+    if asked in ("pay-any-counters", "pay-any-life", "put-counters", "choose-number"):
         # XMage asks how many counters to pay or put with `getAmount`, which its test player answers
         # from an "X=" choice, and asks nothing when the player has none.
         n = cast(int, pick["n"])

@@ -1,0 +1,367 @@
+//! The const queries on [`Filter`] that inspect chosen-value predicates.
+
+use super::Filter;
+use crate::ChosenKind;
+use crate::effect::Players;
+
+impl Filter {
+    /// Whether this reads a value its source chose ([`Filter::Chosen`]) or the chosen player
+    /// (`Filter::Whose(&Players::Chosen)`, `Filter::Owned(&Players::Chosen)`), itself or
+    /// through a filter it is made of: its reader passes the chosen value as X.
+    pub const fn reads_chosen(&self) -> bool {
+        match self {
+            Filter::Chosen(_)
+            | Filter::ChosenNumberIs(_)
+            | Filter::Whose(Players::Chosen)
+            | Filter::Owned(Players::Chosen) => true,
+            Filter::Not(filter) => filter.reads_chosen(),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                let mut i = 0;
+                while i < filters.len() {
+                    if filters[i].reads_chosen() {
+                        return true;
+                    }
+                    i += 1;
+                }
+                false
+            }
+            Filter::Whose(_)
+            | Filter::Owned(_)
+            | Filter::OwnedByController
+            | Filter::Any
+            | Filter::Types(_)
+            | Filter::Supertypes(_)
+            | Filter::Historic
+            | Filter::SubtypeWord(_)
+            | Filter::ColorWords(_)
+            | Filter::Colorless
+            | Filter::SharesColorWithThis
+            | Filter::Colored
+            | Filter::Tapped
+            | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingPlayer(_)
+            | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
+            | Filter::EnteredThisTurn
+            | Filter::PutIntoGraveyardThisTurn
+            | Filter::DealtDamageThisTurn
+            | Filter::HasDealtDamage
+            | Filter::DealtDamageAsSourceThisTurn
+            | Filter::AttackedThisCombat
+            | Filter::AttackedThisTurn
+            | Filter::WithCounter(_)
+            | Filter::Token
+            | Filter::Commander
+            | Filter::Named(_)
+            | Filter::SameNameAs(_)
+            | Filter::AttachedTo(_)
+            | Filter::InCombatWith(..)
+            | Filter::OneOf(_)
+            | Filter::Stat { .. }
+            | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
+            | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
+            | Filter::Renowned
+            | Filter::Suspected
+            | Filter::GreatestOfController(..)
+            | Filter::SharesNameWithAnother(_)
+            | Filter::Unpaired
+            | Filter::RingBearer(_)
+            | Filter::FaceDown
+            | Filter::Nameless
+            | Filter::Saddled
+            | Filter::HasFlashback
+            | Filter::HasDisguise
+            | Filter::HasAdventure
+            | Filter::Modal
+            | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::DealtDamageByThisThisTurn
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::EquippedWith(_)
+            | Filter::Enchanted { .. }
+            | Filter::EnchantedByYou
+            | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
+            | Filter::NoAbilities
+            | Filter::Targets { .. }
+            | Filter::InZone(_) => false,
+        }
+    }
+
+    /// The kind of the chosen value this reads ([`Filter::Chosen`]), the first one found
+    /// itself or through a filter it is made of. A chosen player is no [`Filter::Chosen`].
+    pub const fn chosen_kind(&self) -> Option<ChosenKind> {
+        match self {
+            Filter::Chosen(kind) => Some(*kind),
+            Filter::ChosenNumberIs(_) => Some(ChosenKind::ANY_NUMBER),
+            Filter::Not(filter) => filter.chosen_kind(),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                let mut i = 0;
+                while i < filters.len() {
+                    if let Some(kind) = filters[i].chosen_kind() {
+                        return Some(kind);
+                    }
+                    i += 1;
+                }
+                None
+            }
+            Filter::Whose(_)
+            | Filter::Owned(_)
+            | Filter::OwnedByController
+            | Filter::Any
+            | Filter::Types(_)
+            | Filter::Supertypes(_)
+            | Filter::Historic
+            | Filter::SubtypeWord(_)
+            | Filter::ColorWords(_)
+            | Filter::Colorless
+            | Filter::SharesColorWithThis
+            | Filter::Colored
+            | Filter::Tapped
+            | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingPlayer(_)
+            | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
+            | Filter::EnteredThisTurn
+            | Filter::PutIntoGraveyardThisTurn
+            | Filter::DealtDamageThisTurn
+            | Filter::HasDealtDamage
+            | Filter::DealtDamageAsSourceThisTurn
+            | Filter::AttackedThisCombat
+            | Filter::AttackedThisTurn
+            | Filter::WithCounter(_)
+            | Filter::Token
+            | Filter::Commander
+            | Filter::Named(_)
+            | Filter::SameNameAs(_)
+            | Filter::AttachedTo(_)
+            | Filter::InCombatWith(..)
+            | Filter::OneOf(_)
+            | Filter::Stat { .. }
+            | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
+            | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
+            | Filter::Renowned
+            | Filter::Suspected
+            | Filter::GreatestOfController(..)
+            | Filter::SharesNameWithAnother(_)
+            | Filter::Unpaired
+            | Filter::RingBearer(_)
+            | Filter::FaceDown
+            | Filter::Nameless
+            | Filter::Saddled
+            | Filter::HasFlashback
+            | Filter::HasDisguise
+            | Filter::HasAdventure
+            | Filter::Modal
+            | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::DealtDamageByThisThisTurn
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::EquippedWith(_)
+            | Filter::Enchanted { .. }
+            | Filter::EnchantedByYou
+            | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
+            | Filter::NoAbilities
+            | Filter::Targets { .. }
+            | Filter::InZone(_) => None,
+        }
+    }
+
+    /// How many chosen values this reads as X ([`Filter::reads_chosen`]), itself or through
+    /// the filters it is made of: a chosen name is compared by its reader and counts none
+    /// (`check`'s `Malformed::ChosenValues`).
+    pub const fn chosen_values(&self) -> usize {
+        match self {
+            Filter::Chosen(ChosenKind::CardName) => 0,
+            Filter::Chosen(_)
+            | Filter::ChosenNumberIs(_)
+            | Filter::Whose(Players::Chosen)
+            | Filter::Owned(Players::Chosen) => 1,
+            Filter::Not(filter) => filter.chosen_values(),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                let mut total = 0;
+                let mut i = 0;
+                while i < filters.len() {
+                    total += filters[i].chosen_values();
+                    i += 1;
+                }
+                total
+            }
+            Filter::Whose(_)
+            | Filter::Owned(_)
+            | Filter::OwnedByController
+            | Filter::Any
+            | Filter::Types(_)
+            | Filter::Supertypes(_)
+            | Filter::Historic
+            | Filter::SubtypeWord(_)
+            | Filter::ColorWords(_)
+            | Filter::Colorless
+            | Filter::SharesColorWithThis
+            | Filter::Colored
+            | Filter::Tapped
+            | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingPlayer(_)
+            | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
+            | Filter::EnteredThisTurn
+            | Filter::PutIntoGraveyardThisTurn
+            | Filter::DealtDamageThisTurn
+            | Filter::HasDealtDamage
+            | Filter::DealtDamageAsSourceThisTurn
+            | Filter::AttackedThisCombat
+            | Filter::AttackedThisTurn
+            | Filter::WithCounter(_)
+            | Filter::Token
+            | Filter::Commander
+            | Filter::Named(_)
+            | Filter::SameNameAs(_)
+            | Filter::AttachedTo(_)
+            | Filter::InCombatWith(..)
+            | Filter::OneOf(_)
+            | Filter::Stat { .. }
+            | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
+            | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
+            | Filter::Renowned
+            | Filter::Suspected
+            | Filter::GreatestOfController(..)
+            | Filter::SharesNameWithAnother(_)
+            | Filter::Unpaired
+            | Filter::RingBearer(_)
+            | Filter::FaceDown
+            | Filter::Nameless
+            | Filter::Saddled
+            | Filter::HasFlashback
+            | Filter::HasDisguise
+            | Filter::HasAdventure
+            | Filter::Modal
+            | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::DealtDamageByThisThisTurn
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::EquippedWith(_)
+            | Filter::Enchanted { .. }
+            | Filter::EnchantedByYou
+            | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
+            | Filter::NoAbilities
+            | Filter::Targets { .. }
+            | Filter::InZone(_) => 0,
+        }
+    }
+
+    /// Whether this is or has a [`Filter::Chosen`] of a player or a word, which are no
+    /// characteristics (`check`'s `Malformed::ChosenValues`).
+    pub const fn chooses_no_characteristic(&self) -> bool {
+        match self {
+            Filter::Chosen(kind) => matches!(
+                kind,
+                ChosenKind::Player
+                    | ChosenKind::Opponent
+                    | ChosenKind::Word
+                    | ChosenKind::Number { .. }
+            ),
+            Filter::ChosenNumberIs(stats) => stats.is_empty(),
+            Filter::Not(filter) => filter.chooses_no_characteristic(),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                let mut i = 0;
+                while i < filters.len() {
+                    if filters[i].chooses_no_characteristic() {
+                        return true;
+                    }
+                    i += 1;
+                }
+                false
+            }
+            Filter::Whose(_)
+            | Filter::Owned(_)
+            | Filter::OwnedByController
+            | Filter::Any
+            | Filter::Types(_)
+            | Filter::Supertypes(_)
+            | Filter::Historic
+            | Filter::SubtypeWord(_)
+            | Filter::ColorWords(_)
+            | Filter::Colorless
+            | Filter::SharesColorWithThis
+            | Filter::Colored
+            | Filter::Tapped
+            | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingPlayer(_)
+            | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
+            | Filter::EnteredThisTurn
+            | Filter::PutIntoGraveyardThisTurn
+            | Filter::DealtDamageThisTurn
+            | Filter::HasDealtDamage
+            | Filter::DealtDamageAsSourceThisTurn
+            | Filter::AttackedThisCombat
+            | Filter::AttackedThisTurn
+            | Filter::WithCounter(_)
+            | Filter::Token
+            | Filter::Commander
+            | Filter::Named(_)
+            | Filter::SameNameAs(_)
+            | Filter::AttachedTo(_)
+            | Filter::InCombatWith(..)
+            | Filter::OneOf(_)
+            | Filter::Stat { .. }
+            | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
+            | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
+            | Filter::Renowned
+            | Filter::Suspected
+            | Filter::GreatestOfController(..)
+            | Filter::SharesNameWithAnother(_)
+            | Filter::Unpaired
+            | Filter::RingBearer(_)
+            | Filter::FaceDown
+            | Filter::Nameless
+            | Filter::Saddled
+            | Filter::HasFlashback
+            | Filter::HasDisguise
+            | Filter::HasAdventure
+            | Filter::Modal
+            | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::DealtDamageByThisThisTurn
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::EquippedWith(_)
+            | Filter::Enchanted { .. }
+            | Filter::EnchantedByYou
+            | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
+            | Filter::NoAbilities
+            | Filter::Targets { .. }
+            | Filter::InZone(_) => false,
+        }
+    }
+}

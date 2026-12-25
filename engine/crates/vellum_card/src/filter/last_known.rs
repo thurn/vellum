@@ -42,6 +42,7 @@ impl Filter {
             | Filter::Blocked
             | Filter::Blocking
             | Filter::Chosen(_)
+            | Filter::ChosenNumberIs(_)
             | Filter::ColorWords(_)
             | Filter::Colored
             | Filter::Colorless

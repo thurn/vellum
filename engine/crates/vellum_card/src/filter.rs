@@ -394,6 +394,15 @@ pub enum Filter {
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
     Chosen(ChosenKind),
+    /// An object with any of the listed characteristics (mana value, power, or toughness) equal
+    /// to the chosen number ([CR 607.2d], [CR 202.3e], [CR 208.3]). A creature, or a noncreature
+    /// object off the battlefield with printed power and toughness (such as a Vehicle spell), has
+    /// power and toughness; other objects have only mana value.
+    ///
+    /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+    /// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
+    /// [CR 208.3]: https://yawgatog.com/resources/magic-rules/#R2083
+    ChosenNumberIs(&'static [Stat]),
     /// A spell or ability on the stack that targets what `what` names ([CR 115.9b]): Akroan
     /// Skyguard's and Gnarlback Rhino's "a spell that targets this creature", Leyline of
     /// Resonance's "targets only a single creature you control" (`only`, [CR 115.9c]), Icefall
@@ -575,6 +584,7 @@ mod combat_side;
 mod crewed;
 mod damaged;
 mod last_known;
+mod chosen;
 mod queries;
 pub mod stat;
 

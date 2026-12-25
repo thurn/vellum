@@ -383,6 +383,7 @@ fn last_drop_in_filter(
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::Stat { .. }
         | Filter::HasWarp
         | Filter::Warped

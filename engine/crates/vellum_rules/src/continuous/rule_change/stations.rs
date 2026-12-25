@@ -141,6 +141,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::Blocking
         | Filter::Blocked
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::Targets { .. }
         | Filter::HasFlashback
         | Filter::HasDisguise

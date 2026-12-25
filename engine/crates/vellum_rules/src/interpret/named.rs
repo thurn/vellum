@@ -62,6 +62,14 @@ pub(crate) fn instruction<L: Layout>(
                 None => return Ok(Outcome::NOTHING),
             }
         }
+        None if let ChosenKind::Number { min, max } = kind => {
+            let prompt = Prompt::new(kind.purpose());
+            let numbers = (min..=max).map(L::Count::from);
+            let n = choices::number(game, resolution, player, numbers, prompt)?;
+            vellum_kernel::chosen::ChosenValue::Number(
+                vellum_kernel::UnsignedNumber::to_u8_saturating(n),
+            )
+        }
         None => choices::catalog(game, resolution, player, kind, Bitboard::EMPTY)?,
         Some(&filter) => {
             let t = game.table;
@@ -202,6 +210,7 @@ impl<L: Layout> Scene<'_, L> {
             // Another value is compared as X ([`ChosenValue::x`]): the one this resolution
             // chose, else the one its source chose as it entered.
             Filter::Chosen(_)
+            | Filter::ChosenNumberIs(_)
             | Filter::Whose(vellum_card::Players::Chosen)
             | Filter::Owned(vellum_card::Players::Chosen) => filter.matches_x(
                 self.s,

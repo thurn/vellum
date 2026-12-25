@@ -421,6 +421,20 @@ impl Ctx {
                 noun.chosen("of that type".to_owned());
             }
             Filter::Chosen(kind) => noun.chosen(super::chosen::filter(kind).to_owned()),
+            Filter::ChosenNumberIs(stats) => {
+                let names: Vec<String> = stats
+                    .iter()
+                    .map(|stat| match stat {
+                        crate::Stat::ManaValue => "mana value".to_owned(),
+                        crate::Stat::Power => "power".to_owned(),
+                        crate::Stat::Toughness => "toughness".to_owned(),
+                    })
+                    .collect();
+                noun.suffix(format!(
+                    "with {} equal to the chosen number",
+                    super::words::list(&names, "or")
+                ));
+            }
             Filter::Stat { stat, cmp, value } => self.add_stat(noun, stat, cmp, value),
             Filter::Renowned => noun.adjectives.push("renowned".to_owned()),
             Filter::Suspected => noun.adjectives.push("suspected".to_owned()),

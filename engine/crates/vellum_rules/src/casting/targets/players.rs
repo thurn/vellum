@@ -78,6 +78,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
+            | Filter::ChosenNumberIs(_)
             | Filter::Not(_)
             | Filter::All(_)
             | Filter::AnyOf(_)

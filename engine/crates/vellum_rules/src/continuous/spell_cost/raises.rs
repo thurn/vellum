@@ -362,6 +362,7 @@ fn verdict(
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::Stat { .. }
         | Filter::HasWarp
         | Filter::Warped

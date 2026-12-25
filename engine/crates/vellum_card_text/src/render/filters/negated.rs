@@ -163,6 +163,7 @@ impl Ctx {
             | Filter::NoAbilities
             | Filter::SameNameAs(_)
             | Filter::Chosen(_)
+            | Filter::ChosenNumberIs(_)
             | Filter::Targets { .. }
             | Filter::SharesColorWithThis
             | Filter::InZone(_)

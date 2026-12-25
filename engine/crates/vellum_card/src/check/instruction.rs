@@ -458,6 +458,10 @@ impl Scope<'_> {
                 Err(Malformed::ManaChange)
             }
             Effect::ChooseValue {
+                kind: crate::continuous::ChosenKind::Number { min, max },
+                ..
+            } if *min > *max => Err(Malformed::Chosen),
+            Effect::ChooseValue {
                 kind,
                 among: Some(filter),
                 ..

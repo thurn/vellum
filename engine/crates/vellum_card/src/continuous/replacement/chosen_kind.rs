@@ -56,9 +56,22 @@ pub enum ChosenKind {
     ///
     /// [CR 614.12c]: https://yawgatog.com/resources/magic-rules/#R61412c
     Anchor,
+    /// A whole number from `min` through `max` inclusive, chosen as a spell or ability resolves
+    /// ([CR 608.2d]) or as a permanent enters ([CR 614.12a]).
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+    Number { min: u8, max: u8 },
 }
 
 impl ChosenKind {
+    /// Any byte-sized chosen number, used as the canonical kind of a chosen number when
+    /// comparing kinds or mapping from [`Purpose::ChooseNumber`].
+    pub const ANY_NUMBER: ChosenKind = ChosenKind::Number {
+        min: 0,
+        max: u8::MAX,
+    };
+
     /// The purpose the choice is asked with.
     pub const fn purpose(self) -> Purpose {
         match self {
@@ -71,6 +84,7 @@ impl ChosenKind {
             ChosenKind::CardType => Purpose::CardType,
             ChosenKind::Parity => Purpose::Parity,
             ChosenKind::Anchor => Purpose::Anchor,
+            ChosenKind::Number { .. } => Purpose::ChooseNumber,
         }
     }
 
@@ -88,6 +102,7 @@ impl ChosenKind {
             Purpose::CardType => Some(ChosenKind::CardType),
             Purpose::Parity => Some(ChosenKind::Parity),
             Purpose::Anchor => Some(ChosenKind::Anchor),
+            Purpose::ChooseNumber => Some(ChosenKind::ANY_NUMBER),
             Purpose::Priority
             | Purpose::KeepTapped
             | Purpose::Proliferate

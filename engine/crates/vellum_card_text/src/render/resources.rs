@@ -197,6 +197,7 @@ impl Ctx {
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
+            | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::DamageTakenThisTurn(_)
@@ -267,6 +268,7 @@ impl Ctx {
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
+            | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::DamageTakenThisTurn(_)
@@ -381,6 +383,7 @@ impl Ctx {
                         | Amount::SpellsCastBefore
                         | Amount::YourInstantsAndSorceriesCastBefore
                         | Amount::ModesChosen
+                        | Amount::ChosenNumber
                         | Amount::TimesReplicated
                         | Amount::TimesKicked
                         | Amount::DamageTakenThisTurn(_)
@@ -630,6 +633,7 @@ impl Ctx {
                 | Amount::SpellsCastBefore
                 | Amount::YourInstantsAndSorceriesCastBefore
                 | Amount::ModesChosen
+                | Amount::ChosenNumber
                 | Amount::TimesReplicated
                 | Amount::TimesKicked
                 | Amount::DamageTakenThisTurn(_)
@@ -703,6 +707,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
+            | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::DamageTakenThisTurn(_)

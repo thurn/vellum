@@ -523,6 +523,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::SpellsCastBefore
         | Amount::YourInstantsAndSorceriesCastBefore
         | Amount::ModesChosen
+        | Amount::ChosenNumber
         | Amount::TimesReplicated
         | Amount::TimesKicked
         | Amount::DamageTakenThisTurn(_)
@@ -639,6 +640,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         // Who controls an attacked planeswalker is no input of the layers.
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked

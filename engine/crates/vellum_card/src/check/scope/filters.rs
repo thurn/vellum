@@ -214,6 +214,7 @@ impl Scope<'_> {
             | Filter::Token
             | Filter::Commander
             | Filter::Chosen(_)
+            | Filter::ChosenNumberIs(_)
             | Filter::Named(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)

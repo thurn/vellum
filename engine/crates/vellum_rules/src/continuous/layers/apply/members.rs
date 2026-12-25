@@ -304,6 +304,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
+            | Filter::ChosenNumberIs(_)
             | Filter::Not(_)
             | Filter::AnyOf(_)
             | Filter::InZone(_)

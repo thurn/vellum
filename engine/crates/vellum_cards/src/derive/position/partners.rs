@@ -630,6 +630,7 @@ pub(in crate::derive) fn printed(
         | Filter::OneOf(_)
         | Filter::SharesColorWithThis
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::SharesCreatureTypeWithThis
         | Filter::Whose(_)
         | Filter::Owned(_)

@@ -87,7 +87,16 @@ pub const CHOSEN_CARD_TYPE: &[Scenario] =
 const AUTOMATON: &str = names::ADAPTIVE_AUTOMATON;
 const MIRAGE: &str = names::CONVINCING_MIRAGE;
 const BANNER: &str = names::HERALDIC_BANNER;
+const EXPEL: &str = names::EXPEL_THE_INTERLOPERS;
+const TALION: &str = names::TALION_THE_KINDLY_LORD;
+const COPTER: &str = names::SMUGGLERS_COPTER;
+const TARMOGOYF: &str = names::TARMOGOYF;
+const BLAZE: &str = names::BLAZE;
+const CLONE: &str = names::CLONE;
+const MIRAGE_MIRROR: &str = names::MIRAGE_MIRROR;
+const TWINCAST: &str = names::TWINCAST;
 const ISLAND: &str = names::ISLAND;
+const SWAMP: &str = names::SWAMP;
 const VOLCANIC: &str = names::VOLCANIC_ISLAND;
 const BOLT: &str = names::LIGHTNING_BOLT;
 
@@ -151,6 +160,167 @@ pub const CHOSEN_COLOR_MANA: &[Scenario] =
         ]),
     ];
 
+/// Expel the Interlopers chooses a number between 0 and 10 as it resolves and destroys every
+/// creature with power at least that number while leaving smaller creatures alone.
+pub const CHOSEN_NUMBER_RESOLUTION: &[Scenario] =
+    &[
+        Scenario::new("Expel the Interlopers choosing 3 destroys a 3/3 and spares a 1/1")
+            .interaction(&[GRUMGULLY, RAGING_GOBLIN])
+            .battlefield(P0, &[PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, RAGING_GOBLIN])
+            .battlefield(P1, &[GRUMGULLY])
+            .hand(P0, &[EXPEL])
+            .actions(&[
+                ME.casts(EXPEL),
+                Resolve,
+                ME.chooses_number(3),
+                ME.controls(RAGING_GOBLIN, 1),
+                THEM.controls(GRUMGULLY, 0),
+                THEM.has(Zone::Graveyard, GRUMGULLY, 1),
+            ]),
+    ];
+
+/// Talion, the Kindly Lord chooses a number between 1 and 10 as it enters and triggers once
+/// when an opponent casts a spell with mana value, power, or toughness equal to that number,
+/// including Vehicle spells, spells with X on the stack, and creatures whose power and
+/// toughness are defined by a characteristic-defining ability. Noncreature spells have no
+/// power or toughness, spell copies that aren't cast don't trigger it, a Clone entering as a
+/// copy chooses its own number, and a permanent becoming a copy on the battlefield has none.
+pub const CHOSEN_NUMBER_ENTERING: &[Scenario] = &[
+    Scenario::new("Talion triggers once on a Vehicle spell, on X=2 Blaze, and not on Bolt")
+        .interaction(&[COPTER, BLAZE, BOLT])
+        .battlefield(P0, &[ISLAND, ISLAND, SWAMP, SWAMP])
+        .battlefield(
+            P1,
+            &[MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN],
+        )
+        .hand(P0, &[TALION])
+        .library(P0, &[PLAINS, PLAINS, PLAINS])
+        .hand(P1, &[COPTER, BOLT, BLAZE])
+        .actions(&[
+            ME.casts(TALION),
+            Resolve,
+            ME.chooses_number(3),
+            advance_to(2, TurnStep::PrecombatMain),
+            // Smuggler's Copter is MV 2, 3/3 Vehicle: matches power and toughness, triggers once.
+            THEM.casts(COPTER),
+            Resolve,
+            Resolve,
+            THEM.life(18),
+            ME.has_cards(Zone::Hand, 1),
+            // Lightning Bolt is MV 1 instant: no P/T, does not match 3.
+            THEM.casts(BOLT),
+            THEM.targets_player(ME),
+            Resolve,
+            THEM.life(18),
+            ME.life(17),
+            ME.has_cards(Zone::Hand, 1),
+            // Blaze for X=2 has mana value 3 on the stack (CR 202.3e): triggers once.
+            THEM.casts(BLAZE),
+            THEM.x(2),
+            THEM.targets_player(ME),
+            Resolve,
+            Resolve,
+            THEM.life(16),
+            ME.life(15),
+            ME.has_cards(Zone::Hand, 2),
+        ]),
+    Scenario::new("Talion triggers on a creature spell whose defined toughness equals the number")
+        .interaction(&[TARMOGOYF, BOLT])
+        .battlefield(P0, &[ISLAND, ISLAND, SWAMP, SWAMP])
+        .battlefield(P1, &[FOREST, FOREST])
+        .graveyard(P1, &[BOLT, PLAINS])
+        .hand(P0, &[TALION])
+        .library(P0, &[PLAINS, PLAINS])
+        .hand(P1, &[TARMOGOYF])
+        .actions(&[
+            ME.casts(TALION),
+            Resolve,
+            ME.chooses_number(3),
+            advance_to(2, TurnStep::PrecombatMain),
+            // Two card types in graveyards (instant, land) => Tarmogoyf is 2/3 on the stack.
+            THEM.casts(TARMOGOYF),
+            Resolve,
+            Resolve,
+            THEM.life(18),
+            ME.has_cards(Zone::Hand, 1),
+        ]),
+    Scenario::new("Talion does not trigger on an uncast spell copy from Twincast")
+        .interaction(&[TWINCAST, BOLT])
+        .battlefield(P0, &[ISLAND, ISLAND, SWAMP, SWAMP])
+        .battlefield(P1, &[MOUNTAIN, ISLAND, ISLAND])
+        .hand(P0, &[TALION])
+        .library(P0, &[PLAINS, PLAINS])
+        .hand(P1, &[BOLT, TWINCAST])
+        .actions(&[
+            ME.casts(TALION),
+            Resolve,
+            ME.chooses_number(1),
+            advance_to(2, TurnStep::PrecombatMain),
+            // Bolt (MV 1) triggers Talion once; Twincast (MV 2) does not; copy of Bolt is not cast.
+            // Bolt is the only instant/sorcery on the stack, so Twincast targets it automatically.
+            THEM.casts(BOLT),
+            THEM.targets_player(ME),
+            THEM.casts(TWINCAST),
+            Resolve,
+            THEM.targets_player(ME),
+            Resolve,
+            Resolve,
+            Resolve,
+            THEM.life(18),
+            ME.life(14),
+            ME.has_cards(Zone::Hand, 1),
+        ]),
+    Scenario::new("Clone entering as Talion chooses its own number and triggers on it")
+        .interaction(&[CLONE, BOLT])
+        .battlefield(P0, &[ISLAND, ISLAND, SWAMP, SWAMP, MOUNTAIN])
+        .battlefield(P1, &[ISLAND, ISLAND, ISLAND, ISLAND])
+        .hand(P0, &[TALION, BOLT])
+        .library(P0, &[PLAINS, PLAINS])
+        .library(P1, &[PLAINS, PLAINS])
+        .hand(P1, &[CLONE])
+        .actions(&[
+            ME.casts(TALION),
+            Resolve,
+            ME.chooses_number(5),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.casts(CLONE),
+            Resolve,
+            THEM.picks_up_to(TALION),
+            THEM.chooses_number(1),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            Resolve,
+            ME.life(18),
+            THEM.life(17),
+        ]),
+    Scenario::new("A permanent becoming a copy of Talion on the battlefield has no chosen number")
+        .interaction(&[MIRAGE_MIRROR, BOLT])
+        .battlefield(P0, &[ISLAND, ISLAND, SWAMP, SWAMP, MOUNTAIN, MOUNTAIN])
+        .battlefield(P1, &[ISLAND, ISLAND, MIRAGE_MIRROR])
+        .hand(P0, &[TALION, BOLT, BOLT])
+        .library(P0, &[PLAINS, PLAINS])
+        .library(P1, &[PLAINS, PLAINS])
+        .actions(&[
+            ME.casts(TALION),
+            Resolve,
+            ME.chooses_number(1),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.activates(MIRAGE_MIRROR, 0),
+            THEM.targets(TALION),
+            Resolve,
+            THEM.passes(),
+            // P0 casts Bolt (MV 1): Mirage Mirror as Talion did not choose 1 as it entered,
+            // so it has no chosen number and does not trigger.
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.life(20),
+            THEM.life(17),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -160,4 +330,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::ADAPTIVE_AUTOMATON, CHOSEN_CREATURE_TYPE),
     (names::CONVINCING_MIRAGE, CHOSEN_BASIC_LAND_TYPE),
     (names::HERALDIC_BANNER, CHOSEN_COLOR_MANA),
+    (names::EXPEL_THE_INTERLOPERS, CHOSEN_NUMBER_RESOLUTION),
+    (names::TALION_THE_KINDLY_LORD, CHOSEN_NUMBER_ENTERING),
 ];

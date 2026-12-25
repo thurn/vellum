@@ -77,6 +77,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::Targets { .. }
         | Filter::InZone(_) => false,
     }
@@ -153,6 +154,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::Targets { .. }
         | Filter::InZone(_)
         | Filter::ManaCostHasX => false,
@@ -240,6 +242,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
         | Filter::Targets { .. }
         | Filter::HasFlashback
         | Filter::HasDisguise

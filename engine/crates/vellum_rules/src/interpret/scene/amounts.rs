@@ -199,6 +199,20 @@ impl<L: Layout> Scene<'_, L> {
         Ok(match amount {
             Amount::Fixed(n) => i64::from(n),
             Amount::X => vellum_kernel::Number::to_i64(self.x),
+            // See CR 608.2d, see CR 614.12a: this resolution's chosen number, else the source's.
+            Amount::ChosenNumber => {
+                let chosen = match self.registers.chosen {
+                    Some(vellum_kernel::chosen::ChosenValue::Number(n)) => Some(n),
+                    _ => self
+                        .source()
+                        .filter(|&source| self.s.is_current(source))
+                        .and_then(|source| match self.s.chosen(source.slot) {
+                            Some(vellum_kernel::chosen::ChosenValue::Number(n)) => Some(n),
+                            _ => None,
+                        }),
+                };
+                i64::from(chosen.unwrap_or(0))
+            }
             Amount::ThatMany => self.registers.outcome.number.to_i64(),
             Amount::CountersPaid => self.registers.counters_paid.to_i64(),
             Amount::KeptOnTop => self.registers.kept_on_top.to_i64(),

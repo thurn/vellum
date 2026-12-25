@@ -348,6 +348,10 @@ pub(super) fn chosen_kind(
         (ChosenKind::CardType, Some(_)) => {
             Some(("any card type", Rewrite::Choose(ChosenKind::CardType, None)))
         }
+        (ChosenKind::Number { min, max }, None) if max > min => Some((
+            "narrower number range",
+            Rewrite::Choose(ChosenKind::Number { min, max: max - 1 }, None),
+        )),
         _ => None,
     }
 }
