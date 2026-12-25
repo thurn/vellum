@@ -259,6 +259,9 @@ fn under_one_condition(
     ability: &Ability,
     lines: &mut [String],
 ) -> bool {
+    if merged::and_with_haste(ability, lines) {
+        return true;
+    }
     let at = face.abilities.iter().position(|a| std::ptr::eq(a, before));
     let (Some(at), Some(last)) = (at, lines.last_mut()) else {
         return false;

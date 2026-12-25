@@ -627,6 +627,13 @@ impl Ctx {
         }
         let first = self.paragraph(before);
         let second = self.paragraph(ability);
+        // "If this creature was kicked, it enters with two +1/+1 counters and a trample
+        // counter on it."
+        if first.starts_with("If ") {
+            let first = first.strip_suffix(" on it.")?;
+            let (_, more) = second.split_once(" enters with ")?;
+            return Some(format!("{first} and {more}"));
+        }
         let (first, condition) = first.strip_suffix('.')?.split_once(" if ")?;
         let (second, _) = second.strip_suffix('.')?.split_once(" if ")?;
         let first = first.strip_suffix(" on it")?;

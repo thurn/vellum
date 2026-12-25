@@ -4,7 +4,9 @@ use super::super::Ctx;
 use super::super::abilities::sentences;
 use super::super::words;
 use crate::ability::{Ability, Behavior};
+use crate::cost::CastingKind;
 use crate::trigger::{Subject, TriggerEvent};
+use crate::{Condition, Keywords, Modification, Objects};
 
 /// Two abilities printed as one paragraph: two triggered abilities of the object with one
 /// effect, "Whenever this permanent enters or attacks, create two ...", or "enters tapped" and
@@ -45,6 +47,25 @@ pub(super) fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Opti
         return Some(text);
     }
     merged_triggers(ctx, before, ability)
+}
+
+/// "... on it and with haste.": a haste that a kicked permanent has, said at the end of the
+/// sentence of the counters it enters with.
+pub(super) fn and_with_haste(ability: &Ability, lines: &mut [String]) -> bool {
+    let Some(line) = lines.last_mut().filter(|_| ability.shares_paragraph()) else {
+        return false;
+    };
+    let haste = ability.layer().is_some_and(|layer| {
+        layer.affected == Objects::This
+            && layer.condition == Some(Condition::Paid(CastingKind::Kicker))
+            && layer.modifications == [Modification::AddKeywords(Keywords::HASTE)]
+    });
+    let counters = line.contains("was kicked, it enters with ") && line.ends_with(" on it.");
+    if haste && counters {
+        line.truncate(line.len() - 1);
+        line.push_str(" and with haste.");
+    }
+    haste && counters
 }
 
 /// Two triggered abilities of the object with one effect.
