@@ -1,0 +1,1467 @@
+{
+ "distorting lens": {
+  "name": "Distorting Lens",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{T}: Target permanent becomes the color of your choice until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Choose",
+     "choice_type": "Color",
+     "persist": false
+    },
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "modifications": [
+         {
+          "type": "AddChosenColor",
+          "mode": "Set"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "the color of your choice"
+       }
+      ],
+      "duration": "UntilEndOfTurn",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Permanent"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "{T}: Target permanent becomes the color of your choice until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "9c9579c5-7edf-41ca-8595-713ca9245576",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "8ED",
+   "MMQ"
+  ]
+ },
+ "mistform dreamer": {
+  "name": "Mistform Dreamer",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Illusion"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flying\n{1}: This creature becomes the creature type of your choice until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Choose",
+     "choice_type": "CreatureType",
+     "persist": false
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 1
+     }
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "SelfRef"
+        },
+        "modifications": [
+         {
+          "type": "RemoveAllSubtypes",
+          "set": "Creature"
+         },
+         {
+          "type": "AddChosenSubtype",
+          "kind": "CreatureType"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "the creature type of your choice"
+       }
+      ],
+      "duration": "UntilEndOfTurn",
+      "target": null
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "{1}: ~ becomes the creature type of your choice until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "5c679c43-5990-4dcf-a36e-865c17bdea32",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ONS"
+  ]
+ },
+ "mistform sliver": {
+  "name": "Mistform Sliver",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Illusion",
+    "Sliver"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "All Slivers have \"{1}: This permanent becomes the creature type of your choice in addition to its other types until end of turn.\"",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature",
+      {
+       "Subtype": "Sliver"
+      }
+     ],
+     "controller": null,
+     "properties": []
+    },
+    "modifications": [
+     {
+      "type": "GrantAbility",
+      "definition": {
+       "kind": "Activated",
+       "effect": {
+        "type": "Choose",
+        "choice_type": "CreatureType",
+        "persist": false
+       },
+       "cost": {
+        "type": "Mana",
+        "cost": {
+         "type": "Cost",
+         "shards": [],
+         "generic": 1
+        }
+       },
+       "sub_ability": {
+        "kind": "Spell",
+        "effect": {
+         "type": "GenericEffect",
+         "static_abilities": [
+          {
+           "mode": "Continuous",
+           "affected": {
+            "type": "SelfRef"
+           },
+           "modifications": [
+            {
+             "type": "AddChosenSubtype",
+             "kind": "CreatureType"
+            }
+           ],
+           "condition": null,
+           "affected_zone": null,
+           "effect_zone": null,
+           "active_zones": [],
+           "characteristic_defining": false,
+           "description": "the creature type of your choice in addition to its other types"
+          }
+         ],
+         "duration": "UntilEndOfTurn",
+         "target": null
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": null,
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+       },
+       "duration": "UntilEndOfTurn",
+       "description": "{1}: ~ becomes the creature type of your choice in addition to its other types until end of turn.",
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      }
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "All Slivers have \"{1}: ~ becomes the creature type of your choice in addition to its other types until end of turn.\""
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "d29f59a4-b956-40e0-acd4-c2560e538baf",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "LGN"
+  ],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "Unlike most type changing effects, this one adds a creature type instead of replacing existing creature types."
+   },
+   {
+    "date": "2013-07-01",
+    "text": "Abilities that Slivers grant, as well as power/toughness boosts, are cumulative. However, for some abilities, like flying, having more than one instance of the ability doesn’t provide any additional benefit."
+   },
+   {
+    "date": "2013-07-01",
+    "text": "If the creature type of a Sliver changes so it’s no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
+   }
+  ]
+ },
+ "grixis illusionist": {
+  "name": "Grixis Illusionist",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{T}: Target land you control becomes the basic land type of your choice until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Choose",
+     "choice_type": "BasicLandType",
+     "persist": false
+    },
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "modifications": [
+         {
+          "type": "SetChosenBasicLandType"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "the basic land type of your choice"
+       }
+      ],
+      "duration": "UntilEndOfTurn",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ],
+       "controller": "You",
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "{T}: Target land you control becomes the basic land type of your choice until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "c231698b-c584-4047-9668-5322e4b0065b",
+  "metadata": {
+   "source_printing_ids": [
+    "48352b88-857d-4386-83c6-0e047d11c15b",
+    "ec7bd811-a49d-4d5d-9a58-2c35465ed606"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "CNS",
+   "CON"
+  ],
+  "rulings": [
+   {
+    "date": "2009-02-01",
+    "text": "The affected land loses its existing land types and any abilities printed on it. It becomes the chosen basic land type and now has the ability to tap to add one mana of the appropriate color. Grixis Illusionist's ability doesn't change the affected land's name or whether it's legendary or basic."
+   },
+   {
+    "date": "2009-02-01",
+    "text": "You choose a basic land type as the ability resolves."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "navigator's compass": {
+  "name": "Navigator's Compass",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this artifact enters, you gain 3 life.\n{T}: Until end of turn, target land you control becomes the basic land type of your choice in addition to its other types.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Choose",
+     "choice_type": "BasicLandType",
+     "persist": false
+    },
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "modifications": [
+         {
+          "type": "AddChosenSubtype",
+          "kind": "BasicLandType"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "the basic land type of your choice in addition to its other types"
+       }
+      ],
+      "duration": "UntilEndOfTurn",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ],
+       "controller": "You",
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "{T}: Until end of turn, target land you control becomes the basic land type of your choice in addition to its other types.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GainLife",
+      "amount": {
+       "type": "Fixed",
+       "value": 3
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, you gain 3 life.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "c994e148-1bb5-4113-a9f2-73e6dab8f72d",
+  "metadata": {
+   "source_printing_ids": [
+    "6a283135-7a51-4cf7-82a6-7e50894e64a5"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DOM"
+  ],
+  "rulings": [
+   {
+    "date": "2018-04-27",
+    "text": "Gaining a basic land type causes the target land to gain the corresponding mana ability. Because the new basic land type is “in addition to” its other types, it keeps the abilities it had previously."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "terraformer": {
+  "name": "Terraformer",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{1}: Choose a basic land type. Each land you control becomes that type until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Choose",
+     "choice_type": "BasicLandType",
+     "persist": false
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 1
+     }
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "Typed",
+         "type_filters": [
+          "Land"
+         ],
+         "controller": "You",
+         "properties": []
+        },
+        "modifications": [
+         {
+          "type": "SetChosenBasicLandType"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "that type"
+       }
+      ],
+      "duration": "UntilEndOfTurn",
+      "target": null
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "{1}: Choose a basic land type. Each land you control becomes that type until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "683089a8-d5a9-438a-a463-77cc6148125e",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "RAV"
+  ],
+  "rulings": [
+   {
+    "date": "2005-10-01",
+    "text": "Changing a land’s type doesn’t change its name or whether it’s legendary or basic."
+   },
+   {
+    "date": "2005-10-01",
+    "text": "Lands you control will have the mana ability of the basic land type you choose (for example, Forests can tap to produce green mana) and will lose all other innate abilities they had."
+   },
+   {
+    "date": "2005-10-01",
+    "text": "Terraformer’s effect overwrites the land type of all lands you control that had other types and gives a land type to all lands you control that don’t normally have one."
+   }
+  ]
+ },
+ "puca's eye": {
+  "name": "Puca's Eye",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this artifact enters, draw a card, then choose a color. This artifact becomes the chosen color.\n{3}, {T}: Draw a card. Activate only if there are five colors among permanents you control.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 3
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{3}, {T}: Draw a card. Activate only if there are five colors among permanents you control.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "RequiresCondition",
+      "data": {
+       "condition": {
+        "type": "QuantityComparison",
+        "lhs": {
+         "type": "Ref",
+         "qty": {
+          "type": "DistinctColorsAmong",
+          "source": {
+           "type": "Objects",
+           "filter": {
+            "type": "Typed",
+            "type_filters": [
+             "Permanent"
+            ],
+            "controller": "You",
+            "properties": []
+           }
+          }
+         }
+        },
+        "comparator": "EQ",
+        "rhs": {
+         "type": "Fixed",
+         "value": 5
+        }
+       }
+      }
+     }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Choose",
+       "choice_type": "Color",
+       "persist": false
+      },
+      "cost": null,
+      "sub_ability": {
+       "kind": "Spell",
+       "effect": {
+        "type": "GenericEffect",
+        "static_abilities": [
+         {
+          "mode": "Continuous",
+          "affected": {
+           "type": "SelfRef"
+          },
+          "modifications": [
+           {
+            "type": "AddChosenColor",
+            "mode": "Set"
+           }
+          ],
+          "condition": null,
+          "affected_zone": null,
+          "effect_zone": null,
+          "active_zones": [],
+          "characteristic_defining": false,
+          "description": "the chosen color"
+         }
+        ],
+        "duration": "Permanent",
+        "target": null
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": "Permanent",
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false,
+       "sub_link": "SequentialSibling"
+      },
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, draw a card, then choose a color. ~ becomes the chosen color.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "499b4cf9-2aaa-45a0-8362-77b727b7f7cc",
+  "metadata": {
+   "source_printing_ids": [
+    "c3a5ca02-3829-4c42-b0dc-98b660f8a8f0"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ECL"
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "proteus machine": {
+  "name": "Proteus Machine",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Shapeshifter"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Morph {0} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)\nWhen this creature is turned face up, it becomes the creature type of your choice. (This effect lasts indefinitely.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Morph": {
+     "type": "Mana",
+     "data": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 0
+     }
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "TurnFaceUp",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Choose",
+      "choice_type": "CreatureType",
+      "persist": false
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "GenericEffect",
+       "static_abilities": [
+        {
+         "mode": "Continuous",
+         "affected": {
+          "type": "SelfRef"
+         },
+         "modifications": [
+          {
+           "type": "RemoveAllSubtypes",
+           "set": "Creature"
+          },
+          {
+           "type": "AddChosenSubtype",
+           "kind": "CreatureType"
+          }
+         ],
+         "condition": null,
+         "affected_zone": null,
+         "effect_zone": null,
+         "active_zones": [],
+         "characteristic_defining": false,
+         "description": "the creature type of your choice"
+        }
+       ],
+       "duration": "Permanent",
+       "target": null
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": "Permanent",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ is turned face up, it becomes the creature type of your choice.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "c3acf94e-3adc-4397-a736-3f6072a5967d",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "SCG"
+  ]
+ },
+ "blind seer": {
+  "name": "Blind Seer",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{1}{U}: Target spell or permanent becomes the color of your choice until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Choose",
+     "choice_type": "Color",
+     "persist": false
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Blue"
+      ],
+      "generic": 1
+     }
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "modifications": [
+         {
+          "type": "AddChosenColor",
+          "mode": "Set"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "the color of your choice"
+       }
+      ],
+      "duration": "UntilEndOfTurn",
+      "target": {
+       "type": "Or",
+       "filters": [
+        {
+         "type": "StackSpell"
+        },
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Permanent"
+         ],
+         "controller": null,
+         "properties": []
+        }
+       ]
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "{1}{U}: Target spell or permanent becomes the color of your choice until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "f905b72d-734a-44e8-b118-c8de889994a9",
+  "brawl_commander": true,
+  "is_commander": true,
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "INV"
+  ],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "If you change the color of a spell which is to become a permanent, the permanent will retain the color change until the end of the turn."
+   }
+  ]
+ },
+ "swirling spriggan": {
+  "name": "Swirling Spriggan",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Goblin",
+    "Shaman"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{G/U}{G/U}: Target creature you control becomes the color or colors of your choice until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Choose",
+     "choice_type": "Color",
+     "persist": false
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "GreenBlue",
+       "GreenBlue"
+      ],
+      "generic": 0
+     }
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "modifications": [
+         {
+          "type": "AddChosenColor",
+          "mode": "Set"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "the color or colors of your choice"
+       }
+      ],
+      "duration": "UntilEndOfTurn",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "You",
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "{G/U}{G/U}: Target creature you control becomes the color or colors of your choice until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green",
+   "Blue"
+  ],
+  "scryfall_oracle_id": "3b0cea17-9baf-43c7-9f01-44f255e9d687",
+  "metadata": {
+   "source_printing_ids": [
+    "303d057c-c51c-46bb-b8fe-aabe7f3b07b6"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "EVE"
+  ],
+  "rulings": [
+   {
+    "date": "2008-08-01",
+    "text": "You can choose any color or combination of colors. You can’t choose colorless."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ }
+}

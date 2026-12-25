@@ -1345,6 +1345,7 @@
       ]
     }
   ],
+  "Alchor's Tomb": [],
   "Alley Strangler": [],
   "Allosaurus Shepherd": [
     {
@@ -11135,6 +11136,7 @@
       ]
     }
   ],
+  "Mistform Dreamer": [],
   "Misty Rainforest": [],
   "Mockingbird": [
     {
@@ -16181,6 +16183,29 @@
       "hash": "91e887e6ec15",
       "scenario": [
         "Terminus drawn first and not revealed stays in hand"
+      ]
+    }
+  ],
+  "Terraformer": [
+    {
+      "published_at": "2005-10-01",
+      "hash": "19c3e22b8d7a",
+      "scenario": [
+        "Terraformer turns each land you control into a Plains until end of turn"
+      ]
+    },
+    {
+      "published_at": "2005-10-01",
+      "hash": "2499c4450b63",
+      "scenario": [
+        "Terraformer turns each land you control into a Plains until end of turn"
+      ]
+    },
+    {
+      "published_at": "2005-10-01",
+      "hash": "e096df659578",
+      "scenario": [
+        "Terraformer turns each land you control into a Plains until end of turn"
       ]
     }
   ],

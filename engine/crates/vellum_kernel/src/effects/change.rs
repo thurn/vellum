@@ -166,6 +166,12 @@ pub enum LayerChange<L: Layout = Small> {
     /// that names it ([`crate::object::GrantRow::protection`]). Last, for the same reason as
     /// [`LayerChange::SetSubtype`].
     Protect { number: u8, you: Seat, words: Words },
+    /// Layer 4: "becomes the creature type of your choice", where the choice was a type no card
+    /// of the game names ([`crate::chosen::ANOTHER`]): it has none of the game's creature types
+    /// (see [CR 205.1a]). Last, for the same reason as [`LayerChange::SetSubtype`].
+    ///
+    /// [CR 205.1a]: https://yawgatog.com/resources/magic-rules/#R2051a
+    SetUnnamedCreatureType,
 }
 
 /// The outcome of resolving a [`Modification`] into a [`LayerChange`].
@@ -267,6 +273,9 @@ impl<L: Layout> LayerChange<L> {
                             LayerChange::AddSubtype(subtype)
                         }
                     }
+                    (ChosenKind::CreatureType, ChosenValue::CreatureType(None)) if set => {
+                        LayerChange::SetUnnamedCreatureType
+                    }
                     (ChosenKind::BasicLandType, ChosenValue::BasicLandType(n)) => {
                         let (land_types, subtype) = BasicLandTypes::SUBTYPES[usize::from(n)];
                         if set {
@@ -349,6 +358,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::SetTypes(_)
             | LayerChange::AddSubtype(_)
             | LayerChange::SetSubtype(_)
+            | LayerChange::SetUnnamedCreatureType
             | LayerChange::SetLandTypes(_)
             | LayerChange::LoseLandTypes
             | LayerChange::AddEveryBasicLandType
@@ -406,6 +416,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::SetTypes(_)
             | LayerChange::AddSubtype(_)
             | LayerChange::SetSubtype(_)
+            | LayerChange::SetUnnamedCreatureType
             | LayerChange::SetLandTypes(_)
             | LayerChange::AddKeywords(_)
             | LayerChange::Grant(..)
@@ -442,6 +453,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::SetTypes(t) => LayerChange::SetTypes(t),
             LayerChange::AddSubtype(s) => LayerChange::AddSubtype(s),
             LayerChange::SetSubtype(s) => LayerChange::SetSubtype(s),
+            LayerChange::SetUnnamedCreatureType => LayerChange::SetUnnamedCreatureType,
             LayerChange::SetLandTypes(t) => LayerChange::SetLandTypes(t),
             LayerChange::AddKeywords(k) => LayerChange::AddKeywords(k),
             LayerChange::Grant(g, words) => LayerChange::Grant(g, words),
@@ -570,9 +582,9 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::LoseLandTypes => {
                 Characteristics::SUBTYPES.union(Characteristics::ADDS_ABILITIES)
             }
-            LayerChange::SetSubtype(_) | LayerChange::AddEveryCreatureType => {
-                Characteristics::SUBTYPES
-            }
+            LayerChange::SetSubtype(_)
+            | LayerChange::SetUnnamedCreatureType
+            | LayerChange::AddEveryCreatureType => Characteristics::SUBTYPES,
             LayerChange::SetLandTypes(_) => Characteristics::SUBTYPES
                 .union(Characteristics::ADDS_ABILITIES)
                 .union(Characteristics::REMOVES_ABILITIES),

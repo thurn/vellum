@@ -252,9 +252,24 @@ pub enum Modification {
     ///
     /// With no value chosen, it makes no change.
     ///
+    /// A resolving spell or ability can say it too, of a color, a creature type or a basic land
+    /// type. It reads the value of `kind` that a [`crate::Effect::ChooseValue`] earlier in the
+    /// same resolution chose ("Choose a basic land type. Each land you control becomes that
+    /// type until end of turn.", Terraformer). With none, its controller is asked: "becomes the
+    /// color of your choice" (Kavu Chameleon), "becomes the creature type of your choice"
+    /// (Mistform Dreamer), "becomes the basic land type of your choice" (Dream Thrush). The
+    /// choice is made as the effect begins ([CR 608.2d]). The effect keeps the value it began
+    /// with, so a later choice by the same permanent doesn't change it. Setting a creature type
+    /// replaces the others ([CR 205.1a]): "the new subtype(s) replaces any existing subtypes
+    /// from the appropriate set". Setting a color replaces the others too ([CR 105.3]): "If an
+    /// effect gives an object a new color, the new color replaces all previous colors the object
+    /// had".
+    ///
+    /// [CR 105.3]: https://yawgatog.com/resources/magic-rules/#R1053
     /// [CR 205.1a]: https://yawgatog.com/resources/magic-rules/#R2051a
     /// [CR 305.7]: https://yawgatog.com/resources/magic-rules/#R3057
     /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 613.1d]: https://yawgatog.com/resources/magic-rules/#R6131d
     /// [CR 613.1e]: https://yawgatog.com/resources/magic-rules/#R6131e
     Chosen {
@@ -584,13 +599,15 @@ impl Modification {
         }
     }
 
-    /// Whether one of `modifications` asks a player to choose as its effect begins, which only
-    /// a resolving spell or ability can ([`Protection::ChosenColor`]). A static ability with the
-    /// same modification reads the color its permanent chose, and asks nothing.
+    /// Whether one of `modifications` can ask a player to choose as its effect begins
+    /// ([`Protection::ChosenColor`], [`Modification::Chosen`]), when a resolving spell or ability
+    /// says it. The same words of a static ability read what its permanent chose as it entered.
     pub const fn any_asks(modifications: &[Modification]) -> bool {
         let mut i = 0;
         while i < modifications.len() {
-            if let Modification::AddProtection(Protection::ChosenColor) = modifications[i] {
+            if let Modification::AddProtection(Protection::ChosenColor)
+            | Modification::Chosen { .. } = modifications[i]
+            {
                 return true;
             }
             i += 1;

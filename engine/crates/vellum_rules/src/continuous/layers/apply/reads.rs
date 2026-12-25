@@ -192,6 +192,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::ModifyPt(..)
         | LayerChange::SwitchPt
         | LayerChange::SetSubtype(_)
+        | LayerChange::SetUnnamedCreatureType
         | LayerChange::DefinedPt(..)
         | LayerChange::AddProtection(_)
         | LayerChange::Protect { .. }

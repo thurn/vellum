@@ -164,6 +164,14 @@ impl Ctx {
                 format!("control of {}", c.objects(objects))
             });
         }
+        // "Each land you control becomes that type", the type an earlier sentence chose.
+        if let (&[Modification::Chosen { kind, set }], Objects::All { .. }) =
+            (modifications, objects)
+            && self.chose == Some(kind)
+        {
+            let becomes = super::chosen::becomes("becomes", false, (kind, set), true);
+            return format!("{} {becomes}", self.each_of(objects));
+        }
         let in_block = self.each_in_block(objects);
         let one_at_a_time = in_block.is_some();
         let who = in_block.unwrap_or_else(|| self.modified_objects(objects));
@@ -505,7 +513,8 @@ impl Ctx {
                 list(&colors(set.read(&self.words)), "and")
             ),
             Modification::Chosen { kind, set } => {
-                super::chosen::modification(verb("becomes", "become"), plural, kind, set)
+                let earlier = self.chose == Some(kind);
+                super::chosen::becomes(verb("becomes", "become"), plural, (kind, set), earlier)
             }
             Modification::SetBasePt(power, toughness) => {
                 format!(

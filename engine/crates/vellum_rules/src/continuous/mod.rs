@@ -16,6 +16,7 @@ pub(crate) mod ability_cost;
 pub(crate) mod arrival_timestamps;
 mod bound;
 mod by_choice;
+mod chosen;
 pub mod combat_rules;
 mod control;
 pub(crate) mod control_changes;
@@ -289,6 +290,12 @@ pub(crate) fn instruction<L: Layout>(
             Modification::AddProtection(
                 from @ (Protection::ChosenColor | Protection::ColorsOf(_)),
             ) => LayerChange::AddProtection(settled_protection::colors(run, from, permanents)?),
+            Modification::Chosen { kind, .. } => {
+                match chosen::settled(run, modification, kind, permanents)? {
+                    Some(change) => change,
+                    None => continue,
+                }
+            }
             // The card table refuses an effect that sets a power alone to an amount.
             modification @ (Modification::AddTypes(_)
             | Modification::AddSupertypes(_)
@@ -308,7 +315,6 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)
-            | Modification::Chosen { .. }
             | Modification::SwitchPt
             | Modification::AddProtection(_)
             | Modification::GrantEscape
@@ -320,8 +326,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::SetName(_)
             | Modification::AddEveryCreatureType
             | Modification::Lend(_)) => {
-                // The definition check refuses `Modification::Chosen` in a resolving effect.
-                let chosen = || unreachable!("a resolving effect with a chosen modification");
+                let chosen = || unreachable!("each chosen value is settled above");
                 match LayerChange::resolve(modification, run.game().table, you, &words, &chosen)? {
                     vellum_kernel::effects::Resolved::Apply(change) => change,
                     vellum_kernel::effects::Resolved::Skip => continue,

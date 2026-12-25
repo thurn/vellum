@@ -160,7 +160,7 @@ def add_chosen_color(node: Node, build: Build) -> str:
     """`Modification::Chosen { kind: ChosenKind::Color, set }` from the ability's wording.
 
     Phase also writes `AddChosenColor` for resolution choices ("the color of your choice"),
-    which are refused here because `Modification::Chosen` reads a permanent's memo.
+    which `b15_set_chosen` reads.
     """
     desc = build.description.lower()
     if (

@@ -17,6 +17,7 @@ impl Ctx {
         kind: ChosenKind,
         among: Option<&Filter>,
     ) -> String {
+        self.chose = Some(kind);
         self.chose_type = kind == ChosenKind::CreatureType
             && self.face.is_some_and(crate::Face::is_instant_or_sorcery);
         self.choose_value(player, kind, among)

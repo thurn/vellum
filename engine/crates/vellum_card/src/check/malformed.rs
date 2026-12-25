@@ -310,9 +310,8 @@ pub enum Malformed {
     /// An off-battlefield self-static ability that changes something outside the supported
     /// card types, subtypes, colors, and base power and toughness.
     OffBattlefieldSelfStatic,
-    /// [`Modification::Chosen`] in a resolving effect or with an unsupported kind/mode: the
-    /// chosen value is one the permanent with a static ability remembers, and only color
-    /// (add/set), creature type and basic land type (each add/set) are supported.
+    /// [`Modification::Chosen`] with an unsupported kind: only a color, a creature type and a
+    /// basic land type (each add or set) are supported.
     ChosenColor,
     /// An [`Ability::room`] that leads to a room its face lacks, or whose face is no dungeon.
     Room,

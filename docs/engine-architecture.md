@@ -3579,7 +3579,7 @@ kept card files unchanged.
 | `Taken::Choose`                                                     | `Taken::Put`, `Taken::MayReveal`               | Where a card looked at or found goes.                                       |
 | `Kicker` parts and `Equip` qualities                                | a mana-only kicker and plain equip             | A kicker with a non-mana cost, "Equip [quality]".                           |
 | `Amount::Greatest` and `Amount::Distinct`                           | `CardTypesAmong`, `DifferentPowers`            | The greatest value or the number of distinct values among objects.          |
-| `Filter::Chosen` and `Modification::Chosen { kind, set }`           | `HasChosenName`, `AddChosenColor`              | Anything "the chosen" color, type, player or name.                          |
+| `Filter::Chosen` and `Modification::Chosen { kind, set }`           | `HasChosenName`, `AddChosenColor`              | "The chosen" color, type, player or name; "the color of your choice".       |
 | `Governed::BlockedBy { attackers, by }`                             | `BlockedByAtLeast`, `NotBlockedByGreaterPower` | A restriction on who may block, and how many.                               |
 | `Modification::DefinePt`                                            | `SetPower`, `SetPt`                            | Characteristic-defining power, toughness or both.                           |
 | `MayPay` with any `Cost`                                            | `MayPayCounters`                               | "[Player] may pay [cost]. If they do".                                      |

@@ -232,6 +232,9 @@ struct Ctx {
     /// Whether this instant or sorcery has just had a type chosen, which it calls "that
     /// type".
     chose_type: bool,
+    /// The kind of value this ability's text last had a player choose, which a later sentence
+    /// reads as "that type" or "the chosen color" ([`crate::Modification::Chosen`]).
+    chose: Option<crate::ChosenKind>,
     /// Whether the text is saying what a filter leaves out: "other than that creature".
     excluding: bool,
     /// Whether the instruction that set "those" discarded them, and whether that was several
@@ -494,6 +497,7 @@ impl Ctx {
             by_kind: false,
             dealing: false,
             chose_type: false,
+            chose: None,
             that_creature: std::cell::Cell::default(),
             excluding: false,
             discarded: None,
@@ -566,6 +570,7 @@ impl Ctx {
         self.by_kind = false;
         self.dealing = false;
         self.chose_type = false;
+        self.chose = None;
         self.that_creature.take();
         self.discarded = None;
         self.taken_this_way = false;
