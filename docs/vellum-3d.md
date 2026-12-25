@@ -1236,8 +1236,9 @@ where Confirm presses it, must reach that target. The list of targets depends on
 the open sheet or menu, which the frame does not record, so the replay driver
 runs this rule with the scope the flat layer gives. A standalone toolkit story
 runs it over the whole screen. The check uses the same exclusions as the target
-list, such as cards covered 90 percent or more. A card that no key reaches is a fault
-only while nothing moves, as for `reachable`: the keys follow the cards' places.
+list, such as cards covered 90 percent or more. A card that no key reaches is a
+fault only while nothing moves, as for `reachable`: the keys follow the cards'
+places.
 
 ### What the checks run over
 
