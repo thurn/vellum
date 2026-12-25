@@ -87,9 +87,17 @@ impl Ctx {
             };
             (prefix, named)
         };
+        // "Another target creature", where the filter is what leaves this one out.
+        let besides = format!("other than {}", self.this);
+        let without_this = (!several && spec.count == 1 && !spec.optional)
+            .then(|| named.strip_suffix(&format!(" {besides}")))
+            .flatten()
+            .map(str::to_owned);
+        let left_out = without_this.is_some();
+        let named = without_this.unwrap_or(named);
         // "Return another target creature card": than the one that died.
         let of_the_dead = spec.other_than_that && spec.kind == TargetKind::GraveyardCard;
-        let other = match spec.other || spec.distinct || of_the_dead {
+        let other = match spec.other || spec.distinct || of_the_dead || left_out {
             true if spec.count == 1 && !spec.optional => "another ",
             true => "other ",
             false => "",
@@ -160,6 +168,18 @@ impl Ctx {
         // leave out players (CR 115.4).
         if spec.count > 1 && spec == TargetSpec::any_target().distinct().range(0, spec.count) {
             return Some(format!("up to {} other targets", number(spec.count)));
+        }
+        // "Each of up to three targets": several of any target.
+        if spec.several()
+            && spec.per == PerPlayer::No
+            && (TargetSpec {
+                count: 1,
+                optional: false,
+                minimum: TargetSpec::any_target().minimum,
+                ..spec
+            }) == TargetSpec::any_target()
+        {
+            return Some(format!("{}targets", how_many(spec)));
         }
         if let Some(listed) = spells_or_triggered_ability(spec) {
             return Some(format!("target {listed}"));

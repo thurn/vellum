@@ -695,6 +695,15 @@ impl Ctx {
                     let thing = with_article(&self.one_of_counted(*objects));
                     return Some(format!("there's {thing}"));
                 }
+                if let Objects::InZoneOf {
+                    zone: Zone::Hand,
+                    players: Players::ThatPlayer,
+                    filter: Filter::Any,
+                } = *objects
+                {
+                    let cards = if n == 1 { "card" } else { "cards" };
+                    return Some(format!("that player has {many} {cards} in hand"));
+                }
                 let things = self.tallied(*objects);
                 Some(format!("there are {many} {things}"))
             }

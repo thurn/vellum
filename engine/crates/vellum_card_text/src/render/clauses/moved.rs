@@ -15,10 +15,14 @@ impl Ctx {
             Objects::Other(&Objects::All {
                 zone: crate::Zone::Battlefield,
                 filter,
-            }) if !super::super::references::mentions_owner(filter) => {
+            }) => {
                 self.this_named.set(false);
                 let zone = crate::Zone::Battlefield;
                 format!("all other {}", self.every_object(zone, filter, true))
+            }
+            // "Return target nonland permanent and all other permanents with the same name".
+            Objects::And(one, &other @ Objects::Other(&Objects::All { .. })) => {
+                format!("{} and {}", self.objects(*one), self.moved(other))
             }
             // "Tap all creatures target player controls".
             Objects::InZoneOf {
