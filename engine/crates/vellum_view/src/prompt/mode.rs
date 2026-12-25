@@ -193,8 +193,9 @@ impl Mode {
     pub fn open(purpose: Purpose, decision: &DecisionView) -> Mode {
         let words = &decision.prompt.words;
         let cast = |option: &Candidate| matches!(option, Candidate::Cast { .. });
+        // A land offered beside the one cast leaves "Cast" alone not saying what is cast.
         let casts = (decision.candidates.iter())
-            .filter(|c| cast(&c.option))
+            .filter(|c| cast(&c.option) || matches!(c.option, Candidate::PlayLand { .. }))
             .count();
         let first = (decision.candidates.iter()).position(|c| c.option != Candidate::Pass);
         // The chooser puts the optional end below the choices. A mode run ends with

@@ -9,6 +9,7 @@ use vellum_scenario::prelude::{
     CounterKind, DecisionKind, ME, P0, P1, Permanent, Resolve, Scenario, THEM, TurnStep, Zone,
     advance_to,
 };
+use vellum_session::prompt::Held;
 
 /// Ledger Shredder connives after dying to the second of three Lightning Bolts.
 const CONNIVE: Scenario = Scenario::new("Ledger Shredder connives for the second spell")
@@ -76,6 +77,26 @@ const HIDEAWAY: Scenario = Scenario::new("Shelldock Isle offers the hidden land"
         ME.chooses(DecisionKind::CastOffer, names::ISLAND),
     ]);
 
+/// Gix, and the lands that pay for its ability.
+static RAID_BOARD: [&str; 8] = {
+    let mut board = [names::SWAMP; 8];
+    board[0] = names::GIX_YAWGMOTH_PRAETOR;
+    board
+};
+
+/// Gix, Yawgmoth Praetor exiles a land and a creature, and offers to play them.
+static RAID: Scenario = Scenario::new("Gix offers a land and a creature")
+    .battlefield(P0, &RAID_BOARD)
+    .hand(P0, &[names::MOUNTAIN, names::MOUNTAIN])
+    .library(P1, &[names::FOREST, Prop::Vanilla, names::PLAINS])
+    .actions(&[
+        ME.activates(names::GIX_YAWGMOTH_PRAETOR, 1),
+        ME.x(2),
+        Resolve,
+        ME.chooses(DecisionKind::CastOffer, names::FOREST),
+        ME.chooses(DecisionKind::CastOffer, Prop::Vanilla),
+    ]);
+
 /// Generous Ent forestcycles and searches its library.
 const LANDCYCLING: Scenario = Scenario::new("Generous Ent forestcycles")
     .hand(P0, &[names::GENEROUS_ENT])
@@ -141,6 +162,53 @@ fn the_play_of_a_hidden_card_is_offered_as_arena_offers_it() {
             "Play the exiled card without paying its mana cost?".to_owned()
         )]
     );
+}
+
+/// The subtitle and the button labels of each cast offer of a scenario, as the player sees them.
+struct Offers(Vec<(String, Vec<String>)>);
+
+impl DecisionVisitor for Offers {
+    fn decision<L: Layout>(&mut self, t: &GameTable, s: &State<L>, d: &Decision<L>) {
+        if d.prompt.purpose != Purpose::CastOffer {
+            return;
+        }
+        let resolving = s.stack().last();
+        let id = DecisionId {
+            session: SessionId(1),
+            seq: 1,
+        };
+        let mut x = Scratch::new();
+        let shown = player_view(
+            t,
+            Observation::new(view(s, t, &mut x), d.decider),
+            Moment::Deciding(id, d, resolving),
+            StopsSetting::SMART,
+            &[],
+        );
+        let held = Held::opening(&shown, s, t, Some(d)).expect("a held prompt");
+        let prompt = held.view();
+        let labels = prompt.buttons.iter().map(|button| english(&button.label));
+        self.0.push((english(&prompt.subtitle), labels.collect()));
+    }
+}
+
+#[test]
+fn an_offer_of_a_land_and_a_spell_names_both() {
+    let mut offers = Offers(Vec::new());
+    visit_with_layout(&CARDS, &RAID, &mut offers).unwrap_or_else(|e| panic!("{e}"));
+    let [(question, both), (_, one)] = &offers.0[..] else {
+        panic!("not two offers: {:?}", offers.0);
+    };
+    assert_eq!(
+        question,
+        "Play lands and cast spells from among cards exiled this way without paying their mana \
+         costs?"
+    );
+    for card in [names::FOREST, Prop::Vanilla] {
+        assert!(both.iter().any(|label| label.contains(card)), "{both:?}");
+    }
+    // The creature is offered alone once the land is played, under the one word "Cast".
+    assert!(one.contains(&"Cast".to_owned()), "{one:?}");
 }
 
 #[test]

@@ -1,12 +1,15 @@
 //! A permission to play cards from exile without paying their mana costs, as Mind's Desire and
 //! Urza, Lord High Artificer give: a spell cast for free with X at zero, a land played from
-//! exile with the turn's land play, and the permission's end with the turn.
+//! exile with the turn's land play, and the permission's end with the turn. And an instruction to
+//! play any number of exiled cards as it resolves, as Gix, Yawgmoth Praetor's does.
 
 use vellum_card::effect::build::{
-    choose, exile, permit_cast, sequence, those, top_of_library, you,
+    choose, exile, may_play_any_number_free, permit_cast, sequence, target_player, those,
+    top_of_library, you,
 };
 use vellum_card::{
     Amount, CastTerms, Cost, CostPart, CounterKind, Duration, Effect, Objects, Prompt, Purpose,
+    TargetSpec,
 };
 
 use super::LAND;
@@ -15,7 +18,7 @@ use crate::facade::card::{Ability, CardDef, Face, ManaCost, Players, Types};
 use crate::facade::filter::Filter;
 use crate::facade::ids::Slot;
 use crate::facade::state::{TurnStep, Zone};
-use crate::facade::{CardTable, Choice, Decklist, Opt, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
 /// "Until end of turn, you may play those cards without paying their mana costs."
 const PLAY_FREE: Effect = permit_cast(
@@ -55,6 +58,28 @@ static DOUBLE_DESIRE: CardDef = CardDef {
         cost: ManaCost::new(0, [1, 0, 0, 0, 0, 0]),
         types: Types::SORCERY,
         abilities: &[Ability::spell().effect(&DESIRE_TWO)],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+};
+
+/// "Exile the top three cards of target opponent's library. You may play lands and cast spells from
+/// among cards exiled this way without paying their mana costs."
+const RAID: Effect = sequence(&[
+    exile(top_of_library(&target_player(), 3)),
+    may_play_any_number_free(you(), Objects::ExiledThisWay),
+]);
+
+/// An artifact whose ability costs nothing, so it can be activated on either player's turn.
+static RAIDER: CardDef = CardDef {
+    name: "Test Raider",
+    shape: vellum_card::definition::Shape::Single,
+    tokens: &[],
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::activated(Cost::mana(ManaCost::NONE))
+            .target(&TargetSpec::opponent())
+            .effect(&RAID)],
         has_mana_cost: true,
         ..Face::EMPTY
     }],
@@ -134,6 +159,7 @@ static CARDS: CardTable = CardTable::new(&[
     &GIANT,
     &SURGE,
     &EXILE_PLAYER,
+    &RAIDER,
     &super::replace::VOID,
 ]);
 const DECK: &Decklist = &[
@@ -143,6 +169,7 @@ const DECK: &Decklist = &[
     (3, "Test Giant"),
     (3, "Test Surge"),
     (2, "Test Exile Player"),
+    (2, "Test Raider"),
     (2, "Test Void"),
 ];
 
@@ -330,4 +357,70 @@ fn exile_counters_follow_a_spell_as_it_leaves_the_stack() {
     g.pass_both();
     assert_eq!(g.s.object(spell).zone(), Zone::Exile);
     assert_eq!(g.s.counters_of(spell, CounterKind::Void), 1);
+}
+
+/// A game in which `me` resolves a raider's ability in their own or the opponent's turn, exiling the cards
+/// named in `top`, the first named on top, from the opponent's library. The state shows what the
+/// resolution did only once its last question is answered.
+fn raided(own_turn: bool, top: [&str; 3]) -> (Game, [Slot; 3]) {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let slot = g.give(g.me, RAIDER.name, Zone::Battlefield);
+    let mut exiled = [2, 1, 0].map(|i: usize| g.on_top(g.them, top[i]));
+    exiled.reverse();
+    if !own_turn {
+        g.main(g.them);
+        g.s.board().set_priority(g.me);
+    }
+    let ability = vellum_card::ObjectAbility::own(0);
+    g.pick(Opt::Activate { slot, ability });
+    if g.current().kind == DecisionKind::Target {
+        g.choose(Choice(0));
+    }
+    g.pass_both();
+    (g, exiled)
+}
+
+#[test]
+fn a_resolving_effect_plays_one_land_and_casts_spells_one_after_another() {
+    let (mut g, [first, second, giant]) = raided(true, [LAND.name, LAND.name, GIANT.name]);
+    assert_eq!(g.current().kind, DecisionKind::CastOffer);
+    assert!(offers_land(&mut g, first) && offers_land(&mut g, second));
+    g.pick(Opt::PlayLand(first));
+    // The offer goes on in the same resolution, without the second land: the turn's one land
+    // play is used (CR 305.2).
+    assert_eq!(g.current().kind, DecisionKind::CastOffer);
+    assert!(!offers_land(&mut g, second));
+    g.pick(cast(giant));
+    assert_eq!(g.s.object(first).zone(), Zone::Battlefield);
+    assert_eq!(g.s.controller(first), g.me, "the opponent only owns it");
+    assert_eq!(g.s.player(g.me).lands_played(), 1);
+    g.pass_both();
+    assert_eq!(g.s.object(giant).zone(), Zone::Battlefield);
+    assert_eq!(g.s.controller(giant), g.me);
+    assert_eq!(g.s.object(second).zone(), Zone::Exile);
+}
+
+#[test]
+fn a_resolving_effect_plays_no_land_in_an_opponents_turn() {
+    let (mut g, [land, giant, surge]) = raided(false, [LAND.name, GIANT.name, SURGE.name]);
+    assert_eq!(g.current().kind, DecisionKind::CastOffer);
+    assert!(!offers_land(&mut g, land));
+    // CR 107.3b: X is 0 in a spell cast without paying its mana cost.
+    g.pick(cast(surge));
+    assert_eq!(g.current().kind, DecisionKind::CastOffer);
+    g.pick(cast(giant));
+    assert_ne!(g.current().kind, DecisionKind::CastOffer);
+    assert_eq!(g.s.stack().len(), 2);
+    assert!(g.s.stack().iter().all(|spell| spell.x == 0));
+    assert_eq!(g.s.object(land).zone(), Zone::Exile);
+}
+
+#[test]
+fn cards_not_played_as_the_effect_resolves_cannot_be_played_later() {
+    let (mut g, [land, giant, _]) = raided(true, [LAND.name, GIANT.name, GIANT.name]);
+    g.pick(Opt::Pass);
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    assert!(!offers_land(&mut g, land));
+    assert!(!g.offers_cast(giant));
+    assert_eq!(g.s.object(land).zone(), Zone::Exile);
 }

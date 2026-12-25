@@ -4272,5 +4272,14 @@
     "extra": [
       "many"
     ]
+  },
+  "Gix, Yawgmoth Praetor": {
+    "reason": "wording",
+    "note": "The player dealt damage is one of your opponents either way. Whoever controls the creature decides whether to pay 1 life, and \"its controller\" who then draws is the player the card calls \"they\".",
+    "missing": [
+      "1",
+      "every-opponent"
+    ],
+    "extra": []
   }
 }

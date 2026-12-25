@@ -5027,5 +5027,11 @@
     "card": "Kaya, Geist Hunter",
     "scenario": "Kaya's \u22122 and Anointed Procession each double the tokens once",
     "gap": "XMage asks which of the two equivalent token replacement effects to apply first (\"Missing CHOICE def\"); Vellum omits that choice because either order gives the same result."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gix, Yawgmoth Praetor",
+    "scenario": "generated 10: activate ability 1 on the battlefield",
+    "gap": "The player declines an offer of two cards. XMage first asks which of the two to cast, and the exporter answers only the yes or no that XMage asks about a single card, because the trace does not say how many cards were offered. XMage and Forge both play the scenarios that play the exiled cards."
   }
 ]
