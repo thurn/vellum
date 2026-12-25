@@ -49,6 +49,7 @@ was not found and fixed in the same session. Newest first.
   `a_cavern_that_chose_no_type_pays_for_no_creature_spell` in
   `engine/crates/vellum_cards/tests/land_types.rs`. No type yet separates an
   unmade choice from a made one in the byte that remembered mana stores.
+
 - **One instruction that put two kinds of counters triggered "one or more
   counters" twice.** "Put a +1/+1 counter and a trample counter on target
   creature", aimed at Aragorn, Company Leader, triggered Aragorn once for each
@@ -168,6 +169,7 @@ was not found and fixed in the same session. Newest first.
   change your permanents counted Cultivate. Guard:
   `a_split_that_sends_cards_to_the_battlefield_says_so` in that file. The list
   is a `matches!`, so a new destination can still be left out.
+
 - **Two sources with wither at once triggered "one or more counters" twice.**
   Two creatures with wither or infect that dealt damage to one creature at the
   same time made "whenever one or more counters are put on" it trigger for each
