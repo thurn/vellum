@@ -25,7 +25,7 @@ pub static CARD: CardDef = Printed::BlackManaBattery
                 Term::one(ManaColor::Black),
                 Term::counted(ManaColor::Black, Amount::CountersPaid),
             ],
-        )
-        .joined(&[vellum_card::Join::Then]),
+        ),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Then])])
     .card();

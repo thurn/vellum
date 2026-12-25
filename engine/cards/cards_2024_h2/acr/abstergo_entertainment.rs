@@ -8,7 +8,7 @@
 //! graveyard to your hand, then exile all graveyards. (Artifacts, legendaries, and Sagas are
 //! historic.)
 // End of the generated card header.
-// Provisional (unread 1d7e97d1c0e8, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 782110a95288, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -23,7 +23,6 @@ pub static CARD: CardDef = Printed::AbstergoEntertainment
             mana("{3}"),
             &[CostPart::TAP, CostPart::This(CostAction::Exile)],
         ))
-        .joined(&[vellum_card::Join::Then])
         .target(&TargetSpec::up_to_one(
             TargetKind::GraveyardCard,
             Filter::All(&[Filter::Whose(&Players::You), Filter::Historic]),
@@ -36,4 +35,5 @@ pub static CARD: CardDef = Printed::AbstergoEntertainment
             }),
         ])),
     ])
+    .wordings(&[Wording::of(2).joined(&[Join::Then])])
     .card();

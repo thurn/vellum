@@ -20,13 +20,11 @@ const POISON: Amount = Amount::PlayerCounters(target_player(), CounterKind::Pois
 pub static CARD: CardDef = Printed::VraskaBetrayalsSting
     .abilities(&[
         Ability::compleated(),
-        Ability::activated(Cost::loyalty(0))
-            .joined(&[vellum_card::Join::And, vellum_card::Join::Stop])
-            .effect(&sequence(&[
-                draw(you(), 1),
-                lose_life(you(), 1),
-                Effect::Proliferate,
-            ])),
+        Ability::activated(Cost::loyalty(0)).effect(&sequence(&[
+            draw(you(), 1),
+            lose_life(you(), 1),
+            Effect::Proliferate,
+        ])),
         Ability::activated(Cost::loyalty(-2))
             .target(&TargetSpec::creature())
             .effect(&modify(
@@ -54,6 +52,7 @@ pub static CARD: CardDef = Printed::VraskaBetrayalsSting
         Cost::of_parts(&[CostPart::TAP, CostPart::SACRIFICE]),
         ManaSet::any_color(1),
     )])
+    .wordings(&[Wording::of(1).joined(&[Join::And, Join::Stop])])
     .card();
 
 #[cfg(feature = "scenarios")]
