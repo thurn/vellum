@@ -16,6 +16,7 @@ mod alternatives;
 mod card_types;
 mod combat;
 mod divided;
+mod factored;
 mod modified;
 mod mounted;
 mod names;
@@ -82,6 +83,7 @@ impl Kind {
 
 /// A phrase after a noun, either fixed ("you control") or agreeing with its number
 /// ("with a +1/+1 counter on it" / "with +1/+1 counters on them").
+#[derive(Clone)]
 enum Suffix {
     Fixed(String),
     Numbered { singular: String, plural: String },
@@ -104,7 +106,7 @@ impl Suffix {
 
 /// A noun phrase built from a filter: words before the noun, the noun or its alternatives,
 /// and words after it.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Noun {
     adjectives: Vec<String>,
     token: bool,
@@ -787,11 +789,9 @@ impl Noun {
         };
         let named = match (kinds.as_slice(), head) {
             _ if !self.alternatives.is_empty() => {
-                let each: Vec<String> = (self.alternatives.iter())
-                    .map(|one| one.phrase(kind, several))
-                    .collect();
                 // "Spider spells and noncreature spells"; a count's "and/or" joins only types.
-                list(&each, if joiner == "and" { "and" } else { "or" })
+                let joiner = if joiner == "and" { "and" } else { "or" };
+                self.alternatives_phrase(kind, |one| one.phrase(kind, several), joiner)
             }
             ([], None) => form(&"permanent".to_owned()),
             ([], Some(head)) => form(&head.to_owned()),
@@ -813,7 +813,17 @@ impl Noun {
         if self.token && kind != Kind::Permanent {
             words.push("token".to_owned());
         }
-        words.push(named);
+        // "Commanders you control", for what the definition calls only a commander.
+        if self.kinds.is_empty()
+            && self.alternatives.is_empty()
+            && head.is_none()
+            && words.last().is_some_and(|word| word == "commander")
+        {
+            words.pop();
+            words.push(form(&"commander".to_owned()));
+        } else {
+            words.push(named);
+        }
         words.extend(self.suffixes.iter().map(|s| s.text(several).to_owned()));
         words.join(" ")
     }

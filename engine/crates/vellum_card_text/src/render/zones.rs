@@ -10,6 +10,7 @@ use crate::effect::{
     Amount, Attacking, Effect, ExileMatch, LibraryPosition, Objects, Players, PutOnto,
 };
 use crate::filter::Filter;
+use crate::Types;
 use crate::ids::Zone;
 
 mod dig;
@@ -69,7 +70,7 @@ impl Ctx {
             filter,
         } = objects
             && filter.reads_amount().is_none()
-            && super::filters::is_bare_subject(filter)
+            && (super::filters::is_bare_subject(filter) || names_creature_type(filter))
         {
             return self.every_object(Zone::Battlefield, filter, true);
         }
@@ -655,4 +656,15 @@ fn says_not(filter: Filter) -> bool {
     } else {
         false
     }
+}
+
+/// Whether `filter` is the creatures of one creature type, which Oracle text calls "Goblin
+/// creatures" without "all". Slivers are the type whose cards say "All Sliver creatures".
+fn names_creature_type(filter: Filter) -> bool {
+    matches!(
+        filter,
+        Filter::All(&[Filter::SubtypeWord(word), Filter::Types(Types::CREATURE)]
+            | &[Filter::Types(Types::CREATURE), Filter::SubtypeWord(word)])
+            if word.read(&crate::Words::NONE).name() != "Sliver"
+    )
 }

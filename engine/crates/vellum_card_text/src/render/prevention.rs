@@ -237,7 +237,21 @@ impl Ctx {
             let noun = self.noun(*filter, Kind::Source).indefinite(Kind::Source);
             format!("{noun} of your choice")
         });
+        // Damage to everything is damage prevented whoever it would be dealt to, which Oracle
+        // text leaves unsaid: "prevent all combat damage that would be dealt this turn".
+        let everything = side == PreventSide::To
+            && matches!(
+                to,
+                Recipients::Both(
+                    Players::EachPlayer,
+                    Objects::All {
+                        zone: Zone::Battlefield,
+                        filter: Filter::Any,
+                    }
+                )
+            );
         let event = match (side, source.as_deref()) {
+            (_, None) if everything => "would be dealt".to_owned(),
             (PreventSide::To, Some(source)) => {
                 format!("{source} would deal to {subject}")
             }

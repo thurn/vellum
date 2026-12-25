@@ -618,10 +618,19 @@ impl Ctx {
             }
             crate::mana::Kinds::Chosen => return super::chosen::mana(&count(self)),
         };
-        let kinds: Vec<ManaColor> = ManaColor::ALL
+        let mut kinds: Vec<ManaColor> = ManaColor::ALL
             .into_iter()
             .filter(|&color| bits & (1 << color.index()) != 0)
             .collect();
+        // Two colors in the order their hybrid symbol has them, as a filter land lists its
+        // choices: "{G}{G}, {G}{U}, or {U}{U}".
+        if matches!(
+            kinds.as_slice(),
+            [ManaColor::White, ManaColor::Red | ManaColor::Green]
+                | [ManaColor::Blue, ManaColor::Green]
+        ) {
+            kinds.reverse();
+        }
         match (term.amount, kinds.as_slice()) {
             (Amount::Fixed(n), [kind]) => symbol(*kind).repeat(usize::from(n)),
             (Amount::Fixed(n), _) if term.uniform => mana_set(crate::ManaSet {

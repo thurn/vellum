@@ -178,17 +178,14 @@ impl Noun {
             && Noun::head(kind).is_none()
             && self.kinds.iter().all(|k| k.starts_with(char::is_uppercase));
         if !self.alternatives.is_empty() {
-            let each: Vec<String> = (self.alternatives.iter())
-                .map(|one| one.indefinite(kind))
-                .collect();
             let mut words = self.adjectives.clone();
-            words.push(list(&each, "or"));
+            words.push(self.indefinite_alternatives(kind));
             words.extend(self.suffixes.iter().map(|s| s.text(false).to_owned()));
             return words.join(" ");
         }
         if subtypes {
-            let each: Vec<String> = self.kinds.iter().map(|k| with_article(k)).collect();
-            let mut words = vec![list(&each, "or")];
+            // One article for the list, as "a Goblin or Orc".
+            let mut words = vec![with_article(&list(&self.kinds, "or"))];
             words.extend(self.suffixes.iter().map(|s| s.text(false).to_owned()));
             return words.join(" ");
         }
@@ -210,7 +207,12 @@ impl crate::render::Ctx {
             filter,
         }) = objects
             && filter.reads_amount().is_none()
-            && (self.trigger).is_none_or(|t| t.event == crate::TriggerEvent::Enters)
+            && (self.trigger).is_none_or(|t| {
+                matches!(
+                    t.event,
+                    crate::TriggerEvent::Enters | crate::TriggerEvent::Attacks
+                )
+            })
         {
             let noun = self.noun(filter, Kind::Permanent);
             if !noun.speaks_of_it() {
