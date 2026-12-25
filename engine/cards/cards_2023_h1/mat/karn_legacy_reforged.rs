@@ -11,8 +11,7 @@
 
 use crate::prelude::*;
 
-const YOUR_ARTIFACTS: Objects =
-    permanents(Filter::All(&[Filter::Types(Types::ARTIFACT), yours()]));
+const YOUR_ARTIFACTS: Objects = permanents(Filter::All(&[Filter::Types(Types::ARTIFACT), yours()]));
 
 const GREATEST_MANA_VALUE: Amount = Amount::Greatest(Stat::ManaValue, &YOUR_ARTIFACTS);
 
@@ -49,26 +48,27 @@ pub mod scenarios {
     /// Karn and the Equipment make {C}{C} in the upkeep. Player 0 has no other mana, so what they
     /// cast and activate after combat is paid for with it. Karn's own mana value of 5 is the
     /// greatest.
-    const KEPT: Scenario =
-        Scenario::new("Karn's mana lasts past combat and pays for an artifact spell and an ability")
-            .at(2, P1, TurnStep::PostcombatMain)
-            .battlefield(P0, &[Card::KarnLegacyReforged, Prop::Equipment])
-            .interaction(&[Card::Bonesplitter])
-            .hand(P0, &[Card::Bonesplitter])
-            .actions(&[
-                advance_to(3, TurnStep::Upkeep),
-                Resolve,
-                advance_to(3, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.done_attacking(),
-                advance_to(3, TurnStep::PostcombatMain),
-                ME.casts(Card::Bonesplitter),
-                Resolve,
-                ME.controls(Card::Bonesplitter, 1),
-                ME.activates(Prop::Equipment, 1),
-                Resolve,
-                ME.pt(Card::KarnLegacyReforged, 6, 6),
-            ]);
+    const KEPT: Scenario = Scenario::new(
+        "Karn's mana lasts past combat and pays for an artifact spell and an ability",
+    )
+    .at(2, P1, TurnStep::PostcombatMain)
+    .battlefield(P0, &[Card::KarnLegacyReforged, Prop::Equipment])
+    .interaction(&[Card::Bonesplitter])
+    .hand(P0, &[Card::Bonesplitter])
+    .actions(&[
+        advance_to(3, TurnStep::Upkeep),
+        Resolve,
+        advance_to(3, TurnStep::BeginningOfCombat),
+        ME.passes(),
+        ME.done_attacking(),
+        advance_to(3, TurnStep::PostcombatMain),
+        ME.casts(Card::Bonesplitter),
+        Resolve,
+        ME.controls(Card::Bonesplitter, 1),
+        ME.activates(Prop::Equipment, 1),
+        Resolve,
+        ME.pt(Card::KarnLegacyReforged, 6, 6),
+    ]);
 
     pub const SCENARIOS: &[Scenario] = &[KEPT];
 }
