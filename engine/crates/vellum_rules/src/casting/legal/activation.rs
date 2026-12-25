@@ -166,7 +166,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     }
     if a.cost().pays_player_resources_or_chooses()
         && !(player_resources_payable(s, t, player, a.cost().parts(), a.least_x())
-            && granter_payable(s, t, slot, ability, a))
+            && granter_payable(s, t, player, slot, ability, a))
     {
         return Some(Failure::Cost);
     }

@@ -306,8 +306,10 @@ fn color_words(colors: Colors) -> Msg {
 /// instructions (if any).]'"). A loyalty ability's cost is its loyalty symbol
 /// ([CR 606.4](https://yawgatog.com/resources/magic-rules/#R6064)).
 /// `exiles_permanent` says that its exile is of the permanent the ability is on
-/// ([`vellum_card::Ability::exiles_permanent`]), not of a card in a graveyard.
-pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool) -> Msg {
+/// ([`vellum_card::Ability::exiles_permanent`]), not of a card in a graveyard. `granter` is the
+/// name of what the ability is printed on, which a granted ability's cost may tap, exile or
+/// sacrifice ([`CostPart::Granter`]).
+pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool, granter: &str) -> Msg {
     if let Some(loyalty) = cost.loyalty_change() {
         // A minus sign, as printed, rather than a hyphen. A loyalty symbol is passed as text.
         return Msg::literal(match loyalty {
@@ -333,6 +335,11 @@ pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool) -> Msg {
                 if let Some(paid) = vellum_card_text::own_counters_paid(part) =>
             {
                 parts.push(Msg::literal(paid));
+            }
+            CostPart::Granter(action) => {
+                let paid = vellum_card_text::granter_paid(action, granter);
+                let (first, rest) = paid.split_at(1);
+                parts.push(Msg::literal(format!("{}{rest}", first.to_uppercase())));
             }
             CostPart::This(CostAction::Tap) => parts.push(Msg::literal("{T}")),
             CostPart::This(CostAction::Sacrifice) => {

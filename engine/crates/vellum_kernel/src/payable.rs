@@ -186,9 +186,11 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         )
         // An ability's own mana, which the total cost reads (`vellum_rules`' `own_mana_cost`).
         | CostPart::ItsManaCost
-        // "Exile The Dominion Bracelet" and "Tap Fishing Pole", of an ability that permanent
-        // grants.
-        | CostPart::Granter(CostAction::Exile | CostAction::Tap) => context != CostContext::Spell,
+        // "Exile The Dominion Bracelet", "Tap Fishing Pole" and "Sacrifice Deconstruction Hammer",
+        // of an ability that permanent grants.
+        | CostPart::Granter(CostAction::Exile | CostAction::Tap | CostAction::Sacrifice) => {
+            context != CostContext::Spell
+        }
         // "Choose a creature you control or a warped creature card you own in exile".
         CostPart::Choose(_)
         // Harmonize's "tapping up to one untapped creature you control", which its own

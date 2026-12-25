@@ -143,6 +143,7 @@ pub mod replacement;
 pub mod replicate_counters;
 pub mod resolving_choices;
 pub mod retarget;
+mod returned_as_creatures;
 pub mod roles;
 pub mod rooms;
 pub mod rulings;
@@ -285,6 +286,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     exiled_and_returned::BY_CARD,
     exile_for_life::BY_CARD,
     used_modes::BY_CARD,
+    returned_as_creatures::BY_CARD,
     extended_instructions::BY_CARD,
     copies_of_graveyard_cards::BY_CARD,
     exiled_as_it_enters::BY_CARD,

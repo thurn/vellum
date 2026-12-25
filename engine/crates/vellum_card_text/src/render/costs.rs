@@ -3,12 +3,15 @@
 
 mod blight;
 mod counters;
+mod granter;
 
 use blight::blight_chosen;
 pub(super) use blight::blight_reminder;
 pub(super) use counters::paid;
 use counters::x_counter_payment;
+
 pub use counters::{counter_payment, own_counters_paid};
+pub use granter::granter_paid;
 
 use super::Ctx;
 use super::filters::{Kind, Noun, zone_name};
@@ -431,8 +434,7 @@ impl Ctx {
             CostPart::DiscardHand => "discard your hand".to_owned(),
             CostPart::DiscardAtRandom(1) => "discard a card at random".to_owned(),
             CostPart::DiscardAtRandom(n) => format!("discard {} cards at random", number(n)),
-            CostPart::Granter(CostAction::Tap) => format!("tap {}", self.name),
-            CostPart::Granter(_) => format!("exile {}", self.name),
+            CostPart::Granter(action) => granter_paid(action, &self.name),
             CostPart::ItsManaCost => "pay its mana cost".to_owned(),
             CostPart::Behold(&quality) => format!("behold {}", self.beheld(quality)),
             CostPart::Mill(1) => "mill a card".to_owned(),

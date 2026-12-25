@@ -1657,5 +1657,19 @@
     "scenario": "A countered ability has used its mode, and no other has a target",
     "cr": "CR 700.2a (https://yawgatog.com/resources/magic-rules/#R7002a): \"If one of the modes would be illegal (due to an inability to choose legal targets, for example), that mode can't be chosen.\"",
     "reason": "XMage offers the ability because the sacrifice mode needs no target, without asking whether that mode was chosen before (AbilityImpl.canChooseTargetAbility reads every mode). Activating it then fails."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Deconstruction Hammer",
+    "scenario": "Deconstruction Hammer can't also be sacrificed for the mana",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
+    "reason": "XMage counts the Hammer among the artifacts that Krark-Clan Ironworks can sacrifice for the {3}, though the same cost has to sacrifice the Hammer. Without it the Ironworks makes only {C}{C}. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Abuelo's Awakening",
+    "scenario": "A Vehicle returned as a creature needs no crew until it leaves",
+    "cr": "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An object that moves from one zone to another becomes a new object with no memory of, or relation to, its previous existence. This rule has the following exceptions.\"",
+    "reason": "XMage's effect finds the permanent again by the target's card, so it also applies to the Vehicle after it has returned to hand and been cast again. That is a new object, which is no creature until it is crewed. Forge agrees with Vellum."
   }
 ]

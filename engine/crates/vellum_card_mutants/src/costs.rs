@@ -188,11 +188,11 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
                 CostPart::This(CostAction::PutCounters(kind, n))
             })
         }
-        // The two things a cost does to the permanent that granted its ability.
+        // The things a cost does to the permanent that granted its ability.
         CostPart::Granter(CostAction::Exile) => {
             vec![("tap".to_owned(), CostPart::tap_granter())]
         }
-        CostPart::Granter(CostAction::Tap) => {
+        CostPart::Granter(CostAction::Tap | CostAction::Sacrifice) => {
             vec![("exile".to_owned(), CostPart::exile_granter())]
         }
         CostPart::This(_)

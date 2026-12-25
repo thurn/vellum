@@ -8,6 +8,7 @@ use vellum_messages::Msg;
 #[test]
 fn costs_read_as_printed() {
     const STAFF: &[CostPart] = &[CostPart::TAP, CostPart::remove(CounterKind::Story)];
+    const HAMMER: &[CostPart] = &[CostPart::TAP, CostPart::sacrifice_granter()];
     let mana = |generic, symbols, x| ManaCost {
         generic,
         symbols,
@@ -15,11 +16,13 @@ fn costs_read_as_printed() {
         ..ManaCost::NONE
     };
     // Jace, the Mind Sculptor's -1, Map's cost, Staff of the Storyteller's, kicker {X}.
-    let english = |cost: &Cost| crate::english().format(&cost_text(cost, false));
+    let english = |cost: &Cost| crate::english().format(&cost_text(cost, false, "Test Hammer"));
     let loyalty = Cost::loyalty(-1);
     assert_eq!(english(&loyalty), "\u{2212}1");
     let map = Cost::of(mana(1, [0; 6], 0), &[CostPart::TAP, CostPart::SACRIFICE]);
     assert_eq!(english(&map), "{1}, {T}, Sacrifice this");
+    let hammer = Cost::of(mana(3, [0; 6], 0), HAMMER);
+    assert_eq!(english(&hammer), "{3}, {T}, Sacrifice Test Hammer");
     let staff = Cost::of(mana(0, [1, 0, 0, 0, 0, 0], 0), STAFF);
     assert_eq!(english(&staff), "{W}, {T}, Remove a story counter");
     assert_eq!(mana_text(mana(0, [0; 6], 1)), "{X}");
