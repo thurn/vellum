@@ -11,7 +11,8 @@ use vellum_protocol::prompt::{Click, PromptView, Purpose, ShapeBody};
 
 use super::{Catalog, FIELD, Message, State, is_searchable, matching};
 use crate::hud::HudIn;
-use crate::prompts::shade;
+use crate::prompts::{Piles, shade};
+use game_table::table::tray_bottom;
 use kit_base::tokens::{color, size, space, type_style};
 use kit_base::{data::profiles::SlotName, geometry::Rect};
 use kit_frame::frame::Role;
@@ -42,7 +43,8 @@ pub(super) fn view(state: &State, prompt: &PromptView, input: &HudIn, bar: Eleme
             .map(|entry| input.words.format(entry))
             .collect();
         let catalog = if is_searchable(prompt) {
-            searchable_panel(state, &entries, *chosen, input)
+            let space = searchable_space(prompt, input, &bar);
+            searchable_panel(state, &entries, *chosen, input, space)
         } else if !about.is_empty() {
             types_row(&entries, prompt.purpose, *chosen, input)
         } else {
@@ -83,16 +85,42 @@ fn catalog_space(input: &HudIn, bottom: Option<f32>) -> Rect {
 /// The instruction and action buttons may rise when the hand needs more room. The floating
 /// bar gives its catalog action groups explicit heights so the list can stop above them.
 fn bar_top(bar: &Element) -> Option<f32> {
-    bar.children
-        .iter()
-        .filter_map(|child| {
-            let Some(Anchor::Point(point, origin)) = child.anchor else {
-                return None;
-            };
-            let height = child.style.height.or(child.style.min_height)?;
-            Some(point.y - origin.y * height)
-        })
-        .min_by(f32::total_cmp)
+    tops(bar).min_by(f32::total_cmp)
+}
+
+/// The top of each part of the bar that says where it lies.
+fn tops(bar: &Element) -> impl Iterator<Item = f32> {
+    bar.children.iter().filter_map(|child| {
+        let Some(Anchor::Point(point, origin)) = child.anchor else {
+            return None;
+        };
+        let height = child.style.height.or(child.style.min_height)?;
+        Some(point.y - origin.y * height)
+    })
+}
+
+/// Where the search panel lies. Under a hand looked at before the choice, which the prompt holds
+/// up in a row, it starts below the cards and keeps the catalog's usual foot. A phone held upright
+/// has little room left there, so its list reaches down to the prompt's words, across the
+/// viewer's life total as the short list of `entries_column` does.
+fn searchable_space(prompt: &PromptView, input: &HudIn, bar: &Element) -> Rect {
+    let mut space = catalog_space(input, None);
+    let cards = Piles::of(prompt)
+        .and_then(|piles| tray_bottom(&piles.held(None), input.profile.tray(), input.window.size));
+    if let Some(cards) = cards {
+        let top = (cards + space::S).max(space.y);
+        let foot = if portrait(input) {
+            tops(bar)
+                .filter(|&words| words > space.bottom())
+                .min_by(f32::total_cmp)
+                .map_or(space.bottom(), |words| words - space::S)
+        } else {
+            space.bottom()
+        };
+        space.height = (foot - top).max(0.0);
+        space.y = top;
+    }
+    space
 }
 
 /// Framed search panel for card names and creature types: a `"Filter..."` text field above a
@@ -103,8 +131,8 @@ fn searchable_panel(
     entries: &[String],
     chosen: Option<u16>,
     input: &HudIn,
+    space: Rect,
 ) -> Element {
-    let space = catalog_space(input, None);
     let tight = space.height < size::CATALOG_TIGHT_HEIGHT;
     let target = input.profile.data().checks.target_points;
     let entry_height = if tight {
@@ -199,7 +227,17 @@ fn searchable_panel(
         .align_items(Align::Center)
         .child(panel);
     placed.anchor = Some(Anchor::Point(Vec2::new(space.x, space.y), Vec2::ZERO));
+    if portrait(input) {
+        // A life orb, which normally draws after the prompt, may lie under the list.
+        placed.layer_depth = LayerDepth::AboveCards;
+    }
     placed
+}
+
+/// Whether the window is a phone held upright.
+fn portrait(input: &HudIn) -> bool {
+    input.window.size.width <= input.window.size.height
+        && input.profile.data().hud.floating_prompt.is_some()
 }
 
 /// Plain scrolling column for short catalogs (colors, Magical Hack words).
@@ -210,8 +248,7 @@ fn entries_column(
     input: &HudIn,
     bar: &Element,
 ) -> Element {
-    let portrait = input.window.size.width <= input.window.size.height
-        && input.profile.data().hud.floating_prompt.is_some();
+    let portrait = portrait(input);
     let space = catalog_space(input, if portrait { bar_top(bar) } else { None });
     let rows = (entries.iter().enumerate()).map(|(index, words)| {
         let index = u16::try_from(index).unwrap_or(u16::MAX);

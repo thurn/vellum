@@ -250,9 +250,9 @@ pub(in crate::derive) fn open_recipe(
                 .push(Stimulus::Try(Action::activate(P0, source, index)));
             out
         }
-        Recipe::WithGraveyardTypes(count) => {
+        Recipe::WithGraveyardTypes(count, among) => {
             let mut out = new("go to combat with enough card types in the graveyard");
-            if !out.graveyard_types(def, count) {
+            if !out.graveyard_types(def, count, among) {
                 return None;
             }
             out.stimuli.extend([

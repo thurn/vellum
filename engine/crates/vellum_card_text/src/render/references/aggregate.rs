@@ -69,6 +69,7 @@ impl Ctx {
         }
         let quality = match quality {
             Quality::CardType => "card types",
+            Quality::PermanentType => "permanent types",
             Quality::BasicLandType => "basic land types",
             Quality::CreatureType => "creature types",
             Quality::Color => "colors",
@@ -95,6 +96,7 @@ pub(in crate::render) const fn with_different(quality: Quality) -> Option<&'stat
         Quality::Name => Some("names"),
         Quality::Controller => Some("controllers"),
         Quality::CardType
+        | Quality::PermanentType
         | Quality::BasicLandType
         | Quality::CreatureType
         | Quality::Color

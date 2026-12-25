@@ -377,6 +377,10 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                         Amount::Distinct(Quality::Color, which),
                     ),
                 ],
+                Quality::PermanentType => vec![(
+                    "card types, not permanent types".to_owned(),
+                    Amount::Distinct(Quality::CardType, which),
+                )],
                 Quality::CardType | Quality::Color => Vec::new(),
                 Quality::Controller => {
                     vec![("count, not controllers".to_owned(), Amount::Count(which))]

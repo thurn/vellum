@@ -60,13 +60,19 @@ impl<L: Layout> Scene<'_, L> {
         match quality {
             // See CR 300.1: each card type once, among the cards: a token is none (see CR
             // 108.2).
-            Quality::CardType => {
+            // See CR 110.4 for permanent types: the same count, cut to those six.
+            Quality::CardType | Quality::PermanentType => {
                 let types = slots
                     .filter(|slot| !self.s.object(slot).is_token())
                     .fold(Types::NONE, |types, slot| {
                         types.union(self.s.types(self.t, slot))
                     });
-                types.0.count_ones().into()
+                let counted = if quality == Quality::PermanentType {
+                    Types(types.0 & Types::PERMANENT.0)
+                } else {
+                    types
+                };
+                counted.0.count_ones().into()
             }
             // [CR 305.6]: "The basic land types are Plains, Island, Swamp, Mountain, and
             // Forest." Each object's current subtypes, so a Dryad Arbor is a Forest.

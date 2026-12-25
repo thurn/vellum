@@ -116,6 +116,7 @@ const fn together(spec: &TargetSpec) -> bool {
         }
         Some(
             Quality::CardType
+            | Quality::PermanentType
             | Quality::BasicLandType
             | Quality::Color
             | Quality::Power

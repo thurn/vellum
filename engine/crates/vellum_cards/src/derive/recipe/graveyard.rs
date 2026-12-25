@@ -42,7 +42,7 @@ pub(super) fn graveyard_recipe(condition: &Condition) -> Option<Recipe> {
     match condition {
         Condition::Compare(
             Amount::Distinct(
-                vellum_card::Quality::CardType,
+                quality @ (vellum_card::Quality::CardType | vellum_card::Quality::PermanentType),
                 Objects::InZoneOf {
                     zone: Zone::Graveyard,
                     players: Players::You,
@@ -51,7 +51,14 @@ pub(super) fn graveyard_recipe(condition: &Condition) -> Option<Recipe> {
             ),
             Comparison::AtLeast,
             Amount::Fixed(count),
-        ) => Some(Recipe::WithGraveyardTypes(*count)),
+        ) => Some(Recipe::WithGraveyardTypes(
+            *count,
+            if *quality == vellum_card::Quality::PermanentType {
+                Types::PERMANENT
+            } else {
+                Types(u16::MAX)
+            },
+        )),
         Condition::Compare(
             Amount::Count(Objects::InZoneOf {
                 zone: Zone::Graveyard,
@@ -201,23 +208,24 @@ impl Opening {
     }
 
     /// Add props of different types until the controller's graveyard meets the threshold.
-    pub(super) fn graveyard_types(&mut self, def: &CardDef, count: u8) -> bool {
+    pub(super) fn graveyard_types(&mut self, def: &CardDef, count: u8, among: Types) -> bool {
+        let counted = |types: Types| Types(types.0 & among.0).0.count_ones();
         let mut graveyard = self.start.setup.players[P0.index()].graveyard.to_vec();
         let mut types = graveyard
             .iter()
             .filter_map(|card| CARDS.get(card))
             .fold(Types::NONE, |types, card| types.union(card.front().types));
         for card in props::ALL.iter().filter_map(|prop| CARDS.get(prop.card)) {
-            if types.0.count_ones() >= u32::from(count) {
+            if counted(types) >= u32::from(count) {
                 break;
             }
             let added = card.front().types;
-            if card.name != def.name && !types.contains(added) {
+            if card.name != def.name && counted(types.union(added)) > counted(types) {
                 types = types.union(added);
                 graveyard.push(card.name);
             }
         }
-        if types.0.count_ones() < u32::from(count) {
+        if counted(types) < u32::from(count) {
             return false;
         }
         self.start.setup.players[P0.index()].graveyard = Vec::leak(graveyard);

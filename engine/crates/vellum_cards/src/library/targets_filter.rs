@@ -9,7 +9,7 @@
 //! [CR 115.9b]: https://yawgatog.com/resources/magic-rules/#R1159b
 
 use vellum_card::CounterKind;
-use vellum_engine::{TurnStep, Zone};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{P0, P1, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, stack};
 
@@ -238,10 +238,59 @@ pub const ACTIVATED: &[Scenario] = &[
         ]),
 ];
 
+/// Out of Air's "This spell costs {2} less to cast if it targets a creature spell." A spell
+/// is a creature spell on the stack, not a creature on the battlefield, and only a player who can
+/// pay for the targets chosen may choose them ([CR 601.2f]).
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+pub const COSTS_LESS_FOR_A_CREATURE_SPELL: &[Scenario] = &[
+    // Two Islands pay only the reduced cost, so of the Bears spell and the Lightning Bolt only
+    // the Bears can be countered.
+    Scenario::new("Out of Air costs two less to counter a creature spell")
+        .interaction(&[names::LIGHTNING_BOLT])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[names::ISLAND, names::ISLAND])
+        .hand(P0, &[names::OUT_OF_AIR])
+        .battlefield(P1, &[names::FOREST, names::FOREST, names::MOUNTAIN])
+        .hand(P1, &[names::GRIZZLY_BEARS, names::LIGHTNING_BOLT])
+        .actions(&[
+            THEM.casts(names::GRIZZLY_BEARS),
+            THEM.casts(names::LIGHTNING_BOLT),
+            THEM.targets_player(ME),
+            ME.casts(names::OUT_OF_AIR),
+            Resolve,
+            THEM.has(Zone::Graveyard, names::GRIZZLY_BEARS, 1),
+            ME.tapped(names::ISLAND, 2),
+            // Nobody can respond now, so the Bolt has resolved too.
+            ME.life(17),
+        ]),
+    // A creature on the battlefield is no creature spell, so with two Islands the Bolt can't
+    // be countered.
+    Scenario::new("Out of Air is not cheaper for a creature on the battlefield")
+        .interaction(&[names::LIGHTNING_BOLT, PINGER])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[names::ISLAND, names::ISLAND, PINGER])
+        .hand(P0, &[names::OUT_OF_AIR])
+        .battlefield(P1, &[names::MOUNTAIN, OTHER])
+        .hand(P1, &[names::LIGHTNING_BOLT])
+        .actions(&[
+            THEM.casts(names::LIGHTNING_BOLT),
+            THEM.targets_player(ME),
+            // After the ping P0 holds priority with nothing to do but pass, so P1 is next.
+            ME.activates(PINGER, 0),
+            ME.targets_player(THEM),
+            THEM.deciding(DecisionKind::Priority, 1),
+            Resolve,
+            ME.life(17),
+            ME.has(Zone::Hand, names::OUT_OF_AIR, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::GNARLBACK_RHINO, TARGETS_THIS),
     (names::HOW_TO_START_A_RIOT, CREATURES_OF_A_TARGET_PLAYER),
     (ERTHA, ACTIVATED),
+    (names::OUT_OF_AIR, COSTS_LESS_FOR_A_CREATURE_SPELL),
 ];

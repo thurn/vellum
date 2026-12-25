@@ -2,8 +2,9 @@
 //! ([`crate::StatValue::Amount`]): those the rules read as targets are chosen and as the ability
 //! resolves (`vellum_rules`' `casting::targets::amounts`).
 
-use crate::effect::{Amount, Comparison, Objects};
+use crate::effect::{Amount, Comparison, Objects, Players};
 use crate::filter::{Filter, StatValue};
+use crate::ids::Zone;
 
 use super::{Checked, Malformed, Scope};
 
@@ -16,11 +17,20 @@ impl Scope<'_> {
     /// - "With lesser mana value" than the object the ability triggered on.
     /// - "With mana value equal to the number of coin counters on this artifact", of an ability
     ///   with a source.
+    /// - "With mana value less than or equal to the number of permanent cards in your
+    ///   graveyard": a count of your own graveyard, by printed characteristics.
     pub(super) const fn bounds_targets(self, amount: &Amount) -> bool {
         if matches!(amount, Amount::ManaSpent(Objects::This)) {
             self.ability.triggers_as_this_enters()
         } else if matches!(amount, Amount::ManaValue(Objects::TriggeredOn)) {
             self.objects(&Objects::TriggeredOn).is_ok()
+        } else if let Amount::Count(Objects::InZoneOf {
+            zone: Zone::Graveyard,
+            players: Players::You,
+            filter,
+        }) = amount
+        {
+            printed_only(filter)
         } else {
             matches!(amount, Amount::Counters(Objects::This, _))
                 && !matches!(self.ability.kind(), crate::AbilityKind::Spell)
@@ -59,4 +69,12 @@ impl Scope<'_> {
         }
         Ok(())
     }
+}
+
+/// Whether `filter` asks only for what is printed on a card's type line.
+const fn printed_only(filter: &Filter) -> bool {
+    matches!(
+        filter,
+        Filter::Types(_) | Filter::Supertypes(_) | Filter::SubtypeWord(_)
+    )
 }

@@ -674,6 +674,8 @@ impl Ctx {
         let look = self.replacement(before).pop()?;
         let choose = self.replacement(ability).pop()?;
         let choose = choose.strip_prefix(&format!("as {} enters, ", self.this))?;
+        // Sorcerous Spyglass says "any card name" after a look.
+        let choose = choose.replace("choose a card name", "choose any card name");
         Some(super::abilities::sentences(&[format!(
             "{look}, then {choose}"
         )]))

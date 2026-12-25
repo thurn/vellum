@@ -29,7 +29,8 @@ pub struct Catalog {
     decline: Option<u16>,
     mana: Option<ManaSelection>,
     /// The cards the prompt holds up over the entries: the hands looked at before a choice of a
-    /// card type (`looked_at`), or the land that asks for its type (`land_that_asks`).
+    /// card type or a card name (`looked_at`), or the land that asks for its type
+    /// (`land_that_asks`).
     about: Vec<ObjectId>,
     /// The confirm button's words, `{picked}` still to fill.
     confirm: Msg,
@@ -82,7 +83,7 @@ impl Catalog {
             decline,
             mana,
             about: match purpose {
-                Purpose::CardType => looked_at(table),
+                Purpose::CardType | Purpose::CardName => looked_at(table),
                 Purpose::BasicLandType => land_that_asks(table),
                 _ => Vec::new(),
             },
@@ -154,8 +155,8 @@ impl Catalog {
     }
 }
 
-/// The cards in opponents' hands that the viewer looked at to choose a card type, where the
-/// permanent entering says to look first ([`Rewrite::LookAtHand`]): the cards the viewer knows.
+/// The cards in opponents' hands that the viewer looked at to choose a card type or name, where
+/// the permanent entering says to look first ([`Rewrite::LookAtHand`]): the cards the viewer knows.
 fn looked_at<L: Layout>(table: &Table<'_, L>) -> Vec<ObjectId> {
     let looks = (table.d.and_then(|d| d.about.sole())).is_some_and(|slot| {
         let face = table.shown.definition(slot).face(table.t);

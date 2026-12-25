@@ -16,6 +16,7 @@ const SAVIOR: &str = names::JACKDAW_SAVIOR;
 const WELL: &str = names::WISHING_WELL;
 const RECRUIT: &str = names::PAWPATCH_RECRUIT;
 const BOLT: &str = names::LIGHTNING_BOLT;
+const EMERGENCE: &str = names::SQUIRMING_EMERGENCE;
 /// Mana value 2.
 const BEARS: &str = names::GRIZZLY_BEARS;
 /// Mana value 5, with flying.
@@ -162,6 +163,69 @@ const OTHER: &[Scenario] =
             ]),
     ];
 
+/// Squirming Emergence's "nonland permanent card in your graveyard with mana value less than
+/// or equal to the number of permanent cards in your graveyard". The count is read as the
+/// target is chosen and again as the spell resolves ([CR 608.2b]).
+///
+/// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+const PERMANENT_CARDS: &[Scenario] = &[
+    // Serra Angel counts itself: four Forests and it make five, its mana value.
+    Scenario::new("Squirming Emergence's target counts itself among your permanent cards")
+        .battlefield(P0, &[names::SWAMP, names::FOREST, names::FOREST])
+        .hand(P0, &[EMERGENCE])
+        .graveyard(
+            P0,
+            &[
+                ANGEL,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+            ],
+        )
+        .actions(&[ME.casts(EMERGENCE), Resolve, ME.controls(ANGEL, 1)]),
+    // Instant cards are not permanent cards, so there are four, one short of the Angel.
+    Scenario::new("Squirming Emergence does not count instant cards")
+        .interaction(&[BOLT])
+        .battlefield(P0, &[names::SWAMP, names::FOREST, names::FOREST])
+        .hand(P0, &[EMERGENCE])
+        .graveyard(
+            P0,
+            &[ANGEL, BEARS, names::FOREST, names::FOREST, BOLT, BOLT],
+        )
+        .actions(&[
+            ME.casts(EMERGENCE),
+            Resolve,
+            ME.controls(BEARS, 1),
+            ME.has(Zone::Graveyard, ANGEL, 1),
+        ]),
+    // Scavenging Ooze exiles a Forest in response, so four permanent cards are left and the
+    // Angel is no legal target any more.
+    Scenario::new("Squirming Emergence's target is illegal once the count falls")
+        .interaction(&[names::SCAVENGING_OOZE])
+        .battlefield(P0, &[names::SWAMP, names::FOREST, names::FOREST])
+        .hand(P0, &[EMERGENCE])
+        .graveyard(
+            P0,
+            &[
+                ANGEL,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+            ],
+        )
+        .battlefield(P1, &[names::SCAVENGING_OOZE, names::FOREST])
+        .actions(&[
+            ME.casts(EMERGENCE),
+            THEM.activates(names::SCAVENGING_OOZE, 0),
+            THEM.targets(names::FOREST),
+            Resolve,
+            ME.has(Zone::Graveyard, ANGEL, 1),
+            ME.controls(ANGEL, 0),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -169,4 +233,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (SAVIOR, DIED),
     (WELL, COUNTED),
     (RECRUIT, OTHER),
+    (EMERGENCE, PERMANENT_CARDS),
 ];

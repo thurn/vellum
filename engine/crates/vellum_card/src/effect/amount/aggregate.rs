@@ -11,6 +11,12 @@ pub enum Quality {
     ///
     /// [CR 300.1]: https://yawgatog.com/resources/magic-rules/#R3001
     CardType,
+    /// Permanent types ([CR 110.4]): "There are six permanent types: artifact, battle,
+    /// creature, enchantment, land, and planeswalker." The card types of [`Quality::CardType`]
+    /// cut to these, so an instant, sorcery or kindred type counts for nothing.
+    ///
+    /// [CR 110.4]: https://yawgatog.com/resources/magic-rules/#R1104
+    PermanentType,
     /// Basic land types ([CR 305.6]): "The basic land types are Plains, Island, Swamp,
     /// Mountain, and Forest. If an object uses the words 'basic land type,' it's referring to
     /// one of these subtypes." Read from the objects' current subtypes, so a Dryad Arbor counts
@@ -67,6 +73,7 @@ impl Quality {
     pub const fn singular(self) -> &'static str {
         match self {
             Quality::CardType => "card type",
+            Quality::PermanentType => "permanent type",
             Quality::BasicLandType => "basic land type",
             Quality::CreatureType => "creature type",
             Quality::Color => "color",

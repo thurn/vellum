@@ -71,6 +71,7 @@ enum Kind {
     Pick,
     RevealPick,
     Look,
+    LookOverList,
     SingleBox,
     Surveil,
     Scry,
@@ -124,10 +125,29 @@ impl Kind {
     }
 }
 
+impl Kind {
+    /// How the cards a choice from a list is about lie. The land that asks for its type lies
+    /// where the question of its life that may follow holds it, so it stays put from one to the
+    /// other. A hand looked at before the choice lies in one row over the list, a shorter one
+    /// over a searchable list.
+    fn under_list(prompt: &PromptView) -> Self {
+        if prompt.is(Purpose::BasicLandType) {
+            Kind::Boxes
+        } else if crate::prompts::catalog::is_searchable(prompt) {
+            Kind::LookOverList
+        } else {
+            Kind::Look
+        }
+    }
+}
+
 impl<'a> Piles<'a> {
     #[must_use]
     pub fn is_reveal_pick(self) -> bool {
-        matches!(self.kind, Kind::RevealPick | Kind::Look)
+        matches!(
+            self.kind,
+            Kind::RevealPick | Kind::Look | Kind::LookOverList
+        )
     }
 
     /// The cards `prompt` holds up: a pick's non-empty tray, a split's two piles, or the cards
@@ -212,15 +232,9 @@ impl<'a> Piles<'a> {
             {
                 Some(one(about, Kind::Boxes))
             }
-            // The land that asks for its type lies where the question of its life that may follow
-            // holds it, so it stays put from one to the other.
-            ShapeBody::Catalog { about, .. }
-                if !about.is_empty() && prompt.is(Purpose::BasicLandType) =>
-            {
-                Some(one(about, Kind::Boxes))
+            ShapeBody::Catalog { about, .. } if !about.is_empty() => {
+                Some(one(about, Kind::under_list(prompt)))
             }
-            // A hand looked at before a choice from a list lies in one row over the list.
-            ShapeBody::Catalog { about, .. } if !about.is_empty() => Some(one(about, Kind::Look)),
             ShapeBody::Split { piles } => match &piles[..] {
                 [first, second] if closed_empty(first) || closed_empty(second) => {
                     let (shown, index) = if closed_empty(first) {
@@ -276,6 +290,7 @@ impl<'a> Piles<'a> {
             Kind::Pick => TrayKind::Pick,
             Kind::RevealPick => TrayKind::RevealPick,
             Kind::Look => TrayKind::Look,
+            Kind::LookOverList => TrayKind::LookOverList,
             Kind::SingleBox => TrayKind::SingleBox,
             Kind::Surveil => TrayKind::Surveil,
             Kind::Scry => TrayKind::Scry,

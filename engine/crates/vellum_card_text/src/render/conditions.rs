@@ -718,9 +718,13 @@ impl Ctx {
             }
             // Coven: "you control three or more creatures with different powers", and Field of
             // the Dead's "seven or more lands with different names".
-            Amount::Distinct(crate::Quality::CardType, objects) => {
+            Amount::Distinct(
+                quality @ (crate::Quality::CardType | crate::Quality::PermanentType),
+                objects,
+            ) => {
                 let among = self.counted_objects(*objects);
-                Some(format!("there are {many} card types among {among}"))
+                let types = quality.singular();
+                Some(format!("there are {many} {types}s among {among}"))
             }
             Amount::Distinct(quality, objects) => {
                 let different = super::references::with_different(quality)?;

@@ -310,6 +310,7 @@ fn different(noun: &mut Noun, spec: TargetSpec) {
         }
         Some(
             Quality::CardType
+            | Quality::PermanentType
             | Quality::CreatureType
             | Quality::BasicLandType
             | Quality::Color

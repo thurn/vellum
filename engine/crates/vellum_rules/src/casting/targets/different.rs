@@ -42,6 +42,7 @@ pub(crate) fn differ<L: Layout>(
         Quality::Power => s.power(t, a) != s.power(t, b),
         Quality::Controller => s.controller(a) != s.controller(b),
         Quality::CardType
+        | Quality::PermanentType
         | Quality::CreatureType
         | Quality::BasicLandType
         | Quality::Color

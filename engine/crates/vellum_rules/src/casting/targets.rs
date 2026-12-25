@@ -210,7 +210,7 @@ fn candidates_through<L: Layout>(
         abilities,
     } = domain(s, t, spec, you, itself, source);
     TargetSet {
-        objects: match compared_with(s, t, spec, x, source, &itself) {
+        objects: match compared_with(s, t, spec, you, x, source, &itself) {
             Some(x) if !objects.is_empty() => {
                 objects.filter(|slot| spec.filter.matches_wide(s, t, slot, you, &words, x))
             }
@@ -386,7 +386,7 @@ pub(super) fn enough_candidates<L: Layout>(
         return true;
     }
     let words = words();
-    let Some(x) = compared_with(s, t, spec, x, source, &itself) else {
+    let Some(x) = compared_with(s, t, spec, you, x, source, &itself) else {
         return false;
     };
     if !s.has_stacks() {

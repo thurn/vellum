@@ -8,7 +8,7 @@ use vellum_card::{
     Ability, AbilityCost, AbilityKind, AbilitySources, Act, Amount, Behavior, CardDef, CastNumber,
     Comparison, Condition, CounterKind, DealtTo, Designation, Draws, Effect, Filter, Governed,
     ManaChange, Objects, Players, Replaced, Rewrite, Seat, Subject, Taken, TargetKind, Trigger,
-    TriggerEvent,
+    TriggerEvent, Types,
 };
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, P1};
@@ -87,7 +87,8 @@ pub(in crate::derive) enum Recipe {
         through_damage: bool,
     },
     ActivateWithGraveyardTarget(u8, Filter),
-    WithGraveyardTypes(u8),
+    /// So many different types among these, in cards in the graveyard.
+    WithGraveyardTypes(u8, Types),
     WithGraveyardCards(Filter, u8),
     DigWithGraveyard(&'static Condition),
     Step(Seat, TurnStep),

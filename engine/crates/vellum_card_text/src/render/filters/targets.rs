@@ -32,6 +32,17 @@ impl Ctx {
                 }
                 noun.indefinite(Kind::Permanent)
             }
+            // "This spell costs {2} less to cast if it targets a creature spell."
+            Recipients::Permanents(Objects::All {
+                zone: Zone::Stack,
+                filter,
+            }) => {
+                let noun = self.noun(filter, Kind::Spell);
+                if only {
+                    return format!("only a single {}", noun.singular(Kind::Spell));
+                }
+                noun.indefinite(Kind::Spell)
+            }
             Recipients::Players(Players::You) => "you".to_owned(),
             Recipients::Players(Players::EachOpponent) => "an opponent".to_owned(),
             // "An ability that targets a creature or player".

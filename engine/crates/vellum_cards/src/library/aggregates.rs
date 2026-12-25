@@ -4,8 +4,8 @@
 //!
 //! [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
 
-use vellum_engine::TurnStep;
 use vellum_engine::card::{Colors, ManaColor};
+use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{P0, P1, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
@@ -15,6 +15,7 @@ const BEARS: &str = props::GREEN_CREATURE.card;
 const TUNDRA: &str = props::NONBASIC_LAND.card;
 const FIELD: &str = names::FIELD_OF_THE_DEAD;
 const TILE: &str = names::WHITE_LOTUS_TILE;
+const MATZALANTLI: &str = names::MATZALANTLI_THE_GREAT_DOOR;
 
 /// Fungal Sprouting with creatures of power 2 and 4 creates four Saprolings: the greatest
 /// power, not the total or the count. With a 2/1 Savannah Lions (mana value 1) and a 1/1
@@ -165,10 +166,62 @@ pub const SHARING_A_CREATURE_TYPE: &[Scenario] = &[
         ]),
 ];
 
+/// Matzalantli's "Activate only if there are four or more permanent types among cards in your
+/// graveyard": the types of [CR 110.4], so an instant adds none.
+///
+/// [CR 110.4]: https://yawgatog.com/resources/magic-rules/#R1104
+pub const PERMANENT_TYPES: &[Scenario] = &[
+    Scenario::new("Matzalantli transforms with four permanent types in your graveyard")
+        .interaction(&[names::TORMODS_CRYPT, names::PACIFISM])
+        .battlefield(
+            P0,
+            &[
+                MATZALANTLI,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+            ],
+        )
+        .graveyard(
+            P0,
+            &[BEARS, names::FOREST, names::TORMODS_CRYPT, names::PACIFISM],
+        )
+        .actions(&[
+            ME.activates(MATZALANTLI, 1),
+            Resolve,
+            ME.controls("The Core", 1),
+        ]),
+    Scenario::new("Matzalantli does not count an instant card's type")
+        .interaction(&[names::LIGHTNING_BOLT, names::TORMODS_CRYPT])
+        .battlefield(
+            P0,
+            &[
+                MATZALANTLI,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+            ],
+        )
+        .graveyard(
+            P0,
+            &[
+                BEARS,
+                names::FOREST,
+                names::TORMODS_CRYPT,
+                names::LIGHTNING_BOLT,
+            ],
+        )
+        // Passing and drawing a card are all P0 can do.
+        .actions(&[ME.deciding(DecisionKind::Priority, 2)]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::FUNGAL_SPROUTING, GREATEST_POWER),
     (names::FIELD_OF_THE_DEAD, DIFFERENT_NAMES),
     (names::WHITE_LOTUS_TILE, SHARING_A_CREATURE_TYPE),
+    (MATZALANTLI, PERMANENT_TYPES),
 ];

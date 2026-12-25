@@ -3,6 +3,7 @@
 //! Implements: none. The parent chooses targets by the filters that read it.
 
 use crate::card::TargetSpec;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
@@ -18,6 +19,7 @@ pub(super) fn compared_with<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     spec: &TargetSpec,
+    you: Seat,
     x: u64,
     source: Option<ObjectRef<L>>,
     itself: &Itself<L>,
@@ -34,7 +36,7 @@ pub(super) fn compared_with<L: Layout>(
     } else if t.can(Capability::BoundsTargets)
         && let Some(amount) = spec.filter.reads_amount()
     {
-        amounts::compared(s, t, amount, x, source, itself.triggered_on)
+        amounts::compared(s, t, amount, you, x, source, itself.triggered_on)
     } else if t.can(Capability::ManaValueAmount) && spec.filter.reads_spell_targets() {
         // A spell target "that targets this creature" reads the ability's source as its X
         // ([`vellum_card::Filter::Targets`]).

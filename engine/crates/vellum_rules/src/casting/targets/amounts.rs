@@ -7,10 +7,13 @@
 use vellum_card::{Amount, Objects};
 use vellum_kernel::UnsignedNumber as _;
 
+use crate::card::Words;
+use crate::ids::Seat;
 use crate::interpret::known_mana_value;
 use crate::layout::Layout;
 use crate::state::{ObjectRef, State, Zone};
 use crate::table::GameTable;
+use vellum_kernel::static_ability;
 
 /// The number a target filter with `amount` compares with, for the ability of `source` that
 /// triggered on `triggered_on`, with `x` the X its entry on the stack carries. An object that has
@@ -25,6 +28,7 @@ pub(super) fn compared<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     amount: &Amount,
+    you: Seat,
     x: u64,
     source: Option<ObjectRef<L>>,
     triggered_on: Option<ObjectRef<L>>,
@@ -50,6 +54,15 @@ pub(super) fn compared<L: Layout>(
         } else {
             s.last_known(this)?.counters.get(kind).to_u64()
         })
+    } else if let Amount::Count(objects) = amount
+        && let Some((scope, filter)) = static_ability::graveyard_cards(objects)
+    {
+        // "The number of permanent cards in your graveyard", of the spell's controller, read
+        // as targets are chosen and again on resolution (see CR 608.2b): "Other changes to
+        // the game state may cause a target to no longer be legal". A target in that
+        // graveyard counts itself, and tokens aren't cards.
+        let words = source.map_or(Words::NONE, |this| s.words_of(this.slot));
+        u64::try_from(s.graveyard_cards_passing(t, scope, Some(you), filter, &words)).ok()
     } else {
         unreachable!("the definition check refuses another amount on a target")
     }

@@ -145,6 +145,9 @@ pub enum TrayKind {
     /// A hand looked at before a choice from a list: the fan of `RevealPick`, always in the
     /// ordinary tray, because the list lies where a small pick's lower band is.
     Look,
+    /// The same hand above a searchable list of card names: a shorter row at the top of the
+    /// tray, so that the list fits under it.
+    LookOverList,
     /// One pile in a single centred box (a split whose other pile is closed and empty).
     SingleBox,
     /// Surveilled cards are sorted between a graveyard and a library with a visible card back.
@@ -626,6 +629,15 @@ fn laid_out(held: &Held, mut space: TraySpace, size: Size) -> Laid {
             space.region(span),
             space.tuning.fan.into(),
         )),
+        (TrayKind::LookOverList, [cards]) => {
+            let mut region = space.region(span);
+            region.height *= 0.45; // scene-literals: 0.45 of the tray for the hand, the rest for the list.
+            Laid::from_grid(
+                space
+                    .fit()
+                    .scrolling_fan(cards.len(), region, space.tuning.fan.into()),
+            )
+        }
         (kind, _) => {
             let counts: Vec<usize> = held.piles.iter().map(Vec::len).collect();
             let boxed = *kind == TrayKind::SingleBox;
@@ -668,6 +680,16 @@ pub fn tray_area(space: TraySpace, size: Size) -> Rect {
 #[must_use]
 pub fn tray_boxes(held: &Held, space: TraySpace, size: Size) -> Vec<Rect> {
     laid_out(held, space, size).boxes
+}
+
+/// How far down a window `size` the cards of `held` reach, in logical points: what words or a
+/// list shown under them starts below. None for a tray with no cards.
+#[must_use]
+pub fn tray_bottom(held: &Held, space: TraySpace, size: Size) -> Option<f32> {
+    let (per_point, _) = stage_of(&space, size);
+    (laid_out(held, space, size).spots.iter())
+        .map(|spot| (spot.y + space.fit().size(spot.width).y) / per_point)
+        .max_by(f32::total_cmp)
 }
 
 /// The pose, seen through `camera`, of a card at `area`'s top left corner and `area.width`

@@ -1657,5 +1657,12 @@
     "scenario": "A countered ability has used its mode, and no other has a target",
     "cr": "CR 700.2a (https://yawgatog.com/resources/magic-rules/#R7002a): \"If one of the modes would be illegal (due to an inability to choose legal targets, for example), that mode can't be chosen.\"",
     "reason": "XMage offers the ability because the sacrifice mode needs no target, without asking whether that mode was chosen before (AbilityImpl.canChooseTargetAbility reads every mode). Activating it then fails."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Squirming Emergence",
+    "scenario": "Squirming Emergence's target is illegal once the count falls",
+    "cr": "CR 608.2b (https://yawgatog.com/resources/magic-rules/#R6082b): \"If the spell or ability specifies targets, it checks whether the targets are still legal. A target that's no longer in the zone it was in when it was targeted is illegal. Other changes to the game state may cause a target to no longer be legal\"",
+    "reason": "XMage returns the Serra Angel although Scavenging Ooze's response left only four permanent cards in the graveyard, one short of its mana value."
   }
 ]
