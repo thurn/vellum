@@ -19,9 +19,12 @@ use vellum_kernel::reference::Spell;
 
 use crate::card::Face;
 use crate::combat::attackable;
+use crate::continuous::layers;
 use crate::filter::{self, Evaluate, Filter};
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::replacement::event::Sink;
 use crate::state::{RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 
@@ -155,17 +158,29 @@ fn governs_a_cast_of(t: &GameTable, rules: Rules, face: &Face) -> bool {
 /// (see [CR 500.11]): "To skip a step, phase, or turn is to proceed past it as though
 /// it didn’t exist."
 ///
+/// The end of the step before can change what the layers read, as attacking creatures leave
+/// combat (see [CR 511.3]: "all creatures, battles, and planeswalkers are removed from
+/// combat"), so this refreshes them first. Without a card that skips a step, it reads nothing.
+///
+/// [`Full`] as [`layers::refresh`] gives it.
+///
 /// [CR 500.11]: https://yawgatog.com/resources/magic-rules/#R50011
+/// [CR 511.3]: https://yawgatog.com/resources/magic-rules/#R5113
 pub(crate) fn skips_step<L: Layout>(
-    s: &State<L>,
+    s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     step: crate::state::TurnStep,
-) -> bool {
-    let active = s.turn().active();
-    s.rules_for(active)
-        .common(t.rules_of(RuleKind::SkipStep))
+) -> Result<bool, Full> {
+    let of_kind = t.rules_of(RuleKind::SkipStep);
+    if of_kind.is_empty() {
+        return Ok(false);
+    }
+    layers::refresh(s, t, sink)?;
+    Ok(s.rules_for(s.turn().active())
+        .common(of_kind)
         .iter()
-        .any(|id| matches!(t.rule(id).what, Governed::TakeStep(at) if at == step))
+        .any(|id| matches!(t.rule(id).what, Governed::TakeStep(at) if at == step)))
 }
 
 /// The spells a rule change that governs casting is about.

@@ -428,7 +428,7 @@ fn advance_plan<L: Layout>(
             layers::refresh(s, t, sink)?;
             skip = !combat::first_strike_step(s);
         }
-        if !skip && !rule_change::skips_step(s, t, next) {
+        if !skip && !rule_change::skips_step(s, t, sink, next)? {
             return Ok(s.take_planned_step(t));
         }
         let _skipped = s.remove_step(next);

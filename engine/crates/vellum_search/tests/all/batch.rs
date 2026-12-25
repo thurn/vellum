@@ -529,6 +529,66 @@ mod tests {
         assert_eq!(play_job(&jobs[0]).failure, None);
     }
 
+    /// The Masamune gives first strike to a creature while it attacks, so what the layers give
+    /// changes as combat ends. In a game whose turns can gain or lose steps, the check of
+    /// whether the next step is skipped once read the rules in force before that change was
+    /// taken in, and both games stopped with "rules read while dirty".
+    #[test]
+    fn a_game_whose_layers_change_as_combat_ends_reads_no_stale_rules() {
+        // The names of each deck, in the order that deals the game that failed.
+        let games = [
+            (
+                42_949_673_002,
+                10,
+                [
+                    "Kitchen Finks| Smite| Braidwood Cup| Cacophodon| Cryptolith Rite| \
+                     Kishla Trawlers| Workshop Warchief| Fire Snake| Charismatic Vanguard| \
+                     Rafter Demon| Summit Sentinel| Shield-Wall Sentinel| \
+                     Samurai of the Pale Curtain| Oracle of Bones| Locust Miser| \
+                     Bringer of the Green Dawn| Stinging Shot| Witherbloom Pledgemage| \
+                     Wilderland Scrounger| Painted Bluffs| Ephara's Enlightenment| Wipe Away| \
+                     Full Throttle",
+                    "Cast Away Doubt| Aluren| Thermal Navigator| Harvesttide Infiltrator| \
+                     Rising of the Day| Exiled Boggart| Stonehands| Blight Keeper| \
+                     Bogslither's Embrace| Spider-Man 2099| Misdirection| The Masamune| \
+                     Chambered Nautilus| Sheoldred's Headcleaver| Rumbling Sentry| \
+                     Snowfield Sinkhole| Harmonize| Femeref Enchantress| Feebleness| \
+                     Tangletrap| Swords to Plowshares| Marvin, Murderous Mimic| Manic Vandal",
+                ],
+            ),
+            (
+                94_489_280_553,
+                22,
+                [
+                    "Fleeting Aven| Sweettooth Witch| Watcher Sliver| The Last Ride| \
+                     Lady Octopus, Inspired Inventor| Borrowing the East Wind| Avatar Destiny| \
+                     Vitalizing Wind| Lucky Offering| Dread| Essence Drain| Ultima| Vanquish| \
+                     The Masamune| Craven Giant| Sephiroth, Planet's Heir| Water Tribe Captain| \
+                     Lion Sash| Enduring Tenacity| Hammerfist Giant| Harmonize| \
+                     Abyssal Specter| Maelstrom Pulse",
+                    "Piggy Bank| Wreckage Wickerfolk| Obsessive Search| Slick Imitator| \
+                     Loyal Subordinate| Unyielding Krumar| Keening Apparition| \
+                     Downwind Ambusher| Mogis's Favor| Broadside Barrage| The Earth King| \
+                     White Mage's Staff| Kytheon's Irregulars| Zahur, Glory's Past| Divination| \
+                     Sage's Row Denizen| Fire Nation Engineer| Flowstone Kavu| Gemrazer| \
+                     Sythis, Harvest's Hand| Sultai Devotee| Ancient Cornucopia| \
+                     Capashen Templar",
+                ],
+            ),
+        ];
+        for (seed, salt, decks) in games {
+            let [a, b] = decks.map(|names: &str| {
+                let cards: Vec<_> = names
+                    .split("| ")
+                    .map(|name| CARDS.get(name).expect(name))
+                    .collect();
+                assert_eq!(cards.len(), FUZZ_NONBASICS);
+                fuzz_deck_from(salt, &with_basics(&cards))
+            });
+            assert_eq!(play(seed, [&a, &b], true).failure, None, "seed {seed}");
+        }
+    }
+
     /// The budget of a game counts its decisions, so the same game passes or fails it on every
     /// run, and the failure is what `card ingest`'s fuzz step rejects a card for.
     #[test]

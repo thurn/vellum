@@ -3,8 +3,8 @@
 use vellum_card::Span;
 use vellum_card::effect::build::{draw, gain_life, this, untap_up_to, you};
 use vellum_card::{
-    Ability, AbilityIx, CardDef, Face, Governed, Keywords, Players, Replacement, RuleChange, Says,
-    StepSet, Trigger, Types, When,
+    Ability, AbilityIx, CardDef, Condition, Face, Filter, Governed, Keywords, Objects, Players,
+    Replacement, RuleChange, Says, StepSet, Trigger, Types, When,
 };
 use vellum_kernel::format::Format;
 use vellum_kernel::table::Capability;
@@ -484,4 +484,63 @@ fn skipping_untap_allows_an_upkeep_ability_to_untap_itself() {
         }
         assert_eq!(s.step_position(), upkeep);
     }
+}
+
+static SKIP_UNTAP_WHILE_ATTACKING: CardDef = CardDef {
+    name: "Test Skip Untap While Attacking",
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        abilities: &[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::TakeStep(TurnStep::Untap),
+            when: When::Never,
+        })
+        .only_if(&Condition::Is(Objects::This, Filter::Attacking))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    ..SKIP_UNTAP
+};
+
+/// The creature leaves combat as the combat phase ends, so its rule no longer applies when the
+/// game asks whether the untap step of a beginning phase added after combat is skipped.
+#[test]
+fn a_skip_while_attacking_ends_with_combat() {
+    static CARDS: CardTable = CardTable::new(&[&SKIP_UNTAP_WHILE_ATTACKING, &LAND]);
+    let t = GameTable::new(
+        Format::CONSTRUCTED,
+        &CARDS,
+        [
+            &[(1, SKIP_UNTAP_WHILE_ATTACKING.name), (7, LAND.name)],
+            &[(8, LAND.name)],
+        ],
+    )
+    .unwrap();
+    assert!(!t.can(Capability::BoundDurations));
+    let mut s = State::new(&t, 1, Profile::EXACT).unwrap();
+    s.board().begin_at(3, Seat::P0, TurnStep::EndOfCombat);
+    s.plan_from_current_step(&t).unwrap();
+    assert!(
+        s.insert_phases_after_current(TurnPhase::Combat, &[TurnPhase::Beginning])
+            .unwrap()
+            .is_some()
+    );
+    let slot = (s.library(Seat::P0).iter().copied())
+        .find(|&slot| s.definition_name(&t, slot) == SKIP_UNTAP_WHILE_ATTACKING.name)
+        .unwrap();
+    s.board().place(slot, Zone::Battlefield).unwrap();
+    s.board().set_tapped(slot, true);
+    let creature = s.permanent_at(slot).unwrap();
+    s.declare_attacker(creature, Seat::P1);
+    let mut x = Scratch::recording();
+    crate::facade::continuous::layers::refresh(&mut s, &t, &mut x.events).unwrap();
+    let skips = t.rules_of(vellum_kernel::rule_changes::RuleKind::SkipStep);
+    assert!(!s.rules_for(Seat::P0).common(skips).is_empty());
+
+    crate::facade::turn::end_step(&mut s, &t, &mut x.events).unwrap();
+
+    assert_eq!(s.turn().step(), TurnStep::Upkeep);
+    assert!(!s.object(slot).is_tapped(), "the untap step was played");
 }
