@@ -6916,6 +6916,14 @@ selesnya-evangel/bounced
 selesnya-evangel/taps-the-creature-that-isnt-needed-for-mana
 selesnya-evangel/taps-the-creature-that-isnt-needed-for-mana-next-turn
 selesnya-evangel/taps-the-creature-that-isnt-needed-for-mana-pass
+selfless-glyphweaver/ability-0
+selfless-glyphweaver/bounced
+selfless-glyphweaver/deadly-vanity-destroys-every-creature-but-the-one-chosen
+selfless-glyphweaver/deadly-vanity-destroys-every-creature-but-the-one-chosen-0
+selfless-glyphweaver/deadly-vanity-destroys-every-creature-but-the-one-chosen-pass
+selfless-glyphweaver/exiles-itself-to-make-your-creatures-indestructible
+selfless-glyphweaver/stops-main
+selfless-glyphweaver/stops-their-end
 sentinel-of-the-nameless-city/a-tapped-map-cannot-be-activated
 sentinel-of-the-nameless-city/enters-and-attacks-for-two-maps
 sentinel-of-the-nameless-city/sentinel-sacrifices-its-map-to-explore-and-leaves-a-nonland-on-top
