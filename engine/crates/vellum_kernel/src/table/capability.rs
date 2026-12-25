@@ -854,6 +854,10 @@ vellum_card::bit_kinds! {
         /// A prevention shield asks what each source of damage is, so a departing permanent keeps
         /// its last-known information ([`crate::State::record_departing_sources`]).
         ShieldsReadSource = 211,
+        /// An ability has its own permanent, or the one it triggered on, explore
+        /// ([`vellum_card::Ability::explores`]), so that permanent keeps its last-known
+        /// information if it leaves while the ability waits: who last controlled it explores.
+        ExploresAfterLeaving = 212,
     }
     numbers below Capabilities::BITS;
 }

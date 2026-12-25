@@ -112,7 +112,8 @@ pub(crate) fn departed_matches<L: Layout>(
 /// Whether `filter`, read for `you`, accepts the permanent `explorer`, which explores under the
 /// control of `player` (see [CR 701.44c]): "If a permanent is no longer on the battlefield as an
 /// effect instructs it to explore, its last known information is used to determine which object
-/// explored and who controlled it." A permanent that left with no row kept is taken to have been
+/// explored and who controlled it." A permanent that left with no row kept, as one does that left before a reflexive or delayed
+/// ability was made to have it explore, is taken to have been
 /// a creature that `player` controlled, as what an effect has explore is one, and the rest of
 /// what it was is read from its card where that is now.
 ///
