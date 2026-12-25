@@ -58,9 +58,7 @@ def imports(uses: set[str], code: str) -> list[str]:
             continue
         path, group, single = found.groups()
         named = [n.strip() for n in (group or single).split(",")]
-        paths.setdefault(path, set()).update(
-            n for n in named if n and spelled(n, code)
-        )
+        paths.setdefault(path, set()).update(n for n in named if n and spelled(n, code))
     for path, names in paths.items():
         if len(names) > 1:
             lines.add(f"use {path}::{{{', '.join(sorted(names))}}};")
