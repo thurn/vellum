@@ -3890,5 +3890,10 @@
     "label": "Git's merge drivers also merge a kernel capability whose comment only one side edited, a count that names an enum's last variant, the list of prompt purposes (now one to a line) and the Rust of the client and Ignite. Between 12:20 PM and 8:35 PM Pacific on December 24, 2026, 23 of 102 fleet landings on cygnus and jarvis ended in a rebase conflict, after 414 minutes in all. Replaying those 23, 1 merges whole before and 3 after, not counting the list of purposes, whose old form the replay keeps. Judge it by the share and minutes of fleet landings that end in a rebase conflict; the median and ninth in ten of all landings (20 and 98 minutes) must not rise.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "`engine/AGENTS.md` tells workers not to build the `clippy` product before `ignite land`, which runs that check itself, so `tier:sonnet` tickets repeat `build clippy` less (1.6 runs a ticket against 0.6 for other tickets in the week before)",
+    "metric": "repeated-command agent-hours a week for build clippy in tier:sonnet",
+    "expect": "down"
   }
 ]

@@ -106,11 +106,12 @@ Each of these checks explains itself when it fails.
   packages (`workspace.build_scope` in `tools/src/vellum_tools/workspace.py`).
 - While iterating, type-check and lint the crates you edit with
   `ignite run -- cargo clippy -p <crate> --all-targets -- -D warnings` in
-  `engine/` of your tree: it checks only that crate and its dependents. The
-  `clippy` product (`ignite test clippy:<package>`) builds clippy over the whole
-  workspace (minutes of CPU), so run it once, after your last edit and before
-  `ignite land`, and again only for a failure it reported, never after each
-  edit.
+  `engine/` of your tree: it checks that crate and what it depends on.
+- Do not build the `clippy` product (`ignite test clippy:<package>`) as a step
+  before landing, even where `ignite prime` says to run your files' lint checks.
+  `ignite land` runs that check itself and prints what failed, and the product
+  checks every dependent of the packages you edited (minutes of CPU). Run it
+  only when a failed `ignite check` or `ignite land` tells you to.
 - Every engine package lists `vellum_workspace_hack` among its dev-dependencies
   (the client's list `client_workspace_hack`), so its tests can build alone with
   the dependency features of its side's whole build. The script, scenario and
