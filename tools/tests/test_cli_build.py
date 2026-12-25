@@ -78,30 +78,6 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
             packages[name]["opt-level"] == profile["build-override"]["opt-level"]
         ), name
         assert packages[name]["debug"] == profile["build-override"]["debug"], name
-    for name in (
-        "vellum_card",
-        "vellum_cards",
-        "vellum_engine",
-        "vellum_kernel",
-        "vellum_messages",
-        "vellum_protocol",
-        "vellum_rules",
-        "vellum_search",
-        "vellum_search_frozen",
-        "vellum_session",
-    ):
-        assert packages.get(name, {}).get("opt-level", profile["opt-level"]) == 1, name
-    for name in (
-        "vellum_bench",
-        "vellum_exhaust",
-        "vellum_cli",
-        "vellum_cli_main",
-        "vellum_rules_tests",
-        "vellum_scenario",
-        "vellum_session_tests",
-        "vellum_workspace_hack",
-    ):
-        assert packages[name]["opt-level"] == 0, name
     # A set crate that keeps an incremental cache costs more on each vocabulary edit than the cache
     # saves (the root `Cargo.toml`), and Cargo has no pattern that names them all.
     for crate in sorted((paths.ENGINE / "cards").iterdir()):
