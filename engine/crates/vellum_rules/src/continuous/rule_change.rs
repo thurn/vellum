@@ -217,6 +217,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)
+        | Governed::CantPhaseIn(_)
         | Governed::BecomeSuspected(_)
         | Governed::SpellXAtMost(_)
         | Governed::UmbraArmor(_)

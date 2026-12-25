@@ -413,6 +413,7 @@ impl Policy<'_> {
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
+                | CastingOption::FromGraveyardAlt { .. }
                 | CastingOption::Bargain
                 | CastingOption::Gift
                 | CastingOption::Casualty(_)

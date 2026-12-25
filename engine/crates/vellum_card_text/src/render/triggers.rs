@@ -682,11 +682,11 @@ impl Ctx {
             TriggerEvent::EntersAttacking => "enters attacking".to_owned(),
             TriggerEvent::Dies
                 if matches!(trigger.subject, Subject::This)
-                    && self
-                        .face
-                        .is_some_and(|face| !face.types.contains(crate::Types::CREATURE))
-                    && self.this != super::THIS_CREATURE
-                    && self.this != "this token" =>
+                    && (self.this == super::plays::ANY_PERMANENT
+                        || (self.face)
+                            .is_some_and(|face| !face.types.contains(crate::Types::CREATURE))
+                            && self.this != super::THIS_CREATURE
+                            && self.this != "this token") =>
             {
                 "is put into a graveyard from the battlefield".to_owned()
             }

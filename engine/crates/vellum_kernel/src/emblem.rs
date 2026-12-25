@@ -113,6 +113,20 @@ impl<L: Layout> State<L> {
             .collect()
     }
 
+    /// The emblems `player` has, whose activated abilities they may activate (see [CR 114.4]):
+    /// "Abilities of emblems function in the command zone." Empty without a scan while they have
+    /// none.
+    ///
+    /// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
+    #[inline]
+    pub fn emblems_of(&self, player: Seat) -> Bitboard<L::Slot> {
+        if self.player(player).emblems().is_empty() {
+            return Bitboard::EMPTY;
+        }
+        self.emblem_slots()
+            .filter(|slot| self.object(slot).owner() == Some(player))
+    }
+
     /// Whether the object in `slot` is an emblem: an object of the command zone in no deck's
     /// slot, since a commander there keeps its deck slot. No card and no token.
     #[inline]

@@ -246,6 +246,60 @@ const EITHER_COST: &[Scenario] = &[
         ]),
 ];
 
+const KARN: &str = names::KARN_LIVING_LEGACY;
+const KARNS_EMBLEM: &str = "Karn, Living Legacy Emblem";
+
+/// Its owner activates an emblem's ability from the command zone ([CR 114.4]): "Abilities of
+/// emblems function in the command zone." Nothing in its cost is {T}, so an artifact creature that
+/// just arrived can pay it, and it can be activated while there is an artifact to tap.
+///
+/// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
+const EMBLEM_ACTIVATED: &[Scenario] = &[
+    Scenario::new("Karn's emblem taps an artifact to deal 1 damage")
+        .permanents(
+            P0,
+            &[
+                Permanent::new(KARN).counters(CounterKind::Loyalty, 7),
+                Permanent::new(THOPTER).sick(),
+            ],
+        )
+        .battlefield(P1, &[THOPTER])
+        .actions(&[
+            ME.activates(KARN, 2),
+            Resolve,
+            ME.has(Zone::Graveyard, KARN, 1),
+            ME.activates(KARNS_EMBLEM, 0),
+            ME.targets_player(THEM),
+            ME.tapped(THOPTER, 1),
+            Resolve,
+            THEM.life(19),
+            // No artifact of theirs is left untapped, and the opponent's pays nothing.
+            ME.deciding(DecisionKind::Priority, 1),
+        ]),
+    Scenario::new("Karn's emblem is activated in the opponent's turn, and only by its owner")
+        .permanents(
+            P0,
+            &[
+                Permanent::new(KARN).counters(CounterKind::Loyalty, 7),
+                Permanent::new(props::ARTIFACT.card),
+            ],
+        )
+        .battlefield(P1, &[props::ARTIFACT.card])
+        .library(P0, &[names::ISLAND, names::ISLAND])
+        .library(P1, &[names::ISLAND, names::ISLAND])
+        .actions(&[
+            ME.activates(KARN, 2),
+            Resolve,
+            advance_to(2, TurnStep::Upkeep),
+            // The opponent can only pass.
+            THEM.deciding(DecisionKind::Priority, 1),
+            THEM.passes(),
+            ME.activates(KARNS_EMBLEM, 0),
+            ME.targets_player(THEM),
+            THEM.life(19),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -254,4 +308,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (vellum_card::designations::RING_NAME, RING_LEVELS),
     (CHANDRA, EMBLEM_DAMAGE),
     (CHANDRA, EITHER_COST),
+    (KARN, EMBLEM_ACTIVATED),
 ];

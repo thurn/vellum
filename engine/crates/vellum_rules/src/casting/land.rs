@@ -12,7 +12,7 @@ use crate::layout::{Layout, Queue as _, index};
 use crate::profile::Stops;
 use crate::replacement::{
     self,
-    event::{self, Entry, Reason, Sink},
+    event::{self, Entry, EntryChange, Reason, Sink},
 };
 use crate::state::{Pending, RuleKind, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
@@ -39,8 +39,8 @@ use vellum_kernel::query::Copiable;
 /// The land is in its owner's hand, in exile under a permission to play it
 /// ([`permitted_lands`], [`super::exiled::lands`]), in a graveyard or on top of a library under a
 /// rule change ([`rule_lands`]), or in a graveyard under its own permission
-/// ([`self_permitted_lands`]) or a permanent's for a card of each permanent type, whose allowance
-/// for a land it then uses.
+/// ([`self_permitted_lands`]) or a permanent's, which it uses as it enters
+/// ([`use_permanents_permission`]).
 pub(crate) fn play_land<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -57,13 +57,6 @@ pub(crate) fn play_land<L: Layout>(
         && let Some(ability) = own_permission(s, t, player, slot)
     {
         crate::coverage::hit(ability);
-    }
-    if t.can(Capability::CastsFromGraveyard)
-        && s.object(slot).zone() == Zone::Graveyard
-        && !rule_lands(s, t, player).contains(slot)
-        && own_permission(s, t, player, slot).is_none()
-    {
-        super::graveyard::play_land(s, t, player)?;
     }
     s.count_land_played(player);
     if t.can_either(Capability::PlayedFromElsewhere, Capability::PlayedFromExile) {
@@ -324,6 +317,26 @@ fn asks_cost<L: Layout>(
     Ok(true)
 }
 
+/// Uses the permission of a permanent that the land being played in `slot` relies on, if it is in a
+/// graveyard and neither a rule change nor the card itself lets the active player play it from
+/// there, and says what the land enters changed to under it. The land's questions come first, so
+/// that what they find out is still known as the land enters.
+fn use_permanents_permission<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Result<Option<EntryChange<L>>, Full> {
+    let player = s.turn().active();
+    if t.can(Capability::CastsFromGraveyard)
+        && s.object(slot).zone() == Zone::Graveyard
+        && !rule_lands(s, t, player).contains(slot)
+        && own_permission(s, t, player, slot).is_none()
+    {
+        return super::graveyard::play_land(s, t, player);
+    }
+    Ok(None)
+}
+
 /// Puts the land being played into its owner's graveyard instead of onto the battlefield: its
 /// cost to enter was not paid, so it never enters.
 fn decline<L: Layout>(
@@ -333,6 +346,8 @@ fn decline<L: Layout>(
     slot: L::Slot,
 ) -> Result<(), Full> {
     if s.object(slot).zone() == Zone::Graveyard {
+        // It was played, though it never enters.
+        use_permanents_permission(s, t, slot)?;
         return Ok(());
     }
     event::move_batch(
@@ -497,9 +512,11 @@ pub(crate) fn enter_played<L: Layout>(
 ) -> Result<(), Full> {
     let player = s.turn().active();
     let objects = Bitboard::single(slot);
+    let changed = use_permanents_permission(s, t, slot)?;
     let mut entry = Entry {
         pay_life,
         cost_paid: true,
+        changed,
         ..played(s, t, slot)
     };
     if s.object(slot).owner() == Some(player) {

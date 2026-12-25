@@ -420,7 +420,9 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::Bestow { .. } => " bestowed",
         CastingOption::Disturb(_) => " for disturb",
         CastingOption::Retrace => " with retrace",
-        CastingOption::FromGraveyard { .. } => " from the graveyard",
+        CastingOption::FromGraveyard { .. } | CastingOption::FromGraveyardAlt { .. } => {
+            " from the graveyard"
+        }
         CastingOption::Bargain => " bargained",
         CastingOption::Gift => " with the gift promised",
         CastingOption::Casualty(_) | CastingOption::CasualtyX { .. } => " with casualty",

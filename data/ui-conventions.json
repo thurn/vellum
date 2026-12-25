@@ -4945,7 +4945,7 @@
     {
       "kind": "not-seen",
       "name": "An emblem",
-      "rule": "Each emblem name a player has gets a plate in the place of their designation badges, after the monarch's when they hold it, running toward the middle of the table. The plate shows the emblem's card and \"x2\" when the player has two of that name. The plate's tip shows the card at full size, which prints the emblem's text. The abilities that make an emblem resolve on Arena's table and leave nothing beside the avatar or along the edge.",
+      "rule": "Each emblem name a player has gets a plate in the place of their designation badges, after the monarch's when they hold it, running toward the middle of the table. The plate shows the emblem's card and \"x2\" when the player has two of that name. The plate's tip shows the card at full size, which prints the emblem's text. While its owner can activate an ability of the emblem, the plate has a gold border, and a press on it activates the ability. The abilities that make an emblem resolve on Arena's table and leave nothing beside the avatar or along the edge.",
       "arena": {
         "does": "Kaito's, Gideon's and Chandra's emblem abilities resolve from the stack and nothing appears on the table; Gideon's emblem shows only in the creatures' raised power and toughness.",
         "evidence": [

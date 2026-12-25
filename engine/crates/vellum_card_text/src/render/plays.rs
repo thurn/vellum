@@ -15,7 +15,36 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::ManaCost;
 
+/// What an ability calls the permanent it is on, where that may be of any permanent type.
+pub(super) const ANY_PERMANENT: &str = "this permanent";
+
 impl Ctx {
+    /// "Once during each of your turns, you may play a land from your graveyard or cast a [spell]
+    /// from your graveyard. If you do, it gains [abilities]"
+    /// ([`Ability::play_from_graveyard_each_turn`]).
+    pub(super) fn graveyard_play(&mut self, play: &crate::GraveyardPlay) -> String {
+        let noun = self.noun(play.spells, Kind::Spell).singular(Kind::Spell);
+        let line = format!(
+            "once during each of your turns, you may play a land from your graveyard or cast {} \
+             from your graveyard",
+            with_article(&noun)
+        );
+        // Nothing says what kind of permanent the card becomes.
+        let this = std::mem::replace(&mut self.this, ANY_PERMANENT.to_owned());
+        let mut gains = Vec::new();
+        for modification in play.changed {
+            if let Modification::Grant(ix) = *modification {
+                gains.push(self.granted(ix));
+            }
+        }
+        self.this = this;
+        if gains.is_empty() {
+            line
+        } else {
+            format!("{line}. If you do, it gains {}", list(&gains, "and"))
+        }
+    }
+
     /// Renders any graveyard-casting rule change (`CastFromGraveyard`, `CastOnceFromGraveyard`, or
     /// `CastFromAnyGraveyard`).
     pub(super) fn cast_from_graveyard_rule(&mut self, players: Players, what: Governed) -> String {

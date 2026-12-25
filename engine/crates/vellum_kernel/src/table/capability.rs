@@ -121,8 +121,8 @@ vellum_card::bit_kinds! {
         /// ([`crate::table::is_instant_mana`]), so a priority decision looks for one to offer on
         /// its own.
         InstantMana = 17,
-        /// A card has an activated ability that works in a graveyard or in exile
-        /// ([`vellum_card::Ability::in_zones`]), so priority decisions also look in those zones.
+        /// A card has an activated ability that works in a graveyard or in exile, or gives an
+        /// emblem with one, so priority decisions also look in those zones and at emblems.
         ActivatesFromGraveyardOrExile = 18,
         /// A card can change the sequence of steps or phases in a turn.
         TurnStructure = 19,

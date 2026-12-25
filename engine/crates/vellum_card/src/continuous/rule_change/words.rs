@@ -260,6 +260,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)
+        | Governed::CantPhaseIn(_)
         | Governed::BecomeSuspected(_)
         | Governed::SpellXAtMost(_)
         | Governed::UmbraArmor(_)
@@ -438,6 +439,7 @@ impl RuleChange {
             (Governed::LegendRule(_), _) => {
                 "with permanents that the legend rule doesn't apply to".to_owned()
             }
+            (Governed::CantPhaseIn(_), _) => "with permanents that can't phase in".to_owned(),
             (Governed::BeSacrificed(_), _) => "with permanents that can't be sacrificed".to_owned(),
             (Governed::BecomeSuspected(_), _) => {
                 "with creatures that can't become suspected".to_owned()

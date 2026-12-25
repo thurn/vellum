@@ -113,6 +113,7 @@ mod granted_prevention;
 pub mod granted_storm;
 pub mod grants_and_reveals;
 mod graveyard_mana;
+mod graveyard_plays;
 pub mod group_bans;
 pub mod instructions;
 pub(crate) mod interactions;
@@ -329,6 +330,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     instructions::BY_CARD,
     watched_player::BY_CARD,
     phasing_in::BY_CARD,
+    graveyard_plays::BY_CARD,
     legendary_spells::BY_CARD,
     survival_instructions::BY_CARD,
     trigger_clauses::BY_CARD,

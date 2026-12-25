@@ -3742,5 +3742,17 @@
     "extra": [
       "instead"
     ]
+  },
+  "Karn, Living Legacy": {
+    "reason": "wording",
+    "note": "\"Pay any amount of mana\" and \"you may pay {X}\" let its controller pay any number of mana, 0 among them, and look at that many cards; the emblem calls itself \"this emblem\".",
+    "missing": [
+      "amount",
+      "mana"
+    ],
+    "extra": [
+      "may",
+      "{x}"
+    ]
   }
 }

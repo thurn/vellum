@@ -16,8 +16,8 @@ use vellum_card::effect::build::{
     become_monarch, gain_life, get_emblem, take_initiative, venture, venture_into_undercity, you,
 };
 use vellum_card::{
-    Ability, CardDef, Face, Keywords, LayerSpec, Modification, Objects, PlayerDesignation, Purpose,
-    Subtype, Subtypes, Supertypes, TriggerEvent, Types, Words,
+    Ability, AbilityKind, CardDef, Face, Keywords, LayerSpec, Modification, ObjectAbility, Objects,
+    PlayerDesignation, Purpose, Subtype, Subtypes, Supertypes, TriggerEvent, Types, Words,
 };
 use vellum_cards::CARDS;
 use vellum_engine::coverage::{self, address};
@@ -252,6 +252,22 @@ impl Harness {
             });
         self.choose(Choice(idx as u16));
         self.resolve_all(next_room, card_name);
+    }
+
+    /// Has P0, who has priority, activate ability `index` of the object in `slot`, and resolves it.
+    fn activate_and_resolve(
+        &mut self,
+        slot: vellum_engine::ids::Slot,
+        index: usize,
+        context: &str,
+    ) {
+        let d = self.decide();
+        let wanted = |opt| {
+            matches!(opt, Opt::Activate { slot: of, ability: ObjectAbility::Own(i) }
+                if of == slot && i.index() == index)
+        };
+        self.pick(&d, wanted, "the ability");
+        self.resolve_all(None, context);
     }
 
     /// Advance the game until `active`'s `step` (with an empty stack and priority for `active`),
@@ -541,6 +557,13 @@ fn every_emblem_ability_resolves() {
         harness.cast_and_resolve(Seat::P0, INSTANT.name, None);
         // And an artifact, which enters.
         harness.cast_and_resolve(Seat::P0, ARTIFACT.name, None);
+        // And each activated ability of the emblem, which the artifact may pay for.
+        let source = (harness.state.emblem_object(Seat::P0, 0)).expect("P0 has the emblem");
+        for i in 0..emblem.front().abilities.len() {
+            if emblem.front().abilities[i].kind() == AbilityKind::Activated {
+                harness.activate_and_resolve(source.slot, i, emblem.name);
+            }
+        }
 
         // Run through P0's combat, end step, cleanup, P1's turn (with P1 casting a spell for
         // opponent-cast triggers, and combat damage to P0), and P0's next upkeep/draw/main

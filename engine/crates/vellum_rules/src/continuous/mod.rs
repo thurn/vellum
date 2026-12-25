@@ -534,6 +534,9 @@ pub(crate) fn change_rule_instruction<L: Layout>(
     duration: vellum_card::Duration,
 ) -> Result<Outcome<L>, Full> {
     let duration = lasting(duration, run.resolution().entry.controller());
+    if let Governed::CantPhaseIn(objects) = rule.what {
+        return crate::objects::phasing::cant_phase_in(run, rule, objects, duration);
+    }
     // See CR 611.2b at `bound_source`: a duration that never begins changes no rule.
     if duration.bound_to_source() && !bound::bound_source_begins(run, duration) {
         return Ok(Outcome::NOTHING);

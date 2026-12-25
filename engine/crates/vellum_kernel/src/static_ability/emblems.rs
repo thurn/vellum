@@ -20,14 +20,14 @@ use super::Unapplied;
 /// [CR 613.7a]: https://yawgatog.com/resources/magic-rules/#R6137a
 pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
     let abilities = emblem.faces.iter().flat_map(|face| face.abilities);
-    // Only an emblem's triggered abilities (`vellum_rules`' trigger matching), its layer
-    // effects and its rules for players are read from the command zone: anything else, such
-    // as a replacement effect, would do nothing, so it is refused.
+    // Only an emblem's triggered abilities (`vellum_rules`' trigger matching), its activated
+    // abilities (its `casting::legal::activation`), its layer effects and its rules for players
+    // are read from the command zone: anything else, such as a replacement effect, would do
+    // nothing, so it is refused.
     if abilities.clone().any(|ability| match ability.kind() {
-        AbilityKind::Triggered => false,
+        AbilityKind::Triggered | AbilityKind::Activated => false,
         AbilityKind::Static => ability.layer().is_none() && ability.rule().is_none(),
         AbilityKind::Spell
-        | AbilityKind::Activated
         | AbilityKind::Mana
         | AbilityKind::Replacement
         | AbilityKind::ManaChange => true,

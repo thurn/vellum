@@ -8,15 +8,16 @@
 //!
 //! Implements: CR 502.1, CR 702.26
 
-use vellum_card::Objects;
+use vellum_card::{Objects, RuleChange};
 
-use crate::continuous::layers;
+use crate::bitboard::Bitboard;
+use crate::continuous::{self, layers};
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{EventKind, MatchedEvent, Sink};
 use crate::stack::trigger;
-use crate::state::State;
+use crate::state::{Continuous, Duration, RuleKind, State, Subject, Zone};
 use crate::table::{Capability, GameTable};
 
 /// [`Effect::PhaseOut`](vellum_card::Effect::PhaseOut): "[Permanents] phase out"
@@ -44,6 +45,45 @@ pub(crate) fn instruction<L: Layout>(
         crate::game::designations::check_permanents(game.state, game.table, game.sink)?;
     }
     Ok(Outcome::acted_on(run.state(), permanents.slots()))
+}
+
+/// "[Permanents] can't phase in [duration]" ([`vellum_card::Governed::CantPhaseIn`]), as an effect
+/// that resolves says of permanents it named, phased out by then or not. The outcome is those
+/// permanents.
+#[cold]
+#[inline(never)]
+pub(crate) fn cant_phase_in<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    rule: &'static RuleChange,
+    objects: Objects,
+    duration: Duration,
+) -> Result<Outcome<L>, Full> {
+    let id = (run.game().table.rule_id(rule)).expect("a rule change its ability names");
+    // Whether the duration begins is read through the layers, which the permanents that just
+    // phased out changed. An effect whose duration doesn't begin never starts (see CR 611.2b).
+    let game = run.game();
+    layers::refresh(game.state, game.table, game.sink)?;
+    let named = run.scene().objects(objects);
+    let s = run.state();
+    let named = named & (s.in_zone(Zone::Battlefield) | s.phased_out());
+    for slot in named.sorted(|slot| slot) {
+        let (game, resolution) = run.resolving();
+        let subject = Subject::Object(game.state.object_ref(slot));
+        continuous::start(game, resolution, Continuous::Rule(subject, id), duration)?;
+    }
+    Ok(Outcome::acted_on(run.state(), named))
+}
+
+/// The phased-out permanents that an effect keeps from phasing in ([`cant_phase_in`]).
+fn held_out<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
+    let locks = t.rules_of(RuleKind::CantPhaseIn);
+    if locks.is_empty() {
+        return Bitboard::EMPTY;
+    }
+    s.phased_out().filter(|slot| {
+        let on_it = s.effect_rules_on(s.object_ref(slot));
+        !on_it.common(locks).is_empty()
+    })
 }
 
 /// The phasing of the untap step, before anything untaps ([CR 502.1]): "First, all phased-in
@@ -82,7 +122,7 @@ fn phase_in_for_active<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     let active = s.turn().active();
-    let phasing_in = s.phasing_in_for(active);
+    let phasing_in = s.phasing_in_but(active, held_out(s, t));
     if phasing_in.is_empty() {
         return Ok(());
     }

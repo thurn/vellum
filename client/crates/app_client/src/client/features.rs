@@ -196,6 +196,9 @@ pub(super) struct Features {
     pub navigation: super::navigation::Navigation,
     pub opening: super::viewing::Opening,
     pub shown_companions: [bool; 2],
+    /// The decision that offered an ability of an emblem when the screen was last built
+    /// (`game_hud::hud::badges::activating`).
+    pub shown_activating: Option<vellum_protocol::protocol::DecisionId>,
     /// The badged designations each player held, as the table showed them, when the screen was
     /// last built (`game_hud::hud::badges::held`).
     pub shown_badges: PerSide<u8>,
@@ -289,6 +292,7 @@ impl Default for Features {
             navigation: super::navigation::Navigation::default(),
             opening: super::viewing::Opening::default(),
             shown_companions: [false; 2],
+            shown_activating: None,
             // A game starts at a table of two regions where no one holds a badge or a plate,
             // so the first frame of a game finds nothing changed.
             shown_badges: PerSide::filled(2, 0),

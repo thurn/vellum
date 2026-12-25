@@ -125,8 +125,10 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     let o = s.object(slot);
     // See CR 113.6b: "An ability that states which zones it functions in functions only from
     // those zones."
-    // An effect may let a plot ability function on top of a library (see CR 702.170f).
+    // An effect may let a plot ability function on top of a library (see CR 702.170f). "Abilities
+    // of emblems function in the command zone." (see CR 114.4).
     let functions = a.zones().contains(o.zone())
+        || s.is_emblem(slot)
         || t.can(Capability::LibraryTop) && plot_top::allows(s, t, player, slot, a);
     if !functions {
         return Some(Failure::Zone);
@@ -779,6 +781,7 @@ fn seldom_used_zones<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bi
     if t.can(Capability::ActivatesFromGraveyardOrExile) {
         cards |= s.zone(ZoneKey::Of(player, Zone::Graveyard));
         cards |= s.zone(ZoneKey::Of(player, Zone::Exile));
+        cards |= s.emblems_of(player);
     }
     cards
 }

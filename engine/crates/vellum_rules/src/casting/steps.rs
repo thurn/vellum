@@ -201,7 +201,14 @@ pub(crate) fn begin_cast<L: Layout>(
     if let Some(counters) = counters {
         exiled::begin_with_counters(s, spell, card, counters)?;
     }
-    graveyard::begin(s, t, player, spell, card, by_rule)?;
+    graveyard::begin(
+        s,
+        t,
+        player,
+        spell,
+        card,
+        (by_rule, from_graveyard_permission),
+    )?;
     if for_life {
         super::life_for_mana::begin(s, spell)?;
     }

@@ -75,6 +75,9 @@ impl Capability {
         if defs.iter().any(|def| gives_emblem_looking_back(def)) {
             capabilities |= Self::EmblemsLookBack.bit();
         }
+        if defs.iter().any(|def| gives_activated_emblem(def)) {
+            capabilities |= Self::ActivatesFromGraveyardOrExile.bit();
+        }
         if capabilities.intersects(
             Self::SpellsCast.bit()
                 | Self::SpellsCastThisGame.bit()
@@ -415,6 +418,18 @@ fn gives_emblem_looking_back(def: &CardDef) -> bool {
     found
 }
 
+/// Whether `def` gives a player an emblem with an activated ability, which priority decisions
+/// look for where they look for those of cards off the battlefield
+/// ([`Capability::ActivatesFromGraveyardOrExile`]).
+fn gives_activated_emblem(def: &CardDef) -> bool {
+    let mut found = false;
+    def.emblems(&mut |emblem| {
+        found |= (emblem.faces.iter().flat_map(|face| face.abilities))
+            .any(|ability| ability.kind() == AbilityKind::Activated);
+    });
+    found
+}
+
 /// The capabilities a mana ability gives a game: none for any other ability.
 fn mana_capabilities(a: &Ability) -> Capabilities {
     if a.kind() != AbilityKind::Mana {
@@ -738,6 +753,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 | CastingOption::Flashback { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
+                | CastingOption::FromGraveyardAlt { .. }
                 | CastingOption::Aftermath => Capability::GraveyardCasts.bit(),
                 CastingOption::FromGraveyard {
                     enters_with,

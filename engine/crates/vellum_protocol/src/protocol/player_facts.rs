@@ -3,6 +3,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::ObjectId;
+
 /// Mana by type.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -31,6 +33,16 @@ pub struct DungeonView {
     pub rooms: Vec<String>,
     /// The room the venture marker is on, by its place in `rooms`.
     pub room: u8,
+}
+
+/// An emblem of a player with an activated ability.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActivatedEmblem {
+    /// Its place among the player's emblems ([`super::PlayerState::emblems`]).
+    pub place: u8,
+    /// The object that a candidate which activates its ability names.
+    pub slot: ObjectId,
 }
 
 /// Public information about a player's revealed companion.

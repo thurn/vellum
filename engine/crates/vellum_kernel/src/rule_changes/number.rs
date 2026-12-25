@@ -21,8 +21,9 @@ pub(crate) fn number(def: &CardDef, rules: &mut RuleChanges) -> Result<Replaces,
             // A land card's permission to be played from another zone, and a permanent's to play
             // a card of each permanent type from a graveyard, is no rule change, but
             // the land plays read it in the same place (see CR 116.2a).
-            rules.changes_land_plays |=
-                ability.self_play_zone().is_some() || ability.grants_each_type_from_graveyard();
+            rules.changes_land_plays |= ability.self_play_zone().is_some()
+                || ability.grants_each_type_from_graveyard()
+                || ability.graveyard_play().is_some();
             if let Some(vellum_card::Rider::Rule(rule)) = ability.spend().and_then(|r| r.rider) {
                 number_rider(rule, rules)?;
             }

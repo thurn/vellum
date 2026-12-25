@@ -205,6 +205,12 @@ const fn check_abilities(
         if abilities[i].equip_qualities().is_some() && !abilities[i].is_equip() {
             return Err(Malformed::EquipQuality);
         }
+        // What a card played from a graveyard gains are abilities among the face's grants.
+        if let Some(play) = abilities[i].graveyard_play()
+            && !grants_of(face, play.changed)
+        {
+            return Err(Malformed::Grant);
+        }
         // Unearth names its delayed exile by index, which must be unearth's own.
         // One given to cards names an ability of the face that gives it.
         if let Some(exile) = abilities[i].unearth_exile_index()
@@ -238,6 +244,20 @@ const fn check_abilities(
         i += 1;
     }
     Ok(())
+}
+
+/// Whether each of `modifications` gives an ability among `face`'s grants.
+const fn grants_of(face: &Face, modifications: &[crate::Modification]) -> bool {
+    let mut i = 0;
+    while i < modifications.len() {
+        if !matches!(modifications[i], crate::Modification::Grant(ix)
+            if ix.index() < face.grants.len())
+        {
+            return false;
+        }
+        i += 1;
+    }
+    true
 }
 
 /// Whether a filter on the sources of the abilities some mana pays for reads no chosen value but

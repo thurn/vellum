@@ -21,6 +21,7 @@ mod companion;
 mod day_night;
 mod designation;
 mod exert;
+mod graveyard_play;
 mod inspect;
 mod keywords;
 mod leveler;
@@ -40,6 +41,7 @@ pub use combat_triggers::{AFFLICT_MOST, POISONOUS_MOST};
 pub use commander::CommanderKeyword;
 pub use companion::DeckCondition;
 pub use designation::Designation;
+pub use graveyard_play::GraveyardPlay;
 pub use keywords::DEVOUR_MOST;
 pub use keywords::SUSPECTED;
 pub use keywords::{

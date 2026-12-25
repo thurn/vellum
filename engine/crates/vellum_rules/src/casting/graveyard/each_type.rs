@@ -214,11 +214,7 @@ pub(in crate::casting) fn choose<L: Layout>(s: &mut State<L>, card_type: u8) -> 
 /// whether they have a land play left.
 #[cold]
 #[inline(never)]
-pub(in crate::casting) fn lands<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-) -> Bitboard<L::Slot> {
+pub(super) fn lands<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
     if open_among(s, t, player, Types::LAND).is_empty() {
         return Bitboard::EMPTY;
     }
@@ -230,16 +226,17 @@ pub(in crate::casting) fn lands<L: Layout>(
 }
 
 /// Uses the allowance for a land, for one `player` plays from their graveyard that nothing else
-/// lets them play from there.
-#[cold]
-#[inline(never)]
-pub(in crate::casting) fn play_land<L: Layout>(
+/// lets them play from there. Says whether they had one.
+pub(super) fn play_land<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     player: Seat,
-) -> Result<(), Full> {
-    match numbers(Types::LAND).next() {
-        Some(land) => use_type(s, t, player, land),
-        None => Ok(()),
+) -> Result<bool, Full> {
+    if open_among(s, t, player, Types::LAND).is_empty() {
+        return Ok(false);
     }
+    if let Some(land) = numbers(Types::LAND).next() {
+        use_type(s, t, player, land)?;
+    }
+    Ok(true)
 }

@@ -20,7 +20,8 @@
 //! store, and the cast ends one of them ([`use_permission`]). What it says of the spell besides its
 //! counter starts on the spell as it is cast and goes on with the permanent it becomes.
 //!
-//! Another permission is for a land and a spell of each permanent type each turn ([`each_type`]).
+//! Another permission is for a land and a spell of each permanent type each turn ([`each_type`]),
+//! and another for either a land or a spell ([`shared`]).
 //!
 //! Implements: none. Finds the permissions a static ability gives for casting legality.
 
@@ -46,11 +47,15 @@ use crate::table::{Capability, GameTable};
 use super::steps::top;
 
 mod each_type;
-pub(super) use each_type::{asks, choose, decision, lands, play_land};
+pub(super) use each_type::{asks, choose, decision};
+mod shared;
+pub(super) use shared::{lands, play_land};
 
 /// The permanent whose unused permission lets `player` cast `face` from their graveyard with
-/// `x` as the value of X, if one does: the first such permanent in battlefield order. None
-/// outside `player`'s own turn, since each permission is for "each of your turns".
+/// `x` as the value of X, if one does: the first such permanent in battlefield order, and one
+/// whose permission is for a spell alone before one that could let them play a land instead
+/// ([`shared`]). None outside `player`'s own turn, since each permission is for "each of your
+/// turns".
 pub(super) fn permitter<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -61,16 +66,24 @@ pub(super) fn permitter<L: Layout>(
     if s.turn().active() != player {
         return None;
     }
-    s.battlefield().iter().copied().find(|&slot| {
-        s.controller(slot) == player
-            && !s.cast_from_graveyard_this_turn(slot)
-            && s.abilities(t, slot).any(|(index, ability)| {
-                ability.graveyard_cast().is_some_and(|spells| {
-                    let words: Words = s.ability_words(t, slot, index);
-                    crate::filter::matches_cast_face(spells, face, player, &words, x)
-                })
+    let mut for_a_land_too = None;
+    for &slot in s.battlefield() {
+        if s.controller(slot) != player || s.cast_from_graveyard_this_turn(slot) {
+            continue;
+        }
+        let accepting = s.abilities(t, slot).find(|&(index, ability)| {
+            ability.graveyard_cast().is_some_and(|spells| {
+                let words: Words = s.ability_words(t, slot, index);
+                crate::filter::matches_cast_face(spells, face, player, &words, x)
             })
-    })
+        });
+        match accepting {
+            Some((_, ability)) if ability.graveyard_play().is_none() => return Some(slot),
+            Some(_) => for_a_land_too = for_a_land_too.or(Some(slot)),
+            None => {}
+        }
+    }
+    for_a_land_too
 }
 
 /// The rule change in force for `player` that lets them cast `face` from a graveyard with `x`
@@ -275,7 +288,9 @@ fn rule_of_cast<L: Layout>(
 }
 
 /// Notes on `spell`, just put on the stack from a graveyard, the rule change it is cast under,
-/// if it is cast under one, and starts what that says of it.
+/// if it is cast under one, and starts what that says of it. `permitted` says that no way of its
+/// own lets it be cast from there, so that without a rule change it is cast under a permanent's
+/// permission, which may say something of it too ([`shared::begin`]).
 #[inline]
 pub(super) fn begin<L: Layout>(
     s: &mut State<L>,
@@ -283,9 +298,16 @@ pub(super) fn begin<L: Layout>(
     player: Seat,
     spell: Spell<L>,
     card: L::Card,
-    rule: Option<RuleId>,
+    (rule, permitted): (Option<RuleId>, bool),
 ) -> Result<(), Full> {
-    let Some(rule) = rule else { return Ok(()) };
+    let Some(rule) = rule else {
+        // Only a game where a permanent's permission is for a land too says anything of the spell.
+        return if permitted && t.changes_land_plays() {
+            shared::begin(s, t, player, spell)
+        } else {
+            Ok(())
+        };
+    };
     let by = Continuous::Cost(spell, CostChange::FromGraveyard(rule));
     s.start_effect(card, by, Duration::Indefinite)?;
     let rule_terms = terms(t, rule);
@@ -565,6 +587,7 @@ pub(super) fn use_permission<L: Layout>(
         return each_type::use_type(s, t, player, card_type);
     }
     if let Some(permitter) = permitter(s, t, player, face, x) {
+        shared::settle(s, t, permitter)?;
         // The permission did what it says: a spell was cast for it.
         #[cfg(debug_assertions)]
         if let Some((_, ability)) = s

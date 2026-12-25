@@ -208,6 +208,8 @@ impl Ctx {
                 self.rule_change(rule)
             };
             self.rule_condition(ability.condition().copied(), rule, text)
+        } else if let Some(play) = ability.graveyard_play() {
+            (None, self.graveyard_play(play))
         } else if let Some(spells) = ability.graveyard_cast() {
             let noun = self.noun(*spells, Kind::Spell).singular(Kind::Spell);
             (

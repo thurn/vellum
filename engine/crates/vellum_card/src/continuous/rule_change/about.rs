@@ -139,6 +139,7 @@ impl Governed {
             | Governed::TurnFaceUp(objects)
             | Governed::BeAttacked(objects)
             | Governed::BeSacrificed(objects)
+            | Governed::CantPhaseIn(objects)
             | Governed::BecomeSuspected(objects)
             | Governed::UmbraArmor(objects)
             | Governed::IgnoreHexproof(objects)
