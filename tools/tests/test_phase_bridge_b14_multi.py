@@ -86,7 +86,7 @@ def test_x_damage_divided() -> None:
 
 
 def test_a_count_of_counters_is_refused() -> None:
-    assert rejection("Rumbling Crescendo") == "ability.multi_target@range"
+    assert rejection("Rumbling Crescendo") == "ability.multi_target@range-quantity"
 
 
 def test_an_unknown_constraint_is_refused() -> None:

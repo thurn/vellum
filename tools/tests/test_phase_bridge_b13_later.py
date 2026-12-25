@@ -77,7 +77,7 @@ def test_that_creature_attacks_if_able() -> None:
 
 
 def test_creatures_blocked_by_two_targets_are_refused() -> None:
-    assert rejection("Triton Tactics") == {"target:TrackedSet"}
+    assert rejection("Triton Tactics") == {"CreateDelayedTrigger.effect@carried"}
 
 
 def test_it_beside_a_triggering_land_is_refused() -> None:
