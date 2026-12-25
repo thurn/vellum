@@ -31,7 +31,7 @@ pub static CARD: CardDef = card_with_shape(
             choose(
                 you(),
                 permanents(CREATURE_OR_PLANESWALKER),
-                Prompt::new(Purpose::Choose),
+                Prompt::new(Purpose::Choose).most(1),
             ),
             destroy(except_those(&permanents(CREATURE_OR_PLANESWALKER))),
         ]))]),
