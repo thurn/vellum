@@ -111,6 +111,8 @@ impl Capability {
         found |= Capabilities::when(grants_choice, Capability::GrantsEntryChoice);
         let grants_rule = face.grants.iter().any(|a| a.rule().is_some());
         found |= Capabilities::when(grants_rule, Capability::GrantsRule);
+        let grants_look = (face.grants.iter()).any(crate::listener::is_look_at_top);
+        found |= Capabilities::when(grants_look, Capability::GrantsLibraryLook);
         let dying_again = (face.abilities.iter().chain(face.grants))
             .any(|a| a.rule().is_some_and(|rule| rule.what.asks_of_dying()));
         found |= Capabilities::when(dying_again, Capability::CreaturesDyingAgain);
@@ -172,6 +174,7 @@ impl Capability {
             crate::table::is_simple(a)
                 || crate::table::is_consumed(a)
                 || crate::table::is_granted_with_mana_price(a)
+                || crate::table::is_granted_with_life_price(a)
                 || crate::table::is_restricted_grant(a)
         }) {
             found |= Capability::GrantsMana.bit();

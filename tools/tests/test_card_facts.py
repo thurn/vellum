@@ -197,6 +197,21 @@ def test_a_source_of_restricted_mana_taps_by_the_ability_that_made_it() -> None:
     assert cavern.made_text("Gadget", made) is None
 
 
+def test_a_granted_ability_that_costs_life_taps_for_what_the_free_one_cannot_make() -> (
+    None
+):
+    life: Json = {"action": "Life", "amount": 1}
+    grant = mana(0, "White", "Blue", "Black", "Red", "Green", parts=[TAP, life])
+    granter = {"faces": [{"name": "Granter", "abilities": [], "grants": [grant]}]}
+    cards = Cards({"Gadget": card(mana(0, "Colorless")), "Granter": granter})
+    made: Json = {"source": "Gadget", "color": "Colorless", "restricted": False}
+    assert cards.made_text("Gadget", made) == "{T}: Add {C}"
+    made = {"source": "Gadget", "color": "Red", "restricted": False}
+    text = cards.made_text("Gadget", made)
+    assert text == "{T}, Pay 1 life: Add one mana of any color"
+    assert cards.made_text("Gadget", {**made, "restricted": True}) is None
+
+
 def test_a_grant_can_be_replayed_when_a_land_type_change_removes_printed_mana() -> None:
     grant = mana(0, "White", "Blue", "Black", "Red", "Green")
     cards = Cards(

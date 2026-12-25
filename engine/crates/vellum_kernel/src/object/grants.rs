@@ -363,8 +363,8 @@ impl<L: Layout> Grants<L> {
     /// Classifies mana grants once after the last layer pass.
     pub(crate) fn summarize_mana(&mut self, t: &crate::table::GameTable) {
         use crate::table::{
-            has_dynamic_kinds, is_consumed, is_granted_with_mana_price, is_restricted_grant,
-            is_simple,
+            has_dynamic_kinds, is_consumed, is_granted_with_life_price, is_granted_with_mana_price,
+            is_restricted_grant, is_simple,
         };
 
         let mut rows = 0;
@@ -390,7 +390,10 @@ impl<L: Layout> Grants<L> {
                     } else {
                         0
                     }
-                } else if is_consumed(a) || is_granted_with_mana_price(a) || is_restricted_grant(a)
+                } else if is_consumed(a)
+                    || is_granted_with_mana_price(a)
+                    || is_granted_with_life_price(a)
+                    || is_restricted_grant(a)
                 {
                     0
                 } else {

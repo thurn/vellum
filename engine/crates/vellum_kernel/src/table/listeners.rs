@@ -5,7 +5,8 @@
 //! Implements: none. Indexes each game's triggered abilities by event kind and zone.
 
 use vellum_card::{
-    AbilityIx, AbilityKind, Behavior, CardDef, CounterKind, Effect, Face, FaceIx, GrantIx, ZoneSet,
+    AbilityIx, AbilityKind, Behavior, CardDef, CounterKind, Effect, Face, FaceIx, Filter, GrantIx,
+    LayerSpec, Modification, Objects, Types, ZoneSet,
 };
 
 use super::{GameTable, TableError};
@@ -267,7 +268,10 @@ pub(super) fn found_where_they_work(def: &CardDef) -> Result<(), TableError> {
         (0..f.grants.len()).all(|i| {
             let ability = &f.grants[i];
             (listener::read_when_granted(ability)
-                && (!super::is_granted_with_mana_price(ability) || granted_to_itself(f, i)))
+                && (!super::is_granted_with_mana_price(ability) || granted_to_itself(f, i))
+                && (!super::is_granted_with_life_price(ability)
+                    || granted_to_lands(f, i)
+                    || granted_to_itself(f, i)))
                 || ((ability.kind() == AbilityKind::Triggered
                     || listener::changes_ability_costs(ability))
                     && listener::given_by_exception(f, i))
@@ -304,14 +308,44 @@ fn given_to_cards(face: &Face, grant: usize) -> bool {
 /// with "Sacrifice this creature: Add {C}." could. Such a grant is refused instead.
 fn granted_to_itself(face: &Face, grant: usize) -> bool {
     !face.abilities.iter().any(super::is_consumed)
-        && face
-            .abilities
-            .iter()
-            .filter_map(vellum_card::Ability::layer)
-            .filter(|layer| {
-                layer.modifications.iter().any(
-                    |m| matches!(m, vellum_card::Modification::Grant(ix) if ix.index() == grant),
-                )
-            })
-            .all(|layer| layer.affected == vellum_card::Objects::This)
+        && granting(face, grant).all(|layer| layer.affected == Objects::This)
+}
+
+/// Whether every continuous effect of `face` that grants its ability at `grant` grants it to
+/// lands alone, as "Other Caves you control have "{T}, Pay 1 life: Add one mana of any color.""
+/// does. The payment that [`granted_to_itself`] keeps out needs a permanent that sacrifices
+/// itself for mana without {T}, and lands that do so for mana also tap, so a land uses only one
+/// of its mana abilities. A land that sacrifices itself for another effect is no such permanent.
+fn granted_to_lands(face: &Face, grant: usize) -> bool {
+    granting(face, grant).all(|layer| {
+        let affected = if let Objects::Other(others) = layer.affected {
+            others
+        } else {
+            &layer.affected
+        };
+        matches!(affected, Objects::All { filter, .. } if lands_alone(filter))
+    })
+}
+
+/// Whether everything `filter` accepts is a land, because it says so outright or names a land
+/// type (see [CR 205.3i]): "Lands have their own unique set of subtypes; these subtypes are called
+/// land types."
+///
+/// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
+fn lands_alone(filter: &Filter) -> bool {
+    if let Filter::All(all) = filter {
+        return all.iter().any(lands_alone);
+    }
+    matches!(filter, Filter::Types(Types::LAND))
+        || matches!(filter, Filter::SubtypeWord(word) if word.printed().card_type() == Types::LAND)
+}
+
+/// The continuous effects of `face`'s static abilities that grant its ability at `grant`.
+fn granting(face: &Face, grant: usize) -> impl Iterator<Item = &'static LayerSpec> {
+    (face.abilities.iter())
+        .filter_map(vellum_card::Ability::layer)
+        .filter(move |layer| {
+            (layer.modifications.iter())
+                .any(|m| matches!(m, Modification::Grant(ix) if ix.index() == grant))
+        })
 }

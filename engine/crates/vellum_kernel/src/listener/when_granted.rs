@@ -2,7 +2,10 @@
 //!
 //! Implements: none. Says what the rules find among the abilities a permanent has.
 
-use vellum_card::{Ability, AbilityKind, Objects, Replaced, Rewrite};
+use vellum_card::{
+    Ability, AbilityKind, Designation, Governed, Objects, PlayerRules, Players, Replaced, Rewrite,
+    When,
+};
 
 use super::granted_kind;
 #[cfg(doc)]
@@ -13,7 +16,8 @@ use crate::rule_changes::RuleKind;
 /// (see [CR 613.1f]): "Layer 6: Ability-adding effects, keyword counters, ability-removing
 /// effects, and effects that say an object can't have an ability are applied." An activated
 /// ability, a plain mana ability (`table::is_simple`), one with a mana price
-/// (`table::is_granted_with_mana_price`), one whose mana is restricted
+/// (`table::is_granted_with_mana_price`), one that pays life
+/// (`table::is_granted_with_life_price`), one whose mana is restricted
 /// (`table::is_restricted_grant`) or one that also sacrifices the permanent
 /// (`table::is_granted_consumed`) is offered from the abilities the permanent has ([`crate::State::abilities`]), a static ability's continuous effect is
 /// applied by the layers, and a triggered ability of [`granted_kind`] is matched from the rows
@@ -21,16 +25,18 @@ use crate::rule_changes::RuleKind;
 /// card table records of each face's own abilities, so a granted one would silently do
 /// nothing: another triggered ability is matched only from the listeners of the faces' own
 /// abilities ([`of`]), and a replacement effect or a rule change only through the faces'
-/// replacement and rule masks. Two of those are read of the permanent instead: the choice of
-/// an additional counter as it enters, and a rule about itself that the rules read of the
-/// permanent.
+/// replacement and rule masks. Three of those are read of the permanent instead: the choice of
+/// an additional counter as it enters, a rule about itself that the rules read of the
+/// permanent, and its controller's look at the top card of their library ([`is_look_at_top`]).
 ///
 /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
 pub fn read_when_granted(ability: &Ability) -> bool {
     match ability.kind() {
         AbilityKind::Activated => ability.works_where_its_kind_does(),
         AbilityKind::Static if ability.rule().is_some() => {
-            rule_of_its_own(ability) || super::classify::triggers_again(ability)
+            rule_of_its_own(ability)
+                || is_look_at_top(ability)
+                || super::classify::triggers_again(ability)
         }
         // A granted effect on objects in every zone would leave the battlefield's layers for
         // reads the kernel makes from the face of the permanent with it (`crate::query::zone_characteristics`),
@@ -56,6 +62,7 @@ pub fn read_when_granted(ability: &Ability) -> bool {
         AbilityKind::Mana => {
             crate::table::is_simple(ability)
                 || crate::table::is_granted_with_mana_price(ability)
+                || crate::table::is_granted_with_life_price(ability)
                 || crate::table::is_restricted_grant(ability)
                 || crate::table::is_granted_consumed(ability)
         }
@@ -71,6 +78,28 @@ pub fn read_when_granted(ability: &Ability) -> bool {
         }),
         AbilityKind::ManaChange => false,
     }
+}
+
+/// Whether `ability` is "You may look at the top card of your library any time." and nothing
+/// more. When another object grants it to a permanent, the rules read it of that permanent
+/// (`vellum_rules`' `library_top`), so "you" is the permanent's controller (see [CR 109.5]):
+/// "The words “you” and “your” on an object refer to the object’s controller". No other rule
+/// change about a player is read when granted: those are found through each face's own.
+///
+/// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
+pub fn is_look_at_top(ability: &Ability) -> bool {
+    ability.kind() == AbilityKind::Static
+        && ability.rule().is_some_and(|rule| {
+            matches!(
+                rule.what,
+                Governed::Player(PlayerRules::LOOK_AT_TOP_OF_LIBRARY)
+            ) && rule.players == Players::You
+                && rule.when == When::AsUsual
+        })
+        && ability.condition().is_none()
+        && ability.designation() == Designation::None
+        && ability.layer().is_none()
+        && ability.replacement().is_none()
 }
 
 /// Whether `ability` is a static ability that only changes a combat rule for the creature with

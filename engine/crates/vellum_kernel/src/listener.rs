@@ -26,7 +26,7 @@ pub use classify::{
     EventlessTrigger, StepTrigger, TargetedTrigger, Toward,
 };
 mod when_granted;
-pub use when_granted::read_when_granted;
+pub use when_granted::{is_look_at_top, read_when_granted};
 
 /// One triggered ability of a card of the game, under the kind of event it listens to.
 #[derive(Clone, Copy, Debug)]

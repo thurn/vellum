@@ -655,6 +655,9 @@ vellum_card::bit_kinds! {
         /// each combat if able.'" does, so the abilities granted to a permanent are read for the
         /// rules in force.
         GrantsRule = 152,
+        /// A card grants "You may look at the top card of your library any time."
+        /// ([`crate::listener::is_look_at_top`]), so what each permanent is granted is read for it.
+        GrantsLibraryLook = 200,
         /// A card asks whether a nonland permanent left the battlefield this turn, as void does
         /// ([`vellum_card::Condition::VOID`]), so the Trackers store keeps a flag of each player's
         /// for the turn ([`crate::trackers::TurnFlag::NonlandLeft`]).

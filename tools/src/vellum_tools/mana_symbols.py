@@ -350,6 +350,33 @@ def priced_made_text(
     return matches[0] if len(matches) == 1 else None
 
 
+def granted_life_text(granted: list[Json], made: Json) -> str | None:
+    """The text of the ability among `granted` that costs {T} and life and made `made`, one
+    unrestricted mana: "{T}, Pay 1 life: Add one mana of any color"."""
+    if made["restricted"] or made.get("amount", 1) != 1:
+        return None
+    for ability in granted:
+        cost = cast(Json, ability.get("cost", {}))
+        parts = cast(list[Json], cost.get("parts", []))
+        if (
+            ability["kind"] != "Mana"
+            or ability.get("restricted")
+            or cost.get("mana")
+            or [p["action"] for p in parts] != ["Tap", "Life"]
+        ):
+            continue
+        produces = cast(Json, ability["produces"])
+        colors = cast(list[str], produces["colors"])
+        if produces["amount"] != 1 or made["color"] not in colors:
+            continue
+        prefix = f"{{T}}, Pay {parts[1]['amount']} life: Add "
+        if colors == [made["color"]]:
+            return prefix + SYMBOLS[cast(str, made["color"])]
+        if len(colors) == len(SYMBOLS) - 1:
+            return prefix + "one mana of any color"
+    return None
+
+
 def before_short_name(text: str, card: str) -> str:
     """`text` up to a legendary card's short name for itself, as "Marwyn" for Marwyn, the
     Nurturer, which XMage's ability text writes as the card itself."""

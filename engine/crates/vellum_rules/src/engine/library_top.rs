@@ -10,8 +10,9 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::state::{Pending, RuleKind, State};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use vellum_card::{Governed, PlayerRules};
+use vellum_kernel::listener::is_look_at_top;
 
 /// Has each player look at what a rule change lets them look at any time. Out of line: only a
 /// game whose table has such a rule change comes here.
@@ -83,6 +84,7 @@ fn look_at_tops<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) 
         return;
     }
     let looking = t.rules_of(RuleKind::Player);
+    let granted = t.can(Capability::GrantsLibraryLook);
     for player in s.players().in_seat_order() {
         let mut reveals = false;
         let mut looks = false;
@@ -99,10 +101,26 @@ fn look_at_tops<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) 
             if !s.players().in_seat_order().all(|p| s.knows(p, top)) {
                 s.reveal(sink, player, top);
             }
-        } else if looks && !s.knows(player, top) {
+        } else if !s.knows(player, top) && (looks || (granted && granted_look(s, t, player))) {
             s.look(sink, player, Bitboard::single(top));
         }
     }
+}
+
+/// Whether a permanent `player` controls has been granted "You may look at the top card of your
+/// library any time.", as an equipped creature may be (see [CR 109.5]): "The words
+/// “you” and “your” on an object refer to the object’s controller", whoever controls what grants
+/// it. A permanent that lost its abilities after it was granted this one lets nobody look, but a
+/// card already seen stays known.
+///
+/// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
+fn granted_look<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    (s.battlefield().iter().copied())
+        .filter(|&slot| s.controller(slot) == player)
+        .flat_map(|slot| s.granted_abilities(t, slot))
+        .find(|&(_, ability)| is_look_at_top(ability))
+        .inspect(|&(_, ability)| crate::coverage::hit(ability))
+        .is_some()
 }
 
 /// Reveals the top card of `player`'s library to every player if `player` is under

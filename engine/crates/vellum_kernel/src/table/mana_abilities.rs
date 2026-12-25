@@ -238,6 +238,20 @@ pub fn is_granted_with_mana_price(a: &Ability) -> bool {
     is_tap_with_mana_price(a) && a.spend().is_none() && a.after_mana().is_empty()
 }
 
+/// Whether the mana solver reads `a`, a mana ability whose cost is {T} and a fixed payment of life
+/// ([`is_life_price`]), from the abilities a permanent has when a continuous effect grants it:
+/// "Other Caves you control have "{T}, Pay 1 life: Add one mana of any color."" Its mana is
+/// unrestricted, it has no condition or limit, and it does nothing more than add the mana.
+pub fn is_granted_with_life_price(a: &Ability) -> bool {
+    is_life_price(a)
+        && a.cost().does(CostAction::Tap)
+        && a.spend().is_none()
+        && a.after_mana().is_empty()
+        && a.condition().is_none()
+        && a.only_if_you_control().is_none()
+        && a.limit() == Limit::None
+}
+
 /// Whether the mana solver reads `a`, a {T} mana ability whose mana is restricted, from the
 /// abilities a permanent has when a continuous effect grants it: "Artifacts you control have
 /// "{T}: Add {U}. Spend this mana only to cast a spell from anywhere other than your hand.""

@@ -19,6 +19,7 @@ from .xmage_rule_text import EFFECT_WORDS as EFFECT_WORDS, rule_text
 from .mana_symbols import (
     STATION_SYMBOL,
     before_short_name,
+    granted_life_text,
     SELF_REFERENCE,
     SYMBOLS,
     limit_prefix,
@@ -433,7 +434,7 @@ class Cards:
                     return "{T}: Add one mana of any color"
                 if split_color_tap(self.paragraphs(source), colors):
                     return "{T}: Add " + SYMBOLS[color]
-        return None
+        return granted_life_text(granted, made)
 
     def printed_name(self, card: str) -> str:
         """The name used to load a card, including both halves of a split card."""

@@ -160,6 +160,8 @@ mod game_locks;
 mod gift;
 mod granted_flashback;
 mod granted_keyed_costs;
+mod granted_life_mana;
+mod granted_look;
 mod granted_triggers;
 mod granted_upkeep;
 mod grants;
