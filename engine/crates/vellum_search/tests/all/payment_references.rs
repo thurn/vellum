@@ -92,3 +92,20 @@ fn a_spawn_can_tap_then_sacrifice_for_one_payment() {
     .unwrap();
     run(&CARDS, &BOARD).unwrap();
 }
+
+/// Morgue Toad's "Sacrifice this creature: Add {U}{R}." has no {T}, so a tapped Toad still pays
+/// for Lightning Greaves ({2}). The cached funds once looked for such an ability, whose product
+/// has several terms, only on permanents that can tap, and said the Greaves can't be paid for.
+#[test]
+fn a_tapped_toad_is_sacrificed_for_two_kinds_of_mana() {
+    const BOARD: Scenario = Scenario::new("A tapped Morgue Toad pays for Lightning Greaves")
+        .hand(P0, &[names::LIGHTNING_GREAVES])
+        .permanents(P0, &[Permanent::new(names::MORGUE_TOAD).tapped()])
+        .actions(&[
+            ME.casts(names::LIGHTNING_GREAVES),
+            Resolve,
+            ME.controls(names::LIGHTNING_GREAVES, 1),
+            ME.controls(names::MORGUE_TOAD, 0),
+        ]);
+    run(&CARDS, &BOARD).unwrap();
+}
