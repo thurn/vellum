@@ -10300,29 +10300,30 @@ How the machines divide verification:
   pass on any system was enough, so on December 23 a Linux session landed a test
   that failed on every Mac, and no Mac ran it until a later landing was refused.
   The `ignite-platform` family covers Ignite code that behaves differently
-  across operating systems, on Linux and Windows, both deferred. The Macs verify native desktop startup, Android
-  builds and iOS Simulator builds. Cygnus verifies the families that list Linux.
-  No machine runs Windows since cygnus moved to Ubuntu in 2026-12, and every
-  family that lists `windows` defers it. The `client-windows-build` family
-  cross-builds the desktop client for Windows on Linux (`just windows-setup`
-  installs the tools), so a Windows compile or link error is found, but nothing
-  runs on Windows.
+  across operating systems, on Linux and Windows, both deferred. The Macs verify
+  native desktop startup, Android builds and iOS Simulator builds. Cygnus
+  verifies the families that list Linux. No machine runs Windows since cygnus
+  moved to Ubuntu in 2026-12, and every family that lists `windows` defers it.
+  The `client-windows-build` family cross-builds the desktop client for Windows
+  on Linux (`just windows-setup` installs the tools), so a Windows compile or
+  link error is found, but nothing runs on Windows.
 - A family is portable unless what it checks depends on the system it runs on,
   and each family that keeps a platform list says in its comment what differs on
   each system it lists. What keeps a list: the compile and clippy of
   `cfg(target_os)` code (`client-clippy`, `client-phone-clippy`,
   `ignite-clippy`), the tests of the client packages that open windows, GPUs,
   crash handlers and system folders (`client-platform-test`), Ignite's tests
-  (`ignite`, and `ignite-platform` for its system code), the native desktop smoke and swap on the
-  shipped desktop systems (`native-app`, `native-swap`), the Apple-only builds
-  (`native-package`, `native-ios`), the Windows families that Linux runs under
-  Wine in Windows's place, and the counts and frame families, whose limits are
-  calibrated per verifier. The interface replays, autoplay, validation, the
-  other client tests and `pyre` run on the CPU with nothing that differs by
-  system, so they are portable: in the three days to 2026-12-15, none of the 136
-  Linux results that failed had a macOS pass for the same check and inputs.
-  Linux ships no desktop client, so a family lists it only where it stands in
-  for a shipped target or covers the Linux machines' own builds.
+  (`ignite`, and `ignite-platform` for its system code), the native desktop
+  smoke and swap on the shipped desktop systems (`native-app`, `native-swap`),
+  the Apple-only builds (`native-package`, `native-ios`), the Windows families
+  that Linux runs under Wine in Windows's place, and the counts and frame
+  families, whose limits are calibrated per verifier. The interface replays,
+  autoplay, validation, the other client tests and `pyre` run on the CPU with
+  nothing that differs by system, so they are portable: in the three days to
+  2026-12-15, none of the 136 Linux results that failed had a macOS pass for the
+  same check and inputs. Linux ships no desktop client, so a family lists it
+  only where it stands in for a shipped target or covers the Linux machines' own
+  builds.
 - A daemon prefers the checks only it can run, then claims portable ones. Fleet
   policy controls which machines can take tickets and verify tips. See
   [Fleet settings](#fleet-settings).
