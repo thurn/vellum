@@ -214,9 +214,7 @@ def sized(code: Node, build: Build) -> str:
     code.fields["power"] = code.fields["toughness"] = "*"
     static = sentence_static(code, name, build)
     declared = next(
-        i
-        for i, d in enumerate(build.statics)
-        if d.startswith(f"static {static}:")
+        i for i, d in enumerate(build.statics) if d.startswith(f"static {static}:")
     )
     build.statics[declared] = with_ability(build.statics[declared])
     count = amount(code.take("count"), build)
@@ -240,7 +238,9 @@ def with_ability(declaration: str) -> str:
     head, tail = declaration.rsplit(".card();", 1)
     listed = ".abilities(&["
     if listed in head:
-        return head.replace(listed, f"{listed}Ability::sized_by_x(), ") + ".card();" + tail
+        return (
+            head.replace(listed, f"{listed}Ability::sized_by_x(), ") + ".card();" + tail
+        )
     return f"{head}{listed}Ability::sized_by_x()]).card();{tail}"
 
 
