@@ -160,6 +160,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::SharesColorWithThis
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
+        | Filter::HasNonManaActivatedAbility
         | Filter::NoAbilities => {
             unreachable!("a filter the card table admits for a rule about stationing")
         }

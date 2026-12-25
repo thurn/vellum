@@ -31,6 +31,7 @@ impl Filter {
     /// Whether this reads whether an object is tapped ([`Filter::Tapped`]) or its power or
     /// toughness, itself or through a filter it is made of: what tapping permanents for mana
     /// can change about which objects pass, directly or through a continuous effect.
+    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub const fn reads_tapped_or_size(&self) -> bool {
         match self {
             Filter::Tapped => true,
@@ -128,6 +129,7 @@ impl Filter {
             | Filter::ColorCount(_)
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
@@ -227,6 +229,7 @@ impl Filter {
             | Filter::ColorCount(_)
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => None,
@@ -309,6 +312,7 @@ impl Filter {
             | Filter::ColorCount(_)
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => None,
@@ -403,6 +407,7 @@ impl Filter {
             | Filter::ColorCount(_)
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
@@ -471,6 +476,7 @@ impl Filter {
             | Filter::ColorCount(_)
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_)

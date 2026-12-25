@@ -177,6 +177,7 @@ impl Ctx {
             | Filter::ColorCount(_)
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::SameNameAs(_)
             | Filter::Chosen(_)

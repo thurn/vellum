@@ -19,6 +19,7 @@ impl Condition {
             | Condition::SpentMana(_)
             | Condition::AbilityNotUsedThisTurn
             | Condition::EchoDue
+            | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::ChoseOtherRingBearer
             | Condition::ItIs(_)

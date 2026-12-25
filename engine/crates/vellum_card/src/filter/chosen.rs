@@ -93,6 +93,7 @@ impl Filter {
             | Filter::ColorCount(_)
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
@@ -184,6 +185,7 @@ impl Filter {
             | Filter::ColorCount(_)
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => None,
@@ -278,6 +280,7 @@ impl Filter {
             | Filter::ColorCount(_)
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => 0,
@@ -375,6 +378,7 @@ impl Filter {
             | Filter::ColorCount(_)
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,

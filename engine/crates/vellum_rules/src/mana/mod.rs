@@ -58,6 +58,8 @@ use crate::card::ManaColor;
 use crate::layout::Layout;
 #[cfg(doc)]
 use crate::layout::Small;
+use crate::state::{ObjectRef, State};
+use crate::table::GameTable;
 use vellum_card::mana::SymbolCount;
 
 pub use add::add;
@@ -103,6 +105,20 @@ pub(crate) use solver::Plans;
 pub use sources::mana_contribution;
 pub(crate) use sources::{ByChanges, colors_available};
 pub use units::Units;
+
+/// The kinds of mana that are the colors of `source`, a mana ability's source
+/// ([`vellum_card::Kinds::ColorsOfThis`]): none for a colorless one, whose ability then makes no
+/// mana (see CR 106.5). A source that its cost sacrificed or exiled is read as it last was (see
+/// CR 608.2h).
+#[cold]
+#[inline(never)]
+fn colors_of_source<L: Layout>(s: &State<L>, t: &GameTable, source: ObjectRef<L>) -> u8 {
+    if s.is_current(source) {
+        s.colors(t, source.slot).0
+    } else {
+        s.last_known(source).map_or(0, |row| row.derived.colors.0)
+    }
+}
 
 /// Whether mana of the kinds and amounts of `amounts`, by [`ManaColor`] index, pays `cost`
 /// (X already announced): each of its symbols by mana of a kind it accepts, and the generic

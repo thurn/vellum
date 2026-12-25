@@ -407,6 +407,16 @@ pub enum Condition {
     ///
     /// [CR 702.104b]: https://yawgatog.com/resources/magic-rules/#R702104b
     TributeNotPaid,
+    /// "If this creature has another activated ability" ([CR 602.1]): "Activated abilities have a
+    /// cost and an effect. They are written as “[Cost]: [Effect.] [Activation instructions (if
+    /// any).]”" The source of the activated ability that asks has at least one more, of its own
+    /// or given by an effect. The others may be mana abilities, a basic land type's among them,
+    /// and need not be ones that can be activated now, or on the battlefield at all, as cycling
+    /// can't. A second instance of the asking ability is another ability. Only an activated
+    /// ability asks it, which is itself the first of the two. Tazri, Stalwart Survivor.
+    ///
+    /// [CR 602.1]: https://yawgatog.com/resources/magic-rules/#R6021
+    HasAnotherActivatedAbility,
     /// "You discarded this card this turn", as mayhem asks of its card
     /// ([`crate::CostKeyword::Mayhem`]): there is such an object, and every one is a card in a
     /// graveyard that this ability's controller discarded this turn and that has not left the
@@ -502,6 +512,7 @@ impl Condition {
             | Condition::SpentMana(_)
             | Condition::AbilityNotUsedThisTurn
             | Condition::EchoDue
+            | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::ChoseOtherRingBearer
             | Condition::FirstOfTurn(_)
@@ -612,6 +623,7 @@ impl Condition {
                 | Condition::SpentMana(_)
                 | Condition::AbilityNotUsedThisTurn
                 | Condition::EchoDue
+                | Condition::HasAnotherActivatedAbility
                 | Condition::TributeNotPaid
                 | Condition::ChoseOtherRingBearer
                 | Condition::ItIs(_)

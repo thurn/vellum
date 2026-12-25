@@ -112,6 +112,17 @@ pub(crate) fn add_product_instruction<L: Layout>(
                 debug_assert!(bits & (1 << chosen.index()) != 0);
                 chosen
             }
+            vellum_card::Kinds::ColorsOfThis => {
+                let g = run.game();
+                let bits = source.map_or(0, |source| {
+                    super::colors_of_source(g.state, g.table, source)
+                });
+                if bits == 0 {
+                    continue;
+                }
+                debug_assert!(bits & (1 << chosen.index()) != 0);
+                chosen
+            }
             vellum_card::Kinds::IfExiledWithThis(color) => {
                 let g = run.game();
                 let bits = source.map_or(0, |source| {

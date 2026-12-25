@@ -60,6 +60,9 @@ impl Ctx {
             Condition::Did | Condition::DidEach => "you do".to_owned(),
             Condition::DealtDamageToPlayer => "a player is dealt damage this way".to_owned(),
             Condition::EchoDue => ECHO_DUE.to_owned(),
+            Condition::HasAnotherActivatedAbility => {
+                format!("{} has another activated ability", self.this)
+            }
             Condition::TributeNotPaid => "tribute wasn't paid".to_owned(),
             Condition::ChoseOtherRingBearer => self.chose_other_ring_bearer(true),
             Condition::ItIs(time) => format!("it's {}", time_of_day(time)),
@@ -347,6 +350,9 @@ impl Ctx {
                 controls.replacen("you control", "you don't control", 1)
             }
             Condition::EchoDue => format!("it's not the case that {ECHO_DUE}"),
+            Condition::HasAnotherActivatedAbility => {
+                format!("{} has no other activated abilities", self.this)
+            }
             Condition::TributeNotPaid => "tribute was paid".to_owned(),
             Condition::ChoseOtherRingBearer => self.chose_other_ring_bearer(false),
             Condition::ItIs(crate::TimeOfDay::Neither) => "it's day or night".to_owned(),

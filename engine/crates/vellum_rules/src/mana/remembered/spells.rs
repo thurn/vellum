@@ -92,6 +92,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::ColorCount(_)
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
+        | Filter::HasNonManaActivatedAbility
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::InZone(_)) => rule_change::accepts_spelled(other, spell, spelled, 0),
@@ -198,6 +199,7 @@ pub(super) fn spell_has_chosen(
         | Filter::ColorCount(_)
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
+        | Filter::HasNonManaActivatedAbility
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::InZone(_)) => rule_change::accepts_spelled(other, spell, spelled, 0),

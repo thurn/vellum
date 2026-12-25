@@ -76,6 +76,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::ColorCount(_)
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
+        | Filter::HasNonManaActivatedAbility
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)

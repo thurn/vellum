@@ -445,6 +445,9 @@ pub(crate) fn is_standalone_activate<L: Layout>(
         || (t.can(Capability::SacrificeAlternative)
             && s.controller_or_owner(slot).is_some_and(|player| {
                 sacrifice_without_tap(s, t, player, slot).is_some_and(|(id, _)| id == ability)
+                    || (needs_ability_options(s, t, slot)
+                        && source(s, t, player, slot, s.derived(slot)).is_none()
+                        && tapped_sacrifice(s, t, player, slot) == Some(ability))
             }))
         || (t.can_either(Capability::PricedMana, Capability::ManaChanges)
             && s.abilities(t, slot).any(|(a, printed)| {
@@ -546,6 +549,32 @@ fn is_alternative_source<L: Layout>(
     source(s, t, player, slot, s.derived(slot)).is_some_and(|(.., consumed)| {
         !consumed || remembered::restricted_beside_sacrifice(s, t, slot)
     }) && alternative_ability(s, t, slot).is_some()
+}
+
+/// The mana ability of the untapped permanent in `slot` that taps and sacrifices it, as a Treasure's
+/// does, for one that [`source`] finds nothing for because another of its abilities is planned in
+/// sequence ([`needs_ability_options`]): a creature that is a Treasure and was given "{T}: Add one
+/// mana of any of this creature's colors. Activate only if ...", for example.
+#[cold]
+#[inline(never)]
+fn tapped_sacrifice<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> Option<ObjectAbility> {
+    if !can_tap(s, player, slot, s.derived(slot)) {
+        return None;
+    }
+    s.abilities(t, slot).find_map(|(ability, a)| {
+        (is_consumed(a)
+            && a.cost().does(CostAction::Tap)
+            && a.timing() != Timing::AsInstant
+            && a.produces().colors != 0
+            && !is_raised(s, t, player, slot, a)
+            && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability)))
+        .then_some(ability)
+    })
 }
 
 #[allow(clippy::too_many_lines)] // One pass over the ways a source is offered.
@@ -663,6 +692,13 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
         if alternatives
             && plain.is_none()
             && let Some((ability, _)) = sacrifice_without_tap(s, t, player, slot)
+        {
+            out.push(Opt::Activate { slot, ability })?;
+        }
+        if alternatives
+            && plain.is_none()
+            && needs_ability_options(s, t, slot)
+            && let Some(ability) = tapped_sacrifice(s, t, player, slot)
         {
             out.push(Opt::Activate { slot, ability })?;
         }

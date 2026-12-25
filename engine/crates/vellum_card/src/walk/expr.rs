@@ -68,6 +68,7 @@ impl Filter {
             | Filter::ColorCount(_)
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::InZone(_) => {}
             Filter::Whose(players)
@@ -307,6 +308,7 @@ impl Condition {
             | Condition::WonClash
             | Condition::AbilityNotUsedThisTurn
             | Condition::EchoDue
+            | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::ChoseOtherRingBearer
             | Condition::ItIs(_)

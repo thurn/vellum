@@ -1,5 +1,9 @@
 //! Whether an object has an activated ability
-//! ([`Filter::HasActivatedAbility`](vellum_card::Filter::HasActivatedAbility)).
+//! ([`Filter::HasActivatedAbility`](vellum_card::Filter::HasActivatedAbility)), one that is no
+//! mana ability
+//! ([`Filter::HasNonManaActivatedAbility`](vellum_card::Filter::HasNonManaActivatedAbility)), or
+//! more than one
+//! ([`Condition::HasAnotherActivatedAbility`](vellum_card::Condition::HasAnotherActivatedAbility)).
 //!
 //! Implements: none. Tells the abilities of an object apart by their kind (see CR 602.1).
 
@@ -16,6 +20,16 @@ use crate::table::GameTable;
 /// [CR 116.1]: https://yawgatog.com/resources/magic-rules/#R1161
 fn is_activated(a: &Ability) -> bool {
     matches!(a.kind(), AbilityKind::Activated | AbilityKind::Mana) && !a.is_special_action()
+}
+
+/// Whether `a` is an activated ability and no mana ability (see CR 605.1a), nor a special action.
+fn is_activated_beyond_mana(a: &Ability) -> bool {
+    a.kind() == AbilityKind::Activated && !a.is_special_action()
+}
+
+/// Whether `face` prints an activated ability that isn't a mana ability.
+pub fn prints_one_beyond_mana(face: &Face) -> bool {
+    face.abilities.iter().any(is_activated_beyond_mana)
 }
 
 /// Whether `face` prints an activated ability, or has the mana ability of a basic land type (see
@@ -39,5 +53,28 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub(super) fn has_activated_ability_so_far(&self, t: &GameTable, slot: L::Slot) -> bool {
         self.abilities(t, slot).any(|(_, a)| is_activated(a)) || self.card_grant(slot, 0).is_some()
+    }
+
+    /// Whether the object in `slot` has an activated ability now that isn't a mana ability: a
+    /// permanent after the layers, and a card elsewhere with what effects give it there, which is
+    /// never a mana ability.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn has_non_mana_activated_ability(&self, t: &GameTable, slot: L::Slot) -> bool {
+        self.abilities(t, slot)
+            .any(|(_, a)| is_activated_beyond_mana(a))
+            || self.card_grant(slot, 0).is_some()
+    }
+
+    /// Whether the object in `slot` has two or more activated abilities now, so that each has
+    /// another beside it: its own and those effects gave it, mana abilities and those of its
+    /// basic land types among them (see CR 305.6).
+    #[cold]
+    #[inline(never)]
+    pub fn has_several_activated_abilities(&self, t: &GameTable, slot: L::Slot) -> bool {
+        let intrinsic = self.intrinsic_mana(t, slot).count_ones() as usize;
+        let given = usize::from(self.card_grant(slot, 0).is_some());
+        let written = self.abilities(t, slot).filter(|(_, a)| is_activated(a));
+        intrinsic + given + written.take(2).count() >= 2
     }
 }

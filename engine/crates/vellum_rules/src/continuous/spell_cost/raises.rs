@@ -394,6 +394,7 @@ fn verdict(
         | Filter::ColorCount(_)
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
+        | Filter::HasNonManaActivatedAbility
         | Filter::NoAbilities
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX

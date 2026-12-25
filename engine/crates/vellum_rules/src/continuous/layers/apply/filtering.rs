@@ -167,6 +167,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::DealtDamageByThisThisTurn
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
+        | Filter::HasNonManaActivatedAbility
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::InCombatWith(..)
@@ -318,9 +319,11 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
             Characteristics::ADDS_ABILITIES.union(Characteristics::REMOVES_ABILITIES)
         }
         // A basic land type gives a mana ability too (see CR 305.6).
-        Filter::NoAbilities | Filter::HasActivatedAbility => Characteristics::ADDS_ABILITIES
-            .union(Characteristics::REMOVES_ABILITIES)
-            .union(Characteristics::SUBTYPES),
+        Filter::NoAbilities | Filter::HasActivatedAbility | Filter::HasNonManaActivatedAbility => {
+            Characteristics::ADDS_ABILITIES
+                .union(Characteristics::REMOVES_ABILITIES)
+                .union(Characteristics::SUBTYPES)
+        }
         Filter::Types(_) | Filter::Chosen(ChosenKind::CardType) => Characteristics::TYPES,
         Filter::Supertypes(_) => Characteristics::SUPERTYPES,
         // See CR 700.6: any of the three makes it historic.

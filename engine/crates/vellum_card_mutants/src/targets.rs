@@ -527,6 +527,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::Unpaired
         | Filter::OwnedByController
         | Filter::HasActivatedAbility
+        | Filter::HasNonManaActivatedAbility
         | Filter::NoAbilities
         | Filter::Commander => vec![(format!("not {filter:?}"), Filter::Not(leak(filter)))],
         // The other side of the block, one side of two, or a block with anything.

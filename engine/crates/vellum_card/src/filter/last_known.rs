@@ -90,6 +90,7 @@ impl Filter {
             | Filter::SharesColorWithThis
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::Stat { .. }
             | Filter::SubtypeWord(_)

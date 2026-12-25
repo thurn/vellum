@@ -263,6 +263,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::EnchantedByYou
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
+        | Filter::HasNonManaActivatedAbility
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)

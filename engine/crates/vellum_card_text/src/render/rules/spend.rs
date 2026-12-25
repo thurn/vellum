@@ -160,6 +160,15 @@ impl Ctx {
             Some(Rider::Gains { .. } | Rider::Triggers { .. } | Rider::WheneverCast { .. })
             | None => "",
         };
+        if let AlsoPays::AbilitiesOf(&abilities) = restriction.also
+            && matches!(restriction.cast, Filter::AnyOf([]))
+        {
+            // "Spend this mana only to activate an ability of a creature."
+            let source = self
+                .noun(abilities, Kind::Permanent)
+                .indefinite(Kind::Permanent);
+            return format!("Spend this mana only to activate an ability of {source}{rider}.");
+        }
         if let AlsoPays::AbilitiesOf(&abilities) = restriction.also {
             // "Spend this mana only to cast colorless Eldrazi spells or activate abilities of
             // colorless Eldrazi.": Oracle text says both halves in the plural.

@@ -498,6 +498,10 @@ impl Ctx {
                 "with an activated ability".to_owned(),
                 "with activated abilities".to_owned(),
             ),
+            Filter::HasNonManaActivatedAbility => noun.numbered_suffix(
+                "with an activated ability that isn't a mana ability".to_owned(),
+                "with activated abilities that aren't mana abilities".to_owned(),
+            ),
             // "With mana cost {0} or {1}", as Urza's Saga says.
             Filter::ManaCostIs(costs) => {
                 let each: Vec<String> = costs.iter().map(|&c| super::words::mana_text(c)).collect();

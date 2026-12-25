@@ -98,10 +98,10 @@ pub(super) fn activate_product<L: Layout>(
         0
     };
     if printed.consumes_permanent() {
-        if terms
-            .iter()
-            .any(|term| !matches!(term.amount, Amount::Fixed(_) | Amount::X))
-        {
+        if terms.iter().any(|term| {
+            !matches!(term.amount, Amount::Fixed(_) | Amount::X)
+                || term.kinds == Kinds::ColorsOfThis
+        }) {
             s.record_last_known(permanent)?;
         }
         // See [CR 601.2h](https://yawgatog.com/resources/magic-rules/#R6012h):
@@ -314,6 +314,7 @@ fn product_amount<L: Layout>(
             Kinds::Fixed(bits) => bits,
             Kinds::CouldProduce(filter) => changes::could_produce(s, t, player, filter, &words),
             Kinds::ColorsOfExiledWithThis => linked_colors,
+            Kinds::ColorsOfThis => super::colors_of_source(s, t, source),
             Kinds::IfExiledWithThis(color) => linked_colors & (1 << color.index()),
             Kinds::CommanderIdentity => t.commander_identity(player),
             Kinds::Chosen => s
@@ -354,6 +355,7 @@ fn continue_product<L: Layout>(
             Kinds::Fixed(bits) => bits,
             Kinds::CouldProduce(filter) => changes::could_produce(s, t, player, filter, &words),
             Kinds::ColorsOfExiledWithThis => production.exiled_colors,
+            Kinds::ColorsOfThis => super::colors_of_source(s, t, source),
             Kinds::IfExiledWithThis(color) => production.exiled_colors & (1 << color.index()),
             Kinds::CommanderIdentity => t.commander_identity(player),
             Kinds::Chosen => s
