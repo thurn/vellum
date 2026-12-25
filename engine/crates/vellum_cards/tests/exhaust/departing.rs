@@ -11,7 +11,7 @@
 use vellum_card::{Ability, AbilityKind, Amount, CardDef, CounterKind, Effect, Node, Objects};
 use vellum_cards::{CARDS, derive, names};
 use vellum_engine::state::StackEntry;
-use vellum_engine::{DecisionKind, Number as _, Step, TurnStep, Zone};
+use vellum_engine::{DecisionKind, Number as _, Observation, Step, TurnStep, Zone};
 use vellum_scenario::{Action, Live, P0, P1, Permanent, Scenario, setup_source, source};
 
 /// What an ability reads of its source.
@@ -93,6 +93,34 @@ fn adds_counters_to_source(ability: &Ability) -> bool {
             )
         })
     })
+}
+
+/// Whether the ability on top of the stack counts its own source among the permanents on the
+/// battlefield, as "damage equal to the number of Dwarves you control" does when a Dwarf deals
+/// it. The count is made as the ability resolves ([CR 608.2h]), so it is correctly one less
+/// once the source has left.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+fn counts_its_source(live: &Live, ability: &Ability) -> bool {
+    let state = live.state();
+    let Some((entry, source)) =
+        (state.stack().last()).and_then(|entry| Some((entry, entry.source()?)))
+    else {
+        return false;
+    };
+    let seen = Observation::new(state, entry.controller());
+    let words = seen.words_of(source.slot);
+    let mut counts = false;
+    ability.walk(&mut |node| {
+        if let Node::Amount(Amount::Count(Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        })) = node
+        {
+            counts |= seen.matches(live.table(), filter, source.slot, &words);
+        }
+    });
+    counts
 }
 
 fn deals_damage(ability: &Ability) -> bool {
@@ -344,6 +372,7 @@ fn compare(def: &'static CardDef, scenarios: &[Scenario]) -> Report {
                     && live.position(action).is_ok()
                     && let Some(ability) = about_to_resolve(&live, def)
                     && takes(def, ability, variant)
+                    && !counts_its_source(&live, ability)
                     && !done.iter().any(|&d| std::ptr::eq(d, ability))
                     && let Some(source) = live.state().stack().last().and_then(StackEntry::source)
                 {

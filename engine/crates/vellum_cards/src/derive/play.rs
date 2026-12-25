@@ -518,7 +518,13 @@ pub(super) fn walk(
                     let pass = Action::pass(d.decider);
                     // The resolution probe can finish a paused effect and stop at an
                     // otherwise silent priority. A scripted pass would not set that breakpoint.
-                    if matches!(probe, Action::Resolve)
+                    // The stop stays open for the next stimulus too, whose probe is a pass.
+                    // Only after a scripted resolution or advance does a replay stop there.
+                    let replay_stops = matches!(
+                        walk.run.actions.last(),
+                        Some(Action::Resolve | Action::AdvanceTo { .. })
+                    );
+                    if (matches!(probe, Action::Resolve) || !replay_stops)
                         && d.len() == 1
                         && !walk.live.state().profile().full_control.contains(d.player)
                     {
@@ -738,50 +744,56 @@ mod tests {
             live.act(action).unwrap();
         }
         let prefix = live.actions().len();
-        let from = Walk {
-            run: Run {
-                actions: live.actions().to_vec(),
-                touched: true,
-                unordered: false,
-                unavailable: false,
-            },
-            live,
-            next: 0,
-            last_turn: super::LAST_TURN,
-            trigger_order: Vec::new(),
-        };
-        let mut actions = walk(
-            &ATTACKER,
-            &[Stimulus::PassUntil(TURN, TurnStep::EndOfCombat)],
-            from,
-            None,
-            &mut Answers::new(),
-            &mut Vec::new(),
-        )
-        .unwrap()
-        .run
-        .actions;
-        actions.push(ME.has(Zone::Hand, CREATURE, 1));
-        let actions = actions.leak();
-        vellum_scenario::run(cards, &scenario.actions(actions)).unwrap();
-        assert!(
-            matches!(
-                actions[prefix..],
-                [
-                    Action::Answer {
-                        player: P1,
-                        kind: DecisionKind::Priority,
-                        pick: Pick::Pass
-                    },
-                    Action::Answer {
-                        player: P1,
-                        kind: DecisionKind::Blocker,
+        let to_end = Stimulus::PassUntil(TURN, TurnStep::EndOfCombat);
+        // The second script is already at its first stop when the trigger has resolved.
+        let reached = Stimulus::PassUntil(TURN, TurnStep::DeclareAttackers);
+        for stimuli in [&[to_end][..], &[reached, to_end]] {
+            let live = live.clone();
+            let from = Walk {
+                run: Run {
+                    actions: live.actions().to_vec(),
+                    touched: true,
+                    unordered: false,
+                    unavailable: false,
+                },
+                live,
+                next: 0,
+                last_turn: super::LAST_TURN,
+                trigger_order: Vec::new(),
+            };
+            let mut actions = walk(
+                &ATTACKER,
+                stimuli,
+                from,
+                None,
+                &mut Answers::new(),
+                &mut Vec::new(),
+            )
+            .unwrap()
+            .run
+            .actions;
+            actions.push(ME.has(Zone::Hand, CREATURE, 1));
+            let actions = actions.leak();
+            vellum_scenario::run(cards, &scenario.actions(actions)).unwrap();
+            assert!(
+                matches!(
+                    actions[prefix..],
+                    [
+                        Action::Answer {
+                            player: P1,
+                            kind: DecisionKind::Priority,
+                            pick: Pick::Pass
+                        },
+                        Action::Answer {
+                            player: P1,
+                            kind: DecisionKind::Blocker,
+                            ..
+                        },
                         ..
-                    },
-                    ..
-                ]
-            ),
-            "{actions:?}"
-        );
+                    ]
+                ),
+                "{actions:?}"
+            );
+        }
     }
 }

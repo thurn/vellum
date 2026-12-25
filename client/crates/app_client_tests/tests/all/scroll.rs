@@ -410,30 +410,44 @@ fn an_unpressable_pack_does_not_hide_following_lands() {
             .exiled_with = Some(host);
     }
 
+    // The phone gives a card tucked under a land no press target of its own, so the tucks take
+    // no room there. All 41 lands stay in view, with the tucks drawn at a land's size under
+    // their land, where they are read through it. No scrolling of the desktop row could show the
+    // land with its tucks, so that row stands as one pile.
     for size in row_windows() {
         let mut page = page_in(&view, size);
-        // The desktop row scrolls, and its tucked cards take room, so it scrolls the first
-        // land off. The phone gives a card tucked under a land no press target of its own, so
-        // the tucks take no room there and all 41 lands stay in view.
-        let narrow = size != WINDOW;
-        assert_eq!(first(&mut page), usize::from(!narrow), "{size:?}");
-        assert_eq!(count(&mut page, "left"), (!narrow).then_some(1), "{size:?}");
-        // The desktop row leaves the tucked cards out of view. The phone draws them at a
-        // land's size under their land, where they are read through the land.
+        assert_eq!(first(&mut page), 0, "{size:?}");
+        for end in ["left", "right"] {
+            assert_eq!(count(&mut page, end), None, "{size:?}: {end}");
+        }
         let frame = page.frame();
+        let lands: Vec<usize> = row(frame).iter().map(|&(number, _)| number).collect();
+        assert!(
+            (0..41).all(|land| lands.contains(&land)),
+            "{size:?}: {lands:?}"
+        );
         let drawn = frame.resolved.iter().any(|element| {
             element.opacity > 0.0 && frame.name(element.name).starts_with("Exiled ")
         });
-        assert_eq!(drawn, narrow, "{size:?}");
-        let point = on_card(&mut page, 0);
-        page.wheel(point, NOTCH_DOWN * 100.0);
-        page.still();
-        assert_eq!(
-            row(page.frame()).last().map(|&(number, _)| number),
-            Some(40),
-            "{size:?}"
-        );
+        assert!(drawn, "{size:?}");
     }
+
+    // A press on the pile opens the viewer, which lists the other lands.
+    let mut page = page(&view);
+    page.press("card \"Land 0\"");
+    page.still();
+    let frame = page.frame();
+    let listed: Vec<&str> = (frame.resolved.iter())
+        .filter(|element| element.role == Role::Region && element.opacity > 0.0)
+        .map(|element| frame.name(element.name))
+        .filter(|name| name.starts_with("Land ") || name.starts_with("Exiled "))
+        .collect();
+    assert!(
+        (0..41).all(|land| listed
+            .iter()
+            .any(|name| name.starts_with(&format!("Land {land} #")))),
+        "{listed:?}"
+    );
 }
 
 #[test]
