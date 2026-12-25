@@ -3363,5 +3363,33 @@
       "toughness",
       "type"
     ]
+  },
+  "In the Trenches": {
+    "reason": "wording",
+    "note": "The renderer says \"Activate only as a sorcery\" and \"Activate only once\" as two sentences, which restrict the same ability the same way.",
+    "missing": [],
+    "extra": [],
+    "order": "exile, activate -> exile, activate, activate"
+  },
+  "Mishra's Domination": {
+    "reason": "wording",
+    "note": "\"It can't block unless enchanted creature is a permanent you control\" is the card's \"Otherwise, it can't block\", under the opposite of the first sentence's condition.",
+    "missing": [
+      "otherwise"
+    ],
+    "extra": [
+      "permanent",
+      "unless"
+    ]
+  },
+  "Zephyr Sentinel": {
+    "reason": "wording",
+    "note": "The returned creature's type can only be read before it leaves, so the renderer says the return once for a Soldier, with the counter, and once \"otherwise\". Either way it returns the creature and adds the counter only for a Soldier.",
+    "missing": [
+      "was"
+    ],
+    "extra": [
+      "otherwise"
+    ]
   }
 }
