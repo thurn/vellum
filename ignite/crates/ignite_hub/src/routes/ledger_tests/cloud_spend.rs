@@ -104,10 +104,17 @@ fn a_session_with_a_posted_window_is_counted_once() {
     // is named after the session.
     spend(&conn, "TBOTH", "2026-11-17T09:00:00Z", 1.0, 3.0);
     usage(&conn, "TBOTH", "TBOTH", "claude-a", [1_000_000, 0, 0, 0]);
+    // The window is priced from the uploaded transcript, which holds no subagent's request.
+    conn.execute(
+        "INSERT INTO cloud_usage VALUES ('TBOTH', 'subagent:req_1', 'TBOTH', 'claude-a', \
+            '2026-11-17T09:00:00.000Z', 1000000, 0, 0, 0, '2026-11-17T09:00:00.000Z')",
+        [],
+    )
+    .unwrap();
 
     assert_eq!(
         costly(&priced_ledger(&mut conn)),
-        [("TBOTH".to_owned(), 3.0)]
+        [("TBOTH".to_owned(), 4.0)]
     );
 }
 

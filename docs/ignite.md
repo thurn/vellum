@@ -9127,7 +9127,10 @@ home folder, so that a later build compiles only what changed.
 every turn end, so a call shows on the session page while it runs. It posts new
 transcript digest lines (`POST /cloud/v1/digest`), the token use of each
 finished model request (`POST /cloud/v1/usage`) and the whole transcript
-(`PUT /cloud/v1/transcript`). The transcript goes first at the end of the turn
+(`PUT /cloud/v1/transcript`). The usage includes each subagent's requests, read
+from `<session>/subagents/` beside the transcript. Their ids start `subagent:`,
+so the ledger still counts them when it prices a session from its uploaded
+transcript, which does not hold them. The transcript goes first at the end of the turn
 in which the session ran `ignite land`, `ignite release` or `ignite close`, and
 again at the end of every later turn that made model requests, because work
 often goes on after a landing that was refused or runs in the background. The
