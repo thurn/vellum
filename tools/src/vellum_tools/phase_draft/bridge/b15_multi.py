@@ -202,6 +202,7 @@ def choose_several(previous: Choice) -> Choice:
         found: Reader | None = previous(kind, code, build)
         if found is None or kind not in ("Bounce", "ChangeZone"):
             return found
+        one_object: Reader = found
 
         def read(code: Node, build: Build) -> str:
             counts = build.chosen_counts
@@ -213,9 +214,9 @@ def choose_several(previous: Choice) -> Choice:
                 or build.optional
                 or not CHOSEN_UP_TO.search(build.description)
             ):
-                return found(code, build)
+                return one_object(code, build)
             build.chosen_counts = None
-            one = found(code, build)
+            one = one_object(code, build)
             most = "u8::MAX" if counts.most is None else str(counts.most)
 
             def several(choice: re.Match[str]) -> str:
