@@ -220,6 +220,7 @@ fn numbers() {
         (Memo::SoleTarget(link), 72),
         (Memo::CraftMaterial, 73),
         (Memo::DamageTaken(1), 74),
+        (Memo::PhyrexianLife(1), 75),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

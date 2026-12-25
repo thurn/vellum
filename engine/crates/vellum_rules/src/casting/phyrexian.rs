@@ -25,6 +25,7 @@ use crate::replacement::event::Sink;
 use crate::state::{CastStep, Casting, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 
+use vellum_kernel::memos::Memo;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::costs::{Payability, base_spell_cost, total_cost};
@@ -262,7 +263,23 @@ fn lose_life<L: Layout>(
     if symbols == 0 {
         return Ok(());
     }
+    if t.can(Capability::Compleated) && !c.free() {
+        remember_life_paid(s, c)?;
+    }
     let player = top(s).controller();
     let amount = L::Life::try_from_u64(2 * u64::from(symbols)).ok_or(Full::here())?;
     life::pay(&mut Game::new(s, t, sink), player, amount)
+}
+
+/// Has the spell being cast, if it is one, remember how many of its Phyrexian symbols are paid with
+/// life ([`Memo::PhyrexianLife`]), whatever the card, since the permanent it becomes may copy
+/// one with compleated. Life paid for symbols under a rule change ([`Casting::life_for`]) is not
+/// counted: compleated asks only about symbols that are Phyrexian (see CR 702.150a).
+fn remember_life_paid<L: Layout>(s: &mut State<L>, c: &Casting<L>) -> Result<(), Full> {
+    match top(s).spell() {
+        Some(spell) if c.phyrexian_life() > 0 => {
+            s.remember(spell.slot, Memo::PhyrexianLife(c.phyrexian_life()))
+        }
+        _ => Ok(()),
+    }
 }

@@ -11,7 +11,7 @@ use vellum_kernel::query::Copiable;
 use super::tokens::{Applied, Candidate, Candidates, Change, Origin, OriginIn, choose};
 use vellum_card::{Filter, Players, Words};
 
-use crate::card::{Ability, AbilityKind, Replaced, Replacement};
+use crate::card::{Ability, AbilityKind, ObjectAbility, Replaced, Replacement};
 use crate::continuous::layers;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
@@ -46,6 +46,9 @@ pub(crate) struct Entering<L: Layout> {
     pub copied: Option<Copiable<L>>,
     /// The player who will control it.
     pub controller: Seat,
+    /// Its compleated ability, if life was paid for Phyrexian symbols of its spell, and how many
+    /// fewer loyalty counters it enters with (see CR 702.150a).
+    pub compleated: Option<(ObjectAbility, u8)>,
 }
 
 /// Whether an effect may replace counters put on a permanent: a static ability of a permanent
@@ -218,6 +221,17 @@ fn candidates<L: Layout>(
             && accepts(s, t, p.on, (at.player, &words), objects, entering)?
         {
             found.push(Some(Candidate { from, change }))?;
+        }
+    }
+    if p.kind == CounterKind::Loyalty
+        && let Some((ability, fewer)) = entering.and_then(|e| e.compleated)
+    {
+        let from = Origin::Ability(p.on, ability);
+        if !applied.contains(&Some(from)) {
+            found.push(Some(Candidate {
+                from,
+                change: Change::Minus(fewer),
+            }))?;
         }
     }
     Ok(found)

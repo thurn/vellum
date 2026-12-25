@@ -101,6 +101,10 @@ impl Ctx {
                 "if it's neither day nor night, it becomes day as {this} enters"
             )],
             (_, Rewrite::Sunburst) => vec![self.sunburst_clause(&this)],
+            (_, Rewrite::Compleated) => vec![format!(
+                "{this} enters with two fewer loyalty counters for each Phyrexian mana symbol life \
+                 was paid for"
+            )],
             (
                 _,
                 Rewrite::ForEach {
@@ -785,6 +789,7 @@ impl Count {
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
+            | Rewrite::Compleated
             | Rewrite::EntersTappedUnlessFewLands(_)
             | Rewrite::EntersTappedUnlessYouControl(..)
             | Rewrite::EntersTappedUnlessPayLife(_)

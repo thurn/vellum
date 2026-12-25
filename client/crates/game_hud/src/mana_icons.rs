@@ -10,6 +10,13 @@ use kit_ui::widgets::icons::PAWPRINT;
 /// Looks up a mana symbol or a card type icon by name. Unknown symbols show their own letters.
 #[must_use]
 pub fn icon(name: &str) -> InlineIcon<'_> {
+    // A hybrid Phyrexian symbol such as "R/G/P" is the Phyrexian symbols of its two colors.
+    if let Some((first, second)) = (name.strip_suffix("/P")).and_then(|pair| pair.split_once('/')) {
+        return InlineIcon {
+            other: Some(Box::new(icon(phyrexian(second)))),
+            ..icon(phyrexian(first))
+        };
+    }
     // A hybrid symbol such as "B/G" or "2/W" is its two halves' icons, one beside the other.
     if let Some((first, second)) = name.split_once('/').filter(|(_, half)| *half != "P") {
         return InlineIcon {
@@ -37,6 +44,18 @@ pub fn icon(name: &str) -> InlineIcon<'_> {
         ink,
         other: None,
         art: None,
+    }
+}
+
+/// The Phyrexian symbol of the color with this letter.
+fn phyrexian(color: &str) -> &'static str {
+    match color {
+        "W" => "W/P",
+        "U" => "U/P",
+        "B" => "B/P",
+        "R" => "R/P",
+        "G" => "G/P",
+        _ => "H",
     }
 }
 
@@ -97,6 +116,17 @@ mod tests {
         assert_eq!(icon("P").art, Some(PAWPRINT));
         assert_eq!(icon("B/P").art, None);
         assert_eq!(code("P"), None);
+    }
+
+    /// {R/G/P} is a red and a green Phyrexian symbol, one beside the other.
+    #[test]
+    fn a_hybrid_phyrexian_symbol_shows_both_its_colors() {
+        let both = icon("R/G/P");
+        let second = both.other.as_deref().expect("a second half");
+        assert_eq!(both.glyph, icon("R/P").glyph);
+        assert_eq!(second.glyph, icon("G/P").glyph);
+        assert_eq!(both.background, icon("R").background);
+        assert_eq!(second.background, icon("G").background);
     }
 
     #[test]

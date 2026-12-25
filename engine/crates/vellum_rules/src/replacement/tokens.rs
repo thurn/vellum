@@ -150,6 +150,9 @@ pub(super) enum Change {
     MultiplyOf(u8, Types),
     /// Adds N to the count.
     Plus(u8),
+    /// Takes N from the count, which stops at zero: compleated's loyalty counters
+    /// ([`Rewrite::Compleated`]).
+    Minus(u8),
     /// Adds a token of another kind beside those counted ([`Rewrite::PlusToken`],
     /// [`Rewrite::PlusTokenTo`]).
     PlusToken(AddedToken),
@@ -163,6 +166,7 @@ impl Change {
                 n.checked_mul(m.into()).ok_or(Full::here())
             }
             Change::Plus(m) => n.checked_add(m.into()).ok_or(Full::here()),
+            Change::Minus(m) => Ok(n.saturating_sub(m.into())),
             Change::PlusToken(_) => Ok(n),
         }
     }
@@ -188,6 +192,7 @@ impl Change {
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
+            | Rewrite::Compleated
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
             | Rewrite::LookAtHand(_)
@@ -325,6 +330,8 @@ fn replaced<L: Layout>(
                     *first = c.change.apply(*first)?;
                 }
             }
+            // No effect creates fewer tokens.
+            Change::Minus(_) => {}
         }
     }
     Ok(())
@@ -383,7 +390,8 @@ fn candidates<L: Layout>(
 ///
 /// Multipliers alone commute with each other, and additions alone commute with each other, so
 /// when every remaining effect is of the same kind any order produces the same count and the
-/// first is taken without asking. When both a multiplier and an addition remain, the order
+/// first is taken without asking. When both a multiplier and an addition or a subtraction remain,
+/// the order
 /// changes the final count, so `chooser` (the player who would control the tokens, or who
 /// controls the permanent the counters are put on) chooses among one representative of each
 /// distinct rewrite, by the permanent with the ability or the card whose resolved ability started
@@ -399,7 +407,12 @@ pub(super) fn choose<L: Layout>(
 ) -> Result<Option<CandidateIn<L>>, Full> {
     let found = || found.iter().flatten().copied();
     let has_mul = found().any(|c| matches!(c.change, Change::Multiply(_) | Change::MultiplyOf(..)));
-    let has_plus = found().any(|c| matches!(c.change, Change::Plus(_) | Change::PlusToken(_)));
+    let has_plus = found().any(|c| {
+        matches!(
+            c.change,
+            Change::Plus(_) | Change::Minus(_) | Change::PlusToken(_)
+        )
+    });
     if !has_mul || !has_plus {
         return Ok(found().next());
     }

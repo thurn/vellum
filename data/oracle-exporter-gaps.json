@@ -3747,5 +3747,29 @@
     "card": "Goblin Assault",
     "scenario": "generated 31: reach P0's upkeep before drawing on the battlefield",
     "gap": "The scenario starts after combat, with the opponent's Goblin untapped. XMage plays that turn from its beginning, so the Goblin has to attack in its combat and is tapped at the end."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lukka, Bound to Ruin",
+    "scenario": "Lukka's hybrid Phyrexian symbol is paid with 2 life",
+    "gap": "Too few lands pay for the cost with mana alone, so Vellum pays its Phyrexian mana with life without asking. Forge asks its own player how to pay, and the harness has no answer to give it, so Forge never puts the spell on the stack. XMage plays this scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nahiri, the Unforgiving",
+    "scenario": "Nahiri's hybrid Phyrexian symbol is paid with 2 life",
+    "gap": "Too few lands pay for the cost with mana alone, so Vellum pays its Phyrexian mana with life without asking. Forge asks its own player how to pay, and the harness has no answer to give it, so Forge never puts the spell on the stack. XMage plays this scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nissa, Ascended Animist",
+    "scenario": "Nissa enters with four fewer loyalty counters for two symbols paid with life",
+    "gap": "Too few lands pay for the cost with mana alone, so Vellum pays its Phyrexian mana with life without asking. Forge asks its own player how to pay, and the harness has no answer to give it, so Forge never puts the spell on the stack. XMage plays this scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vraska, Betrayal's Sting",
+    "scenario": "Vraska enters with two fewer loyalty counters for a symbol paid with life",
+    "gap": "Too few lands pay for the cost with mana alone, so Vellum pays its Phyrexian mana with life without asking. Forge asks its own player how to pay, and the harness has no answer to give it, so Forge never puts the spell on the stack."
   }
 ]

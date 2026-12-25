@@ -98,6 +98,9 @@ impl Ctx {
         if effects.len() < 2 {
             return None;
         }
+        if let Some(restricted) = self.add_restricted_kinds(effects) {
+            return Some(restricted);
+        }
         let mut mana = String::new();
         for effect in effects {
             let &Effect::AddManaOfKind {

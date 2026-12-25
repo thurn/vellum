@@ -22,6 +22,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Devoured(x) => !x.is_zero(),
             Memo::ClassLevel(level) => level > 1,
             Memo::HeldAsCast(held) => held != 0,
+            Memo::PhyrexianLife(symbols) => symbols != 0,
             Memo::CastRank(first, second) => !first.is_zero() || !second.is_zero(),
             Memo::FirstCast(_, kinds)
             | Memo::FirstEntry(_, kinds)
@@ -221,6 +222,7 @@ impl<L: Layout> Memo<L> {
             Memo::HeldAsCast(held) => Memo::HeldAsCast(held),
             Memo::SpellTakenFrom(player) => Memo::SpellTakenFrom(player),
             Memo::CrewedByKinds(kinds) => Memo::CrewedByKinds(number(kinds)),
+            Memo::PhyrexianLife(symbols) => Memo::PhyrexianLife(symbols),
             Memo::EnteredFrom(zone) => Memo::EnteredFrom(zone),
             Memo::SecretChoice { number, by } => Memo::SecretChoice { number, by },
             Memo::AbilityTriggered { card, ability } => Memo::AbilityTriggered {

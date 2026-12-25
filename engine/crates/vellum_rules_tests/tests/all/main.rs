@@ -76,6 +76,7 @@ mod combat;
 mod combat_requirements;
 mod combat_triggers;
 mod companion;
+mod compleated;
 mod conditional_alternative_cost;
 mod conditional_mana;
 mod conditional_player_rules;

@@ -509,8 +509,8 @@ pub enum Governed {
     /// that it attacks if some condition is met)." It is obeyed only by attacking one of the
     /// rule change's `players`, read for the creature's owner as "you": the player who made a
     /// token is its owner ([CR 111.2]), so the copies encore makes must attack an opponent of
-    /// the player who activated it (Trove Tracker, Briarblade Adept). Made with
-    /// [`When::AsUsual`] by a resolving effect about the creatures it names.
+    /// the player who activated it (Trove Tracker). [`Players::EachPlayer`] is "a player". Made
+    /// with [`When::AsUsual`] by a resolving effect about the creatures it names.
     ///
     /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
     /// [CR 111.2]: https://yawgatog.com/resources/magic-rules/#R1112

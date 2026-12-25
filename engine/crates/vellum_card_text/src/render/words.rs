@@ -254,7 +254,11 @@ fn mana_text_in_order<S: SymbolCount>(
         let letter = &symbol(color)[1..2];
         text.push_str(&format!("{{2/{letter}}}").repeat(usize::from(count)));
     }
-    for (colors, count) in cost.hybrid.pairs() {
+    // A hybrid Phyrexian symbol stands between the ordinary symbols of its two colors, as in
+    // "{2}{R}{R/G/P}{G}".
+    let hybrid_phyrexian = (cost.hybrid.phyrexian_pair())
+        .map(|pair| hybrid_symbol(crate::Hybrid::PAIRS[usize::from(pair)]));
+    for (colors, count) in cost.hybrid.pairs().filter(|_| hybrid_phyrexian.is_none()) {
         text.push_str(
             &hybrid_symbol(colors).repeat(usize::try_from(count).expect("symbol count fits usize")),
         );
@@ -269,6 +273,11 @@ fn mana_text_in_order<S: SymbolCount>(
         if phyrexian == Some(color.index()) {
             let letter = &symbol(color)[1..2];
             text.push_str(&format!("{{{letter}/P}}").repeat(usize::from(cost.phyrexian())));
+        }
+        if let Some(pair) = hybrid_phyrexian
+            && pair[1..2] == symbol(color)[1..2]
+        {
+            text.push_str(&pair.replace('}', "/P}"));
         }
     }
     text

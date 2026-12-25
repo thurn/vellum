@@ -2,8 +2,8 @@
 //! be spent on ([`OneColorTerms`]).
 
 use super::Ctx;
-use super::words::number;
-use crate::effect::{Amount, ColorChooser, OneColorTerms, Players};
+use super::words::{number, symbol};
+use crate::effect::{Amount, ColorChooser, Effect, OneColorTerms, Players};
 use crate::mana::{ManaColor, ManaRestriction};
 
 impl Ctx {
@@ -61,6 +61,34 @@ impl Ctx {
             clauses.push(self.spend_only_clause(only, &before));
         }
         clauses
+    }
+
+    /// "Add {R}{G}. Spend this mana only to cast creature spells or activate abilities of
+    /// creatures.": one addition of mana of each of several kinds under one restriction.
+    pub(super) fn add_restricted_kinds(&mut self, effects: &[Effect]) -> Option<String> {
+        let restriction = effects.first()?.restricted_mana()?;
+        let mut mana = String::new();
+        for effect in effects {
+            let &Effect::AddManaOfKind {
+                player: Players::You,
+                kind,
+                amount: Amount::Fixed(n),
+                spent_only: Some(only),
+            } = effect
+            else {
+                return None;
+            };
+            if !std::ptr::eq(only, restriction) {
+                return None;
+            }
+            mana.push_str(&symbol(kind).repeat(usize::from(n)));
+        }
+        let add = self.clause(Players::You, ("add", "adds"), |_| mana);
+        let only = self.spend_only(restriction, &add);
+        Some(format!(
+            "{add}. {}",
+            only.strip_suffix('.').unwrap_or(&only)
+        ))
     }
 
     /// What the mana may be spent on, as a clause after `before`, which adds it.

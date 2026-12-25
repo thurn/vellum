@@ -1,4 +1,5 @@
-//! The keyword lines of fading, vanishing, sunburst and bloodthirst, with Oracle's reminder text.
+//! The keyword lines of fading, vanishing, sunburst, compleated and bloodthirst, with Oracle's
+//! reminder text.
 //! Fading and vanishing are several abilities each: the first says the whole keyword, and the
 //! ones that follow it say nothing ([`said_by_counter_keyword`]).
 
@@ -48,6 +49,10 @@ impl Ctx {
                 "Sunburst".to_owned(),
                 format!("{}.", sunburst_reminder(&this, noun == "creature")),
             ),
+            CounterKeyword::Compleated => {
+                let cost = self.face.map_or(crate::ManaCost::NONE, |face| face.cost);
+                ("Compleated".to_owned(), compleated_reminder(cost))
+            }
             CounterKeyword::Graft => {
                 let counters = counted(n, "+1/+1 counter", "+1/+1 counters");
                 (
@@ -114,6 +119,30 @@ impl Ctx {
             .is_some_and(|face| face.types.contains(Types::CREATURE));
         sunburst_reminder(this, creature)
     }
+}
+
+/// Compleated's reminder text on a planeswalker of `cost`, which names its Phyrexian symbol:
+/// "{B/P} can be paid with {B} or 2 life. If life was paid, this planeswalker enters with two
+/// fewer loyalty counters."
+fn compleated_reminder(cost: crate::ManaCost) -> String {
+    let text = crate::mana_text(cost);
+    let symbol = (text.split_inclusive('}'))
+        .find(|symbol| symbol.ends_with("/P}"))
+        .unwrap_or("{H}");
+    let colors = symbol.trim_start_matches('{').trim_end_matches("/P}");
+    let paid = match colors.split_once('/') {
+        Some((first, second)) => format!("{{{first}}}, {{{second}}},"),
+        None => format!("{{{colors}}}"),
+    };
+    let fewer = if cost.phyrexian() > 1 {
+        format!("For each {symbol} paid with life")
+    } else {
+        "If life was paid".to_owned()
+    };
+    format!(
+        "{symbol} can be paid with {paid} or 2 life. {fewer}, this planeswalker enters with two \
+         fewer loyalty counters."
+    )
 }
 
 /// Sunburst's rule as a clause (CR 702.44a), with `this` the permanent's name: "This artifact

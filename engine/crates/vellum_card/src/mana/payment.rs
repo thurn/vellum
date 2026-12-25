@@ -66,6 +66,10 @@ pub trait HybridCounts: Copy + Debug + Eq + Default + Hash + Send + Sync + 'stat
     fn phyrexian(self) -> u8;
     #[must_use]
     fn with_phyrexian(self, count: u8) -> Self;
+    /// The pair of its hybrid Phyrexian symbol ([`Hybrid::phyrexian_pair`]).
+    fn phyrexian_pair(self) -> Option<u8>;
+    /// One hybrid Phyrexian symbol of the pair at `pair`.
+    fn of_phyrexian_pair(pair: u8) -> Self;
     fn has_monocolored(self) -> bool;
     fn monocolored(self) -> Monocolored;
     /// The same with these monocolored symbols, which take the place of any others.
@@ -131,6 +135,13 @@ impl HybridCounts for Hybrid {
         self.with_phyrexian(count)
     }
     #[inline]
+    fn phyrexian_pair(self) -> Option<u8> {
+        self.phyrexian_pair()
+    }
+    fn of_phyrexian_pair(pair: u8) -> Self {
+        Hybrid::of_phyrexian_pair(pair)
+    }
+    #[inline]
     fn has_monocolored(self) -> bool {
         self.has_monocolored()
     }
@@ -181,6 +192,9 @@ impl HybridCounts for Hybrid {
 pub struct WideHybrid {
     counts: [u64; 10],
     phyrexian: u8,
+    /// The pair of its hybrid Phyrexian symbol, which `counts` count too, in bytes the struct
+    /// would otherwise leave unused.
+    phyrexian_pair: Option<u8>,
     /// Its monocolored symbols alone, as a printed cost holds them, in bytes the struct would
     /// otherwise leave unused.
     monocolored: Hybrid,
@@ -207,8 +221,26 @@ impl HybridCounts for WideHybrid {
         self.phyrexian
     }
     fn with_phyrexian(mut self, count: u8) -> Self {
-        self.phyrexian = count;
+        if self.phyrexian_pair.is_some() {
+            self.phyrexian = count.min(1);
+            self.phyrexian_pair = self.phyrexian_pair.filter(|_| count > 0);
+        } else {
+            self.phyrexian = count;
+        }
         self
+    }
+    fn phyrexian_pair(self) -> Option<u8> {
+        self.phyrexian_pair
+    }
+    fn of_phyrexian_pair(pair: u8) -> Self {
+        let mut counts = [0; 10];
+        counts[usize::from(pair)] = 1;
+        WideHybrid {
+            counts,
+            phyrexian: 1,
+            phyrexian_pair: Some(pair),
+            ..WideHybrid::default()
+        }
     }
     fn has_monocolored(self) -> bool {
         self.monocolored.has_monocolored()
@@ -231,6 +263,10 @@ impl HybridCounts for WideHybrid {
         self.counts[pair]
     }
     fn try_with_count(mut self, pair: usize, count: u64) -> Option<Self> {
+        // As in [`Hybrid::with_count`], a hybrid Phyrexian symbol is then an ordinary one.
+        if self.phyrexian_pair.take().is_some() {
+            self.phyrexian = 0;
+        }
         self.counts[pair] = count;
         Some(self)
     }
@@ -251,7 +287,9 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
             *dest = T::try_from(from.into()).ok()?;
         }
         let mut hybrid = T::Hybrid::default().with_phyrexian(self.phyrexian());
-        if self.hybrid.has_pairs() {
+        if let Some(pair) = self.hybrid.phyrexian_pair() {
+            hybrid = T::Hybrid::of_phyrexian_pair(pair);
+        } else if self.hybrid.has_pairs() {
             for pair in 0..Hybrid::PAIRS.len() {
                 hybrid = hybrid.try_with_count(pair, self.hybrid.count(pair))?;
             }
@@ -277,7 +315,9 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
     {
         let clamp = |n| u8::try_from(n).unwrap_or(u8::MAX);
         let mut hybrid = Hybrid::NONE.with_phyrexian(self.phyrexian());
-        if self.hybrid.has_pairs() {
+        if let Some(pair) = self.hybrid.phyrexian_pair() {
+            hybrid = Hybrid::of_phyrexian_pair(pair);
+        } else if self.hybrid.has_pairs() {
             for pair in 0..Hybrid::PAIRS.len() {
                 hybrid = hybrid.with_count(pair, clamp(self.hybrid.count(pair)));
             }

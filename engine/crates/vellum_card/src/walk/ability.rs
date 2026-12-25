@@ -247,6 +247,7 @@ impl Ability {
                 | Rewrite::ScryFirst(_)
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
+                | Rewrite::Compleated
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll

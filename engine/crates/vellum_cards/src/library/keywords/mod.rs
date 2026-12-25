@@ -9,6 +9,7 @@ pub mod boast;
 pub mod cast_from_zone;
 pub mod combat_choices;
 pub mod combat_triggers;
+pub mod compleated;
 pub mod counter_triggers;
 pub mod damage_counters;
 pub mod deathtouch;
@@ -60,6 +61,7 @@ pub(super) static MODULES: &[&[(&str, &[Scenario])]] = &[
     cast_from_zone::BY_CARD,
     combat_choices::BY_CARD,
     combat_triggers::BY_CARD,
+    compleated::BY_CARD,
     counter_triggers::BY_CARD,
     damage_counters::BY_CARD,
     deathtouch::BY_CARD,

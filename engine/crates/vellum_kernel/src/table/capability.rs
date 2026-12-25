@@ -827,15 +827,13 @@ vellum_card::bit_kinds! {
         /// A card asks whether a permanent is suspected ([`vellum_card::Filter::Suspected`]), so a
         /// suspected source of a waiting ability is remembered as it leaves.
         ReadsSuspected = 205,
-        /// A card's cost collects evidence ([`vellum_card::CostPart::evidence`]), so views count
-        /// its player's graveyard.
+        /// A cost collects evidence ([`vellum_card::CostPart::evidence`]): views count graveyards.
         CollectsEvidence = 206,
         /// An ability asks whether its own source is tapped, as Rip, Spawn Hunter's does, so a
         /// tapped source of an ability waiting or on the stack keeps its last-known information.
         ReadsTappedSource = 207,
-        /// A card does something as it is turned face up
-        /// ([`vellum_card::Replaced::ThisTurnedFaceUp`]), so turning a permanent face up reads the
-        /// face it turns up for one (see CR 708.11).
+        /// A card does something as it is turned face up (see CR 708.11), so that reads the face it
+        /// turns up for it ([`vellum_card::Replaced::ThisTurnedFaceUp`]).
         ActsAsTurnedUp = 208,
         /// A card asks what kind of creature crewed its source ([`Condition::CrewedThisTurnBy`]), so a
         /// Vehicle remembers the kinds of its crewers ([`crate::Memo::CrewedByKinds`]).
@@ -851,6 +849,8 @@ vellum_card::bit_kinds! {
         /// A card asks how much damage its source was dealt this turn, so each permanent adds up
         /// what it is dealt ([`crate::Memo::DamageTaken`]).
         ReadsDamageTaken = 213,
+        /// A card has compleated, so a spell has its [`crate::memos::Memo::PhyrexianLife`].
+        Compleated = 214,
     }
     numbers below Capabilities::BITS;
 }
