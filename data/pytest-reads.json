@@ -1641,6 +1641,16 @@
       "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b15-match.json"
+    ],
+    "tools/tests/test_phase_bridge_b15_opponents.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b15-opponents.json"
+    ],
+    "tools/tests/test_phase_bridge_b15_this_way.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b15-this-way.json"
     ]
   }
 }

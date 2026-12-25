@@ -1,0 +1,1752 @@
+{
+ "blood money": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Destroy all creatures. For each nontoken creature destroyed this way, you create a tapped Treasure token.",
+    "duration": null,
+    "effect": {
+     "cant_regenerate": false,
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "DestroyAll"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Treasure",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "tapped": true,
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Token",
+      "types": [
+       "Artifact",
+       "Treasure"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "repeat_for": {
+      "qty": {
+       "caused_by": "Destroyed",
+       "filter": {
+        "controller": null,
+        "properties": [
+         {
+          "type": "NonToken"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       "type": "FilteredTrackedSetSize"
+      },
+      "type": "Ref"
+     },
+     "repeat_timing": "SimultaneousInstances",
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 5,
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "7fb44e8f-f3f6-5834-b4ef-a0249adacc31",
+    "ab4fcb95-fd1f-522f-9ad6-7f7b7f12947d",
+    "f7e12dcc-910d-5b82-b637-0b972542ead5"
+   ],
+   "source_printing_ids": [
+    "5d45c18c-b8eb-465c-8dfc-fd6da73e25b5",
+    "65bd6ec3-7597-499b-8b69-fe7d50ece069",
+    "bbbc5c9d-110a-44cd-a2c9-8bad7dac4b5f",
+    "bf9875dc-b271-40a6-b6e1-f9f0fbb00db7"
+   ]
+  },
+  "name": "Blood Money",
+  "non_ability_text": null,
+  "oracle_text": "Destroy all creatures. For each nontoken creature destroyed this way, you create a tapped Treasure token.",
+  "power": null,
+  "printings": [
+   "CLB",
+   "HBG",
+   "LCC",
+   "PCLB",
+   "SLD"
+  ],
+  "rarities": [
+   "mythic"
+  ],
+  "records": [
+   {
+    "artist": "Wero Gallo",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "18",
+    "color_identity": [],
+    "faces": [
+     {
+      "colors": [],
+      "mana_cost": "",
+      "name": "Treasure Token",
+      "oracle_text": "{T}, Sacrifice this token: Add one mana of any color.",
+      "side": "front",
+      "type_line": "Token Artifact \u2014 Treasure"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Treasure Token",
+    "oracle_id": "3c549374-6c37-42e0-8d88-a8555d46732d",
+    "rarity": "common",
+    "scryfall_id": "3dfaedeb-f8ec-4f0e-b243-c850770a86f2",
+    "set": "tlci"
+   }
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2022-06-10",
+    "text": "If a creature isn't destroyed this way for some reason, such as having indestructible or being regenerated, Blood Money's controller will not create a Treasure token for it."
+   }
+  ],
+  "scryfall_oracle_id": "75f5d372-4ff9-430c-8302-72472439e0d2",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "canoptek scarab swarm": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Insect"
+   ],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "70660a05-39e9-53b5-86a5-487e15c4eca3"
+   ],
+   "source_printing_ids": [
+    "3ce2021c-1422-4901-a554-2d4fab72c8e4",
+    "b5025282-7bce-41fc-9af9-5f1e6704d69d"
+   ]
+  },
+  "name": "Canoptek Scarab Swarm",
+  "non_ability_text": null,
+  "oracle_text": "Flying\nFeeder Mandibles \u2014 When this creature enters, exile target player's graveyard. For each artifact or land card exiled this way, create a 1/1 colorless Insect artifact creature token with flying.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "40K"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "records": [
+   {
+    "artist": "Bartek Fedyczak",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "22",
+    "color_identity": [],
+    "faces": [
+     {
+      "colors": [],
+      "mana_cost": "",
+      "name": "Insect Token",
+      "oracle_text": "Flying",
+      "power": "1",
+      "side": "front",
+      "toughness": "1",
+      "type_line": "Token Artifact Creature \u2014 Insect"
+     }
+    ],
+    "keywords": [
+     "Flying"
+    ],
+    "layout": "token",
+    "name": "Insect Token",
+    "oracle_id": "5a083e51-d23c-4670-b046-60771a9b518e",
+    "rarity": "common",
+    "scryfall_id": "9af00a97-9938-4ab2-938a-669cdfe4332a",
+    "set": "t40k"
+   }
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2022-10-07",
+    "text": "If an exiled card is both an artifact card and a land card, you will create one token, not two."
+   }
+  ],
+  "scryfall_oracle_id": "5b7f6cc3-8d4e-42e5-a908-7ebe3bccaf1e",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, exile target player's graveyard. For each artifact or land card exiled this way, create a 1/1 colorless Insect artifact creature token with flying.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Exile",
+      "origin": "Graveyard",
+      "target": {
+       "type": "Player"
+      },
+      "type": "ChangeZoneAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "colors": [],
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "enters_attacking": false,
+       "keywords": [
+        "Flying"
+       ],
+       "name": "Insect",
+       "owner": {
+        "type": "Controller"
+       },
+       "power": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "tapped": false,
+       "toughness": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "type": "Token",
+       "types": [
+        "Artifact",
+        "Creature",
+        "Insect"
+       ]
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "repeat_for": {
+       "qty": {
+        "caused_by": "Exiled",
+        "filter": {
+         "filters": [
+          {
+           "controller": null,
+           "properties": [],
+           "type": "Typed",
+           "type_filters": [
+            "Artifact"
+           ]
+          },
+          {
+           "controller": null,
+           "properties": [],
+           "type": "Typed",
+           "type_filters": [
+            "Land"
+           ]
+          }
+         ],
+         "type": "Or"
+        },
+        "type": "FilteredTrackedSetSize"
+       },
+       "type": "Ref"
+      },
+      "repeat_timing": "SimultaneousInstances",
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Player"
+    }
+   }
+  ]
+ },
+ "crypt incursion": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "declares_chosen_group": 2147483648,
+    "description": "Exile all creature cards from target player's graveyard. You gain 3 life for each card exiled this way.",
+    "duration": null,
+    "effect": {
+     "destination": "Exile",
+     "origin": "Graveyard",
+     "target": {
+      "controller": null,
+      "properties": [
+       {
+        "controller": "TargetPlayer",
+        "type": "Owned"
+       },
+       {
+        "type": "InZone",
+        "zone": "Graveyard"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "ChangeZoneAll"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "factor": 3,
+       "inner": {
+        "qty": {
+         "caused_by": "Exiled",
+         "filter": {
+          "controller": null,
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Card"
+          ]
+         },
+         "type": "FilteredTrackedSetSize"
+        },
+        "type": "Ref"
+       },
+       "type": "Multiply"
+      },
+      "type": "GainLife"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "c3b71cc5-0a81-4cab-bae3-49335c04aaaa",
+    "f1c94279-1836-4d7f-a53a-615147407a8b"
+   ]
+  },
+  "name": "Crypt Incursion",
+  "non_ability_text": null,
+  "oracle_text": "Exile all creature cards from target player's graveyard. You gain 3 life for each card exiled this way.",
+  "power": null,
+  "printings": [
+   "DGM",
+   "LTC",
+   "PIO"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "ce00e0d0-c6f4-4fe8-97c3-7279b06d8fdb",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "hour of eternity": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Exile X target creature cards from your graveyard. For each card exiled this way, create a token that's a copy of that card, except it's a 4/4 black Zombie.",
+    "duration": null,
+    "effect": {
+     "destination": "Exile",
+     "enter_tapped": false,
+     "enter_transformed": false,
+     "enters_attacking": false,
+     "origin": "Graveyard",
+     "owner_library": false,
+     "target": {
+      "controller": "You",
+      "properties": [
+       {
+        "type": "InZone",
+        "zone": "Graveyard"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "ChangeZone"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "multi_target": {
+     "max": {
+      "qty": {
+       "name": "X",
+       "type": "Variable"
+      },
+      "type": "Ref"
+     },
+     "min": {
+      "qty": {
+       "name": "X",
+       "type": "Variable"
+      },
+      "type": "Ref"
+     }
+    },
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "additional_modifications": [
+       {
+        "type": "SetPower",
+        "value": 4
+       },
+       {
+        "type": "SetToughness",
+        "value": 4
+       },
+       {
+        "colors": [
+         "Black"
+        ],
+        "type": "SetColor"
+       },
+       {
+        "set": "Creature",
+        "type": "RemoveAllSubtypes"
+       },
+       {
+        "subtype": "Zombie",
+        "type": "AddSubtype"
+       }
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "owner": {
+       "type": "Controller"
+      },
+      "tapped": false,
+      "target": {
+       "id": 0,
+       "type": "TrackedSet"
+      },
+      "type": "CopyTokenOf"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "repeat_for": {
+      "qty": {
+       "caused_by": "Exiled",
+       "filter": {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Card"
+        ]
+       },
+       "type": "FilteredTrackedSetSize"
+      },
+      "type": "Ref"
+     },
+     "repeat_timing": "SimultaneousInstances",
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "X",
+    "X",
+    "Blue",
+    "Blue",
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "3ae3c4af-2b85-5943-bab1-760e1b7da047"
+   ],
+   "source_printing_ids": [
+    "01040ed3-4f64-4e47-8f80-3d3a339004f7",
+    "ca15361f-6bf7-46e7-b83c-308c55fc393f"
+   ]
+  },
+  "name": "Hour of Eternity",
+  "non_ability_text": null,
+  "oracle_text": "Exile X target creature cards from your graveyard. For each card exiled this way, create a token that's a copy of that card, except it's a 4/4 black Zombie.",
+  "power": null,
+  "printings": [
+   "HOU",
+   "MIC",
+   "PHOU"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "records": [
+   {
+    "artist": "David Palumbo",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "31",
+    "color_identity": [],
+    "faces": [
+     {
+      "colors": [],
+      "mana_cost": "",
+      "name": "Copy",
+      "oracle_text": "(This token can be used to represent a token that's a copy of a permanent.)",
+      "side": "front",
+      "type_line": "Token"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Copy",
+    "oracle_id": "88c78601-87f0-45e7-b2e0-e7ffcfb1cb70",
+    "rarity": "common",
+    "scryfall_id": "6870a2af-80e1-4813-a332-2b1bd789f1c1",
+    "set": "t2xm"
+   }
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2017-07-14",
+    "text": "Each token copies exactly what was printed on the original card and nothing else, except the characteristics it specifically modifies. It doesn't copy any information about the object the card was before it was put into your graveyard."
+   },
+   {
+    "date": "2017-07-14",
+    "text": "If a card copied by one of the tokens had any \u201cwhen [this permanent] enters the battlefield\u201d abilities, then the token also has those abilities and will trigger them when it's created. Similarly, any \u201cas [this permanent] enters the battlefield\u201d or \u201c[this permanent] enters the battlefield with\u201d abilities that the token has copied will also work."
+   },
+   {
+    "date": "2017-07-14",
+    "text": "The tokens are Zombies instead of their other types (unlike Zombies created by an eternalize ability) and are black instead of their other colors. Their power and toughness are 4/4. These are copiable values of the tokens that other effects may copy."
+   },
+   {
+    "date": "2017-07-14",
+    "text": "Unlike the tokens created by an eternalize ability, the tokens have the mana cost and thus mana value of the cards they're copying."
+   },
+   {
+    "date": "2018-01-19",
+    "text": "There are many important moments in the story, but the most crucial\u2014called \u201cstory spotlights\u201d\u2014are shown on cards. These cards have the Planeswalker symbol in their text box; this symbol has no effect on gameplay. You can read more about these events in the official Magic fiction at http://www.mtgstory.com."
+   }
+  ],
+  "scryfall_oracle_id": "6fbaac3b-37ec-4815-a4ea-544c547e90b1",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "landslide": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Sacrifice any number of Mountains. ~ deals that much damage to target player or planeswalker.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "max": {
+       "qty": {
+        "filter": {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          {
+           "Subtype": "Mountain"
+          }
+         ]
+        },
+        "type": "ObjectCount"
+       },
+       "type": "Ref"
+      },
+      "type": "UpTo"
+     },
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Mountain"
+       }
+      ]
+     },
+     "type": "Sacrifice"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "declares_chosen_group": 2147483650,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "qty": {
+        "type": "EventContextAmount"
+       },
+       "type": "Ref"
+      },
+      "target": {
+       "filters": [
+        {
+         "type": "Player"
+        },
+        {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Planeswalker"
+         ]
+        }
+       ],
+       "type": "Or"
+      },
+      "type": "DealDamage"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "name": "Landslide",
+  "non_ability_text": null,
+  "oracle_text": "Sacrifice any number of Mountains. Landslide deals that much damage to target player or planeswalker.",
+  "power": null,
+  "printings": [
+   "UDS"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "You can sacrifice zero mountains to deal zero damage."
+   },
+   {
+    "date": "2004-10-04",
+    "text": "You sacrifice the mountains during resolution."
+   }
+  ],
+  "scryfall_oracle_id": "f15761cf-2ac5-4458-957c-15badb1dda50",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "patient rebuilding": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "2256e07f-a35a-4393-9744-045564d5770b"
+   ]
+  },
+  "name": "Patient Rebuilding",
+  "non_ability_text": null,
+  "oracle_text": "At the beginning of your upkeep, target opponent mills three cards, then you draw a card for each land card put into their graveyard this way.",
+  "power": null,
+  "printings": [
+   "M19",
+   "PM19"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2018-07-13",
+    "text": "Each time Patient Rebuilding\u2019s triggered ability resolves, it counts only the land cards put into that graveyard during that ability\u2019s resolution. For example, if your opponent puts two land cards into their graveyard during one upkeep and three land cards the next, you\u2019ll draw two and three cards, respectively, not two and five."
+   },
+   {
+    "date": "2018-07-13",
+    "text": "If your opponent moves cards from their library but they aren\u2019t put into their graveyard (perhaps because you control Rest in Peace), you won\u2019t draw any cards."
+   }
+  ],
+  "scryfall_oracle_id": "df9fe645-6f7b-44a0-ab69-b68cb7e525cd",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of your upkeep, target opponent mills three cards, then you draw a card for each land card put into their graveyard this way.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "declares_chosen_group": 2147483648,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "destination": "Graveyard",
+      "target": {
+       "controller": "Opponent",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": []
+      },
+      "type": "Mill"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "qty": {
+         "destination": "Graveyard",
+         "filter": {
+          "controller": null,
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Land"
+          ]
+         },
+         "type": "FilteredTrackedSetSize"
+        },
+        "type": "Ref"
+       },
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Draw"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "Upkeep",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "renounce": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Sacrifice any number of permanents. You gain 2 life for each permanent sacrificed this way.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "max": {
+       "qty": {
+        "filter": {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Permanent"
+         ]
+        },
+        "type": "ObjectCount"
+       },
+       "type": "Ref"
+      },
+      "type": "UpTo"
+     },
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Permanent"
+      ]
+     },
+     "type": "Sacrifice"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "factor": 2,
+       "inner": {
+        "qty": {
+         "caused_by": "Sacrificed",
+         "filter": {
+          "controller": null,
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Permanent"
+          ]
+         },
+         "type": "FilteredTrackedSetSize"
+        },
+        "type": "Ref"
+       },
+       "type": "Multiply"
+      },
+      "type": "GainLife"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "name": "Renounce",
+  "non_ability_text": null,
+  "oracle_text": "Sacrifice any number of permanents. You gain 2 life for each permanent sacrificed this way.",
+  "power": null,
+  "printings": [
+   "MMQ"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "You choose what to sacrifice on resolution."
+   }
+  ],
+  "scryfall_oracle_id": "72f9a6f7-ea26-438d-aafa-758239fd3681",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "seasoned pyromancer": {
+  "abilities": [
+   {
+    "activation_zone": "Graveyard",
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 3,
+        "shards": [
+         "Red",
+         "Red"
+        ],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "count": 1,
+       "filter": {
+        "type": "SelfRef"
+       },
+       "type": "Exile",
+       "zone": "Graveyard"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": "{3}{R}{R}, Exile this card from your graveyard: Create two 1/1 red Elemental creature tokens.",
+    "duration": null,
+    "effect": {
+     "colors": [
+      "Red"
+     ],
+     "count": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "enters_attacking": false,
+     "keywords": [],
+     "name": "Elemental",
+     "owner": {
+      "type": "Controller"
+     },
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "tapped": false,
+     "toughness": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "Token",
+     "types": [
+      "Creature",
+      "Elemental"
+     ]
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Shaman"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "27b9adf3-cfb3-5551-adad-757e7f00201c",
+    "792e0bc2-7b2e-5307-bb46-d1682fb34d91"
+   ],
+   "source_printing_ids": [
+    "1427f615-8430-426e-a669-f9fe12033ac4",
+    "14da7322-924c-4018-a38a-89f4ea85d435",
+    "2e139ad1-1079-49e9-babd-6399c44ad333",
+    "cab0dc75-e883-4428-b65a-bbbc582b3c97"
+   ]
+  },
+  "name": "Seasoned Pyromancer",
+  "non_ability_text": null,
+  "oracle_text": "When this creature enters, discard two cards, then draw two cards. For each nonland card discarded this way, create a 1/1 red Elemental creature token.\n{3}{R}{R}, Exile this card from your graveyard: Create two 1/1 red Elemental creature tokens.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "2X2",
+   "J21",
+   "MH1",
+   "PRM",
+   "SLP"
+  ],
+  "rarities": [
+   "mythic"
+  ],
+  "records": [
+   {
+    "artist": "Winona Nelson",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "13",
+    "color_identity": [
+     "R"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "R"
+      ],
+      "mana_cost": "",
+      "name": "Elemental Token",
+      "oracle_text": "",
+      "power": "1",
+      "side": "front",
+      "toughness": "1",
+      "type_line": "Token Creature \u2014 Elemental"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Elemental Token",
+    "oracle_id": "1a6c2152-71ca-46be-ab83-c84633442257",
+    "rarity": "common",
+    "scryfall_id": "462bb611-5a02-441c-ae8a-911b75436864",
+    "set": "t2x2"
+   }
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2019-06-14",
+    "text": "If you have fewer than two cards in hand as Seasoned Pyromancer's first ability resolves, you'll discard your hand, then draw two cards regardless of how many you discarded."
+   }
+  ],
+  "scryfall_oracle_id": "02238355-9c84-4ae0-b850-269f460144a8",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, discard two cards, then draw two cards. For each nonland card discarded this way, create a 1/1 red Elemental creature token.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Discard"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Draw"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "colors": [
+         "Red"
+        ],
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "enters_attacking": false,
+        "keywords": [],
+        "name": "Elemental",
+        "owner": {
+         "type": "Controller"
+        },
+        "power": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "tapped": false,
+        "toughness": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "type": "Token",
+        "types": [
+         "Creature",
+         "Elemental"
+        ]
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "repeat_for": {
+        "qty": {
+         "caused_by": "Discarded",
+         "filter": {
+          "controller": null,
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Card",
+           {
+            "Non": "Land"
+           }
+          ]
+         },
+         "type": "FilteredTrackedSetSize"
+        },
+        "type": "Ref"
+       },
+       "repeat_timing": "SimultaneousInstances",
+       "sub_ability": null,
+       "sub_link": "SequentialSibling",
+       "target_prompt": null
+      },
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "swashbuckler extraordinaire": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dragon",
+    "Rogue",
+    "Warrior"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "7fb44e8f-f3f6-5834-b4ef-a0249adacc31"
+   ],
+   "source_printing_ids": [
+    "b06604f3-c70c-44d6-b1b9-e915552084e0"
+   ]
+  },
+  "name": "Swashbuckler Extraordinaire",
+  "non_ability_text": null,
+  "oracle_text": "When this creature enters, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")\nWhenever you attack, you may sacrifice one or more Treasures. When you do, up to that many target creatures gain double strike until end of turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "CLB",
+   "HBG"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "records": [
+   {
+    "artist": "Dan Murayama Scott",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "17",
+    "color_identity": [],
+    "faces": [
+     {
+      "colors": [],
+      "mana_cost": "",
+      "name": "Treasure Token",
+      "oracle_text": "{T}, Sacrifice this token: Add one mana of any color.",
+      "side": "front",
+      "type_line": "Token Artifact \u2014 Treasure"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Treasure Token",
+    "oracle_id": "3c549374-6c37-42e0-8d88-a8555d46732d",
+    "rarity": "common",
+    "scryfall_id": "770b988d-4f31-4746-8c23-4ed8d9a6b393",
+    "set": "tclb"
+   }
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "66f0f43c-829d-44d6-adda-d8885bfbfbaf",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, create a Treasure token.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Treasure",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Token",
+      "types": [
+       "Artifact",
+       "Treasure"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you attack, you may sacrifice one or more Treasures. When you do, up to that many target creatures gain double strike until end of turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "max": {
+        "qty": {
+         "filter": {
+          "controller": "You",
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           {
+            "Subtype": "Treasure"
+           }
+          ]
+         },
+         "type": "ObjectCount"
+        },
+        "type": "Ref"
+       },
+       "type": "UpTo"
+      },
+      "min_count": 1,
+      "target": {
+       "controller": "You",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Subtype": "Treasure"
+        }
+       ]
+      },
+      "type": "Sacrifice"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": {
+       "type": "WhenYouDo"
+      },
+      "cost": null,
+      "description": null,
+      "duration": "UntilEndOfTurn",
+      "effect": {
+       "duration": "UntilEndOfTurn",
+       "static_abilities": [
+        {
+         "active_zones": [],
+         "affected": {
+          "type": "ParentTarget"
+         },
+         "affected_zone": null,
+         "characteristic_defining": false,
+         "condition": null,
+         "description": "gain double strike",
+         "effect_zone": null,
+         "mode": "Continuous",
+         "modifications": [
+          {
+           "keyword": "DoubleStrike",
+           "type": "AddKeyword"
+          }
+         ]
+        }
+       ],
+       "target": {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       "type": "GenericEffect"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "multi_target": {
+       "max": {
+        "qty": {
+         "type": "EventContextAmount"
+        },
+        "type": "Ref"
+       },
+       "min": 0
+      },
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "YouAttack",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ }
+}
