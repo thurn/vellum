@@ -100,6 +100,11 @@ pub(super) fn append_power_and_condition_openings(
                     if another_ability_taps(face, usize::from(index)) {
                         tap_source(&mut short, def);
                     }
+                    // For the same reason it starts without the counters that another ability
+                    // of it removes as a cost, as Meldweb Strider's oil counter.
+                    if another_ability_removes_counters(face, usize::from(index)) {
+                        clear_source_counters(&mut short, def);
+                    }
                     short.stimuli = vec![
                         Stimulus::Act(ME.can_activate(source, false)),
                         Stimulus::Keep,
@@ -179,6 +184,24 @@ fn another_ability_taps(face: &Face, index: usize) -> bool {
     (face.abilities.iter().enumerate()).any(|(i, a)| {
         i != index && a.kind() == AbilityKind::Activated && a.cost().does(CostAction::Tap)
     })
+}
+
+/// Whether an activated ability of `face` other than the one at `index` removes counters from the
+/// permanent it is on as a cost.
+fn another_ability_removes_counters(face: &Face, index: usize) -> bool {
+    (face.abilities.iter().enumerate()).any(|(i, a)| {
+        i != index && a.kind() == AbilityKind::Activated && a.cost().removes().is_some()
+    })
+}
+
+/// Starts with no counters on player 0's permanents named as `def`.
+fn clear_source_counters(out: &mut Opening, def: &CardDef) {
+    let mine = &mut out.start.setup.players[P0.index()];
+    let mut board = mine.permanents.to_vec();
+    for perm in board.iter_mut().filter(|p| p.card == def.name) {
+        perm.counters = None;
+    }
+    mine.permanents = Vec::leak(board);
 }
 
 /// Starts with player 0's permanents named as `def` tapped.

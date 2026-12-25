@@ -159,6 +159,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Transformed
         // The permanent whose mana ability resolved.
         | ClassifiedTrigger::ManaAbilityResolved
+        // The creature that blocks: each is an event of its own ("whenever a creature blocks").
+        | ClassifiedTrigger::Block
         // Each blocking pair is an event of its own, so a filter may say which attacker.
         | ClassifiedTrigger::Blocked(_) => (About::Either, false),
         // The player who controls the permanent as it leaves: of "one or more" of them, and of the
@@ -175,7 +177,6 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         ClassifiedTrigger::TappedTogether | ClassifiedTrigger::ExcessDamage
         | ClassifiedTrigger::Attack(AttackTrigger::AbilityTriggers) => (About::Filtered, false),
         ClassifiedTrigger::Attack(AttackTrigger::Attacks | AttackTrigger::AttacksBattle)
-        | ClassifiedTrigger::Block
         | ClassifiedTrigger::CountersRemoved(_)
         // The source; under a permanent recipient, the permanent dealt the damage.
         | ClassifiedTrigger::Damage(DamageTrigger::Source {
@@ -643,6 +644,9 @@ pub(crate) fn of(def: &CardDef) -> Result<(Vec<Listener>, Listens), Unmatched> {
                 {
                     // Combat only emits damage batches in games with a subscriber.
                     delayed_events |= Listens::event(EventKind::CombatDamageBatch);
+                } else if trigger.delayed && matches!(trigger.event, TriggerEvent::Blocks { .. }) {
+                    // The declaration of blockers is matched only in games with a subscriber.
+                    delayed_events |= Listens::event(EventKind::Block);
                 } else if matches!(trigger.event, TriggerEvent::ControlChanges { .. }) {
                     // Control changes are looked for only in games with a subscriber.
                     delayed_events |= Listens::event(EventKind::ControlChanged);
