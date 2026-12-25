@@ -7,7 +7,7 @@ use ignite_core::config::{CloudPool, Config};
 use ignite_core::protocol::cloud::DEFAULT_TIER;
 use ignite_core::traits::{Error, Result};
 
-use super::{CloudLauncher, LOOP, PROVIDER, STATE_FILE};
+use super::{CloudLauncher, LOOP, PROVIDER, STATE_FILE, lock};
 
 /// The settings of `provider`'s sessions, or `None` when it is not a configured account.
 pub(super) fn settings(config: &Config, provider: &str) -> Option<CloudPool> {
