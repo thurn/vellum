@@ -12,36 +12,37 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::TheEnd
-    .abilities(&[Ability::rule_change(&RuleChange::spell_costs(
-        Players::You,
-        Filter::Any,
-        SpellCost::Less(2),
-    ))
-    .on_the_stack()
-    .only_if(&Condition::Compare(
-        Amount::Life(Players::You),
-        Comparison::AtMost,
-        Amount::Fixed(5),
-    )),
-    Ability::spell()
-        .target(&TargetSpec::permanent(Filter::AnyOf(&[
-            Filter::Types(Types::CREATURE),
-            Filter::Types(Types::PLANESWALKER),
-        ])))
-        .effect(&sequence(&[
-            exile(target()),
-            search_zones(
-                you(),
-                &Players::ControllerOf(target()),
-                &[Zone::Graveyard, Zone::Hand, Zone::Library],
-                Filter::SameNameAs(&target()),
-                Found::ExileCounting { from: Zone::Hand },
-            ),
-            Effect::Draw {
-                player: Players::ControllerOf(target()),
-                count: Amount::ThatMany,
-            },
-        ])),
+    .abilities(&[
+        Ability::rule_change(&RuleChange::spell_costs(
+            Players::You,
+            Filter::Any,
+            SpellCost::Less(2),
+        ))
+        .on_the_stack()
+        .only_if(&Condition::Compare(
+            Amount::Life(Players::You),
+            Comparison::AtMost,
+            Amount::Fixed(5),
+        )),
+        Ability::spell()
+            .target(&TargetSpec::permanent(Filter::AnyOf(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Types(Types::PLANESWALKER),
+            ])))
+            .effect(&sequence(&[
+                exile(target()),
+                search_zones(
+                    you(),
+                    &Players::ControllerOf(target()),
+                    &[Zone::Graveyard, Zone::Hand, Zone::Library],
+                    Filter::SameNameAs(&target()),
+                    Found::ExileCounting { from: Zone::Hand },
+                ),
+                Effect::Draw {
+                    player: Players::ControllerOf(target()),
+                    count: Amount::ThatMany,
+                },
+            ])),
     ])
     .card();
 
