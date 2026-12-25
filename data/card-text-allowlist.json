@@ -1576,5 +1576,15 @@
       "wasn't"
     ],
     "extra": []
+  },
+  "Leyline of Hope": {
+    "reason": "wording",
+    "note": "\"Your life total is at least 7 greater than your starting life total\" and \"you have at least 7 life more than your starting life total\" compare the same two numbers.",
+    "missing": [
+      "more"
+    ],
+    "extra": [
+      "greater"
+    ]
   }
 }
