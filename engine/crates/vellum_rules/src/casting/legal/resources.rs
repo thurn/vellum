@@ -60,7 +60,7 @@ pub(super) fn ability_payable<L: Layout>(
     payable && parts::has_crew(s, t, player, slot, a, words)
 }
 
-/// Whether `player` can pay the parts that cost life or counters. [`life::can_pay`]
+/// Whether `player` can pay the parts that cost life or counters. [`life::can_pay_to_cast`]
 /// checks payments of life (see [CR 119.4](https://yawgatog.com/resources/magic-rules/#R1194)): "If a
 /// cost or effect allows a player to pay an amount of life greater than 0, the player may do
 /// so only if their life total is greater than or equal to the amount of the payment."
@@ -75,9 +75,9 @@ pub(super) fn player_resources_payable<L: Layout>(
         CostPart::LifeFor(_) | CostPart::GenericFor(_) | CostPart::PayCountersFor(..) => {
             unreachable!("the card table refuses a cost the engine cannot pay")
         }
-        CostPart::Life(n) => life::can_pay(s, t, player, *n),
+        CostPart::Life(n) => life::can_pay_to_cast(s, t, player, *n),
         // The least X may be; the X offered then stops at the player's life.
-        CostPart::LifeX => life::can_pay(s, t, player, least_x),
+        CostPart::LifeX => life::can_pay_to_cast(s, t, player, least_x),
         CostPart::PayCounters(kind, _) => {
             parts::counter_parts_fit(s, t, player, *kind, || parts.iter())
         }

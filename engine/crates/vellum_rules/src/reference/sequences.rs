@@ -25,10 +25,10 @@ use super::{UNITS, controls, reference_pays, spendable};
 use crate::mana::Paying;
 
 mod changes;
-mod life;
+pub(super) mod life;
 mod production;
 
-use life::{deals_damage, energy_part, life_part, price_symbols};
+use life::{deals_damage, energy_part, life_added, life_part, price_symbols};
 
 pub(super) use changes::{
     ReferenceChanges, activation_on, changed_activation, intrinsic_activations, live_mana_changes,
@@ -260,6 +260,19 @@ fn activations<L: Layout>(
             return None;
         }
         let mut taps = intrinsic_activations(intrinsic, &changes)?;
+        // The life that the permanent's own rule adds to each of its mana abilities.
+        let added = life_added(s, t, slot);
+        if added != 0 {
+            if deals_damage(s, t, player) || !t.rules_of(RuleKind::PayLife).is_empty() {
+                return None;
+            }
+            if !crate::continuous::rule_change::life_can_change(s, t, player) {
+                continue;
+            }
+            for tap in &mut taps {
+                tap.life = added;
+            }
+        }
         let mut sacrifices = Vec::new();
         let mut options = Vec::new();
         let source = u8::try_from(permanents.len()).ok()?;
@@ -338,7 +351,7 @@ fn activations<L: Layout>(
                         }
                     }
                 }
-                activation.life = life_part(cost);
+                activation.life = life_part(cost) + added;
                 activation.energy = energy_part(cost);
                 if activation.life != 0 {
                     // A mana ability that damages its controller takes life this search does not

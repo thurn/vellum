@@ -528,6 +528,7 @@ impl crate::RuleChange {
             | Governed::CastFreeOnceEachTurn { spells: filter, .. }
             | Governed::CollectEvidenceInstead { spells: filter, .. }
             | Governed::GrantPayment { spells: filter, .. }
+            | Governed::LifeForLess { spells: filter, .. }
             | Governed::GrantEmerge { spells: filter } => {
                 filter.walk(visit);
             }
@@ -542,6 +543,7 @@ impl crate::RuleChange {
             | Governed::CantPhaseIn(objects)
             | Governed::BecomeSuspected(objects)
             | Governed::Crew(objects)
+            | Governed::ManaAbilitiesCostLife { of: objects, .. }
             | Governed::UmbraArmor(objects)
             | Governed::TurnFaceUp(objects)
             | Governed::IgnoreHexproof(objects)
@@ -638,6 +640,7 @@ impl crate::RuleChange {
             | Governed::CounterAny
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::LifeForMana(_)
+            | Governed::PayLifeToCastOrActivate
             | Governed::PreventDamage { .. }
             | Governed::TakeStep(_)
             | Governed::Goaded

@@ -105,10 +105,24 @@ fn pays_from<L: Layout>(
 /// (see
 /// [CR 107.4f]): "A Phyrexian mana symbol represents a cost that can be paid either with one
 /// mana of its color or by paying 2 life." Life is paid only if the player has as much (see CR 119.4), so
-/// a player with 1 life pays none.
+/// a player with 1 life pays none. For a spell or an ability that isn't a mana ability, whose cost
+/// a rule may keep life from being paid for ([`crate::game::life::pays_to_cast`]).
 ///
 /// [CR 107.4f]: https://yawgatog.com/resources/magic-rules/#R1074f
 pub(crate) fn life_symbols<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    phyrexian: u8,
+) -> u8 {
+    if phyrexian == 0 || !crate::game::life::pays_to_cast(s, t, player) {
+        return 0;
+    }
+    life_symbols_of_action(s, t, player, phyrexian)
+}
+
+/// [`life_symbols`] for the cost of a special action.
+pub(crate) fn life_symbols_of_action<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,

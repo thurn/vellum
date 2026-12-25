@@ -55,6 +55,16 @@ was not found and fixed in the same session. Newest first.
   the scenario "An ability removed for want of a target leaves the next one
   taxed once"; a place on the stack is a number, so no type tells an old one
   from a new one.
+- A land with an added basic land type tapped for that type's mana at its normal
+  cost, though a static ability made the land's mana abilities cost more. Found
+  while adding Thran Portal, whose mana takes 1 life: a player with 1 life and
+  two of them could have been offered a spell that needs both. The reader of
+  mana sources takes a shortcut for such lands (`with_added_land_mana`) that
+  never asked about added costs, and an effect such as "Activated abilities of
+  sources with the chosen name cost {2} more to activate" went unread there too.
+  In a game with such a card the shortcut now gives way to the full reader.
+  Guard: the scenario "a player with 1 life can't pay for two Thran Portals'
+  mana", and the shortcut's debug assertion that the full reader agrees with it.
 
 - Joyful Stormsculptor's "whenever you cast a spell that has convoke" did not
   trigger on a spell that another card gave convoke, such as an artifact cast

@@ -59,6 +59,7 @@ fn goes_on<L: Layout>(
         CastStep::X
         | CastStep::Phyrexian
         | CastStep::ColorForLife
+        | CastStep::LifeForLess { .. }
         | CastStep::TargetCount
         | CastStep::Target { .. }
         | CastStep::Modes(_)

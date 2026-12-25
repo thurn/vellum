@@ -355,7 +355,7 @@ impl<L: Layout> Payment<'_, L> {
                         candidates(s, self.t, self.player, self.spell, *action, chosen) & !picked;
                     counted.push((chosen.zone, u32::from(n), able))?;
                 }
-                CostPart::Life(n) if !life::can_pay(s, self.t, self.player, *n) => {
+                CostPart::Life(n) if !life::can_pay_to_cast(s, self.t, self.player, *n) => {
                     return Ok(false);
                 }
                 // A choice was made before the parts that share objects ([`ordered_parts`]).

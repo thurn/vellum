@@ -307,7 +307,7 @@ pub(super) fn permits<L: Layout>(
             let face = ix.unwrap_or(FaceIx::FRONT);
             super::legal::phyrexian_least_life(s, t, player, Opt::Cast { slot, face, costs })
         };
-        life::can_pay(
+        life::can_pay_to_cast(
             s,
             t,
             player,

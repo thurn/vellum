@@ -260,6 +260,9 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
         | Governed::LifeForMana(_)
+        | Governed::LifeForLess { .. }
+        | Governed::PayLifeToCastOrActivate
+        | Governed::ManaAbilitiesCostLife { .. }
         | Governed::GrantEmerge { .. }
         | Governed::CounterAny
         | Governed::PreventDamage { .. }

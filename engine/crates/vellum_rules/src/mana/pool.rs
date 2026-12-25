@@ -21,7 +21,9 @@ mod shares;
 mod usable;
 
 pub use self::payable::payable;
-pub(crate) use self::payable::{life_symbols, payable_from, payable_without_outlets};
+pub(crate) use self::payable::{
+    life_symbols, life_symbols_of_action, payable_from, payable_without_outlets,
+};
 pub(crate) use self::payers::payers;
 
 use self::shares::Shares;

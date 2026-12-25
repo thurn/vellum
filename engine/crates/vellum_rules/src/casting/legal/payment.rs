@@ -6,7 +6,9 @@ use super::super::any_mana::{self, Spends};
 use super::super::costs::{self, From};
 use super::super::for_objects::ForObjects;
 use super::super::targets::{Itself, costs as target_costs};
-use super::super::{color_for_life, graveyard, owed, payment_keywords, start, target_life};
+use super::super::{
+    color_for_life, graveyard, life_for_less, owed, payment_keywords, start, target_life,
+};
 use super::{
     Bitboard, Capability, Castings, Face, FaceIx, Funds, GameTable, Layout,
     OBJECT_PAYMENT_KEYWORDS, Seat, Situation, State, base_spell_cost, convoke, delve, mana,
@@ -393,7 +395,7 @@ pub(super) fn phyrexian_cast_symbols<L: Layout, const TARGETS: bool>(
     let base = base_spell_cost(face, costs, t.keyed_grants(), x, increase.into(), free);
     // A rule about the color of its Phyrexian symbols asks about them with the plain ones
     // ([`pays_with_life`]).
-    let ruled = color_for_life::color(s, t, player)
+    let ruled = color_for_life::color_to_cast(s, t, player)
         .is_some_and(|color| base.phyrexian_color() == Some(color.index()));
     let max = if ruled { 0 } else { base.phyrexian() };
     if max == 0 {
@@ -477,29 +479,59 @@ fn least_symbols<L: Layout, const TARGETS: bool>(
     pays: &dyn Fn(PaymentCost<L>, u16) -> bool,
 ) -> Option<u8> {
     let player = now.player;
-    let color = color_for_life::color(s, t, player)?;
+    let color = color_for_life::color_to_cast(s, t, player);
+    let offers = life_for_less::offers(s, t, player, face);
+    if color.is_none() && offers.is_empty() {
+        return None;
+    }
     let beside = owed::beside_cast(s, t, player, slot, face, costs, now.target_life.get());
-    // One question covers the Phyrexian symbols of the rule's own color.
-    let others = if base.phyrexian_color() == Some(color.index()) {
-        0
-    } else {
-        mana::life_symbols(s, t, player, base.phyrexian())
+    // Of the symbols left of `base`, once life paid for a lower cost has taken `less` of them.
+    let least = |base: ManaCost<u64>, less: u8| {
+        // One question covers the Phyrexian symbols of the rule's own color.
+        let others = if color.is_some_and(|c| base.phyrexian_color() == Some(c.index())) {
+            0
+        } else {
+            mana::life_symbols(s, t, player, base.phyrexian())
+        };
+        (0..=others)
+            .filter_map(|phyrexian| {
+                let paid = phyrexian.saturating_add(less);
+                let beside = beside + 2 * u64::from(paid);
+                if paid > 0 && !life_for_less::has_life(s, t, player, beside) {
+                    return None;
+                }
+                let cost = now
+                    .apply_spell_cost(s, t, slot, face, costs, x, base.paying_life(phyrexian))
+                    .and_then(costs::fit_cost::<L>)
+                    .ok()?;
+                let Some(color) = color else {
+                    return pays(cost, 2 * u16::from(paid)).then_some(paid);
+                };
+                let most = color_for_life::most(s, t, player, cost.symbols_of(color), beside);
+                let n = (0..=most).find(|&n| {
+                    let life = 2 * (u16::from(n) + u16::from(paid));
+                    pays(cost.paying_life_of(color, n), life)
+                })?;
+                Some(n.saturating_add(paid))
+            })
+            .min()
     };
-    (0..=others)
-        .filter_map(|phyrexian| {
-            let cost = now
-                .apply_spell_cost(s, t, slot, face, costs, x, base.paying_life(phyrexian))
-                .and_then(costs::fit_cost::<L>)
-                .ok()?;
-            let beside = beside + 2 * u64::from(phyrexian);
-            let most = color_for_life::most(s, t, player, cost.symbols_of(color), beside);
-            let n = (0..=most).find(|&n| {
-                let life = 2 * (u16::from(n) + u16::from(phyrexian));
-                pays(cost.paying_life_of(color, n), life)
-            })?;
-            Some(n.saturating_add(phyrexian))
-        })
-        .min()
+    let mut fewest: Option<u8> = None;
+    // Every choice is tried, since a later one may take less life in all.
+    let _ = offers.any(
+        base,
+        &|cost, color| cost.symbols_of(color),
+        &|cost, color, n| cost.less_symbols_of(color, n),
+        &mut |base, less| {
+            if fewest.is_none_or(|fewest| less < fewest)
+                && let Some(n) = least(base, less)
+            {
+                fewest = Some(fewest.map_or(n, |fewest| fewest.min(n)));
+            }
+            Ok(false)
+        },
+    );
+    fewest
 }
 
 /// The least number of symbols, Phyrexian or of a color that a rule lets `now.player` pay with life,
@@ -521,10 +553,12 @@ pub(super) fn least_cast_symbols<L: Layout, const TARGETS: bool>(
     increase: u8,
     free: bool,
 ) -> Option<u8> {
-    if color_for_life::color(s, t, now.player).is_none() {
+    let face = s.copiable(slot).turned(t, face_index).face(t);
+    if color_for_life::color_to_cast(s, t, now.player).is_none()
+        && life_for_less::offers(s, t, now.player, face).is_empty()
+    {
         return phyrexian_cast_symbols(s, t, now, slot, face_index, costs, increase, free, None, 0);
     }
-    let face = s.copiable(slot).turned(t, face_index).face(t);
     let grants = t.keyed_grants();
     let x = u64::from(x_range_start(face, costs, grants, free).unwrap_or(0));
     let base = base_spell_cost(face, costs, grants, x, increase.into(), free);

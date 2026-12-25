@@ -61,7 +61,7 @@ pub(super) fn can_activate<L: Layout>(
         || (a.cost().untaps() && !can_untap(s, t, player, slot, d))
         || removed_counter(a).is_some_and(|(kind, n)| s.counters_of(slot, kind) < n.into())
         || !super::counted::source_pays(s, t, player, slot, a)
-        || !super::toll::can_pay(s, t, player, a)
+        || !super::toll::can_pay(s, t, player, slot, a)
         || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
         || used_up(s, t, slot, ability, a)
     {
@@ -73,7 +73,7 @@ pub(super) fn can_activate<L: Layout>(
     let price = mana_price(s, t, player, slot, ability, a, 0);
     let exclude = kept_from_price(s, t, player, slot, ability, a);
     (funds.get_or_init(|| Funds::of(s, t, player).ok()).as_ref())
-        .is_some_and(|f| super::price::pays(s, t, f, player, price, exclude, a))
+        .is_some_and(|f| super::price::pays(s, t, f, player, price, exclude, (slot, a)))
 }
 
 /// Offers each mana ability of the permanent in `slot` whose cost is raised and which `player` can
@@ -163,7 +163,7 @@ pub(super) fn is_toll_mana_now<L: Layout>(
 ) -> bool {
     (is_life_price(a) || is_energy_price(a))
         && s.controller(slot) == player
-        && super::toll::can_pay(s, t, player, a)
+        && super::toll::can_pay(s, t, player, slot, a)
         && a.timing() != Timing::AsInstant
         && a.spend().is_none()
         && !is_raised(s, t, player, slot, a)

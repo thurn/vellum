@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Stores the cost changes that casting reads (see CR 601.2f).
 
-use vellum_card::CounterKind;
+use vellum_card::{CounterKind, ManaColor};
 
 use super::{Affects, Kinds, Payload};
 use crate::layout::Layout;
@@ -48,6 +48,9 @@ pub enum CostChange {
     /// "You may spend mana as though it were mana of any color to cast" it: every symbol of its
     /// cost but `{C}` may be paid with any mana ([`vellum_card::ManaCost::in_any_color`]).
     AnyColor,
+    /// Its caster paid 2 life this many times for it to cost as many fewer symbols of this color,
+    /// as `vellum_card`'s [`Governed::LifeForLess`](vellum_card::Governed) lets them.
+    LifeForLess { color: ManaColor, times: u8 },
 }
 
 impl<L: Layout> State<L> {
@@ -67,6 +70,24 @@ impl<L: Layout> State<L> {
                     total + u64::from(n)
                 } else {
                     total
+                }
+            })
+    }
+
+    /// The colors that the caster of the spell `object` paid life for fewer symbols of, each with how
+    /// many times ([`CostChange::LifeForLess`]).
+    pub fn symbols_less_for_life(
+        &self,
+        object: ObjectRef<L>,
+    ) -> impl Iterator<Item = (ManaColor, u8)> + '_ {
+        let affected = Affects::object(object);
+        (self.effects.of(Kinds::COST).iter())
+            .filter(move |e| e.affected == affected)
+            .filter_map(|e| {
+                if let Payload::Cost(CostChange::LifeForLess { color, times }) = e.payload {
+                    Some((color, times))
+                } else {
+                    None
                 }
             })
     }

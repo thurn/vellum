@@ -100,6 +100,10 @@ fn reference_units<L: Layout>(
         if crate::continuous::rule_change::cant_be_sacrificed(s, t, slot) {
             return None;
         }
+        // It reads no life that a mana ability takes.
+        if super::sequences::life::life_added(s, t, slot) != 0 {
+            return None;
+        }
         let can_tap =
             !(o.is_tapped() || crate::continuous::rule_change::too_new_to_tap(s, t, slot, d));
         // The intrinsic mana abilities of its basic land types make one mana each (see CR 305.6).

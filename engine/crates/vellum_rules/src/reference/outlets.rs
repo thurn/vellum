@@ -428,6 +428,10 @@ fn permanent<L: Layout>(
     let d = s.derived(slot);
     let can_tap = !crate::continuous::rule_change::too_new_to_tap(s, t, slot, d);
     let changes = live_mana_changes(s, t, slot)?;
+    // It reads no life that a mana ability takes.
+    if crate::reference::sequences::life::life_added(s, t, slot) != 0 {
+        return None;
+    }
     let intrinsic = s.intrinsic_mana(t, slot);
     let mut own_mana: Vec<_> = intrinsic_activations(intrinsic, &changes)?
         .into_iter()

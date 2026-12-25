@@ -22,7 +22,7 @@ use super::super::for_objects::ForObjects;
 use super::super::mana_payment;
 use super::super::reduced::{self, Reduced};
 use super::super::targets::{Itself, costs as target_costs, targetable, x::XTargets};
-use super::super::{any_mana, color_for_life, owed};
+use super::super::{any_mana, color_for_life, life_for_less, owed};
 use super::payment::{pays_without_spending_mana, permitted};
 use super::{Funds, OBJECT_PAYMENT_KEYWORDS, Situation, convoke, delve, mana};
 
@@ -206,9 +206,26 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
             return refusal;
         }
         let beside = owed::beside_cast(s, t, player, slot, face, costs, now.target_life.get());
-        let cost = cost.paying_life(0);
-        let pays = |cost, life| Ok(pays_left((x, base), by, kept, cost, life).is_none());
-        match color_for_life::payable_so(s, t, player, cost, beside, pays) {
+        let payable = life_for_less::offers(s, t, player, face).any(
+            base,
+            &|base, color| base.symbols_of(color),
+            &|base, color, n| base.less_symbols_of(color, n),
+            &mut |base, less| {
+                let paid = 2 * u16::from(less);
+                let beside = beside + u64::from(paid);
+                if less > 0 && !life_for_less::has_life(s, t, player, beside) {
+                    return Ok(false);
+                }
+                let cost = now.reduce_spell_cost(s, t, slot, face, costs, x, base, by)?;
+                let cost = fit_cost::<L>(cost)?.paying_life(0);
+                let pays = |cost, life: u16| {
+                    let life = life.saturating_add(paid);
+                    Ok(pays_left((x, base), by, kept, cost, life).is_none())
+                };
+                color_for_life::payable_to_cast(s, t, player, cost, beside, pays)
+            },
+        );
+        match payable {
             Ok(true) => None,
             Ok(false) | Err(_) => refusal,
         }

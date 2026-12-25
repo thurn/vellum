@@ -127,6 +127,10 @@ pub(super) fn ways<L: Layout>(
     a: &Ability,
     paid: Bitboard<L::Slot>,
 ) -> Vec<Way<L>> {
+    // The life that a static ability adds to its cost comes first of what it takes.
+    if paid.is_empty() && !super::toll::can_pay_added(s, t, player, slot) {
+        return Vec::new();
+    }
     let cost = outlet_part(a).expect("an outlet mana ability");
     let zone = paid.min(|slot| slot).map(|one| s.object(one).zone());
     (cost.ways())
@@ -710,6 +714,7 @@ fn activate_outlet_whole<L: Layout>(
     if tapped {
         event::tap_together(s, t, sink, permanent)?;
     }
+    super::production::pay_life_added(s, t, sink, permanent)?;
     pay_parts(s, t, sink, slot, printed, controller, taken, way)?;
     let index = index_on_face(ability);
     let activation = || PendingTrigger {

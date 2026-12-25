@@ -66,11 +66,40 @@ impl<N: From<u8> + AddAssign, S: SymbolCount> ManaCost<N, S> {
         }
         self
     }
+
+    /// The cost with `less` fewer of its symbols of `color`, at most as many as it has, for a
+    /// reduction of it by that color alone. They go in the order of [`ManaCost::paying_life_of`],
+    /// but a Phyrexian symbol that is left stays one.
+    #[must_use]
+    pub fn less_symbols_of(self, color: ManaColor, less: u8) -> ManaCost<N, S> {
+        if less == 0 {
+            return self;
+        }
+        let (phyrexian, of) = (self.phyrexian(), self.phyrexian_color());
+        let mut left = self.paying_life_of(color, less);
+        left.hybrid = left.hybrid.with_phyrexian(phyrexian);
+        left.with_phyrexian_among(of)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::super::{ManaColor, ManaCost, mana};
+
+    #[test]
+    fn a_phyrexian_symbol_left_by_a_reduction_stays_one() {
+        let cost = mana("{1}{B/P}{B/P}");
+        assert_eq!(cost.less_symbols_of(BLACK, 0), cost);
+        assert_eq!(cost.less_symbols_of(BLACK, 1), mana("{1}{B/P}"));
+        assert_eq!(cost.less_symbols_of(BLACK, 2), mana("{1}"));
+        let omnath = mana("{W}{U}{B/P}{R}{G}");
+        assert_eq!(
+            omnath.less_symbols_of(ManaColor::Green, 1),
+            mana("{W}{U}{B/P}{R}")
+        );
+        assert_eq!(omnath.less_symbols_of(BLACK, 1), mana("{W}{U}{R}{G}"));
+        assert_eq!(mana("{B}{B/R}").less_symbols_of(BLACK, 1), mana("{B/R}"));
+    }
 
     const BLACK: ManaColor = ManaColor::Black;
 

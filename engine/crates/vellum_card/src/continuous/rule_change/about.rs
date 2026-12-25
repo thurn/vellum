@@ -142,6 +142,7 @@ impl Governed {
             | Governed::CantPhaseIn(objects)
             | Governed::BecomeSuspected(objects)
             | Governed::Crew(objects)
+            | Governed::ManaAbilitiesCostLife { of: objects, .. }
             | Governed::UmbraArmor(objects)
             | Governed::IgnoreHexproof(objects)
             | Governed::OfPermanents {
@@ -170,6 +171,8 @@ impl Governed {
             | Governed::KeyedCost { .. }
             | Governed::GrantPayment { .. }
             | Governed::LifeForMana(_)
+            | Governed::LifeForLess { .. }
+            | Governed::PayLifeToCastOrActivate
             | Governed::GrantEmerge { .. }
             | Governed::Player(_)
             | Governed::Goaded

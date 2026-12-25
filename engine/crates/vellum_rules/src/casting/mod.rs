@@ -36,6 +36,7 @@ mod keyed;
 pub(crate) mod land;
 mod legal;
 pub(crate) use legal::spare_moved;
+mod life_for_less;
 mod life_for_mana;
 mod mana_payment;
 pub(crate) use mana_payment::OpenPlans;

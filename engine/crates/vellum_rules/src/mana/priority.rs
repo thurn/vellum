@@ -7,7 +7,7 @@ use crate::card::{
     Ability, AbilityKind, ChosenKind, CostAction, ManaColor, ManaCost, ManaSet, ObjectAbility,
     Timing,
 };
-use crate::continuous::ability_cost::is_raised;
+use crate::continuous::ability_cost::{is_raised, mana_life_added};
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -18,7 +18,7 @@ use crate::table::{
     Capability, FaceFacts, GameTable, counted_removal, has_dynamic_kinds, has_price,
     is_bare_mana_price, is_consumed, is_consumed_with_mana_price, is_energy_price, is_instant_mana,
     is_life_price, is_outlet_mana, is_planned, is_simple, is_tap_for_mana, is_tap_with_mana_price,
-    is_untap_with_mana_price, mana_life, removed_counter, reveal_mana,
+    is_untap_with_mana_price, removed_counter, reveal_mana,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;
@@ -70,6 +70,38 @@ fn is_tap_product(a: &Ability, individual: bool) -> bool {
                 && (individual || a.produces() == ManaSet::NONE || a.condition().is_some())))
 }
 
+/// The kinds of mana that the mana abilities of the basic land types of the permanent in `slot`
+/// make for {T} and no mana, where `player` can activate them now.
+fn intrinsic_now<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    d: &crate::state::Derived<L>,
+) -> u8 {
+    if can_tap(s, t, player, slot, d)
+        && !is_raised(s, t, player, slot, &vellum_card::INTRINSIC_MANA[0])
+        && super::toll::can_pay_added(s, t, player, slot)
+    {
+        s.intrinsic_mana(t, slot)
+    } else {
+        0
+    }
+}
+
+/// Whether the permanent in `slot` taps for the mana of a basic land type for life that a static
+/// ability adds to the cost, which [`source`] leaves to the planner of priced abilities.
+#[inline]
+fn taps_for_life<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    d: &crate::state::Derived<L>,
+) -> bool {
+    mana_life_added(s, t, slot) > 0 && intrinsic_now(s, t, player, slot, d) != 0
+}
+
 fn has_tap_product<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -84,6 +116,7 @@ fn has_tap_product<L: Layout>(
     s.abilities(t, slot).any(|(ability, a)| {
         is_tap_product(a, individual)
             && !is_raised(s, t, player, slot, a)
+            && super::toll::can_pay_added(s, t, player, slot)
             && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
             && !super::limits::used_up(s, t, slot, ability, a)
     })
@@ -107,10 +140,16 @@ fn prices_untapped(a: &Ability) -> bool {
         || (!a.cost().mana.is_zero() && counted_removal(a).is_some())
 }
 
-/// The payment of the price of the mana ability `a`, which leaves the life and energy its cost
+/// The payment of the price of the mana ability `a` of the permanent in `slot`, which leaves the life and energy its cost
 /// takes.
-pub(super) fn price_payment<L: Layout>(a: &Ability) -> Paying<L> {
-    (Paying::NOTHING.owing_all(super::toll::Toll::of(a))).activating_ability(a)
+pub(super) fn price_payment<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    a: &Ability,
+) -> Paying<L> {
+    let toll = super::toll::Toll::of(s, t, slot, a);
+    Paying::NOTHING.owing_all(toll).activating_ability(a)
 }
 
 /// The mana ability `ability` of the permanent in `slot`, whose price is being paid.
@@ -160,7 +199,7 @@ fn is_mana_priced_now<L: Layout>(
 ) -> bool {
     if !is_mana_priced(a)
         || !super::counted::source_pays(s, t, player, slot, a)
-        || !crate::game::life::can_pay(s, t, player, mana_life(a))
+        || !super::toll::can_pay(s, t, player, slot, a)
         || !allowed(s, t, slot, a, player, || *words)
     {
         return false;
@@ -170,7 +209,9 @@ fn is_mana_priced_now<L: Layout>(
     funds
         .get_or_init(|| Funds::of(s, t, player).ok())
         .as_ref()
-        .is_some_and(|f| super::price::pays(s, t, f, player, price, Bitboard::single(slot), a))
+        .is_some_and(|f| {
+            super::price::pays(s, t, f, player, price, Bitboard::single(slot), (slot, a))
+        })
 }
 
 fn has_mana_priced<L: Layout>(
@@ -232,6 +273,7 @@ pub fn standalone_options<L: Layout>(
             || (mana_changes && super::changes::standalone_kinds(s, t, player, slot, d) != 0)
             || (alternatives && sacrifice_without_tap(s, t, player, slot).is_some())
             || (rich && has_tap_product(s, t, player, slot, d))
+            || taps_for_life(s, t, player, slot, d)
             || (priced && has_mana_priced(s, t, player, slot, d, &funds))
             || (priced
                 && s.abilities(t, slot).any(|(ability, a)| {
@@ -616,15 +658,10 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
         // A Treasure that also taps for restricted mana is sacrificed by an option of its own, below.
         let named = plain.filter(|&(.., consumed)| !consumed || !kept_restricted(slot));
         let kinds = if individual {
-            (if can_tap(s, t, player, slot, d)
-                && !is_raised(s, t, player, slot, &vellum_card::INTRINSIC_MANA[0])
-            {
-                s.intrinsic_mana(t, slot)
-            } else {
-                0
-            }) | named
-                .filter(|&(.., consumed)| consumed)
-                .map_or(0, |(kinds, ..)| kinds)
+            intrinsic_now(s, t, player, slot, d)
+                | named
+                    .filter(|&(.., consumed)| consumed)
+                    .map_or(0, |(kinds, ..)| kinds)
         } else {
             named.map_or_else(
                 || {
@@ -658,6 +695,7 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
                 let raised = is_raised(s, t, player, slot, a);
                 let tap_product = is_tap_product(a, individual)
                     && !raised
+                    && super::toll::can_pay_added(s, t, player, slot)
                     && allowed(s, t, slot, a, player, || words)
                     && !super::limits::used_up(s, t, slot, ability, a)
                     && (AT_PRIORITY

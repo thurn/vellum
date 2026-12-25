@@ -274,7 +274,7 @@ fn spell_parts_payable<L: Layout>(
             CostPart::Behold(quality) => {
                 behold::payable(s, t, player, slot, quality, s.words_of(slot))
             }
-            CostPart::Life(n) => life::can_pay(s, t, player, *n),
+            CostPart::Life(n) => life::can_pay_to_cast(s, t, player, *n),
             // X may be 0 (see CR 119.4b): "Players can always pay 0 life, no matter what their
             // (or their team’s) life total is". The X offered later stops at the caster's life
             // ([`super::x_options`]).

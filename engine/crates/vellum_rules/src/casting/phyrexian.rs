@@ -94,7 +94,7 @@ pub(super) fn symbols<L: Layout>(
         }
         (_, None) => (0, None),
     };
-    let ruled = super::color_for_life::color(s, t, entry.controller());
+    let ruled = super::color_for_life::color_to_cast(s, t, entry.controller());
     if ruled.is_some_and(|ruled| color == Some(ruled.index())) {
         0
     } else {
@@ -158,7 +158,7 @@ fn options<L: Layout>(
     };
     for life in 0..=mana::life_symbols(s, t, c.player, symbols(s, t, entry, c.free())) {
         // The life a permission to cast it from a graveyard asks for is paid too.
-        if owed > 0 && !life::can_pay(s, t, c.player, (2 * life).saturating_add(owed)) {
+        if owed > 0 && !life::can_pay_to_cast(s, t, c.player, (2 * life).saturating_add(owed)) {
             break;
         }
         let mut chosen = Casting {
@@ -207,7 +207,7 @@ pub(super) fn decision<L: Layout>(
 }
 
 /// Pays 2 life for each symbol the casting `c` chose to pay with life, and the life its targets add
-/// ([`super::target_life`]), as the first of the cost's parts that are not mana, whose payment
+/// ([`super::target_life`]) or its caster chose to pay for a lower cost ([`super::life_for_less`]), as the first of the cost's parts that are not mana, whose payment
 /// begins at part `from` (see CR 119.4):
 /// "If a player pays life, the payment is subtracted from their life total".
 #[inline]
@@ -235,7 +235,7 @@ fn lose_target_life<L: Layout>(
     sink: &mut Sink<L>,
     c: &Casting<L>,
 ) -> Result<(), Full> {
-    life::lose_alone(
+    life::pay(
         &mut Game::new(s, t, sink),
         c.player,
         L::Life::from(c.target_life),

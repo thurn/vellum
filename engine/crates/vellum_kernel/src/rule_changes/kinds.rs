@@ -45,6 +45,7 @@ impl RuleKind {
                 | RuleKind::PlotFromLibraryTop
                 | RuleKind::CastFromGraveyard
                 | RuleKind::PayLife
+                | RuleKind::CantPayLifeToCast
                 | RuleKind::CantBeAttackedWithPlaneswalkers
                 | RuleKind::EquipAsInstant
                 | RuleKind::FirstEquipIsFree
@@ -172,6 +173,8 @@ impl RuleKind {
                 | RuleKind::CantCastNamed
                 | RuleKind::AbilityCost
                 | RuleKind::UnlockCost
+                | RuleKind::LifeForLess
+                | RuleKind::ManaAbilitiesCostLife
         )
     }
 }

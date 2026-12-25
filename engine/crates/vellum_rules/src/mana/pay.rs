@@ -695,6 +695,7 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
         };
         let watched = resolved::begin(s, t, controller, slot, true);
         event::set_tapped(s, t, sink, permanent, true)?;
+        super::production::pay_life_added(s, t, sink, permanent)?;
         remembered::add_amount(s, t, sink, permanent, ability, color, amount)?;
         if let Some(watched) = watched {
             watched.finish(s, t, permanent.into())?;
@@ -751,6 +752,7 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
     if tapped {
         event::set_tapped(s, t, sink, permanent, true)?;
     }
+    super::production::pay_life_added(s, t, sink, permanent)?;
     if ability.cost().discards_hand() {
         discard_hand(s, t, sink, controller)?;
     }

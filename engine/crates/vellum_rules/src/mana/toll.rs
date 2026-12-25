@@ -7,6 +7,7 @@
 use vellum_kernel::UnsignedNumber as _;
 
 use crate::card::Ability;
+use crate::continuous::ability_cost::mana_life_added;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{CounterKind, State};
@@ -22,10 +23,11 @@ pub(crate) struct Toll {
 impl Toll {
     pub(crate) const NONE: Toll = Toll { life: 0, energy: 0 };
 
-    /// What the cost of the mana ability `a` takes.
-    pub(crate) fn of(a: &Ability) -> Toll {
+    /// What the cost of the mana ability `a` of the permanent or card in `slot` takes, with the life
+    /// that a static ability adds to it ([`mana_life_added`]).
+    pub(crate) fn of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, a: &Ability) -> Toll {
         Toll {
-            life: mana_life(a).into(),
+            life: u16::from(mana_life(a)) + u16::from(mana_life_added(s, t, slot)),
             energy: mana_energy(a).into(),
         }
     }
@@ -57,10 +59,33 @@ pub(crate) fn energy_of<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) ->
     }
 }
 
-/// Whether `player` has the life and the energy that the cost of the mana ability `a` takes (see CR 119.4 and see CR 118.3).
+/// Whether `player` has the life and the energy that the cost of the mana ability `a` of the
+/// permanent in `slot` takes (see CR 119.4 and see CR 118.3).
 #[inline]
-pub(crate) fn can_pay<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, a: &Ability) -> bool {
-    let energy = u64::from(mana_energy(a));
-    crate::game::life::can_pay(s, t, player, mana_life(a))
-        && (energy == 0 || energy_of(s, t, player) >= energy)
+pub(crate) fn can_pay<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    a: &Ability,
+) -> bool {
+    let toll = Toll::of(s, t, slot, a);
+    let energy = u64::from(toll.energy);
+    life_pays(s, t, player, toll.life) && (energy == 0 || energy_of(s, t, player) >= energy)
+}
+
+/// Whether `player` can pay the life that a static ability adds to the mana abilities of the
+/// permanent in `slot`, all that the one a basic land type gives it takes.
+#[inline]
+pub(crate) fn can_pay_added<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> bool {
+    life_pays(s, t, player, mana_life_added(s, t, slot).into())
+}
+
+fn life_pays<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, life: u16) -> bool {
+    crate::game::life::can_pay(s, t, player, u8::try_from(life).unwrap_or(u8::MAX))
 }

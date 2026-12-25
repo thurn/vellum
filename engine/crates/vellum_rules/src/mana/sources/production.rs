@@ -215,6 +215,10 @@ fn with_added_land_mana<'t, L: Layout>(
     face: impl Fn() -> &'t Face,
     mana: ManaFace,
 ) -> Option<(u8, u8, bool, bool)> {
+    // A static ability may make the added types' mana cost mana or life, which `read_source` asks.
+    if t.can(Capability::ActivationTax) {
+        return None;
+    }
     let plain = match mana {
         ManaFace::Plain {
             kinds,
