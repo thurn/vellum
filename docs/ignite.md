@@ -2164,11 +2164,11 @@ Rules for cores:
     When long commands occupy every shared core and no landing holds a core, the
     first runnable landing command can borrow one idle core from the same pool.
     A landing command that has waited two minutes for cores can also borrow one
-    while another landing runs.
-    A tip build gets its cores in the same scheduling step, and express work
-    starts on its reserve without waiting. The scheduler shrinks elastic grants
-    where possible. Fixed-size and minimum-size grants can overlap the reserve
-    owner and count against the shared pool until they finish.
+    while another landing runs. A tip build gets its cores in the same
+    scheduling step, and express work starts on its reserve without waiting. The
+    scheduler shrinks elastic grants where possible. Fixed-size and minimum-size
+    grants can overlap the reserve owner and count against the shared pool until
+    they finish.
   - The reserve's cores come back when the grant is released, also for a grant a
     restarted daemon took over, whose `spec.json` grant names the reserve.
   - The `cores` line of `ignite status` shows how many cores are kept for tip
@@ -9663,13 +9663,12 @@ expected cost of each ticket, so cheap tickets can run beside expensive ones.
   tickets in progress within what the machine has.
 
 - An **urgent** ticket is one whose own allocation is 1,000 or more. It does not
-  wait for admitted cores or for the pause between build-ticket handoffs.
-  Its allocation gives it priority when there is room under the machine's
-  build-ticket limit.
-  It still needs a free build slot, except as the next paragraph says, and still
-  waits while the queue is backlogged. When a machine cannot start it, that
-  machine's snapshot in `ignite status` says why after `Urgent:`, unless the
-  ticket is already the one named as the next start.
+  wait for admitted cores or for the pause between build-ticket handoffs. Its
+  allocation gives it priority when there is room under the machine's
+  build-ticket limit. It still needs a free build slot, except as the next
+  paragraph says, and still waits while the queue is backlogged. When a machine
+  cannot start it, that machine's snapshot in `ignite status` says why after
+  `Urgent:`, unless the ticket is already the one named as the next start.
 
 - A request to verify a staging failure (a ticket with the metadata key
   `baseline_verification`) can start on a machine with no free build slot. At
@@ -9679,12 +9678,12 @@ expected cost of each ticket, so cheap tickets can run beside expensive ones.
   its first build does not wait. While it runs, it leaves the configured slots
   to other tickets, including the slot kept while `master` is held back. Its
   other limits stay: the build-ticket limit, the queue wait, and the disk and
-  memory checks before each build. A
-  daemon that can give the slot reports `tree_ceiling_gb` with its build
-  pressure, and the hub starts none without a free slot on a daemon that
-  doesn't. On December 23, 2026, thirteen requests were claimed after a median
-  of 6 minutes and at most 33, and by 4:30 PM Pacific four more had waited 16 to
-  33 minutes because no machine had a free slot.
+  memory checks before each build. A daemon that can give the slot reports
+  `tree_ceiling_gb` with its build pressure, and the hub starts none without a
+  free slot on a daemon that doesn't. On December 23, 2026, thirteen requests
+  were claimed after a median of 6 minutes and at most 33, and by 4:30 PM
+  Pacific four more had waited 16 to 33 minutes because no machine had a free
+  slot.
 
 - The `pool` line in `ignite status` and the Fleet page show the latest reason a
   machine received no ticket. It may have no ready work, no tree or worker room,
