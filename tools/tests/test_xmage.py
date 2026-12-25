@@ -4619,7 +4619,7 @@ def test_a_choice_of_another_graveyard_card_is_one_pick_with_no_yes_or_no() -> N
 
 def test_a_counted_mana_tap_is_not_replayed_by_an_opponents_grant() -> None:
     cradle, guide = "Gaea's Cradle", "Great Divide Guide"
-    cost = {"parts": [{"action": "Tap", "of": "This"}]}
+    cost: card_facts.Json = {"parts": [{"action": "Tap", "of": "This"}]}
 
     def tap(colors: list[str], amount: int) -> card_facts.Json:
         produces = {"colors": colors, "amount": amount}
