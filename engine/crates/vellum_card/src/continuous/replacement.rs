@@ -16,8 +16,10 @@ mod as_copy;
 mod chosen_kind;
 mod damage_match;
 mod dealt_to;
+mod destroyed;
 mod draws;
 mod entry_choice;
+mod next_enter;
 mod numbers;
 mod of_ability;
 mod this_dies;
@@ -549,6 +551,10 @@ pub enum Replaced {
     /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
     /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
     ThisDies,
+    /// A permanent these name being destroyed ([`Replacement::if_destroyed`]).
+    Destroyed(Objects),
+    /// Objects entering, the next time some do ([`Replacement::next_enter_with_counters`]).
+    NextEnter(&'static Filter),
     /// "As this creature transforms into [name]" ([CR 701.27i]): this permanent transforms and the
     /// face turned up is the one that has the ability, which applies "while that permanent is
     /// transforming", so nothing uses the stack. A permanent that enters with the face up does not

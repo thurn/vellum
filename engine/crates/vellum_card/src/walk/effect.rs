@@ -561,12 +561,13 @@ impl Effect {
                     amount.walk(visit);
                 }
                 if let Effect::ReplaceUntil { replacement, .. } = self
-                    && let crate::Replaced::PutInto(filter, _)
-                    | crate::Replaced::Counters {
-                        objects: filter, ..
-                    } = replacement.replaces
+                    && let Some(filter) = replacement.lasting_objects()
                 {
                     filter.walk(visit);
+                    if let crate::Rewrite::EntersWithCounters(kind, amount) = &replacement.rewrite {
+                        visit(Node::PlacedCounter(*kind));
+                        amount.walk(visit);
+                    }
                 }
                 if let Some(restriction) = self.restricted_mana() {
                     restriction.walk(visit);

@@ -30,7 +30,7 @@ fn lethal<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
 }
 
 /// Opens the first choice `chosen` does not answer, if there is one, and returns whether it did.
-/// Only a game with umbra armor comes here.
+/// Only a game with an Aura that replaces a destruction comes here.
 #[cold]
 #[inline(never)]
 pub(super) fn ask<L: Layout>(

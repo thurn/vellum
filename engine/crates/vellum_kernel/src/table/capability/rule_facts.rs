@@ -137,6 +137,9 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
     ) | Capabilities::when(
         matches!(rule.what, Governed::LifeForMana(_)),
         Capability::Phyrexian,
+    ) | Capabilities::when(
+        matches!(rule.what, Governed::UmbraArmor(_)),
+        Capability::ReplacesDestruction,
     );
     found |= super::given_costs::facts(rule);
     if let Governed::Player(changes) = rule.what {

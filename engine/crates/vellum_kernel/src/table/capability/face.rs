@@ -599,6 +599,8 @@ fn replacement_capabilities(
         found |= Capability::ActsAsTransforms.bit();
     } else if matches!(replacement.replaces, Replaced::ThisTurnedFaceUp) {
         found |= Capability::ActsAsTurnedUp.bit();
+    } else if matches!(replacement.replaces, Replaced::Destroyed(_)) {
+        found |= Capability::ReplacesDestruction.bit();
     } else if replacement.asks_as_enters() {
         found |= Capability::ChoosesAsEnters.bit() | Capability::ChoosesAsSpellResolves.bit();
     }

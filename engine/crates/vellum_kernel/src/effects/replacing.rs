@@ -60,4 +60,17 @@ impl<L: Layout> State<L> {
             _ => None,
         })
     }
+
+    /// Ends the replacement that `source` started at `timestamp`, as its one use is made: "the next
+    /// time one or more enchantment creatures you control enter this turn".
+    #[cold]
+    #[inline(never)]
+    pub fn use_up_lasting_replacement(&mut self, source: L::Card, timestamp: u16) {
+        let done = self.effects.end(|e| {
+            !(matches!(e.payload, Payload::Replacing(_))
+                && e.source == source
+                && e.timestamp == timestamp)
+        });
+        self.settle_ended(done);
+    }
 }

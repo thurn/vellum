@@ -158,6 +158,11 @@ pub struct Sink<L: Layout = Small> {
     /// The permanents of the batch of moves under way that a replacement effect exiles instead
     /// of having them die, and then does something more. Empty without allocating, as `linked` is.
     pub exiled_by: Vec<ExiledBy<L>>,
+    /// The objects of the batch of moves being prepared that an effect used up by one event gives
+    /// counters as they enter ([`vellum_card::Replaced::NextEnter`]), each with the card that
+    /// started the effect and its timestamp. The batch ends those effects before it moves. Empty
+    /// without allocating, as `linked` is.
+    pub entered_once: Vec<(L::Slot, L::Card, u16)>,
     /// The cards the permanents of the batch of moves under way exiled as they enter
     /// ([`vellum_card::EntryAction::ExileFromGraveyard`]), each after the permanent, until it
     /// has entered and the cards are exiled with it. Empty without allocating, as `linked` is.
@@ -302,6 +307,7 @@ impl<L: Layout> Sink<L> {
             copies: Default::default(),
             linked: Vec::new(),
             exiled_by: Vec::new(),
+            entered_once: Vec::new(),
             exiled: Vec::new(),
             chosen_permanents: Vec::new(),
             applied: Default::default(),

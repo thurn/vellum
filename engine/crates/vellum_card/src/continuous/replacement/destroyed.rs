@@ -1,0 +1,42 @@
+//! A permanent's destruction replaced by an effect ([`Replaced::Destroyed`]).
+
+use super::{Replaced, Replacement, Rewrite};
+use crate::ability::Ability;
+use crate::effect::Objects;
+
+impl Replacement {
+    /// "If [objects] would be destroyed, instead [the ability's body]" ([CR 614.1a]): "Effects that
+    /// use the word “instead” are replacement effects." `objects` is [`Objects::AttachedTo`], what
+    /// the permanent with the ability is attached to: "if enchanted land would be destroyed". It
+    /// replaces a destruction by an effect and one for damage ([CR 701.8b]): "The only ways a
+    /// permanent can be destroyed are as a result of an effect that uses the word “destroy” or as
+    /// a result of the state-based actions that check for lethal damage (see rule 704.5g) or
+    /// damage from a source with deathtouch (see rule 704.5h)." A sacrifice is neither.
+    ///
+    /// The body is an instruction that asks nothing. "You" in it is the controller of the
+    /// permanent with the ability, and [`Objects::TriggeredOn`] is the permanent that would have
+    /// been destroyed, wherever the one with the ability has gone since: "that land".
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    /// [CR 701.8b]: https://yawgatog.com/resources/magic-rules/#R7018b
+    pub const fn if_destroyed(objects: Objects) -> Replacement {
+        Replacement {
+            replaces: Replaced::Destroyed(objects),
+            rewrite: Rewrite::Instead,
+        }
+    }
+}
+
+impl Ability {
+    /// Whether this replaces a destruction ([`Replacement::if_destroyed`]), so that its body may
+    /// name what would have been destroyed.
+    pub(crate) const fn replaces_destroyed(&self) -> bool {
+        matches!(
+            self.replacement(),
+            Some(Replacement {
+                replaces: Replaced::Destroyed(_),
+                ..
+            })
+        )
+    }
+}

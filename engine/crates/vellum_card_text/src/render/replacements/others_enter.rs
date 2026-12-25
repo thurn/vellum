@@ -8,7 +8,7 @@ use super::replacement_destination;
 use crate::ability::Ability;
 use crate::continuous::{Replaced, Rewrite};
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Comparison};
+use crate::effect::{Amount, Comparison, Objects};
 use crate::filter::{Filter, Stat};
 use crate::ids::Zone;
 
@@ -100,11 +100,7 @@ impl Ctx {
             );
         }
         let counters = if let Amount::Fixed(k) = n {
-            if k == 1 {
-                format!("an additional {name} counter")
-            } else {
-                format!("{} additional {name} counters", number(k))
-            }
+            additional(k, kind)
         } else {
             let one = format!("additional {name} counter");
             self.count_of(n, &one, &format!("{one}s"))
@@ -135,5 +131,41 @@ impl Ctx {
             .indefinite(Kind::Permanent);
         let then = self.body(ability.body()).join(" and ");
         format!("if {what} would die, instead exile it and {then}")
+    }
+
+    /// "If enchanted land would be destroyed, instead sacrifice this Aura and that land gains
+    /// indestructible until end of turn", the body of `ability` being what is done instead.
+    pub(super) fn instead_of_destroying(&mut self, objects: Objects, ability: &Ability) -> String {
+        let what = self.objects(objects);
+        let noun = (what.strip_prefix("enchanted ")).or_else(|| what.strip_prefix("equipped "));
+        let noun = noun.unwrap_or("permanent").to_owned();
+        let saved = self.attached_said.replace(noun);
+        let instead = self.body(ability.body()).join(" and ");
+        self.attached_said = saved;
+        format!("if {what} would be destroyed, instead {instead}")
+    }
+
+    /// "The next time one or more enchantment creatures you control enter this turn, each enters
+    /// with two additional +1/+1 counters on it" ([`crate::Replacement::next_enter_with_counters`]).
+    pub(in crate::render) fn next_enter(&mut self, objects: Filter, rewrite: Rewrite) -> String {
+        let Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)) = rewrite else {
+            return String::new();
+        };
+        let noun = Kind::Permanent;
+        let what = self.noun(objects, noun).phrase_joined(noun, true, "or");
+        let counters = additional(n, kind);
+        format!(
+            "the next time one or more {what} enter this turn, each enters with {counters} on it"
+        )
+    }
+}
+
+/// "An additional +1/+1 counter", "two additional +1/+1 counters".
+fn additional(n: u8, kind: CounterKind) -> String {
+    let name = kind.name();
+    if n == 1 {
+        format!("an additional {name} counter")
+    } else {
+        format!("{} additional {name} counters", number(n))
     }
 }

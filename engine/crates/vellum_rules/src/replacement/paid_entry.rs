@@ -167,6 +167,7 @@ pub(crate) fn pay<L: Layout>(
     let copies = std::mem::take(&mut sink.copies);
     let exiled = std::mem::take(&mut sink.exiled);
     let permanents = std::mem::take(&mut sink.chosen_permanents);
+    let entered_once = std::mem::take(&mut sink.entered_once);
     let taker = sink.taker.take();
     sink.enter_source(|| s.object_ref(slot));
     let paid = parts::pay_with_all(s, t, sink, action, chosen, player, objects);
@@ -175,6 +176,7 @@ pub(crate) fn pay<L: Layout>(
     sink.copies = copies;
     sink.exiled = exiled;
     sink.chosen_permanents = permanents;
+    sink.entered_once = entered_once;
     sink.taker = taker;
     paid
 }

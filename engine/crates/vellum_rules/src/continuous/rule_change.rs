@@ -86,7 +86,7 @@ pub(crate) use spelled::Spelled;
 pub use spend::{SpendsToActivate, spends_to_activate};
 pub use stations::stations_with_toughness;
 pub(crate) use suspicion::cant_become_suspected;
-pub(crate) use umbra::{has_umbra_armor, umbra_armors};
+pub(crate) use umbra::umbra_armors;
 pub(crate) use zone::{
     prohibits_cast_from_zone, prohibits_entry_move, prohibits_land_from_zone,
     prohibits_play_from_zone,

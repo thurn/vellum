@@ -147,3 +147,26 @@ fn a_lasting_replacement_asks_who_controls_only_permanents() {
     assert_eq!(checked(DYING), Ok(()));
     assert!(matches!(checked(ANYWHERE), Err(Malformed::NotYet(_))));
 }
+
+/// "The next time one or more enchantment creatures you control enter this turn, each enters with
+/// two additional +1/+1 counters on it": a fixed number of counters, and only this turn.
+#[test]
+fn a_replacement_of_the_next_entry_gives_fixed_counters_this_turn() {
+    const YOURS: Filter = Filter::Whose(&Players::You);
+    const fn next(n: &'static Amount) -> Replacement {
+        Replacement::next_enter_with_counters(&YOURS, CounterKind::PlusOne, n)
+    }
+    const TWO: &[Ability] = &[Ability::spell().effect(&replace_until(
+        &next(&Amount::Fixed(2)),
+        Duration::EndOfTurn,
+    ))];
+    const X: &[Ability] =
+        &[Ability::spell().effect(&replace_until(&next(&Amount::X), Duration::EndOfTurn))];
+    const ALWAYS: &[Ability] = &[Ability::spell().effect(&replace_until(
+        &next(&Amount::Fixed(2)),
+        Duration::Indefinite,
+    ))];
+    assert_eq!(checked(TWO), Ok(()));
+    assert!(matches!(checked(X), Err(Malformed::NotYet(_))));
+    assert!(matches!(checked(ALWAYS), Err(Malformed::NotYet(_))));
+}

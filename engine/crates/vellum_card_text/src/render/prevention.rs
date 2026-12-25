@@ -491,6 +491,9 @@ impl Ctx {
         replacement: &Replacement,
         duration: Duration,
     ) -> String {
+        if let Replaced::NextEnter(objects) = replacement.replaces {
+            return self.next_enter(*objects, replacement.rewrite);
+        }
         let prefix = self.duration_prefix(duration);
         if let Replaced::Counters { .. } = replacement.replaces {
             let count = super::replacements::Count::of(replacement.rewrite);

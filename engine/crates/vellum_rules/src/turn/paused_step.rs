@@ -197,6 +197,7 @@ fn run<L: Layout>(
             sink.chosen.clear();
             sink.copies.clear();
             sink.exiled_by.clear();
+            sink.entered_once.clear();
             sink.exiled.clear();
             sink.chosen_permanents.clear();
             Ok(stopped)
