@@ -14,8 +14,10 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::FlywheelRacer
     .keywords(Keywords::VIGILANCE)
     .abilities(&[
-        Ability::tap_for_mana(ManaSet::any_color(1))
-            .only_if(&Condition::Is(Objects::This, Filter::Types(Types::CREATURE))),
+        Ability::tap_for_mana(ManaSet::any_color(1)).only_if(&Condition::Is(
+            Objects::This,
+            Filter::Types(Types::CREATURE),
+        )),
         Ability::crew(1),
     ])
     .card();

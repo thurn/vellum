@@ -26,7 +26,11 @@ pub static CARD: CardDef = Printed::RealmbreakerTheInvasionTree
                 mill(target_player(), 3),
                 Effect::ChooseCards {
                     player: you(),
-                    among: cards_in(Zone::Graveyard, &Players::Target(vellum_card::SpecIx::new(0)), land()),
+                    among: cards_in(
+                        Zone::Graveyard,
+                        &Players::Target(vellum_card::SpecIx::new(0)),
+                        land(),
+                    ),
                     count: Amount::Fixed(1),
                     limit: PickLimit::Exactly,
                     prompt: Prompt::new(Purpose::Choose),
@@ -34,14 +38,16 @@ pub static CARD: CardDef = Printed::RealmbreakerTheInvasionTree
                 put_onto_battlefield(&TAPPED_UNDER_YOU),
                 exile_instead_if_it_leaves(those()),
             ])),
-        Ability::activated(Cost::of(mana("{10}"), &[CostPart::TAP, CostPart::SACRIFICE])).effect(
-            &Effect::Search {
-                player: Players::You,
-                filter: Filter::Subtype(Subtype::Praetor),
-                count: Amount::Fixed(u8::MAX),
-                found: Found::OntoBattlefield,
-            },
-        ),
+        Ability::activated(Cost::of(
+            mana("{10}"),
+            &[CostPart::TAP, CostPart::SACRIFICE],
+        ))
+        .effect(&Effect::Search {
+            player: Players::You,
+            filter: Filter::Subtype(Subtype::Praetor),
+            count: Amount::Fixed(u8::MAX),
+            found: Found::OntoBattlefield,
+        }),
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::It)])])
     .card();

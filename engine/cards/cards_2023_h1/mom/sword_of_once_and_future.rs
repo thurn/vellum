@@ -36,7 +36,8 @@ pub static CARD: CardDef = Printed::SwordOfOnceAndFuture
             vellum_card::Subject::AttachedTo,
             vellum_card::Dealing::Combat,
             vellum_card::DealtTo::Player,
-        )).effect(&sequence(&[
+        ))
+        .effect(&sequence(&[
             surveil(you(), 2),
             may_cast_on(
                 you(),

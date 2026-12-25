@@ -23,23 +23,24 @@ pub static CARD: CardDef = Printed::MirrodinAvenged
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Mirrodin Avenged destroys a creature that survived combat damage",
-    )
-    .battlefield(P0, &[Prop::GreenCreature, Card::Swamp])
-    .battlefield(P1, &[Prop::GreenWhiteCreature])
-    .hand(P0, &[Card::MirrodinAvenged])
-    .library(P0, &[Card::Island])
-    .library(P1, &[Card::Island])
-    .actions(&[
-        advance_to(1, TurnStep::BeginningOfCombat),
-        ME.passes(),
-        ME.attacks_with(Prop::GreenCreature),
-        THEM.chooses(DecisionKind::Blocker, Prop::GreenWhiteCreature),
-        advance_to(1, TurnStep::EndOfCombat),
-        ME.casts(Card::MirrodinAvenged),
-        Resolve,
-        THEM.has(Zone::Graveyard, Prop::GreenWhiteCreature, 1),
-        ME.has_cards(Zone::Hand, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Mirrodin Avenged destroys a creature that survived combat damage")
+                .battlefield(P0, &[Prop::GreenCreature, Card::Swamp])
+                .battlefield(P1, &[Prop::GreenWhiteCreature])
+                .hand(P0, &[Card::MirrodinAvenged])
+                .library(P0, &[Card::Island])
+                .library(P1, &[Card::Island])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(Prop::GreenCreature),
+                    THEM.chooses(DecisionKind::Blocker, Prop::GreenWhiteCreature),
+                    advance_to(1, TurnStep::EndOfCombat),
+                    ME.casts(Card::MirrodinAvenged),
+                    Resolve,
+                    THEM.has(Zone::Graveyard, Prop::GreenWhiteCreature, 1),
+                    ME.has_cards(Zone::Hand, 1),
+                ]),
+        ];
 }

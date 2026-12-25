@@ -23,7 +23,15 @@ pub static CARD: CardDef = Printed::FinalFlourish
         .target(&TargetSpec::creature())
         .effect(&if_else(
             Condition::Paid(CastingKind::Kicker),
-            &modify(target(), &[Modification::ModifyPt(-6, -6)], Duration::EndOfTurn),
-            &modify(target(), &[Modification::ModifyPt(-2, -2)], Duration::EndOfTurn),
+            &modify(
+                target(),
+                &[Modification::ModifyPt(-6, -6)],
+                Duration::EndOfTurn,
+            ),
+            &modify(
+                target(),
+                &[Modification::ModifyPt(-2, -2)],
+                Duration::EndOfTurn,
+            ),
         ))])
     .card();
