@@ -471,7 +471,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     return true;
                 }
             }
-            if (getChoices().isEmpty() && target.getMinNumberOfTargets() > 0) {
+            // An optional choice left for a later question is no answer to this one.
+            // Nor is a later question's answer, as a payment's no, where this one has no more
+            // candidates than it must take, so that Vellum asked nothing.
+            boolean unanswered = !queued(choice -> selectable(choice, outcome, target, source, game, null));
+            if (unanswered && target.getMinNumberOfTargets() > 0) {
                 Set<UUID> possible = target.possibleTargets(getId(), source, game);
                 if (!possible.isEmpty()
                         && (possible.size() == 1 || possible.size() <= target.getMinNumberOfTargets())) {
