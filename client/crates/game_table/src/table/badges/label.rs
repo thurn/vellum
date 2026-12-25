@@ -174,16 +174,23 @@ impl Badges {
         (card, on): (Affine3A, &On),
         builder: &mut FrameBuilder,
     ) -> Option<(Vec2, Vec2)> {
-        self.glyphs(style, &block.glyphs, (pen, k, ink), (card, on), builder)
+        self.glyphs(
+            (block, style),
+            &block.glyphs,
+            (pen, k, ink),
+            (card, on),
+            builder,
+        )
     }
 
-    /// Writes `glyphs`, shaped in `style`, onto `card` in `ink`, with their text box's top
+    /// Writes `glyphs` of `block`, shaped in `style`, onto `card` in `ink`, with their text box's top
     /// left corner at `pen` on the card's face and `k` millimetres to the point. They lie on the
     /// panel written just before them, so they are drawn over it (`FrameBuilder::draw_over`).
+    /// A mana symbol is written as its glyph alone, in the style of its own run, with no disc.
     /// Returns their bounding box in card-local millimetres if any glyph was drawn.
     pub(super) fn glyphs(
         &self,
-        style: TypeStyle,
+        (block, style): (&Block, TypeStyle),
         glyphs: &[PlacedGlyph],
         (pen, k, ink): (Vec2, f32, [u8; 4]),
         (card, on): (Affine3A, &On),
@@ -193,6 +200,10 @@ impl Badges {
         let raise = self.raise(&on.pose);
         let mut bounds: Option<(Vec2, Vec2)> = None;
         for glyph in glyphs {
+            let style = match glyph.run {
+                0 => style,
+                run => block.run(run).style,
+            };
             let Some(placed) = self
                 .glyphs
                 .get(glyph_key(glyph.font, style, scale, glyph.glyph))

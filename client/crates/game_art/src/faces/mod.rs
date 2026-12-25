@@ -9,6 +9,8 @@ mod cost;
 mod custom;
 mod doors;
 mod dynamic;
+mod face_down;
+pub use face_down::{casts_face_down, is_face_down_spell};
 mod faceless;
 mod held;
 mod in_view;
@@ -84,7 +86,8 @@ pub struct ListedFace {
     /// box alongside the permanent's rules, and which box is active for this lookup.
     pub adventure: Option<AdventureFace>,
     /// Whether the face shows one half of an Adventure or Omen card alone, as the chooser of ways
-    /// to cast it does: Vellum's frame with that half's words around the art of the card's scan.
+    /// to cast it does, or a card that is face down: Vellum's frame with that half's words around
+    /// the art of the card's scan, or of the card back's.
     pub half: bool,
     /// For a Room's face, whether it shows the whole card or one half of it alone.
     pub room: Option<RoomFace>,
@@ -202,6 +205,8 @@ pub struct FaceList {
     printings: BTreeMap<PrintingIx, FaceId>,
     /// Faces registered during play for objects whose text or type line was changed.
     changed_faces: Vec<ChangedFace>,
+    /// The faces that stand for a card that is face down.
+    face_down: Vec<face_down::FaceDown>,
     /// By the face of an Adventure or Omen card with one of its halves active, the face that
     /// shows that half alone in the chooser of ways to cast the card.
     halves: BTreeMap<FaceId, FaceId>,
@@ -311,15 +316,19 @@ impl FaceList {
     }
 
     /// The face that shows `object`, from its printing first, then its token printing, which
-    /// tells apart tokens that share a name, and then from its name. `None` for a card whose name the viewer
-    /// does not know. When a text-changing effect has altered `object`'s text or type line and
+    /// tells apart tokens that share a name, and then from its name. A face-down spell, and a
+    /// face-down permanent whose card the viewer may not look at, has the face of a face-down card.
+    /// `None` for another card whose name the viewer does not know. When a text-changing effect has altered `object`'s text or type line and
     /// [`Self::sync_view`] has registered a frame face for it, returns that face.
     #[must_use]
     pub fn find_object(&self, object: &ObjectView) -> Option<FaceId> {
         self.find_object_with_x(object, None)
     }
 
-    pub(super) fn find_printed_object(&self, object: &ObjectView) -> Option<FaceId> {
+    /// The face of the card behind `object`, which its controller may look at while it is face
+    /// down, even as a spell on the stack.
+    #[must_use]
+    pub fn find_printed_object(&self, object: &ObjectView) -> Option<FaceId> {
         (object.printing.and_then(|ix| self.printing(ix)))
             .or_else(|| (object.token_printing.as_deref()).and_then(|printing| self.find(printing)))
             .or_else(|| self.find_in(object.zone, object.printed_name()?))

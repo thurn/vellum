@@ -49,7 +49,7 @@ use vellum_threads::{Handle, spawn_named};
 use crate::cache::{self, CacheKey};
 use crate::encode::{ENCODER_VERSION, Format, Layer, encode, encode_cutout};
 use crate::faces::{MatchFace, MatchFaces, Plate};
-use crate::frame::{card_back, frame};
+use crate::frame::{card_back, frame, inset_over};
 use crate::placeholder::Placeholders;
 use crate::{Prepared, Upload};
 use scan::from_scan;
@@ -778,6 +778,8 @@ fn build(shared: &Shared, job: &Job) -> Option<(Layer, Source, Option<PendingDow
     };
     let drawn = if job.face == CARD_BACK {
         card_back(job.size)
+    } else if face.is_face_down() {
+        inset_over(card_back(job.size), face, job.size)
     } else {
         frame(face, job.size)
     };

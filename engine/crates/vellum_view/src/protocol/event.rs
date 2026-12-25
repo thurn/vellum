@@ -578,6 +578,9 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
             step: step.into(),
             active: side(active),
         },
+        Event::TurnedFaceUp { object } => GameEvent::TurnedFaceUp {
+            slot: ObjectId(object.slot.num()),
+        },
         Event::GainControl { object, player } => GameEvent::GainControl {
             slot: ObjectId(object.slot.num()),
             player: side(player),
@@ -614,7 +617,6 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
         },
         Event::Targeted { .. }
         | Event::Mutated { .. }
-        | Event::TurnedFaceUp { .. }
         | Event::BecomesMonstrous { .. }
         | Event::BecomesPlotted { .. }
         | Event::Blocked { .. }

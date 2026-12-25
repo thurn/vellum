@@ -65,7 +65,8 @@ pub struct MatchFace {
     /// box alongside the permanent's rules, and which box is active.
     pub adventure: Option<AdventureFace>,
     /// Whether the face shows one half of an Adventure or Omen card alone: Vellum's frame with
-    /// that half's words around the art of the scan (`frame::inset_over`).
+    /// that half's words around the art of the scan (`frame::inset_over`). With the card back's
+    /// scan it is a face-down card (`is_face_down`).
     pub half: bool,
     /// For a Room's face, whether it shows the whole card or one half of it alone, cut from the
     /// scan (`frame::door_over`).
@@ -222,19 +223,38 @@ impl MatchFace {
         self
     }
 
-    /// Makes this face one half of an Adventure or Omen card alone. Each half is a picture of its
+    /// Makes this face one half of an Adventure or Omen card alone, or a face-down card. Each half is a picture of its
     /// own, so both cache keys name it.
     #[must_use]
     pub fn with_half(mut self, half: bool) -> Self {
+        self.half = half;
         if half {
-            let suffix = format!("-half-{:08x}", fnv(&self.name));
+            let suffix = if self.is_face_down() {
+                // The faces of a face-down card share a name, and say different things of it.
+                let part = |text: &Option<String>| text.clone().unwrap_or_default();
+                let words = [
+                    self.name.clone(),
+                    self.text.type_line.clone(),
+                    part(&self.text.mana_cost),
+                    part(&self.text.rules),
+                ];
+                format!("-face-down-{:08x}", fnv(&words.join("\n")))
+            } else {
+                format!("-half-{:08x}", fnv(&self.name))
+            };
             self.key.push_str(&suffix);
             if let Some(fallback) = &mut self.fallback {
                 fallback.key.push_str(&suffix);
             }
         }
-        self.half = half;
         self
+    }
+
+    /// Whether this face stands for a card that is face down: Vellum's frame around the art of the
+    /// card back's scan.
+    #[must_use]
+    pub fn is_face_down(&self) -> bool {
+        self.half && self.scan.starts_with("/backs/")
     }
 
     /// Makes this face a Room's. The whole card is its scan as it is, and each half is a picture

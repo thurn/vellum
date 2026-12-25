@@ -317,6 +317,16 @@ fn with_typesetter<T>(draw: impl FnOnce(&mut Typesetter) -> T) -> T {
     })
 }
 
+/// How `face` is laid out at `size`. The phone stack uses board textures. Its modal and X spells
+/// still need the rules box while a scan is missing, and a face-down spell has no scan to show.
+fn geometry(face: &MatchFace, size: FaceSize) -> Geometry {
+    if face.mode.is_some() || face.declared_x.is_some() || face.is_face_down() {
+        Geometry::with_variant(size, Variant::Full)
+    } else {
+        Geometry::new(size)
+    }
+}
+
 fn draw_frame(
     canvas: &mut Canvas,
     text: &mut Typesetter,
@@ -328,13 +338,7 @@ fn draw_frame(
     let colors = &face.colors;
     let printed = &face.text;
     let adventure = face.adventure.as_ref();
-    // The phone stack uses board textures. Its modal and X spells still need the rules box
-    // while a scan is missing.
-    let g = if face.mode.is_some() || face.declared_x.is_some() {
-        Geometry::with_variant(size, Variant::Full)
-    } else {
-        Geometry::new(size)
-    };
+    let g = geometry(face, size);
     let em = g.em;
     let key = frame_key(colors, &printed.type_line);
     let palette = palette(key);

@@ -60,3 +60,28 @@ fn a_cast_inset_dims_the_permanents_half_of_the_scan() {
     assert!(at(&pixels, (0.7, 0.8))[0] < 150);
     assert_eq!(at(&pixels, (0.5, 0.3)), RED);
 }
+
+/// A face-down card is Vellum's frame around the middle of the card back, and the faces of a card
+/// with ward and one without are pictures of their own.
+#[test]
+fn a_face_down_card_shows_the_card_backs_art_in_its_frame() {
+    let down = |rules: Option<&str>| {
+        let text = FaceText {
+            type_line: "Creature".to_owned(),
+            rules: rules.map(str::to_owned),
+            ..FaceText::default()
+        };
+        let image = "https://backs.scryfall.io/large/0/a/0aeebaf5.jpg";
+        MatchFace::from_image(image, "Face Down Card".to_owned(), vec![], text, None, None)
+            .with_half(true)
+    };
+    let (ward, plain) = (down(Some("Ward {2}")), down(None));
+    assert!(ward.is_face_down() && !face().with_half(true).is_face_down());
+    assert_ne!(ward.key, plain.key);
+    let pixels = inset_over(red_scan(), &ward, SIZE);
+    assert_eq!(at(&pixels, (0.5, 0.3)), RED);
+    assert_eq!(
+        at(&pixels, (0.3, 0.07)),
+        at(&frame(&ward, SIZE), (0.3, 0.07))
+    );
+}

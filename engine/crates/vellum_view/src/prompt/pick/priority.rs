@@ -14,7 +14,7 @@ use crate::prompt::{
 };
 use crate::protocol::{
     Candidate, CandidateView, CastingCost, CastingName, DecisionView, ObjectView, PassTo, Side,
-    hand_face, own_activated,
+    hand_face, hand_face_down, own_activated,
 };
 use crate::protocol::{HandKeyword, ObjectId};
 use crate::script::{Mark, Subject};
@@ -168,6 +168,7 @@ impl Priority {
             card.ways = without_redundant_payment(decision, &card.ways);
             card.ways = in_face_order(table, decision, card.slot, std::mem::take(&mut card.ways));
             card.ways = with_declined_gift(&decision.candidates, std::mem::take(&mut card.ways));
+            card.ways = with_other_side(table, decision, card.slot, std::mem::take(&mut card.ways));
             card.omen = inset_first(table, decision, card.slot, &mut card.ways);
             card.taps = default_taps(decision, &card.ways);
             if card.ways.iter().any(Way::is_special_action) {
@@ -461,7 +462,72 @@ fn with_declined_gift(candidates: &[CandidateView], mut ways: Vec<Way>) -> Vec<W
     if let Some((at, (face, _, label))) = promised
         && !(ways.iter().filter_map(cast)).any(|(other, gives, _)| other == face && !gives)
     {
-        ways.insert(at, Way::UnusableFace { face, label });
+        ways.insert(
+            at,
+            Way::UnusableFace {
+                face,
+                label,
+                cost: None,
+            },
+        );
+    }
+    ways
+}
+
+/// The ways of a card in hand with morph, megamorph or disguise that can now be cast only face up,
+/// or only face down, with the other of the two beside it, dimmed. Arena's chooser opens with both
+/// even where one can't be paid for (`VBLoMG5n7uQ 23:23.5`), so a player who can only pay {3}
+/// sees that the card goes face down, and one who can't sees the cast they are giving up. Any
+/// other card's ways are as they were.
+fn with_other_side<L: Layout>(
+    table: &Table<'_, L>,
+    decision: &DecisionView,
+    slot: ObjectId,
+    mut ways: Vec<Way>,
+) -> Vec<Way> {
+    let (Some(d), Some(object)) = (table.d, L::Slot::from_num(slot.0)) else {
+        return ways;
+    };
+    // Whether the way casts the card face down, for one that casts it or plays it as a land.
+    let sides = |way: &Way| match *way {
+        Way::Offered { index, .. } => match &decision.candidates[usize::from(index)].option {
+            Candidate::Cast { casting_costs, .. } => {
+                Some(casting_costs.iter().any(|cost| cost.kind.is_face_down()))
+            }
+            Candidate::PlayLand { .. } => Some(false),
+            _ => None,
+        },
+        Way::Unusable { .. } | Way::UnusableFace { .. } => None,
+    };
+    let (mut up, mut down) = (false, false);
+    for side in ways.iter().filter_map(sides) {
+        up |= !side;
+        down |= side;
+    }
+    if up == down {
+        return ways;
+    }
+    let mut scratch = Scratch::new();
+    let obs = observe(table.shown, table.t, &mut scratch, d.decider);
+    if down {
+        if let Some(front) = hand_face(table.t, obs, object) {
+            let (face, label) = (front.face, front.label);
+            ways.insert(
+                0,
+                Way::UnusableFace {
+                    face,
+                    label,
+                    cost: None,
+                },
+            );
+        }
+    } else if let Some((back, cost)) = hand_face_down(table.t, obs, object) {
+        let (face, label) = (back.face, back.label);
+        ways.push(Way::UnusableFace {
+            face,
+            label,
+            cost: Some(cost),
+        });
     }
     ways
 }
@@ -576,6 +642,7 @@ fn in_face_order<L: Layout>(
             ways.push(Way::UnusableFace {
                 face: primary.face,
                 label: primary.label,
+                cost: None,
             });
         }
     }

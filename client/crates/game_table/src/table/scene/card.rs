@@ -10,7 +10,7 @@ use vellum_protocol::prompt::ShapeBody;
 use vellum_protocol::protocol::{ObjectId, ObjectView, PaidCost, PlayerView, Status, ZoneName};
 use vellum_protocol::script::Subject;
 
-use super::face::{CardLayers, card_layers, face_of, kept_face};
+use super::face::{CardLayers, card_layers, face_of, kept_face, shown_name};
 use super::motion::OnStack;
 use super::{SceneObject, Table};
 use crate::faces::Faces;
@@ -82,7 +82,6 @@ impl Table {
         (back, dress, waiting): (u16, &Dress<'_>, bool),
         builder: &mut FrameBuilder,
     ) {
-        let name = shown.printed_name().unwrap_or("");
         let resting = self.objects.cards.get(slot).copied().flatten();
         let earlier = resting.map(|r| &shown_view.objects[r.view_index as usize]);
         let face_record = kept_face(shown, earlier).unwrap_or(shown);
@@ -97,6 +96,7 @@ impl Table {
             self.layout.style.full_card_faces,
         );
         state |= card_flags(object, shown);
+        let name = shown_name(shown, listed);
         // A card the seat can see whose scan has not arrived is drawn from layer 0.
         let loading = face.is_none() && listed.is_some() && state & StateBits::FACE_DOWN == 0;
         state |= u32::from(loading) * LOADING;

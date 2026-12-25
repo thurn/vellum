@@ -175,7 +175,9 @@ pub(super) fn decision_view<L: Layout>(
 
 /// When an alternative cost without a keyword is offered, the chooser omits its paragraph
 /// from casts of that face that do not pay it, as it omits the line of a gift that a cast
-/// does not promise.
+/// does not promise. The face-up cast of a card with morph, megamorph or disguise leaves that
+/// line out too, whether or not the face-down cast can be paid for now, because the chooser
+/// shows both (`VBLoMG5n7uQ 23:23.5`).
 fn cast_choice_rules<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -201,8 +203,10 @@ fn cast_choice_rules<L: Layout>(
         .collect();
     for (candidate, option) in candidates.iter_mut().zip(options) {
         if let Opt::Cast { slot, face, costs } = *option
-            && alternatives.contains(&(ObjectId::of(slot), face.get()))
             && let Some(card) = obs.card(slot)
+            && (alternatives.contains(&(ObjectId::of(slot), face.get()))
+                || (t.def(card).face(face).casting.iter())
+                    .any(|option| option.face_down_cast().is_some()))
         {
             candidate.text = render_cast_choice(t.def(card), face, costs, &obs.words_of(slot));
         }

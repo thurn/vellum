@@ -168,3 +168,9 @@ prompt-way-harmonize = Harmonize
 prompt-way-conspire = Conspire
 # Composed: as `prompt-way-spectacle`, for a card with more ways to cast it than whether to behold.
 prompt-way-behold = Behold
+# Arena: VBLoMG5n7uQ 23:23.5 (the caption over "Face Down Card").
+prompt-way-disguise = Disguise
+# Composed: as `prompt-way-disguise`.
+prompt-way-morph = Morph
+# Composed: as `prompt-way-disguise`.
+prompt-way-megamorph = Megamorph

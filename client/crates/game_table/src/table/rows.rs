@@ -8,6 +8,7 @@ use vellum_protocol::protocol::{CardType, Combat, Facing, ObjectId, ObjectView, 
 
 use super::Layout;
 use super::place::host_slot;
+use crate::faces::is_face_down_spell;
 use kit_base::data::Card;
 use kit_base::pose::Pose;
 
@@ -271,9 +272,10 @@ pub fn sideways(object: &ObjectView) -> bool {
     object.tapped != (object.is_battle() || object.doors.is_some())
 }
 
-/// Whether the viewer sees a card's face: a face-up card whose name they know.
+/// Whether the viewer sees a card's face: a face-up card whose name they know, or a spell cast
+/// face down, which lies on the stack with the face of a face-down card.
 pub(super) fn face_up(object: &ObjectView) -> bool {
-    object.facing == Facing::Up && object.printed_name().is_some()
+    (object.facing == Facing::Up && object.printed_name().is_some()) || is_face_down_spell(object)
 }
 
 /// Whether the viewer sees the face of a card that lies under a permanent: as `face_up`, and

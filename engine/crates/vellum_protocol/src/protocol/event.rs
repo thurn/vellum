@@ -249,6 +249,13 @@ pub enum GameEvent {
         step: Step,
         active: Side,
     },
+    /// The face-down permanent in `slot` turned face up ([CR 116.2b]): "Turning a face-down
+    /// creature face up is a special action", which uses no stack.
+    ///
+    /// [CR 116.2b]: https://yawgatog.com/resources/magic-rules/#R1162b
+    TurnedFaceUp {
+        slot: ObjectId,
+    },
     GainControl {
         slot: ObjectId,
         player: Side,

@@ -5,8 +5,8 @@
 
 use vellum_card::{CounterKind, FlashbackCost};
 use vellum_engine::card::{
-    CastingOption, Castings, Colors, Cost, CostAction, CostKeyword, CostPart, Face, ManaCost,
-    Measure, ReducingKeyword, RewritingKeyword,
+    CastingOption, Castings, Colors, Cost, CostAction, CostKeyword, CostPart, Face, FaceIx,
+    ManaCost, Measure, ReducingKeyword, RewritingKeyword,
 };
 use vellum_engine::filter::Filter;
 use vellum_engine::{GameTable, Layout, Observation};
@@ -14,6 +14,33 @@ use vellum_messages::{Arg, Msg};
 
 use super::candidates::mana_text;
 use super::{CastingCost, CastingName};
+
+/// The cost of casting the card in `slot` face down, named by its keyword ([CR 702.37a]): "You
+/// may cast this card as a 2/2 face-down creature with no text, no name, no subtypes, and no
+/// mana cost by paying {3} rather than paying its mana cost." Megamorph and disguise say the same.
+///
+/// [CR 702.37a]: https://yawgatog.com/resources/magic-rules/#R70237a
+pub(super) fn face_down_cost<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> CastingCost {
+    CastingCost {
+        kind: face_down_option(t, obs, slot)
+            .map_or(CastingName::Morph, |(option, _)| option.into()),
+        mana: mana_text(ManaCost::generic(3)),
+    }
+}
+
+/// The option that casts the card in `slot` face down, and the face the spell then has.
+pub(super) fn face_down_option<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> Option<(CastingOption, FaceIx)> {
+    let options = t.def(obs.card(slot)?).face(FaceIx::FRONT).casting;
+    (options.iter()).find_map(|&option| Some((option, option.face_down_cast()?.1)))
+}
 
 /// The flashback cost that casting the card in `slot` as `face` with `costs` pays, if an effect
 /// gave the card flashback: a permission on this incarnation of the card, or a static ability.

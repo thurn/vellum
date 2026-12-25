@@ -10,7 +10,8 @@ use vellum_card_names::names::{
     MALCOLM_ALLURING_SCOUNDREL, MIND_STONE, MOUNTAIN, NOCTURNAL_HUNGER, ONCE_UPON_A_TIME,
     ORNITHOPTER, OTAWARA_SOARING_CITY, PLAINS, RELIQUARY_TOWER, ROD_OF_RUIN, ROLLING_THUNDER,
     SKY_SKIFF, SLICKSHOT_SHOW_OFF, SNUFF_OUT, SPIDER_MAN_WEB_SLINGER, STOCK_UP, STRIP_MINE, SWAMP,
-    THORNVAULT_FORAGER, THROUGH_THE_BREACH, UNDERWORLD_BREACH, WASTESCAPE_BATTLEMAGE,
+    THORNVAULT_FORAGER, THROUGH_THE_BREACH, UNDERWORLD_BREACH, UNYIELDING_GATEKEEPER,
+    WASTESCAPE_BATTLEMAGE,
 };
 use vellum_engine::card::FaceIx;
 use vellum_engine::{DecisionKind, Seat, TurnStep};
@@ -43,6 +44,17 @@ const fn web_slinging(name: &'static str, returned: &'static [Permanent]) -> Sce
         .permanents(P0, returned)
         .hand(P1, &[CRUSH_OF_TENTACLES])
         .battlefield(P1, &[ISLAND, JACE_VRYNS_PRODIGY])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+}
+
+/// A card with disguise in hand, and `lands` to cast it with.
+const fn disguise(name: &'static str, lands: &'static [&'static str]) -> Scenario {
+    Scenario::new(name)
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[UNYIELDING_GATEKEEPER, STOCK_UP])
+        .battlefield(P0, lands)
+        .battlefield(P1, &[ISLAND, GRIZZLY_BEARS])
         .library(P0, LANDS)
         .library(P1, LANDS)
 }
@@ -285,6 +297,9 @@ pub(super) const COSTS: &[Scenario] = &[
         choose(P0, DecisionKind::Target, GRIZZLY_BEARS),
         Action::Resolve,
     ]),
+    disguise("disguise-chooser", &[PLAINS; 3]),
+    // The face-down cast can't be paid for, and the choice shows it all the same.
+    disguise("disguise-chooser-face-up-alone", &[PLAINS; 2]),
     omen("omen-chooser", P0, P1),
     omen("omen-on-stack", P0, P1).actions(YOUR_OMEN),
     omen("omen-on-stack-opponent", P1, P0).actions(THEIR_OMEN),

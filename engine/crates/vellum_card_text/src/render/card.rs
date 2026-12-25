@@ -61,7 +61,8 @@ pub fn render_face_read(def: &CardDef, face: FaceIx, words: &Words) -> String {
     render_face_with(def, face, words, None)
 }
 
-/// Text for a casting choice that omits a printed "rather than pay" paragraph.
+/// Text for a casting choice that omits a printed "rather than pay" paragraph, or the line of
+/// the morph, megamorph or disguise that would cast the card face down.
 /// The full printed face can be used when all of these alternative costs are shown.
 pub fn render_cast_choice(
     def: &CardDef,
@@ -78,7 +79,7 @@ pub fn render_cast_choice(
 }
 
 fn omitted_alternative(costs: Option<Castings>, index: usize, option: CastingOption) -> bool {
-    matches!(option, CastingOption::Alternative { .. })
+    (matches!(option, CastingOption::Alternative { .. }) || option.face_down_cast().is_some())
         && costs.is_some_and(|costs| {
             !costs.contains(CastingIx::new(
                 u8::try_from(index).expect("at most four options"),

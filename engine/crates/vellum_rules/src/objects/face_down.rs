@@ -36,8 +36,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue, index};
 use crate::mana;
 use crate::profile::Payment;
-use crate::replacement::event::{Event, Sink};
-use crate::stack::trigger;
+use crate::replacement::event::{self, Event, Sink};
 use crate::state::{
     AbilityMask, ColorForLife, Count, FaceUpPayment, PayingObjects, Pending, State, Zone,
 };
@@ -681,7 +680,7 @@ fn turn_up<L: Layout>(
     let turned = Event::TurnedFaceUp {
         object: permanent.into(),
     };
-    trigger::match_event(s, t, &turned)
+    event::settle(s, t, sink, turned)
 }
 
 /// Notes for the turn that a permanent entered face down under `player`'s control or that

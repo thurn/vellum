@@ -591,6 +591,28 @@ pub fn hand_face<L: Layout>(
     })
 }
 
+/// The face-down cast of the card in the viewer's hand in `slot`, if it has morph, megamorph or
+/// disguise, and what it costs.
+pub fn hand_face_down<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> Option<(HandFace, CastingCost)> {
+    if obs.object(slot).zone() != Zone::Hand {
+        return None;
+    }
+    let (_, face) = super::costs::face_down_option(t, obs, slot)?;
+    let name = card_arg(name(t, obs, slot));
+    let label = Msg::prompt_candidate_cast_with(name, Msg::prompt_candidate_face_down());
+    Some((
+        HandFace {
+            face: face.get(),
+            label,
+        },
+        super::costs::face_down_cost(t, obs, slot),
+    ))
+}
+
 /// The name of the face of the card in `slot` it is played with as a land, if the viewer knows
 /// it: its first land face ([CR 712.9](https://yawgatog.com/resources/magic-rules/#R7129):
 /// "A player playing a modal double-faced card ... as a land chooses one of its faces that's a
@@ -647,10 +669,7 @@ fn cast_candidate<L: Layout>(
     let mut casting_costs = Vec::new();
     let mut pays_nothing_more = false;
     let options = if face.is_face_down() {
-        casting_costs.push(CastingCost {
-            kind: CastingName::Morph,
-            mana: mana_text(ManaCost::generic(3)),
-        });
+        casting_costs.push(super::costs::face_down_cost(t, obs, slot));
         Some(Msg::prompt_candidate_face_down())
     } else if let Some(card) = obs.card(slot) {
         let (cast_face, face) = (face, t.def(card).face(face));

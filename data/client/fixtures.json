@@ -22,6 +22,8 @@
     "casting-foretell": "card \"Kaya's Onslaught\"",
     "ways-dual-kicker": "card \"Wastescape Battlemage\"",
     "gift-chooser": "card \"Nocturnal Hunger\"",
+    "disguise-chooser": "card \"Unyielding Gatekeeper\"",
+    "disguise-chooser-face-up-alone": "card \"Unyielding Gatekeeper\"",
     "omen-chooser": "card \"Dirgur Island Dragon\"",
     "behold-optional": "card \"Osseous Exhale\""
   },
@@ -1914,6 +1916,20 @@
       "board": "gift-promised-resolves",
       "until": "first priority decision for seat 0",
       "where": ["they control 1 Food Token"]
+    },
+    {
+      "name": "disguise-chooser",
+      "board": "disguise-chooser",
+      "until": "first priority decision for seat 0",
+      "where": ["castable Unyielding Gatekeeper"],
+      "clicks": ["Unyielding Gatekeeper"]
+    },
+    {
+      "name": "disguise-chooser-face-up-alone",
+      "board": "disguise-chooser-face-up-alone",
+      "until": "first priority decision for seat 0",
+      "where": ["castable Unyielding Gatekeeper"],
+      "clicks": ["Unyielding Gatekeeper"]
     },
     {
       "name": "omen-chooser",

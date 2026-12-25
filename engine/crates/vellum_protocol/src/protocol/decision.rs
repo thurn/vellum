@@ -24,6 +24,10 @@ pub enum CastingName {
     Escape,
     Mutate,
     Morph,
+    /// A megamorph cost is a morph cost (CR 702.37b), with a name of its own.
+    Megamorph,
+    /// Cast face down with ward {2}.
+    Disguise,
     Fuse,
     Prototype,
     Flashback,
@@ -72,6 +76,15 @@ pub enum CastingName {
     ForCounters,
 }
 
+impl CastingName {
+    /// Whether it casts the card face down, for {3} rather than its mana cost: morph, megamorph
+    /// and disguise.
+    #[must_use]
+    pub const fn is_face_down(self) -> bool {
+        matches!(self, Self::Morph | Self::Megamorph | Self::Disguise)
+    }
+}
+
 impl From<CastingOption> for CastingName {
     fn from(option: CastingOption) -> CastingName {
         match option {
@@ -90,11 +103,9 @@ impl From<CastingOption> for CastingName {
             CastingOption::Alternative { .. } => CastingName::Alternative,
             CastingOption::Escape { .. } => CastingName::Escape,
             CastingOption::Mutate { .. } => CastingName::Mutate,
-            // A megamorph cost is a morph cost (CR 702.37b), and disguise is the same face-down
-            // cast with ward {2}: the client shows each as a face-down cast.
-            CastingOption::Morph(_) | CastingOption::Megamorph(_) | CastingOption::Disguise(_) => {
-                CastingName::Morph
-            }
+            CastingOption::Morph(_) => CastingName::Morph,
+            CastingOption::Megamorph(_) => CastingName::Megamorph,
+            CastingOption::Disguise(_) => CastingName::Disguise,
             CastingOption::Fuse => CastingName::Fuse,
             CastingOption::Prototype { .. } => CastingName::Prototype,
             CastingOption::Miracle(_) => CastingName::Miracle,
@@ -389,7 +400,7 @@ pub struct CandidateView {
     /// as [`StackItem::Ability`]'s `text` shows for an unprinted ability. For a face-up turn
     /// for its morph cost: the morph line, as "Morph {2}{W}{W}". For a cast with a face whose
     /// alternative cost is also offered: the face's text if an alternative cost paragraph
-    /// is omitted from this choice. None otherwise.
+    /// is omitted from this choice, as is a morph, megamorph or disguise line. None otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
     /// For a candidate that announces one or more targets: what the first of them may be, one

@@ -169,6 +169,8 @@ pub struct CardInputs<'a> {
     infinity: Vec<&'a str>,
     /// The printed rules text of a face-up permanent.
     rules: Option<&'a str>,
+    /// The card is face down and has disguise, which the viewer who may look at it is told of.
+    disguised: bool,
     /// The face is the whole of a Room, which is read lying on its side.
     pub(super) room: bool,
     words: &'a Words,
@@ -202,7 +204,9 @@ impl<'a> CardInputs<'a> {
             .objects
             .iter()
             .find(|object| object.slot == inspected.slot)?;
-        let name = object.printed_name()?;
+        let hidden = object.printed_name().is_none();
+        let name = (object.printed_name())
+            .or_else(|| faces.get(inspected.face)?.names.first().map(String::as_str))?;
         let costs = view.stack_with_resolving().find_map(|item| match item {
             StackItem::Spell { slot, paid, .. } if *slot == object.slot => {
                 let printed_cost = faces
@@ -235,6 +239,7 @@ impl<'a> CardInputs<'a> {
         let rules = (object.zone == ZoneName::Battlefield && object.facing == Facing::Up)
             .then(|| faces.get(inspected.face)?.text.rules.as_deref())
             .flatten();
+        let disguised = super::note::is_disguised(object, faces.get(inspected.face));
         let infinity = rules
             .into_iter()
             .flat_map(str::lines)
@@ -283,11 +288,17 @@ impl<'a> CardInputs<'a> {
             extra_height: 0.0,
             place,
             costs,
-            printed: faces.find(name).and_then(|face| faces.get(face)?.printed),
+            printed: (if hidden {
+                Some(inspected.face)
+            } else {
+                faces.find(name)
+            })
+            .and_then(|face| faces.get(face)?.printed),
             refused_by,
             transformed_from,
             infinity,
             rules,
+            disguised,
             room,
             words,
         })
@@ -386,25 +397,6 @@ fn fixed_rects(controls: &[Rect], log_toggle: Option<Rect>) -> Vec<Rect> {
     fixed
 }
 
-/// The note under a card of the viewer's library that the opponent cannot see
-/// (`ObjectView::private`), in Arena's words beside a hovered card of a private look
-/// (yvNZVakbnrQ 34:30.5, 19:37.5): a heading over a dim line, as a condition's progress is.
-fn private_note(inner: f32, words: &Words) -> Element {
-    column()
-        .gap(space::S)
-        .child(
-            text(&words.format(&Msg::hud_inspector_private()))
-                .style(type_style::BODY)
-                .max_width(inner),
-        )
-        .child(
-            text(&words.format(&Msg::hud_inspector_private_hidden()))
-                .style(type_style::BODY)
-                .color(color::TEXT_DIM)
-                .max_width(inner),
-        )
-}
-
 /// The ∞ abilities the face prints, a line each: dim while the permanent does not have them, and
 /// at full strength once it is harnessed ([CR 702.186b]): "“∞ — [Ability]” means “As long as this
 /// permanent is harnessed, it has [ability].”"
@@ -501,12 +493,8 @@ pub(super) fn inspector(input: &CardInputs<'_>) -> Element {
         .passes(true)
         .child(face)
         .children(progress)
-        .children(
-            input
-                .object
-                .private
-                .then(|| private_note(inner, input.words)),
-        )
+        .children((input.object.private).then(|| super::note::private(inner, input.words)))
+        .children((input.disguised).then(|| super::note::disguise(inner, input.words)))
         .children(infinity_lines(input, inner))
         .children(super::station::lines(input.object, input.rules, inner))
         .children(lines)

@@ -396,7 +396,9 @@ fn draw_way(
                 let detail = caption
                     .casting
                     .as_ref()
-                    .filter(|cost| !cost.mana.is_empty())
+                    // The face of a face-down card prints its cost, and Arena's caption over it is
+                    // the keyword alone (`VBLoMG5n7uQ 23:23.5`).
+                    .filter(|cost| !cost.mana.is_empty() && !cost.kind.is_face_down())
                     .map_or_else(|| name.to_owned(), |cost| format!("{name} {}", cost.mana));
                 let heading = if starts_group {
                     words.format(&caption.heading)
@@ -477,7 +479,11 @@ pub(in crate::prompts) fn way_faces<'a>(
                 .and_then(|ix| faces.printing(ix))
                 .or_else(|| faces.find(object.name.as_deref()?));
         }
-        way_face(faces, object, way.id, candidates)
+        let face_down = (displays(prompt).iter())
+            .filter(|display| display.button == way.id)
+            .flat_map(|display| &display.captions)
+            .find_map(|caption| faces.face_down_way(caption.casting.as_ref()?.kind));
+        face_down.or_else(|| way_face(faces, object, way.id, candidates))
     })
 }
 

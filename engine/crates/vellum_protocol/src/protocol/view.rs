@@ -466,7 +466,7 @@ pub struct ObjectRecord {
     /// not show and the table marks. Gained ones come first, each in [`MarkedAbility`]'s order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ability_changes: Vec<AbilityChange>,
-    /// A face-down permanent's "Ward {2}", told to both players (CR 702.21a).
+    /// A face-down permanent's or spell's "Ward {2}", told to both players (CR 702.21a).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ward: Option<String>,
     /// The controller's devotion to the colors the permanent's ability counts (CR 700.5).

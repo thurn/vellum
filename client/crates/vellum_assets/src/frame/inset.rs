@@ -9,13 +9,17 @@
 use kit_base::atlas::FaceSize;
 
 use super::frame;
-use super::layout::Geometry;
+use super::{geometry, layout::Geometry};
 use crate::encode::dimensions;
 use crate::faces::MatchFace;
 
 /// Where a scan shows its art, as shares of the card's width (left, right) and height (top,
 /// bottom). These are the modern frame's, measured on Dirgur Island Dragon (TDM).
 const SCAN_ART: [f32; 4] = [0.078, 0.922, 0.114, 0.556];
+
+/// The part of the card back that a face-down card shows as its art, in the same shares: the five
+/// colored stones in the middle, in the shape of the frame's art box.
+const BACK_ART: [f32; 4] = [0.118, 0.882, 0.3, 0.7];
 
 /// Where a scan prints the permanent's rules beside its Adventure's or Omen's, in the same shares.
 const SCAN_PERMANENT: [f32; 4] = [0.5, 0.93, 0.628, 0.912];
@@ -24,7 +28,7 @@ const SCAN_PERMANENT: [f32; 4] = [0.5, 0.93, 0.628, 0.912];
 const DIMMED: f32 = 0.55;
 
 /// `pixels`, a decoded scan of `face` at `size`: replaced by Vellum's frame around the scan's art
-/// when the face is one half of its card (`MatchFace::half`), and with the permanent's half dimmed
+/// when the face is one half of its card or a face-down card (`MatchFace::half`), and with the permanent's half dimmed
 /// when the face is the whole card cast as its Adventure or Omen. `pixels` unchanged otherwise.
 #[must_use]
 pub fn inset_over(mut pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<u8> {
@@ -33,7 +37,7 @@ pub fn inset_over(mut pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<
     if !(face.half || face.is_adventure_active()) || pixels.len() != width * height * 4 {
         return pixels;
     }
-    let Geometry { card, art, .. } = Geometry::new(size);
+    let Geometry { card, art, .. } = geometry(face, size);
     let whole = |at: f32, limit: usize| (at.round().max(0.0) as usize).min(limit);
     if !face.half {
         let [left, right, top, bottom] = SCAN_PERMANENT;
@@ -52,7 +56,11 @@ pub fn inset_over(mut pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<
         return pixels;
     }
     let mut drawn = frame(face, size);
-    let [left, right, top, bottom] = SCAN_ART;
+    let [left, right, top, bottom] = if face.is_face_down() {
+        BACK_ART
+    } else {
+        SCAN_ART
+    };
     let (from_x, to_x) = (whole(art.x, width), whole(art.right(), width));
     let (from_y, to_y) = (whole(art.y, height), whole(art.bottom(), height));
     for y in from_y..to_y {

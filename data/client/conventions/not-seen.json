@@ -91,12 +91,6 @@
       ],
       "shows": "Kabira Outrider's inspection shows 3/3 → 6/6 for the Cleric, Warrior and Wizard. With three distinct creature powers, Augur of Autumn makes Llanowar Elves eligible to cast from the top of the library."
     },
-    "Disguised and cloaked permanents": {
-      "recording": "unyielding-gatekeeper/a-disguised-gatekeepers-ward-2-is-paid-for-removal",
-      "seat": "opponent",
-      "at": "start",
-      "shows": "The disguised Unyielding Gatekeeper is a face-down 2/2 with the line \"Ward {2}\" near its top and no name."
-    },
     "Speed on a phone, and its tip": {
       "recording": "speed-rising",
       "at": "end",
@@ -282,12 +276,6 @@
       "do": [
         "press pile \"Your library\""
       ]
-    },
-    "A card turning face up": {
-      "recording": "abhorrent-oculus/a-manifested-creature-turns-face-up-for-its-mana-cost-entering-no-more",
-      "at": "step:15.2.0",
-      "still": false,
-      "shows": "card \"Snapcaster Mage\" battlefield.yours.creatures interactive moving"
     },
     "Cards a look returns": {
       "recording": "stock-up/takes-two-of-five-and-orders-the-rest-on-the-bottom",

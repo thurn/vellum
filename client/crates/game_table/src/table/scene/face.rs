@@ -2,7 +2,7 @@
 
 use vellum_protocol::protocol::{ObjectView, ZoneName};
 
-use crate::faces::{Faces, ListedFace, in_hand_fan};
+use crate::faces::{Faces, ListedFace, in_hand_fan, is_face_down_spell};
 
 pub(super) struct CardLayers<'a> {
     pub listed: Option<&'a ListedFace>,
@@ -30,6 +30,7 @@ pub(super) fn card_layers<'a>(
         && shown.copy_name.is_none()
         && shown.text.is_none()
         && stack_x.is_none()
+        && !is_face_down_spell(shown)
         && let Some(name) = shown.printed_name()
     {
         let id = faces.list().find_in(shown.zone, name);
@@ -59,6 +60,17 @@ pub(in crate::table) fn face_of(faces: &Faces, shown: &ObjectView) -> Option<u16
         .1
 }
 
+/// What the element of the card `shown`, drawn with the face `listed`, is called: nothing for a
+/// card the viewer does not know. A spell cast face down goes by its face's name for a player who
+/// may not look at the card behind it.
+pub(super) fn shown_name<'a>(shown: &'a ObjectView, listed: Option<&'a ListedFace>) -> &'a str {
+    let stands_for = || {
+        let listed = listed.filter(|_| is_face_down_spell(shown))?;
+        listed.names.first().map(String::as_str)
+    };
+    shown.printed_name().or_else(stands_for).unwrap_or("")
+}
+
 /// The card's record before the script, `earlier`, where its face is the one to draw: where
 /// `shown`, the record the frame draws it from, names no face and `earlier` does.
 ///
@@ -71,7 +83,9 @@ pub(super) fn kept_face<'v>(
     shown: &ObjectView,
     earlier: Option<&'v ObjectView>,
 ) -> Option<&'v ObjectView> {
-    earlier.filter(|earlier| shown.name.is_none() && earlier.name.is_some())
+    earlier.filter(|earlier| {
+        shown.name.is_none() && earlier.name.is_some() && !is_face_down_spell(shown)
+    })
 }
 
 #[cfg(test)]

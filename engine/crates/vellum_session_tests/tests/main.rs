@@ -47,6 +47,7 @@ mod counters_or_tokens;
 mod decider_saves;
 mod declarations;
 mod delegate;
+mod disguise;
 mod divisions;
 mod edits;
 mod effort_replay;

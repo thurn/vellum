@@ -58,26 +58,44 @@ pub(super) fn cost_to_cast<L: Layout>(
     ))
 }
 
-/// The ward ability of a face-down permanent in `slot`, written as its rules text writes it:
-/// the cost of mana alone after a space, "Ward {2}" ([CR 702.21a]: "Ward [cost] means
-/// “Whenever this permanent becomes the target of a spell or ability an opponent controls,
-/// counter that spell or ability unless that player pays [cost].”"). Disguise and cloak give it
-/// to the face-down permanent. A ward with any other cost is left to the inspector's text.
-///
-/// [CR 702.21a]: https://yawgatog.com/resources/magic-rules/#R70221a
+/// The ward ability of a face-down permanent or spell in `slot`, written as its rules text writes
+/// it ([`ward_words`]). Disguise and cloak give it to the face-down permanent, and disguise to the
+/// spell. A ward with any other cost is left to the inspector's text.
 pub(super) fn face_down_ward<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     slot: L::Slot,
 ) -> Option<String> {
     let o = obs.object(slot);
-    if !(o.on_battlefield() && o.face().is_face_down()) {
+    if !o.face().is_face_down() {
         return None;
     }
-    let cost = obs
-        .shown()
-        .abilities(t, slot)
-        .find_map(|(_, ability)| ability.ward_cost())?;
+    if o.on_battlefield() {
+        return ward_words((obs.shown().abilities(t, slot)).map(|(_, ability)| ability));
+    }
+    (o.zone() == Zone::Stack)
+        .then(|| spell_ward(o.face()))
+        .flatten()
+}
+
+/// The ward ability a spell cast face down with the face `face` has ([CR 702.168a]): "You
+/// may cast this card as a 2/2 face-down creature with ward {2}".
+///
+/// [CR 702.168a]: https://yawgatog.com/resources/magic-rules/#R702168a
+fn spell_ward(face: FaceIx) -> Option<String> {
+    ward_words(vellum_engine::card::FACE_DOWN_COPY.face(face).abilities)
+}
+
+/// The first ward among `abilities` whose cost is mana alone, after a space, "Ward {2}"
+/// ([CR 702.21a]: "Ward [cost] means “Whenever this permanent becomes the target of a spell or
+/// ability an opponent controls, counter that spell or ability unless that player pays
+/// [cost].”").
+///
+/// [CR 702.21a]: https://yawgatog.com/resources/magic-rules/#R70221a
+fn ward_words<'a>(
+    abilities: impl IntoIterator<Item = &'a vellum_engine::card::Ability>,
+) -> Option<String> {
+    let cost = (abilities.into_iter()).find_map(vellum_engine::card::Ability::ward_cost)?;
     cost.parts()
         .is_empty()
         .then(|| format!("Ward {}", vellum_card_text::mana_text(cost.mana)))

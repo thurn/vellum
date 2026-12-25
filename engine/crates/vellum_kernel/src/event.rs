@@ -348,7 +348,8 @@ pub enum Event<L: Layout = Small> {
         object: ObjectRef<L>,
         controller: Seat,
     },
-    /// The permanent is already face up when abilities check this event.
+    /// The permanent is already face up when abilities check this event. Every player sees it
+    /// happen, before anything that triggers on it.
     TurnedFaceUp {
         object: ObjectRef<L>,
     },

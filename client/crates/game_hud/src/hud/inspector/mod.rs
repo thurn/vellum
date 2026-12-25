@@ -11,11 +11,14 @@ use kit_ui::layout::{FloatLook, Layer};
 use std::convert::Infallible;
 use vellum_protocol::DecisionId;
 use vellum_protocol::prompt::{PromptView, Purpose};
-use vellum_protocol::protocol::{ObjectId, PlayerView, RefusalView, Refused, Side, ZoneName};
+use vellum_protocol::protocol::{
+    Facing, ObjectId, PlayerView, RefusalView, Refused, Side, ZoneName,
+};
 
 mod doors;
 mod exhaust;
 mod face;
+mod note;
 mod permission;
 mod place;
 mod station;
@@ -360,8 +363,8 @@ impl Inspector {
     /// face down or its click was just refused; a finger, which raises no card, sees it whole. A
     /// card in an opponent's command zone, at the end of their hand row, is read whole. An
     /// exiled card in the fan can show a permission tip beside its raised face. A
-    /// face-down card shows its face only to a viewer who knows it, whose view names it: one
-    /// with no name has no face to find.
+    /// face-down card shows its face only to a viewer who knows it, whose view names it. Any
+    /// other viewer reads what everyone knows of it (`FaceList::face_down`).
     fn inspected_now(
         &self,
         frame: &Frame,
@@ -412,7 +415,17 @@ impl Inspector {
         let name = frame.name(element.name);
         // The card's printing, when its object has one, has the art the table drew it with.
         let face = object
-            .and_then(|object| faces.find_object_in_view(object, view))
+            .and_then(|object| {
+                // A player may look at a face-down spell or permanent they control ([CR 708.5]):
+                // "At any time, you may look at a face-down spell you control on the stack or a
+                // face-down permanent you control". Their view names the card behind it.
+                //
+                // [CR 708.5]: https://yawgatog.com/resources/magic-rules/#R7085
+                let own = (object.facing == Facing::Down)
+                    .then(|| faces.find_printed_object(object))
+                    .flatten();
+                own.or_else(|| faces.find_object_in_view(object, view))
+            })
             .or_else(|| faces.find(name))?;
         let card_x =
             || element.corners.iter().map(|corner| corner.x).sum::<f32>() / f32::from(4_u8);

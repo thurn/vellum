@@ -16,7 +16,7 @@ use vellum_protocol::protocol::{
 };
 use vellum_protocol::script::{Act, Fact};
 
-use super::{ANSWER_RULES_SIZE, FaceList, Faces, ListedFace, STACK_RULES_SIZE};
+use super::{ANSWER_RULES_SIZE, FaceList, Faces, ListedFace, STACK_RULES_SIZE, is_face_down_spell};
 use crate::words::Words;
 
 /// The announced value of X for the spell in `slot` on `view`'s stack (including a resolving
@@ -57,6 +57,9 @@ impl Faces {
         name: &str,
         stack_x: Option<u64>,
     ) -> (Option<&ListedFace>, Option<u16>) {
+        if is_face_down_spell(shown) {
+            return self.listed_board_at(self.list.face_down(shown));
+        }
         if shown.cost.is_some()
             || shown.type_line.is_some()
             || shown.copy_name.is_some()
@@ -242,6 +245,7 @@ impl FaceList {
     /// ([`answer_plate`]). Returns whether any face was added.
     pub fn sync_view(&mut self, view: &PlayerView, words: &Words) -> bool {
         let mut added = self.add_class_sections(view);
+        added |= self.sync_face_down(view, words);
         for object in &view.objects {
             let stack_x = (object.zone == ZoneName::Stack)
                 .then(|| stack_spell_x(view, object.slot))
@@ -440,6 +444,9 @@ impl FaceList {
     /// Like [`Self::find_object`], resolving a stack spell's declared X from `stack_x`.
     #[must_use]
     pub fn find_object_with_x(&self, object: &ObjectView, stack_x: Option<u64>) -> Option<FaceId> {
+        if is_face_down_spell(object) || object.printed_name().is_none() {
+            return self.face_down(object);
+        }
         let base = self.find_printed_object(object)?;
         let declared_x = (object.zone == ZoneName::Stack)
             .then(|| {

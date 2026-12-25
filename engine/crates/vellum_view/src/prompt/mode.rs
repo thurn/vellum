@@ -107,7 +107,12 @@ pub enum Way {
     /// A spell or land face of the card that the priority does not offer now, such as a
     /// creature with cycling selected on the opponent's turn or without enough mana to cast
     /// it (`9-iWvWANENU 42:50.37–42:50.90`).
-    UnusableFace { face: u8, label: Msg },
+    UnusableFace {
+        face: u8,
+        label: Msg,
+        /// What the cast pays in place of the mana cost, for the caption over its face.
+        cost: Option<CastingCost>,
+    },
 }
 
 impl Way {
@@ -281,7 +286,9 @@ impl Mode {
                         level,
                         ..
                     } => (ButtonId::Ability { nth }, label, level),
-                    Way::UnusableFace { face, ref label } => (ButtonId::Face { face }, label, None),
+                    Way::UnusableFace {
+                        face, ref label, ..
+                    } => (ButtonId::Face { face }, label, None),
                 };
                 let label = level.map_or_else(|| label.clone(), super::wording::class_level);
                 let mut button = labelled(id, label, matches!(id, ButtonId::Option { .. }), false);
@@ -292,8 +299,10 @@ impl Mode {
                 button
             })
             .collect();
-        let casts_only = ways.iter().all(|way| {
-            matches!(*way, Way::Offered { index, .. } if offered[usize::from(index)].casting.is_some())
+        let casts_only = ways.iter().all(|way| match *way {
+            Way::Offered { index, .. } => offered[usize::from(index)].casting.is_some(),
+            Way::UnusableFace { .. } => true,
+            Way::Unusable { .. } => false,
         });
         let keywords: Vec<_> = ways.iter().filter_map(Way::keyword).collect();
         let has_keyword = !keywords.is_empty();
@@ -330,10 +339,13 @@ impl Mode {
                         level,
                     });
                 }
-                let Way::Offered { index, .. } = *way else {
-                    return None;
+                let costs = match way {
+                    Way::Offered { index, .. } => {
+                        offered[usize::from(*index)].casting.as_deref()?
+                    }
+                    Way::UnusableFace { cost, .. } => cost.as_slice(),
+                    Way::Unusable { .. } => return None,
                 };
-                let costs = offered[usize::from(index)].casting.as_ref()?;
                 let captions: Vec<_> = costs.iter().filter_map(cast_caption).collect();
                 // An option without a known caption still needs its ordinary label when the
                 // cost is the only way to tell it apart.

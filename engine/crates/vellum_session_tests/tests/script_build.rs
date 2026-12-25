@@ -500,8 +500,8 @@ fn a_permanent_put_into_a_library_takes_its_place() {
 }
 
 /// `flip` and `lift`: a manifested card comes onto the battlefield face down, named only for
-/// its controller, and turns face up where it lies. No event says that it turned: the step
-/// closes the script. The opponent's library lies as it was while the choice is made, as
+/// its controller, and turns face up where it lies as soon as its cost is paid, before what
+/// happens next. The opponent's library lies as it was while the choice is made, as
 /// Arena's does for a look that is not a scry; the manifested card then flies from it, and
 /// the other is in the graveyard with no flight.
 #[test]
@@ -538,10 +538,10 @@ fn a_face_down_permanent_flips() {
         text(&[
             "tap #1 (Island) <- you",
             "& tap #3 (Island) <- you",
+            "flip #2 (Snapcaster Mage) <- you",
             "set turn 2 opponent draw",
             "fly #256 library>hand draw",
             "set turn 2 opponent precombatMain",
-            "flip #2 (Snapcaster Mage)",
         ])
     );
     assert_eq!(
@@ -549,10 +549,10 @@ fn a_face_down_permanent_flips() {
         text(&[
             "tap #1 (Island) <- opponent",
             "& tap #3 (Island) <- opponent",
+            "flip #2 (Snapcaster Mage) <- opponent",
             "set turn 2 you draw",
             "fly #256 (Plains) library>hand draw",
             "set turn 2 you precombatMain",
-            "flip #2 (Snapcaster Mage)",
         ])
     );
 }

@@ -48,6 +48,17 @@ hud-inspector-plotted-reminder = This card may be cast as a sorcery on a later t
 hud-inspector-mayhem = Mayhem { $cost }
 # Arena: T3rHEyTB-xw 16:27.3 (the reminder under that title).
 hud-inspector-mayhem-reminder = You may cast this card from your graveyard for { $cost } if you discarded it this turn. Timing rules still apply.
+# Arena: VBLoMG5n7uQ 23:23.5, 17:15.5 (the name and type line of the card that stands for one
+# that is face down).
+hud-inspector-face-down-card = Face Down Card
+# Arena: as `hud-inspector-face-down-card`.
+hud-inspector-face-down-type = Creature
+# Arena: as `hud-inspector-face-down-card` (its text in the chooser, for a card with disguise).
+hud-inspector-face-down-ward = Ward {"{2}"}
+# Arena: VBLoMG5n7uQ 18:24.0 (the note beside the card behind the viewer's face-down card).
+hud-inspector-disguise = Disguise
+# Arena: as `hud-inspector-disguise` (the reminder under that title).
+hud-inspector-disguise-reminder = You may cast this card face down for {"{3}"} as a 2/2 creature with ward {"{2}"}. Turn it face up any time for its disguise cost.
 # Composed: as `hud-inspector-level`. `$owner` is `hud-notices-you` or `hud-notices-opponent`.
 hud-inspector-owner = Owner: { $owner }
 # Composed: as `hud-inspector-level`. The power and toughness now, after the printed ones, with

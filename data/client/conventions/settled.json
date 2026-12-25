@@ -808,6 +808,17 @@
         "press card \"Grand Entryway\""
       ],
       "shows": "button \"Unlock\""
+    },
+    "Disguised and cloaked permanents": {
+      "recording": "disguise-chooser",
+      "at": "end",
+      "shows": "text \"Disguise\""
+    },
+    "A card turning face up": {
+      "recording": "abhorrent-oculus/a-manifested-creature-turns-face-up-for-its-mana-cost-entering-no-more",
+      "at": "step:15.1.0",
+      "still": false,
+      "shows": "card \"Snapcaster Mage\" battlefield.yours.creatures interactive moving"
     }
   }
 }

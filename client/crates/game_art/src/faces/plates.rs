@@ -214,6 +214,9 @@ impl FaceList {
     /// card's ordinary face. Allocates nothing.
     #[must_use]
     pub fn ability_source(&self, name: &str, printing: Option<PrintingIx>) -> Option<FaceId> {
+        if name.is_empty() {
+            return self.face_down_source();
+        }
         (printing.and_then(|ix| self.printing(ix))).or_else(|| self.find(name))
     }
 

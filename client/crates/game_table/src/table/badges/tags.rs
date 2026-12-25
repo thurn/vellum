@@ -386,7 +386,7 @@ impl Badges {
         );
         let glyphs = &line.block.glyphs[..line.kept];
         self.glyphs(
-            copy_style(self.tuning()),
+            (&line.block, copy_style(self.tuning())),
             glyphs,
             (pen, k, badge::COPY_INK),
             (card, on),
@@ -429,16 +429,11 @@ impl Badges {
         let pen = Vec2::new(left, plate.at.y + text / 2.0);
         let ink = (pen, k, color::TYPE);
         let glyphs = &line.block.glyphs[..line.kept];
-        self.glyphs(note_style(self.tuning()), glyphs, ink, (card, on), builder);
+        let style = note_style(self.tuning());
+        self.glyphs((&line.block, style), glyphs, ink, (card, on), builder);
         if let Some((at, block)) = ellipsis {
             let pen = (pen + Vec2::new(at * k, 0.0), k, color::TYPE);
-            self.glyphs(
-                note_style(self.tuning()),
-                &block.glyphs,
-                pen,
-                (card, on),
-                builder,
-            );
+            self.glyphs((block, style), &block.glyphs, pen, (card, on), builder);
         }
         true
     }
@@ -483,8 +478,12 @@ fn said<'a>(
             let side = shows_protector(object)?;
             Some(protector[usize::from(side != Side::YOU)].as_str())
         })
-        // A disguised or cloaked permanent's ward, the one thing its face-down card says.
-        .or(object.ward.as_deref())
+        // A disguised or cloaked permanent's ward, the one thing its face-down card says. A spell
+        // says it on its face.
+        .or_else(|| {
+            let permanent = object.zone == ZoneName::Battlefield;
+            object.ward.as_deref().filter(|_| permanent)
+        })
 }
 
 /// The subtypes on a land's changed type line (the part after `" — "`), e.g. `"Mountain"` for

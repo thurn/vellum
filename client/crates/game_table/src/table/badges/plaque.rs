@@ -8,6 +8,7 @@ use vellum_protocol::protocol::{ObjectView, StationView};
 use super::{Badges, On, Plate};
 use crate::faces::ListedFace;
 use game_art::badges::{Label, plaque};
+use game_art::faces::is_face_down_spell;
 
 impl Badges {
     /// The number at the left foot changes with devotion, independently of the plaque at
@@ -96,6 +97,10 @@ impl Badges {
         left: &mut usize,
         builder: &mut FrameBuilder,
     ) -> f32 {
+        // The face of a spell cast face down prints its power and toughness, as Arena's does.
+        if is_face_down_spell(object) {
+            return corner.x;
+        }
         let Some((label, fill)) = plaque(object, face) else {
             return corner.x;
         };

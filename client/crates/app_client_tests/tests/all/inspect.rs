@@ -8,7 +8,7 @@ use kit_probe::agent::Rule;
 use kit_ui::input::{AssetReady, FaceSize, Rect, Size};
 use vellum_card_records::{TokenMakers, fixture_message};
 use vellum_protocol::ipc::FixtureMessage;
-use vellum_protocol::protocol::{CardType, Side, ZoneName};
+use vellum_protocol::protocol::{CardType, Facing, Side, ZoneName};
 use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 
 const WINDOW: Size = Size {
@@ -387,6 +387,32 @@ fn a_raised_mayhem_card_explains_its_cost() {
     hover(&mut page, "card \"Thirst for Discovery\"");
     page.find("region \"Mayhem {1}{U}\"");
     assert!(inspector(&mut page).is_none());
+}
+
+/// The player who controls a face-down creature reads the card behind it, with what disguise does,
+/// and the other player reads what everyone knows of it
+/// ([CR 708.5](https://yawgatog.com/resources/magic-rules/#R7085)).
+#[test]
+fn a_face_down_card_is_read_by_its_controller_alone() {
+    let mut view = table();
+    let mut face_down = |side, known: bool| {
+        let card = view.card(ZoneName::Battlefield, side, "Unyielding Gatekeeper");
+        card.types = vec![CardType::Creature];
+        card.facing = Facing::Down;
+        card.ward = Some("Ward {2}".to_owned());
+        if !known {
+            card.name = None;
+        }
+        card.slot
+    };
+    let (mine, theirs) = (face_down(Side::YOU, true), face_down(Side::OPPONENT, false));
+    let mut page = page(&view);
+    hover(&mut page, &format!("card #{}", mine.0));
+    page.find("region \"Unyielding Gatekeeper, inspected\"");
+    page.find("text \"Disguise\"");
+    hover(&mut page, &format!("card #{}", theirs.0));
+    page.find("region \"Face Down Card, inspected\"");
+    assert!(page.try_find("text \"Disguise\"").is_err());
 }
 
 #[test]

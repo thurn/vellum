@@ -109,7 +109,7 @@ impl FaceList {
             mode: None,
             declared_x: None,
             adventure: None,
-            half: false,
+            half: printed.half,
             room,
         });
         self.custom_plates.push(CustomPlate {

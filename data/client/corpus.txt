@@ -2593,6 +2593,8 @@ disdainful-stroke/cannot-target-a-face-down-exalted-angel
 disdainful-stroke/cannot-target-a-spell-with-mana-value-three
 disdainful-stroke/counters-a-spell-with-mana-value-four
 disdainful-stroke/counts-the-chosen-x-of-a-spell-on-the-stack
+disguise-chooser
+disguise-chooser-face-up-alone
 dismember/paid-with-mana
 dismember/paid-with-mana-0
 dismember/under-thalia-costs-one-more-with-both-symbols-paid-with-life

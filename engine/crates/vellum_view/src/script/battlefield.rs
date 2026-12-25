@@ -3,7 +3,9 @@
 use super::build::Builder;
 use super::moves::{counted, set_counters};
 use super::{Act, Fact, Subject, Tally};
-use crate::protocol::{Counter, CounterAction, DesignationView, DoorSide, ObjectId, StackItem};
+use crate::protocol::{
+    Counter, CounterAction, DesignationView, DoorSide, Facing, ObjectId, StackItem, ZoneName,
+};
 
 impl Builder<'_> {
     /// The next event can already use the new slot, even if the token leaves before
@@ -92,7 +94,8 @@ impl Builder<'_> {
         action: CounterAction,
         cause: Option<Subject>,
     ) {
-        self.turn_up_with_counter(slot, counter, by, cause);
+        // A counter put on a permanent as it turns face up (megamorph) lands on its new face.
+        self.turn_up(slot, cause);
         let Some(mut object) = self.table.objects.get(&slot).cloned() else {
             return;
         };
@@ -125,25 +128,25 @@ impl Builder<'_> {
         self.emit(Act::Count { tally }, cause);
     }
 
-    /// A permanent turned face up that gets a counter as it does (megamorph) turns over in a
-    /// step before the counter's, so the counter is placed on the face that shows it
-    /// ([CR 702.37b](https://yawgatog.com/resources/magic-rules/#R70237b): "As this permanent is
-    /// turned face up, put a +1/+1 counter on it if its megamorph cost was paid to turn it face
-    /// up."). The view's end says the face; the +1/+1 counter's
-    /// power and toughness are left for the counter's own step.
-    fn turn_up_with_counter(
-        &mut self,
-        slot: ObjectId,
-        counter: Counter,
-        by: i64,
-        cause: Option<Subject>,
-    ) {
+    /// The permanent in `slot` turns face up, in a step before what follows from it: the counter
+    /// of a megamorph cost ([CR 702.37b](https://yawgatog.com/resources/magic-rules/#R70237b): "As
+    /// this permanent is turned face up, put a +1/+1 counter on it if its megamorph cost was paid
+    /// to turn it face up."), and an ability that triggers on it, which goes on the stack from the
+    /// card with its new face (`VBLoMG5n7uQ` 58:39.0). The view's end says the face. The power and
+    /// toughness of the counters it has not been given yet are left for their own steps.
+    ///
+    /// A permanent that has left the battlefield by the view's end shows its face as it leaves.
+    pub(super) fn turn_up(&mut self, slot: ObjectId, cause: Option<Subject>) {
         let (Some(now), Some(next)) =
             (self.table.objects.get(&slot), self.after.objects.get(&slot))
         else {
             return;
         };
-        if now.facing == next.facing {
+        if now.facing != Facing::Down
+            || next.facing != Facing::Up
+            || now.zone != ZoneName::Battlefield
+            || next.zone != ZoneName::Battlefield
+        {
             return;
         }
         let mut object = now.clone();
@@ -152,14 +155,15 @@ impl Builder<'_> {
         object.other_face.clone_from(&next.other_face);
         object.types.clone_from(&next.types);
         object.keywords.clone_from(&next.keywords);
+        object.ward.clone_from(&next.ward);
         object.pt = next.pt;
         object.copy_pt = next.copy_pt;
         object.copy_name.clone_from(&next.copy_name);
-        if counter == Counter::PlusOne
-            && let Some(pt) = &mut object.pt
-        {
-            pt.power = pt.power.saturating_sub(by);
-            pt.toughness = pt.toughness.saturating_sub(by);
+        let coming = |counter| counted(&next.counters, counter) - counted(&now.counters, counter);
+        let raised = coming(Counter::PlusOne) - coming(Counter::MinusOne);
+        if let Some(pt) = &mut object.pt {
+            pt.power = pt.power.saturating_sub(raised);
+            pt.toughness = pt.toughness.saturating_sub(raised);
         }
         self.emit(Act::Flip { object }, cause);
     }

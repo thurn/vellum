@@ -217,6 +217,19 @@ restore the old behavior.
   refusal sound and changes nothing. Only the cards that can be picked have cyan
   outlines. Picking a creature removes the outlines of the other creatures, and
   they can no longer be picked (krskVfn2v5Q 23:46.5, krskVfn2v5Q 23:52.6).
+- **A card turning face up.** A face-down permanent turning face up enlarges in
+  place and flips, where Arena shows a flash. The lands tap first, nothing goes
+  on the stack for the turning, and an ability that triggers on it goes on the
+  stack from the permanent with its new face. One leaving reveals its face
+  during its flight, and one that leaves for a hand or a library, where no face
+  shows, joins the Revealed Cards as it goes (by-5hcb, by-thod). The lands tap
+  and light runs from them to the card. The card flashes orange, is dark for an
+  instant in black smoke, and is then the real card in the same place, still
+  tapped or untapped as it was. The trigger on turning face up goes on the stack
+  as the card flashes, before its new face is lit. Killed, Arena's face-down
+  card dissolves as a card back and a "Revealed Cards" panel then shows its face
+  at the top left (VBLoMG5n7uQ 58:39.0, VBLoMG5n7uQ 58:39.75, VBLoMG5n7uQ
+  58:40.5, I3Te0m1bBFw 29:42.9).
 - **A card you may cast from outside your hand.** While you may cast a card from
   your graveyard (flashback, escape, or a permanent that lets you) or from exile
   (Ragavan, Elite Spellbinder, adventures, warp, or plot), it lies at the right
@@ -1162,6 +1175,33 @@ restore the old behavior.
   keyword panel reads "A creature with defender can't attack." A creature with
   defender gets no attack glow when attackers are chosen (pE4XSNi-nZc 0:17.0,
   qF4GF-vfc8Y 0:47.5, XYkigNjhINU 22:34.0).
+- **Disguised and cloaked permanents.** A card in hand with disguise opens
+  "Choose One" with its face-up cast at the left, whose text leaves out the
+  disguise line, and at the right, under "Cast With" and "Disguise", a card of
+  Vellum's own for the face-down cast: "Face Down Card", "Creature", "Ward {2}",
+  2/2 and the cost {3}, in Vellum's frame around the art of the card back. A way
+  that cannot be paid for is dimmed. The spell is that same card on the stack,
+  without the cost, for both players. On the battlefield the permanent is a card
+  back with the line "Ward {2}" near its top, and no name. Inspecting it shows
+  its controller the real card, with the note "Disguise" and its reminder under
+  a card with disguise, and shows the other player "Face Down Card". Its ward
+  trigger is an ability of "Face Down Card" for both players. A turn-face-up
+  action that can pay its mana cost or its morph cost offers two buttons, "Pay
+  mana cost" and "Pay morph cost", each followed by the cost it pays; one that
+  has a single route shows that route's cost on its button. Morph and megamorph
+  follow disguise, with "Morph" or "Megamorph" in the caption and no ward. They
+  are still not seen in Arena. "Choose One" shows the card without its disguise
+  line at the left and "Face Down Card" at the right, a gray 2/2 creature with
+  "Ward {2}", the cost {3} and a yellow mask badge. "Cast With" and "Disguise"
+  appear over it a moment later. A way that cannot be paid for has no outline.
+  The spell crosses to the stack as the real card and turns into "Face Down
+  Card" there. The permanent is a small card named "Face Down Card" with a ward
+  badge, in dark smoke with a purple glow, for both players. Its controller,
+  hovering it, sees the real card with the note "Disguise" beside it. Its ward
+  trigger is titled "Face Down Card", with a blue ring round the permanent. A
+  cloaked permanent looks the same (VBLoMG5n7uQ 17:13.5, VBLoMG5n7uQ 23:23.5,
+  VBLoMG5n7uQ 31:05.7, VBLoMG5n7uQ 17:15.5, VBLoMG5n7uQ 18:24.0, VBLoMG5n7uQ
+  18:25.0, VBLoMG5n7uQ 16:03.0).
 - **Dividing among targets.** Each target wears its share on its card, between a
   step that raises it and a step that lowers it, under the arrow to it; "Submit"
   answers once everything is given out. The prompt says after what it asks how
@@ -2042,13 +2082,6 @@ recordings do not show them.
   cards off its ends: a row shrinks its cards far enough that it scrolls only on
   a board far larger than any game reaches. On a phone a crowded row collapses
   into one pile instead ("A crowded row on a phone").
-- **A card turning face up.** A face-down permanent turning face up enlarges in
-  place and flips; one leaving reveals its face during its flight, and one that
-  leaves for a hand or a library, where no face shows, joins the Revealed Cards
-  as it goes. Nothing turns face up in the recordings, and one face-down card is
-  seen leaving (by-5hcb, by-thod). Killed, Arena's face-down card dissolves as a
-  card back and a "Revealed Cards" panel then shows its face at the top left
-  (I3Te0m1bBFw 29:42.9).
 - **A card whose art is still loading.** Arena downloads its art before a match,
   so its recordings never show a card waiting for it. Until a card's scan
   arrives, the card shows the stand-in picture with the opponent's thinking
@@ -2660,16 +2693,6 @@ recordings do not show them.
   number, ended by Submit 0), titled "Sacrifice any number of creatures". The
   devourer enters with its counters in the counter badge. No recording shows
   devour.
-- **Disguised and cloaked permanents.** Disguised and cloaked permanents are
-  face-down cards with a ward {2} badge: the existing face-down card, with the
-  line "Ward {2}" near its top for both players, and no name or text. The
-  inspector, where a face-down permanent has one, shows the same ward and
-  nothing else about the card. A turn-face-up action that can pay its mana cost
-  or its morph cost offers two buttons, "Pay mana cost" and "Pay morph cost",
-  each followed by the cost it pays; one that has a single route shows that
-  route's cost (the morph, megamorph or disguise cost) on its button. A
-  megamorph counter is put on with the +1/+1 counter motion as the card turns
-  face up. No recording has a disguised, cloaked or megamorph permanent.
 - **Distributing counters.** Distributing counters uses the distribute-damage
   prompt. A number badge appears on each target, and the title reads “Distribute
   counters among …” over a Submit button.

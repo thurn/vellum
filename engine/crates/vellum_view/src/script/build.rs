@@ -446,6 +446,7 @@ impl<'a> Builder<'a> {
                 blocker, attacker, ..
             } => self.block(blocker, attacker, cause),
             &GameEvent::StepBegins { step, active } => self.step_begins(i, step, active),
+            &GameEvent::TurnedFaceUp { slot } => self.turn_up(slot, cause),
             &GameEvent::GainControl { slot, player } => self.gain_control(slot, player, cause),
             &GameEvent::Attached { slot, host } => self.move_attachment(slot, Some(host), cause),
             &GameEvent::PermanentAffected {
