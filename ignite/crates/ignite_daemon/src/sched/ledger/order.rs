@@ -158,6 +158,7 @@ impl Ledger {
             .request
             .cores
             .clamp(1, self.limits.max_for(&waiter.request))
+            .min(self.room_beside(&waiter.request).unwrap_or(u32::MAX).max(1))
     }
 
     pub(super) fn record_core_waits(&mut self, waiting_for_cores: &BTreeSet<u64>, now: Timestamp) {

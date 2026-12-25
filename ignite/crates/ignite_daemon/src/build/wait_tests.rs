@@ -442,3 +442,76 @@ fn a_build_waiting_for_another_sessions_test_does_not_name_it() {
     let said = wait_behind_a_test("other-test", "s-2", "new");
     assert_eq!(said, "published products in use in tree-01");
 }
+
+/// A gate that is refused has no more use for the builds its listing waits for. Such a build
+/// ends, unless another command waits for it.
+#[test]
+fn a_build_its_gate_leaves_ends_unless_another_command_waits_for_it() {
+    let f = fixture("left-build", true);
+    f.launcher.state.lock().unwrap().ends_unwanted = true;
+    let build = |left: &crate::steps::leave::Leave| {
+        let (manager, left) = (Arc::clone(&f.manager), Arc::clone(left));
+        thread::spawn(move || {
+            let _left = crate::steps::leave::enter(&[left]);
+            manager.ensure(&tree(), "tests", &[])
+        })
+    };
+    let raise = |left: &crate::steps::leave::Leave| {
+        left.store(true, std::sync::atomic::Ordering::SeqCst);
+    };
+
+    let alone = crate::steps::leave::Leave::default();
+    let gate = build(&alone);
+    f.launcher.wait_for(|s| s.active == 1);
+    raise(&alone);
+    assert!(matches!(gate.join().unwrap(), BuildResult::Failed { .. }));
+    assert_eq!(f.launcher.with(|s| (s.active, s.ended)), (0, 1));
+
+    // The build that was ended is not remembered as a failure, so the next one builds.
+    let (first, second) = (
+        crate::steps::leave::Leave::default(),
+        crate::steps::leave::Leave::default(),
+    );
+    let gate = build(&first);
+    f.launcher.wait_for(|s| s.active == 1);
+    let other = build(&second);
+    until_waiting(&f.manager, (1, 0));
+    raise(&first);
+    let looks = f.launcher.with(|s| s.wanted);
+    f.launcher.wait_for(|s| s.wanted > looks + 1);
+    f.launcher.release_one();
+    f.launcher.release_one();
+    assert!(matches!(gate.join().unwrap(), BuildResult::Built { .. }));
+    assert_eq!(other.join().unwrap(), BuildResult::Current);
+    assert_eq!(f.launcher.with(|s| (s.builds, s.ended)), (2, 1));
+}
+
+/// A request that joined a build too late to keep it going builds for itself.
+#[test]
+fn a_request_that_joined_an_ended_build_builds_again() {
+    use crate::steps::leave::Kept as _;
+    let f = fixture("ended-build", true);
+    f.launcher.state.lock().unwrap().ends_unwanted = true;
+    let steps = Steps::new(Arc::new(ignite_core::time::SystemClock));
+    let gate = steps.begin(Kind::Verb("land".to_owned()), Work::default());
+    let owner = {
+        let (manager, gate) = (Arc::clone(&f.manager), Arc::clone(&gate));
+        thread::spawn(move || {
+            let _entered = gate.enter();
+            manager.ensure(&tree(), "tests", &[])
+        })
+    };
+    f.launcher.wait_for(|s| s.active == 1);
+    // The build was given up just before the other request joined it.
+    let flight = lock(&f.manager.state).flights.values().next().cloned();
+    assert!(!flight.unwrap().kept(false));
+    let manager = Arc::clone(&f.manager);
+    let joined = thread::spawn(move || manager.ensure(&tree(), "tests", &[]));
+    until_waiting(&f.manager, (1, 0));
+    gate.finish();
+    f.launcher.wait_for(|s| s.ended == 1 && s.active == 1);
+    f.launcher.release_one();
+    f.launcher.release_one();
+    assert!(matches!(owner.join().unwrap(), BuildResult::Failed { .. }));
+    assert!(matches!(joined.join().unwrap(), BuildResult::Built { .. }));
+}

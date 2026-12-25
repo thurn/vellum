@@ -17,6 +17,7 @@ mod deferred_listings;
 mod dependents;
 mod digest_gate;
 mod early_failures;
+mod early_lints;
 mod express;
 mod fail_fast;
 mod flaky;

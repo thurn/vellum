@@ -368,12 +368,12 @@ impl SupervisedLauncher {
         output: Option<&dyn Fn(&Path)>,
     ) -> RunResult {
         // The work this command is part of (see `crate::steps`). Once someone asks that work to
-        // stop, or its owner finishes, its commands are ended and no new one starts.
-        let activity = crate::steps::current();
-        let either =
-            || cancelled.is_some_and(|c| c()) || activity.as_ref().is_some_and(|a| a.cancelled());
-        let cancelled: Option<&(dyn Fn() -> bool + Sync)> =
-            (cancelled.is_some() || activity.is_some()).then_some(&either);
+        // stop, or its owner finishes, its commands are ended and no new one starts, except that
+        // a build goes on for another request that waits for it (see `crate::steps::leave`).
+        let watched = cancelled.is_some() || crate::steps::current().is_some();
+        let unwanted = crate::steps::leave::canceller();
+        let either = || cancelled.is_some_and(|c| c()) || unwanted();
+        let cancelled: Option<&(dyn Fn() -> bool + Sync)> = watched.then_some(&either);
         if either() {
             return stopped(spec);
         }

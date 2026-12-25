@@ -22,7 +22,7 @@ use super::package_listings::Reuse;
 use super::time_lines::Stopwatch;
 
 /// The landing gate's test for a family it leaves unlisted, given its name and declaration.
-pub(crate) type Cold<'a> = &'a dyn Fn(&str, &Family) -> bool;
+pub(crate) type Cold<'a> = &'a (dyn Fn(&str, &Family) -> bool + Sync);
 
 /// How the landing gate lists: `cold` says which families it leaves unlisted before listing,
 /// and `defer` moves to `run.cold_families` each family whose listing failed only because the
@@ -751,6 +751,7 @@ pub(super) fn on_threads<I: Send, T: Send>(
     work: impl Fn(I, &mut CheckRun) -> T + Sync,
 ) -> Vec<(T, CheckRun)> {
     let activity = crate::steps::current();
+    let leaves = crate::steps::leave::flags();
     let timing = crate::steps::timing::fork(activity.as_ref(), items.len());
     let work = &work;
     thread::scope(|scope| {
@@ -758,8 +759,9 @@ pub(super) fn on_threads<I: Send, T: Send>(
             .into_iter()
             .map(|item| {
                 let activity = activity.clone();
-                let timing = timing.as_ref();
+                let (timing, leaves) = (timing.as_ref(), &leaves);
                 scope.spawn(move || {
+                    let _leaves = crate::steps::leave::enter(leaves);
                     let _entered = activity.as_ref().map(crate::steps::Activity::enter);
                     let _timed = timing.map(crate::steps::timing::Fork::enter);
                     let mut own = CheckRun::default();

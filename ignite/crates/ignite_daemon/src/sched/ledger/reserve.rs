@@ -311,6 +311,7 @@ impl Ledger {
                 priority_ticket: None,
                 urgency: None,
                 run: None,
+                beside: None,
             },
         );
         Some(extra)
@@ -455,6 +456,7 @@ impl Ledger {
                 priority_ticket: waiter.request.priority_ticket.clone(),
                 urgency: waiter.request.urgency,
                 run: waiter.request.run.then_some(RunAge::Since(now)),
+                beside: waiter.request.beside.clone(),
             },
         );
         Grant {

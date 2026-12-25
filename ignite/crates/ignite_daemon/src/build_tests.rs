@@ -40,6 +40,11 @@ struct Launched {
     /// Outputs that the next build commands fail with, exit code 101, one each, before
     /// `failing` applies.
     fail_with: std::collections::VecDeque<String>,
+    /// Ends a running build once its thread's work is no longer wanted, as the supervisor does.
+    ends_unwanted: bool,
+    /// The builds that were ended so, and how often a running one was found to be wanted.
+    ended: usize,
+    wanted: usize,
 }
 
 impl TestLauncher {
@@ -129,8 +134,23 @@ impl Launcher for TestLauncher {
         state.active += 1;
         state.max_active = state.max_active.max(state.active);
         self.changed.notify_all();
+        let unwanted = crate::steps::leave::canceller();
         while self.gated && state.released < mine {
-            state = self.changed.wait(state).unwrap();
+            if state.ends_unwanted && unwanted() {
+                state.active -= 1;
+                state.ended += 1;
+                self.changed.notify_all();
+                let output = self.dir.join(format!("build-{n}.txt"));
+                fs::write(&output, "ended\n").unwrap();
+                return RunResult {
+                    exit: None,
+                    ..done(output)
+                };
+            }
+            state.wanted += 1;
+            self.changed.notify_all();
+            let turn = std::time::Duration::from_millis(5);
+            state = self.changed.wait_timeout(state, turn).unwrap().0;
         }
         let (_, units) = spec.env.iter().find(|(k, _)| k == UNITS_ENV).unwrap();
         fs::write(units, state.units.join("\n")).unwrap();

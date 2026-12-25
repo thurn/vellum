@@ -12,10 +12,11 @@ use ignite_core::time::Timestamp;
 use ignite_core::traits::Reserve;
 
 use super::measured::{GrantUse, Pressure};
-use super::{Grant, GrantRequest, Limits, Urgency};
+use super::{Beside, Grant, GrantRequest, Limits, Urgency};
 
 mod admission;
 mod alone;
+mod beside;
 mod observe;
 mod order;
 mod reserve;
@@ -90,6 +91,8 @@ struct Held {
     /// For an `ignite run` or a justiciar's test, whether it has become `batch`
     /// ([`Ledger::age_runs`]).
     run: Option<RunAge>,
+    /// The part of a landing's gate it belongs to while lint checks run beside its listing.
+    beside: Option<Beside>,
 }
 
 impl Held {
@@ -256,6 +259,7 @@ impl Ledger {
                 priority_ticket: None,
                 urgency: None,
                 run: None,
+                beside: None,
             },
         );
         id
@@ -386,11 +390,11 @@ impl Ledger {
         if let Some(class) = highest_waiting {
             step.resized.extend(self.shrink_to_share(class, now));
         }
+        self.give_to_lints(&mut step.resized);
         self.resize_alone(&waiting_for_cores, pressed, &mut step.resized);
         // When grants that lent cores use them again, the machine is over: `idle` work gives
         // them back first.
-        let wanted = wanted_by_blocked.saturating_sub(free);
-        step.stop = self.stop_idle(wanted.max(self.over()));
+        step.stop = self.stop_idle(wanted_by_blocked.saturating_sub(free).max(self.over()));
         step.stop.extend(self.stop_idle_holding_wanted_resources());
         step.stop.extend(self.stop_all_if_draining());
         step
@@ -469,9 +473,10 @@ impl Ledger {
             .held
             .iter()
             .filter(|(_, h)| h.rank() == class && !h.stopping)
-            .filter_map(|(&id, h)| Some((id, h.grows_to?.checked_sub(h.cores)?)))
+            .map(|(&id, h)| (id, self.missing(h)))
             .filter(|&(_, missing)| missing > 0)
             .collect();
+        let short = self.one_of_each_landing(short);
         if short.is_empty() || room + agent_room == 0 {
             return Vec::new();
         }
@@ -499,7 +504,7 @@ impl Ledger {
         self.held
             .values()
             .filter(|h| h.rank() == class && !h.stopping && !h.became_batch())
-            .filter_map(|h| Some(h.grows_to?.saturating_sub(h.cores)))
+            .map(|h| self.missing(h))
             .sum()
     }
 

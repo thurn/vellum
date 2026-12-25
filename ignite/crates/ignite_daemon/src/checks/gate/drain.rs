@@ -331,7 +331,7 @@ impl Launcher for PeerCommands {
 }
 
 /// `ctx` with a launcher that ends each command once `stop` is raised.
-pub(super) fn ending(ctx: &Context, stop: &Arc<AtomicBool>) -> Context {
+pub(in crate::checks) fn ending(ctx: &Context, stop: &Arc<AtomicBool>) -> Context {
     let mut ctx = ctx.clone();
     ctx.launcher = Arc::new(PeerCommands {
         launcher: ctx.launcher.clone(),

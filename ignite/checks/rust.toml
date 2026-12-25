@@ -199,6 +199,10 @@ builds = true
 # Running all pending packages in one Cargo invocation avoids repeating Cargo startup and
 # lock overhead across multiple tip batches.
 single_batch = true
+# A landing's gate starts it beside the listing builds. In the 48 hours to 10:40 PM Pacific on
+# December 24, 2026, this family refused 13 landings, `pyre` 10 and `client-clippy` 3, and the 26
+# spent 139 of their 406 minutes waiting for listing builds that a refusal does not need.
+early = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rust clippy list"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rust clippy run {checks}"
 inputs = [

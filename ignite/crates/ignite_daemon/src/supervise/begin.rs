@@ -18,7 +18,9 @@ use ignite_os::jobserver;
 use super::grants::{GrantFile, GrantGuard, watch_for_stop};
 use super::jobserver::compiles_only;
 use super::{CORES, Run, Started, SupervisedLauncher, peaks};
-use crate::sched::{Grant, GrantRequest, RunGrant};
+use ignite_core::traits::Reserve;
+
+use crate::sched::{Beside, Grant, GrantRequest, RunGrant};
 
 /// A command whose last runs each used less CPU than this, in milliseconds, is quick: it starts
 /// at once on one core instead of waiting for a grant. `uv sync`, which builds the Python
@@ -31,6 +33,17 @@ const QUICK_RUNS: usize = 5;
 
 /// The variables of a grant that a test runner takes its number of threads from when it starts.
 const TEST_THREADS: [&str; 2] = ["NEXTEST_TEST_THREADS", "RUST_TEST_THREADS"];
+
+/// The cores set aside for `spec`, and for a landing's lint checks and the listing beside them,
+/// which have none set aside, the part they belong to.
+fn reserve_of(spec: &CommandSpec) -> (Option<Reserve>, Option<Beside>) {
+    let lint = match spec.reserve {
+        Some(Reserve::LandingLint) => true,
+        Some(Reserve::LandingListing) => false,
+        other => return (other, None),
+    };
+    (None, spec.tree.clone().map(|tree| Beside { tree, lint }))
+}
 
 /// What [`SupervisedLauncher::grant`] got for a command.
 pub(super) struct Granted {
@@ -138,6 +151,7 @@ impl SupervisedLauncher {
             .filter(|_| jobserver::AVAILABLE)
             .zip(self.scheduler.as_ref())
             .map(|(file, scheduler)| (file, scheduler.max_alone()));
+        let (reserve, _) = reserve_of(spec);
         let file = GrantFile {
             class,
             cores: grant.cores,
@@ -145,7 +159,7 @@ impl SupervisedLauncher {
             asked: Some(spec.cores),
             follows,
             shrinks,
-            reserve: spec.reserve,
+            reserve,
             priority_ticket: grant.priority_ticket.clone(),
             urgency: grant.urgency,
             run,
@@ -154,7 +168,7 @@ impl SupervisedLauncher {
         if let Some(threads) = self
             .scheduler
             .as_ref()
-            .and_then(|scheduler| scheduler.test_threads(class, spec.reserve))
+            .and_then(|scheduler| scheduler.test_threads(class, reserve))
         {
             for (name, value) in &mut env {
                 if TEST_THREADS.contains(&name.as_str()) {
@@ -282,6 +296,7 @@ impl SupervisedLauncher {
             .as_ref()
             .map(|priority| priority.place(spec))
             .unwrap_or_default();
+        let (reserve, beside) = reserve_of(spec);
         let request = GrantRequest {
             class: placing.class.unwrap_or(spec.class),
             cores: spec.cores,
@@ -292,10 +307,11 @@ impl SupervisedLauncher {
             shrinks,
             grows: spec.grows,
             cores_file,
-            reserve: spec.reserve,
+            reserve,
             priority_ticket: placing.priority_ticket,
             urgency: placing.urgency,
             run: super::run_verb::is_run(spec),
+            beside,
         };
         let grant = match since {
             Some(since) => scheduler.acquire_since(&request, since, cancelled),

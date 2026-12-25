@@ -135,7 +135,7 @@ impl Ledger {
             || self
                 .held
                 .values()
-                .any(|h| h.class != Class::Idle && h.grows_to.is_some_and(|to| h.cores < to));
+                .any(|h| h.class != Class::Idle && self.missing(h) > 0);
         let committed = self.committed_cores();
         let changes: BTreeMap<u64, u32> = if wanted || committed > self.limits.cores {
             self.held

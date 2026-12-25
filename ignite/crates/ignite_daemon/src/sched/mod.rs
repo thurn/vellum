@@ -138,6 +138,18 @@ pub struct GrantRequest {
     pub urgency: Option<Urgency>,
     /// An `ignite run` command, which nobody has sized (see `runs.rs`).
     pub run: bool,
+    /// For a landing's lint checks and the listing they run beside, whose cores are counted
+    /// together (see `ledger/beside.rs`).
+    pub beside: Option<Beside>,
+}
+
+/// One of the two parts of a landing's gate that run at the same time.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Beside {
+    /// The landing's tree, which tells its commands from another landing's.
+    pub tree: ignite_core::ids::TreeId,
+    /// A lint check, or a build it needs. Otherwise a listing, or a build that needs.
+    pub lint: bool,
 }
 
 /// Cores and resources held until released with [`Scheduler::release`].

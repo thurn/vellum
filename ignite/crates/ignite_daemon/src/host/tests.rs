@@ -94,6 +94,7 @@ fn grant_request(spec: &CommandSpec) -> GrantRequest {
         priority_ticket: None,
         urgency: None,
         run: false,
+        beside: None,
     }
 }
 

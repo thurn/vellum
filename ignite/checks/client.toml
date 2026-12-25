@@ -389,6 +389,10 @@ adapter = "jsonl"
 platforms = "any"
 needs = ["python-env"]
 always = true
+# A landing's gate starts it beside the listing builds, for the reason beside `clippy` in
+# `rust.toml`. `client-phone-clippy` does not: its build is as large as the ones it would run
+# beside.
+early = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-format list"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-format run {checks}"
 inputs = [

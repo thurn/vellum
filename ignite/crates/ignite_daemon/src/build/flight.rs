@@ -2,6 +2,7 @@
 //! guard that frees its output directories however the build ends.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError, Weak};
 use std::time::Duration;
 
@@ -11,6 +12,7 @@ use ignite_core::traits::BuildResult;
 
 use super::store::Change;
 use super::{BuildManager, Request, State, lock};
+use crate::steps::leave::Kept;
 use crate::steps::{Activity, Kind};
 
 /// How often a request waiting on another build checks whether its own work was asked to stop.
@@ -27,6 +29,24 @@ pub(super) struct Flight {
     result: Mutex<Option<BuildResult>>,
     adopted: bool,
     done: Condvar,
+    /// The requests that joined the build and wait for it.
+    waiters: AtomicU32,
+    /// The build was ended because nobody wanted it, so its failure says nothing about the
+    /// product, and a request that joined it too late builds for itself.
+    abandoned: AtomicBool,
+}
+
+impl Kept for Flight {
+    fn kept(&self, stopped: bool) -> bool {
+        if self.abandoned.load(Ordering::SeqCst) {
+            return false;
+        }
+        let kept = !stopped && self.waiters.load(Ordering::SeqCst) > 0;
+        if !kept {
+            self.abandoned.store(true, Ordering::SeqCst);
+        }
+        kept
+    }
 }
 
 impl Flight {
@@ -43,6 +63,8 @@ impl Flight {
             result: Mutex::default(),
             adopted: false,
             done: Condvar::new(),
+            waiters: AtomicU32::new(0),
+            abandoned: AtomicBool::new(false),
         }
     }
 
@@ -74,6 +96,20 @@ impl Flight {
                 requested.product
             );
         }
+    }
+
+    /// [`Flight::wait`], counted as a request that keeps the build going when the one that
+    /// started it is gone ([`Kept`]).
+    pub(super) fn join(&self, stopped: &dyn Fn() -> bool) -> Option<BuildResult> {
+        self.waiters.fetch_add(1, Ordering::SeqCst);
+        let result = self.wait(stopped);
+        self.waiters.fetch_sub(1, Ordering::SeqCst);
+        result
+    }
+
+    /// Whether `result` is a failure only because nobody wanted the build when it was ended.
+    pub(super) fn ended_unbuilt(&self, result: Option<&BuildResult>) -> bool {
+        matches!(result, Some(BuildResult::Failed { .. })) && self.abandoned.load(Ordering::SeqCst)
     }
 
     /// Waits for the build's result. Returns `None` once `stopped` is true, which is asked every

@@ -483,6 +483,7 @@ fn request(spec: &CommandSpec, state: &State) -> GrantRequest {
                 .and_then(|t| state.ticket_urgency(t))
         }),
         run: spec.verb == Verb::Run,
+        beside: None,
     }
 }
 

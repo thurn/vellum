@@ -286,6 +286,7 @@ mod grants {
             priority_ticket: None,
             urgency: None,
             run: false,
+            beside: None,
         }
     }
 
@@ -614,6 +615,7 @@ mod stop_grace {
             priority_ticket: None,
             urgency: None,
             run: false,
+            beside: None,
         };
         // An agent takes the two cores the idle command left, so a landing has no cores free
         // and the scheduler stops the idle command for it.

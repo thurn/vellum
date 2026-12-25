@@ -377,6 +377,10 @@ pub struct Family {
     /// Tip verification runs all of the family's checks in one claimable batch (`0`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub single_batch: bool,
+    /// In a landing's gate, start the family's checks beside the listing of the other families,
+    /// so that a failure refuses the landing without waiting for the builds that listing needs.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub early: bool,
     /// Run independently selectable checks one at a time during native sweeps so a stop
     /// loses only the check in progress. Tip verification still follows `single_batch`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

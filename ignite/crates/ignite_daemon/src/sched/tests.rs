@@ -45,6 +45,7 @@ fn ask(class: Class, cores: u32) -> GrantRequest {
         priority_ticket: None,
         urgency: None,
         run: false,
+        beside: None,
     }
 }
 

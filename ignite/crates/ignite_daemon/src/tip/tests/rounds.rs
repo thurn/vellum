@@ -1243,6 +1243,7 @@ impl TipWork for ScheduledTrainWork {
             reserve: pre_move.then_some(ignite_core::traits::Reserve::TipRound),
             urgency: None,
             run: false,
+            beside: None,
         };
         let Some(grant) = self
             .scheduler
@@ -1384,6 +1385,7 @@ fn bench_request(class: ignite_core::protocol::Class) -> crate::sched::GrantRequ
         reserve: None,
         urgency: None,
         run: false,
+        beside: None,
     }
 }
 

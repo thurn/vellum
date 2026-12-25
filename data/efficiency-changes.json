@@ -3915,5 +3915,10 @@
     "label": "The hub protects the next landing of a ticket that lost two landings to rebase conflicts: for up to 45 minutes, another landing whose commit conflicts with it waits before its push. Rebases also move a file added to a renamed folder along with the folder. In the 6 hours to 8:08 PM Pacific on December 24, 2026, there were 20 landings an hour, with a median of 20 minutes and a ninth in ten of 98, and 23 of 102 fleet landings ended in a conflict. Keep it only if that share falls and neither the landings an hour nor the median gets worse. The records of the wait cause land:protected-landing say how long other landings waited.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing's gate runs `clippy`, `client-clippy` and `pyre` beside its listing, and a failure of one ends the listing builds and refuses the landing. In the 48 hours to 10:40 PM Pacific on December 24, 2026, 26 of 124 refused landings on cygnus and jarvis failed one of these. They ran for 406 minutes, 139 of them listing, and spent 166 CPU-minutes on builds that only the listing needed. Judge it after 10 such refusals by the mean minutes of a landing refused for a lint (16 now). Landings an hour (21) and the median and ninth in ten of all landings (20 and 141 minutes, in the 6 hours to 10:30 PM that day) must not get worse.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

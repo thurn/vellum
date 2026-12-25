@@ -378,6 +378,21 @@ fn tip_and_native_batch_settings_can_be_combined() {
 }
 
 #[test]
+fn a_family_can_ask_to_start_beside_the_listing() {
+    let plain = Manifest::from_files(&files(&[("checks/rust.toml", RUST)])).unwrap();
+    assert!(!plain.families["rust"].family.early);
+    let early = RUST.replacen(
+        "needs = [\"rust-tests\"]\n",
+        "needs = [\"rust-tests\"]\nearly = true\n",
+        1,
+    );
+    let (manifest, unknown) =
+        Manifest::from_files_with_unknown(&files(&[("checks/rust.toml", &early)])).unwrap();
+    assert!(unknown.is_empty(), "{unknown:?}");
+    assert!(manifest.families["rust"].family.early);
+}
+
+#[test]
 fn digest_changes_run_in_gate_requires_jsonl_and_digest_inputs() {
     let valid = SHOTS.replace(
         "platforms = [\"macos\"]",

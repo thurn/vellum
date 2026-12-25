@@ -1898,6 +1898,14 @@ Rules for cores:
   4:15 PM to 6:49 PM Pacific, and landings there waited 310 minutes for cores
   between 6:00 and 7:00 PM.
 
+- While a landing's gate runs lint checks beside its listing, the commands and
+  builds of both together hold at most what one command may hold. A listing
+  command starts or grows only when no lint check of that landing waits or is
+  short of cores, and until then each listing build gives one core back each
+  second, down to its last. Once the lint checks are done, the listing is
+  scheduled as any other work. Commands that a restarted daemon takes over are
+  not counted in this rule.
+
 - A build that runs alone in a cloud container takes all of the container's
   cores, because no other session needs them. This holds for a build that can
   return cores while it runs: a Cargo command that only compiles, or a product
@@ -2776,6 +2784,11 @@ The fields:
 - `single_batch = true` keeps all of the family's checks in a single tip batch
   (`0`) instead of cutting them by `tip.claim_seconds`, for a family whose `run`
   command checks the whole workspace regardless of `{checks}` (such as Clippy).
+- `early = true` starts the family's checks in a landing's gate beside the
+  listing of the other families, when the change puts the family in the always
+  set. Use it for a lint whose build is small beside the builds that listing
+  needs, because the two share one command's cores. See
+  [The gate](#the-gate).
 - `tip_claim_seconds = <n>` cuts the family's tip batches by a claim of `n` CPU
   seconds of recorded cost instead of `tip.claim_seconds`, for a family whose
   every command pays a large start-up. The hub still takes the family's measured
@@ -4131,6 +4144,23 @@ for listing faults, but runs every selected check after check failures:
   the second only on its next `ignite land`: in the two days to December 18,
   2026, that was 6 of the 105 landings the fleet's three machines refused for
   failed checks.
+- A landing's gate runs its lint checks beside its listing. A family of the
+  always set with `early = true` (Vellum's `clippy`, `client-clippy` and `pyre`)
+  is listed and run while the other families are listed and the products that
+  needs are built. When one of its checks fails, the gate ends the listing and
+  its builds, except a build that another command waits for, and lists and runs
+  nothing more. The other early families finish first, so one refusal names every
+  lint failure. A fault that the listing finds ends the lint checks and refuses
+  the landing at once, with the lint failures known by then. An early check that
+  passed does not run again in that gate. Until the lint checks are done, the two
+  parts together hold no more cores than one command may, and the lint checks get
+  theirs first (see [Cores, memory and shared
+  resources](#cores-memory-and-shared-resources)). The `took` line calls that
+  time `linting`, and what the listing takes after it `listing`. In the 48 hours
+  to 10:40 PM Pacific on December 24, 2026, 26 of the 124 landings that their
+  gate refused on cygnus and jarvis had failed one of these families. They had
+  spent 139 of their 406 minutes listing, and 166 CPU-minutes on builds that only
+  the listing needed.
 - It starts every family at once, each on a thread of its own, in order of cost
   per expected failure, cheapest first, with families answered wholly from the
   cache first.

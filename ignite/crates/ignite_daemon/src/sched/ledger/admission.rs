@@ -1,6 +1,6 @@
 //! Admission decisions for one class of queued commands.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use ignite_core::protocol::Class;
@@ -19,6 +19,8 @@ pub(in crate::sched) enum Blocker {
     HigherClass(Class),
     ClassFloors,
     Reclaiming,
+    /// The same landing's lint checks go first, or its two parts hold all it may hold.
+    OwnLint,
     IdlePolicy,
     MemoryPressure,
     Memory {
@@ -62,6 +64,9 @@ impl fmt::Display for Blocker {
             ),
             Self::ClassFloors => f.write_str("shared cores reserved for class floors"),
             Self::Reclaiming => f.write_str("lower-priority grants returning cores"),
+            Self::OwnLint => {
+                f.write_str("the landing's lint checks and listing share one command's cores")
+            }
             Self::IdlePolicy => {
                 f.write_str("the scheduler is draining or the idle core limit is reached")
             }
@@ -204,9 +209,15 @@ impl Ledger {
         let (mut picked, mut left) = (Vec::new(), Vec::new());
         // The picked waiters that need a usable core.
         let mut sharing = 0;
+        // The landings that already start a command in this step.
+        let mut trees = BTreeSet::new();
         for waiter in waiters {
             if self.draining && waiter.request.class == Class::Idle {
                 blocked.push((waiter.id, Blocker::IdlePolicy));
+                continue;
+            }
+            if self.waits_for_own(waiter, &trees) {
+                blocked.push((waiter.id, Blocker::OwnLint));
                 continue;
             }
             let resource = waiter.request.resources.iter().find_map(|name| {
@@ -249,6 +260,7 @@ impl Ledger {
             if let (Some(need), Some(free)) = (waiter.request.memory_mb, memory.as_mut()) {
                 *free = free.saturating_sub(need);
             }
+            trees.extend(waiter.request.beside.as_ref().map(|b| &b.tree));
             picked.push(waiter.id);
         }
         if can_borrow

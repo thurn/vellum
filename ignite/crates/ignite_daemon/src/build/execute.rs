@@ -98,11 +98,7 @@ impl BuildManager {
         let flight_key = (plan.request.clone(), plan.hash.clone());
         // The owner can finish before a host-build thread has dropped its reservation.
         let activity = crate::steps::current();
-        let cancelled = || {
-            activity
-                .as_ref()
-                .is_some_and(|activity| activity.cancelled())
-        };
+        let cancelled = crate::steps::leave::canceller();
         let compiled = self.tree_control.get().is_some() && self.tracks_compiled_outputs(plan);
         let mut state = lock(&self.state);
         let mut waiting: Option<Waiting> = None;
@@ -131,8 +127,13 @@ impl BuildManager {
                     Some(Arc::clone(&flight.progress)),
                     Some(BuildWait::Shared),
                 );
-                let result = flight.wait(&cancelled);
-                lock(&self.state).joined -= 1;
+                let result = flight.join(&cancelled);
+                state = lock(&self.state);
+                state.joined -= 1;
+                if flight.ended_unbuilt(result.as_ref()) && !cancelled() {
+                    continue;
+                }
+                drop(state);
                 return result.unwrap_or_else(|| self.stopped_waiting(plan, Some(&blocker)));
             }
             // The tree command lock protects cleanup across all products. Build flights
@@ -191,6 +192,9 @@ impl BuildManager {
         state.started += 1;
         drop(state);
 
+        // From here on, another request that joins the build keeps it going without this one.
+        let _keeping = crate::steps::leave::keeping(flight.clone());
+        let cancelled = crate::steps::leave::canceller();
         // The guard frees the directories and wakes the joiners even if `run` panics.
         let guard = FlightGuard::new(self, plan.request.clone(), plan.hash.clone(), flight);
         self.run_reserved(plan, guard, retry_failure, &cancelled)

@@ -20,6 +20,7 @@ use ignite_core::inputs;
 use ignite_core::manifest::{Family, InputPattern, Product};
 use ignite_core::protocol::hub::CachedResult;
 
+use super::execute::Stop;
 use super::gate::{Excused, GateRun, gate_budget, planned_families, required_families};
 use super::landing_view::landing_view;
 use super::plan;
@@ -53,13 +54,44 @@ pub(super) struct PrepassContext<'a> {
     pub carried: &'a [String],
 }
 
-type ListedGroup = (Vec<Prepared>, Vec<Option<CachedResult>>);
+pub(super) type ListedGroup = (Vec<Prepared>, Vec<Option<CachedResult>>);
 
-struct FastDone {
-    prepared: Vec<Prepared>,
-    hits: Vec<Option<CachedResult>>,
-    done: BTreeSet<CheckName>,
-    running_s: f64,
+/// Families whose checks the gate has already run, and those only listed with them.
+pub(super) struct FastDone {
+    pub(super) prepared: Vec<Prepared>,
+    pub(super) hits: Vec<Option<CachedResult>>,
+    pub(super) done: BTreeSet<CheckName>,
+    pub(super) running_s: f64,
+}
+
+impl FastDone {
+    /// Families listed without running any of their checks.
+    pub(super) fn listed((prepared, hits): ListedGroup) -> Self {
+        Self {
+            prepared,
+            hits,
+            done: BTreeSet::new(),
+            running_s: 0.0,
+        }
+    }
+
+    /// Adds what `other`, a later part of the gate, listed and ran.
+    pub(super) fn and(mut self, other: Self) -> Self {
+        self.prepared.extend(other.prepared);
+        self.hits.extend(other.hits);
+        self.done.extend(other.done);
+        self.running_s += other.running_s;
+        self
+    }
+
+    fn ready(self) -> PreparedGate {
+        PreparedGate::Ready {
+            prepared: self.prepared,
+            hits: self.hits,
+            fast_done: self.done,
+            pre_running_s: self.running_s,
+        }
+    }
 }
 
 fn product_needs_work(product: &Product, changed: &[String]) -> bool {
@@ -122,39 +154,25 @@ impl Checks {
             || rest.is_empty()
         {
             tree.begin_named();
-            return match self.list_group(ctx, tree, among, options, cold, shared, run) {
-                Ok((prepared, hits)) => PreparedGate::Ready {
-                    prepared,
-                    hits,
-                    fast_done: BTreeSet::new(),
-                    pre_running_s: 0.0,
-                },
+            return match self.list_beside_lints(ctx, tree, among, options, cold, shared, run) {
+                Ok(done) => done.ready(),
                 Err(failed) => PreparedGate::Failed(failed),
             };
         }
-        let mut fast_done =
-            match self.run_fast_prepass(ctx, tree, &fast, &rest, options, shared, run) {
+        let fast_done =
+            match self.run_fast_prepass(ctx, tree, &fast, &rest, options, shared, None, run) {
                 Ok(done) => done,
                 Err(failed) => return PreparedGate::Failed(failed),
             };
         tree.begin_named();
-        let (rest_prepared, rest_hits) =
-            match self.list_group(ctx, tree, &rest, options, cold, shared, run) {
-                Ok(listed) => listed,
-                Err(failed) => return PreparedGate::Failed(failed),
-            };
-        fast_done.prepared.extend(rest_prepared);
-        fast_done.hits.extend(rest_hits);
-        PreparedGate::Ready {
-            prepared: fast_done.prepared,
-            hits: fast_done.hits,
-            fast_done: fast_done.done,
-            pre_running_s: fast_done.running_s,
+        match self.list_beside_lints(ctx, tree, &rest, options, cold, shared, run) {
+            Ok(rest) => fast_done.and(rest).ready(),
+            Err(failed) => PreparedGate::Failed(failed),
         }
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn list_group(
+    pub(super) fn list_group(
         &self,
         ctx: &Context,
         tree: &OpenTree,
@@ -210,28 +228,30 @@ impl Checks {
         Ok((prepared, hits))
     }
 
-    /// Runs every check of `families` at once, each family on a thread of its own, with no
-    /// stop flag, so one family's failure neither cancels nor skips another's checks (see the
-    /// module's comment). What each found is added to `run` in the order given.
+    /// Runs every check of `families` at once, each family on a thread of its own. One family's
+    /// failure neither cancels nor skips another's checks (see the module's comment); only the
+    /// caller's `stop` does. What each found is added to `run` in the order given.
     fn run_to_the_end(
         &self,
         ctx: &Context,
         tree: &OpenTree,
         families: Vec<(String, Vec<super::gate::Item>)>,
         options: &RunOptions,
+        stop: Option<Stop<'_>>,
         run: &mut CheckRun,
     ) {
         let ran = super::prepare::on_threads(families, |(family, items), own| {
-            self.execute(ctx, tree, &family, items, options, own, None);
+            self.execute(ctx, tree, &family, items, options, own, stop);
         });
         for ((), own) in ran {
             run.absorb(own);
         }
     }
 
-    /// Lists and runs `fast` before any family in `rest` is listed or built.
+    /// Lists and runs `fast`, and names the families of `rest` as unlisted when that finds a
+    /// fault.
     #[allow(clippy::too_many_arguments)]
-    fn run_fast_prepass(
+    pub(super) fn run_fast_prepass(
         &self,
         ctx: &Context,
         tree: &OpenTree,
@@ -239,6 +259,7 @@ impl Checks {
         rest: &[(&str, &Family)],
         options: &RunOptions,
         shared: &PrepassContext<'_>,
+        stop: Option<Stop<'_>>,
         run: &mut CheckRun,
     ) -> Result<FastDone, Box<GateRun>> {
         let (fast_prepared, fast_hits) =
@@ -274,7 +295,7 @@ impl Checks {
         let fast_key = |family: &str| fast_order.get(family).copied().unwrap_or(0.0);
         fast_families.sort_by(|a, b| fast_key(&a.0).total_cmp(&fast_key(&b.0)));
         let pre_running = Stopwatch::start(ctx);
-        self.run_to_the_end(ctx, tree, fast_families, options, run);
+        self.run_to_the_end(ctx, tree, fast_families, options, stop, run);
         let running_s = pre_running.seconds(ctx);
         run.stage(ctx, "running", pre_running);
         if !run.passed() {

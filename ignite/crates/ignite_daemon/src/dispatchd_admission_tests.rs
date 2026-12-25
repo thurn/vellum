@@ -56,6 +56,7 @@ fn admission_queue(
         priority_ticket: None,
         urgency: None,
         run: false,
+        beside: None,
     };
     scheduler
         .try_acquire(&GrantRequest {

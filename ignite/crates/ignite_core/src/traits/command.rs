@@ -53,6 +53,12 @@ pub enum Reserve {
     /// A nightly exploration in a cloud container. The container runs nothing else, so one
     /// command may hold every core the scheduler shares, past the two thirds it lends others.
     Container,
+    /// A lint check that a landing's gate runs beside its listing, or a build it needs. No cores
+    /// are set aside for it. It goes ahead of the same landing's [`Self::LandingListing`]
+    /// commands, and together they hold no more cores than one command may.
+    LandingLint,
+    /// A command or build for the listing that a landing's lint checks run beside.
+    LandingListing,
 }
 
 impl Reserve {

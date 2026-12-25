@@ -47,6 +47,10 @@ impl Stopwatch {
         Self(ctx.clock.now())
     }
 
+    pub(super) fn at(started: Timestamp) -> Self {
+        Self(started)
+    }
+
     /// Seconds since the step started.
     pub(crate) fn seconds(self, ctx: &Context) -> f64 {
         ctx.clock.now().seconds_since(self.0).max(0.0)

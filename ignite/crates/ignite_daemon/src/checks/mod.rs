@@ -52,6 +52,7 @@ pub(crate) mod command_room;
 pub(crate) mod cut_off;
 pub(crate) mod deferred;
 mod digest_gate;
+mod early;
 mod execute;
 mod express;
 mod flaky;

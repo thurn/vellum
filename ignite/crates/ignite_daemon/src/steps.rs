@@ -73,6 +73,7 @@ use ignite_core::traits::Clock;
 mod admission;
 mod failed;
 mod gate;
+pub(crate) mod leave;
 mod own_stop;
 mod progress;
 pub(crate) mod timing;

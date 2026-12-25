@@ -49,6 +49,35 @@ impl Remote {
         }
         path
     }
+
+    /// Asks for `call`'s build. Work that its gate may leave (`steps::leave`) stops waiting for
+    /// the answer as soon as it is left, although the daemon holds each `host-build` for up to
+    /// `Timing::block`: a refusal would otherwise wait that long for a build it does not need.
+    fn build_call(self: &Arc<Self>, call: &Build) -> Result<BuildReply> {
+        if steps::leave::flags().is_empty() {
+            return self.link.build(call);
+        }
+        let (answer, answered) = mpsc::channel();
+        let (remote, asked, activity) = (Arc::clone(self), call.clone(), steps::current());
+        std::thread::spawn(move || {
+            let _entered = activity.as_ref().map(steps::Activity::enter);
+            let _ = answer.send(remote.link.build(&asked));
+        });
+        loop {
+            match answered.recv_timeout(CANCEL_POLL) {
+                Ok(reply) => return reply,
+                Err(mpsc::RecvTimeoutError::Timeout) if !steps::leave::left() => {}
+                Err(mpsc::RecvTimeoutError::Timeout) => {
+                    return Ok(BuildReply::Waiting {
+                        what: format!("the build of {}", call.product),
+                    });
+                }
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    return Err(Error::Io("the thread asking for a build ended".to_owned()));
+                }
+            }
+        }
+    }
 }
 
 /// The waits a call shows in the verb's step while the daemon answers `waiting`: one at a
@@ -605,18 +634,25 @@ impl RemoteBuilds {
             // conflicted and up to 25, and spent about 5 core-hours on them. Each `host-build`
             // blocks for at most `Timing::block`, so the verb stops waiting within one block,
             // and the daemon ends the build when the verb finishes.
-            if steps::stop_requested() {
+            // A gate that no longer needs a build for its listing leaves it in the same way.
+            let left = steps::leave::left();
+            if left || steps::stop_requested() {
                 let name = format!("build-{}", call.request_id.counter());
                 let why = format!(
-                    "{}stopped waiting to build {product} in {tree}: the verb was asked to stop",
-                    crate::build::NOT_STARTED
+                    "{}stopped waiting to build {product} in {tree}: {}",
+                    crate::build::NOT_STARTED,
+                    if left {
+                        "the gate no longer needs it"
+                    } else {
+                        "the verb was asked to stop"
+                    }
                 );
                 return BuildResult::Failed {
                     output: remote.note(&name, &why),
                     usage: Usage::default(),
                 };
             }
-            match remote.link.build(&call) {
+            match remote.build_call(&call) {
                 Ok(BuildReply::Waiting { what }) => wait.show(what),
                 Ok(reply) => {
                     return reply
@@ -703,6 +739,35 @@ mod tests {
         assert_eq!(calls[0].0.next_packages, ["cards", "rules"]);
         assert!(calls[1].0.next_packages.is_empty());
         assert!(calls[2].0.next_packages.is_empty());
+    }
+
+    /// The daemon answers a waiting build only every half minute, which is too long for a gate
+    /// that is refused meanwhile.
+    #[test]
+    fn a_gate_stops_waiting_for_a_build_it_has_left() {
+        let host = Arc::new(FakeHost::default());
+        let tree = TreeId::new("tree-01").unwrap();
+        let what = "a core".to_owned();
+        host.script_build(&tree, "tests", BuildReply::Waiting { what });
+        let notes = ignite_core::test_files::temp_dir().join("left-build-notes");
+        std::fs::create_dir_all(&notes).unwrap();
+        let mut asking = remote(host);
+        Arc::get_mut(&mut asking).unwrap().notes = notes;
+        let builds = RemoteBuilds::new(asking, Arc::new(|_, _| true));
+        let left = steps::leave::Leave::default();
+        let result = std::thread::scope(|scope| {
+            let asked = scope.spawn(|| {
+                let _left = steps::leave::enter(std::slice::from_ref(&left));
+                builds.ensure(&tree, "tests", &[])
+            });
+            left.store(true, std::sync::atomic::Ordering::SeqCst);
+            asked.join().unwrap()
+        });
+        let BuildResult::Failed { output, .. } = result else {
+            panic!("{result:?}");
+        };
+        let note = std::fs::read_to_string(output).unwrap();
+        assert!(note.contains("the gate no longer needs it"), "{note}");
     }
 
     #[test]

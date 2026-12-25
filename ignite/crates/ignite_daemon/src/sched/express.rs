@@ -21,6 +21,7 @@ impl Scheduler {
             priority_ticket: None,
             urgency: None,
             run: false,
+            beside: None,
         });
         let id = state.ledger.begin_express(request, self.clock.now());
         self.advance(&mut state);
