@@ -144,7 +144,7 @@ def entering_counters(oracle: str, kind: str) -> int:
     # "You may cast a creature spell from your graveyard this turn. If you do, it enters with ...".
     # "If you cast it from your hand" is likewise false of a card that `addCard` puts there.
     found = re.search(
-        rf"(?<!that creature )(?<!f you do, it )enters with (\w+) {re.escape(word)} counters? on it(?! for each| if you cast it| if you attacked)",
+        rf"(?<!that creature )(?<!f you do, it )enters with (\w+) {re.escape(word)} counters? on (?:it|her|him)\b(?! for each| if you cast it| if you attacked)",
         oracle,
     )
     return NUMBER_WORDS.get(found.group(1), 0) if found else 0

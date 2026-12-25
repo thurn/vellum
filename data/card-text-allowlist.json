@@ -2475,5 +2475,110 @@
       "type"
     ],
     "extra": []
+  },
+  "Bill the Pony": {
+    "reason": "wording",
+    "note": "\"This turn\" and \"until end of turn\" are the same duration here.",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
+  },
+  "Elanor Gardner": {
+    "reason": "wording",
+    "note": "The renderer prints ~ where the Oracle text uses the short name Elanor.",
+    "missing": [
+      "elanor"
+    ],
+    "extra": []
+  },
+  "Fangorn, Tree Shepherd": {
+    "reason": "wording",
+    "note": "The renderer says \"an amount of {G} equal to twice that amount\" for \"twice that much {G}\"; both count the attacking Treefolk and double it.",
+    "missing": [
+      "much"
+    ],
+    "extra": [
+      "amount"
+    ]
+  },
+  "Frodo Baggins": {
+    "reason": "wording",
+    "note": "\"A Ring-bearer you control\" is your Ring-bearer, since each player's Ring-bearer is a creature that player controls.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "control",
+      "you"
+    ]
+  },
+  "Frodo, Determined Hero": {
+    "reason": "wording",
+    "note": "\"Mana value 2 or greater with mana value 3 or less\" is mana value 2 or 3, and \"if it's your turn\" is during your turn.",
+    "missing": [
+      "long"
+    ],
+    "extra": [
+      "during",
+      "greater",
+      "most"
+    ]
+  },
+  "Frodo, Sauron's Bane": {
+    "reason": "wording",
+    "note": "\"Becomes a 2/3\" sets base power and toughness, as the definition does.",
+    "missing": [
+      "base",
+      "power",
+      "toughness"
+    ],
+    "extra": []
+  },
+  "Galadriel, Gift-Giver": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"or attacks\" on a modal ability with two triggers. The definition triggers on entering and on attacking.",
+    "missing": [
+      "attack"
+    ],
+    "extra": []
+  },
+  "Meriadoc Brandybuck": {
+    "reason": "wording",
+    "note": "\"You attack a player with one or more Halflings\" is one or more Halflings you control attacking a player, once for each player attacked.",
+    "missing": [
+      "control"
+    ],
+    "extra": []
+  },
+  "Merry, Esquire of Rohan": {
+    "reason": "wording",
+    "note": "Merry attacking with at least one other legendary creature of yours is you attacking with Merry and another legendary creature.",
+    "missing": [
+      "another",
+      "you"
+    ],
+    "extra": [
+      "1",
+      "least",
+      "other"
+    ]
+  },
+  "Peregrin Took": {
+    "reason": "wording",
+    "note": "\"Plus a Food token\" adds one Food to the tokens, which is the additional one.",
+    "missing": [
+      "additional"
+    ],
+    "extra": []
+  },
+  "Voracious Fell Beast": {
+    "reason": "wording",
+    "note": "\"Each it\" counts the creatures the instruction before sacrificed.",
+    "missing": [
+      "sacrificed"
+    ],
+    "extra": []
   }
 }

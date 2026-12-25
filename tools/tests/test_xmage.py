@@ -4946,3 +4946,8 @@ def test_a_silent_take_of_identical_cards_is_queued(costs: int, picks: str) -> N
     writer.index = 2
     xmage_forced.identical_take(writer, after)
     assert writer.lines == [f'addTarget(playerA, "{picks}");']
+
+
+def test_entering_counters_reads_a_counter_put_on_her() -> None:
+    oracle = "Arwen enters with an indestructible counter on her."
+    assert xmage_java.entering_counters(oracle, "Indestructible") == 1

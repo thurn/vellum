@@ -324,3 +324,12 @@ def test_an_opponents_grant_does_not_rename_a_lands_own_mana_ability() -> None:
     ]
     lines = Payments(facts).as_made_taps("playerA", "X", ["Pool"], mana)
     assert 'tapSource(X, playerA, "Pool", "{T}: Add one mana of any type");' in lines
+
+
+def test_an_ability_naming_a_legend_by_its_short_name_is_selected_past_it() -> None:
+    oracle = (
+        "{W}: If Frodo is a Citizen, it becomes a Scout.\n"
+        "{B}: If Frodo is a Scout, it becomes a Rogue."
+    )
+    facts = cards("Frodo, Sauron's Bane", oracle, activated("{W}"), activated("{B}"))
+    assert ability_selector(facts, "Frodo, Sauron's Bane", "Own", 0) == "is a Citizen"

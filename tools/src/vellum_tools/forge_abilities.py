@@ -164,6 +164,14 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
         # "This creature gets +0/+5": Forge writes the card's name, so the words after it
         # tell the ability apart.
         effect = SELF_REFERENCE.split(whole_effect, maxsplit=1)[1].lstrip()
+    # A legend's short name, as "If Frodo is a Citizen", is its whole name in Forge's
+    # description, so the selector holds only words before or after it.
+    nickname = card.partition(",")[0]
+    if nickname != card and nickname in effect:
+        pieces = [piece.strip() for piece in effect.split(nickname)]
+        effect = next(
+            (p for p in pieces if p and all(p not in o for o in others)), effect
+        )
     first_clause = CLAUSE_END.split(effect, maxsplit=1)[0]
     short = " ".join(first_clause.split()[:EFFECT_WORDS])
     if short:
