@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A delayed ability could not copy a permanent that had left the
+  battlefield.** Esoteric Duplicator's "at the beginning of the next end step,
+  create a token that's a copy of that artifact" made no token, because a
+  delayed ability carried only objects that still existed. One that copies what
+  its creator triggered on now carries the departed permanent with its last
+  known information (`State::delay_trigger_on_departed`), and the X that an X/X
+  token's size is. Guard: the scenarios of
+  `engine/cards/cards_2024_h1/big/esoteric_duplicator.rs`, and
+  `SACRIFICED_SIZED_TOKEN` in
+  `engine/crates/vellum_cards/src/library/departed_values.rs`.
+
 - **A permanent's plain mana ability could not be tapped at priority beside one
   with a condition.** Fanatic of Rhonas has "{T}: Add {G}." and "{T}: Add
   {G}{G}{G}{G}. Activate only if you control a creature with power 4 or
@@ -7390,6 +7401,7 @@ was not found and fixed in the same session. Newest first.
   `Effect::AddCountersToBoth` now puts both counters on at once, and two on a
   permanent that both objects name. Guard: the scenarios of
   `engine/cards/cards_2024_h1/mkm/sumala_sentry.rs`.
+
 - A spell with convoke or delve could be cast without the color it needs while
   its caster could spend mana of any type on it. With Vizier of the Menagerie,
   five green creatures cast Venerated Loxodon, which costs {4}{W}, and with

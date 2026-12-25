@@ -3562,5 +3562,40 @@
     "card": "Spelunking",
     "scenario": "generated 15: cast from hand with filter partners",
     "gap": "The exporter's choice of the land to put onto the battlefield does not match what XMage asks, so XMage stops with 'Found wrong choice command'."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Esoteric Duplicator",
+    "scenario": "Esoteric Duplicator copies itself after its own ability sacrifices it",
+    "gap": "The exporter finds \"you may pay {2}\" by the card's name, so it takes the delayed end step trigger that makes the token for the trigger that asks for the payment. It queues a decline that XMage never asks for, and the choice is left over at the end.",
+    "failure": "(Choices of PlayerA) Count are not equal (found [vellum:optional:1:END_TURN:No]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Esoteric Duplicator",
+    "scenario": "Esoteric Duplicator copies what a sacrificed copy was",
+    "gap": "The exporter finds \"you may pay {2}\" by the card's name, so it takes the delayed end step trigger that makes the token for the trigger that asks for the payment. It queues a decline that XMage never asks for, and the choice is left over at the end.",
+    "failure": "(Choices of PlayerA) Count are not equal (found [vellum:optional:1:END_TURN:No]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Esoteric Duplicator",
+    "scenario": "Esoteric Duplicator copies a sacrificed Clue token",
+    "gap": "The exporter finds \"you may pay {2}\" by the card's name, so it takes the delayed end step trigger that makes the token for the trigger that asks for the payment. It queues a decline that XMage never asks for, and the choice is left over at the end.",
+    "failure": "(Choices of PlayerA) Count are not equal (found [vellum:optional:1:END_TURN:No]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Esoteric Duplicator",
+    "scenario": "Esoteric Duplicator copies a sacrificed 3/3 Golem token at its size",
+    "gap": "The exporter finds \"you may pay {2}\" by the card's name, so it takes the delayed end step trigger that makes the token for the trigger that asks for the payment. It queues a decline that XMage never asks for, and the choice is left over at the end.",
+    "failure": "(Choices of PlayerA) Count are not equal (found [vellum:optional:1:END_TURN:No]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Esoteric Duplicator",
+    "scenario": "generated 10: activate ability 1 on the battlefield with filter partners",
+    "gap": "The exporter finds \"you may pay {2}\" by the card's name, so it takes the delayed end step trigger that makes the token for the trigger that asks for the payment. It queues a decline that XMage never asks for, and the choice is left over at the end.",
+    "failure": "(Choices of PlayerA) Count are not equal (found [vellum:optional:1:END_TURN:No]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>"
   }
 ]
