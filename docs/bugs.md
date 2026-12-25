@@ -29,6 +29,7 @@ was not found and fixed in the same session. Newest first.
   now asks for no X, and the kernel refuses such a permission whose filter reads
   the mana value (`paid_beside`). Guard: the scenario "Falco Spara asks no more
   of X than the spell does beside another permission".
+
 - A land that says "you may reveal a Soldier card from your hand" would have
   entered tapped without asking when played from a hand. A land being played is
   asked its entering questions before it moves, and the new replacement was on
