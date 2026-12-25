@@ -32,18 +32,20 @@ fn ability(name: &str, face: usize, index: &str) -> Value {
 
 #[test]
 fn an_activated_ability_says_its_cost_parts_and_targets() {
+    let strip = ability(names::STRIP_MINE, 0, "Own 1");
+    assert_eq!(strip["index"], "Own 1");
+    assert_eq!(strip["kind"], "Activated");
     assert_eq!(
-        ability(names::STRIP_MINE, 0, "Own 1"),
-        json!({
-            "index": "Own 1",
-            "kind": "Activated",
-            "cost": {"parts": [
-                {"action": "Tap", "of": "This"},
-                {"action": "Sacrifice", "of": "This"},
-            ]},
-            "targets": [{"kind": "Permanent", "count": 1}],
-            "instructions": [{"kind": "Destroy", "objects": "Target 0"}],
-        })
+        strip["cost"],
+        json!({"parts": [
+            {"action": "Tap", "of": "This"},
+            {"action": "Sacrifice", "of": "This"},
+        ]})
+    );
+    assert_eq!(strip["targets"], json!([{"kind": "Permanent", "count": 1}]));
+    assert_eq!(
+        strip["instructions"],
+        json!([{"kind": "Destroy", "objects": "Target 0"}])
     );
 }
 

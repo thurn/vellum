@@ -1,11 +1,11 @@
 story table 393x852 phone
 // Crystal Spray asks which word to replace. The portrait list had room for only four rows.
-// Swipe from Red, which was clipped on short phones, then reach Forest and select it.
+// Swipe from Black, which stays above the fold on short phones at 150% text, then reach Forest and select it.
 // The capture ends at the initial prompt. The click replies let the driver select and submit Forest.
 safe 59 0 34 0
 capture portrait-word-catalog-scroll 0 you 3 catch-up
 story-catalog []
-action touch down button "Red"
+action touch down button "Black"
 action touch move 172,55
 action step 100ms
 action touch up 172,55

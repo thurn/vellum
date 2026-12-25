@@ -167,9 +167,9 @@ fn own_neighbours(
         }
         AbilityKind::Static | AbilityKind::Replacement | AbilityKind::ManaChange => {
             let found = at_node(at_ability, || continuous::abilities(ability));
-            for (field, kind, name, changed) in found {
-                if !face.is_some_and(|face| same_own_cost(ability, &changed, face)) {
-                    add(field, kind, name, preserve(ability, changed));
+            for entry in found {
+                if !face.is_some_and(|face| same_own_cost(ability, &entry.3, face)) {
+                    rule_neighbour(ability, entry, valid, &mut add);
                 }
             }
         }
@@ -224,6 +224,31 @@ fn own_neighbours(
     }
     out.retain(|(_, kind, name, changed)| !same::same_play(ability, changed, *kind, name, face));
     out
+}
+
+/// A rule change whose condition reads `Players::DefendingPlayer` must stay about this
+/// creature's own attack (`CardDef::check`), so `Block(This)` is rejected; `BeBlocked(This)`
+/// is the nearest valid neighbour.
+fn rule_neighbour(
+    ability: &Ability,
+    (field, kind, mut name, changed): (&'static str, Kind, String, Ability),
+    valid: &Placed,
+    add: &mut impl FnMut(&'static str, Kind, String, Ability),
+) {
+    let mut preserved = preserve(ability, changed);
+    if kind == Kind::RuleGoverned
+        && valid(preserved) == Err(Malformed::DefendingPlayer)
+        && let Some(rule) = preserved.rule()
+        && matches!(rule.what, vellum_card::Governed::Block(Objects::This))
+    {
+        let be_blocked = vellum_card::RuleChange {
+            what: vellum_card::Governed::BeBlocked(Objects::This),
+            ..*rule
+        };
+        "rule governed be blocked".clone_into(&mut name);
+        preserved = preserve(ability, Ability::rule_change(leak(be_blocked)));
+    }
+    add(field, kind, name, preserved);
 }
 
 /// A spell that can be copied, for one that says "This spell can't be copied".
