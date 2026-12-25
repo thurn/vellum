@@ -2,9 +2,9 @@
 
 use std::path::{Path, PathBuf};
 
+use vellum_update::setup::Progress;
 use vellum_update::{BootstrapError, BootstrapStage};
 
-use crate::install::Progress;
 use crate::preflight::{self, PreflightReport};
 
 pub const WIDTH: u32 = 520;
