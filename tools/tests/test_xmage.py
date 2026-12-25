@@ -5061,7 +5061,7 @@ def test_a_search_names_a_card_that_is_also_a_face_down_permanent() -> None:
     at = xmage_trace.Position.of(
         entry["trace"][0] | {"purpose": "search", "face_down": ["Island"]}
     )
-    action = {
+    action: card_facts.Json = {
         "action": "Answer",
         "player": 0,
         "kind": "ChooseUpTo",
