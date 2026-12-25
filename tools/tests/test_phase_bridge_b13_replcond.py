@@ -97,7 +97,7 @@ def test_opponents_permanents_of_three_types_enter_tapped() -> None:
     )
 
 
-def test_multiple_opponents_are_not_counted_yet() -> None:
-    assert rejection(*node("Spectator Seating")) == (
-        "replacement.condition:UnlessMultipleOpponents"
-    )
+def test_an_unknown_condition_is_refused() -> None:
+    found, build = node("Spectator Seating")
+    found["condition"] = {"type": "NoSuchKind"}
+    assert rejection(found, build) == "replacement.condition:NoSuchKind"
