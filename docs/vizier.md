@@ -160,8 +160,13 @@ follows the `set-epic` skill and files the set's two top-level epics, Playable
 and Proven, parked. The same worker then checks the plan and releases the
 Playable epic. That check is the only review a plan gets, so the body lists what
 it covers. The planning tickets for several sets are open at once, each waiting
-for the one before it. After each set, one ticket measures how it went and
-improves the skill, so that the next plan starts from what the last one taught.
+for the one before it.
+
+One ticket reviews several finished sets together and improves the skill. An
+earlier policy filed such a ticket after every set. Sets overlap, so the next
+ones were already planned when a report arrived, later reports mostly repeated
+earlier ones, and none could say whether a rule had helped. A review of several
+sets planned under the new rules can, and it removes the rules that did not.
 
 The Proven epic settles the testing that the cards still owe. It stays parked
 until the operator releases it, because new sets matter more to him than that
