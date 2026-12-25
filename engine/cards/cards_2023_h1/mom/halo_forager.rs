@@ -7,7 +7,7 @@
 //! card with mana value X from a graveyard without paying its mana cost. If that spell would be put
 //! into a graveyard, exile it instead.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -37,5 +37,32 @@ pub static CARD: CardDef = Printed::HaloForager
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Halo Forager casts a card whose mana value is the X that was paid")
+                .hand(P0, &[Card::HaloForager])
+                .graveyard(P0, &[Prop::Removal])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                    ],
+                )
+                .battlefield(P1, &[Prop::Artifact])
+                .actions(&[
+                    ME.casts(Card::HaloForager),
+                    Resolve,
+                    Resolve,
+                    ME.yes(),
+                    ME.x(3),
+                    ME.chooses(DecisionKind::CastOffer, Prop::Removal),
+                    ME.has(Zone::Exile, Prop::Removal, 1),
+                    THEM.has(Zone::Hand, Prop::Artifact, 1),
+                ]),
+        ];
 }

@@ -20,6 +20,14 @@ was not found and fixed in the same session. Newest first.
   rule changes give. Cast triggers now read both. Guard: the scenario "a spell
   another card gives convoke deals damage"; no type separates a spell's printed
   keywords from all the keywords it has.
+- A reflexive ability whose target is compared with a number it carries compared
+  it with 0. Halo Forager with 3 paid for X found only a card with mana value 0,
+  and Teferi Akosa of Zhalfir's -3 found only tokens and other permanents with
+  mana value 0. The choice of targets reads that number as the X of the ability
+  on the stack (`Amount::Carried` in `casting/targets/amounts.rs`), but
+  `carried_x` in `stack/trigger/mod.rs` gave an X only to triggers that print
+  one. It now also gives one to an ability with such a target. Guard: a scenario
+  on each of the two cards. No type holds this, since the X is a plain number.
 
 - A game crashed with "derived characteristics of a permanent" when a player
   activated an ability of a card in a hand, such as a discard ability on a land

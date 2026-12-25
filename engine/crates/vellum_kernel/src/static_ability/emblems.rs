@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Checks the static abilities of emblems for the card table.
 
-use vellum_card::{AbilityKind, Amount, CardDef, Modification, Objects, Zone};
+use vellum_card::{AbilityKind, Amount, CardDef, Face, Modification, Objects, Zone};
 
 use super::Unapplied;
 
@@ -14,17 +14,19 @@ use super::Unapplied;
 /// (`vellum_rules`' `layers`), with what they affect found by their filter, "you" read as
 /// the emblem's holder. Within a layer its effect applies by the emblem's timestamp (see
 /// [CR 613.7a]), which matters to a change that sets a value. Only one with fixed amounts is
-/// accepted: the emblem's effects are resolved with no permanent to read an amount for.
+/// accepted: the emblem's effects are resolved with no permanent to read an amount for. One may
+/// give the permanents a triggered or activated ability, as "Knights you control ... have ward
+/// {1}" does ([`gives_an_ability`]).
 ///
 /// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
 /// [CR 613.7a]: https://yawgatog.com/resources/magic-rules/#R6137a
 pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
-    let abilities = emblem.faces.iter().flat_map(|face| face.abilities);
+    let mut abilities = emblem.faces.iter().flat_map(|face| face.abilities);
     // Only an emblem's triggered abilities (`vellum_rules`' trigger matching), its activated
     // abilities (its `casting::legal::activation`), its layer effects and its rules for players
     // are read from the command zone: anything else, such as a replacement effect, would do
     // nothing, so it is refused.
-    if abilities.clone().any(|ability| match ability.kind() {
+    if abilities.any(|ability| match ability.kind() {
         AbilityKind::Triggered | AbilityKind::Activated => false,
         AbilityKind::Static => ability.layer().is_none() && ability.rule().is_none(),
         AbilityKind::Spell
@@ -34,10 +36,11 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
     }) {
         return Err(Unapplied::EmblemAbility);
     }
-    for spec in abilities
-        .filter(|ability| ability.kind() == AbilityKind::Static)
-        .filter_map(vellum_card::Ability::layer)
-    {
+    let layered = (emblem.faces.iter())
+        .flat_map(|face| face.abilities.iter().map(move |ability| (face, ability)))
+        .filter(|(_, ability)| ability.kind() == AbilityKind::Static)
+        .filter_map(|(face, ability)| Some((face, ability.layer()?)));
+    for (face, spec) in layered {
         if !matches!(
             spec.affected,
             Objects::All {
@@ -58,6 +61,9 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
             // the resolved effect that gives it, and an emblem is neither.
             if let Modification::AddProtection(from) = m {
                 return !crate::protection::needs_a_row(from);
+            }
+            if let Modification::Grant(grant) = m {
+                return gives_an_ability(face, grant.index());
             }
             matches!(
                 m,
@@ -105,6 +111,15 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
         }
     }
     Ok(())
+}
+
+/// Whether the ability at `grant` in the [`Face::grants`] of an emblem's `face` is one that the
+/// emblem may give permanents: a triggered or an activated ability, which is then an ability of
+/// each permanent. A static ability would apply from the layers' next run, and a mana ability
+/// would be summarized with those of permanents, and no emblem gives either.
+fn gives_an_ability(face: &Face, grant: usize) -> bool {
+    (face.grants.get(grant))
+        .is_some_and(|a| matches!(a.kind(), AbilityKind::Triggered | AbilityKind::Activated))
 }
 
 /// Whether `emblem` has a static ability: a continuous effect or a rule change for players,

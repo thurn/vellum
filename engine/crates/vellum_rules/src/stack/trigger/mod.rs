@@ -100,8 +100,10 @@ pub(crate) fn ability<L: Layout>(
 /// chosen for any of its costs, the value of X for that ability is the same as the value of X
 /// for that spell". A "becomes monstrous" ability's is the monstrosity's (see CR 701.37c), a "when
 /// this is turned face up" ability's is the X chosen for that cost (see CR 702.168e), and a
-/// "when you cycle" ability's is the X paid in the cycling cost (see CR 702.29c). Zero for any
-/// other. Its intervening "if" reads the same X as it triggers as its stack entry does as it
+/// "when you cycle" ability's is the X paid in the cycling cost (see CR 702.29c). That of an
+/// ability whose target is compared with the number it carries, as "target permanent with mana
+/// value X or less" of a reflexive ability is, is that number ([`bounds_by_carried`]). Zero for
+/// any other. Its intervening "if" reads the same X as it triggers as its stack entry does as it
 /// resolves, as ravenous's "if X is 5 or more" does.
 ///
 /// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
@@ -129,11 +131,29 @@ fn carried_x<L: Layout>(t: &GameTable, tr: &PendingTrigger<L>) -> L::Count {
             || trigger.is_this(TriggerEvent::TurnedFaceUp)
             || trigger.event == TriggerEvent::Cycles
     });
-    if carries_x {
+    if carries_x || bounds_by_carried(t, ability(t, &tr.of)) {
         tr.info.amount
     } else {
         <L::Count as vellum_kernel::Number>::ZERO
     }
+}
+
+/// Whether a target of `ability`, or of one of its modes, is compared with the number the ability
+/// carries ([`vellum_card::Amount::Carried`]), which the choice of targets reads as its X
+/// (`casting::targets::amounts`).
+fn bounds_by_carried(t: &GameTable, ability: &Ability) -> bool {
+    if !t.can(Capability::BoundsTargets) {
+        return false;
+    }
+    let modes = ability.modes().into_iter().flat_map(|modal| modal.modes);
+    (ability.targets().iter())
+        .chain(modes.flat_map(|mode| mode.targets))
+        .any(|spec| {
+            matches!(
+                spec.filter.reads_amount(),
+                Some(vellum_card::Amount::Carried)
+            )
+        })
 }
 
 /// The triggered ability `ability` of the face `face` of `card`, as the permanent in `slot`

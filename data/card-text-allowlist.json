@@ -3540,11 +3540,8 @@
   },
   "See Double": {
     "reason": "wording",
-    "note": "The renderer leaves out \"This spell can't be copied\" on a modal spell, which the ability still carries and a scenario observes. It adds \"as you cast this spell\", when modes are always chosen.",
-    "missing": [
-      "can't",
-      "copied"
-    ],
+    "note": "The renderer adds \"as you cast this spell\", when modes are always chosen.",
+    "missing": [],
     "extra": [
       "cast"
     ]
@@ -3825,6 +3822,18 @@
     "note": "The renderer repeats the target's full name, \"that creature or planeswalker\", where the card says \"it\": both name the one target.",
     "diff": [
       "Angelic Intervention: target creature or planeswalker you control gains protection from colorless or from the color of your choice until end of turn . if [-it's-] {+that creature or planeswalker is+} a creature , put a +1/+1 counter on it ."
+    ]
+  },
+  "Invasion of New Phyrexia // Teferi Akosa of Zhalfir": {
+    "reason": "wording",
+    "note": "The creatures are chosen and then tapped in one instruction, and \"that amount\" is the number tapped, which Oracle text calls X.",
+    "missing": [
+      "less",
+      "tapped"
+    ],
+    "extra": [
+      "amount",
+      "most"
     ]
   }
 }

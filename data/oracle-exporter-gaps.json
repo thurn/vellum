@@ -4697,5 +4697,11 @@
     "card": "Angelic Intervention",
     "scenario": "a creature may gain protection from colorless",
     "gap": "Vellum asks once for colorless or a color. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Halo Forager",
+    "scenario": "generated 11: cast from hand",
+    "gap": "XMage leaves the scripted actions unplayed: \"Player PlayerA must have 0 actions but found 89\". XMage's class pays X and casts a card with that mana value as the definition does; the cause in the exported script was not found. Forge passes the scenario."
   }
 ]

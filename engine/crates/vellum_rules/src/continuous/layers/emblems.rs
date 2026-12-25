@@ -12,7 +12,7 @@ use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, PerPlayer};
-use crate::state::{LayerChange, Rules, State};
+use crate::state::{GrantSource, LayerChange, Rules, State};
 use crate::table::GameTable;
 
 /// Lists among the effects to apply each continuous effect of a static ability of each
@@ -74,7 +74,9 @@ pub(super) fn list<L: Layout>(
                     source: card,
                     change,
                     from: None,
-                    grant_source: None,
+                    // The emblem is an object with a slot, which names the source of an
+                    // ability it gives as a permanent's slot does.
+                    grant_source: Some(GrantSource::Permanent(object.slot)),
                     parts: 1,
                 }));
             }
