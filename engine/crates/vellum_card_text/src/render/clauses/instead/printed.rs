@@ -1,0 +1,128 @@
+//! "[Instruction]. If [condition], [alternative] instead." and "[Instruction]. [Alternative]
+//! instead if [condition]." of an ability whose face records that its card words it so
+//! ([`WordPlace::Instead`]), whatever the two instructions are.
+
+use crate::ability::Ability;
+use crate::definition::WordPlace;
+use crate::effect::{Amount, Condition, Effect, Objects, Recipients};
+use crate::render::Ctx;
+use crate::render::words::number;
+
+impl Ctx {
+    /// How the face the text is of words the instruction of `ability` that replaces another.
+    pub(in crate::render) fn instead_place(&self, ability: &Ability) -> Option<WordPlace> {
+        let face = self.face?;
+        let index = (face.abilities.iter()).position(|a| std::ptr::eq(a, ability))?;
+        (face.flavor_words.iter())
+            .find(|f| f.ability.index() == index && matches!(f.place, WordPlace::Instead { .. }))
+            .map(|f| f.place)
+    }
+
+    /// The two sentences of "if [condition], [then], otherwise [otherwise]" as its card words
+    /// them. The replaced instruction is written first, so that it names the targets.
+    pub(in crate::render) fn printed_instead(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let otherwise = otherwise?;
+        let WordPlace::Instead { condition_last } = self.instead.take()? else {
+            return None;
+        };
+        let mut clauses = self.effect(otherwise);
+        let condition = said_of_you(self.condition(condition));
+        let mut alternative = self.effect(then);
+        self.name_target_again(then, &mut alternative);
+        if condition_last && self.this.starts_with("this ") {
+            self.name_again(then, otherwise, &mut alternative);
+        }
+        let last = alternative.last_mut()?;
+        last.push_str(" instead");
+        if condition_last {
+            last.push_str(" if ");
+            last.push_str(&condition);
+        } else {
+            alternative
+                .first_mut()?
+                .insert_str(0, &format!("if {condition}, "));
+        }
+        clauses.extend(alternative);
+        Some(clauses)
+    }
+
+    /// Writes the target of `effect`, which the instruction before named, as "that creature"
+    /// where `clauses` say "it". Damage that goes to the same target leaves it out.
+    fn name_target_again(&mut self, effect: &Effect, clauses: &mut [String]) {
+        let [clause, ..] = clauses else {
+            return;
+        };
+        // "Prevent the next 2 damage instead" is of the same target and turn.
+        if let Effect::PreventDamage { .. } = effect {
+            if let Some(at) = clause.find(" that would be dealt to it") {
+                clause.truncate(at);
+            }
+            return;
+        }
+        if let Effect::DealDamage {
+            to: Recipients::Permanents(Objects::Target(_)) | Recipients::Both(_, Objects::Target(_)),
+            ..
+        } = effect
+        {
+            if let Some(at) = clause.rfind(" to ") {
+                clause.truncate(at);
+            }
+            return;
+        }
+        let (Effect::Modify {
+            objects: Objects::Target(spec),
+            ..
+        }
+        | Effect::AddCounters {
+            objects: Objects::Target(spec),
+            ..
+        }) = effect
+        else {
+            return;
+        };
+        let Some(noun) = self.named_target_noun(spec.index()) else {
+            return;
+        };
+        if let Some(rest) = clause.strip_prefix("it ") {
+            *clause = format!("that {noun} {rest}");
+        } else if let Some(rest) = clause.strip_suffix(" it") {
+            *clause = format!("{rest} that {noun}");
+        }
+    }
+
+    /// A permanent's alternative that comes before its condition refers back to the sentence it
+    /// follows: "It deals 3 damage instead if ..." (Scepter of Empires) and "Create five of
+    /// those tokens instead if ..." (Throne of Empires).
+    fn name_again(&self, then: &Effect, otherwise: &Effect, clauses: &mut [String]) {
+        let [clause, ..] = clauses else {
+            return;
+        };
+        if let (
+            Effect::CreateTokens { token, count, .. },
+            Effect::CreateTokens {
+                token: same_token, ..
+            },
+        ) = (then, otherwise)
+            && std::ptr::eq(*token, *same_token)
+            && let Amount::Fixed(count) = count
+        {
+            *clause = format!("create {} of those tokens", number(*count));
+        } else if let Some(rest) = clause.strip_prefix(&format!("{} ", self.this)) {
+            *clause = format!("it {rest}");
+        }
+    }
+}
+
+/// "You had a land enter the battlefield under your control this turn", as the second sentence
+/// of a landfall spell says of "a land entered the battlefield under your control this turn".
+fn said_of_you(condition: String) -> String {
+    match condition.strip_prefix("a land entered the battlefield under your control ") {
+        Some(when) => format!("you had a land enter the battlefield under your control {when}"),
+        None => condition,
+    }
+}

@@ -36,6 +36,7 @@ from .phase_draft.bridge import (
     b14_leveled,
     b14_saga,
     b14_words,
+    b15_instead,
     b14_forms,
     b15_match,
 )
@@ -343,13 +344,7 @@ def face_expression(
     if listed:
         lines = "\n".join(f"    {ability}," for ability in listed)
         expression += f".abilities(&[\n{lines}\n])"
-    if flavored := [
-        f"FlavorWord::new({index}, {json.dumps(ability.flavor_word, ensure_ascii=False)})"
-        for index, ability in enumerate(abilities)
-        # A channel ability's line already starts with its ability word.
-        if ability.flavor_word
-        and not ability.expression(index).startswith("Ability::channel(")
-    ]:
+    if flavored := b15_instead.face_words(abilities):
         expression += f".flavor_words(&[{', '.join(flavored)}])"
     for method, parts in (
         ("casting", build.casting),
@@ -597,11 +592,19 @@ def compose_face(
             )
             covered = []
         elif body:
-            if any(ability.flavor_word for ability in body[1:]):
-                unresolved.append(Clause(oracle.text, "A word inside a spell ability"))
+            later = b15_instead.later_word(body)
+            if isinstance(later, str):
+                unresolved.append(Clause(oracle.text, later))
+                later = None
             effects, targets = joined
             first = covered.index(body[0])
-            spell = Ability(SPELL, effects, targets, flavor_word=body[0].flavor_word)
+            spell = Ability(
+                SPELL,
+                effects,
+                targets,
+                flavor_word=body[0].flavor_word,
+                later_word=later,
+            )
             spell = worded(spell, lines_saying(spell_clauses, oracle.text, context))
             # The merged ability is audited only when one audited card says every clause
             # of the spell.

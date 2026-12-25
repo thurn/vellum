@@ -1,0 +1,1049 @@
+{
+ "crater's claws": {
+  "name": "Crater's Claws",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "X",
+    "Red"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Crater's Claws deals X damage to any target.\nFerocious — Crater's Claws deals X plus 2 damage instead if you control a creature with power 4 or greater.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "DealDamage",
+     "amount": {
+      "type": "Ref",
+      "qty": {
+       "type": "Variable",
+       "name": "X"
+      }
+     },
+     "target": {
+      "type": "Any"
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Offset",
+       "inner": {
+        "type": "Ref",
+        "qty": {
+         "type": "Variable",
+         "name": "X"
+        }
+       },
+       "offset": 2
+      },
+      "target": {
+       "type": "ParentTarget"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": "Ferocious — ~ deals X plus 2 damage instead if you control a creature with power 4 or greater.",
+     "target_prompt": null,
+     "condition": {
+      "type": "ConditionInstead",
+      "inner": {
+       "type": "QuantityCheck",
+       "lhs": {
+        "type": "Ref",
+        "qty": {
+         "type": "ObjectCount",
+         "filter": {
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ],
+          "controller": "You",
+          "properties": [
+           {
+            "type": "PtComparison",
+            "stat": "Power",
+            "scope": "Current",
+            "comparator": "GE",
+            "value": {
+             "type": "Fixed",
+             "value": 4
+            }
+           },
+           {
+            "type": "InZone",
+            "zone": "Battlefield"
+           }
+          ]
+         }
+        }
+       },
+       "comparator": "GE",
+       "rhs": {
+        "type": "Fixed",
+        "value": 1
+       }
+      }
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "~ deals X damage to any target.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "b8cf8614-14f4-4c20-9697-2e5ea34e0039",
+  "metadata": {
+   "source_printing_ids": [
+    "94643ca3-e9ed-4619-a579-dc771308f5c3",
+    "95dde66b-b4a1-4a1e-8c9e-0bec4790b1e5"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "KTK",
+   "PKTK"
+  ],
+  "rulings": [
+   {
+    "date": "2014-09-20",
+    "text": "Ferocious abilities of instants and sorceries that don’t use the word “instead” will provide an additional effect if you control a creature with power 4 or greater as they resolve."
+   },
+   {
+    "date": "2014-09-20",
+    "text": "If you control a creature with power 4 or greater, Crater’s Claws with X equals 0 will deal 2 damage, with X equals 1 will deal 3 damage, and so on."
+   },
+   {
+    "date": "2014-09-20",
+    "text": "Some ferocious abilities that appear on instants and sorceries use the word “instead.” These spells have an upgraded effect if you control a creature with power 4 or greater as they resolve. For these, you only get the upgraded effect, not both effects."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "everflame eidolon": {
+  "name": "Everflame Eidolon",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment",
+    "Creature"
+   ],
+   "subtypes": [
+    "Spirit"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Bestow {2}{R} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)\n{R}: This creature gets +1/+0 until end of turn. If it's an Aura, enchanted creature gets +1/+0 until end of turn instead.\nEnchanted creature gets +1/+1.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Bestow": {
+     "type": "Mana",
+     "data": {
+      "type": "Cost",
+      "shards": [
+       "Red"
+      ],
+      "generic": 2
+     }
+    }
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Pump",
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 0
+     },
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Red"
+      ],
+      "generic": 0
+     }
+    },
+    "sub_ability": {
+     "kind": "Activated",
+     "effect": {
+      "type": "PumpAll",
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "EnchantedBy"
+        }
+       ]
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": {
+      "type": "ConditionInstead",
+      "inner": {
+       "type": "TargetMatchesFilter",
+       "filter": {
+        "type": "Typed",
+        "type_filters": [
+         {
+          "Subtype": "Aura"
+         }
+        ],
+        "controller": null,
+        "properties": []
+       },
+       "use_lki": false
+      }
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "{R}: ~ gets +1/+0 until end of turn. If it's an Aura, enchanted creature gets +1/+0 until end of turn instead.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 1
+     },
+     {
+      "type": "AddToughness",
+      "value": 1
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Enchanted creature gets +1/+1."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "2c6b2f4a-4e0e-4dc1-92a8-c07e5cbba5f4",
+  "metadata": {
+   "source_printing_ids": [
+    "a018d5ea-5229-40ca-b7c5-31d3e8ebb894"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "BNG"
+  ],
+  "rulings": [
+   {
+    "date": "2013-09-15",
+    "text": "Auras attached to a creature don't become tapped when the creature becomes tapped. Except in some rare cases, an Aura with bestow remains untapped when it becomes unattached and becomes a creature."
+   },
+   {
+    "date": "2013-09-15",
+    "text": "If a permanent with bestow enters the battlefield by any method other than being cast, it will be an enchantment creature. You can't choose to pay the bestow cost and have it become an Aura."
+   },
+   {
+    "date": "2013-09-15",
+    "text": "On the stack, a spell with bestow is either a creature spell or an Aura spell. It's never both, although it's an enchantment spell in either case."
+   },
+   {
+    "date": "2013-09-15",
+    "text": "Unlike other Aura spells, an Aura spell with bestow isn't countered if its target is illegal as it begins to resolve. Rather, the effect making it an Aura spell ends, it loses enchant creature, it returns to being an enchantment creature spell, and it resolves and enters the battlefield as an enchantment creature."
+   },
+   {
+    "date": "2013-09-15",
+    "text": "Unlike other Auras, an Aura with bestow isn't put into its owner's graveyard if it becomes unattached. Rather, the effect making it an Aura ends, it loses enchant creature, and it remains on the battlefield as an enchantment creature. It can attack (and its {T} abilities can be activated, if it has any) on the turn it becomes unattached if it's been under your control continuously, even as an Aura, since your most recent turn began."
+   },
+   {
+    "date": "2014-02-01",
+    "text": "As Everflame Eidolon's ability resolves, the bonus is applied to either Everflame Eidolon (if it's a creature) or to the enchanted creature (if it's an Aura). If the bonus is applied to the enchanted creature, that bonus won't apply to Everflame Eidolon, even if it becomes a creature later that turn."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "galvanic blast": {
+  "name": "Galvanic Blast",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Galvanic Blast deals 2 damage to any target.\nMetalcraft — Galvanic Blast deals 4 damage instead if you control three or more artifacts.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "DealDamage",
+     "amount": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "target": {
+      "type": "Any"
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Fixed",
+       "value": 4
+      },
+      "target": {
+       "type": "ParentTarget"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": "Metalcraft — ~ deals 4 damage instead if you control three or more artifacts.",
+     "target_prompt": null,
+     "condition": {
+      "type": "ConditionInstead",
+      "inner": {
+       "type": "And",
+       "conditions": [
+        {
+         "type": "QuantityCheck",
+         "lhs": {
+          "type": "Ref",
+          "qty": {
+           "type": "ObjectCount",
+           "filter": {
+            "type": "Typed",
+            "type_filters": [
+             "Artifact"
+            ],
+            "controller": "You",
+            "properties": []
+           }
+          }
+         },
+         "comparator": "GE",
+         "rhs": {
+          "type": "Fixed",
+          "value": 3
+         }
+        },
+        {
+         "type": "QuantityCheck",
+         "lhs": {
+          "type": "Ref",
+          "qty": {
+           "type": "ObjectCount",
+           "filter": {
+            "type": "Typed",
+            "type_filters": [
+             "Artifact"
+            ],
+            "controller": "You",
+            "properties": [
+             {
+              "type": "InZone",
+              "zone": "Battlefield"
+             }
+            ]
+           }
+          }
+         },
+         "comparator": "GE",
+         "rhs": {
+          "type": "Fixed",
+          "value": 3
+         }
+        }
+       ]
+      }
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "~ deals 2 damage to any target.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "d211c03a-03cd-40c5-b7c8-ada352fd01a6",
+  "metadata": {
+   "source_printing_ids": [
+    "0cf8cb1e-314a-4894-82df-f9812825f52e",
+    "b739607d-0d29-4d29-a926-f8dcb661738c",
+    "cf528b2b-fb72-4751-9a1c-ad3f9015a1a1",
+    "e3ba390c-26d4-4086-ab7e-db5e61bd9db9",
+    "f5881bbc-8600-464d-9dcd-5a7780918d1d"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "2XM",
+   "DDU",
+   "PLST",
+   "SLD",
+   "SOM",
+   "SPG"
+  ],
+  "rarities": [
+   "common",
+   "uncommon",
+   "rare"
+  ]
+ },
+ "mine worker": {
+  "name": "Mine Worker",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Assembly-Worker"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{T}: You gain 1 life. If you control creatures named Power Plant Worker and Tower Worker, you gain 3 life instead.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GainLife",
+     "amount": {
+      "type": "Fixed",
+      "value": 1
+     }
+    },
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": {
+     "kind": "Activated",
+     "effect": {
+      "type": "GainLife",
+      "amount": {
+       "type": "Fixed",
+       "value": 3
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": {
+      "type": "ConditionInstead",
+      "inner": {
+       "type": "And",
+       "conditions": [
+        {
+         "type": "QuantityCheck",
+         "lhs": {
+          "type": "Ref",
+          "qty": {
+           "type": "ObjectCount",
+           "filter": {
+            "type": "Typed",
+            "type_filters": [
+             "Creature"
+            ],
+            "controller": "You",
+            "properties": [
+             {
+              "type": "Named",
+              "name": "power plant worker"
+             },
+             {
+              "type": "InZone",
+              "zone": "Battlefield"
+             }
+            ]
+           }
+          }
+         },
+         "comparator": "GE",
+         "rhs": {
+          "type": "Fixed",
+          "value": 1
+         }
+        },
+        {
+         "type": "QuantityCheck",
+         "lhs": {
+          "type": "Ref",
+          "qty": {
+           "type": "ObjectCount",
+           "filter": {
+            "type": "Typed",
+            "type_filters": [
+             "Creature"
+            ],
+            "controller": "You",
+            "properties": [
+             {
+              "type": "Named",
+              "name": "tower worker"
+             },
+             {
+              "type": "InZone",
+              "zone": "Battlefield"
+             }
+            ]
+           }
+          }
+         },
+         "comparator": "GE",
+         "rhs": {
+          "type": "Fixed",
+          "value": 1
+         }
+        }
+       ]
+      }
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "{T}: You gain 1 life. If you control creatures named Power Plant Worker and Tower Worker, you gain 3 life instead.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "4de71245-9d9b-44ca-9c13-37dc3dfbbcd5",
+  "metadata": {
+   "source_printing_ids": [
+    "5aa63321-aa28-449d-a31f-869a98c5a6be"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "BRO"
+  ],
+  "rulings": [
+   {
+    "date": "2022-10-14",
+    "text": "You will gain 3 life instead of 1 if, at the time the ability resolves, you control at least one creature named Power Plant Worker and at least one creature named Tower Worker."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "mysteries of the deep": {
+  "name": "Mysteries of the Deep",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Draw two cards.\nLandfall — If you had a land enter the battlefield under your control this turn, draw three cards instead.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": "Landfall — If you had a land enter the battlefield under your control this turn, draw three cards instead.",
+     "target_prompt": null,
+     "condition": {
+      "type": "ConditionInstead",
+      "inner": {
+       "type": "QuantityCheck",
+       "lhs": {
+        "type": "Ref",
+        "qty": {
+         "type": "BattlefieldEntriesThisTurn",
+         "player": {
+          "type": "Controller"
+         },
+         "filter": {
+          "type": "Typed",
+          "type_filters": [
+           "Land"
+          ],
+          "controller": null,
+          "properties": []
+         }
+        }
+       },
+       "comparator": "GE",
+       "rhs": {
+        "type": "Fixed",
+        "value": 1
+       }
+      }
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "Draw two cards.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "3708eaae-9306-46b2-ae41-7ce6c50be3c7",
+  "metadata": {
+   "source_printing_ids": [
+    "1907b1e9-ae1e-43fb-9033-3c4322277fff"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "WWK"
+  ],
+  "rulings": [
+   {
+    "date": "2024-11-08",
+    "text": "Having more than one land enter the battlefield under your control this turn provides no additional benefit."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "Once the spell resolves, having a land enter under your control provides no further benefit."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "The effect of this spell's landfall ability replaces its normal effect. If you had a land enter under your control this turn, only the landfall-based effect happens."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "The landfall ability checks for an action that has happened in the past. It doesn't matter if a land that entered the battlefield under your control previously in the turn is still on the battlefield, is still under your control, or is still a land."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "Whether you had a land enter the battlefield under your control this turn is checked as this spell resolves, not as you cast it."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "tragic slip": {
+  "name": "Tragic Slip",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Target creature gets -1/-1 until end of turn.\nMorbid — That creature gets -13/-13 until end of turn instead if a creature died this turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Pump",
+     "power": {
+      "type": "Fixed",
+      "value": -1
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": -1
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Pump",
+      "power": {
+       "type": "Fixed",
+       "value": -13
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": -13
+      },
+      "target": {
+       "type": "ParentTarget"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": "Morbid — That creature gets -13/-13 until end of turn instead if a creature died this turn.",
+     "target_prompt": null,
+     "condition": {
+      "type": "ConditionInstead",
+      "inner": {
+       "type": "QuantityCheck",
+       "lhs": {
+        "type": "Ref",
+        "qty": {
+         "type": "ZoneChangeCountThisTurn",
+         "from": "Battlefield",
+         "to": "Graveyard",
+         "filter": {
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ],
+          "controller": null,
+          "properties": []
+         }
+        }
+       },
+       "comparator": "GE",
+       "rhs": {
+        "type": "Fixed",
+        "value": 1
+       }
+      }
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "Target creature gets -1/-1 until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "fa6e2a47-a8cb-4224-ae3e-f61c90477285",
+  "metadata": {
+   "source_printing_ids": [
+    "09666671-601e-4fca-bdfb-fb288bf2672c",
+    "132ccc20-cb42-4474-b747-7e41a661060e",
+    "208c30b7-d6aa-4219-87f1-9da14b6e1b5c",
+    "588332da-8ec5-49d1-a365-455beb7913a2",
+    "90b32df0-3961-4428-97a5-ffb91be9febc",
+    "92085347-6fdd-429c-9ed4-1548cc44d191",
+    "966cfbfb-775c-474e-b26c-df26e909dea8",
+    "c3140bf5-9846-47ae-8142-b013aac14609",
+    "de4093c2-9cb4-4465-b6f6-4c460fb7094b",
+    "e620908f-6158-43a5-b7e1-0b2aa8d90396"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "C14",
+   "CMM",
+   "CNS",
+   "DDM",
+   "DKA",
+   "EMA",
+   "INR",
+   "J22",
+   "J25",
+   "PLST",
+   "PZ1",
+   "SIS",
+   "SLD",
+   "SLZ",
+   "SPG"
+  ],
+  "rarities": [
+   "common",
+   "rare"
+  ]
+ }
+}

@@ -4,6 +4,8 @@
 //! "[Instruction]. If this spell was kicked, [alternative] instead." of an instruction that
 //! depends on a cost paid as the spell was cast.
 
+mod printed;
+
 use std::fmt::Write as _;
 
 use super::super::Ctx;

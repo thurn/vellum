@@ -183,6 +183,9 @@ struct Ctx {
     /// The ability whose recorded wording ([`Ability::joined`]) the text follows, and how
     /// many of its joins have been written.
     wording: Option<crate::Ability>,
+    /// How the ability words an instruction that replaces the one before it, until that
+    /// instruction is written ([`crate::WordPlace::Instead`]).
+    instead: Option<crate::WordPlace>,
     joins_written: usize,
     /// The players an [`crate::Effect::ForEachPlayer`] names, when its clauses say them as
     /// their subject: "each player shuffles", not "that player shuffles".
@@ -459,6 +462,7 @@ impl Ctx {
             may: false,
             continued: false,
             wording: None,
+            instead: None,
             joins_written: 0,
             group: None,
             plural: false,

@@ -1612,6 +1612,12 @@
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b15-choose-target.json"
     ],
+    "tools/tests/test_phase_bridge_b15_instead.py": [
+      "data/card-store.tsv",
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b15-instead.json"
+    ],
     "tools/tests/test_phase_bridge_b15_fight.py": [
       "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",

@@ -43,6 +43,7 @@ mod payments;
 mod protection;
 mod quantifiers;
 mod repeats;
+mod replaced_sentence;
 mod resolution_if;
 mod retarget;
 mod sacrifice;
