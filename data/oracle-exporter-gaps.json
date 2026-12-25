@@ -4991,5 +4991,17 @@
     "card": "Yotia Declares War",
     "scenario": "generated 76: cast from hand with exclusive partners",
     "gap": "Forge's game ends before the harness reaches the step that says which artifacts chapter II taps, so the script cannot answer it. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Linebreaker Baloth",
+    "scenario": "generated 21: attack on the battlefield with filter partners",
+    "gap": "The script's enlist pick does not reach the creature Forge taps: Forge enlists Watchwolf where the scenario enlists Grizzly Bears, so the attacker's power differs."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Keldon Flamesage",
+    "scenario": "attacking exiles a cheap instant from the top cards and casts it free",
+    "gap": "XMage asks its own choice of which card to exile and cast; the script's yes and free-cast answers do not match it, so the run stops at a wrong choice command."
   }
 ]

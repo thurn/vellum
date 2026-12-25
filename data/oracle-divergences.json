@@ -2294,5 +2294,12 @@
     "scenario": "generated 50: reach chapter 2 on the battlefield",
     "cr": "CR 603.12 (https://yawgatog.com/resources/magic-rules/#R60312): \"A resolving spell or ability may allow or instruct a player to take an action and create a triggered ability that triggers 'when [a player] [does or doesn't]' take that action or 'when [something happens] this way.' These reflexive triggered abilities follow the rules for delayed triggered abilities (see rule 603.7), except that they're checked immediately after being created and trigger based on whether the trigger event or events occurred earlier during the resolution of the spell or ability that created them.\"",
     "reason": "Tapping no artifact still triggers the reflexive ability, which asks for a target and deals no damage, as the card's ruling says. XMage creates no reflexive ability when no artifact is tapped."
+  },
+  {
+    "oracle": "forge",
+    "card": "Evolved Sleeper",
+    "scenario": "generated 14: become a creature type after having another on the battlefield",
+    "cr": "CR 205.1a (https://yawgatog.com/resources/magic-rules/#R2051a): \"Some effects set an object's card type. In most such cases, the new card type(s) replaces any existing card types. However, an object with either the instant or sorcery card type retains that type. Counters, stickers, effects, and damage marked on the object remain with it, even if they are meaningless to the new card type. Similarly, when an effect sets one or more of an object's subtypes, the new subtype(s) replaces any existing subtypes from the appropriate set (creature types, land types, artifact types, enchantment types, planeswalker types, or spell types). If an object's card type is removed, the subtypes correlated with that card type will remain if they are also the subtypes of a card type the object currently has; otherwise, they are also removed for the entire time the object's card type is removed. Removing an object's subtype doesn't affect its card types at all.\"",
+    "reason": "Forge keeps the creature's earlier creature type (Coward) when Evolved Sleeper becomes a Human Cleric, instead of replacing its creature types."
   }
 ]

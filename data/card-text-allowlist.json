@@ -4214,5 +4214,53 @@
       "may",
       "you"
     ]
+  },
+  "Anointed Peacekeeper": {
+    "reason": "wording",
+    "note": "\"Activated abilities that aren't mana abilities\" and \"activated abilities unless they're mana abilities\" name the same abilities.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "not"
+    ]
+  },
+  "Evolved Sleeper": {
+    "reason": "wording",
+    "note": "\"Becomes a 2/2 Human Cleric\" sets the same creature types and base power and toughness as \"becomes a Human Cleric with base power and toughness 2/2\".",
+    "missing": [
+      "base",
+      "power",
+      "toughness"
+    ],
+    "extra": []
+  },
+  "Vohar, Vodalian Desecrator": {
+    "reason": "wording",
+    "note": "Only one card is discarded, so \"if it's an instant or sorcery card\" asks about the card discarded this way.",
+    "missing": [
+      "discarded"
+    ],
+    "extra": []
+  },
+  "Weatherlight Compleated": {
+    "reason": "wording",
+    "note": "\"Otherwise, scry 1\" and \"If it doesn't, scry 1\" are the same branch of the counter condition.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Keldon Flamesage": {
+    "reason": "wording",
+    "note": "The renderer puts the card's power where X stands and names the exiled card \"that card\"; the instructions and their order are the same.",
+    "missing": [
+      "less"
+    ],
+    "extra": [
+      "most"
+    ]
   }
 }
