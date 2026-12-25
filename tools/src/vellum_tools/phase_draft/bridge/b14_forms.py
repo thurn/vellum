@@ -211,7 +211,9 @@ def meld_condition(condition: object) -> tuple[Json, str, Json] | None:
     name, wanted = cast("tuple[str, Json]", partner(others[0]))
     pair: Json = {"type": "MeldPair", "partner": wanted}
     rest = [p for p in parts if p not in (own[0], others[0])]
-    joined: Json = {"type": "And", "conditions": [*rest, pair]} if rest else pair
+    joined: Json = pair
+    if rest:
+        joined = {"type": "And", "conditions": [*rest, pair]}
     return joined, name, wanted
 
 
