@@ -320,7 +320,10 @@ mod tests {
         use vellum_scenario_types::ME;
         const LIBRARY_CHECK: &[Scenario] = &[Scenario::new("checks library")
             .library(P0, &[names::ISLAND])
-            .actions(&[ME.has_cards(Zone::Library, 1), ME.library_top(&[names::ISLAND])])];
+            .actions(&[
+                ME.has_cards(Zone::Library, 1),
+                ME.library_top(&[names::ISLAND]),
+            ])];
         let def = CARDS
             .get(names::JAYEMDAE_TOME)
             .expect("the card has a file");
