@@ -7,6 +7,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::{Recipients, SpecIx};
 
 pub static CARD: CardDef = Printed::GalvanicDischarge
     .abilities(&[Ability::spell()
@@ -17,9 +18,8 @@ pub static CARD: CardDef = Printed::GalvanicDischarge
             add_player_counters(you(), CounterKind::Energy, 3),
             may_pay_any_counters(Players::You, CounterKind::Energy),
             Effect::DealDamage {
-                source: this(),
+                to: Recipients::target(SpecIx::new(0)),
                 amount: Amount::ThatMany,
-                to: target(),
             },
         ]))])
     .card();

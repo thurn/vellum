@@ -1674,5 +1674,29 @@
     "extra": [
       "owner"
     ]
+  },
+  "Aether Spike": {
+    "reason": "wording",
+    "note": "\"Pays {X}, where X is the amount of {E} paid this way\" and \"pays {1} for each {E} paid this way\" ask for the same mana, and the spell's target stands for \"Choose target spell\".",
+    "missing": [
+      "{1}"
+    ],
+    "extra": [
+      "{x}"
+    ]
+  },
+  "Roil Cartographer": {
+    "reason": "wording",
+    "note": "\"Pay six {E}\" and six {E} symbols are the same cost.",
+    "missing": [
+      "6"
+    ],
+    "extra": [
+      "{e}",
+      "{e}",
+      "{e}",
+      "{e}",
+      "{e}"
+    ]
   }
 }
