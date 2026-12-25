@@ -562,12 +562,21 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
 }
 
 /// Whether `effect` keeps mana until some time other than the end of combat or of the turn, which
-/// are the only times kept mana empties.
+/// are the only times kept mana empties, or keeps mana that is also restricted: a pool marks how
+/// much of a color is kept, not which of its restricted mana.
 pub(super) const fn keeps_mana_too_long(effect: &Effect) -> bool {
     matches!(
         effect,
         Effect::AddManaKept { until, .. }
             if !matches!(until, Duration::EndOfCombat | Duration::EndOfTurn)
+    ) || matches!(
+        effect,
+        Effect::AddManaOfOneColor { terms, .. }
+            if match terms.kept {
+                Some(Duration::EndOfCombat | Duration::EndOfTurn) => terms.spent_only.is_some(),
+                Some(_) => true,
+                None => false,
+            }
     )
 }
 

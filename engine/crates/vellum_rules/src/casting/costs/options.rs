@@ -212,7 +212,7 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
                 // ([`CastStep::Replicate`]) rather than expanding priority options.
                 CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)
-                | CastingOption::Disguise(_)
+                | CastingOption::Disguise(_) | CastingOption::DisguiseReduced { .. }
                 | CastingOption::Fuse
                 | CastingOption::Miracle(_)
                 | CastingOption::Madness(_)

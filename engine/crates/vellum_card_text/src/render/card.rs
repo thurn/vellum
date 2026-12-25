@@ -762,6 +762,18 @@ fn face_down_line(ctx: &mut Ctx, keyword: &str, cost: Cost) -> String {
     }
 }
 
+/// `line`, a keyword with its cost, and the sentence that reduces the cost: "Disguise {5}{R}. This
+/// cost is reduced by {1} for each instant and sorcery card in your graveyard."
+fn reduced_line(ctx: &mut Ctx, line: &str, less: Amount) -> String {
+    let line = line.trim_end_matches('.');
+    let by = if let Amount::Count(objects) = less {
+        format!("{{1}} for each {}", ctx.one_of_counted(*objects))
+    } else {
+        format!("{{X}}, where X is {}", ctx.amount(less))
+    };
+    format!("{line}. This cost is reduced by {by}.")
+}
+
 /// The mana two mana abilities add together, when Oracle text prints them as one: the same
 /// cost, the same amount and no restriction, as "{T}: Add {W} or {U}." says either
 /// ([CR 106.3](https://yawgatog.com/resources/magic-rules/#R1063)).

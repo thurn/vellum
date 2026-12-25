@@ -189,6 +189,7 @@ impl Ability {
                 Replaced::None
                 | Replaced::ThisEnters
                 | Replaced::ThisTransforms
+                | Replaced::ThisTurnedFaceUp
                 | Replaced::BeginTurn
                 | Replaced::DamageToThis
                 | Replaced::Discarded

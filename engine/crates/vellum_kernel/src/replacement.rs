@@ -226,7 +226,26 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
             // Madness works from a hand, as its card is discarded: the discard reads the face of
             // each card it moves, in a game with an option that supplies a triggered ability
             // ([`crate::table::Capability::CastResolutionTriggers`]).
-            | (Replaced::Discarded, Rewrite::Madness) => {}
+            | (Replaced::Discarded, Rewrite::Madness)
+            // What this permanent does as it is turned face up is read from its face as it turns, in
+            // a game with [`crate::table::Capability::ActsAsTurnedUp`], so it adds no kind.
+            | (
+                Replaced::ThisTurnedFaceUp,
+                Rewrite::EntersWithCounters(
+                    _,
+                    vellum_card::Amount::Fixed(1..)
+                    | vellum_card::Amount::Count(
+                        Objects::All {
+                            zone: Zone::Battlefield,
+                            ..
+                        }
+                        | Objects::Other(Objects::All {
+                            zone: Zone::Battlefield,
+                            ..
+                        }),
+                    ),
+                ),
+            ) => {}
             // The discard moves the card itself, inside whatever instruction or payment makes it,
             // which does not say that a permanent may enter: a card that asks something as it
             // enters could ask in a run that cannot wait for the answer.
@@ -430,6 +449,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 Replaced::None
                 | Replaced::ThisEnters
                 | Replaced::ThisTransforms
+                | Replaced::ThisTurnedFaceUp
                 | Replaced::Draw(..)
                 | Replaced::DrawOfAny(_)
                 | Replaced::PutInto(..)

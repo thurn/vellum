@@ -92,6 +92,7 @@ pub(super) fn neighbours(
             ));
         }
         permission_conditions(face, index, prefix, &node, valid, &mut out);
+        disguise_reductions(face, index, &node, valid, &mut out);
     }
     if !face.additional_cost.is_empty() {
         out.push((
@@ -185,6 +186,44 @@ fn permission_conditions(
     };
     let node = format!("{node}, condition");
     out.extend(conditions(prefix, &node, *condition, build, valid));
+}
+
+/// The disguise cost at `index` with nothing taken off it, or reduced by another amount.
+fn disguise_reductions(
+    face: &Face,
+    index: usize,
+    node: &str,
+    valid: &dyn Fn(Face) -> bool,
+    out: &mut Vec<(String, Kind, String, Face)>,
+) {
+    let CastingOption::DisguiseReduced { cost, less } = face.casting[index] else {
+        return;
+    };
+    let build = |option| {
+        let mut casting = face.casting.to_vec();
+        casting[index] = option;
+        Face {
+            casting: leak_slice(casting),
+            ..with(face, face.abilities, face.grants)
+        }
+    };
+    let mut options = vec![("not reduced".to_owned(), CastingOption::Disguise(cost))];
+    let reduced = |less| CastingOption::DisguiseReduced {
+        cost,
+        less: leak(less),
+    };
+    let amounts = operands::amounts_matching(*less, &|less| valid(build(reduced(less))));
+    options.extend(
+        (amounts.into_iter()).map(|(name, less)| (format!("reduced by {name}"), reduced(less))),
+    );
+    for (name, option) in options {
+        out.push((
+            node.to_owned(),
+            Kind::CastingOptionPart,
+            name,
+            build(option),
+        ));
+    }
 }
 
 /// The permission to cast the card from a graveyard at `index`, with another counter, or none,

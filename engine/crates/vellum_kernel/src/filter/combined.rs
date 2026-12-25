@@ -668,5 +668,10 @@ fn has_disguise<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
 
 /// Whether `face` prints a disguise cost.
 pub(super) fn prints_disguise(face: &Face) -> bool {
-    (face.casting.iter()).any(|option| matches!(option, CastingOption::Disguise(_)))
+    (face.casting.iter()).any(|option| {
+        matches!(
+            option,
+            CastingOption::Disguise(_) | CastingOption::DisguiseReduced { .. }
+        )
+    })
 }

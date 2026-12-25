@@ -7,24 +7,21 @@
 //! read the 2/2 with no text through [`crate::card::CardDef::face`] like any face. What stays
 //! hidden is its card: its controller knows it, the other player doesn't (architecture §13).
 //!
-//! An effect may also turn a permanent face up with nothing paid ([`turn_up_instruction`]).
+//! This module pays for the special action. What happens as the permanent turns, and the ways it
+//! is turned with nothing paid, are [`turn_up`].
 //!
-//! Implements: CR 116.2b, CR 701.40b, CR 701.40c, CR 701.40g, CR 702.37b, CR 702.37e, CR 712.12a
-//!
-//! A face-down permanent an effect cast face down may also be turned face up by a replacement
-//! effect of its own, as it would be used ([`before_use`]).
+//! Implements: CR 107.3d, CR 116.2b, CR 701.40b, CR 701.40c, CR 702.37b, CR 702.37e, CR 712.12a
 
-use vellum_card::{Objects, Span};
 use vellum_kernel::reference::Permanent;
 use vellum_kernel::{Number as _, UnsignedNumber};
 
 use crate::bitboard::Bitboard;
 use crate::card::{
-    CardDef, CastingOption, Chosen, Cost, CostAction, CostPart, Face, ManaCost, Measure, Part,
-    Prompt, Purpose, Stop, Types,
+    CastingOption, Chosen, Cost, CostAction, CostPart, Face, ManaCost, Measure, Part, Prompt,
+    Purpose, Types,
 };
 use crate::casting::color_for_life::{self, special};
-use crate::casting::parts;
+use crate::casting::{affordable_x_options, parts};
 use crate::continuous::layers;
 use crate::continuous::rule_change::cant_turn_face_up;
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
@@ -32,15 +29,20 @@ use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::game::{Game, life};
 use crate::ids::Seat;
-use crate::interpret::{Outcome, Run};
+use crate::interpret;
 use crate::layout::{Layout, Queue, index};
 use crate::mana;
 use crate::profile::Payment;
-use crate::replacement::event::{self, Event, Sink};
-use crate::state::{
-    AbilityMask, ColorForLife, Count, FaceUpPayment, PayingObjects, Pending, State, Zone,
-};
+use crate::replacement::event::Sink;
+use crate::state::{AbilityMask, ColorForLife, FaceUpPayment, PayingObjects, Pending, State};
 use crate::table::GameTable;
+
+mod turn_up;
+
+use turn_up::turned_up;
+pub(crate) use turn_up::{
+    before_use, can_turn_up, hides_instant_or_sorcery, note_face_down_play, turn_up_instruction,
+};
 
 /// The manifest and face-down-cast costs that can turn this permanent face up, in that order.
 /// Paying the manifest cost means ([CR 701.40b](https://yawgatog.com/resources/magic-rules/#R70140b)): "show all
@@ -73,12 +75,15 @@ fn face_up_costs<L: Layout>(
     // CR 702.37e: "show all players what the permanent’s morph cost would be if it were
     // face up, pay that cost, then turn the permanent face up." A megamorph cost is a morph
     // cost (see CR 702.37b), and disguise's is paid the same way (see CR 702.168d).
-    let mut morph = front
-        .casting
-        .iter()
-        .find_map(|option| option.face_down_cast().map(|(cost, _)| cost));
+    let option = (front.casting.iter()).find(|option| option.face_down_cast().is_some());
+    let mut morph = option.and_then(|option| option.face_down_cast().map(|(cost, _)| cost));
     if morph.is_some() && !keeps_face_up_abilities(s, t, permanent, front)? {
         morph = None;
+    }
+    if let Some(cost) = &mut morph
+        && let Some(&CastingOption::DisguiseReduced { less, .. }) = option
+    {
+        cost.mana.generic = reduced_generic(s, t, permanent, cost.mana, less)?;
     }
     // CR 701.40c: "If a card with morph is manifested, its controller may turn that card
     // face up using either the procedure described in rule 702.37e ... or the procedure
@@ -94,6 +99,29 @@ fn face_up_costs<L: Layout>(
         return Ok([None, morph]);
     }
     Ok([manifest, morph])
+}
+
+/// The generic mana left of `mana`, a disguise cost, that is reduced by {1} for each of what `less`
+/// counts for the permanent's controller, whoever owns its card. Only generic mana is reduced (see
+/// [CR 118.7a]): "They can't affect the colored or colorless mana components of that cost." The
+/// cost the player goes on to pay is the one found as they begin, so it stays the same while they
+/// make mana for it.
+///
+/// [CR 118.7a]: https://yawgatog.com/resources/magic-rules/#R1187a
+#[cold]
+#[inline(never)]
+fn reduced_generic<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    permanent: Permanent<L>,
+    mana: ManaCost,
+    less: &crate::card::Amount,
+) -> Result<u8, Full> {
+    let slot = permanent.slot();
+    let less = interpret::amount_for(s, t, slot, s.controller(slot), *less)?;
+    Ok(mana
+        .generic
+        .saturating_sub(u8::try_from(less).unwrap_or(u8::MAX)))
 }
 
 /// A face-down creature may be a noncreature face up. Apply the layers to that face
@@ -133,8 +161,13 @@ fn pays_megamorph<L: Layout>(
         return Ok(false);
     };
     let front = def.front();
-    Ok(front.casting.contains(&CastingOption::Megamorph(cost))
-        && keeps_face_up_abilities(s, t, permanent, front)?)
+    // The cost paid has its X announced, which the permanent remembers.
+    let x = s.x_of(permanent.slot()).to_u64();
+    let megamorph = front.casting.iter().any(|option| {
+        matches!(option, CastingOption::Megamorph(printed)
+            if with_x(*printed, x) == cost)
+    });
+    Ok(megamorph && keeps_face_up_abilities(s, t, permanent, front)?)
 }
 
 /// Appends the special actions turning a face-down permanent `player` controls face up, for
@@ -253,9 +286,71 @@ pub(crate) fn begin_turning_face_up<L: Layout>(
             });
             Ok(())
         }
-        [Some(cost), None] | [None, Some(cost)] => begin_payment(s, t, sink, permanent, cost),
+        [Some(cost), None] | [None, Some(cost)] => announce_x(s, t, sink, permanent, cost),
         [None, None] => unreachable!("a permanent offered to turn face up"),
     }
+}
+
+/// `cost` with `x` as the value of its X.
+fn with_x(mut cost: Cost, x: u64) -> Cost {
+    cost.mana = cost.mana.with_x(x);
+    cost
+}
+
+/// The values of X that `player` can pay `cost` with. The cost holds at most 255 generic mana.
+#[cold]
+#[inline(never)]
+fn x_options<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: Cost,
+) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+    affordable_x_options::<L>(0, |x| {
+        let generic =
+            (u64::from(cost.mana.x).saturating_mul(x)).saturating_add(u64::from(cost.mana.generic));
+        Ok(u8::try_from(generic).is_ok() && mana_payable(s, t, player, with_x(cost, x))?)
+    })
+}
+
+/// Asks for the value of X in `cost`, if it has one and more than one value can be paid, and
+/// goes on to pay it. The X is chosen first ([CR 107.3d]): "If a cost associated with a special
+/// action, such as a suspend cost or a morph cost, has an {X} or an X in it, the value of X is
+/// chosen by the player taking the special action immediately before they pay that cost." The
+/// permanent remembers it for its abilities (see CR 702.168e), and forgets any X it had when the
+/// cost has none.
+///
+/// [CR 107.3d]: https://yawgatog.com/resources/magic-rules/#R1073d
+fn announce_x<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    permanent: Permanent<L>,
+    cost: Cost,
+) -> Result<(), Full> {
+    let slot = permanent.slot();
+    if cost.mana.x != 0 && x_options(s, t, s.controller(slot), cost)?.len() > 1 {
+        s.ask(Pending::TurningFaceUp {
+            slot,
+            cost,
+            payment: FaceUpPayment::ChooseX,
+        });
+        return Ok(());
+    }
+    pay_with_x(s, t, sink, permanent, cost, L::Count::ZERO)
+}
+
+/// Has the permanent remember `x` as its X and begins paying `cost` with it.
+fn pay_with_x<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    permanent: Permanent<L>,
+    cost: Cost,
+    x: L::Count,
+) -> Result<(), Full> {
+    s.take_x(permanent.slot(), x)?;
+    begin_payment(s, t, sink, permanent, with_x(cost, x.to_u64()))
 }
 
 fn begin_payment<L: Layout>(
@@ -344,6 +439,17 @@ pub(crate) fn decision<L: Layout>(
                 kind: DecisionKind::PaymentPlan,
                 candidates: Candidates::Options(options),
                 prompt: Prompt::new(Purpose::Mana).part(Part::Plan),
+                about: Bitboard::single(slot),
+                filter: None,
+            });
+        }
+        FaceUpPayment::ChooseX => {
+            return Ok(Decision {
+                player,
+                decider: player,
+                kind: DecisionKind::X,
+                candidates: Candidates::Options(x_options(s, t, player, cost)?),
+                prompt: Prompt::new(Purpose::X),
                 about: Bitboard::single(slot),
                 filter: None,
             });
@@ -438,7 +544,13 @@ pub(crate) fn perform<L: Layout>(
             } else {
                 morph
             };
-            return begin_payment(s, t, sink, permanent, selected);
+            return announce_x(s, t, sink, permanent, selected);
+        }
+        FaceUpPayment::ChooseX => {
+            let Opt::Number(x) = option else {
+                unreachable!("a value of X");
+            };
+            return pay_with_x(s, t, sink, permanent, cost, x);
         }
         FaceUpPayment::Mana(remaining) => remaining,
         FaceUpPayment::Objects(mut paying) => {
@@ -654,170 +766,7 @@ fn pay_other_parts<L: Layout>(
                 crate::zones::counters::Putter::effect(game.state.controller(permanent.slot()));
             crate::zones::counters::add(&mut game, permanent, plus_one, 1u8.into(), by)?;
         }
-        turn_up(s, t, sink, permanent, player)?;
+        turned_up(s, t, sink, permanent, player)?;
     }
     Ok(())
-}
-
-/// Turns the face-down `permanent` face up, as `by` does with the special action or an effect
-/// they control. It is the same permanent (see [CR 708.8]): "Any abilities relating to the
-/// permanent entering the battlefield don't trigger and don't have any effect, because the
-/// permanent has already entered the battlefield." So only what triggers on its turning face up
-/// does.
-///
-/// [CR 708.8]: https://yawgatog.com/resources/magic-rules/#R7088
-fn turn_up<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    permanent: Permanent<L>,
-    by: Seat,
-) -> Result<(), Full> {
-    s.turn_face_up(t, permanent);
-    note_face_down_play(s, t, by)?;
-    layers::refresh(s, t, sink)?;
-    crate::game::designations::check_permanents(s, t, sink)?;
-    let turned = Event::TurnedFaceUp {
-        object: permanent.into(),
-        by,
-    };
-    event::settle(s, t, sink, turned)
-}
-
-/// Notes for the turn that a permanent entered face down under `player`'s control or that
-/// `player` turned one face up ([`Count::FaceDownPlays`]), once however often either happens.
-/// Nothing, in a game with no card that asks.
-pub(crate) fn note_face_down_play<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    player: Seat,
-) -> Result<(), Full> {
-    let noted = s.counted(t, Count::FaceDownPlays, Span::ThisTurn, player);
-    if noted.is_zero() {
-        s.count(t, Count::FaceDownPlays, player)?;
-    }
-    Ok(())
-}
-
-/// Whether an effect that turns the permanent in `slot` face up would do so: it is face down, a
-/// card that isn't an instant or sorcery card represents it (see CR 701.40g), and nothing says
-/// that it can't be turned face up.
-pub(crate) fn can_turn_up<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    s.object(slot).face().is_face_down()
-        && !cant_turn_face_up(s, t, slot)
-        && s.card_def(t, slot)
-            .is_some_and(|card| !is_instant_or_sorcery(card))
-}
-
-/// Whether the front face of `card`, which a face-down permanent turns up with, is an instant or
-/// a sorcery.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "a face-down card turns face up with its front face"
-)]
-fn is_instant_or_sorcery(card: &CardDef) -> bool {
-    card.front().is_instant_or_sorcery()
-}
-
-/// Whether the object in `slot` is face down and an instant or sorcery card is what lies there. A
-/// card exiled face down has no types to read, and still can't enter the battlefield (see
-/// CR 400.4a).
-#[inline]
-pub(crate) fn hides_instant_or_sorcery<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-) -> bool {
-    s.object(slot).face().is_face_down() && s.card_def(t, slot).is_some_and(is_instant_or_sorcery)
-}
-
-/// [`vellum_card::Effect::TurnFaceUp`]: "turn [permanents] face up", with nothing paid. A
-/// face-down permanent represented by an instant or sorcery card is only revealed ([CR 701.40g]):
-/// "If a manifested permanent that's represented by an instant or sorcery card would turn face up,
-/// its controller reveals it and leaves it face down." A face-down card in exile is turned up
-/// whatever card it is, as The Creation of Avacyn says ([`State::turn_face_up_in_exile`]). The
-/// outcome is the objects turned up.
-///
-/// [CR 701.40g]: https://yawgatog.com/resources/magic-rules/#R70140g
-pub(crate) fn turn_up_instruction<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    objects: Objects,
-) -> Result<Outcome<L>, Stop> {
-    let named = run.scene().objects(objects);
-    let by = run.you();
-    let mut turned = Bitboard::EMPTY;
-    let exiled = named & run.state().in_zone(Zone::Exile);
-    for &slot in run.in_game_order(exiled)?.iter() {
-        let game = run.game();
-        if game.state.object(slot).face().is_face_down() {
-            game.state.turn_face_up_in_exile(game.sink, by, slot);
-            turned.insert(slot);
-        }
-    }
-    let named = run.permanents(objects).slots();
-    for &slot in run.in_game_order(named)?.iter() {
-        let (game, _) = run.resolving();
-        let (s, t) = (&mut *game.state, game.table);
-        let down = s.object(slot).face().is_face_down();
-        if can_turn_up(s, t, slot) {
-            let permanent = s.permanent_at(slot).expect("a permanent named");
-            turn_up(s, t, game.sink, permanent, by)?;
-            turned.insert(slot);
-        } else if down
-            && !cant_turn_face_up(s, t, slot)
-            && s.card_def(t, slot).is_some_and(is_instant_or_sorcery)
-        {
-            s.reveal(game.sink, s.controller(slot), slot);
-        }
-    }
-    Ok(Outcome::acted_on(run.state(), turned))
-}
-
-/// Turns the face-down permanent in `slot` face up first if it would now be used and remembers
-/// that it is turned face up then ([`crate::state::Memo::TurnsUpWhenUsed`]): Illusionary
-/// Mask's "If the creature that spell becomes as it resolves has not been turned face up and
-/// would assign or deal damage, be dealt damage, or become tapped, instead it's turned face up
-/// and assigns or deals damage, is dealt damage, or becomes tapped." The event that would use
-/// it then happens to the permanent face up. The rules call this as the permanent would
-/// become tapped, assign combat damage, or deal or be dealt damage.
-///
-/// Turning it face up uses no stack and can't be responded to, as the card's ruling says of a
-/// replacement effect (see [CR 614.1a]): "Effects that use the word 'instead' are replacement
-/// effects." It applies before any other replacement or prevention of the same event, which
-/// all still apply to the permanent face up. One AND in a game where nothing is cast face
-/// down.
-///
-/// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
-#[inline]
-pub(crate) fn before_use<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    slot: L::Slot,
-) -> Result<(), Full> {
-    if !t.can(crate::table::Capability::Morph) {
-        return Ok(());
-    }
-    turn_up_if_used(s, t, sink, slot)
-}
-
-#[cold]
-#[inline(never)]
-fn turn_up_if_used<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    slot: L::Slot,
-) -> Result<(), Full> {
-    if !s.object(slot).face().is_face_down()
-        || !s.turns_up_when_used(slot)
-        || cant_turn_face_up(s, t, slot)
-    {
-        return Ok(());
-    }
-    let Some(permanent) = s.permanent_at(slot) else {
-        return Ok(());
-    };
-    let controller = s.controller(slot);
-    turn_up(s, t, sink, permanent, controller)
 }

@@ -108,9 +108,13 @@ impl<L: Layout> OutletPayment<L> {
 /// The next payment decision before a special action can turn a permanent face up.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FaceUpPayment<L: Layout> {
-    ChooseCost { morph: vellum_card::Cost },
+    ChooseCost {
+        morph: vellum_card::Cost,
+    },
     Mana(ManaCost),
     Objects(PayingObjects<L>),
+    /// The value of X in the cost, asked before any of the cost is paid (see CR 107.3d).
+    ChooseX,
 }
 
 /// Where [`CastStep::Objects`] has got to in paying one part of the cost with objects its

@@ -400,7 +400,7 @@ impl Policy<'_> {
                 | CastingOption::Mutate { .. } => 10,
                 CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)
-                | CastingOption::Disguise(_)
+                | CastingOption::Disguise(_) | CastingOption::DisguiseReduced { .. }
                 | CastingOption::Fuse
                 | CastingOption::Prototype { .. }
                 | CastingOption::Miracle(_)

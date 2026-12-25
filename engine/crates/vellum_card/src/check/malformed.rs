@@ -394,8 +394,8 @@ pub enum Malformed {
     /// [`Effect::Modify`], [`Effect::ChangeRule`] and [`Effect::PermitCast`]; or [`crate::Duration::EndOfCombat`] on
     /// [`Effect::PermitCast`].
     WhileSource,
-    /// An [`Effect::AddManaKept`] whose mana would last until anything but the end of the
-    /// turn or of combat.
+    /// An [`Effect::AddManaKept`] or a [`crate::OneColorTerms::kept`] whose mana would last until
+    /// anything but the end of the turn or of combat, or kept mana that is also restricted.
     KeptMana,
     /// A face lists [`Ability::suspend`] without [`crate::SUSPEND_UPKEEP`] and
     /// [`crate::SUSPEND_CAST`] right after it, or one of those two without suspend before it.
@@ -417,8 +417,13 @@ pub enum Malformed {
     /// A face with the subtype Siege does not list [`Ability::siege`] exactly once, or a face
     /// without it lists it (see CR 310.12b).
     Siege,
-    /// A face with [`crate::CastingOption::Megamorph`] or [`crate::CastingOption::Disguise`]
-    /// that is no creature card: the face-down routes turn up only a creature card.
+    /// A face with [`crate::CastingOption::Megamorph`] that is no creature card, or one with
+    /// [`crate::CastingOption::Disguise`] or [`crate::CastingOption::DisguiseReduced`] that is an
+    /// instant or sorcery card, which can't be turned face up. Any permanent card may have
+    /// disguise, as a land and an Equipment do. Of casting a card face down ([CR 702.168c]): "A
+    /// disguise ability allows you to do so."
+    ///
+    /// [CR 702.168c]: https://yawgatog.com/resources/magic-rules/#R702168c
     FaceDownCost,
     /// A [`crate::CastingOption::AdditionalForFlash`] with no cost, or on a face that may be cast
     /// at instant speed without it.

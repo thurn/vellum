@@ -89,6 +89,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
         | TargetKind::GraveyardCard
         | TargetKind::ExiledCard
         | TargetKind::GraveyardOrExiledCard
+        | TargetKind::PermanentOrGraveyardCard
         | TargetKind::Ability
         | TargetKind::ActivatedAbility
         | TargetKind::TriggeredAbility

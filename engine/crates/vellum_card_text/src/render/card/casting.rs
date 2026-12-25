@@ -80,6 +80,10 @@ pub(super) fn casting_line(
         CastingOption::Morph(cost) => (false, face_down_line(ctx, "Morph", cost)),
         CastingOption::Megamorph(cost) => (true, face_down_line(ctx, "Megamorph", cost)),
         CastingOption::Disguise(cost) => (true, face_down_line(ctx, "Disguise", cost)),
+        CastingOption::DisguiseReduced { cost, less } => (true, {
+            let line = face_down_line(ctx, "Disguise", cost);
+            super::reduced_line(ctx, &line, *less)
+        }),
         CastingOption::Dash(cost) => (
             false,
             format!(

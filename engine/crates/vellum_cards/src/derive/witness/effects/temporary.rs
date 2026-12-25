@@ -8,9 +8,9 @@
 
 use vellum_card::words::Words;
 use vellum_card::{
-    Ability, AbilityKind, Amount, CardDef, CastingOption, Colors, Condition, CostAction, CostPart,
-    CounterKind, Duration, Effect, FaceIx, Filter, Keywords, Measure, Modification, Node, Objects,
-    Protection, Seat, Subject, TriggerEvent, TurnStep, Types,
+    Ability, AbilityKind, Amount, CardDef, Colors, Condition, CostAction, CostPart, CounterKind,
+    Duration, Effect, FaceIx, Filter, Keywords, Measure, Modification, Node, Objects, Protection,
+    Seat, Subject, TriggerEvent, TurnStep, Types,
 };
 use vellum_engine::Zone;
 use vellum_scenario::{Action, P0, P1, Permanent};
@@ -574,11 +574,10 @@ fn group_without_members(
                 }
             }
             // Neither oracle can start with a permanent face down, so it is cast that way.
-            let ward = def
-                .front()
-                .casting
-                .iter()
-                .any(|option| matches!(option, CastingOption::Disguise(_)));
+            let ward =
+                def.front().casting.iter().any(|option| {
+                    matches!(option.option_kind(), vellum_card::OptionKind::Disguise)
+                });
             let down = if ward {
                 FaceIx::DOWN_WARD
             } else {

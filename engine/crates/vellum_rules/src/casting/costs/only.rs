@@ -48,7 +48,7 @@ pub(in crate::casting) fn only_sets(
                 | CastingOption::Mutate { .. }
                 | CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)
-                | CastingOption::Disguise(_)
+                | CastingOption::Disguise(_) | CastingOption::DisguiseReduced { .. }
                 | CastingOption::Fuse
                 | CastingOption::Prototype { .. }
                 | CastingOption::Replicate { .. }

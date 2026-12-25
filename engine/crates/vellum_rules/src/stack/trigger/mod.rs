@@ -93,7 +93,8 @@ pub(crate) fn ability<L: Layout>(
 /// spell's ([CR 107.3m]): "If an object's enters-the-battlefield triggered ability or replacement
 /// effect refers to X, and the spell that became that object as it resolved had a value of X
 /// chosen for any of its costs, the value of X for that ability is the same as the value of X
-/// for that spell". A "becomes monstrous" ability's is the monstrosity's (see CR 701.37c), and a
+/// for that spell". A "becomes monstrous" ability's is the monstrosity's (see CR 701.37c), a "when
+/// this is turned face up" ability's is the X chosen for that cost (see CR 702.168e), and a
 /// "when you cycle" ability's is the X paid in the cycling cost (see CR 702.29c). Zero for any
 /// other. Its intervening "if" reads the same X as it triggers as its stack entry does as it
 /// resolves, as ravenous's "if X is 5 or more" does.
@@ -120,6 +121,7 @@ fn carried_x<L: Layout>(t: &GameTable, tr: &PendingTrigger<L>) -> L::Count {
                 TriggerEvent::EntersFrom(_) | TriggerEvent::EntersFromOrCastFrom(_)
             ) && matches!(trigger.subject, vellum_card::Subject::This))
             || trigger.is_this(TriggerEvent::BecomesMonstrous)
+            || trigger.is_this(TriggerEvent::TurnedFaceUp)
             || trigger.event == TriggerEvent::Cycles
     });
     if carries_x {

@@ -381,11 +381,20 @@ impl RolloutPolicy {
                 pick.choose(d, |_| Some(0))
             }
             // The most X, as many as more colors could count for a spell reading colors spent, or
-            // what an ability that takes X life is worth paying.
+            // what an ability that takes X life is worth paying. The X of turning a permanent face
+            // up is of no spell or ability, so the stack says nothing of it.
             DecisionKind::X => {
-                let target = converge_x(t, obs, d)
-                    .map(i32::from)
-                    .or_else(|| life_for_x(t, obs, d.player));
+                let turning_up = matches!(
+                    obs.shown().pending(),
+                    vellum_engine::state::Pending::TurningFaceUp { .. }
+                );
+                let target = (!turning_up)
+                    .then(|| {
+                        converge_x(t, obs, d)
+                            .map(i32::from)
+                            .or_else(|| life_for_x(t, obs, d.player))
+                    })
+                    .flatten();
                 pick.choose_fixed(d, |c| match c.option() {
                     Some(Opt::Number(n)) => {
                         let v = n.quantity();

@@ -22,6 +22,15 @@ pub enum TargetKind {
     ///
     /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
     GraveyardOrExiledCard,
+    /// A permanent, or a card in a graveyard, that the filter accepts: "exile up to X other target
+    /// creatures from the battlefield and/or creature cards from graveyards" (Aurelia's
+    /// Vindicator). One filter is read in both zones, and any mix of the two may be chosen. Each
+    /// target stays the object it was where it was chosen ([CR 608.2b]): "A target that's no
+    /// longer in the zone it was in when it was targeted is illegal." So a creature that dies
+    /// first is not a legal target in the graveyard.
+    ///
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    PermanentOrGraveyardCard,
     /// A face-up card in exile, whoever owns it, such as "target exiled card with warp"
     /// ([CR 115.2]): "Only permanents are legal targets for spells and abilities, unless a
     /// spell or ability (a) specifies that it can target an object in another zone or a
@@ -82,6 +91,7 @@ impl TargetKind {
             | TargetKind::SpellOrPermanent
             | TargetKind::GraveyardCard
             | TargetKind::GraveyardOrExiledCard
+            | TargetKind::PermanentOrGraveyardCard
             | TargetKind::ExiledCard
             | TargetKind::Player
             | TargetKind::PermanentOrPlayer

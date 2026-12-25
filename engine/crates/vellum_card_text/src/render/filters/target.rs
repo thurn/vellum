@@ -27,6 +27,7 @@ impl Ctx {
             TargetKind::SpellOrTriggeredAbility => (Kind::Spell, "triggered ability or "),
             TargetKind::GraveyardCard => (Kind::Card(Some(Zone::Graveyard)), ""),
             TargetKind::GraveyardOrExiledCard => return self.graveyard_or_exiled(spec),
+            TargetKind::PermanentOrGraveyardCard => return self.permanent_or_graveyard(spec),
             TargetKind::ExiledCard if spec.with_this => (Kind::Card(Some(Zone::Exile)), ""),
             TargetKind::ExiledCard => (Kind::Card(Some(Zone::Exile)), "exiled "),
             TargetKind::Player => (Kind::Player, ""),
@@ -205,6 +206,33 @@ impl Ctx {
         format!("target {graveyard} from your graveyard or exiled {exiled} you own")
     }
 
+    /// "Up to X other target creatures from the battlefield and/or creature cards from
+    /// graveyards", or of one target "another target creature or creature card from a graveyard".
+    fn permanent_or_graveyard(&mut self, spec: TargetSpec) -> String {
+        let card = Kind::Card(None);
+        let permanent = self.noun(spec.filter, Kind::Permanent);
+        let buried = self.noun(spec.filter, card);
+        let count = how_many(spec);
+        if spec.several() {
+            let other = if spec.other { "other " } else { "" };
+            return format!(
+                "{count}{other}target {} from the battlefield and/or {} from graveyards",
+                permanent.plural(Kind::Permanent),
+                buried.plural(card)
+            );
+        }
+        let other = match (spec.other, spec.optional) {
+            (true, false) => "another ",
+            (true, true) => "other ",
+            (false, _) => "",
+        };
+        format!(
+            "{count}{other}target {} or {} from a graveyard",
+            permanent.singular(Kind::Permanent),
+            buried.singular(card)
+        )
+    }
+
     /// What the targets of `spec` must be to each other, after what each must be: "that share a
     /// creature type", "with total mana value X or less".
     pub(super) fn together(&mut self, noun: &mut Noun, spec: TargetSpec) {
@@ -241,6 +269,7 @@ impl Ctx {
             TargetKind::Permanent
             | TargetKind::SpellOrPermanent
             | TargetKind::PermanentOrPlayer
+            | TargetKind::PermanentOrGraveyardCard
             | TargetKind::PermanentOrOpponent => Kind::Permanent,
         };
         let noun = self.noun(spec.filter, kind);

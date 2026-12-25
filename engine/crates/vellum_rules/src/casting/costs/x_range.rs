@@ -66,6 +66,7 @@ fn x_range_with_costs(
                 | CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)
                 | CastingOption::Disguise(_)
+                | CastingOption::DisguiseReduced { .. }
                 | CastingOption::Fuse
                 | CastingOption::Prototype { .. }
                 | CastingOption::Miracle(_)

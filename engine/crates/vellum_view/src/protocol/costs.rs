@@ -208,7 +208,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 } => Msg::prompt_candidate_with_harmonize(mana(cost)),
                 CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)
-                | CastingOption::Disguise(_) => Msg::prompt_candidate_face_down(),
+                | CastingOption::Disguise(_) | CastingOption::DisguiseReduced { .. } => Msg::prompt_candidate_face_down(),
                 CastingOption::Fuse | CastingOption::Replicate { .. }
                 | CastingOption::ReducingSacrifice { .. }
                 // No label until each mechanism is built and its words are chosen.

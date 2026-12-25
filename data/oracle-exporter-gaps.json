@@ -3502,5 +3502,11 @@
     "scenario": "generated 1: cast from hand",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerB",
     "gap": "XMage asks the targeted opponent which card to exile, and the exporter does not answer the opponent's choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aurelia's Vindicator",
+    "scenario": "Aurelia's Vindicator exiles X creatures and creature cards and gives them back",
+    "gap": "The script gives XMage's test player two targets of one `TargetCardInGraveyardBattlefieldOrStack`, a permanent and a card in a graveyard, and the permanent is not exiled as the ability resolves. XMage plays the scenarios that target one permanent and one card in a graveyard, and Forge plays this one. Why the two together fail was not found."
   }
 ]

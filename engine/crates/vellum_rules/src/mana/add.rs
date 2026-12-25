@@ -182,16 +182,26 @@ pub(crate) fn add_kept_instruction<L: Layout>(
     }
     let mut added = L::Count::ZERO;
     for player in run.in_turn_order(players) {
-        let game = run.game();
-        let event = game
-            .state
-            .add_kept_mana(player, source, kind, count.to_u64(), until)?;
-        game.sink.note(event);
-        let amount = L::Mana::try_from_u64(count.to_u64()).ok_or(Full::here())?;
-        super::mark(game.state, game.table, player, source, kind, amount)?;
+        keep(run.game(), player, source, kind, count, until)?;
         added = added.checked_add(count).ok_or(Full::here())?;
     }
     Ok(Outcome::of_count(Bitboard::EMPTY, added))
+}
+
+/// Adds `count` mana of `kind` to `player`'s pool, which they don't lose as steps and phases end
+/// before `until` ([`crate::state::State::add_kept_mana`]).
+fn keep<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    source: Option<ObjectRef<L>>,
+    kind: ManaColor,
+    count: L::Count,
+    until: Duration,
+) -> Result<(), Full> {
+    let event = (game.state).add_kept_mana(player, source, kind, count.to_u64(), until)?;
+    game.sink.note(event);
+    let amount = L::Mana::try_from_u64(count.to_u64()).ok_or(Full::here())?;
+    super::mark(game.state, game.table, player, source, kind, amount)
 }
 
 /// [`Effect::AddManaInAnyCombination`](vellum_card::Effect::AddManaInAnyCombination):
@@ -262,7 +272,8 @@ pub(crate) fn add_in_any_combination_instruction<L: Layout>(
 /// (see [CR 101.4]): "Then the actions happen simultaneously."
 /// Where the controller of the spell or ability chooses ([`ColorChooser::You`]), they choose
 /// once, whoever adds the mana. Mana with a restriction on what it may be spent on is kept
-/// with it (see [`crate::mana::remembered`]).
+/// with it (see [`crate::mana::remembered`]), and mana that isn't lost as steps and phases end is
+/// marked so ([`keep`]).
 ///
 /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
@@ -336,6 +347,10 @@ pub(crate) fn add_of_one_color_instruction<L: Layout>(
     }
     for &(player, kind) in picks.as_slice() {
         let color = ManaColor::ALL[kind];
+        if let Some(until) = terms.kept {
+            keep(run.game(), player, source, color, count, until)?;
+            continue;
+        }
         let Some(restriction) = terms.spent_only else {
             add(run.game(), player, source, color, amount)?;
             continue;

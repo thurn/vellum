@@ -248,6 +248,17 @@ def settled_x(exporter: Exporter, who: str) -> None:
         return
 
 
+def unasked_x(exporter: Exporter, who: str) -> None:
+    """The X of turning a permanent face up when its player can pay for no X but 0. Vellum asks
+    nothing then, and XMage asks for the number all the same. The X is noted as one that is
+    announced is, since the ability that triggers may count its targets by it."""
+    later = exporter.actions[exporter.index + 1 :]
+    answer = next((a for a in later if a["action"] != "Assert"), None)
+    if answer is None or answer["action"] != "Answer" or answer.get("kind") != "X":
+        exporter.announced_x = 0
+        exporter.emit(f'setChoice({who}, "X=0");')
+
+
 PAYS_AT_PRIORITY = ("Cast", "Activate", "TurnFaceUp", "Unlock")
 """The actions whose cost XMage pays as it carries them out, so that the answers about paying
 life for it are queued before the command."""

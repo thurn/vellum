@@ -1,7 +1,7 @@
 //! The positions generated scenarios start from: basic lands, the designated props and the
 //! card, which the position holds only where the card starts.
 
-use vellum_card::{Amount, CostAction, CostPart, Measure};
+use vellum_card::{Amount, CostAction, CostPart, Measure, Replaced};
 use vellum_engine::card::{
     Ability, AbilityKind, Behavior, CardDef, Cost, Effect, Face, FaceIx, Keywords, Objects,
     Players, Rewrite, Supertypes, TriggerEvent, Types,
@@ -264,6 +264,7 @@ fn permanent(def: &'static CardDef, f: FaceIx) -> Permanent {
     // enters with X +1/+1 counters starts on the battlefield alive.
     let enters_with = (face.abilities.iter())
         .filter_map(Ability::replacement)
+        .filter(|r| r.replaces != Replaced::ThisTurnedFaceUp)
         .find_map(|r| match r.rewrite {
             Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)) => Some((kind, n)),
             Rewrite::EntersWithCounters(kind, _) => Some((kind, 1)),

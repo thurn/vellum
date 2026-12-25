@@ -64,6 +64,7 @@ mod timing;
 mod waterbend;
 mod x_from_cost;
 mod x_options;
+pub(crate) use x_options::affordable_x_options;
 
 pub(crate) use any_mana::Spends;
 pub use convoke::card_pays as pays_with_objects;

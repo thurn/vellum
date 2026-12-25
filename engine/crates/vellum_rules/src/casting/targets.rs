@@ -5,7 +5,7 @@
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, Castings, Colors, FaceIx, TargetKind, TargetSpec, Types, Words};
+use crate::card::{Ability, Castings, Colors, FaceIx, TargetSpec, Types, Words};
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::filter::Evaluate;
@@ -15,7 +15,6 @@ use crate::layout::{Layout, Queue, Small, index};
 use crate::replacement::event::Sink;
 use crate::state::{
     AbilityTarget, CastKind, CastStep, Casting, ObjectRef, StackEntry, StackItem, State, Target,
-    Zone,
 };
 use crate::table::{Capability, GameTable};
 
@@ -27,6 +26,7 @@ mod completion;
 pub(super) mod costs;
 pub(crate) mod different;
 pub(super) mod distinct;
+mod domain;
 pub(super) mod evidence;
 mod face_down;
 mod on_stack;
@@ -47,6 +47,7 @@ pub use takes::{target_takes, target_tone};
 
 use carried::controlled_by_carried;
 use compared::compared_with;
+use domain::domain;
 use on_stack::{abilities, ability_domain};
 use protected::{player_targetable, targetable_objects, targetable_players};
 
@@ -218,133 +219,6 @@ fn candidates_through<L: Layout>(
         },
         players,
         abilities,
-    }
-}
-
-/// What [`candidates`] chooses from: the players and abilities a spec can choose, and the
-/// objects its filter is still to pass on. This excludes permanents with shroud or protection
-/// from the spell or the ability's source ([`targetable_objects`]).
-///
-/// A resolving spell's object stays in the stack zone while its entry is held separately
-/// (see [CR 608.2n]): "As the final part of an instant or sorcery spell's resolution, the
-/// spell is put into its owner's graveyard." Use zone membership so a copy can choose a
-/// resolving spell as a new target.
-///
-/// [CR 608.2n]: https://yawgatog.com/resources/magic-rules/#R6082n
-fn domain<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    spec: &TargetSpec,
-    you: Seat,
-    itself: Itself<L>,
-    source: Option<ObjectRef<L>>,
-) -> TargetSet<L> {
-    let set = domain_of_kind(s, t, spec, you, itself, source);
-    if spec.single_target {
-        return change::with_a_single_target(s, set);
-    }
-    set
-}
-
-/// [`domain`] by the spec's kind, before "with a single target" is asked.
-#[allow(clippy::inline_always)]
-#[inline(always)]
-fn domain_of_kind<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    spec: &TargetSpec,
-    you: Seat,
-    itself: Itself<L>,
-    source: Option<ObjectRef<L>>,
-) -> TargetSet<L> {
-    let players = match spec.kind {
-        TargetKind::Player | TargetKind::PermanentOrPlayer | TargetKind::PermanentOrOpponent => {
-            targetable_players(s, t, spec, you, itself, source)
-        }
-        TargetKind::Permanent
-        | TargetKind::Spell
-        | TargetKind::SpellOrPermanent
-        | TargetKind::ExiledCard
-        | TargetKind::GraveyardCard
-        | TargetKind::GraveyardOrExiledCard
-        | TargetKind::Ability
-        | TargetKind::ActivatedAbility
-        | TargetKind::TriggeredAbility
-        | TargetKind::SpellOrTriggeredAbility
-        | TargetKind::SpellOrAbility => PlayerSet::NOBODY,
-    };
-    let mut within = match spec.kind {
-        TargetKind::Player => Bitboard::EMPTY,
-        TargetKind::Permanent | TargetKind::PermanentOrPlayer | TargetKind::PermanentOrOpponent => {
-            s.in_zone(Zone::Battlefield)
-        }
-        TargetKind::Spell => s.in_zone(Zone::Stack),
-        TargetKind::SpellOrPermanent => s.in_zone(Zone::Stack) | s.in_zone(Zone::Battlefield),
-        TargetKind::GraveyardCard => s.in_zone(Zone::Graveyard),
-        TargetKind::GraveyardOrExiledCard => s.in_zone(Zone::Graveyard) | s.in_zone(Zone::Exile),
-        // The cards an ability of the source exiled, though it has left since (see CR 607.2a).
-        TargetKind::ExiledCard if spec.with_this => {
-            source.map_or(Bitboard::EMPTY, |source| s.exiled_with(source))
-        }
-        TargetKind::ExiledCard => s.in_zone(Zone::Exile),
-        TargetKind::Ability | TargetKind::ActivatedAbility | TargetKind::TriggeredAbility => {
-            return ability_domain(s, spec, you, itself);
-        }
-        TargetKind::SpellOrTriggeredAbility | TargetKind::SpellOrAbility => {
-            let mut within = s.in_zone(Zone::Stack);
-            if let Some(itself) = itself.spell {
-                within.remove(itself);
-            }
-            if let Some(source) = source.filter(|_| spec.other) {
-                within.remove(source.slot);
-            }
-            let below = s.stack().len() - usize::from(itself.on_stack);
-            return TargetSet {
-                objects: within,
-                players: PlayerSet::NOBODY,
-                abilities: abilities(s, spec.kind.abilities().expect("an ability"), below),
-            };
-        }
-    };
-    if let Some(itself) = itself.spell {
-        within.remove(itself);
-    }
-    if let Some(source) = source.filter(|_| spec.other) {
-        within.remove(source.slot);
-    }
-    if let Some(source) = source
-        && spec.kind == TargetKind::PermanentOrPlayer
-        && spec.filter.excludes_attached_host()
-    {
-        let host = if s.is_current(source) {
-            s.object(source.slot).attached_to()
-        } else {
-            (s.last_known(source))
-                .and_then(vellum_kernel::state::LastKnown::attached_to)
-                .map(|host| host.slot)
-        };
-        if let Some(host) = host {
-            within.remove(host);
-        }
-    }
-    if s.may_protect() || t.can_either(Capability::Shroud, Capability::Hexproof) {
-        within = targetable_objects(s, t, within, source, itself, you);
-    }
-    if spec.whose_carried {
-        within = controlled_by_carried(s, within, itself.carried);
-    }
-    if spec.per == vellum_card::PerPlayer::Opponent {
-        within = restricted::opponents(s, within, you);
-    }
-    if spec.other_than_that
-        && let Some(slot) = amounts::that_object(s, itself.triggered_on)
-    {
-        within.remove(slot);
-    }
-    TargetSet {
-        objects: within,
-        players,
-        abilities: 0,
     }
 }
 

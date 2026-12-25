@@ -400,9 +400,10 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::Escape { .. } => " with escape",
         CastingOption::Flashback { .. } => " with flashback",
         CastingOption::Mutate { .. } => " for mutate",
-        CastingOption::Morph(_) | CastingOption::Megamorph(_) | CastingOption::Disguise(_) => {
-            " face down"
-        }
+        CastingOption::Morph(_)
+        | CastingOption::Megamorph(_)
+        | CastingOption::Disguise(_)
+        | CastingOption::DisguiseReduced { .. } => " face down",
         CastingOption::Fuse => " fused",
         CastingOption::Prototype { .. } => " prototyped",
         CastingOption::Miracle(_) => " for miracle",

@@ -169,7 +169,10 @@ impl Ability {
         match self.body {
             Behavior::Data(effect) => {
                 let may_be = match how {
-                    Takes::Removal => spec.kind == TargetKind::Permanent,
+                    Takes::Removal => matches!(
+                        spec.kind,
+                        TargetKind::Permanent | TargetKind::PermanentOrGraveyardCard
+                    ),
                     Takes::Counter => {
                         spec.kind == TargetKind::Spell || spec.kind.abilities().is_some()
                     }

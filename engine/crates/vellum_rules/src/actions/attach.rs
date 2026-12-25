@@ -139,6 +139,12 @@ fn enchantable<L: Layout>(
                 crate::state::Zone::Graveyard | crate::state::Zone::Exile
             )
         }
+        TargetKind::PermanentOrGraveyardCard => {
+            matches!(
+                zone,
+                crate::state::Zone::Battlefield | crate::state::Zone::Graveyard
+            )
+        }
         // This host is an object. The engine has no attachment to a spell or ability.
         TargetKind::ExiledCard => zone == crate::state::Zone::Exile,
         TargetKind::Player

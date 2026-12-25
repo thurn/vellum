@@ -4,8 +4,8 @@
 use vellum_card::words::Words;
 use vellum_card::{
     Ability, AbilityKind, Amount, Behavior, CardDef, Comparison, Condition, CounterKind, Duration,
-    Effect, FaceIx, Filter, Governed, LayerSpec, Modification, Node, Objects, Players, Stat,
-    StatValue, Subject, Subtype, TriggerEvent, TurnStep, Types, Zone,
+    Effect, FaceIx, Filter, Governed, LayerSpec, Modification, Node, Objects, Players, Replaced,
+    Stat, StatValue, Subject, Subtype, TriggerEvent, TurnStep, Types, Zone,
 };
 use vellum_scenario::{Action, GameFormat, P0, P1, P2, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM};
@@ -28,7 +28,10 @@ pub(in crate::derive) fn add(generator: &mut Generator<'_>) {
         })
     };
     let self_trigger = turns_up(true);
-    if self_trigger {
+    let as_turned_up = (abilities.iter())
+        .filter_map(Ability::replacement)
+        .any(|r| r.replaces == Replaced::ThisTurnedFaceUp);
+    if self_trigger || as_turned_up {
         generator.play_recipe(&turn_up(def, true));
     }
     // Turn another permanent face up even when the source should trigger

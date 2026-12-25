@@ -846,6 +846,10 @@ vellum_card::bit_kinds! {
         /// waiting or on the stack has as its source keeps its last-known information as it
         /// leaves the battlefield.
         ReadsTappedSource = 207,
+        /// A card does something as it is turned face up
+        /// ([`vellum_card::Replaced::ThisTurnedFaceUp`]), so turning a permanent face up reads the
+        /// face it turns up for one (see CR 708.11).
+        ActsAsTurnedUp = 208,
     }
     numbers below Capabilities::BITS;
 }

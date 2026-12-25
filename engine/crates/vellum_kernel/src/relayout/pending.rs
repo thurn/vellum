@@ -279,6 +279,7 @@ impl<L: Layout> Relayout for Pending<L> {
                 let payment = match payment {
                     FaceUpPayment::ChooseCost { morph } => FaceUpPayment::ChooseCost { morph },
                     FaceUpPayment::Mana(remaining) => FaceUpPayment::Mana(remaining),
+                    FaceUpPayment::ChooseX => FaceUpPayment::ChooseX,
                     FaceUpPayment::Objects(p) => FaceUpPayment::Objects(PayingObjects {
                         part: p.part,
                         graveyard_from: p.graveyard_from,

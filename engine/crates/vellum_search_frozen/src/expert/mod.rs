@@ -1386,7 +1386,8 @@ impl Expert<'_> {
                 }
                 CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)
-                | CastingOption::Disguise(_) => cost = 3,
+                | CastingOption::Disguise(_)
+                | CastingOption::DisguiseReduced { .. } => cost = 3,
                 CastingOption::Fuse | CastingOption::Prototype { .. } => (),
             }
         }
