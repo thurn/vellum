@@ -87,13 +87,13 @@ impl Scope<'_> {
                     }
                     | Amount::Times(
                         _,
-                        Amount::DividedBy {
+                        // "Two +1/+1 counters for each creature that convoked it" (CR 702.51a).
+                        Amount::Count(Objects::Convoked)
+                        | Amount::DividedBy {
                             of: Amount::ColorSpent(Objects::This, _),
                             by: 1..,
                         },
                     )
-                    // "Two +1/+1 counters for each creature that convoked it" (CR 702.51a).
-                    | Amount::Times(_, Amount::Count(Objects::Convoked))
                     // "The greatest mana value among cards in exile".
                     | Amount::Greatest(
                         crate::Stat::ManaValue,
