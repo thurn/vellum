@@ -31,7 +31,7 @@ const DIVINATION: &str = names::DIVINATION;
 /// A creature card (mana value 3) whose Adventure, Stomp, is an instant.
 const GIANT: &str = names::BONECRUSHER_GIANT;
 /// A modal double-faced card (mana value 3): a creature whose back face is a sorcery.
-const WEAVER: &str = names::SELFLESS_GLYPHWEAVER;
+const WEAVER: &str = names::SELFLESS_GLYPHWEAVER_DEADLY_VANITY;
 
 const fn casts_for_evidence(card: &'static str, costs: Castings) -> Action {
     Action::Cast {
