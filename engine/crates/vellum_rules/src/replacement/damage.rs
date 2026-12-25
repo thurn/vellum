@@ -50,7 +50,8 @@ pub(crate) struct Damage<L: Layout> {
     /// here have an additional effect, which applies even to a permanent dealt damage that
     /// can't be prevented: a shield counter's, which removes a shield counter
     /// ([`Change::ShieldCounter`]), and [`Change::PreventForCounters`], which puts counters. So
-    /// does [`Change::PreventForMill`], which mills cards.
+    /// do [`Change::PreventForMill`], which mills cards, and [`Change::PreventForDraw`], which has
+    /// two players draw.
     ///
     /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
     pub preventable: bool,
@@ -230,6 +231,11 @@ enum Change {
     /// ability, each mill that many cards ([`prevented`]). With `prevents` unset the damage can't
     /// be prevented, and the cards are milled all the same (see CR 615.12).
     PreventForMill { players: Players, prevents: bool },
+    /// Prevents all of it, and the controller of the permanent with the ability and the player it
+    /// would be dealt to each draw half that many cards, rounded down ([`prevented`]). With
+    /// `prevents` unset the damage can't be prevented, and the cards are drawn all the same (see
+    /// CR 615.12).
+    PreventForDraw { prevents: bool },
 }
 
 /// An effect that applies to the damage now: where it comes from, what it does, the shield's
@@ -281,6 +287,15 @@ fn replaced<L: Layout>(
             break;
         };
         applied.push(Some(c.key))?;
+        // What an effect that prevents the damage leaves of it, where it can be prevented.
+        let amount = p.amount;
+        let left = |prevents| {
+            if prevents {
+                L::Count::default()
+            } else {
+                amount
+            }
+        };
         p.amount = match c.change {
             Change::PreventAll => L::Count::default(),
             Change::PreventNextTime | Change::PreventSome => {
@@ -311,11 +326,7 @@ fn replaced<L: Layout>(
                 if let (Recipient::Permanent(on), Key::Ability(_, ability)) = (p.to, c.key) {
                     counters.add(on, ability, kind, p.amount)?;
                 }
-                if prevents {
-                    L::Count::default()
-                } else {
-                    p.amount
-                }
+                left(prevents)
             }
             Change::PreventForMill { players, prevents } => {
                 if let Key::Ability(by, ability) = c.key {
@@ -323,11 +334,15 @@ fn replaced<L: Layout>(
                     let by = (s.object_ref(by), s.controller(by));
                     counters.mill(by, ability, players, p.amount)?;
                 }
-                if prevents {
-                    L::Count::default()
-                } else {
-                    p.amount
+                left(prevents)
+            }
+            Change::PreventForDraw { prevents } => {
+                if let (Key::Ability(by, ability), Recipient::Player(player)) = (c.key, p.to) {
+                    let s = game.state();
+                    let by = (s.object_ref(by), s.controller(by));
+                    counters.draw_half(by, ability, player, p.amount)?;
                 }
+                left(prevents)
             }
             Change::RedirectTo { to_this } => {
                 if let Key::Ability(source, _) = c.key
@@ -350,11 +365,7 @@ fn replaced<L: Layout>(
                     p.shielded = true;
                     counters.shield(r);
                 }
-                if prevents {
-                    L::Count::default()
-                } else {
-                    p.amount
-                }
+                left(prevents)
             }
         };
     }

@@ -1,6 +1,6 @@
 //! Permanents that return as something else, cards exiled with a permanent, and damage prevented
-//! for cards milled, against Enduring Courage, Ghost Vacuum, The Mindskinner and Valgavoth,
-//! Terror Eater.
+//! for cards milled or drawn, against Enduring Courage, Ghost Vacuum, The Mindskinner, Sokrates,
+//! Athenian Teacher and Valgavoth, Terror Eater.
 
 use super::{one_face, render};
 use crate::effect::Recipients;
@@ -71,6 +71,48 @@ fn damage_is_prevented_for_a_mill() {
         render(&SKINNER),
         "If a source you control would deal damage to an opponent, prevent that damage and each \
          opponent mills that many cards."
+    );
+}
+
+#[test]
+fn a_creature_gains_a_prevention_that_has_both_players_draw() {
+    static MATCHING: DamageMatch = DamageMatch {
+        source: Filter::OneOf(&Objects::This),
+        to: Some(Recipients::Players(Players::EachPlayer)),
+        combat: Some(true),
+    };
+    static TEACHER: CardDef = one_face(
+        "Test Teacher",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .power_toughness(0, 4)
+            .abilities(&[
+                Ability::static_ability(&LayerSpec {
+                    affected: Objects::This,
+                    condition: Some(Condition::Not(&Condition::Is(
+                        Objects::This,
+                        Filter::Tapped,
+                    ))),
+                    modifications: &[Modification::AddKeywords(Keywords::HEXPROOF)],
+                }),
+                Ability::activated(Cost::TAP)
+                    .target(&TargetSpec::creature())
+                    .effect(&modify(
+                        target(),
+                        &[Modification::grant(0)],
+                        Duration::EndOfTurn,
+                    )),
+            ])
+            .grants(&[Ability::replacing(
+                &Replacement::prevents_damage_and_both_draw_half(&MATCHING),
+            )])],
+    );
+    assert_eq!(
+        render(&TEACHER),
+        "As long as this creature is untapped, it has hexproof.\n{T}: Target creature gains \"If \
+         this creature would deal combat damage to a player, prevent that damage. This \
+         creature's controller and that player each draw half that many cards, rounded down.\" \
+         until end of turn."
     );
 }
 

@@ -3,8 +3,8 @@
 //! Implements: none. Says what the rules find among the abilities a permanent has.
 
 use vellum_card::{
-    Ability, AbilityKind, Designation, Governed, Objects, PlayerRules, Players, Replaced, Rewrite,
-    When,
+    Ability, AbilityKind, Designation, Filter, Governed, Objects, PlayerRules, Players, Recipients,
+    Replaced, Rewrite, When,
 };
 
 use super::granted_kind;
@@ -25,8 +25,9 @@ use crate::rule_changes::RuleKind;
 /// card table records of each face's own abilities, so a granted one would silently do
 /// nothing: another triggered ability is matched only from the listeners of the faces' own
 /// abilities ([`of`]), and a replacement effect or a rule change only through the faces'
-/// replacement and rule masks. Three of those are read of the permanent instead: the choice of
-/// an additional counter as it enters, a rule about itself that the rules read of the
+/// replacement and rule masks. Four of those are read of the permanent instead: the choice of
+/// an additional counter as it enters, a replacement of damage by or to the permanent
+/// ([`replaces_own_damage`]), a rule about itself that the rules read of the
 /// permanent, and its controller's look at the top card of their library ([`is_look_at_top`]).
 ///
 /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
@@ -70,14 +71,36 @@ pub fn read_when_granted(ability: &Ability) -> bool {
         // Riot, and any other "you may have this enter with an additional counter", is found
         // among the abilities the entering permanent would have on the battlefield (see
         // CR 614.12).
-        AbilityKind::Replacement => ability.replacement().is_some_and(|r| {
-            matches!(
-                (r.replaces, r.rewrite),
-                (Replaced::ThisEnters, Rewrite::MayAddCounter { .. })
-            )
-        }),
+        AbilityKind::Replacement => {
+            replaces_own_damage(ability)
+                || ability.replacement().is_some_and(|r| {
+                    matches!(
+                        (r.replaces, r.rewrite),
+                        (Replaced::ThisEnters, Rewrite::MayAddCounter { .. })
+                    )
+                })
+        }
         AbilityKind::ManaChange => false,
     }
+}
+
+/// Whether `ability` replaces or prevents damage that the permanent with it would deal or be
+/// dealt, under no condition of its own, as "Prevent all damage that would be dealt to this
+/// creature." does. When another object grants it to a permanent, it is that permanent's own
+/// ability (see [CR 113.10]): "An effect that adds an ability will state that the object “gains”
+/// or “has” that ability, or similar." The rules find it among the abilities the permanent has
+/// (`vellum_rules`' `replacement`). One about other damage is refused.
+///
+/// [CR 113.10]: https://yawgatog.com/resources/magic-rules/#R11310
+pub fn replaces_own_damage(ability: &Ability) -> bool {
+    ability.kind() == AbilityKind::Replacement
+        && ability.condition().is_none()
+        && ability.replacement().is_some_and(|r| {
+            r.replaces == Replaced::DamageToThis
+                || matches!(r.replaces, Replaced::Damage(matching)
+                    if matching.source == Filter::OneOf(&Objects::This)
+                        || matching.to == Some(Recipients::Permanents(Objects::This)))
+        })
 }
 
 /// Whether `ability` is "You may look at the top card of your library any time." and nothing

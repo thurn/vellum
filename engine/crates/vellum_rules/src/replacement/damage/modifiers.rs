@@ -25,7 +25,8 @@ use vellum_kernel::Number as _;
 /// ([`Rewrite::Plus`]), raise it to an amount it is below ([`Rewrite::AtLeast`]), or prevent it
 /// ("prevent all combat damage that would be dealt to this",
 /// [`Rewrite::PreventAll`]) if it is `preventable`, or prevent it and have players mill cards
-/// ([`Rewrite::PreventAndMill`]), each where its [`DamageMatch`] accepts the
+/// ([`Rewrite::PreventAndMill`]) or two players draw them ([`Rewrite::PreventAndBothDrawHalf`]),
+/// each where its [`DamageMatch`] accepts the
 /// source, the recipient and whether it is combat damage (see CR 614.1a). Out of line: only a
 /// game with such a card or one that prevents damage to players comes here.
 #[cold]
@@ -46,7 +47,8 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::PlusAmount(_)
                 | Rewrite::AtLeast(_)
                 | Rewrite::PreventAll
-                | Rewrite::PreventAndMill(_)),
+                | Rewrite::PreventAndMill(_)
+                | Rewrite::PreventAndBothDrawHalf),
         } if a.kind() == AbilityKind::Replacement
             && (preventable || change != Rewrite::PreventAll) =>
         {
@@ -81,6 +83,10 @@ pub(super) fn changed<L: Layout>(
             } else if let Rewrite::PreventAndMill(players) = rewrite {
                 Change::PreventForMill {
                     players,
+                    prevents: preventable,
+                }
+            } else if rewrite == Rewrite::PreventAndBothDrawHalf {
+                Change::PreventForDraw {
                     prevents: preventable,
                 }
             } else {
@@ -306,6 +312,30 @@ pub(super) fn redirected_to<L: Layout>(
     })
 }
 
+/// `c` with the card that made it as the object to show for it, where it is a shield and that card
+/// is in a public zone ([`super::shown`]). A shield that prevents all the damage is shown by none
+/// until another effect is worth choosing over it.
+#[cold]
+#[inline(never)]
+fn shown_by_its_card<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    p: &Damage<L>,
+    c: Candidate<L::Slot>,
+) -> Result<Candidate<L::Slot>, Full> {
+    let mut shields = s.shields_for(super::subject(p.to), p.source, p.combat);
+    if c.shown.is_none()
+        && matches!(c.key, Key::Shield(_))
+        && let Some(shield) = shields.find(|shield| shield.at == c.at)
+    {
+        return Ok(Candidate {
+            shown: super::shown(s, t, shield.source)?,
+            ..c
+        });
+    }
+    Ok(c)
+}
+
 /// The effect of `found` to apply next, or none when none applies.
 ///
 /// One that prevents all the damage is applied first, favoring effects that persist,
@@ -343,6 +373,11 @@ pub(super) fn redirected_to<L: Layout>(
 /// affected player the cards. Against a shield of an amount, a multiplier or an addition the
 /// order changes how many cards are milled or what is left of the shield, so the player chooses.
 ///
+/// An ability that prevents the damage and has that player and its controller draw cards
+/// ([`Change::PreventForDraw`]) is offered beside an effect that prevents all of it, since the
+/// player may want the cards, and beside every other kind. A shield that prevents all the damage
+/// is then shown by its card ([`shown_by_its_card`]).
+///
 /// Two redirections send the damage to different permanents, and the one applied last decides
 /// which is dealt it, so the first two are both offered. A third is offered next with whichever
 /// of them was not chosen.
@@ -361,9 +396,14 @@ pub(super) fn choose<L: Layout>(
         .or_else(|| found().find(|c| c.change == Change::PreventNextTime))
         .or_else(|| found().find(|c| c.change == counter))
         .filter(|_| for_counters.is_none());
-    if prevention.is_some() && redirect.is_none() {
+    let for_draw = found().find(|c| matches!(c.change, Change::PreventForDraw { .. }));
+    if prevention.is_some() && redirect.is_none() && for_draw.is_none() {
         return Ok(prevention);
     }
+    let prevention = match prevention {
+        Some(c) if for_draw.is_some() => Some(shown_by_its_card(game.state(), game.table(), p, c)?),
+        prevention => prevention,
+    };
     let shield = found()
         .find(|c| c.change == Change::PreventSome)
         .filter(|_| for_counters.is_none());
@@ -375,6 +415,7 @@ pub(super) fn choose<L: Layout>(
         prevention,
         shield,
         for_mill,
+        for_draw,
         multiplier,
         plus,
         least,

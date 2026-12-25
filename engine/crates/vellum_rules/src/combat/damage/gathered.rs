@@ -1,5 +1,6 @@
-//! Damage dealt at one time while a permanent is dealt damage in place of others
-//! ([`vellum_card::Rewrite::DealtTo`]): each source's damage to one permanent is one amount.
+//! Damage dealt at one time, all of it replaced before any is dealt: while a permanent is dealt
+//! damage in place of others ([`vellum_card::Rewrite::DealtTo`]), so that each source's damage to
+//! one permanent is one amount, and in a game where a card grants a replacement of damage.
 //!
 //! Implements: none. Deals damage as its parent module does.
 //!
@@ -8,10 +9,19 @@
 //! dealt at the same time by the same source, so it is one event for that creature: an ability
 //! that triggers on damage triggers once, for all of it, and one shield counter prevents all of
 //! it. So all the damage is replaced first, then what each source deals to each recipient is
-//! added up, then dealt. Only a game in which such a permanent is on the battlefield does this.
+//! added up, then dealt.
+//!
+//! "As long as you have 30 or more life, equipped creature has “Prevent all damage that would be
+//! dealt to this creature.”" may stop applying as the damage dealt first is lost as life, or begin
+//! to as its lifelink is gained. The rest is dealt at the same time, so it meets the replacement
+//! effects there were before any of it was dealt.
+//!
+//! Only a game in which such a permanent is on the battlefield, or with a card that grants such an
+//! ability, does this.
 
 use vellum_kernel::Number as _;
 
+use super::excess::Excess;
 use super::{Recipient, apply, replaced_stacked};
 use crate::fixed::Full;
 use crate::game::Game;
@@ -19,7 +29,9 @@ use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::{self, Prevented};
+use crate::stack::trigger::damage::AtOnce;
 use crate::state::ObjectRef;
+use crate::table::Capability;
 
 /// What one source deals to one recipient, once replacement and prevention effects applied.
 #[derive(Clone, Copy)]
@@ -37,21 +49,23 @@ pub(crate) struct Gathered<L: Layout> {
 }
 
 impl<L: Layout> Gathered<L> {
-    /// An empty list where a permanent is now dealt damage in place of others, or none.
+    /// An empty list where a permanent is now dealt damage in place of others or a card of the
+    /// game grants a replacement of damage, or none.
     #[inline]
     pub(crate) fn while_redirecting(game: &Game<'_, L>, combat: bool) -> Option<Box<Self>> {
-        if !replacement::may_replace_damage(game.state()) {
+        if !replacement::may_replace_damage_at_once(game.state(), game.table()) {
             return None;
         }
         Self::gathering(game, combat)
     }
 
-    /// [`Gathered::while_redirecting`] in a game where some permanent now replaces damage. Boxed,
+    /// [`Gathered::while_redirecting`] in a game where some permanent may replace damage. Boxed,
     /// so that a game without one carries a null pointer and no list.
     #[cold]
     #[inline(never)]
     fn gathering(game: &Game<'_, L>, combat: bool) -> Option<Box<Self>> {
-        replacement::redirects(game.state(), game.table()).then(|| {
+        let (s, t) = (game.state(), game.table());
+        (t.can(Capability::GrantsDamageReplacement) || replacement::redirects(s, t)).then(|| {
             Box::new(Self {
                 rows: Vec::new(),
                 prevented: Prevented::new(),
@@ -117,6 +131,51 @@ impl<L: Layout> Gathered<L> {
             dealt(game, row, lifelink, noted)?;
         }
         std::mem::replace(&mut self.prevented, Prevented::new()).put(game)
+    }
+
+    /// Deals the noncombat damage kept, of any number of sources, noting its `excess`, and in
+    /// `at_once` what each source deals, which reads the damage dealt before it. Then the
+    /// lifelink of each source gives its controller life once, for all it dealt (see CR 702.15e).
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn deal_of_several(
+        &mut self,
+        game: &mut Game<'_, L>,
+        excess: &mut Excess<L>,
+        at_once: Option<&mut AtOnce<L>>,
+    ) -> Result<(), Full> {
+        let at_once = std::cell::RefCell::new(at_once);
+        let mut gains: Vec<(ObjectRef<L>, Seat, L::Count)> = Vec::new();
+        let noted = std::cell::RefCell::new(excess);
+        self.deal(
+            game,
+            |game, row| {
+                if let Some(at_once) = &mut *at_once.borrow_mut() {
+                    at_once.before(game.state(), game.table(), row.source, row.to);
+                }
+                let excess = noted.borrow();
+                excess.lethal(game.state(), game.table(), row.source, row.to)
+            },
+            |game, row, lifelink, lethal| {
+                if let Some(at_once) = &mut *at_once.borrow_mut() {
+                    at_once.add(game.state, game.table, row.source, row.to, row.amount)?;
+                }
+                noted.borrow_mut().note(lethal, row.amount, row.to)?;
+                let Some(controller) = lifelink else {
+                    return Ok(());
+                };
+                if let Some((.., total)) = gains.iter_mut().find(|(from, ..)| *from == row.source) {
+                    *total = total.checked_add(row.amount).ok_or_else(Full::here)?;
+                } else {
+                    gains.push((row.source, controller, row.amount));
+                }
+                Ok(())
+            },
+        )?;
+        for (_, controller, amount) in gains {
+            life::gain(game, controller, amount.to_layout().ok_or_else(Full::here)?)?;
+        }
+        Ok(())
     }
 
     /// Deals the combat damage `assigned`: each source, its recipient, the damage of one of its

@@ -250,6 +250,7 @@ impl Ability {
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
+                | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::RevealAndShuffleIntoLibrary => {}
             }
         }

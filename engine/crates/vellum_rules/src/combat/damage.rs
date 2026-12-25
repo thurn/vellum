@@ -208,8 +208,12 @@ fn replaced_stacked<L: Layout>(
         None => (Prevented::while_replacing(game.state())).map(|prevented| own.insert(prevented)),
         together => together,
     };
-    if !whole && let Some(prevented) = &mut together {
-        prevented.of_tokens(mult);
+    if let Some(prevented) = &mut together {
+        if whole {
+            prevented.of_stack(mult);
+        } else {
+            prevented.of_tokens(mult);
+        }
     }
     let mut replaced = replacement::damage(game, proposal, together.as_deref_mut())?;
     if let Some(prevented) = together {

@@ -117,6 +117,8 @@ impl Capability {
         let grants_choice =
             (face.grants.iter()).any(|a| a.replacement().is_some_and(Replacement::asks_as_enters));
         found |= Capabilities::when(grants_choice, Capability::GrantsEntryChoice);
+        let grants_damage = (face.grants.iter()).any(crate::listener::replaces_own_damage);
+        found |= Capabilities::when(grants_damage, Capability::GrantsDamageReplacement);
         let grants_rule = face.grants.iter().any(|a| a.rule().is_some());
         found |= Capabilities::when(grants_rule, Capability::GrantsRule);
         let grants_look = (face.grants.iter()).any(crate::listener::is_look_at_top);

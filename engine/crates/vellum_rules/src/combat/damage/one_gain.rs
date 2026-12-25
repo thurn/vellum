@@ -14,7 +14,7 @@ use crate::layout::Layout;
 use crate::replacement::Prevented;
 use crate::replacement::event::{EventKind, ReplacementKind};
 use crate::state::ObjectRef;
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// The lifelink of one source's damage to several recipients at once, gained as one life gain
 /// event ([CR 702.15e]): "If multiple sources with lifelink deal damage at the same time, they
@@ -63,10 +63,10 @@ impl<L: Layout> OneGain<L> {
         .while_replacing(game)
     }
 
-    /// Keeps the lists that a permanent that replaces damage needs, while there is one.
+    /// Keeps the lists that a permanent that replaces damage needs, while there may be one.
     #[inline]
     fn while_replacing(self, game: &Game<'_, L>) -> Self {
-        if crate::replacement::may_replace_damage(game.state()) {
+        if crate::replacement::may_replace_damage_at_once(game.state(), game.table()) {
             return self.replacing(game);
         }
         self
@@ -96,6 +96,32 @@ impl<L: Layout> OneGain<L> {
     #[inline]
     pub(crate) fn take_prevented(&mut self) -> Option<Box<Prevented<L>>> {
         self.prevented.take()
+    }
+
+    /// Goes on gathering with the damage another source deals at the same time
+    /// ([`OneGain::take_gathered`]).
+    pub(crate) fn gather_after(&mut self, gathered: Option<Box<Gathered<L>>>) {
+        if gathered.is_some() {
+            self.gathered = gathered;
+        }
+    }
+
+    /// The damage gathered, for a caller that deals that of several sources at the same time, in a
+    /// game with a card that grants a replacement of damage: none of it is dealt, nor its lifelink
+    /// gained, before all of it is replaced ([`Gathered::deal_of_several`]).
+    #[inline]
+    pub(crate) fn take_gathered(&mut self, t: &GameTable) -> Option<Box<Gathered<L>>> {
+        if t.can(Capability::GrantsDamageReplacement) {
+            return self.gathered.take();
+        }
+        None
+    }
+
+    /// What the source dealt in all, where a trigger counts it, for a caller that offers it
+    /// ([`dealt_in_all`]) once the gathered damage of several sources is dealt.
+    pub(crate) fn take_total(&mut self) -> Option<(ObjectRef<L>, L::Count)> {
+        let (source, total) = self.total.take()?;
+        Some((source?, total))
     }
 
     /// What is lethal to `to` before the damage of [`OneGain::deal`], for [`Excess::note`]. While

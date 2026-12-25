@@ -29,6 +29,7 @@ use crate::replacement::event::{Entry, ReplacementKind, Sink};
 use crate::state::{CounterKind, MoveReplacement, StackEntry, State, Zone};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::Number as _;
+use vellum_kernel::listener::replaces_own_damage;
 use vellum_kernel::reference::Spell;
 
 pub(crate) mod amounts;
@@ -424,8 +425,10 @@ fn effect_destination<S>(r: MoveReplacement, to: Zone) -> Option<Destination<S>>
 ///
 /// Those of the face that is up come first, then those of the cards under a merged permanent
 /// (see [CR 702.140e]): "A mutated permanent has all abilities of each card and token that
-/// represents it." The card table refuses a card that grants a replacement effect
-/// (`TableError::Granted`), so none is granted.
+/// represents it." Then come those another object grants it that replace damage by or to the
+/// permanent ([`vellum_kernel::listener::replaces_own_damage`]). The choice of a counter that an
+/// entering permanent is granted is read as it enters ([`entry_choice`]), and the card table
+/// refuses every other granted replacement effect (`TableError::Granted`).
 ///
 /// [CR 702.140e]: https://yawgatog.com/resources/magic-rules/#R702140e
 pub(crate) fn statics<'a, L: Layout, T>(
@@ -447,7 +450,7 @@ fn statics_unread<'a, L: Layout>(
     p: L::Slot,
 ) -> impl Iterator<Item = (ObjectAbility, &'static Ability, &'static Replacement)> + 'a {
     s.abilities(t, p).filter_map(|(ability, a)| {
-        if matches!(ability, ObjectAbility::Granted(_)) {
+        if matches!(ability, ObjectAbility::Granted(_)) && !replaces_own_damage(a) {
             return None;
         }
         Some((ability, a, a.replacement()?))
@@ -455,8 +458,9 @@ fn statics_unread<'a, L: Layout>(
 }
 
 /// Whether the permanent in `p` may have a replacement ability of `kind`: one of the face that
-/// is up, or, of a merged permanent, of a card under it ([`statics`]). The faces under it are
-/// read only in a game with a card that merges.
+/// is up, of a card under a merged permanent, or one it is granted ([`statics`]). The faces under
+/// it are read only in a game with a card that merges, and what it is granted only in a game
+/// with a card that grants a replacement of damage.
 #[inline]
 pub(crate) fn may_replace<L: Layout>(
     s: &State<L>,
@@ -465,24 +469,30 @@ pub(crate) fn may_replace<L: Layout>(
     kind: ReplacementKind,
 ) -> bool {
     s.definition(p).may_replace(t).replaces(kind)
-        || (t.can(Capability::Merges) && merged_may_replace(s, t, p, kind))
+        || (t.can_either(Capability::Merges, Capability::GrantsDamageReplacement)
+            && merged_or_granted_may_replace(s, t, p, kind))
 }
 
-/// [`may_replace`] for the cards under a merged permanent. Out of line: only a game with a
-/// card that merges comes here.
+/// [`may_replace`] for the cards under a merged permanent and for the abilities a permanent is
+/// granted. Out of line: only a game with a card that merges or that grants a replacement of
+/// damage comes here.
 #[cold]
 #[inline(never)]
-fn merged_may_replace<L: Layout>(
+fn merged_or_granted_may_replace<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     p: L::Slot,
     kind: ReplacementKind,
 ) -> bool {
-    s.merged_faces_now(t, p).any(|(card, face)| {
-        crate::definition::Definition::<L>::of_face(card, face)
-            .may_replace(t)
-            .replaces(kind)
-    })
+    (kind == ReplacementKind::Damage
+        && t.can(Capability::GrantsDamageReplacement)
+        && (s.granted_abilities(t, p)).any(|(_, a)| replaces_own_damage(a)))
+        || (t.can(Capability::Merges)
+            && s.merged_faces_now(t, p).any(|(card, face)| {
+                crate::definition::Definition::<L>::of_face(card, face)
+                    .may_replace(t)
+                    .replaces(kind)
+            }))
 }
 
 /// The replacement abilities of `kind` that the permanents on the battlefield have now and
@@ -534,6 +544,15 @@ pub(crate) fn exiled_instead<L: Layout>(s: &State<L>, spell: Spell<L>, to: Zone)
 pub(crate) fn may_replace_damage<L: Layout>(s: &State<L>) -> bool {
     s.replacing()
         .is_some_and(|r| r.replaces(ReplacementKind::Damage))
+}
+
+/// Whether damage dealt at one time may meet a static ability that replaces damage: a permanent
+/// now has one, or the damage may change which permanents do. A creature may be granted one only
+/// while a player's life total is high enough, and the damage dealt first may change that total
+/// before the rest is dealt.
+#[inline]
+pub(crate) fn may_replace_damage_at_once<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    may_replace_damage(s) || t.can(Capability::GrantsDamageReplacement)
 }
 
 /// Whether a replacement effect's choice can come up ([CR 616.1]): an optional replacement

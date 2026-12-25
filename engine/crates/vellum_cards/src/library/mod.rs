@@ -100,6 +100,7 @@ pub mod gains_and_surcharges;
 pub mod gift_targets;
 mod given_embalm;
 pub mod given_rules;
+mod granted_prevention;
 pub mod granted_storm;
 pub mod grants_and_reveals;
 mod graveyard_mana;
@@ -347,6 +348,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     grants_and_reveals::BY_CARD,
     group_bans::BY_CARD,
     gains_and_surcharges::BY_CARD,
+    granted_prevention::BY_CARD,
     granted_storm::BY_CARD,
     entered_together::BY_CARD,
     entering_ways::BY_CARD,

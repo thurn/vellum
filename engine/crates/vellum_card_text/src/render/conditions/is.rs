@@ -341,6 +341,10 @@ impl Ctx {
                 said.replacen(" had ", " didn't have ", 1)
             };
         }
+        // "As long as it's untapped", never "isn't tapped".
+        if filter == Filter::Tapped {
+            return self.is_condition(objects, Filter::Not(&Filter::Tapped));
+        }
         let what = self.objects(objects);
         if filter == Filter::AttackedThisTurn {
             return format!("{what} didn't attack this turn");

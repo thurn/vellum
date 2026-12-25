@@ -402,7 +402,9 @@ pub(crate) fn static_condition_holds<L: Layout>(
             (card, face, index)
         }
         ObjectAbility::Granted(_) | ObjectAbility::Lent(..) | ObjectAbility::CardGrant(_) => {
-            unreachable!("the card table refuses a granted or lent replacement or rule change")
+            unreachable!(
+                "the card table refuses a condition on a granted replacement or rule change"
+            )
         }
     };
     let subject = ability_of(s, slot, card, face, TriggeredAbility::own(index));

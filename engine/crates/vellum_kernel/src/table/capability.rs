@@ -44,8 +44,7 @@ vellum_card::bit_kinds! {
     /// (`tools/src/vellum_tools/capability_merge.py`), so write a new one's number nowhere else.
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
     pub enum Capability {
-        /// A card reads whether a permanent entered the battlefield this turn, so that is
-        /// tracked.
+        /// A card reads whether a permanent entered the battlefield this turn, so that is tracked.
         EnteredThisTurn = 0,
         /// A card has a loyalty ability, so whether one of a permanent's was activated this turn is
         /// tracked (see [CR 606.3]): "A player may activate a loyalty ability of a permanent they
@@ -121,9 +120,8 @@ vellum_card::bit_kinds! {
         /// ([`super::GameTable::listens_granted`]), since any card may lend.
         LendsTriggers = 158,
         /// An ability copies its spell ([`Effect::CopySpell`] of [`Objects::This`]) or reads its
-        /// mana value from the stack. A spell that leaves while such an ability waits or is on
-        /// the stack keeps the information the ability uses
-        /// ([`crate::last_known::DepartedSpell`]).
+        /// mana value from the stack. A spell that leaves while such an ability waits or is on the
+        /// stack keeps the information the ability uses ([`crate::last_known::DepartedSpell`]).
         ReadsDepartedSpell = 15,
         /// A card has mutate ([`vellum_card::CastingOption::Mutate`]), so a permanent may be made
         /// of several cards, and has the abilities of the faces of the cards under its top one
@@ -177,9 +175,8 @@ vellum_card::bit_kinds! {
         Preparation = 32,
         /// A card reads whether a permanent was declared as an attacker this turn.
         AttackedThisTurn = 33,
-        /// A card asks whether a permanent was a spell its controller cast
-        /// ([`Condition::Cast`]), so a permanent that was remembers it
-        /// ([`crate::Memo::Cast`]).
+        /// A card asks whether a permanent was a spell its controller cast ([`Condition::Cast`]),
+        /// so a permanent that was remembers it ([`crate::Memo::Cast`]).
         RemembersCast = 34,
         /// A target filter compares with its source's power, or an effect reads its source's
         /// power, toughness or counters, or a replacement of damage applies to the damage of some
@@ -482,9 +479,8 @@ vellum_card::bit_kinds! {
         /// source: damage from a source with infect or wither puts -1/-1 counters on a creature,
         /// damage from one with infect gives a player poison counters, and combat damage from one
         /// with toxic gives poison counters too. A face with infect or wither also sets
-        /// [`Capability::CounterAnnihilation`], whose state-based action removes the -1/-1
-        /// counters such damage puts on a creature in pairs with its +1/+1 counters (see
-        /// CR 704.5q).
+        /// [`Capability::CounterAnnihilation`], whose state-based action removes the -1/-1 counters
+        /// such damage puts on a creature in pairs with its +1/+1 counters (see CR 704.5q).
         DamageKeywords = 108,
         /// A face has split second, a static ability that works while its spell is on the stack,
         /// so priority and activation read the spells on the stack for it.
@@ -492,9 +488,8 @@ vellum_card::bit_kinds! {
         /// A face has splice, so casting an Arcane spell looks in its caster's hand for cards
         /// with splice.
         Splice = 110,
-        /// A face has echo, so a permanent with echo that enters the battlefield or changes
-        /// control is marked as owing its echo cost
-        /// ([`crate::memos::ObjectMarks::ECHO_DUE`]).
+        /// A face has echo, so a permanent with echo that enters the battlefield or changes control
+        /// is marked as owing its echo cost ([`crate::memos::ObjectMarks::ECHO_DUE`]).
         Echo = 111,
         /// A card asks whether a player was dealt damage this turn, as bloodthirst does, so damage
         /// to a player sets a flag of theirs for the turn
@@ -616,11 +611,10 @@ vellum_card::bit_kinds! {
         /// choosing a target looks for that comparison in the target's filter. Many more games
         /// have [`Capability::ReadsSourceStats`], which an amount of the source's own sets too.
         ComparesSourcePower = 140,
-        /// A rule changes what a spell costs by what it targets
-        /// ([`vellum_card::Filter::Targets`]), as "Spells that target this creature cost {2} more"
-        /// does, or a spell's own cost asks for evidence of what it targets
-        /// ([`vellum_card::Measure::TargetsManaValue`]), so a target choice is checked against what
-        /// the caster can pay.
+        /// A rule changes what a spell costs by what it targets ([`vellum_card::Filter::Targets`]),
+        /// as "Spells that target this creature cost {2} more" does, or a spell's own cost asks for
+        /// evidence of what it targets ([`vellum_card::Measure::TargetsManaValue`]), so a target
+        /// choice is checked against what the caster can pay.
         PricesByTargets = 141,
         /// A trigger listens for another ability triggering (see CR 603.3b).
         AbilityTriggers = 142,
@@ -632,9 +626,8 @@ vellum_card::bit_kinds! {
         /// or controllers ([`vellum_card::TargetSpec::different`]) with each other, so a target of
         /// one that leaves the battlefield keeps its last-known information.
         SharingTargets = 144,
-        /// A card has a static ability that gives some spells a keyword cost, such as
-        /// web-slinging, or a cost of mana to pay rather than their mana cost, so casting offers
-        /// that way.
+        /// A card has a static ability that gives some spells a keyword cost, such as web-slinging,
+        /// or a cost of mana to pay rather than their mana cost, so casting offers that way.
         KeyedCostRule = 145,
         /// An instruction reads which cards each player revealed earlier in the same resolution
         /// ([`vellum_card::Objects::RevealedBy`]), so an instruction that reveals cards notes who
@@ -674,9 +667,8 @@ vellum_card::bit_kinds! {
         /// the Trackers store keeps a flag of each player's for the turn
         /// ([`crate::trackers::TurnFlag::SpellWarped`]).
         SpellsWarped = 154,
-        /// A card replaces only the first token creation of each turn, so the Trackers store
-        /// keeps a flag of each player's for the turn
-        /// ([`crate::trackers::Count::TokensCreated`]).
+        /// A card replaces only the first token creation of each turn, so the Trackers store keeps
+        /// a flag of each player's for the turn ([`crate::trackers::Count::TokensCreated`]).
         FirstTokensEachTurn = 155,
         /// An effect names the cards its destroying put into a graveyard after other
         /// instructions (`vellum_card`'s `Objects::DestroyedBySpell`), so a resolution keeps
@@ -845,9 +837,8 @@ vellum_card::bit_kinds! {
         /// ([`vellum_card::Replaced::ThisTurnedFaceUp`]), so turning a permanent face up reads the
         /// face it turns up for one (see CR 708.11).
         ActsAsTurnedUp = 208,
-        /// A card asks whether a creature of some kind crewed its source this turn
-        /// ([`Condition::CrewedThisTurnBy`]), so a Vehicle remembers the kinds of its crewers
-        /// ([`crate::Memo::CrewedByKinds`]).
+        /// A card asks what kind of creature crewed its source ([`Condition::CrewedThisTurnBy`]), so a
+        /// Vehicle remembers the kinds of its crewers ([`crate::Memo::CrewedByKinds`]).
         ReadsCrewerKinds = 209,
         /// An ability triggers on a spell damaging its only target, so a resolving instant or
         /// sorcery remembers it ([`crate::Memo::SoleTarget`]).
@@ -855,6 +846,8 @@ vellum_card::bit_kinds! {
         /// A prevention shield asks what each source of damage is, so a departing permanent keeps
         /// its last-known information ([`crate::State::record_departing_sources`]).
         ShieldsReadSource = 211,
+        /// A card grants a replacement of damage ([`crate::listener::replaces_own_damage`]).
+        GrantsDamageReplacement = 212,
     }
     numbers below Capabilities::BITS;
 }

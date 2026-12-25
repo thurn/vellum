@@ -251,6 +251,9 @@ impl Ctx {
             (Replaced::Damage(matching), Rewrite::PreventAndMill(players)) => {
                 vec![self.prevented_to_mill(*matching, players)]
             }
+            (Replaced::Damage(matching), Rewrite::PreventAndBothDrawHalf) => {
+                vec![self.prevented_and_both_draw(*matching)]
+            }
             (Replaced::DamageTo(players), Rewrite::PreventAll) => {
                 vec![self.prevented_to(players)]
             }
@@ -320,6 +323,7 @@ impl Ctx {
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndMill(_)
+                | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(_),
             ) => self.body(ability.body()),
@@ -795,6 +799,7 @@ impl Count {
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
             | Rewrite::PreventAndMill(_)
+            | Rewrite::PreventAndBothDrawHalf
             | Rewrite::EntersUnless { .. }
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)

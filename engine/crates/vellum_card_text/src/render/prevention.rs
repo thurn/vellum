@@ -567,6 +567,22 @@ impl Ctx {
         format!("if {source} would deal {damage} to {to}, prevent that damage and {mills}")
     }
 
+    /// "If this creature would deal combat damage to a player, prevent that damage. This creature's
+    /// controller and that player each draw half that many cards, rounded down"
+    /// ([`crate::Rewrite::PreventAndBothDrawHalf`]).
+    pub(super) fn prevented_and_both_draw(&mut self, matching: DamageMatch) -> String {
+        let this = self.this_word();
+        let damage = damage_kind(matching.combat);
+        let to = matching
+            .to
+            .map_or_else(|| "a player".to_owned(), |to| self.one_recipient(to));
+        let owner = super::words::capitalized(&this);
+        format!(
+            "if {this} would deal {damage} to {to}, prevent that damage. {owner}'s controller and \
+             that player each draw half that many cards, rounded down"
+        )
+    }
+
     /// "All damage that would be dealt to you and other permanents you control is dealt to this
     /// creature instead" ([`crate::Rewrite::DealtTo`]).
     pub(super) fn redirected_damage(&mut self, matching: DamageMatch, instead: Objects) -> String {

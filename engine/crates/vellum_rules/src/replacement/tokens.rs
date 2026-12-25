@@ -207,6 +207,7 @@ impl Change {
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
             | Rewrite::PreventAndMill(_)
+            | Rewrite::PreventAndBothDrawHalf
             | Rewrite::EntersUnless { .. }
             | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }
