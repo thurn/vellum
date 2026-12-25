@@ -25,6 +25,8 @@ pub(super) struct PromptSlots<'a> {
     pub(super) clearance: Rect,
     pub(super) asked: Rect,
     pub(super) metrics: FloatingPrompt,
+    /// The lowest a control's foot may stand: the window's bottom, inside its safe area.
+    pub(super) window_foot: f32,
     /// The least size of text the profile's checks allow, in points, or 0.
     pub(super) text_points: f32,
     /// The least width and height of what a finger presses (`checks.target_points`).
@@ -94,6 +96,7 @@ impl<'a> PromptSlots<'a> {
             clearance: clearance?.rect,
             asked: asked?.rect,
             metrics,
+            window_foot: input.window.size.height - input.window.safe_area.bottom - metrics.gap,
             text_points: profile.data().checks.text_points.unwrap_or(0.0),
             target_points: profile.data().checks.target_points,
             scene: input.placement_scene,
@@ -179,6 +182,17 @@ impl<'a> PromptSlots<'a> {
             .flat_map(|scene| scene.group(Group::Hand))
             .map(|card| card.y - self.metrics.gap)
             .fold(bottom, f32::min)
+    }
+
+    /// How low the controls over a dock whose foot is at `dock_bottom` may be moved: to the
+    /// window's foot while the viewer's hand holds no card there, and otherwise no lower.
+    pub(super) fn lowest_foot(&self, dock_bottom: f32) -> f32 {
+        let hand = self.scene.map(|scene| scene.group(Group::Hand));
+        if hand.is_some_and(|hand| !hand.is_empty()) {
+            dock_bottom
+        } else {
+            self.window_foot.max(dock_bottom)
+        }
     }
 
     pub(super) fn dock(

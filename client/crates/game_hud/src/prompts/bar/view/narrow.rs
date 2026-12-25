@@ -14,7 +14,8 @@ use crate::hud::placement_scene::PlacementScene;
 use crate::hud::placement_scene::{Group, inset, rect};
 
 /// A wide stepper can reach the life total from the row above Cancel on a short phone.
-/// Use the dock for the stepper if Cancel fits above it beside the orb.
+/// Use the dock for the stepper if Cancel fits above it beside the orb, or lower than the dock
+/// where the window has room there.
 pub(super) fn number_in_dock(
     slots: &PromptSlots,
     cancel: &PromptButton,
@@ -40,35 +41,44 @@ pub(super) fn number_in_dock(
     intersection(rect(right - width, over - height, width, height), orb)?;
 
     let piles = scene.group(Group::Piles);
-    let stepper = right_of(
-        rect(right - width, bottom - height, width, height),
-        piles.iter().copied(),
-        gap,
-    );
     let cancel_width = slots.label_width(cancel);
-    let above = right_of(
-        rect(
-            right - cancel_width,
-            stepper.y - gap - dock_height,
-            cancel_width,
-            dock_height,
-        ),
-        piles.into_iter().chain([orb]),
-        gap,
-    );
-    if stepper.width < min_width || above.width < slots.metrics.button_min_width {
-        return None;
-    }
-    let blocked = [Group::YourRows, Group::TheirRows, Group::Stack]
-        .into_iter()
-        .flat_map(|group| scene.group(group))
-        .chain([orb])
-        .any(|obstacle| {
-            intersection(stepper, obstacle).is_some() || intersection(above, obstacle).is_some()
-        });
-    if blocked {
-        return None;
-    }
+    // The stepper and Cancel over it, with the stepper's foot at `foot`, where both clear
+    // the cards and the orb.
+    let stacked = |foot: f32| {
+        let stepper = right_of(
+            rect(right - width, foot - height, width, height),
+            piles.iter().copied(),
+            gap,
+        );
+        let above = right_of(
+            rect(
+                right - cancel_width,
+                stepper.y - gap - dock_height,
+                cancel_width,
+                dock_height,
+            ),
+            piles.iter().copied().chain([orb]),
+            gap,
+        );
+        if stepper.width < min_width || above.width < slots.metrics.button_min_width {
+            return None;
+        }
+        let blocked = [Group::YourRows, Group::TheirRows, Group::Stack]
+            .into_iter()
+            .flat_map(|group| scene.group(group))
+            .chain([orb])
+            .any(|obstacle| {
+                intersection(stepper, obstacle).is_some() || intersection(above, obstacle).is_some()
+            });
+        (!blocked).then_some((stepper, above))
+    };
+    // A row of the viewer's permanents can reach down to the dock. The two then move down
+    // past it, as little as clears it.
+    let floor = slots.lowest_foot(bottom);
+    let (stepper, above) = std::iter::successors(Some(bottom), |foot| {
+        (*foot < floor).then(|| (foot + gap).min(floor))
+    })
+    .find_map(stacked)?;
     let mut cancel = fit_label(slots, slots.button(cancel), above.width);
     cancel.anchor = Some(Anchor::Point(Vec2::new(right, above.y), Vec2::X));
     Some((stepper, cancel))

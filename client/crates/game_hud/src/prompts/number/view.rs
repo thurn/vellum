@@ -195,9 +195,15 @@ fn two_line_confirm(
     input: &HudIn,
     large_steps: bool,
 ) -> (Element, (f32, f32)) {
+    // At a large font scale the two lines take the largest type in which both fit the
+    // button's height.
+    let mut style = type_style::STEPPER_PAY;
+    style.size = style
+        .size
+        .min(size::ICON_BUTTON / (2.0 * style.line_height * input.font_scale));
     let line = |words: &str| {
         text(words)
-            .style(type_style::STEPPER_PAY)
+            .style(style)
             .color(color::TEXT)
             .text_align(TextAlign::Center)
     };
@@ -219,10 +225,8 @@ fn two_line_confirm(
                     - step_width;
                 // The phone's table leaves little room beside the life orb and the heading, so
                 // the button is as wide as its longer line needs, not Arena's 160 pixels.
-                let text =
-                    metrics.text_width(label, type_style::STEPPER_PAY.size * input.font_scale);
-                let caption =
-                    metrics.text_width(caption, type_style::STEPPER_PAY.size * input.font_scale);
+                let text = metrics.text_width(label, style.size * input.font_scale);
+                let caption = metrics.text_width(caption, style.size * input.font_scale);
                 let wanted = text.max(caption) + 2.0 * metrics.button_padding;
                 wanted
                     .clamp(size::ICON_BUTTON, size::STEPPER_PAY_WIDTH)
