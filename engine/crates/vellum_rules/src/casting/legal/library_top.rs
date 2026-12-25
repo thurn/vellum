@@ -246,7 +246,7 @@ pub(in crate::casting) fn use_library_permission<L: Layout>(
 /// alternative cost a rule change gives, costs `player` life equal to its mana value: a rule
 /// change lets them cast it from the top of their library for that life, and none lets them
 /// cast it from there and also pays for it with nothing, which costs less. So does the
-/// permission of a permanent that exiled the card and asks for that life.
+/// permission of a permanent that exiled the card and asks for that life, or of an effect.
 #[cold]
 #[inline(never)]
 #[allow(
@@ -275,11 +275,11 @@ pub(in crate::casting) fn face_costs_life<L: Layout>(
     zone == Zone::Library
         && permits(s, t, player, slot, face, true)
         && !free(s, t, player, slot, face)
-        || zone == Zone::Exile && super::super::exiled::asks_life(s, t, player, slot)
+        || super::super::exiled::asks_life(s, t, player, slot)
 }
 
 /// The life `player` would pay to cast the card in `slot` from the top of their library, or from
-/// exile as the permanent that exiled it lets them, now rather than its mana cost, whatever its
+/// wherever a permission for life lets them, now rather than its mana cost, whatever its
 /// timing: the mana value of `face`, the one cast, where a rule change asks for it. None for any
 /// other card. The card in the player's view shows it, for its front, in place of the mana cost.
 #[allow(
@@ -295,8 +295,9 @@ pub fn life_cost_for_mana<L: Layout>(
 ) -> Option<u8> {
     let on_top =
         t.can(Capability::LibraryTop) && s.library_cards_from_top(player).next() == Some(slot);
-    let exiled = t.can(Capability::CastsExiled) && s.object(slot).zone() == Zone::Exile;
-    if !on_top && !exiled {
+    let elsewhere = t.can(Capability::CastsExiled)
+        && matches!(s.object(slot).zone(), Zone::Exile | Zone::Graveyard);
+    if !on_top && !elsewhere {
         return None;
     }
     let face = s.copiable(slot).turned(t, face).face(t);

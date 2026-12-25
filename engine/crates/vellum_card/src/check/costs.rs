@@ -198,6 +198,17 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
     if terms.waterbends_mana_value && (terms.free || terms.instead.is_some()) {
         return Err(Malformed::CastInstead);
     }
+    if terms.pay_life_mana_value {
+        if terms.free || terms.instead.is_some() || terms.waterbends_mana_value {
+            return Err(Malformed::CastInstead);
+        }
+        // The rules ask whether life is paid of the card, before a face is chosen.
+        if terms.spell.is_some() || terms.adventure_only {
+            return Err(Malformed::NotYet(
+                "a permission to cast one kind of spell, or an Adventure, for life",
+            ));
+        }
+    }
     if terms.spell.is_some() && !terms.of_instants_and_sorceries() {
         return Err(Malformed::NotYet(
             "a lasting permission to cast one kind of spell, but for instants and sorceries",
@@ -209,12 +220,11 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
             "a permission to cast a card as an Adventure that also plays lands or names a kind of spell",
         ));
     }
-    // The permissions count the spells cast under them, and a land played is no spell.
     if let Some(most) = terms.max_casts
-        && (most == 0 || most > CastTerms::MOST_CASTS || terms.played)
+        && (most == 0 || most > CastTerms::MOST_CASTS)
     {
         return Err(Malformed::NotYet(
-            "a permission for no spell, for more than 15, or for a number of spells that also plays lands",
+            "a permission for no card, or for a number of cards above 15",
         ));
     }
     let Some(cost) = terms.instead else {
@@ -246,6 +256,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         bottomed_instead,
         colorless_any_color,
         any_color,
+        pay_life_mana_value,
         costs_more,
         lands_tapped,
         played,
@@ -264,6 +275,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         || costs_more > 0
         || colorless_any_color
         || any_color
+        || pay_life_mana_value
         || lands_tapped
         || played
         || later_turns

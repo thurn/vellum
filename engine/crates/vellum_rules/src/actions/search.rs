@@ -419,6 +419,7 @@ pub(crate) fn instruction<L: Layout>(
         shuffle::shuffle(run.game(), player)?;
         all |= cards;
     }
+    run.keep_found(all);
     Ok(Outcome::acted_on(run.state(), all))
 }
 

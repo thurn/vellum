@@ -234,6 +234,8 @@ pub struct CastTerms {
     /// and hybrid symbol of the cost can be paid with one mana of any type, while `{C}` still asks
     /// for colorless mana (see CR 107.4c). Curse of Hospitality.
     pub any_color: bool,
+    /// "Pay life equal to its mana value" ([`CastTerms::pay_life_mana_value`]).
+    pub pay_life_mana_value: bool,
     /// Whether the card is plotted, foretold or warped while the permission lasts, as plot,
     /// foretell and warp make it ([`PermitStatus`]).
     pub status: PermitStatus,
@@ -264,8 +266,8 @@ pub struct CastTerms {
     ///
     /// [CR 716.3]: https://yawgatog.com/resources/magic-rules/#R7163
     pub adventure_only: bool,
-    /// "You may cast an instant or sorcery spell from among those exiled cards": the most spells
-    /// cast under the permissions one instruction gives, over all its cards ([`CastTerms::once`]).
+    /// "You may play one of those cards": the most spells cast and lands played under the permissions
+    /// one instruction gives, over all its cards ([`CastTerms::once`], [`CastTerms::up_to`]).
     pub max_casts: Option<u8>,
 }
 
@@ -286,6 +288,7 @@ impl CastTerms {
         any_mana: false,
         any_color: false,
         colorless_any_color: false,
+        pay_life_mana_value: false,
         status: PermitStatus::None,
         worded_this_turn: false,
         only_if: None,

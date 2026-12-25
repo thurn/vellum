@@ -21,6 +21,8 @@ use vellum_kernel::filter::Evaluate as _;
 
 use vellum_kernel::query::Copiable;
 
+mod limit;
+
 /// Plays a land: a special action that puts it onto the battlefield. A land that enters
 /// tapped unless its controller pays life asks them first, and one that chooses a value or a card
 /// to copy as it enters asks them for it.
@@ -63,6 +65,9 @@ pub(crate) fn play_land<L: Layout>(
         && !permitted_lands(s, t, player).contains(slot)
     {
         super::exiled::use_once_each_turn(s, t, player, slot, None)?;
+    }
+    if s.object(slot).zone() == Zone::Exile {
+        limit::use_up(s, t, player, slot);
     }
     s.count_land_played(player);
     if t.can_either(Capability::PlayedFromElsewhere, Capability::PlayedFromExile) {
@@ -557,13 +562,9 @@ pub(crate) fn permitted_lands<L: Layout>(
     t: &GameTable,
     player: Seat,
 ) -> Bitboard<L::Slot> {
-    let turn = s.turn();
     let mut lands = Bitboard::EMPTY;
     for p in s.cast_permissions() {
-        if p.terms.plays_land()
-            && p.terms.player == player
-            && p.terms.available_on(turn)
-            && crate::casting::start::permission_met(s, t, &p)
+        if limit::lets_play(s, t, player, &p)
             && s.is_current(p.card)
             && s.object(p.card.slot).zone() == Zone::Exile
             && land_face(s, t, p.card.slot).is_some()

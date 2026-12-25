@@ -4262,5 +4262,16 @@
     "extra": [
       "most"
     ]
+  },
+  "Kotose, the Silent Spider": {
+    "reason": "wording",
+    "note": "\"Target card that isn't a basic land card\" is \"target card other than a basic land card\", and the owner of a card in an opponent's graveyard is \"that player\".",
+    "missing": [
+      "other"
+    ],
+    "extra": [
+      "not",
+      "owner"
+    ]
   }
 }

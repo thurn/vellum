@@ -52,9 +52,7 @@ pub(super) fn grant<L: Layout>(
     if beyond.free_matching {
         terms.free = Free::Some;
     }
-    if beyond.limit.is_some() {
-        terms.plays = Plays::Spells(beyond.limit);
-    }
+    terms.plays = terms.plays.limited(beyond.limit);
     if plotted && !in_exile(game, object) {
         return Ok(());
     }
@@ -80,7 +78,11 @@ fn permission_on<L: Layout>(
         unavailable_on_turn: (terms.later_turns)
             .then(|| NonZeroU16::new(game.state.turn().number()))
             .flatten(),
-        free: Free::every(terms.free),
+        free: if terms.pay_life_mana_value {
+            Free::ForLife
+        } else {
+            Free::every(terms.free)
+        },
         // The definition check holds `instead` to generic mana.
         instead: if terms.waterbends_mana_value {
             Some(Instead::waterbend(waterbent_mana_value(game, object)))
@@ -91,6 +93,7 @@ fn permission_on<L: Layout>(
         plays: if terms.played {
             Plays::Lands {
                 tapped: terms.lands_tapped,
+                limit: None,
             }
         } else {
             Plays::Spells(None)

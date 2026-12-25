@@ -658,9 +658,11 @@ impl Ctx {
         if terms == CastTerms::PLOTTED && duration == Duration::Indefinite {
             return vec![format!("{what} becomes plotted")];
         }
-        let (before, it, after) = self.permitted_when(cards, what, duration, terms);
+        let (before, it, after) = self
+            .so_many_of_them(cards, &what, duration, terms)
+            .unwrap_or_else(|| self.permitted_when(cards, what, duration, terms));
         self.may = true;
-        let several = it == "them" || it.ends_with("cards");
+        let several = terms.max_casts != Some(1) && (it == "them" || it.ends_with("cards"));
         let verb = if terms.played {
             ("play", "plays")
         } else {
@@ -694,22 +696,8 @@ impl Ctx {
         if terms.any_mana {
             super::top_cards::spend_any_mana(&mut clauses, several);
         }
-        if terms.colorless_any_color || terms.any_color {
-            let mana = ["colorless mana", "mana"][usize::from(terms.any_color)];
-            let spells = if several {
-                "those spells"
-            } else {
-                "that spell"
-            };
-            self.may = true;
-            let spend = self.clause(player, ("spend", "spends"), |_| {
-                format!("{mana} as though it were mana of any color to cast {spells}")
-            });
-            let last = clauses
-                .last_mut()
-                .expect("the clause that permits the cast");
-            *last = format!("{last}, and {spend}");
-        }
+        self.spend_as_any_color(player, terms, several, &mut clauses);
+        clauses.extend(self.life_for_mana_value(player, terms));
         if terms.exiled_instead {
             let graveyard = self.possessive(player);
             clauses.push(format!(

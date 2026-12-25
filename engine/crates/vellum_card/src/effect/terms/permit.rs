@@ -34,20 +34,44 @@ pub enum PermitStatus {
 }
 
 impl CastTerms {
-    /// The most spells [`CastTerms::max_casts`] can say.
+    /// The most cards [`CastTerms::max_casts`] can say.
     pub const MOST_CASTS: u8 = 15;
 
     /// These terms, for one spell from among all the cards, as Chandra, Hope's Beacon says "you
     /// may cast an instant or sorcery spell from among those exiled cards". Once a spell is cast
     /// under one of the permissions, the others that the same instruction gave end (see
     /// [CR 601.3]): "A player can begin to cast a spell only if a rule or effect allows that
-    /// player to cast it".
+    /// player to cast it". A land played under them counts too where they let the cards be played
+    /// ([`CastTerms::played`]): "you may play one of those cards".
     ///
     /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
     #[must_use]
     pub const fn once(self) -> CastTerms {
+        self.up_to(1)
+    }
+
+    /// [`CastTerms::once`] for a larger number of cards, as March of Reckless Joy says "you may play
+    /// up to two of those cards". The number is from 1 to [`CastTerms::MOST_CASTS`].
+    #[must_use]
+    pub const fn up_to(self, most: u8) -> CastTerms {
         CastTerms {
-            max_casts: Some(1),
+            max_casts: Some(most),
+            ..self
+        }
+    }
+
+    /// These terms, with "if you cast a spell this way, pay life equal to its mana value rather than
+    /// paying its mana cost", as Nashi, Moon Sage's Scion says: an alternative cost ([CR 118.9]), so
+    /// the spell is cast in no other way under the permission, no other alternative cost joins it, X
+    /// is 0, and additional costs are paid as well. The mana value is that of the face cast. A land
+    /// played under the same permission costs no life. Never with another cost paid rather than the
+    /// mana cost, and only of cards that are not in a hand.
+    ///
+    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    #[must_use]
+    pub const fn pay_life_mana_value(self) -> CastTerms {
+        CastTerms {
+            pay_life_mana_value: true,
             ..self
         }
     }

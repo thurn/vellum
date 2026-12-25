@@ -239,6 +239,14 @@ fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
         out.push(("colorless mana as itself", own));
         out.push(("mana of any type", own.any_mana()));
     }
+    if terms.pay_life_mana_value {
+        let cost = CastTerms {
+            pay_life_mana_value: false,
+            ..terms
+        };
+        out.push(("for no life", cost.free()));
+        out.push(("for its mana cost rather than life", cost));
+    }
     if terms.bottomed_instead {
         let stays = CastTerms {
             bottomed_instead: false,

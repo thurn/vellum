@@ -324,7 +324,13 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
                 duration == vellum_card::Duration::UntilAnotherExiledWithThis,
                 Capability::UntilAnotherExiled,
             );
-            walked.set(walked.get() | any_mana | until);
+            // The rules offer such a cast where they offer one a permanent asks life for.
+            let for_life = if terms.pay_life_mana_value {
+                Capability::AlternativeCostRule.bit() | Capability::CastsExiled.bit()
+            } else {
+                Capabilities::NONE
+            };
+            walked.set(walked.get() | any_mana | until | for_life);
         }
         // "It becomes a legendary creature named Mileva, the Stalwart" (see CR 612.8).
         if let Effect::Modify { modifications, .. } = instruction

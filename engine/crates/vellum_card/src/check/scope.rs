@@ -710,7 +710,11 @@ impl Scope<'_> {
     /// ([`Effect::PermitCastFreeFor`]). Its other terms name no alternative cost, since a spell is
     /// cast for one (see CR 118.9a).
     pub(super) const fn permitted_free_for(self, terms: &crate::CastTerms) -> Checked {
-        if terms.free || terms.instead.is_some() || terms.waterbends_mana_value {
+        if terms.free
+            || terms.instead.is_some()
+            || terms.waterbends_mana_value
+            || terms.pay_life_mana_value
+        {
             return Err(Malformed::CastInstead);
         }
         self.permitted(terms)
