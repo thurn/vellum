@@ -7549,3 +7549,17 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/mana_riders.rs`, and the scenarios
   of Chromatic Lantern and Urborg in
   `engine/crates/vellum_cards/src/library/mana_riders.rs`.
+
+- With only Vedalken Engineer to tap, a player was offered an artifact spell
+  that costs mana of two colors, such as {W}{U}, and could not pay for it. The
+  Engineer's "Add two mana of any one color. Spend this mana only to ..." makes
+  two mana that share a color, but the cached funds counted restricted mana as
+  units with a color each. A random game with Somberwald Sage reported "the
+  cached funds disagree with the reference for a spell". A convoke spell was
+  also offered for the two mana of an Eldrazi Temple that a Damping Sphere cuts
+  to one. The funds now leave both kinds of source out of the units (`usable` in
+  `engine/crates/vellum_rules/src/mana/pool/usable.rs`), and the payment's own
+  scan answers for them. Guard: `mana_of_one_color_never_pays_for_two_colors`
+  and `a_convoke_spell_counts_restricted_mana_as_an_effect_changes_it` in
+  `engine/crates/vellum_rules_tests/tests/all/restricted_product.rs`, and the
+  reference check that random games run.

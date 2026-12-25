@@ -12,10 +12,15 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::mana::remembered::{Paying, Restricted};
 use crate::state::State;
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// The entries of `restricted` whose mana `paying` accepts, of sources not in `exclude`: one
 /// for each source, which taps once, for one of its abilities.
+///
+/// A source whose mana a live effect changes is left out, as a Damping Sphere turns a Temple's
+/// {C}{C} into one {C}: its printed ability does not say how much it makes. The rich path
+/// (`mana::rich`), which applies the changes, is always asked after these units say no in such
+/// a game: a source a change matches sets [`super::Funds`]' `may_have_rich`.
 pub(super) fn usable<'a, L: Layout>(
     s: &'a State<L>,
     t: &'a GameTable,
@@ -23,12 +28,14 @@ pub(super) fn usable<'a, L: Layout>(
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> impl Iterator<Item = &'a Restricted<L>> {
+    let changes = t.can(Capability::ManaChanges) && s.has_mana_changes();
     let accepted = move |r: &Restricted<L>| {
         // Several mana of any one color can't be counted as units of any color each, which
         // would pay {G}{U}: [`pays_in_one_color`] answers for it.
         !is_several_of_one_color(r)
             && !exclude.contains(r.slot)
             && paying.accepts(s, t, r.restriction, r.chosen_type)
+            && !(changes && crate::mana::changes::matches_any(s, t, r.slot))
     };
     (restricted.iter().enumerate()).filter_map(move |(i, r)| {
         let first = !restricted[..i]
