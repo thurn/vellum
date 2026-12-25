@@ -2049,5 +2049,18 @@
       "amount",
       "twice"
     ]
+  },
+  "Selfless Glyphweaver": {
+    "reason": "wording",
+    "note": "\"Destroy all other creatures and planeswalkers\" and \"destroy all creatures and planeswalkers other than those\" leave out the same one permanent, the chosen one.",
+    "missing": [
+      "then",
+      "other"
+    ],
+    "extra": [
+      "other",
+      "than",
+      "those"
+    ]
   }
 }
