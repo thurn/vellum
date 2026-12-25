@@ -280,6 +280,35 @@ impl Ctx {
                 };
                 format!("whenever {} one or more {tokens}", player_verb("create"))
             }
+            TriggerEvent::CreatesTokenEach => {
+                let token = match trigger.subject {
+                    Subject::A(crate::Filter::Any)
+                    | Subject::This
+                    | Subject::AttachedTo
+                    | Subject::Carried(_)
+                    | Subject::AttackingYouOrYourPlaneswalkers
+                    | Subject::ThisOr(_) => "a token".to_owned(),
+                    Subject::Another(crate::Filter::Any) => "another token".to_owned(),
+                    Subject::A(filter) | Subject::Another(filter) => {
+                        let noun = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
+                        if matches!(trigger.subject, Subject::Another(_)) {
+                            format!("another {noun} token")
+                        } else {
+                            format!("{} token", super::words::with_article(&noun))
+                        }
+                    }
+                };
+                format!("whenever {} {token}", player_verb("create"))
+            }
+            TriggerEvent::FinalSagaChapterResolves => {
+                let owner = match trigger.whose {
+                    Players::You => " you control",
+                    Players::EachOpponent => " an opponent controls",
+                    Players::EachPlayer => "",
+                    _ => " that player controls",
+                };
+                format!("whenever the final chapter ability of a Saga{owner} resolves")
+            }
             TriggerEvent::PlaysLand => {
                 // "When you play another land" is City of Traitors' wording, whose ability
                 // sacrifices it; the others say "whenever".
@@ -505,6 +534,7 @@ impl Ctx {
             | TriggerEvent::BecomesTargetOfSpell => "that spell",
             TriggerEvent::BecomesTargetOfSpellOrAbility => "that spell or ability",
             TriggerEvent::CreatesTokens => "those tokens",
+            TriggerEvent::CreatesTokenEach => "that token",
             TriggerEvent::Exploits => "the exploited creature",
             TriggerEvent::PlaysLand => "that land",
             TriggerEvent::BecomesAttached { to, .. }
@@ -522,7 +552,8 @@ impl Ctx {
             | TriggerEvent::UntapsInUntapStep
             | TriggerEvent::Sacrifices
             | TriggerEvent::ClassLevel(_)
-            | TriggerEvent::Chapter { .. } => "that permanent",
+            | TriggerEvent::Chapter { .. }
+            | TriggerEvent::FinalSagaChapterResolves => "that permanent",
             TriggerEvent::Enters
             | TriggerEvent::EntersFrom(_)
             | TriggerEvent::EntersFromOrCastFrom(_)
@@ -690,8 +721,11 @@ impl Ctx {
                 verb
             }
             TriggerEvent::Mutates => "mutates".to_owned(),
-            TriggerEvent::DealtExcessNoncombatDamage => {
+            TriggerEvent::DealtExcessNoncombatDamage if trigger.batched => {
                 "are dealt excess noncombat damage".to_owned()
+            }
+            TriggerEvent::DealtExcessNoncombatDamage => {
+                "is dealt excess noncombat damage".to_owned()
             }
             TriggerEvent::BecomesTapped if trigger.batched => "become tapped".to_owned(),
             TriggerEvent::BecomesTapped => "becomes tapped".to_owned(),
@@ -725,6 +759,8 @@ impl Ctx {
             | TriggerEvent::FirstStep(_)
             | TriggerEvent::MainPhase
             | TriggerEvent::CreatesTokens
+            | TriggerEvent::CreatesTokenEach
+            | TriggerEvent::FinalSagaChapterResolves
             | TriggerEvent::Casts
             | TriggerEvent::CastsFrom(_)
             | TriggerEvent::CastsOrCopies

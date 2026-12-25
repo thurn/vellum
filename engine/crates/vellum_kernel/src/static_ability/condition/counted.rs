@@ -60,6 +60,9 @@ pub(super) enum Counted {
     /// The number of different kinds of counters among the permanents the filter accepts, read
     /// for the controller of the permanent with the ability ([`Amount::Distinct`]).
     CounterKinds(Filter),
+    /// The total number of counters of `kind` among the permanents the filter accepts, read
+    /// for the controller of the permanent with the ability ([`Amount::Counters`]).
+    CountersOn(Filter, CounterKind),
 }
 
 /// `amount` as a static ability's condition may compare it, or `None` for any other amount.
@@ -117,6 +120,13 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
                 filter,
             },
         ) if read_by_the_layers(*filter) => Some(Counted::CounterKinds(*filter)),
+        Amount::Counters(
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+            kind,
+        ) if read_by_the_layers(*filter) => Some(Counted::CountersOn(*filter, *kind)),
         Amount::Devotion {
             players: Players::You,
             colors,

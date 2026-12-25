@@ -114,15 +114,13 @@ pub(super) const fn check(ability: &Ability) -> Checked {
 }
 
 /// Whether a trigger that says "one or more" listens for an event several objects share, about
-/// objects a filter describes. Excess damage, untapping in the untap step and the total power of
-/// what died are only said of "one or more" of them.
+/// objects a filter describes. Untapping in the untap step and the total power of what died are
+/// only said of "one or more" of them.
 const fn batches(trigger: &crate::Trigger) -> bool {
     if !trigger.batched {
         return !matches!(
             trigger.event,
-            TriggerEvent::DealtExcessNoncombatDamage
-                | TriggerEvent::UntapsInUntapStep
-                | TriggerEvent::DiesTotalingPower
+            TriggerEvent::UntapsInUntapStep | TriggerEvent::DiesTotalingPower
         );
     }
     // Which permanents a batched enters trigger is about is said by its subject's filter alone.

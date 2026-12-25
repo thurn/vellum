@@ -164,6 +164,7 @@ pub mod roles;
 pub mod rooms;
 pub mod rulings;
 pub mod sacrificed_modified;
+pub mod scry_and_triggers;
 pub mod seasons;
 pub mod second_halves;
 mod secrets_and_piles;
@@ -433,6 +434,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     zone_triggers::BY_CARD,
     zones::BY_CARD,
     duskmourn_clauses::BY_CARD,
+    scry_and_triggers::BY_CARD,
 ];
 
 /// The scenarios by the card that has the effect, as a card's own are listed

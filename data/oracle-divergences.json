@@ -1783,5 +1783,12 @@
     "scenario": "Counters put on two other Heroes at once create one Wall",
     "cr": "CR 603.2c (https://yawgatog.com/resources/magic-rules/#R6032c): \"An ability triggers only once each time its trigger event occurs. However, it can trigger repeatedly if one event contains multiple occurrences.\"",
     "reason": "XMage's ability checks each permanent's counters-added event separately, so counters put on two Heroes at once trigger it twice. The card says \"on one or more other Heroes\", which is one event however many Heroes get counters."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Celeborn the Wise",
+    "scenario": "Celeborn the Wise counts only cards actually looked at in a 1-card library",
+    "cr": "CR 701.22a (https://yawgatog.com/resources/magic-rules/#R70122a): \"To 'scry N' means to look at the top N cards of your library, then put any number of them on the bottom of your library in any order and the rest on top of your library in any order.\"",
+    "reason": "XMage passes the instructed scry count (2) instead of the number of cards actually looked at (1) when scrying 2 with a 1-card library, giving Celeborn the Wise +2/+2 instead of +1/+1. Forge agrees with Vellum and the card's ruling."
   }
 ]

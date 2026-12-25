@@ -109,6 +109,7 @@ fn numbers() {
         (EventKind::UntappedInStep, 48),
         (EventKind::PlayerCounters, 49),
         (EventKind::BecomesPlotted, 50),
+        (EventKind::FinalSagaChapter, 51),
     ];
     for (kind, bit) in kinds {
         assert_eq!(kind as u8, bit, "{kind:?}");

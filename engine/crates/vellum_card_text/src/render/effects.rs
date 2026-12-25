@@ -441,7 +441,11 @@ impl Ctx {
             } => {
                 let subtype = super::words::plural(army.subtype.read(&self.words).name());
                 vec![self.clause(player, ("amass", "amasses"), |c| {
-                    format!("{subtype} {}", c.amount(count))
+                    if matches!(count, Amount::Fixed(_) | Amount::X) {
+                        format!("{subtype} {}", c.amount(count))
+                    } else {
+                        format!("{subtype} X, where X is {}", c.amount(count))
+                    }
                 })]
             }
             Effect::Airbend(objects) => vec![self.acts(("airbend", "airbends"), objects, "")],

@@ -400,6 +400,14 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
         crate::interpret::party::kinds_of_counters(self.s, self.select(filter))
     }
 
+    fn counters_on(&self, filter: Filter, kind: vellum_card::CounterKind) -> usize {
+        let battlefield = self.s.battlefield();
+        (0..battlefield.len())
+            .filter(|&i| self.passes_at(filter, i))
+            .map(|i| self.s.counters_on_each(battlefield[i], kind))
+            .fold(0, usize::saturating_add)
+    }
+
     fn devotion(&self, colors: crate::card::Colors) -> u32 {
         let devotion = super::filtering::devotion(self.s, self.t, colors, self.by.you);
         u32::try_from(devotion).unwrap_or(u32::MAX)

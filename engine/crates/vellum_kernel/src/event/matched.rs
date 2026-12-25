@@ -242,6 +242,7 @@ pub enum MatchedEvent<L: Layout> {
         object: Option<ObjectRef<L>>,
         before: L::Count,
         after: L::Count,
+        amount: L::Count,
     },
     /// `player` tapped `object` for mana and the mana ability resolved and produced mana
     /// (see CR 106.12a): raised directly by the mana rules behind `EventKind::TappedForMana`.
@@ -276,10 +277,11 @@ pub enum MatchedEvent<L: Layout> {
     TappedTogether {
         object: ObjectRef<L>,
     },
-    /// The creature `object` was dealt excess noncombat damage, alone or as one of several at
-    /// once: only from the rules, in a game where something listens for it.
+    /// The creature `object` was dealt `amount` excess noncombat damage, alone or as one of
+    /// several at once: only from the rules, in a game where something listens for it.
     ExcessDamage {
         object: ObjectRef<L>,
+        amount: L::Count,
     },
     /// `player` untapped `permanents` together in their untap step (see CR 502.3): only from
     /// the rules, in a game where something listens for it.
@@ -290,6 +292,12 @@ pub enum MatchedEvent<L: Layout> {
     /// `card`, in exile, became plotted ([`Event::BecomesPlotted`]).
     BecomesPlotted {
         card: ObjectRef<L>,
+    },
+    /// The final chapter ability of `saga`, controlled by `controller`, finished resolving
+    /// (see CR 715.2d): only from the rules, in a game where something listens for it.
+    FinalSagaChapter {
+        saga: ObjectRef<L>,
+        controller: Seat,
     },
 }
 
@@ -343,6 +351,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::ExcessDamage { .. } => EventKind::ExcessDamage,
             Self::UntappedInStep { .. } => EventKind::UntappedInStep,
             Self::BecomesPlotted { .. } => EventKind::BecomesPlotted,
+            Self::FinalSagaChapter { .. } => EventKind::FinalSagaChapter,
         }
     }
 }

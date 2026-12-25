@@ -324,7 +324,10 @@ pub(super) fn fires<L: Layout>(
                     .ok()
                     .and_then(L::Count::try_from_i64)
                     .ok_or(Full::here())?;
-                Some(info(None, controller, count))
+                let token = (trigger.event == vellum_card::TriggerEvent::CreatesTokenEach)
+                    .then(|| tokens.sole().map(|slot| s.object_ref(slot)))
+                    .flatten();
+                Some(info(token, controller, count))
             } else {
                 None
             }
@@ -501,9 +504,15 @@ pub(super) fn fires<L: Layout>(
             permanents::turned(&subject, &classified, e, object, words)
         }
         // One of the permanents that the trigger is about together, so it names none of them.
-        MatchedEvent::TappedTogether { object } | MatchedEvent::ExcessDamage { object } => subject
+        MatchedEvent::TappedTogether { object } => subject
             .matches(object, words)
             .then(|| info(None, you, L::Count::ZERO)),
+        // Excess noncombat damage dealt to a creature (see CR 120.4a). Batched ("one or more")
+        // triggers name none of them; unbatched ("a creature") triggers name it and carry the
+        // excess damage amount.
+        MatchedEvent::ExcessDamage { object, amount } => subject
+            .matches(object, words)
+            .then(|| info((!trigger.batched).then_some(object), you, amount)),
         MatchedEvent::UntappedInStep { player, permanents } if whose(player) => {
             permanents::untapped_in_step(&subject, player, permanents, words)?
         }
@@ -624,14 +633,21 @@ pub(super) fn fires<L: Layout>(
             object,
             before,
             after,
+            amount,
         } => acts::acted(
             &subject,
             &classified,
             (act, player, by, object),
-            (before, after),
+            (before, after, amount),
             whose(player),
             words,
         ),
+        MatchedEvent::FinalSagaChapter { saga, controller } => {
+            let ClassifiedTrigger::FinalSagaChapter = classified else {
+                return Ok(None);
+            };
+            whose(controller).then(|| info(Some(saga), controller, L::Count::ZERO))
+        }
         // The cycled card where it now is, the cycler, and the X paid in the cycling cost (see
         // CR 702.29c). "This card" is the card's own ability, found where the card went.
         MatchedEvent::Cycled { player, card, x } => {

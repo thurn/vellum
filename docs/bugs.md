@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **One creature that two sources together dealt excess damage triggered an
+  ability twice.** With Fall of Cair Andros, two Craw Wurms that dealt damage to
+  one creature at once through Allies at Last made it amass Orcs 4 and then
+  Orcs 6. All of that damage is one event (CR 603.2c), and the excess is what
+  the sources "together dealt" past lethal damage (CR 120.10), so it amasses
+  Orcs 10 once. Each source's part was offered to the triggers as it was dealt.
+  `excess::Shared` in `engine/crates/vellum_rules/src/combat/damage/excess.rs`
+  now adds up the parts and offers each creature once. Guard: the scenario "two
+  creatures that deal excess damage at once make one Army of the total" in
+  `engine/crates/vellum_cards/src/library/scry_and_triggers.rs`.
 - **A permanent's plain mana ability could not be tapped at priority beside one
   with a condition.** Fanatic of Rhonas has "{T}: Add {G}." and "{T}: Add
   {G}{G}{G}{G}. Activate only if you control a creature with power 4 or

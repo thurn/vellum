@@ -74,6 +74,10 @@ pub trait LayerResults {
     /// kinds of counters).
     fn counter_kinds(&self, filter: Filter) -> usize;
 
+    /// The total number of counters of `kind` among the permanents that pass `filter`, read
+    /// for the controller of the permanent with the ability ([`vellum_card::Amount::Counters`]).
+    fn counters_on(&self, filter: Filter, kind: vellum_card::CounterKind) -> usize;
+
     /// The devotion to `colors` of the controller of the permanent with the ability (see
     /// CR 700.5): the mana symbols of those colors in the mana costs of the permanents they
     /// control after layer 2, read from those costs after copy effects, layer 1 (see
@@ -137,6 +141,10 @@ impl LayerResults for NoResults {
     }
 
     fn counter_kinds(&self, _: Filter) -> usize {
+        unreachable!("counters are read as the layer applies")
+    }
+
+    fn counters_on(&self, _: Filter, _: vellum_card::CounterKind) -> usize {
         unreachable!("counters are read as the layer applies")
     }
 

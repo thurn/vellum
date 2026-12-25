@@ -306,7 +306,9 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         TriggerEvent::MainPhase => on(event, |player| {
             Recipe::Step(player, TurnStep::PostcombatMain)
         }),
-        TriggerEvent::CreatesTokens => on(event, Recipe::CreateTokens),
+        TriggerEvent::CreatesTokens | TriggerEvent::CreatesTokenEach => {
+            on(event, Recipe::CreateTokens)
+        }
         TriggerEvent::Casts | TriggerEvent::CastsFrom(Zone::Hand) => {
             let count = match event.cast_number {
                 None => 1,
@@ -408,7 +410,8 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::CountersPut(_)
         | TriggerEvent::CountersPutOnAny(_)
         | TriggerEvent::Cycles
-        | TriggerEvent::TappedForMana => Vec::new(),
+        | TriggerEvent::TappedForMana
+        | TriggerEvent::FinalSagaChapterResolves => Vec::new(),
         // A door is unlocked as its half is cast, and by the special action, which the walk
         // from each place of a Room with a locked door takes.
         TriggerEvent::UnlocksDoor => vec![Recipe::PlaySource],

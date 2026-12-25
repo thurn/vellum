@@ -118,9 +118,11 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::BecomesTapped => Event::BecomesUntapped,
         Event::BecomesUntapped => Event::BecomesTapped,
         Event::Discards if trigger.batched => Event::GainsLife,
+        Event::CreatesTokenEach => Event::CreatesTokens,
         Event::PlayerAttacks(_)
         | Event::PlaysLand
         | Event::CreatesTokens
+        | Event::FinalSagaChapterResolves
         | Event::Discards
         | Event::CastsFrom(_)
         // A spell from anywhere, the hand included.

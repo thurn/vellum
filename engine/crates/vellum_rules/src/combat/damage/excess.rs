@@ -81,7 +81,8 @@ pub(crate) struct Lethal<L: Layout> {
 }
 
 /// What is lethal to `to` from `source` before noncombat damage is dealt to it, in a game with an
-/// ability that triggers on excess damage. Pass it to [`offer`].
+/// ability that triggers on excess damage. Pass it to [`offer`]. Damage that several sources deal
+/// at once is offered in all instead ([`Shared`]).
 #[inline]
 pub(super) fn before<L: Layout>(
     game: &Game<'_, L>,
@@ -89,7 +90,10 @@ pub(super) fn before<L: Layout>(
     to: Recipient<L>,
     combat: bool,
 ) -> Option<Lethal<L>> {
-    if combat || !game.table.listens_anywhere().hears(EventKind::ExcessDamage) {
+    if combat
+        || !game.table.listens_anywhere().hears(EventKind::ExcessDamage)
+        || game.state.deals_at_once()
+    {
         return None;
     }
     lethal(game.state, game.table, source, to)
@@ -104,30 +108,63 @@ pub(super) fn offer<L: Layout>(
     lethal: Lethal<L>,
     amount: L::Count,
 ) -> Result<(), Full> {
-    if amount.to_u64() <= lethal.amount || !game.state.is_current(lethal.permanent) {
+    let excess = amount.to_u64().saturating_sub(lethal.amount);
+    if excess == 0 || !game.state.is_current(lethal.permanent) {
         return Ok(());
     }
+    let excess = L::Count::try_from_u64(excess).ok_or(Full::here())?;
     layers::refresh(game.state, game.table, game.sink)?;
-    crate::stack::trigger::dealt_excess(game.state, game.table, lethal.permanent)
+    crate::stack::trigger::dealt_excess(game.state, game.table, lethal.permanent, excess)
 }
 
-/// What the several sources of one instruction deal to each permanent at once, in a game with an
-/// ability that triggers on excess damage. [`before`] judges each source's part by itself, with
-/// the damage dealt before it marked, which finds what goes past the toughness. It cannot see a
-/// source with deathtouch among them (see [CR 120.4a]): "Any amount of damage greater than 1 is
-/// excess damage if the source dealing that damage to a creature has deathtouch."
+/// The excess damage the several sources of one instruction deal to each permanent at once, in a
+/// game with an ability that triggers on excess damage. While they deal it
+/// ([`State::deals_at_once`]), [`before`] offers no source's part, so that a permanent is dealt
+/// excess damage once, in the amount that they "together dealt" past what was lethal (see
+/// CR 120.10).
+///
+/// Each source's part is compared with what the parts before it left of the toughness, and the
+/// parts past it add up to the whole excess, except where a source has deathtouch
+/// (see [CR 120.4a]): "Any amount of damage greater than 1 is excess damage if the source dealing
+/// that damage to a creature has deathtouch." Then all but 1 of the total is excess.
 ///
 /// [CR 120.4a]: https://yawgatog.com/resources/magic-rules/#R1204a
 pub(crate) struct Shared<L: Layout> {
-    /// The permanent, all it was dealt, and whether a source with deathtouch dealt some of it.
-    dealt: Vec<(ObjectRef<L>, u64, bool)>,
+    /// What was lethal to the permanent that the next source is about to deal damage to.
+    lethal: Option<Lethal<L>>,
+    dealt: Vec<Together<L>>,
+}
+
+/// What several sources together dealt to one permanent.
+struct Together<L: Layout> {
+    permanent: ObjectRef<L>,
+    total: u64,
+    /// The sum of what each source dealt past what was lethal when it did.
+    past: u64,
+    /// Whether a source with deathtouch dealt some of it.
+    deathtouch: bool,
 }
 
 impl<L: Layout> Shared<L> {
     /// Nothing in a game with no such ability.
     pub(crate) fn new(t: &GameTable) -> Option<Self> {
         let heard = t.listens_anywhere().hears(EventKind::ExcessDamage);
-        heard.then(|| Self { dealt: Vec::new() })
+        heard.then(|| Self {
+            lethal: None,
+            dealt: Vec::new(),
+        })
+    }
+
+    /// Reads what is lethal to `to` just before `source` deals damage to it. [`Shared::add`]
+    /// follows.
+    pub(crate) fn before(
+        &mut self,
+        s: &State<L>,
+        t: &GameTable,
+        source: ObjectRef<L>,
+        to: Recipient<L>,
+    ) {
+        self.lethal = lethal(s, t, source, to);
     }
 
     /// Notes that `source` dealt `amount` to `to`.
@@ -139,33 +176,67 @@ impl<L: Layout> Shared<L> {
         to: Recipient<L>,
         amount: L::Count,
     ) {
+        let before = self.lethal.take();
         let Recipient::Permanent(permanent) = to else {
             return;
         };
         if amount.is_zero() {
             return;
         }
+        let amount = amount.to_u64();
+        let past = match before.filter(|lethal| lethal.permanent == permanent) {
+            Some(lethal) => amount.saturating_sub(lethal.amount),
+            // An effect dealt the damage to this permanent instead of the one it was meant for
+            // (see CR 614.9), so what was lethal was not read. The damage marked says it.
+            None => marked_past(s, t, permanent).min(amount),
+        };
         let (keywords, _) = super::source_abilities(s, t, source);
         let deathtouch = keywords.contains(Keywords::DEATHTOUCH);
-        if let Some((_, total, any)) = (self.dealt.iter_mut()).find(|(to, ..)| *to == permanent) {
-            *total = total.saturating_add(amount.to_u64());
-            *any |= deathtouch;
+        if let Some(dealt) = (self.dealt.iter_mut()).find(|dealt| dealt.permanent == permanent) {
+            dealt.total = dealt.total.saturating_add(amount);
+            dealt.past = dealt.past.saturating_add(past);
+            dealt.deathtouch |= deathtouch;
         } else {
-            self.dealt.push((permanent, amount.to_u64(), deathtouch));
+            self.dealt.push(Together {
+                permanent,
+                total: amount,
+                past,
+                deathtouch,
+            });
         }
     }
 
-    /// Offers each permanent that a source with deathtouch helped deal more than 1 damage to the
-    /// triggers on excess damage, once all of it is dealt. One that triggered already on a
-    /// source's part does not trigger again.
+    /// Offers each permanent that was dealt excess damage to the triggers on it, once all of the
+    /// damage is dealt.
     pub(crate) fn offer(self, s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
-        for (permanent, total, deathtouch) in self.dealt {
-            if deathtouch && total > 1 && s.is_current(permanent) {
-                crate::stack::trigger::dealt_excess(s, t, permanent)?;
+        for dealt in self.dealt {
+            let past = if dealt.deathtouch {
+                dealt.past.max(dealt.total - 1)
+            } else {
+                dealt.past
+            };
+            if past == 0 || !s.is_current(dealt.permanent) {
+                continue;
             }
+            let past = L::Count::try_from_u64(past).ok_or(Full::here())?;
+            layers::rederive(s, t)?;
+            crate::stack::trigger::dealt_excess(s, t, dealt.permanent, past)?;
         }
         Ok(())
     }
+}
+
+/// How much more damage is marked on the creature `permanent` than its toughness.
+fn marked_past<L: Layout>(s: &State<L>, t: &GameTable, permanent: ObjectRef<L>) -> u64 {
+    let Some(permanent) = s.permanent(permanent) else {
+        return 0;
+    };
+    let slot = permanent.slot();
+    if !s.types(t, slot).contains(Types::CREATURE) {
+        return 0;
+    }
+    let past = s.object(slot).damage().to_i64() - s.toughness(t, slot).to_i64();
+    past.max(0).cast_unsigned()
 }
 
 /// The least damage from `source` past which `to` is dealt excess damage (see [CR 120.10]): "If

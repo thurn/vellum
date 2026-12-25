@@ -164,10 +164,13 @@ pub(crate) fn deal_from<L: Layout>(
         let Some(source) = run.state().permanent_at(slot) else {
             continue;
         };
+        let to = Recipient::Permanent(target.into());
+        let game = run.game();
+        at_once.before(game.state, game.table, source.into(), to);
         let (dealt, to, shield) = damage::dealt(
-            run.game(),
+            game,
             source.into(),
-            Recipient::Permanent(target.into()),
+            to,
             n,
             false,
             shielded,
@@ -253,7 +256,9 @@ fn deal_from_to_any<L: Layout>(
             damaged = left.slots();
             while let Some(permanent) = run.state().next_permanent(&mut left) {
                 let to = Recipient::Permanent(permanent.into());
-                let (dealt, to) = gain.deal(run.game(), source, to, n)?;
+                let game = run.game();
+                at_once.before(game.state, game.table, source, to);
+                let (dealt, to) = gain.deal(game, source, to, n)?;
                 let game = run.game();
                 at_once.add(game.state, game.table, source, to, dealt)?;
                 total = total.checked_add(dealt).ok_or_else(Full::here)?;

@@ -213,6 +213,9 @@ vellum_card::bit_kinds! {
         /// A card in exile becoming plotted ([`crate::event::Event::BecomesPlotted`]), raised only
         /// in a game whose cards listen to it.
         BecomesPlotted = 50,
+        /// The final chapter ability of a Saga resolving ([`crate::event::MatchedEvent::FinalSagaChapter`]),
+        /// raised only in a game whose cards listen to it.
+        FinalSagaChapter = 51,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;

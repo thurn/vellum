@@ -559,6 +559,11 @@ fn body<L: Layout>(
             if t.listens_anywhere().hears(event::EventKind::Acted) {
                 trigger::act_resolved(game.state, t, &resolution.entry, ability)?;
             }
+            if t.listens_anywhere()
+                .hears(event::EventKind::FinalSagaChapter)
+            {
+                trigger::final_saga_chapter_resolved(game.state, t, &resolution.entry, ability)?;
+            }
             finish_spell(game.state, t, game.sink, &resolution.entry, def.shape)?;
         } else {
             finish_spell(s, t, sink, &entry, def.shape)?;

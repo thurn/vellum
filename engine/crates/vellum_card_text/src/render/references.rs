@@ -538,7 +538,22 @@ impl Ctx {
                 .paid_this_way
                 .clone()
                 .unwrap_or_else(|| "that many".to_owned()),
-            Amount::Carried => "that amount".to_owned(),
+            Amount::Carried => match self.ability.and_then(|a| a.trigger()) {
+                Some(t)
+                    if matches!(
+                        t.event,
+                        crate::TriggerEvent::Acts(acts)
+                            if acts.has(crate::Act::Scry)
+                                && acts.within(crate::Acts::of(crate::Act::Scry))
+                    ) =>
+                {
+                    "the number of cards looked at while scrying this way".to_owned()
+                }
+                Some(t) if t.event == crate::TriggerEvent::DealtExcessNoncombatDamage => {
+                    "that excess damage".to_owned()
+                }
+                _ => "that amount".to_owned(),
+            },
             Amount::CountersPaid => "the amount of {E} paid this way".to_owned(),
             Amount::TimesResolvedThisTurn => {
                 "the number of times this ability has resolved this turn".to_owned()
