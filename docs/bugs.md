@@ -29,8 +29,10 @@ was not found and fixed in the same session. Newest first.
   the rules-library scenario "It still explores X times after it has left the
   battlefield" in `engine/crates/vellum_cards/src/library/actions/explore.rs`,
   which the oracles play too.
-- **An exhaust mana ability paid for spells again and again.** A player who chose
-  each mana source by hand could tap a permanent for "Exhaust — {T}: Add
+
+- **An exhaust mana ability paid for spells again and again.** A player who
+  chose each mana source by hand could tap a permanent for "Exhaust — {T}: Add
+
 - **An exhaust mana ability paid for spells again and again.** A player who
   chose each mana source by hand could tap a permanent for "Exhaust — {T}: Add
   {W}{W}{W}", untap it and do so again, though it says "Activate only once". Two
