@@ -16,6 +16,7 @@ keyword is preferred, and two that still fit are refused.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import cast
 
@@ -429,7 +430,12 @@ PREDEFINED: dict[str, tuple[str, list[str], list[str], list[str]]] = {
 }
 
 
-def create(code: Node, build: Build) -> str:
+def create(
+    code: Node,
+    build: Build,
+    static_of: Callable[[Node, str, Build], str] | None = None,
+    amount_of: Callable[[object, Build], str] = amount,
+) -> str:
     name = code.take("name")
     if not isinstance(name, str) or not build.description:
         raise reject("no name or no description")
@@ -445,7 +451,7 @@ def create(code: Node, build: Build) -> str:
             code.expect(key, expected, required=True)
         build.uses.add(f"use crate::tokens::{static};")
     else:
-        static = card_static(code, name, build)
+        static = (static_of or card_static)(code, name, build)
     if f"&{static}" not in build.creating:
         build.creating.append(f"&{static}")
     count = code.take("count")
@@ -465,7 +471,7 @@ def create(code: Node, build: Build) -> str:
         if attacking
         else "Arrival::TAPPED" if tapped else "Arrival::NONE"
     )
-    return f"create_tokens_arriving({player}, &{static}, {amount(count, build)}, {arrival})"
+    return f"create_tokens_arriving({player}, &{static}, {amount_of(count, build)}, {arrival})"
 
 
 token_before: Reader = EFFECTS.reader("Token")
