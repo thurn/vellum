@@ -8,8 +8,8 @@ impl Cost {
     /// The two ways of "you may sacrifice a Food or pay {2}{W}", where this cost is that choice
     /// and nothing more: what the permanent to sacrifice must be, and the mana. The mana is not
     /// zero and has no {X} and no Phyrexian symbol. An effect offers such a cost as it resolves
-    /// ([CR 118.12]): "Some spells, activated abilities, and triggered abilities read, \"[Do
-    /// something]. If [a player] [does, doesn't, or can't], [effect].\""
+    /// ([CR 118.12]): "The action [do something] is a cost, paid when the spell or ability
+    /// resolves."
     ///
     /// [CR 118.12]: https://yawgatog.com/resources/magic-rules/#R11812
     #[must_use]
