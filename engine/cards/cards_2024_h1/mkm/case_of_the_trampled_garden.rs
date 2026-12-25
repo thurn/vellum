@@ -13,8 +13,7 @@
 
 use crate::prelude::*;
 
-const ONE_OR_TWO_OF_YOURS: TargetSpec =
-    TargetSpec::permanent(creature_you_control()).range(1, 2);
+const ONE_OR_TWO_OF_YOURS: TargetSpec = TargetSpec::permanent(creature_you_control()).range(1, 2);
 
 const ATTACKING_CREATURE: TargetSpec = TargetSpec::permanent(Filter::All(&[
     Filter::Types(Types::CREATURE),

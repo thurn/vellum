@@ -14,8 +14,7 @@ use crate::prelude::*;
 use crate::tokens::CLUE;
 use vellum_card::Subject;
 
-const YOUR_DETECTIVE: Filter =
-    Filter::All(&[Filter::Subtype(Subtype::Detective), yours()]);
+const YOUR_DETECTIVE: Filter = Filter::All(&[Filter::Subtype(Subtype::Detective), yours()]);
 
 const TURNED_UP: Trigger = Trigger::of(TriggerEvent::TurnedFaceUp, Subject::A(YOUR_DETECTIVE));
 
