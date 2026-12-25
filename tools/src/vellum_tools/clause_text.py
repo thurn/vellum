@@ -60,7 +60,9 @@ def _spelling(part: str) -> str:
     # A quoted ability's "this token" or "this emblem" is what has the ability
     # (CR 201.5a).
     return re.sub(
-        r'"[^"]*"', lambda quoted: re.sub(r"(?i)\bthis (?:token|emblem)\b", "~", quoted[0]), part
+        r'"[^"]*"',
+        lambda quoted: re.sub(r"(?i)\bthis (?:token|emblem)\b", "~", quoted[0]),
+        part,
     )
 
 

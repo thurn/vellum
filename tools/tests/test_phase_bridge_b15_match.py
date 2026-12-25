@@ -76,7 +76,7 @@ def triggers(entry: Json) -> list[Json]:
         ("protector of the wastes", "Trigger::BECOMES_MONSTROUS"),
         (
             "sludge strider",
-            "may_pay(you(), mana(\"{1}\")), if_then(if_you_do(), ",
+            'may_pay(you(), mana("{1}")), if_then(if_you_do(), ',
         ),
         ("diamond lion", ".as_an_instant()"),
     ),
@@ -119,9 +119,7 @@ def test_another_relation_of_controllers_is_refused(phase: dict[str, Json]) -> N
 
 def test_a_spell_ability_from_the_library(phase: dict[str, Json]) -> None:
     drafted = candidates(phase["creeping chill"])
-    beside = [
-        b15_match.beside_spell(one.ability.builder) for one in drafted.abilities
-    ]
+    beside = [b15_match.beside_spell(one.ability.builder) for one in drafted.abilities]
     assert beside == [False, True]
     assert not b15_match.beside_spell("Ability::triggered(&Trigger::DIES)")
 
