@@ -65,6 +65,21 @@ was not found and fixed in the same session. Newest first.
   offered every face. The kind of spell is now part of the offer's terms
   (`CastTerms::spell`) and is read of each face. Guard: the scenarios of Kellan,
   the Kid and Omnispell Adept, and the card-mutant that drops the kind of spell.
+- **A Clone of Freestrider Commando entered with counters although mana was
+  spent to cast it.** A spell records the mana spent on it only when something in
+  the game reads it, and a Clone does not read it itself. The game's
+  capabilities asked for every spell to record it only for a replacement whose
+  number of counters is that mana, not for one whose condition reads it
+  (`replacement_capabilities` in
+  `engine/crates/vellum_kernel/src/table/capability/face.rs`). Guard: the Clone
+  scenario of Freestrider Commando.
+
+- **Hollow Marauder's second opponent saw the first one's discard before
+  choosing.** Several targeted players discarded one after another, although they
+  choose in turn order and then discard at once (CR 101.4). The list of player
+  groups that discard together lacked targeted players (`instruction` in
+  `engine/crates/vellum_rules/src/actions/discard.rs`). Guard: the three-player
+  scenario of Hollow Marauder.
 
 - **A permanent destroyed together with others forgot which modes it had
   chosen.** "Choose one that hasn't been chosen this turn" is remembered by the

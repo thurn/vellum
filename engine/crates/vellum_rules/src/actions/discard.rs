@@ -290,6 +290,7 @@ pub(crate) fn instruction<L: Layout>(
         Players::EachPlayer
             | Players::EachOpponent
             | Players::EachOther(_)
+            | Players::Target(_)
             | Players::Unable
             | Players::Unpaid
     ) && run.in_turn_order(players).nth(1).is_some()

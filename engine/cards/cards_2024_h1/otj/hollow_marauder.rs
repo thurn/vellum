@@ -63,7 +63,6 @@ pub mod scenarios {
         Resolve,
         ME.target_count(2),
         ME.targets_player(Player(P1)),
-        ME.targets_player(Player(P2)),
         Resolve,
         Player(P1).picks(Prop::Vanilla),
         // CR 101.4: the first opponent's card has not moved while the second chooses.

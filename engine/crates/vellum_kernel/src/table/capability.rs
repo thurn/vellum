@@ -708,7 +708,8 @@ vellum_card::bit_kinds! {
         /// payment picks the one whose restriction accepts it.
         SeveralRestrictedAbilities = 162,
         /// A permanent reads the mana spent to cast it as it enters: for the counters it enters
-        /// with, as Dyadrine, Synthesis Amalgam does, or for a target its enters trigger may
+        /// with, as Dyadrine, Synthesis Amalgam does, for whether it enters with them, as
+        /// Freestrider Commando does, or for a target its enters trigger may
         /// have, as Astelli Reclaimer does. Or an ability reads what was spent on all that
         /// entered together ([`vellum_card::Amount::ManaSpentOnEntrants`]). A spell that enters as a copy of one doesn't read the
         /// amount itself, so in this game every permanent spell carries what was spent on it as
