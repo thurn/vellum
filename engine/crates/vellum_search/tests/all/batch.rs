@@ -13,10 +13,10 @@
 //!   [`FUZZ_NONBASICS`]. Each group is one deck ([`fuzz_deck_from`]), and deck `2g` plays deck
 //!   `2g + 1` with game seed `pass << 32 | g`. A last deck with no partner plays its pass's
 //!   deck 0, so every card is in three games. Passes 0 and 1 play both seats with
-//!   [`RandomAgent`]; pass 2 plays both with [`GreedyAgent`], the policy rollouts use, which
+//!   random agents; pass 2 plays both with [`GreedyAgent`], the policy rollouts use, which
 //!   answers "yes" and takes the first option, and so finds loops uniform play does not.
 //! - **Singles** (when `VELLUM_FUZZ_SINGLES` is set, as pass 3). Each card plays 20 games
-//!   between two decks of it and basic lands: 10 with `RandomAgent` and 10 with `GreedyAgent`.
+//!   between two decks of it and basic lands: 10 with random agents and 10 with `GreedyAgent`.
 //!
 //! `VELLUM_FUZZ_ROUND=<n>` plays round `n` (0 if unset): the same passes with other decks and
 //! other seeds, so a long run plays new games by counting rounds up.
@@ -25,7 +25,9 @@
 //! assertion of an invariant among them), a reference naming no object, a decision with no
 //! candidate, a repeated state, or a stall for any reason but the turn limit. A game that spends
 //! its decisions for a turn is played again with a player game's budget, since a large board can
-//! need more than a rollout's in one turn: only one that spends that too fails. A game that has
+//! need more than a rollout's in one turn: only one that spends that too fails. A random player
+//! passes whenever it can late in such a turn ([`Winding`]), so an ability that costs {0} does
+//! not spend that budget by itself. A game that has
 //! more than [`GAME_DECISIONS`] decisions in all fails as "too many decisions", so that no game
 //! holds up the run. The limit counts decisions and not seconds, so a game ends the same way on
 //! every machine. The test prints a line as each game starts and ends ([`Progress`]) and at every
@@ -40,8 +42,9 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Mutex;
 use std::time::Instant;
 
+use crate::common::dealt;
 use crate::common::widening::{Watch, Widened, compares_layouts, play_watched};
-use crate::common::{agents, dealt};
+use crate::common::winding::Winding;
 use vellum_cards::CARDS;
 use vellum_cards::decks::{FUZZ_NONBASICS, fuzz_deck_from, rank};
 use vellum_engine::card::{CardDef, Supertypes};
@@ -463,7 +466,15 @@ fn play_with_budget(
             let mut greedy = [GreedyAgent::new(&t), GreedyAgent::new(&t)];
             play_watched(&t, s, seed, &mut kinds, compare, &mut greedy, watch)
         } else {
-            play_watched(&t, s, seed, &mut kinds, compare, &mut agents(seed), watch)
+            play_watched(
+                &t,
+                s,
+                seed,
+                &mut kinds,
+                compare,
+                &mut Winding::pair(seed),
+                watch,
+            )
         }
     }));
     let mut line = Line {
@@ -515,6 +526,18 @@ mod tests {
         );
         assert!(short.failure.is_some_and(|f| f.contains(OVER_BUDGET)));
         assert_eq!(play(seed, [&deck, &deck], true).failure, None);
+    }
+
+    /// Varchild's Crusader has an ability that costs {0}. A random player with one of them
+    /// kept activating it until one turn had 65,535 decisions.
+    #[test]
+    fn a_random_player_with_a_free_ability_ends_the_turn() {
+        let seed = 12_884_903_434;
+        let card = CARDS
+            .get("Varchild's Crusader")
+            .expect("Varchild's Crusader");
+        let deck = fuzz_deck_from(seed, &with_basics(&[card]));
+        assert_eq!(play(seed, [&deck, &deck], false).failure, None);
     }
 
     /// Malicious Advice taps X target permanents, and Luminous Rebuke, in the same decks, costs
