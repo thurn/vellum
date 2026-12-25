@@ -37,6 +37,19 @@ pub fn viewer_dialog(
         .child(text(title).style(type_style::TITLE).color(color::HEADING))
         .child(text(count).grow(1.0).color(color::TEXT_DIM))
         .children(close);
+    let header_height = type_style::TITLE.size * type_style::TITLE.line_height;
+    let footer_height = if actions.is_empty() {
+        0.0
+    } else {
+        space::M + size::BUTTON_HEIGHT
+    };
+    // Keep the centered panel inside the window (and clear of phone home indicators) on short
+    // landscape screens where the default viewer height is taller than the window.
+    let mut body = body;
+    if let Some(max_height) = body.style.max_height {
+        let chrome = 2.0 * space::L + 2.0 * space::M + header_height + footer_height + space::L;
+        body.style.max_height = Some(max_height.min((window.height - chrome).max(0.0)));
+    }
     let mut panel = column()
         .name(VIEWER)
         .width(width)

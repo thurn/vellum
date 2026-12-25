@@ -308,8 +308,16 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
         .into_iter()
         .zip(way_faces(prompt, input).map(|face| shown_face(face, input.faces)))
         .map(|(way, face)| {
-            let button = draw_way(way, face, &displays, tile, input.words);
-            if spread { button.width(width) } else { button }
+            let mut button = draw_way(way, face, &displays, tile, input.words);
+            if spread {
+                button = button.width(width);
+            } else if banded {
+                // Keep the press target at least the profile's touch width even when a short
+                // landscape window scales a card narrower than `target_points`.
+                let touch = input.profile.data().checks.target_points.min(share);
+                button = button.min_width(touch);
+            }
+            button
         })
         .collect::<Vec<_>>();
     let drawn = told_apart(drawn);

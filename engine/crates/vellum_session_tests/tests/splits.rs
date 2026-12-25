@@ -664,7 +664,8 @@ fn triggers_are_ordered_by_drops_and_the_run_waits_through_their_targets() {
     let before = play.game.replay().log.len();
     let mut picked = Play::scenario(&ORDER);
     to_the_order(&mut picked);
-    picked.choose(|c| matches!(c, Candidate::Trigger { source: None, .. }));
+    let converter = picked.named(CURRENCY_CONVERTER, ZoneName::Battlefield, Side::YOU)[0];
+    picked.choose(|c| matches!(c, Candidate::Trigger { source, .. } if *source != Some(converter)));
     assert_eq!(play.press(ButtonId::Confirm), None);
     assert!(play.decision().prompt.is(Purpose::Target));
     assert_eq!(play.game.state(), picked.game.state());
@@ -673,15 +674,7 @@ fn triggers_are_ordered_by_drops_and_the_run_waits_through_their_targets() {
     // trigger still wait, so their order is asked next.
     let target = play.named(MANA_CRYPT, ZoneName::Battlefield, Side::OPPONENT)[0];
     picked.choose(|c| *c == Candidate::Object { slot: target });
-    picked.choose(|c| {
-        matches!(
-            c,
-            Candidate::Trigger {
-                source: Some(_),
-                ..
-            }
-        )
-    });
+    picked.choose(|c| matches!(c, Candidate::Trigger { source, .. } if *source == Some(converter)));
     assert_eq!(play.on(target), None);
     assert_eq!(
         play.prompt(),
@@ -721,7 +714,8 @@ fn an_undo_drops_a_run_waiting_through_a_target() {
          confirm[Done]*\n"
     );
     // Answered pick by pick this time, the order after the target is asked.
-    play.choose(|c| matches!(c, Candidate::Trigger { source: None, .. }));
+    let converter = play.named(CURRENCY_CONVERTER, ZoneName::Battlefield, Side::YOU)[0];
+    play.choose(|c| matches!(c, Candidate::Trigger { source, .. } if *source != Some(converter)));
     let target = play.named(MANA_CRYPT, ZoneName::Battlefield, Side::OPPONENT)[0];
     play.choose(|c| *c == Candidate::Object { slot: target });
     assert_eq!(

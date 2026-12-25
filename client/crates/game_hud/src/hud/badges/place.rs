@@ -81,7 +81,14 @@ pub(super) fn badge_area(input: &HudIn<'_>, side: Side, along: usize) -> Option<
     } else {
         area.x -= step;
     }
-    if compact && side == Side::YOU && input.prompt.is_some() {
+    let dock_shown = input.prompt.is_some()
+        || input.view.is_some_and(|view| {
+            matches!(
+                view.status,
+                vellum_protocol::protocol::Status::AwaitingResponses { .. }
+            ) || crate::prompts::bar::opponent_acts(view)
+        });
+    if compact && side == Side::YOU && dock_shown {
         // The prompt dock stands at the right end of the same strip and grows leftwards with
         // the font scale, so a badge on the right of the life total would be drawn under the
         // dock's buttons. While a prompt is up, the row starts on the left of the life total

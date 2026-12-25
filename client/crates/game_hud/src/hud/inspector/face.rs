@@ -34,13 +34,21 @@ impl CardInputs<'_> {
         }
         let step = self.data.narrow_step / (self.data.stage_height / self.area.height);
         let wider = (self.place.panel_width + step).min(self.area.width);
-        if wider <= self.place.panel_width {
-            return false;
+        if wider > self.place.panel_width {
+            // Keep the face its size in the wider panel.
+            self.face_most = face;
+            self.place.panel_width = wider;
+            return true;
         }
-        // Keep the face its size in the wider panel.
-        self.face_most = face;
-        self.place.panel_width = wider;
-        true
+        // On a narrow phone at an enlarged font scale, widening stops at the screen edge while
+        // the wrapped lines still need a few points more room to stay clear of controls.
+        let min_face = self.data.readable_face * 0.5;
+        if face > min_face {
+            let aspect = self.card.height / self.card.width;
+            self.face_most = (face - over / aspect).floor().max(min_face);
+            return true;
+        }
+        false
     }
 }
 

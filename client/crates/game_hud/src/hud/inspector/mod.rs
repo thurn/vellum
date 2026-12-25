@@ -147,6 +147,70 @@ fn fit_window(layer: &mut Layer, inputs: &mut CardInputs<'_>, height: f32) {
     }
 }
 
+/// Places the inspector float inside `area` and, when a tall panel still covers a control on a
+/// narrow phone, shrinks it to fit above or below those controls and places it again.
+fn fit_to_controls(
+    layer: &mut Layer,
+    inputs: &mut CardInputs<'_>,
+    area: Rect,
+    controls: &[Rect],
+    min_room: f32,
+) -> glam::Vec2 {
+    let mut corner = place_inspector_corner(
+        inputs.corner(),
+        layer.float_size(floats::INSPECTOR),
+        area,
+        inputs.log_toggle(),
+        controls,
+    );
+    if let Some(size) = layer.float_size(floats::INSPECTOR) {
+        let hit_control = |c: &Rect| {
+            c.x < corner.x + size.x
+                && c.right() > corner.x
+                && c.y < corner.y + size.y
+                && c.bottom() > corner.y
+        };
+        let room_above = controls
+            .iter()
+            .filter(|c| hit_control(c) && c.y > corner.y)
+            .map(|c| (c.y - kit_base::tokens::space::S - corner.y).max(0.0))
+            .reduce(f32::min);
+        let top_controls_bottom = controls
+            .iter()
+            .filter(|c| hit_control(c) && c.y < area.y + area.height * 0.4) // scene-literals: 0.4 marks top-region controls (menu, toggle, phase).
+            .map(|c| c.bottom())
+            .reduce(f32::max);
+        let room = match (room_above, top_controls_bottom) {
+            (Some(above), _) if above >= min_room => Some(above),
+            (_, Some(below)) => {
+                let start = below + kit_base::tokens::space::S;
+                let bottom_limit = controls
+                    .iter()
+                    .filter(|c| c.x < corner.x + size.x && c.right() > corner.x && c.y > start)
+                    .map(|c| c.y - kit_base::tokens::space::S)
+                    .reduce(f32::min)
+                    .unwrap_or_else(|| area.bottom());
+                Some((bottom_limit - start).max(0.0))
+            }
+            (Some(above), None) => Some(above),
+            (None, None) => None,
+        };
+        if let Some(room) = room
+            && room < size.y
+        {
+            fit_window(layer, inputs, room);
+            corner = place_inspector_corner(
+                inputs.corner(),
+                layer.float_size(floats::INSPECTOR),
+                area,
+                inputs.log_toggle(),
+                controls,
+            );
+        }
+    }
+    corner
+}
+
 /// Uses the last frame's hovered card to update the inspector's float when needed.
 pub struct Draw<'a> {
     pub layer: &'a mut Layer,
@@ -235,12 +299,12 @@ impl StateUpdate<Inspector> for Draw<'_> {
                 }
             }
             fit_window(self.layer, &mut inputs, area.height);
-            let corner = place_inspector_corner(
-                inputs.corner(),
-                self.layer.float_size(floats::INSPECTOR),
+            let corner = fit_to_controls(
+                self.layer,
+                &mut inputs,
                 area,
-                inputs.log_toggle(),
                 &state.controls,
+                self.profile.data().checks.target_points,
             );
             // A focused hand card rises after this frame. The inspector's chosen screen
             // position must not follow the card over the log toggle as the hand animates.

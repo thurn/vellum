@@ -443,14 +443,17 @@ pub(super) fn granted_text<L: Layout>(
             .map_or(Keywords::NONE, |card| {
                 t.def(card).face(object.face()).keywords
             });
+        let suspected = obs.shown().marks(slot).contains(ObjectMarks::SUSPECTED);
         let has = obs.derived(slot).keywords;
-        let gained = has.minus(printed);
+        let gained = has.minus(printed).minus(if suspected {
+            Keywords::CANT_BLOCK
+        } else {
+            Keywords::NONE
+        });
         if !gained.is_empty() {
             lines.extend(render_keywords(gained));
         }
-        if obs.shown().marks(slot).contains(ObjectMarks::SUSPECTED)
-            && has.contains(Keywords::CANT_BLOCK)
-        {
+        if suspected && has.contains(Keywords::CANT_BLOCK) {
             lines.push("This creature can't block.".to_owned());
         }
     }
