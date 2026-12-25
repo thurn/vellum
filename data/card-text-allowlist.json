@@ -22,6 +22,20 @@
     ],
     "extra": []
   },
+  "Bloodsoaked Insight // Sanguine Morass": {
+    "reason": "wording",
+    "note": "\"Costs {1} less for each 1 life your opponents have lost\" and \"costs {X} less, where X is the amount of life every opponent has lost\" reduce the cost by the same number, the total life all opponents lost this turn.",
+    "missing": [
+      "1",
+      "thi",
+      "{1}"
+    ],
+    "extra": [
+      "amount",
+      "every-opponent",
+      "{x}"
+    ]
+  },
   "Cerebral Vortex": {
     "reason": "wording",
     "note": "\"That player drew\" and \"they've drawn\" count the same cards.",
@@ -89,6 +103,14 @@
       "otherwise"
     ],
     "order": "reveal, shuffle, shuffle -> shuffle, reveal, shuffle"
+  },
+  "Disciple of Freyalise // Garden of Freyalise": {
+    "reason": "wording",
+    "note": "The renderer says \"cards equal to the sacrificed creature's power\" and then repeats what X is; you still gain and draw as much as the sacrificed creature's power.",
+    "missing": [],
+    "extra": [
+      "sacrificed"
+    ]
   },
   "Don't Make a Sound": {
     "reason": "wording",
@@ -244,6 +266,18 @@
       "value"
     ],
     "extra": []
+  },
+  "Monumental Henge": {
+    "reason": "wording",
+    "note": "A historic card is an artifact card, a legendary card or a Saga card (CR 700.6), and the renderer names the three.",
+    "missing": [
+      "historic"
+    ],
+    "extra": [
+      "artifact",
+      "legendary",
+      "saga"
+    ]
   },
   "Necrotic Ooze": {
     "reason": "wording",
