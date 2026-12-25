@@ -65,6 +65,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::PutIntoGraveyard
             | EventKind::LeavesGraveyard
             | EventKind::PutIntoExile
+            | EventKind::ExiledToCraft
             | EventKind::Transformed
             | EventKind::DoorUnlocked
             | EventKind::RingTempted

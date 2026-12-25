@@ -52,6 +52,7 @@ impl ChosenRemoval {
                 Measure::Count(_)
                     | Measure::AtLeast(_)
                     | Measure::DifferentNames(_)
+                    | Measure::EachOf(_)
                     | Measure::TotalManaValueX
             ) && !chosen.filter.reads_tapped_or_size()
         };

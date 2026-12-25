@@ -137,6 +137,7 @@ impl Ctx {
             | TriggerEvent::DiesTotalingPower
             | TriggerEvent::Leaves
             | TriggerEvent::LeavesWithoutDying
+            | TriggerEvent::ExiledToCraft
             | TriggerEvent::Attacks
             | TriggerEvent::Blocks { .. }
             | TriggerEvent::BecomesTarget
@@ -533,6 +534,7 @@ impl Ctx {
             | TriggerEvent::BecomesAttached { .. }
             | TriggerEvent::ControlChanges { .. }
             | TriggerEvent::LeavesWithoutDying
+            | TriggerEvent::ExiledToCraft
             | TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTapped
             | TriggerEvent::BecomesUntapped
@@ -671,6 +673,9 @@ impl Ctx {
                 "leave the battlefield without dying".to_owned()
             }
             TriggerEvent::LeavesWithoutDying => "leaves the battlefield without dying".to_owned(),
+            TriggerEvent::ExiledToCraft => {
+                "is exiled from the battlefield while you're activating a craft ability".to_owned()
+            }
             TriggerEvent::Attacks
                 if matches!(trigger.subject, Subject::AttackingYouOrYourPlaneswalkers) =>
             {

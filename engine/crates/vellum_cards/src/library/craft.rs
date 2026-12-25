@@ -1,12 +1,13 @@
-//! Craft with one or more materials, and what the permanent it returns as reads of them
+//! Craft with one or more materials or one of each of several kinds, what a permanent exiled as one
+//! triggers, and what the permanent it returns as reads of them
 //! ([CR 702.167c](https://yawgatog.com/resources/magic-rules/#R702167c)): "An ability of a
 //! permanent may refer to the exiled cards used to craft it. This refers to cards in exile that
 //! were exiled to pay the activation cost of the craft ability that put this permanent onto the
 //! battlefield."
 
-use vellum_card::{Colors, ManaColor};
-use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, P1, Permanent, Scenario};
+use vellum_card::{Castings, Colors, FaceIx, ManaColor};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
+use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
@@ -23,11 +24,24 @@ const PINGER: &str = names::PRODIGAL_SORCERER;
 const WUMPUS: &str = names::THRASHING_WUMPUS;
 /// "{T}: Add {G}."
 const ELVES: &str = names::LLANOWAR_ELVES;
+const THRONE: &str = names::THRONE_OF_THE_GRIM_CAPTAIN;
+const CAPTAIN: &str = "The Grim Captain";
+const GNOME: &str = names::MARKET_GNOME;
+const BRICKS: &str = names::CLAY_FIRED_BRICKS;
+const KILN: &str = "Cosmium Kiln";
+const MERFOLK: &str = names::MERFOLK_ASSASSIN;
+/// A Merfolk with "Whenever this creature attacks or blocks, untap target permanent."
+const SKYSCOUT: &str = names::MERFOLK_SKYSCOUT;
+const PIRATE: &str = names::MARAUDING_MAKO;
+const VAMPIRE: &str = names::VISCERA_SEER;
+/// Every creature type.
+const CHANGELING: &str = names::WEBWEAVER_CHANGELING;
 const PAINTER: &str = names::PAINTERS_SERVANT;
 const FOREST: &str = names::FOREST;
 const MOUNTAIN: &str = names::MOUNTAIN;
 const ISLAND: &str = names::ISLAND;
 const SWAMP: &str = names::SWAMP;
+const PLAINS: &str = names::PLAINS;
 
 /// A Dinosaur that is 3/4.
 const BRONTODON: &str = names::THRASHING_BRONTODON;
@@ -364,10 +378,314 @@ pub const LENT_ONCE_EACH_TURN: &[Scenario] = &[
         ]),
 ];
 
+/// "Craft with a Dinosaur, a Merfolk, a Pirate, and a Vampire {4}."
+pub const ONE_OF_EACH: &[Scenario] = &[
+    // "If the materials required include multiple objects, you may exile some of them from among
+    // permanents you control and the rest from among cards in your graveyard."
+    Scenario::new("The Throne crafts with a creature of each of four types from both zones")
+        .interaction(&[BRONTODON, MERFOLK, PIRATE, VAMPIRE, ELVES])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                THRONE, BRONTODON, MERFOLK, BEARS, SWAMP, SWAMP, SWAMP, SWAMP,
+            ],
+        )
+        .graveyard(P0, &[PIRATE, VAMPIRE, ELVES])
+        .actions(&[
+            ME.activates(THRONE, 1),
+            ME.picks(BRONTODON),
+            ME.picks(MERFOLK),
+            ME.picks(PIRATE),
+            stack(1),
+            ME.has(Zone::Exile, THRONE, 1),
+            ME.has(Zone::Exile, BRONTODON, 1),
+            ME.has(Zone::Exile, MERFOLK, 1),
+            ME.has(Zone::Exile, PIRATE, 1),
+            ME.has(Zone::Exile, VAMPIRE, 1),
+            ME.has(Zone::Graveyard, ELVES, 1),
+            Resolve,
+            ME.pt(CAPTAIN, 7, 7),
+            ME.controls(BEARS, 1),
+        ]),
+    // "The Dinosaur, Merfolk, Pirate, and Vampire exiled to pay Throne of the Grim Captain's craft
+    // cost need to be separate objects. One creature with changeling is not enough."
+    Scenario::new("A changeling stands for only one of the Throne's four materials")
+        .interaction(&[CHANGELING, MERFOLK, VAMPIRE, PIRATE])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[
+                Permanent::new(THRONE).tapped(),
+                Permanent::new(CHANGELING),
+                Permanent::new(MERFOLK).tapped(),
+                Permanent::new(MOUNTAIN),
+                Permanent::new(SWAMP),
+                Permanent::new(SWAMP),
+                Permanent::new(SWAMP),
+                Permanent::new(SWAMP),
+            ],
+        )
+        .graveyard(P0, &[VAMPIRE])
+        .hand(P0, &[PIRATE])
+        .actions(&[
+            ME.can_activate(THRONE, false),
+            ME.casts(PIRATE),
+            Resolve,
+            ME.can_activate(THRONE, true),
+            ME.activates(THRONE, 1),
+            ME.picks(CHANGELING),
+            ME.picks(MERFOLK),
+            ME.picks(PIRATE),
+            Resolve,
+            ME.controls(CAPTAIN, 1),
+            ME.has(Zone::Exile, CHANGELING, 1),
+            ME.has(Zone::Exile, VAMPIRE, 1),
+        ]),
+    // "Partial payments are not allowed" (see CR 601.2h): with one Dinosaur picked, the other would
+    // leave the Merfolk, the Pirate or the Vampire out, so only those three are offered.
+    Scenario::new("The Throne takes one of two Dinosaurs and leaves the other")
+        .interaction(&[BRONTODON, KETRADON, MERFOLK, PIRATE, VAMPIRE])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[THRONE, BRONTODON, SWAMP, SWAMP, SWAMP, SWAMP])
+        .graveyard(P0, &[KETRADON, MERFOLK, PIRATE, VAMPIRE])
+        .actions(&[
+            ME.activates(THRONE, 1),
+            ME.deciding(DecisionKind::ChooseObject, 5),
+            ME.picks(KETRADON),
+            ME.deciding(DecisionKind::ChooseObject, 3),
+            ME.picks(MERFOLK),
+            ME.picks(PIRATE),
+            Resolve,
+            ME.controls(CAPTAIN, 1),
+            ME.controls(BRONTODON, 1),
+            ME.has(Zone::Exile, KETRADON, 1),
+        ]),
+];
+
+/// "Whenever The Grim Captain attacks, each opponent sacrifices a nonland permanent of their
+/// choice. Then you may put an exiled creature card used to craft The Grim Captain onto the
+/// battlefield under your control tapped and attacking."
+pub const RETURNS_ATTACKING: &[Scenario] = &[
+    // "Although the creature card you put onto the battlefield is an attacking creature, it was
+    // never declared as an attacking creature": the Skyscout's ability does not trigger.
+    Scenario::new("The Grim Captain returns a creature that crafted it, attacking")
+        .interaction(&[SKYSCOUT, BRONTODON])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[Permanent::new(THRONE)
+                .transformed()
+                .exiled_with(&[SKYSCOUT, BRONTODON])],
+        )
+        .battlefield(P1, &[BEARS, ARTIFACT, FOREST])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(CAPTAIN),
+            Resolve,
+            THEM.picks(BEARS),
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            THEM.controls(ARTIFACT, 1),
+            THEM.controls(FOREST, 1),
+            ME.yes(),
+            ME.picks(SKYSCOUT),
+            stack(0),
+            ME.attacking(SKYSCOUT, 1),
+            ME.tapped(SKYSCOUT, 1),
+            ME.has(Zone::Exile, BRONTODON, 1),
+            advance_to(1, TurnStep::CombatDamage),
+            THEM.life(11),
+            ME.life(27),
+        ]),
+    Scenario::new("The Throne crafts The Grim Captain, which attacks with one of its materials")
+        .interaction(&[BRONTODON, MERFOLK, PIRATE, VAMPIRE])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[THRONE, SWAMP, SWAMP, SWAMP, SWAMP])
+        .graveyard(P0, &[BRONTODON, MERFOLK, PIRATE, VAMPIRE])
+        .library(P0, &[SWAMP, SWAMP])
+        .battlefield(P1, &[ARTIFACT, FOREST])
+        .library(P1, &[FOREST, FOREST])
+        .actions(&[
+            ME.activates(THRONE, 1),
+            ME.picks(BRONTODON),
+            ME.picks(MERFOLK),
+            ME.picks(PIRATE),
+            Resolve,
+            advance_to(3, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(CAPTAIN),
+            Resolve,
+            ME.yes(),
+            ME.picks(BRONTODON),
+            THEM.has(Zone::Graveyard, ARTIFACT, 1),
+            THEM.controls(FOREST, 1),
+            ME.attacking(BRONTODON, 1),
+            ME.tapped(BRONTODON, 1),
+            ME.has(Zone::Exile, MERFOLK, 1),
+            advance_to(3, TurnStep::CombatDamage),
+            THEM.life(10),
+            ME.life(27),
+        ]),
+    Scenario::new("The Grim Captain's controller may leave the creature in exile")
+        .interaction(&[BRONTODON])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[Permanent::new(THRONE)
+                .transformed()
+                .exiled_with(&[BRONTODON])],
+        )
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(CAPTAIN),
+            Resolve,
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            ME.no(),
+            ME.has(Zone::Exile, BRONTODON, 1),
+            ME.controls(BRONTODON, 0),
+        ]),
+];
+
+/// "When this creature is exiled from the battlefield while you're activating a craft ability, you
+/// gain 1 life and draw a card."
+pub const EXILED_TO_CRAFT: &[Scenario] = &[
+    // "Market Gnome's last ability will go onto the stack above the craft ability that caused it to
+    // trigger."
+    Scenario::new("Market Gnome exiled to craft triggers above the craft ability")
+        .interaction(&[BRICKS])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                BRICKS, GNOME, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
+            ],
+        )
+        .library(P0, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.activates(BRICKS, 1),
+            stack(2),
+            Resolve,
+            ME.life(21),
+            ME.has(Zone::Hand, ISLAND, 1),
+            ME.controls(KILN, 0),
+            Resolve,
+            ME.controls(KILN, 1),
+            ME.has(Zone::Exile, GNOME, 1),
+        ]),
+    Scenario::new("Two Market Gnomes exiled to craft trigger once each")
+        .interaction(&[STANDARD])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                STANDARD, GNOME, GNOME, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN,
+            ],
+        )
+        .library(P0, &[ISLAND, ISLAND, ISLAND])
+        .actions(&[
+            ME.activates(STANDARD, 1),
+            ME.picks(GNOME),
+            ME.picks_up_to(GNOME),
+            ME.done_picking(),
+            stack(3),
+            Resolve,
+            Resolve,
+            ME.life(22),
+            ME.has(Zone::Hand, ISLAND, 2),
+        ]),
+    Scenario::new("Market Gnome exiled from a graveyard to craft does not trigger")
+        .interaction(&[BRICKS])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                BRICKS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
+            ],
+        )
+        .graveyard(P0, &[GNOME])
+        .library(P0, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.activates(BRICKS, 1),
+            stack(1),
+            ME.has(Zone::Exile, GNOME, 1),
+            Resolve,
+            ME.life(20),
+            ME.controls(KILN, 1),
+        ]),
+    // The craft ability is on the stack, so its player is no longer activating it.
+    Scenario::new("Market Gnome exiled in response to a craft ability does not trigger")
+        .interaction(&[BRICKS, names::SWORDS_TO_PLOWSHARES])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                BRICKS, GNOME, BEARS, ARTIFACT, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
+                PLAINS,
+            ],
+        )
+        .battlefield(P1, &[PLAINS])
+        .hand(P1, &[names::SWORDS_TO_PLOWSHARES])
+        .actions(&[
+            ME.activates(BRICKS, 1),
+            ME.picks(ARTIFACT),
+            stack(1),
+            THEM.casts(names::SWORDS_TO_PLOWSHARES),
+            THEM.targets(GNOME),
+            Resolve,
+            ME.has(Zone::Exile, GNOME, 1),
+            stack(1),
+            ME.life(20),
+        ]),
+    // The merged permanent is Gemrazer with the abilities of the card under it (see CR 702.140e).
+    Scenario::new("Market Gnome under a mutated creature exiled to craft triggers")
+        .interaction(&[names::GEMRAZER, names::TITHING_BLADE])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                names::TITHING_BLADE,
+                GNOME,
+                FOREST,
+                FOREST,
+                FOREST,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+            ],
+        )
+        .hand(P0, &[names::GEMRAZER])
+        .library(P0, &[ISLAND, ISLAND])
+        .actions(&[
+            Action::Cast {
+                player: P0,
+                card: names::GEMRAZER,
+                face: FaceIx::FRONT,
+                costs: Castings::only(0),
+            },
+            Resolve,
+            ME.yes(),
+            ME.controls(names::GEMRAZER, 1),
+            ME.controls(GNOME, 0),
+            ME.activates(names::TITHING_BLADE, 1),
+            stack(2),
+            Resolve,
+            ME.life(21),
+            ME.has(Zone::Hand, ISLAND, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (LATTICE, ONE_OR_MORE),
     (STANDARD, EXILED_COLORS),
     (JEWEL, LENT_ONCE_EACH_TURN),
+    (THRONE, ONE_OF_EACH),
+    (THRONE, RETURNS_ATTACKING),
+    (GNOME, EXILED_TO_CRAFT),
 ];

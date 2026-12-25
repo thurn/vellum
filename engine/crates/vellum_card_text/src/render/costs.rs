@@ -564,6 +564,7 @@ impl Ctx {
             | Measure::ForMana
             | Measure::AtLeast(_)
             | Measure::DifferentNames(_)
+            | Measure::EachOf(_)
             | Measure::UpTo(_)
             | Measure::ExactlyX
             // Only evidence of a spell's targets has it, whose words are above.
@@ -669,6 +670,12 @@ impl Ctx {
                     noun.plural(kind)
                 )
             }
+            // One of each of several kinds, whose names the noun joins.
+            Measure::EachOf(kinds) => format!(
+                "{} {}",
+                number(u8::try_from(kinds.len()).unwrap_or(u8::MAX)),
+                noun.plural(kind)
+            ),
             Measure::AtLeast(0) => format!("any number of {}", noun.plural(kind)),
             Measure::AtLeast(n) => format!("{} or more {}", number(n), noun.plural(kind)),
             Measure::DifferentNames(n) => {
@@ -691,6 +698,13 @@ impl Ctx {
     /// control or a creature card from your graveyard", "exile three creatures you control
     /// and/or creature cards from your graveyard".
     fn materials(&mut self, chosen: Chosen) -> Option<String> {
+        // The keyword line has just named each of them.
+        if let Measure::EachOf(kinds) = chosen.measure {
+            let four = number(u8::try_from(kinds.len()).ok()?);
+            return Some(format!(
+                "exile the {four} from among permanents you control and/or cards in your graveyard"
+            ));
+        }
         // The materials are never the object the cost is on, which the cost exiles itself.
         let chosen = Chosen {
             other: false,

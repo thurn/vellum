@@ -7,6 +7,8 @@ from vellum_tools.card_facts import Json
 from vellum_tools.mana_symbols import variable_tap_text
 from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_craft import material
+from vellum_tools.xmage_forced import crafting
+from vellum_tools.xmage_trace import Position
 
 
 def queued(*picks: str | None) -> list[str]:
@@ -47,3 +49,15 @@ def test_mana_of_each_exiled_color_is_named_by_its_first_words() -> None:
     rule = "{T}: For each color among the exiled cards used to craft this creature, add one mana of that color."
     assert variable_tap_text([ability], ["Flying", rule]) == "{T}: For each color among"
     assert variable_tap_text([ability], ["Flying"]) is None
+
+
+def test_a_forced_material_answers_the_craft_ability_under_what_it_triggered() -> None:
+    cards = SimpleNamespace(crafts=lambda name: name == "Clay-Fired Bricks")
+    exporter: Exporter = cast(Exporter, SimpleNamespace(cards=cards))
+
+    def source(*stack: str) -> str | None:
+        rows = [{"name": name} for name in stack]
+        return crafting(exporter, cast(Position, SimpleNamespace(stack=rows)))
+
+    assert source("Clay-Fired Bricks", "Market Gnome") == "Clay-Fired Bricks"
+    assert source("Market Gnome") is None

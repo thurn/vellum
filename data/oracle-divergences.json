@@ -1811,5 +1811,19 @@
     "scenario": "generated 42: become a creature type after having another on the battlefield",
     "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
     "reason": "Restless Vents says it is still a land, so a creature type it already had stays beside Elemental. XMage replaces it with Elemental."
+  },
+  {
+    "oracle": "forge",
+    "card": "Throne of the Grim Captain",
+    "scenario": "A changeling stands for only one of the Throne's four materials",
+    "cr": "CR 601.2h (https://yawgatog.com/resources/magic-rules/#R6012h): \"Partial payments are not allowed. Unpayable costs can't be paid.\"",
+    "reason": "Forge asks of each of the four materials alone whether there is one, so it offers the craft ability to a player who has only three objects, one of them a creature with changeling. The card's ruling says that the four need to be separate objects and that one creature with changeling is not enough."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Throne of the Grim Captain",
+    "scenario": "The Throne crafts The Grim Captain, which attacks with one of its materials",
+    "cr": "CR 702.167c (https://yawgatog.com/resources/magic-rules/#R702167c): \"This refers to cards in exile that were exiled to pay the activation cost of the craft ability that put this permanent onto the battlefield.\"",
+    "reason": "XMage's `TheGrimCaptainEffect` looks for the materials in an exile zone named after the back face's own ID, while its `CraftCost` puts them in the one named after the whole card, as its other craft cards read it. So it finds no creature card, and the player may put nothing onto the battlefield. Forge plays the scenario as Vellum does."
   }
 ]

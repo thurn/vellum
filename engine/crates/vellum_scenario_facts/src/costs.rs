@@ -139,6 +139,7 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             }
             match chosen.measure {
                 Measure::Count(n) => out.count = Some(n),
+                Measure::EachOf(kinds) => out.count = u8::try_from(kinds.len()).ok(),
                 Measure::AtLeast(n) => out.at_least = Some(n),
                 Measure::DifferentNames(n) => out.different_names = Some(n),
                 Measure::TotalPower(n) => out.total_power = Some(n),

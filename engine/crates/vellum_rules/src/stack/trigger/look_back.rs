@@ -71,6 +71,9 @@ pub(crate) fn match_look_back<L: Layout>(
             if t.listens_anywhere().hears(EventKind::PutIntoExile) {
                 super::exiled::match_batched_exiles(s, t, exiled)?;
             }
+            if t.listens_anywhere().hears(EventKind::ExiledToCraft) {
+                super::craft::match_exiled_while_activating(s, t, exiled)?;
+            }
             if t.listens_anywhere().hears(EventKind::LeavesGraveyard) {
                 if t.can(Capability::BatchedZoneTriggers) {
                     match_batched_leaving_graveyards(s, t, &leaving_graveyards)?;

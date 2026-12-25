@@ -60,6 +60,7 @@ impl Total {
             | Measure::ForMana
             | Measure::AtLeast(_)
             | Measure::DifferentNames(_)
+            | Measure::EachOf(_)
             | Measure::UpTo(_)
             | Measure::ExactlyX
             | Measure::TotalManaValueX

@@ -3,7 +3,7 @@
 
 use super::{Ability, Ctx, Kind, Measure, capitalized, mana_text};
 use crate::filter::Filter;
-use crate::render::words::{counted, number};
+use crate::render::words::{counted, list, number};
 
 impl Ctx {
     pub(super) fn craft_line(&mut self, ability: &Ability, reminder: bool) -> Option<String> {
@@ -18,6 +18,7 @@ impl Ctx {
                 format!("{} or more", number(n))
             }
             Measure::AtLeast(n) => format!("{} or more {}", number(n), noun.plural(kind)),
+            Measure::EachOf(kinds) => self.material_of_each(kinds, kind),
             Measure::TotalPower(_)
             | Measure::ForGeneric(_)
             | Measure::ForGenericX
@@ -47,6 +48,16 @@ impl Ctx {
              Craft only as a sorcery.)",
             parts.join(", ")
         ))
+    }
+}
+
+impl Ctx {
+    /// "A Dinosaur, a Merfolk, a Pirate, and a Vampire".
+    fn material_of_each(&mut self, filters: &[Filter], kind: Kind) -> String {
+        let each: Vec<String> = (filters.iter())
+            .map(|&filter| self.noun(filter, kind).indefinite(kind))
+            .collect();
+        list(&each, "and")
     }
 }
 

@@ -37,7 +37,13 @@ pub(super) fn choices<L: Layout>(
     if materials::is_materials(part_at(t, entry, paying.part)) {
         let words = s.entry_words(entry);
         let able = materials::candidates(s, t, c.player, itself(entry), chosen, words);
-        return Ok(collapse(s, able & !picked));
+        let able = if let Measure::EachOf(kinds) = chosen.measure {
+            let kinds = materials::Kinds::of(s, t, c.player, itself(entry), chosen, kinds, words);
+            kinds.leaving_the_rest(s, picked, able & !picked)
+        } else {
+            able & !picked
+        };
+        return Ok(collapse(s, able));
     }
     if let Some(objects) = choose::objects(part_at(t, entry, paying.part)) {
         let words = s.entry_words(entry);
@@ -244,7 +250,11 @@ pub(in crate::casting) fn decision<L: Layout>(
         }
         // Blight's prompt carries how many counters the creature gets. The X cards an ability
         // exiles from a graveyard are asked for as any number of them is.
-        Measure::Count(_) | Measure::DifferentNames(_) | Measure::ExactlyX | Measure::UpTo(_) => (
+        Measure::Count(_)
+        | Measure::DifferentNames(_)
+        | Measure::ExactlyX
+        | Measure::UpTo(_)
+        | Measure::EachOf(_) => (
             DecisionKind::ChooseObject,
             Candidates::Objects(choices(s, t, entry, c)?),
             if let CostAction::PutCounters(_, n) = action {

@@ -177,6 +177,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         })
         | ClassifiedTrigger::ClassLevel(_)
         | ClassifiedTrigger::BecomesMonstrous
+        // The permanent exiled, whose controller activates the craft ability.
+        | ClassifiedTrigger::ExiledToCraft
         // The card in exile with the ability, whoever made it plotted.
         | ClassifiedTrigger::BecomesPlotted
         // The face with the ability is the one up after the event, so only "this" is matched.
@@ -535,6 +537,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::ExcessDamage
         | EventKind::UntappedInStep
         | EventKind::Played
+        | EventKind::ExiledToCraft
         | EventKind::PlayerCounters => Err(Unmatched::Delayed),
     }
 }
