@@ -128,6 +128,22 @@
       "owner"
     ]
   },
+  "Gideon, Ally of Zendikar": {
+    "reason": "wording",
+    "note": "The renderer says each change on its own and writes \"in addition to its other types\" where the card says Gideon is still a planeswalker. Both keep the types he had.",
+    "missing": [
+      "planeswalker",
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
   "Grow from the Ashes": {
     "reason": "wording",
     "note": "A search for cards with a stated quality may always find fewer (CR 701.23b), so searching for two cards and for up to two are the same.",
