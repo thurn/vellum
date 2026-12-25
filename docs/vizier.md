@@ -47,12 +47,14 @@ part works as designed, and the whole spends badly.
 ## What the vizier is
 
 The vizier is a scheduled ticket with the label `vizier`, filed at `tier:high`
-on any provider. The operator sets its interval to match how fast the work
-moves: hourly while the pool runs at its limit, every few hours otherwise. Each
-copy is one **round**. A round decides and delegates: it orders and closes
-tickets, files work for the pool, and rewrites one page of notes. It lands no
-code, so a round takes minutes and the next survey is never stuck behind a long
-change.
+on any provider. The operator sets its interval, which is every few hours. Epic
+queues set the weights, trains run on a schedule and the hub offers urgent fixes
+first, so little needs a decision within the hour. A round instead leaves enough
+work filed to last until the next one. Hourly rounds suit a time when those
+parts are new or failing. Each copy is one **round**. A round decides and
+delegates: it orders and closes tickets, files work for the pool, and rewrites
+one page of notes. It lands no code, so a round takes minutes and the next
+survey is never stuck behind a long change.
 
 The vizier serves one goal: product features delivered with high-quality code,
 at a pace the system can sustain. It spends on tooling, refactoring and workflow
@@ -73,8 +75,8 @@ A round does these steps in order:
    record what it would change but may not.
 5. **Rewrite the page.**
 
-When rounds run hourly, most are short and skip the search for the largest
-losses. About every fourth round does all of it.
+Every round does all of these steps. If rounds run hourly, most can be short and
+skip the search for the largest losses, as long as about every fourth does it.
 
 Rounds run on different models, so a round does not reverse the previous round's
 decision unless it has evidence the previous round lacked, and it records that

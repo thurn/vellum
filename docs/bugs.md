@@ -109,6 +109,7 @@ was not found and fixed in the same session. Newest first.
   scenario "Asinine Antics curses three creatures in one event" in
   `engine/crates/vellum_cards/src/library/roles.rs`. No type stops a card from
   putting `CreateAttached` inside `for_each_object` again.
+
 - **Fuzzed games stopped at a question or a payment with no legal answer.** The
   random Commander and two-player games found ten causes:
 
