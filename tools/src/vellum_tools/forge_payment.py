@@ -588,7 +588,11 @@ def taps(
                 and (text.endswith("of any color") or cards.mana_text(name) is None)
                 for m in produced
             )
-        ) and (tap := recorded_tap(cards, name, produced)):
+        ) and (
+            tap := recorded_tap(
+                cards, name, produced, gains_types=land_types_change and name in lands
+            )
+        ):
             tapped.append(tap)
         elif ordered and (tap := life_tap(cards, name, produced)):
             # Its mana can be what a later priced tap spends, as Ramunap Ruins' {R} pays
@@ -659,8 +663,12 @@ def exiles_itself_for_mana(cards: Cards, made: JsonObject) -> bool:
     )
 
 
-def recorded_tap(cards: Cards, name: str, mana: list[JsonObject]) -> JsonObject | None:
-    """The recorded ability that tapped the source, with its sacrifice cost if it had one."""
+def recorded_tap(
+    cards: Cards, name: str, mana: list[JsonObject], *, gains_types: bool = False
+) -> JsonObject | None:
+    """The recorded ability that tapped the source, with its sacrifice cost if it had one.
+    A land that `gains_types` may have made colored mana through a gained basic land type
+    (CR 305.6), so it is not taken to have been sacrificed."""
     made = next((made for made in mana if made["source"] == name), None)
     if made is None:
         return None
@@ -678,6 +686,8 @@ def recorded_tap(cards: Cards, name: str, mana: list[JsonObject]) -> JsonObject 
         ]
     }
     amount = made.get("amount", 1)
+    if gains_types and color != "C":
+        return None
     if name not in cards.modal_back and any(
         a["kind"] == "Mana" and a.get("cost") == cost
         # "Add one mana of any color" lists every color it can make.

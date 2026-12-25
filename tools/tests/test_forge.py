@@ -2934,3 +2934,54 @@ def test_a_beheld_card_is_left_to_forge() -> None:
     }
     assert record_payment_pick(paying, answer, "behold")
     assert paying == {"op": "cast", "player": 0}
+
+
+def test_a_land_that_gains_types_is_not_sacrificed_for_their_mana() -> None:
+    # Yavimaya makes Archaeological Dig a Forest, so its {G} needs no sacrifice.
+    tap: Json = {"action": "Tap", "of": "This"}
+    sacrifice: Json = {"action": "Sacrifice", "of": "This"}
+    colors = ["White", "Blue", "Black", "Red", "Green"]
+    cards = Cards(
+        {
+            "Dig": {
+                "faces": [
+                    {
+                        "name": "Dig",
+                        "abilities": [
+                            {
+                                "kind": "Mana",
+                                "cost": {"parts": parts},
+                                "produces": {"colors": made, "amount": 1},
+                            }
+                            for parts, made in (
+                                ([tap], ["Colorless"]),
+                                ([tap, sacrifice], colors),
+                            )
+                        ],
+                    }
+                ]
+            },
+            "Yavimaya": {
+                "faces": [
+                    {
+                        "name": "Yavimaya",
+                        "abilities": [{"kind": "Static", "changes_land_types": True}],
+                    }
+                ]
+            },
+        }
+    )
+    cast_spell: Json = {"action": "Cast", "player": 0, "card": "Bear"}
+    actions: list[Json] = [cast_spell, {"action": "Resolve"}]
+    trace: list[Json] = [
+        {},
+        {
+            "taps": ["Dig"],
+            "mana": [
+                {"source": "Dig", "color": "Green", "amount": 1, "restricted": False}
+            ],
+        },
+    ]
+    assert forge.taps(cast_spell, actions, trace, 0, cards, {"Dig"}) == [
+        {"card": "Dig", "color": "G", "restricted": False}
+    ]

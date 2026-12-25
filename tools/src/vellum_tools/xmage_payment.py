@@ -408,6 +408,14 @@ class Payments:
             # A type change may have removed a land's printed ability, so prefer a
             # matching granted ability when replaying such a payment.
             text = self.cards.made_text(name, made, grants_first=land_types_change)
+            own_grant = any(
+                card in self.player_cards.get(who, set())
+                for card, _ in self.cards.grants
+            )
+            if not land_types_change and not own_grant and len(produced) == 1:
+                # `made_text` can't tell the amount of Gaea's Cradle's own mana, and would
+                # name an opponent's grant in its place.
+                text = _counted_mana_text(self.cards, name, made) or text
             if land_types_change and not grants_mana:
                 # The type changer could be in another zone. A fixed tap can match
                 # the trace even when the source has several printed mana abilities.

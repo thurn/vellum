@@ -28,6 +28,33 @@ pub static CARD: CardDef = Printed::TerrapactIntimidator
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
+    use crate::tokens::LANDER_TOKEN;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const INTIMIDATOR: &str = Card::TerrapactIntimidator;
+
+    /// The Intimidator enters and its trigger asks the opponent.
+    const fn entered(name: &'static str) -> Scenario {
+        Scenario::new(name)
+            .hand(P0, &[INTIMIDATOR])
+            .battlefield(P0, &[Card::Mountain; 2])
+    }
+
+    pub const SCENARIOS: &[Scenario] = &[
+        entered("The opponent gives two Landers instead of counters").actions(&[
+            ME.casts(INTIMIDATOR),
+            Resolve,
+            Resolve,
+            THEM.yes(),
+            ME.controls(LANDER_TOKEN, 2),
+            ME.has(Zone::Battlefield, INTIMIDATOR, 1),
+        ]),
+        entered("The opponent refuses and the Intimidator gets two counters").actions(&[
+            ME.casts(INTIMIDATOR),
+            Resolve,
+            Resolve,
+            THEM.no(),
+            ME.controls(LANDER_TOKEN, 0),
+            ME.counters(INTIMIDATOR, CounterKind::PlusOne, 2),
+        ]),
+    ];
 }

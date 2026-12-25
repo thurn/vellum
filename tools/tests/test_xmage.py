@@ -4615,3 +4615,31 @@ def test_a_choice_of_another_graveyard_card_is_one_pick_with_no_yes_or_no() -> N
     faces: card_facts.Json = {name: {"faces": [{"name": name, "abilities": [ability]}]}}
     exporter = cast(xmage.Exporter, SimpleNamespace(cards=card_facts.Cards(faces)))
     assert xmage_optional.optional_pick(exporter, name) == (False, "setChoice")
+
+
+def test_a_counted_mana_tap_is_not_replayed_by_an_opponents_grant() -> None:
+    cradle, guide = "Gaea's Cradle", "Great Divide Guide"
+    cost = {"parts": [{"action": "Tap", "of": "This"}]}
+
+    def tap(colors: list[str], amount: int) -> card_facts.Json:
+        produces = {"colors": colors, "amount": amount}
+        return {"kind": "Mana", "cost": cost, "produces": produces}
+
+    colors = ["White", "Blue", "Black", "Red", "Green"]
+    cards = card_facts.Cards(
+        {
+            cradle: {"faces": [{"name": cradle, "abilities": [tap([], 0)]}]},
+            guide: {
+                "faces": [{"name": guide, "abilities": [], "grants": [tap(colors, 1)]}]
+            },
+        },
+        {cradle: "{T}: Add {G} for each creature you control."},
+    )
+    payment = xmage_payment.Payments(cards, {"playerA": {cradle}, "playerB": {guide}})
+    mana: list[card_facts.Json] = [
+        {"source": cradle, "color": "Green", "amount": 1, "restricted": False}
+    ]
+
+    assert payment.pay("playerA", "1, at", False, [cradle], mana, None) == [
+        f'tapSource(1, at, playerA, "{cradle}", "{{T}}: Add {{G}}");'
+    ]
