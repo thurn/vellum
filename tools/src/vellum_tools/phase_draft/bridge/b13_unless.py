@@ -22,7 +22,7 @@ from ..build import Build, Link
 from ..cost_words import accepts
 from ..costs import CHOSEN_USE, chosen_filter, mana_cost
 from ..node import Json, Node, Unsupported, fixed, node_kind, number, tag
-from ..registry import ABILITY_FIELDS, TRIGGER_FIELDS, Wrapper
+from ..registry import ABILITY_FIELDS, TARGETS, TRIGGER_FIELDS, Wrapper
 
 # How the Oracle text names each payer, and whether its verb is bare ("you pay").
 CONTROLLER_WORDS = r"(?:its|that (?:creature|spell|permanent)'s) controller"
@@ -32,7 +32,11 @@ PAYER_WORDS: dict[str, tuple[str, bool]] = {
     "DefendingPlayer": ("defending player", False),
     "Player": ("(?:that player|they)", False),
     "ScopedPlayer": ("(?:that player|they)", False),
+    "TriggeringPlayer": ("(?:that player|they)", False),
+    "EventTargetController": ("(?:that player|they)", False),
 }
+# Payers that the reader of the same target tag names.
+READ_AS_TARGET = ("TriggeringPlayer", "EventTargetController")
 CHOICE = r"(?: of (?:your|their) choice)?"
 END = r"(?=\.(?:\s|$)|$)"
 
@@ -72,6 +76,14 @@ class Wording:
 def payer(value: object, build: Build, description: str) -> str:
     """The `Players` expression of the payer, once the instruction's targets are known."""
     kind = tag(value)
+    if kind in READ_AS_TARGET:
+        node = Node(value, "unless_pay.payer")
+        node.take("type")
+        players = TARGETS.reader(str(kind))(node, build, None).players
+        node.finish()
+        if not players:
+            raise reject(f"unless_pay.payer:{kind}", "no one player")
+        return players
     if kind == "Controller":
         return "you()"
     if kind == "DefendingPlayer":

@@ -274,6 +274,9 @@ def ability(
             raise Unsupported(
                 "ability.multi_target on a folded chain", "ability.multi_target@chain"
             )
+        # An optional payment is its own "may": `may_pay` asks.
+        if optional and expression.startswith("sequence(&[may_pay"):
+            optional = False
         if optional:
             if reader not in MAY_FOLDS:
                 raise Unsupported(

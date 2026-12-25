@@ -18,6 +18,7 @@ from ..build import Build, Link
 from ..node import Json, Node, Unsupported, items, tag
 from ..registry import ABILITY_FIELDS, EFFECT_CHOICES, Reader, Wrapper
 from ..targets import take_another, typed_filters
+from .b13_chain import may_span
 from .b14_counters import chooses_nothing
 
 AT_RESOLUTION: tuple[object, ...] = ("at_resolution", {"at_resolution": {}})
@@ -104,7 +105,11 @@ def check_chain(build: Build) -> None:
     if "ParentTarget" in json.dumps(following):
         raise refused("a later link names the chosen object", "parent_target")
     if build.optional:
-        if tag(cast(Json, following).get("condition")) not in SUB_CONDITIONS:
+        # A later sentence of its own is outside the "may".
+        if (
+            tag(cast(Json, following).get("condition")) not in SUB_CONDITIONS
+            and may_span(build.description, following) != 0
+        ):
             raise Unsupported(
                 "ability.optional: the chain after an optional choice",
                 "ability.optional@chain",
