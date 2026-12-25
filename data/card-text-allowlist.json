@@ -2054,5 +2054,16 @@
       "end",
       "until"
     ]
+  },
+  "Quintorius Kand": {
+    "reason": "wording",
+    "note": "The renderer calls the planeswalker \"Quintorius\" where Oracle uses the full name, and words \"each card exiled this way\" as the number of them, which counts the same exiled cards.",
+    "missing": [
+      "exiled",
+      "thi"
+    ],
+    "extra": [
+      "quintoriu"
+    ]
   }
 }
