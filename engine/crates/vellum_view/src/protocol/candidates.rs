@@ -292,6 +292,10 @@ pub(super) fn candidate<L: Layout>(
             },
         ),
         Opt::Companion => companion(t, obs),
+        Opt::PlotTop(slot) => (
+            Msg::prompt_candidate_plot(named(slot)),
+            Candidate::PlotTop { slot: id(slot) },
+        ),
     };
     CandidateView {
         label,

@@ -45,6 +45,11 @@ impl Ctx {
             Effect::OnStack(crate::StackEffect::GainsRebound(spells)) => {
                 vec![format!("{} gains rebound", self.objects(spells))]
             }
+            Effect::OnStack(crate::StackEffect::PlotAsResolves(spells)) => vec![format!(
+                "exile {} instead of putting it into your graveyard as it resolves. If you do, it \
+                 becomes plotted",
+                self.objects(spells)
+            )],
             Effect::Proliferate => vec!["proliferate".to_owned()],
             Effect::LoseLifeUnlessEach {
                 players,

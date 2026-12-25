@@ -88,6 +88,7 @@ impl Governed {
             | Governed::PlayLandsFrom(_)
             | Governed::CastFromLibraryTop { .. }
             | Governed::CastFromLibraryTopOnceEachTurn { .. }
+            | Governed::PlotFromLibraryTop
             | Governed::CastFromGraveyard { .. }
             | Governed::CastOnceFromGraveyard { .. }
             | Governed::TriggersAgain { .. }

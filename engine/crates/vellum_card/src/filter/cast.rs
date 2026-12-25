@@ -1,25 +1,40 @@
 //! What a filter of spells reads of how a spell is cast.
 
 use super::Filter;
+use crate::ids::ZoneSet;
 
 impl Filter {
-    /// The zone a spell is cast from, as "spells you cast from your graveyard" asks, itself or
-    /// in a conjunction: [`Filter::InZone`] in the `spells` of a [`crate::Governed::SpellCosts`],
-    /// which means the caster's own zone.
-    pub const fn cast_zone(&self) -> Option<crate::Zone> {
+    /// The zones a spell is cast from one of, as "spells you cast from your graveyard" and
+    /// "spells you cast from your graveyard or from exile" ask, themselves or in a conjunction:
+    /// [`Filter::InZone`], or [`Filter::AnyOf`] several, in the `spells` of a
+    /// [`crate::Governed::SpellCosts`]. A graveyard, hand or library is the caster's own, and exile
+    /// is anyone's. Empty for a filter that asks for no zone.
+    pub const fn cast_zones(&self) -> ZoneSet {
         if let Filter::InZone(zone) = self {
-            return Some(*zone);
+            return ZoneSet::of(*zone);
         }
         if let Filter::All(filters) = self {
             let mut i = 0;
             while i < filters.len() {
-                if let Some(zone) = filters[i].cast_zone() {
-                    return Some(zone);
+                let zones = filters[i].cast_zones();
+                if !zones.is_empty() {
+                    return zones;
                 }
                 i += 1;
             }
         }
-        None
+        let mut zones = ZoneSet::NONE;
+        if let Filter::AnyOf(filters) = self {
+            let mut i = 0;
+            while i < filters.len() {
+                let Filter::InZone(zone) = filters[i] else {
+                    return ZoneSet::NONE;
+                };
+                zones = zones.union(ZoneSet::of(zone));
+                i += 1;
+            }
+        }
+        zones
     }
 
     /// Whether every spell this accepts has a target: it is [`Filter::Targets`], or a conjunction

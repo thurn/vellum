@@ -210,6 +210,9 @@ vellum_card::bit_kinds! {
         /// A player getting counters ([`crate::event::Event::PlayerCounters`] that added
         /// some). Paying counters is not one.
         PlayerCounters = 49,
+        /// A card in exile becoming plotted ([`crate::event::Event::BecomesPlotted`]), raised only
+        /// in a game whose cards listen to it.
+        BecomesPlotted = 50,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;

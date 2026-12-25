@@ -133,6 +133,14 @@ impl Player {
         }
     }
 
+    /// Plots `card` from the top of their library for its mana cost ([`Action::PlotTop`]).
+    pub const fn plots_top(self, card: &'static str) -> Action {
+        Action::PlotTop {
+            player: self.0,
+            card,
+        }
+    }
+
     /// Unlocks the locked half named `door` of the Room `card` ([`Action::Unlock`]).
     pub const fn unlocks(self, card: &'static str, door: &'static str) -> Action {
         Action::Unlock {

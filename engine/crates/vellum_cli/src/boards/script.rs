@@ -148,6 +148,7 @@ impl Scripted {
                 | Action::Activate { player, .. }
                 | Action::TurnFaceUp { player, .. }
                 | Action::Unlock { player, .. }
+                | Action::PlotTop { player, .. }
                 | Action::Companion { player }
                 | Action::Answer { player, .. } => {
                     if player == seat {

@@ -247,6 +247,7 @@ mod phasing;
 mod phyrexian;
 mod player_counter_triggers;
 mod player_counters;
+mod plotting;
 mod poison;
 mod preparation;
 mod prevented_for_counters;

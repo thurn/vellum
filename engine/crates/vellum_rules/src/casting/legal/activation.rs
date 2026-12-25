@@ -12,6 +12,7 @@ use crate::continuous::rule_change::{self, CastProbe};
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::fixed::Full;
+use crate::game::plot_top;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana;
@@ -122,7 +123,10 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     let o = s.object(slot);
     // See CR 113.6b: "An ability that states which zones it functions in functions only from
     // those zones."
-    if !a.zones().contains(o.zone()) {
+    // An effect may let a plot ability function on top of a library (see CR 702.170f).
+    let functions = a.zones().contains(o.zone())
+        || t.can(Capability::LibraryTop) && plot_top::allows(s, t, player, slot, a);
+    if !functions {
         return Some(Failure::Zone);
     }
     // A max speed ability of a card in another zone, which no layer withholds (see CR 702.178b).
@@ -627,8 +631,11 @@ fn activation_options_for<L: Layout, const TARGETS: bool, const CHECK_EXTRAS: bo
         }),
     };
     let mut other_zones = s.zone(ZoneKey::Of(player, Zone::Hand));
-    if t.can(Capability::ActivatesFromGraveyardOrExile) {
-        other_zones |= graveyard_and_exile(s, player);
+    if t.can_either(
+        Capability::ActivatesFromGraveyardOrExile,
+        Capability::LibraryTop,
+    ) {
+        other_zones |= seldom_used_zones(s, t, player);
         if t.can(Capability::GivesCardAbilities) {
             card_grants::options(s, t, now, prunes, out)?;
         }
@@ -735,13 +742,18 @@ fn extra_activation_options<L: Layout, const TARGETS: bool>(
     Ok(())
 }
 
-/// The cards `player` owns in the graveyard and exile. Only a game with an ability
-/// that works in one of these zones needs to look there (see [CR 113.6b]):
-/// "An ability that states which zones it functions in functions only from those zones."
+/// The cards `player` owns in the graveyard and exile, in a game with an ability that works in one
+/// of these zones (see [CR 113.6b]): "An ability that states which zones it functions in functions
+/// only from those zones." And the top card of their library, where an effect lets them plot it.
 ///
 /// [CR 113.6b]: https://yawgatog.com/resources/magic-rules/#R1136b
 #[cold]
 #[inline(never)]
-fn graveyard_and_exile<L: Layout>(s: &State<L>, player: Seat) -> Bitboard<L::Slot> {
-    s.zone(ZoneKey::Of(player, Zone::Graveyard)) | s.zone(ZoneKey::Of(player, Zone::Exile))
+fn seldom_used_zones<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
+    let mut cards = plot_top::source(s, t, player).map_or(Bitboard::EMPTY, Bitboard::single);
+    if t.can(Capability::ActivatesFromGraveyardOrExile) {
+        cards |= s.zone(ZoneKey::Of(player, Zone::Graveyard));
+        cards |= s.zone(ZoneKey::Of(player, Zone::Exile));
+    }
+    cards
 }

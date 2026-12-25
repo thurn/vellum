@@ -23,8 +23,8 @@ use crate::event::EventKind;
 /// own that reads only a face's own abilities, and so is a sacrifice of anything but the
 /// permanent with the ability, and exploit, which shares the sacrifice's kind: each is
 /// refused. So are the abilities only an object's own rules text has (a state trigger, a
-/// chapter ability, a Class level, a mutation, becoming monstrous), and a counter removed,
-/// which is matched in exile for suspend, where no grant applies. The kinds that other
+/// chapter ability, a Class level, a mutation, becoming monstrous), and a counter removed
+/// and a card becoming plotted, which are matched in exile, where no grant applies. The kinds that other
 /// paths raise (an act, a mana ability's tap, a batch of discards) are accepted, because each
 /// of those paths walks the table of grants too.
 ///
@@ -98,6 +98,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
                 | EventKind::Chapter
                 | EventKind::ClassLevel
                 | EventKind::BecomesMonstrous
+                | EventKind::BecomesPlotted
                 | EventKind::CountersRemoved,
             )
             | None,

@@ -549,6 +549,10 @@ pub enum Act {
     },
     /// Put the revealed companion into its owner's hand.
     Companion,
+    /// Plot the top card of the library for its mana cost.
+    PlotTop {
+        card: Obj,
+    },
 }
 
 #[allow(clippy::trivially_copy_pass_by_ref)] // Serde's `skip_serializing_if` passes a reference.
@@ -577,6 +581,7 @@ impl Act {
             | Act::ConvokeHybrid { creature: card, .. }
             | Act::Object { object: card }
             | Act::TurnFaceUp { card }
+            | Act::PlotTop { card }
             | Act::Unlock { card, .. } => Some(card),
             Act::Trigger { source: card, .. }
             | Act::Defender { planeswalker: card }
@@ -599,6 +604,7 @@ impl Act {
             | Act::ConvokeHybrid { creature: card, .. }
             | Act::Object { object: card }
             | Act::TurnFaceUp { card }
+            | Act::PlotTop { card }
             | Act::Unlock { card, .. } => Some(card),
             Act::Trigger { source: card, .. }
             | Act::Defender { planeswalker: card }
@@ -754,6 +760,7 @@ impl Act {
                 door: door.into(),
             },
             Opt::Companion => Act::Companion,
+            Opt::PlotTop(slot) => Act::PlotTop { card: obj(slot) },
         }
     }
 }

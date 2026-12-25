@@ -241,6 +241,10 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
                     | Capability::RemembersCastZone.bit(),
             );
         }
+        // The rules read where such a spell goes as it resolves where they read buyback.
+        if let Effect::OnStack(vellum_card::StackEffect::PlotAsResolves(_)) = instruction {
+            walked.set(walked.get() | Capability::RemembersCast.bit());
+        }
         if let Effect::PermitCast {
             duration, terms, ..
         } = instruction

@@ -44,7 +44,9 @@ pub(crate) mod own_mana_cost;
 pub(crate) mod parts;
 pub mod payment;
 pub(crate) mod payment_keywords;
+pub(crate) mod permit;
 mod phyrexian;
+mod plotted_spell;
 mod power_up;
 mod reduced;
 mod replicate;
@@ -85,6 +87,7 @@ pub(crate) use legal::{priority_options, refusal};
 pub(crate) use parts::raise_foraged;
 pub use parts::{mana_before_parts, may_tap_more, quality_being_beheld};
 pub use payment::forage_objects;
+pub(crate) use plotted_spell::plot_as_resolves;
 pub(crate) use replicate::{cast_amount, times_kicked};
 pub use spent::converge_x;
 pub(crate) use spent::{

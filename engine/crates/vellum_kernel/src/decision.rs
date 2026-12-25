@@ -529,6 +529,10 @@ pub enum Opt<L: Layout = Small> {
         slot: L::Slot,
         door: Door,
     },
+    /// Plot the top card of the player's library, in this slot, for its mana cost, a special
+    /// action that an effect lets them take there (see CR 702.170f). A plot ability the card has
+    /// itself is offered as [`Opt::Activate`].
+    PlotTop(L::Slot),
 }
 
 const _: () = assert!(size_of::<Opt<Small>>() == 4);
@@ -566,6 +570,7 @@ impl<L: Layout> Opt<L> {
             | Opt::ConvokeHybrid { slot, .. }
             | Opt::Object(slot)
             | Opt::TurnFaceUp(slot)
+            | Opt::PlotTop(slot)
             | Opt::Unlock { slot, .. } => Some(slot),
             Opt::Defender(slot) => slot,
             Opt::Trigger(i) => s

@@ -41,6 +41,7 @@ impl RuleKind {
                 | RuleKind::ExtraLandPlays
                 | RuleKind::PlayLandsFrom
                 | RuleKind::CastFromLibraryTop
+                | RuleKind::PlotFromLibraryTop
                 | RuleKind::CastFromGraveyard
                 | RuleKind::PayLife
         )
@@ -53,7 +54,10 @@ impl RuleKind {
     pub(super) const fn permits_playing(self) -> bool {
         matches!(
             self,
-            RuleKind::PlayLandsFrom | RuleKind::CastFromLibraryTop | RuleKind::CastFromGraveyard
+            RuleKind::PlayLandsFrom
+                | RuleKind::CastFromLibraryTop
+                | RuleKind::PlotFromLibraryTop
+                | RuleKind::CastFromGraveyard
         )
     }
 

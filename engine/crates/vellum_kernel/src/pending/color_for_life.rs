@@ -22,6 +22,13 @@ pub enum ColorForLife<L: Layout = Small> {
         door: Door,
         cost: ManaCost,
     },
+    /// Plotting the top card of `player`'s library, in `slot`, for its mana cost
+    /// ([`super::Pending::PlottingTop`]).
+    Plotting {
+        player: Seat,
+        slot: L::Slot,
+        cost: ManaCost,
+    },
     /// Attacking with the creatures declared ([`super::Pending::PayingToAttack`]).
     Attacking { cost: ManaCost<L::Mana> },
     /// Activating the mana ability `ability` of the permanent in `slot`
@@ -38,7 +45,10 @@ impl<L: Layout> ColorForLife<L> {
     pub fn attacking(&self) -> Option<ManaCost<L::Mana>> {
         match *self {
             Self::Attacking { cost } => Some(cost),
-            Self::FacingUp { .. } | Self::Unlocking { .. } | Self::Price { .. } => None,
+            Self::FacingUp { .. }
+            | Self::Unlocking { .. }
+            | Self::Plotting { .. }
+            | Self::Price { .. } => None,
         }
     }
 
@@ -62,6 +72,11 @@ impl<L: Layout> ColorForLife<L> {
                 player,
                 slot: to_slot(slot),
                 door,
+                cost,
+            },
+            Self::Plotting { player, slot, cost } => ColorForLife::Plotting {
+                player,
+                slot: to_slot(slot),
                 cost,
             },
             Self::Attacking { cost } => ColorForLife::Attacking {

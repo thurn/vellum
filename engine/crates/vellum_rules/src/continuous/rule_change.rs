@@ -263,6 +263,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CastExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
+        | Governed::PlotFromLibraryTop
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. } => unreachable!("a rule change about casting"),
     }

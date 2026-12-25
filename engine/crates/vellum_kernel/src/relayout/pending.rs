@@ -112,6 +112,15 @@ impl<L: Layout> Relayout for Pending<L> {
                 remaining,
             },
             &Pending::ColorForLife(paying) => Pending::ColorForLife(paying.map(slot, number)),
+            &Pending::PlottingTop {
+                player,
+                slot: s,
+                remaining,
+            } => Pending::PlottingTop {
+                player,
+                slot: slot(s),
+                remaining,
+            },
             &Pending::ArrangePiles { group } => Pending::ArrangePiles { group: bits(group) },
             &Pending::CommandZone { chosen } => Pending::CommandZone {
                 chosen: bits(chosen),

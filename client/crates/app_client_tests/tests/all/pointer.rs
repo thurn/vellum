@@ -567,3 +567,49 @@ fn shared_listing_overlaps_and_free_rects_match_standalone_reachable_with_lifted
     );
     assert_eq!(reused_faults, expected_faults);
 }
+
+/// A card clicked in a pile's viewer may have several ways to use it. The choice among them lies
+/// over the table, so the viewer closes and does not hide it.
+#[test]
+fn a_piles_viewer_closes_as_the_choice_of_a_cards_ways_opens() {
+    let mut builder = sample();
+    builder.card(ZoneName::Graveyard, Side::YOU, "Brainstorm");
+    builder.card(ZoneName::Graveyard, Side::YOU, "Brainstorm");
+    let card = builder
+        .card(ZoneName::Graveyard, Side::YOU, "Counterspell")
+        .slot;
+    let mut page = page(std::slice::from_ref(&builder));
+    let mut view = builder.build();
+    view.status = prompt_decision(
+        3,
+        Kind::Priority,
+        testing::prompt(
+            Purpose::Act,
+            "Choose One",
+            vec![PromptButton {
+                id: ButtonId::Decline,
+                label: Msg::literal("Cancel"),
+                caption: Msg::default(),
+                enabled: true,
+                primary: true,
+                kind: vellum_protocol::prompt::ButtonKind::Other,
+            }],
+            ShapeBody::Mode {
+                piles: Vec::new(),
+                about: vec![card],
+                selection: None,
+                displays: Vec::new(),
+            },
+        ),
+    );
+    page.press("pile \"Your graveyard\"");
+    page.step(ms(1000));
+    page.find("list \"cards\"");
+    page.give_input(Input::Update(Box::new(vellum_protocol::GameUpdate {
+        session: SessionId(1),
+        view,
+    })));
+    page.step(ms(1000));
+    assert!(page.try_find("list \"cards\"").is_err());
+    page.find("text \"Choose One\"");
+}

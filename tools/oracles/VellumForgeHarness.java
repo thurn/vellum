@@ -2298,7 +2298,9 @@ public final class VellumForgeHarness {
         SpellAbility activate(Player player, JsonObject step) {
             String name = step.get("card").getAsString();
             String selector = step.get("ability").getAsString();
-            Card card = find(player, name, ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile);
+            // An effect may let the player plot the top card of their library (CR 702.170f).
+            Card card = find(player, name, ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile,
+                    ZoneType.Library);
             List<SpellAbility> offered = offeredBy(player, card, step);
             // The first of two permanents with one name can be tapped or used up, so the other
             // is the one that can activate.

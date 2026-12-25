@@ -8,8 +8,6 @@
 //!
 //! Implements: CR 608.2g
 
-use std::num::NonZeroU16;
-
 use vellum_card::{
     Amount, CastFace, CastSubstitute, CastTerms, Objects, OptionKind, PermitStatus, Players,
 };
@@ -30,14 +28,15 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Cause, StackIx};
 use crate::resolution::Resolution;
 use crate::state::{
-    Continuous, CostChange, Duration, Instead, Memo, MoveReplacement, ObjectRef, Pending,
-    Permission, Permitted, SpendAs, State,
+    Continuous, CostChange, Duration, Memo, MoveReplacement, ObjectRef, Pending, Permitted,
+    SpendAs, State,
 };
 use crate::table::{Capability, GameTable};
 
 use super::costs::{From, Only};
 use super::legal::special::{face_down_casts, transformed_casts};
 use super::legal::{Situation, cast_options, split_second};
+use super::permit::grant;
 use super::steps;
 
 mod any_number;
@@ -411,89 +410,6 @@ pub fn allow<L: Layout>(
         ..CastTerms::PLAIN
     };
     grant(game, resolution, object, player, duration, terms)
-}
-
-/// Lets the player cast this incarnation of the card under the effect's terms
-/// (see [CR 601.3]): "A player can begin to cast a spell only if a rule or effect allows
-/// that player to cast it". Warp uses a window that opens on a later turn (see [CR 702.185a]):
-/// "Its owner may cast this card after the current turn has ended for as long as it
-/// remains exiled."
-///
-/// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
-/// [CR 702.185a]: https://yawgatog.com/resources/magic-rules/#R702185a
-fn grant<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &Resolution<'_, L>,
-    object: ObjectRef<L>,
-    player: Seat,
-    duration: Duration,
-    terms: CastTerms,
-) -> Result<(), Full> {
-    let terms = Permission {
-        player,
-        increase: terms.costs_more,
-        on_adventure: false,
-        replacement: super::terms::replacement(&terms),
-        unavailable_on_turn: (terms.later_turns)
-            .then(|| NonZeroU16::new(game.state.turn().number()))
-            .flatten(),
-        free: terms.free,
-        // The definition check holds `instead` to generic mana.
-        instead: if terms.waterbends_mana_value {
-            Some(Instead::waterbend(waterbent_mana_value(game, object)))
-        } else {
-            terms.instead.map(|cost| Instead::pay(cost.generic))
-        },
-        during_your_turn: terms.during_your_turn,
-        plays_land: terms.played,
-        lands_tapped: terms.lands_tapped,
-        spends: SpendAs::of(terms),
-        status: if terms.only_if.is_some() {
-            PermitStatus::Conditional
-        } else {
-            terms.status
-        },
-    };
-    permit(game, resolution, object, terms, duration)
-}
-
-/// Starts a permission of what is resolving to cast the card `object`, if it is still that
-/// object.
-pub(crate) fn permit<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &Resolution<'_, L>,
-    object: ObjectRef<L>,
-    terms: Permission,
-    duration: Duration,
-) -> Result<(), Full> {
-    if !game.state.is_current(object) {
-        return Ok(());
-    }
-    if duration.bound_to_source() {
-        // See CR 611.2b: the permission starts only if the duration does.
-        return crate::continuous::start(
-            game,
-            resolution,
-            Continuous::Cast(object, terms),
-            duration,
-        );
-    }
-    let source = resolution.entry.card();
-    (game.state).start_effect(source, Continuous::Cast(object, terms), duration)
-}
-
-/// The mana value of the exiled card `object`, for a permission to cast it "by waterbending {X}
-/// rather than paying its mana cost, where X is its mana value". A card's mana value away from
-/// the stack doesn't change, so the permission keeps it as it starts. More than a byte holds
-/// stops at 255.
-#[cold]
-#[inline(never)]
-fn waterbent_mana_value<L: Layout>(game: &Game<'_, L>, object: ObjectRef<L>) -> u8 {
-    if !game.state.is_current(object) {
-        return 0;
-    }
-    let value = game.state.mana_value(game.table, object.slot);
-    u8::try_from(value).unwrap_or(u8::MAX)
 }
 
 /// The permission that lets `player` cast the card in `slot`, if one does: an entry of the

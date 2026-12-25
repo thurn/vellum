@@ -555,7 +555,8 @@ impl crate::RuleChange {
             | Governed::MaximumHandSize(crate::HandSize::Plus(_) | crate::HandSize::Set(_))
             | Governed::ExtraLandPlays(_)
             | Governed::PayLifeFromLibrary
-            | Governed::PlayLandsFrom(_) => {}
+            | Governed::PlayLandsFrom(_)
+            | Governed::PlotFromLibraryTop => {}
         }
     }
 }

@@ -20,6 +20,7 @@ mod cause;
 mod crew_power;
 mod hand_size;
 mod named;
+mod record;
 mod shared;
 mod spell_cost;
 mod when;
@@ -32,33 +33,12 @@ pub use cause::{TriggerCause, TriggerSources};
 pub use crew_power::CrewPower;
 pub use hand_size::HandSize;
 pub use named::Named;
+pub use record::RuleChange;
 pub(crate) use shared::next_spell_has_rule;
 pub use shared::{CANT_BE_COUNTERED, GOADED, NEXT_SPELL_HAS};
 pub use spell_cost::{AFFINITY_FOR_ARTIFACTS, SpellCost};
 pub use when::When;
 pub use words::payment_keyword;
-
-/// A change to a rule of the game rather than to an object's characteristics
-/// ([CR 613.11](https://yawgatog.com/resources/magic-rules/#R61311)): "Some continuous
-/// effects affect game rules rather than objects." A static ability makes one all the time
-/// ([CR 604.1](https://yawgatog.com/resources/magic-rules/#R6041): "Static abilities do
-/// something all the time rather than being activated or triggered."), a resolved spell or
-/// ability for as long as it says.
-///
-/// It says who may or may not do what, and when: "Each opponent can cast spells only any
-/// time they could cast a sorcery." is each opponent, casting spells, only as a sorcery. A
-/// static ability's "as long as" is its [`condition`](crate::Ability::condition), and how
-/// long a resolved one lasts is its effect's duration.
-#[derive(Clone, Copy, Debug)]
-pub struct RuleChange {
-    /// Who it applies to, read for the controller of the ability that makes it: of a static
-    /// ability, whoever that is now, and of a resolving one, as it resolves.
-    pub players: Players,
-    /// What they do that it governs.
-    pub what: Governed,
-    /// When they may do it, or may only.
-    pub when: When,
-}
 
 /// What a [`RuleChange`] governs the timing of.
 #[derive(Clone, Copy, Debug)]
@@ -572,6 +552,10 @@ pub enum Governed {
     ///
     /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
     CastFromLibraryTopOnceEachTurn { spells: Filter },
+    /// "The top card of your library has plot. The plot cost is equal to its mana cost. You may
+    /// plot nonland cards from the top of your library." (see CR 702.170f). The card's own plot
+    /// ability works there too. Made with [`When::AsUsual`] for "you": Fblthp, Lost on the Range.
+    PlotFromLibraryTop,
     /// "You may cast [filter] spells from your graveyard": each player it applies to may cast the
     /// cards in their graveyard whose face the filter accepts, with their normal timing and
     /// costs, as often as they can pay ([CR 601.3]): "A player can begin to cast a spell only if

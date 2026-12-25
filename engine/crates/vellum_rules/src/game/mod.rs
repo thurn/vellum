@@ -10,6 +10,7 @@ pub mod ending;
 pub(crate) mod leave;
 pub mod life;
 pub(crate) mod opening_hand;
+pub(crate) mod plot_top;
 pub(crate) mod restart;
 pub(crate) mod special;
 pub(crate) mod speed;

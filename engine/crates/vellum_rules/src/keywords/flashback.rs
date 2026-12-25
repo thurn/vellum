@@ -5,6 +5,8 @@
 use vellum_card::{FaceIx, FlashbackCost, GraveyardKeyword, Objects, PermitStatus};
 use vellum_kernel::reference::{Graveyard, Spell};
 
+use crate::casting::permit;
+#[cfg(doc)]
 use crate::casting::start;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -41,7 +43,7 @@ pub fn grant<L: Layout>(
             ..Permission::new(player)
         },
     };
-    start::permit(game, resolution, object, terms, Duration::EndOfTurn)
+    permit::permit(game, resolution, object, terms, Duration::EndOfTurn)
 }
 
 /// The terms on which `player` may cast a card with flashback of `cost`. A cost that is the card's

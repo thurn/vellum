@@ -616,6 +616,7 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
         | Event::Mutated { .. }
         | Event::TurnedFaceUp { .. }
         | Event::BecomesMonstrous { .. }
+        | Event::BecomesPlotted { .. }
         | Event::Blocked { .. }
         | Event::Unblocked { .. }
         | Event::Cycled { .. }

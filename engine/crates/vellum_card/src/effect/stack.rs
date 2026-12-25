@@ -4,7 +4,8 @@
 use crate::effect::Objects;
 
 /// An instruction about a spell or ability on the stack: ward, changing the targets of a spell
-/// or ability, gaining control of a spell, and giving a spell rebound.
+/// or ability, gaining control of a spell, giving a spell rebound, and having one become plotted
+/// as it resolves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StackEffect {
     /// Ward's effect (see CR 702.21a): "counter that spell or ability unless that player pays
@@ -43,6 +44,14 @@ pub enum StackEffect {
     /// [CR 702.88a]: https://yawgatog.com/resources/magic-rules/#R70288a
     /// [CR 702.88c]: https://yawgatog.com/resources/magic-rules/#R70288c
     GainsRebound(Objects),
+    /// "Exile that spell instead of putting it into your graveyard as it resolves. If you do, it
+    /// becomes plotted." ([CR 614.1a]): "Effects that use the word “instead” are replacement
+    /// effects." It replaces only where the spell goes as it resolves, so one that is countered or
+    /// has no legal target goes where it would, and one that has moved itself is not plotted. The
+    /// spell is the one its ability's trigger recorded. Lilah, Undefeated Slickshot.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    PlotAsResolves(Objects),
 }
 
 /// How [`StackEffect::ChangeTargets`] changes the targets of a spell or ability.

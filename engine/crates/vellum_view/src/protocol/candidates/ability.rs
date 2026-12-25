@@ -12,6 +12,11 @@ pub(super) fn ability_text<L: Layout>(
     o: Opt<L>,
 ) -> Option<String> {
     let (card, face, ability, words) = match o {
+        // The plot ability an effect gives the top card of a library, for its mana cost.
+        Opt::PlotTop(slot) => {
+            let cost = obs.copiable(slot)?.mana_cost(t).with_x(0);
+            return Some(format!("Plot {}", super::mana_text(cost)));
+        }
         Opt::TurnFaceUp(slot) => return super::super::rules_text::turn_face_up(t, obs.card(slot)?),
         Opt::Activate { slot, ability } => {
             let (card, face, printed) = face_ability(t, obs, slot, ability)?;
@@ -30,9 +35,12 @@ pub(super) fn ability_text<L: Layout>(
                 && let Some(mana) = activation_mana(t, obs, slot, activated)
                 && mana != activated.cost().mana
             {
-                return Some(vellum_card_text::render_activation_of(
-                    def, face, activated, &words, mana,
-                ));
+                let text =
+                    vellum_card_text::render_activation_of(def, face, activated, &words, mana);
+                return Some(match special_action_words(&text) {
+                    Some(action) => action.to_owned(),
+                    None => text,
+                });
             }
             (card, face, printed, words)
         }

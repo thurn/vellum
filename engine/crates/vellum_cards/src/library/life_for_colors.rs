@@ -19,6 +19,7 @@ const KRRIK: &str = names::KRRIK_SON_OF_YAWGMOTH;
 const SWAMP: &str = names::SWAMP;
 const FOREST: &str = names::FOREST;
 const PLAINS: &str = names::PLAINS;
+const FBLTHP: &str = names::FBLTHP_LOST_ON_THE_RANGE;
 const RITUAL: &str = names::DARK_RITUAL;
 const SHADE: &str = names::DREAD_SHADE;
 const DISMEMBER: &str = names::DISMEMBER;
@@ -234,6 +235,16 @@ const OTHER_COSTS: &[Scenario] = &[
             ME.life(20),
             ME.tapped(SWAMP, 5),
             ME.face_down(BOND_KIN, 0),
+        ]),
+    // The plot ability that Fblthp gives the top card of a library costs its mana cost.
+    Scenario::new("K'rrik plots Dark Ritual from the top of a library for 2 life")
+        .interaction(&[FBLTHP, RITUAL])
+        .battlefield(P0, &[KRRIK, FBLTHP])
+        .library(P0, &[RITUAL, SWAMP])
+        .actions(&[
+            ME.plots_top(RITUAL),
+            ME.life(18),
+            ME.has(Zone::Exile, RITUAL, 1),
         ]),
 ];
 

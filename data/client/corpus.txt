@@ -1467,6 +1467,7 @@ casting-aftermath
 casting-buyback
 casting-foretell
 casting-plot
+casting-plot-from-library
 casting-splice
 cataclysm/an-artifact-creature-can-fill-either-or-both-cataclysm-choices
 cataclysm/both-players-choose-which-creature-survives-cataclysm

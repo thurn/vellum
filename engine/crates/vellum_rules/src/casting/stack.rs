@@ -18,7 +18,7 @@ use crate::state::{
 };
 use crate::table::{Capability, GameTable};
 
-use super::{adventure::finish_adventure, omen::finish_omen};
+use super::{adventure::finish_adventure, omen::finish_omen, plotted_spell};
 
 /// Takes a spell off the stack for an effect that moves its card to `to` without its
 /// resolving: where the card goes ([`crate::replacement::exiled_instead`]), or nothing if the
@@ -77,7 +77,8 @@ pub(crate) fn finish_resolving<L: Layout>(
 
 /// [`finish_resolving`] for a resolved spell of the inset face of a card of `shape`: an
 /// Adventure is exiled ([`finish_adventure`]) and an Omen is shuffled into a library
-/// ([`finish_omen`]).
+/// ([`finish_omen`]), unless an effect has it become plotted ([`plotted_spell`]) and its
+/// controller chooses that.
 #[cold]
 #[inline(never)]
 pub(crate) fn finish_inset<L: Layout>(
@@ -88,6 +89,9 @@ pub(crate) fn finish_inset<L: Layout>(
     spell: Spell<L>,
     shape: Shape,
 ) -> Result<(), Full> {
+    if t.can(Capability::RemembersCast) && plotted_spell::applies(s, t, sink, entry, spell, true)? {
+        return plotted_spell::finish(s, t, sink, entry, spell);
+    }
     if shape == Shape::Omen {
         finish_omen(s, t, sink, entry, spell)
     } else {
@@ -95,7 +99,8 @@ pub(crate) fn finish_inset<L: Layout>(
     }
 }
 
-/// [`finish_resolving`] in a game with a card that has buyback or rebound.
+/// [`finish_resolving`] in a game with a card that has buyback or rebound, or that has spells
+/// become plotted as they resolve ([`plotted_spell`]).
 ///
 /// Buyback ([CR 702.27a]): "If the buyback cost was paid, put this spell into its owner's hand
 /// instead of into that player's graveyard as it resolves."
@@ -125,11 +130,9 @@ fn resolved_elsewhere<L: Layout>(
 ) -> Result<(), Full> {
     let spell = entry.spell().expect("a resolved spell");
     let face = t.def(entry.card()).face(entry.face());
-    if paid(entry.costs(), face, |option| {
+    let buyback = paid(entry.costs(), face, |option| {
         matches!(option, CastingOption::Buyback(_))
-    }) {
-        return leave_stack(s, t, sink, entry, Zone::Hand, Reason::Resolve);
-    }
+    });
     let printed = face
         .abilities
         .iter()
@@ -143,10 +146,20 @@ fn resolved_elsewhere<L: Layout>(
             .any(|r| r == MoveReplacement::Rebound)
             .then_some(TriggeredAbility::given_rebound())
     };
-    let Some(ability) = rebound.filter(|_| {
+    let rebound = rebound.filter(|_| {
         // A spell taken from the player who cast it was not cast from its controller's hand.
         s.cast_from(spell.slot) == Some(Zone::Hand) && s.spell_taken_from(spell.slot).is_none()
-    }) else {
+    });
+    let another = buyback || rebound.is_some();
+    if let Some(spell) = s.spell(spell)
+        && plotted_spell::applies(s, t, sink, entry, spell, another)?
+    {
+        return plotted_spell::finish(s, t, sink, entry, spell);
+    }
+    if buyback {
+        return leave_stack(s, t, sink, entry, Zone::Hand, Reason::Resolve);
+    }
+    let Some(ability) = rebound else {
         return leave_stack(s, t, sink, entry, Zone::Graveyard, Reason::Resolve);
     };
     leave_stack(s, t, sink, entry, Zone::Exile, Reason::Resolve)?;

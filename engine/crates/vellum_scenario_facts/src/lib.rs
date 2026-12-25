@@ -180,6 +180,10 @@ pub struct AbilityFacts {
     /// which an oracle names by its keyword rather than as an equip ability.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reconfigure: Option<&'static str>,
+    /// Whether it has a spell become plotted as it resolves, which an oracle's name of the card's
+    /// next cast says.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub plots_spells: bool,
     /// Whether it is craft's ability (CR 702.167a), which an oracle names by its keyword
     /// line, "Craft with creature {4}{B}".
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -336,6 +340,7 @@ fn action_card(action: &Action) -> Option<&'static str> {
         | Action::Activate { card, .. }
         | Action::TurnFaceUp { card, .. }
         | Action::Unlock { card, .. }
+        | Action::PlotTop { card, .. }
         | Action::Assert {
             assertion:
                 Assertion::CastAvailable { card, .. } | Assertion::ActivationAvailable { card, .. },
@@ -527,15 +532,7 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
             None => ability.is_station().then(|| "Station".to_owned()),
         },
         cycling: ability.is_cycling() && ability.typecycling_filter().is_none(),
-        special_action: if ability.is_plot() {
-            Some("Plot")
-        } else if ability.is_foretell() {
-            Some("Foretell")
-        } else if ability.suspend_time().is_some() {
-            Some("Suspend")
-        } else {
-            None
-        },
+        special_action: special_action(ability),
         graveyard_keyword: if ability.unearth_exile_index().is_some() {
             Some("Unearth")
         } else {
@@ -549,6 +546,7 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
             (true, false) => Some("Attach"),
             (false, _) => None,
         },
+        plots_spells: plots_spells(ability),
         craft: ability.is_craft(),
     }
 }
@@ -782,4 +780,27 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         _ => {}
     }
     out
+}
+
+/// The keyword of a special action taken from the hand.
+fn special_action(ability: &Ability) -> Option<&'static str> {
+    if ability.is_plot() {
+        Some("Plot")
+    } else if ability.is_foretell() {
+        Some("Foretell")
+    } else {
+        ability.suspend_time().map(|_| "Suspend")
+    }
+}
+
+/// Whether the ability has a spell become plotted as it resolves.
+fn plots_spells(ability: &Ability) -> bool {
+    ability.data_effects().any(|effect| {
+        effect.any(&|e| {
+            matches!(
+                e,
+                Effect::OnStack(vellum_card::StackEffect::PlotAsResolves(_))
+            )
+        })
+    })
 }

@@ -136,6 +136,7 @@ pub mod piles;
 pub mod pilots;
 mod played_from_elsewhere;
 pub mod player_counter_triggers;
+pub mod plotting;
 pub mod punisher;
 pub mod references;
 pub mod remembered_turn;
@@ -346,6 +347,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     paid_instead::BY_CARD,
     pawprints::BY_CARD,
     piles::BY_CARD,
+    plotting::BY_CARD,
     pilots::BY_CARD,
     player_counter_triggers::BY_CARD,
     references::BY_CARD,

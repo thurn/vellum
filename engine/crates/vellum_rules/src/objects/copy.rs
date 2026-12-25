@@ -591,6 +591,7 @@ pub(crate) fn choose_target<L: Layout>(
         | Opt::Plan(_)
         | Opt::TurnFaceUp(_)
         | Opt::Unlock { .. }
+        | Opt::PlotTop(_)
         | Opt::Companion => target,
     })
 }

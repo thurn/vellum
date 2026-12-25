@@ -1,5 +1,6 @@
 //! Neighbours of a permission to cast spells from the top of a library
-//! ([`Governed::CastFromLibraryTop`], [`Governed::CastFromLibraryTopOnceEachTurn`]).
+//! ([`Governed::CastFromLibraryTop`], [`Governed::CastFromLibraryTopOnceEachTurn`]) or to plot
+//! cards from there ([`Governed::PlotFromLibraryTop`]).
 
 use vellum_card::{Filter, Governed};
 
@@ -40,4 +41,15 @@ pub(super) fn once_each_turn(
     };
     out.push(("any number of times each turn".to_owned(), any_number));
     out
+}
+
+/// Casting the same cards from there instead of plotting them.
+pub(super) fn plot_neighbours() -> Vec<(String, Governed)> {
+    vec![(
+        "casting them from there instead".to_owned(),
+        Governed::CastFromLibraryTop {
+            spells: vellum_card::effect::build::nonland(),
+            pay_life: false,
+        },
+    )]
 }

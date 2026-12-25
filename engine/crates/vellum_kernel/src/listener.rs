@@ -178,6 +178,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         })
         | ClassifiedTrigger::ClassLevel(_)
         | ClassifiedTrigger::BecomesMonstrous
+        // The card in exile with the ability, whoever made it plotted.
+        | ClassifiedTrigger::BecomesPlotted
         // The face with the ability is the one up after the event, so only "this" is matched.
         | ClassifiedTrigger::Enters(EntersTrigger::EntersOrTransforms)
         | ClassifiedTrigger::Transformed => (About::This, false),
@@ -308,7 +310,10 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         (About::This | About::Either, Subject::AttachedTo)
             if !matches!(
                 kind,
-                EventKind::Chapter | EventKind::ClassLevel | EventKind::BecomesMonstrous
+                EventKind::Chapter
+                    | EventKind::ClassLevel
+                    | EventKind::BecomesMonstrous
+                    | EventKind::BecomesPlotted
             ) =>
         {
             Ok(())
@@ -498,6 +503,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::Chapter
         | EventKind::ClassLevel
         | EventKind::BecomesMonstrous
+        | EventKind::BecomesPlotted
         | EventKind::PutIntoGraveyard
         | EventKind::LeavesGraveyard
         | EventKind::PutIntoExile

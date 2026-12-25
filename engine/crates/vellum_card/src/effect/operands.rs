@@ -246,10 +246,11 @@ impl Effect {
                 },
                 ..Operands::of_objects(of)
             },
-            Effect::OnStack(crate::StackEffect::GainControl { of }) => Operands::of_objects(of),
-            Effect::OnStack(crate::StackEffect::GainsRebound(spells)) => {
-                Operands::of_objects(spells)
-            }
+            Effect::OnStack(
+                crate::StackEffect::GainControl { of: spells }
+                | crate::StackEffect::GainsRebound(spells)
+                | crate::StackEffect::PlotAsResolves(spells),
+            ) => Operands::of_objects(spells),
             Effect::ChangeMana { change, .. } => match change {
                 crate::ManaChange::Adds {
                     tapped: crate::Tapped::A(filter) | crate::Tapped::Your(filter),

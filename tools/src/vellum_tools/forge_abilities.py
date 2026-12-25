@@ -59,6 +59,13 @@ def loyalty_selector(
     return f"{change} {' '.join(first_clause.split()[:EFFECT_WORDS])}"
 
 
+def plot_selector(cost: str) -> str:
+    """Words of Forge's description of the plot ability of cost `cost`, which tell a card's own
+    from the one an effect gives it: "Plot (You may pay {1}{R} and exile this card ...".
+    """
+    return f"pay {cost} and exile"
+
+
 def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
     """Text that picks the ability a scenario activates out of Forge's descriptions of the
     card's abilities, which the harness matches by containment: a loyalty ability's loyalty
@@ -110,6 +117,8 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
         line = equip_line(cards.paragraphs(cards.written_on(card, how)), keyword)
         if line is not None:
             return line
+    if keyword is not None and keyword.startswith("Plot "):
+        return plot_selector(keyword.removeprefix("Plot "))
     if keyword is not None:
         # Forge's description of a keyword ability names the keyword.
         return keyword.split(" ")[0].capitalize()

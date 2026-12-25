@@ -233,6 +233,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CastExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
+        | Governed::PlotFromLibraryTop
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. }
         | Governed::PlayFromExile { .. }
@@ -611,6 +612,9 @@ impl RuleChange {
             ) => library_top_words(filter, pay_life),
             (Governed::CastFromLibraryTopOnceEachTurn { spells: filter }, _) => {
                 format!("{} once each turn", library_top_words(filter, false))
+            }
+            (Governed::PlotFromLibraryTop, _) => {
+                "able to plot nonland cards from the top of their library".to_owned()
             }
             (Governed::CastFromGraveyard { spells: filter, .. }, _) => {
                 format!("able to cast {} from their graveyard", spells(filter))

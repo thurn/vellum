@@ -384,6 +384,9 @@ impl<L: Layout> Relayout for Event<L> {
                 object: object.relayout(),
                 count: number(count),
             },
+            &Event::BecomesPlotted { card } => Event::BecomesPlotted {
+                card: card.relayout(),
+            },
             &Event::DesignationTaken {
                 player,
                 designation,

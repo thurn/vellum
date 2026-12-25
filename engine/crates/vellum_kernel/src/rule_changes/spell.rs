@@ -107,15 +107,15 @@ fn of_cast_prohibition(filter: Filter) -> bool {
     }
 }
 
-/// Whether a filter asks for the zone a spell is cast from ([`Filter::cast_zone`]), itself or
+/// Whether a filter asks for the zones a spell is cast from ([`Filter::cast_zones`]), itself or
 /// in a conjunction, and otherwise only for what the spell is by its own characteristics.
 pub(super) fn of_cast_zone_and_characteristics(filter: Filter) -> bool {
     if let Filter::All(filters) = filter {
-        filter.cast_zone().is_some()
+        !filter.cast_zones().is_empty()
             && (filters.iter())
                 .all(|&f| of_cast_zone_and_characteristics(f) || of_a_spells_characteristics(f))
     } else {
-        matches!(filter, Filter::InZone(_))
+        matches!(filter, Filter::InZone(_) | Filter::AnyOf(_)) && !filter.cast_zones().is_empty()
     }
 }
 

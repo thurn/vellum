@@ -22,6 +22,7 @@ pub(super) fn decides(action: &Action) -> bool {
             | Action::Activate { .. }
             | Action::TurnFaceUp { .. }
             | Action::Unlock { .. }
+            | Action::PlotTop { .. }
             | Action::Companion { .. }
             | Action::Answer { .. }
     )

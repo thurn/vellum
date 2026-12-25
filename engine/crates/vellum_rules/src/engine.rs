@@ -523,6 +523,7 @@ fn perform_priority<L: Layout>(
         | Opt::Activate { .. }
         | Opt::TurnFaceUp(_)
         | Opt::Unlock { .. }
+        | Opt::PlotTop(_)
         | Opt::Companion
         | Opt::Mana { .. } => {
             // An action other than passing: no loop through it is one of mandatory actions
@@ -587,6 +588,7 @@ fn take_action<L: Layout>(
         }
         Opt::Unlock { slot, door } => room::begin(s, t, &mut x.events, player, slot, door),
         Opt::Companion => crate::game::companion::begin(s, t, &mut x.events, player),
+        Opt::PlotTop(slot) => crate::game::plot_top::begin(s, t, &mut x.events, player, slot),
         Opt::Mana { slot, color } => {
             if let Some(permanent) = s.permanent_at(slot) {
                 mana::activate(s, t, &mut x.events, permanent, color)?;
@@ -710,6 +712,7 @@ fn perform_unpaused<L: Layout>(
             | Opt::Object(_)
             | Opt::TurnFaceUp(_)
             | Opt::Unlock { .. }
+            | Opt::PlotTop(_)
             | Opt::Companion => unreachable!("a trigger-order decision offers only triggers"),
         },
         DecisionKind::Attacker | DecisionKind::AttackTarget => combat::attack(s, t, sink, option()),

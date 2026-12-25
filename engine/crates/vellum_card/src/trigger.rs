@@ -257,6 +257,12 @@ pub enum TriggerEvent {
     ///
     /// [CR 701.37a]: https://yawgatog.com/resources/magic-rules/#R70137a
     BecomesMonstrous,
+    /// "When this card becomes plotted" ([CR 702.170c]): "In addition to the plot special action,
+    /// some spells and abilities cause a card in exile to become plotted." It triggers from exile
+    /// however the card became plotted, so its ability says `.in_zones(ZoneSet::EXILE)`.
+    ///
+    /// [CR 702.170c]: https://yawgatog.com/resources/magic-rules/#R702170c
+    BecomesPlotted,
     /// A single chapter threshold or a consecutive range of thresholds for the same effect.
     /// Each threshold crossed upward by putting lore counters on the source triggers separately.
     Chapter { first: u8, last: u8 },
@@ -781,6 +787,8 @@ impl Trigger {
     /// "When this becomes monstrous."
     pub const BECOMES_MONSTROUS: Trigger =
         Trigger::of(TriggerEvent::BecomesMonstrous, Subject::This);
+    /// "When this card becomes plotted."
+    pub const BECOMES_PLOTTED: Trigger = Trigger::of(TriggerEvent::BecomesPlotted, Subject::This);
 
     /// The trigger of a reflexive triggered ability, "when [something happens] this way",
     /// which an [`crate::Effect::Reflexive`] of its face names and makes trigger (CR 603.12).

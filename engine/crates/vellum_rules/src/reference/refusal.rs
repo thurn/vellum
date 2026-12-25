@@ -44,6 +44,7 @@ fn priority_slot<L: Layout>(opt: Opt<L>) -> Option<L::Slot> {
         | Opt::Activate { slot, .. }
         | Opt::Mana { slot, .. }
         | Opt::TurnFaceUp(slot)
+        | Opt::PlotTop(slot)
         | Opt::Unlock { slot, .. } => Some(slot),
         Opt::Pass
         | Opt::Play
@@ -92,6 +93,7 @@ fn attack_slot<L: Layout>(opt: Opt<L>) -> Option<L::Slot> {
         | Opt::Mana { .. }
         | Opt::TurnFaceUp(_)
         | Opt::Unlock { .. }
+        | Opt::PlotTop(_)
         | Opt::Defender(_)
         | Opt::AttackPlayer(_)
         | Opt::Block(_)

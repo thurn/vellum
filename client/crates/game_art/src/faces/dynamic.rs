@@ -246,7 +246,7 @@ impl FaceList {
                             added |= self.add_text_face(base, changed);
                         }
                     }
-                    Candidate::Activate { slot, .. } => {
+                    Candidate::Activate { slot, .. } | Candidate::PlotTop { slot } => {
                         if let Some(rules) = candidate.text.as_deref()
                             && let Some(object) =
                                 view.objects.iter().find(|object| object.slot == slot)

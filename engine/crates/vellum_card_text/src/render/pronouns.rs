@@ -80,6 +80,7 @@ impl Ctx {
                 | TriggerEvent::BlocksOrBecomesBlocked { by: None, .. }
                 | TriggerEvent::BecomesUntapped
                 | TriggerEvent::Cycles
+                | TriggerEvent::BecomesPlotted
         ) && acts_on_this_first(effect)
             || matches!(trigger.event, TriggerEvent::DealsDamage { .. })
                 && matches!(
