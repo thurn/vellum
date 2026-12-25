@@ -61,6 +61,9 @@ pub(super) fn passes<L: Layout>(
         }
         Filter::Tapped => s.object(s.battlefield()[i]).is_tapped(),
         Filter::Attacking => s.object(s.battlefield()[i]).is_attacking(),
+        Filter::AttackingPlayer(players) => {
+            filter::attacks_one_of(s.object(s.battlefield()[i]), players, by.you)
+        }
         // A permanent is face down until it is turned face up (see CR 708.2).
         Filter::FaceDown => s.object(s.battlefield()[i]).face().is_face_down(),
         Filter::WithCounter(Some(kind)) => {
@@ -227,6 +230,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Tapped
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

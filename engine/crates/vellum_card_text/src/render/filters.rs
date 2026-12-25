@@ -309,6 +309,9 @@ impl Ctx {
             Filter::AttackingYouOrYourPlaneswalkers => {
                 noun.suffix("attacking you and/or planeswalkers you control".to_owned());
             }
+            Filter::AttackingPlayer(players) => {
+                noun.suffix(format!("that's attacking {}", combat::attacked(*players)));
+            }
             Filter::DealtDamageThisTurn => {
                 noun.suffix("that was dealt damage this turn".to_owned());
             }
@@ -559,6 +562,12 @@ impl Ctx {
             Filter::Attacking => noun.adjectives.push("nonattacking".to_owned()),
             Filter::AttackingYouOrYourPlaneswalkers => {
                 noun.suffix("not attacking you or a planeswalker you control".to_owned());
+            }
+            Filter::AttackingPlayer(players) => {
+                noun.suffix(format!(
+                    "that isn't attacking {}",
+                    combat::attacked(*players)
+                ));
             }
             Filter::DealtDamageThisTurn => {
                 noun.suffix("that wasn't dealt damage this turn".to_owned());

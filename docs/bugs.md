@@ -14,6 +14,14 @@ was not found and fixed in the same session. Newest first.
   of such a permanent now keeps its modes (`LastKnown::modes_chosen`), and the
   triggers that still wait read and extend them. Guard: the scenarios of Genku
   in `engine/crates/vellum_cards/src/library/combat_and_exile.rs`.
+- **A mana ability could exile the card being cast from the graveyard.** With a
+  source that says "{T}, Exile a card from your graveyard: Add one mana", or one
+  that forages, a flashback spell was offered as though that source could exile
+  the spell's own card for mana. The spell could then not be paid for, and the
+  engine stopped. The check now leaves out the card being cast, as the payment
+  does. Guard:
+  `a_cost_and_each_digger_take_cards_of_their_own_on_150_seeded_boards` in
+  `engine/crates/vellum_rules_tests/tests/all/outlet_payment/foragers.rs`.
 
 - **A second reflexive ability did not see the coin flip the first one saw.** In
   "flip a coin. When you win the flip, ... When you lose the flip, ...", a won

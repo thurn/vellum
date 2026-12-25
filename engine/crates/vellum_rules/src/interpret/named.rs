@@ -257,6 +257,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::InZone(_)
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingPlayer(_)
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked) => other.matches_x(

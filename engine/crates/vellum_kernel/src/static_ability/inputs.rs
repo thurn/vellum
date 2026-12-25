@@ -80,7 +80,8 @@ impl Inputs {
             | Inputs::EXILE.0,
     );
 
-    /// Which creatures are attacking, which a filter asks ([`vellum_card::Filter::Attacking`]),
+    /// Which creatures are attacking and which player each attacks, which a filter asks
+    /// ([`vellum_card::Filter::Attacking`], [`vellum_card::Filter::AttackingPlayer`]),
     /// as in "attacking tokens you control have deathtouch", or an "as long as" asks of the
     /// creature a permanent is attached to: "as long as equipped creature is attacking"
     /// (see [CR 508.1k]): "Each chosen creature still controlled by the active player becomes an

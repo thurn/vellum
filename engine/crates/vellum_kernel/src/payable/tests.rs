@@ -310,6 +310,44 @@ static TAP_OUTLET: CardDef = CardDef {
     }],
     tokens: &[],
 };
+/// "{T}, Exile [n] cards from your graveyard: Add one mana of any color.", or without {T}.
+const fn exiles_for_mana(name: &'static str, faces: &'static [Face]) -> CardDef {
+    CardDef {
+        name,
+        shape: vellum_card::definition::Shape::Single,
+        faces,
+        tokens: &[],
+    }
+}
+static GRAVEYARD_OUTLET: CardDef = exiles_for_mana(
+    "Graveyard Outlet",
+    &[Face {
+        abilities: &[Ability::mana(
+            Cost::of(
+                ManaCost::NONE,
+                &[
+                    CostPart::TAP,
+                    CostPart::exile(1, Zone::Graveyard, Filter::Any),
+                ],
+            ),
+            ManaSet::any_color(1),
+        )],
+        ..Face::EMPTY
+    }],
+);
+static UNTAPPED_GRAVEYARD_OUTLET: CardDef = exiles_for_mana(
+    "Untapped Graveyard Outlet",
+    &[Face {
+        abilities: &[Ability::mana(
+            Cost::of(
+                ManaCost::NONE,
+                &[CostPart::exile(1, Zone::Graveyard, Filter::Any)],
+            ),
+            ManaSet::any_color(1),
+        )],
+        ..Face::EMPTY
+    }],
+);
 /// "{1}, Sacrifice a creature: Add {C}.": an outlet with a mana cost, not supported yet.
 static PRICED_OUTLET: CardDef = CardDef {
     name: "Priced Outlet",
@@ -444,6 +482,8 @@ static CARDS: CardTable = CardTable::new(&[
     &PAIR_TAPPER,
     &PAIR_SACRIFICER,
     &PRICED_OUTLET,
+    &GRAVEYARD_OUTLET,
+    &UNTAPPED_GRAVEYARD_OUTLET,
     &REMEMBERER,
     &DISCARDER,
     &DELVING_CONVOKER,
@@ -470,6 +510,7 @@ fn a_table_holds_every_cost_the_engine_pays() {
     assert!(table("Outlet").is_ok());
     assert!(table("Tap Outlet").is_ok());
     assert!(table("Pair Tapper").is_ok());
+    assert!(table("Graveyard Outlet").is_ok());
     assert!(table("Hybrid Improviser").is_ok());
     assert!(table("Hand Mana").is_ok());
     assert!(table("Prism").is_ok());
@@ -508,6 +549,11 @@ fn a_table_refuses_a_cost_the_engine_cannot_pay() {
     assert_eq!(
         table("Priced Outlet").err(),
         refused("Priced Outlet", Unpayable::ManaAbility)
+    );
+    // The mana solver counts a graveyard outlet once, for its {T}.
+    assert_eq!(
+        table("Untapped Graveyard Outlet").err(),
+        refused("Untapped Graveyard Outlet", Unpayable::ManaAbility)
     );
     // An outlet taps several permanents but sacrifices only one.
     assert_eq!(

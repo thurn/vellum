@@ -37,6 +37,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::OwnedByController
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -86,6 +87,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::ColorWords(_)
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::AttackingPlayer(_)
         | Filter::EnchantedByYou => true,
         Filter::Not(filter) => reads_block_rule_source(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {

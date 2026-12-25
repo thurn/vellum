@@ -4,8 +4,8 @@
 //! other opening of the card, so the numbers of the scenarios before them stay the same.
 
 use vellum_card::{
-    Ability, Behavior, CardDef, Effect, FaceIx, Filter, Modification, Node, Objects, Protection,
-    SourceClass, Types,
+    Ability, Behavior, CardDef, Effect, FaceIx, Filter, Modification, Node, Objects, Players,
+    Protection, SourceClass, Types,
 };
 use vellum_engine::TurnStep;
 use vellum_scenario::{Action, P0, P1, Permanent};
@@ -27,7 +27,7 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
                 .filter_map(Ability::layer)
                 .any(|layer| affected_mentions(layer.affected, wanted))
         };
-        if affects(Filter::Attacking) {
+        if affects(Filter::Attacking) || affects(Filter::AttackingPlayer(&Players::EachOpponent)) {
             attacks(def, place, &mut out);
             if affects(Filter::Token) && !def.tokens.is_empty() {
                 out.push(own_tokens_attack(def));

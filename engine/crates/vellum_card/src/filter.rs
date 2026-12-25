@@ -223,6 +223,16 @@ pub enum Filter {
     ///
     /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
     AttackingYouOrYourPlaneswalkers,
+    /// Is attacking one of these players, never a planeswalker or a battle (see [CR 508.1b]):
+    /// Oviya, Automech Artisan's "creature that's attacking one of your opponents", with
+    /// [`crate::Players::EachOpponent`]. A creature whose planeswalker or battle left combat
+    /// attacks no player ([CR 506.4c]): "It continues to be an attacking creature, although it is
+    /// not attacking any player, planeswalker, or battle." The players are "you", "an opponent"
+    /// or any player.
+    ///
+    /// [CR 506.4c]: https://yawgatog.com/resources/magic-rules/#R5064c
+    /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
+    AttackingPlayer(&'static crate::Players),
     /// An attacking creature that no creature blocked, as ninjutsu's cost names it
     /// ([CR 509.1h]): "An attacking creature with one or more creatures declared as blockers
     /// for it becomes a blocked creature; one with no creatures declared as blockers for it

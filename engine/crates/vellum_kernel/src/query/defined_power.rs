@@ -734,7 +734,9 @@ pub fn basic_land_types_among(has: impl Fn(vellum_card::Subtype) -> bool) -> usi
 /// Whether `filter` reads `you` (through a player reference other than `EachPlayer`).
 fn depends_on_you(filter: Filter) -> bool {
     match filter {
-        Filter::Whose(p) | Filter::Owned(p) => !matches!(p, Players::EachPlayer),
+        Filter::Whose(p) | Filter::Owned(p) | Filter::AttackingPlayer(p) => {
+            !matches!(p, Players::EachPlayer)
+        }
         Filter::Not(f) | Filter::SharesNameWithAnother(f) => depends_on_you(*f),
         // What a spell targets is read for its controller, and an Aura "you control" is one
         // of the reader's.

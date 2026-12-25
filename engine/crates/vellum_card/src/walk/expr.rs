@@ -60,7 +60,10 @@ impl Filter {
             | Filter::SharesCreatureTypeWithThis
             | Filter::NoAbilities
             | Filter::InZone(_) => {}
-            Filter::Whose(players) | Filter::Owned(players) | Filter::RingBearer(players) => {
+            Filter::Whose(players)
+            | Filter::Owned(players)
+            | Filter::RingBearer(players)
+            | Filter::AttackingPlayer(players) => {
                 players.walk(visit);
             }
             Filter::Stat { value, .. } => {

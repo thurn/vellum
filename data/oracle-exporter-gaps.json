@@ -3070,5 +3070,11 @@
     "card": "Step Between Worlds",
     "scenario": "generated 5: take its special action, then cast it later from hand",
     "gap": "Forge's script ends the game before it answers yes to the may of the plotted spell, so the scenario cannot be driven to its end."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Oviya, Automech Artisan",
+    "scenario": "generated 11: activate ability 1 with matching card in hand on the battlefield",
+    "gap": "XMage asks for one target card from the hand, up to one, with no yes or no before it. The exporter answers a hidden pick from the hand as a yes or no and then a target. Forge plays the scenario."
   }
 ]

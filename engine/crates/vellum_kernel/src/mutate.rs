@@ -564,7 +564,7 @@ impl<L: Layout> State<L> {
     }
 
     /// Marks the layer results stale while a static ability on the battlefield asks which
-    /// creatures are attacking ([`Inputs::ATTACKERS`]). A permanent put onto the battlefield
+    /// creatures are attacking, or whom ([`Inputs::ATTACKERS`]). A permanent put onto the battlefield
     /// attacking has them marked by its move.
     #[inline]
     fn attackers_changed(&mut self) {
@@ -591,6 +591,7 @@ impl<L: Layout> State<L> {
             unreachable!("an attack target for a creature that is not attacking");
         };
         *current = target;
+        self.attackers_changed();
     }
 
     /// Makes a creature a blocking creature, whose attacker [`State::block`] names next

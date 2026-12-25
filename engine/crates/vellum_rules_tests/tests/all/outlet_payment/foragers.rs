@@ -1,5 +1,6 @@
 //! Payments beside "{T}, Forage: Add two mana in any combination of colors", an outlet that
-//! exiles cards from its controller's graveyard or sacrifices a Food. The cards and the Foods
+//! exiles cards from its controller's graveyard or sacrifices a Food, and beside "{T}, Exile a card
+//! from your graveyard: Add one mana of any color". The cards and the Foods
 //! can pay the rest of a cost too, so a spell or ability is offered exactly when its mana and
 //! its other costs can both be paid, and every sequence of the options its payment offers ends
 //! with it paid for.
@@ -20,6 +21,25 @@ static VAULT: CardDef = CardDef {
         abilities: &[Ability::mana_of(
             Cost::of_parts(&[CostPart::TAP, CostPart::FORAGE]),
             &[Term::each_of(0b1_1111, 2)],
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// "{T}, Exile a card from your graveyard: Add one mana of any color."
+static DIGGER: CardDef = CardDef {
+    name: "Outlet Digger",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::mana(
+            Cost::of_parts(&[
+                CostPart::TAP,
+                CostPart::exile(1, Zone::Graveyard, Filter::Any),
+            ]),
+            ManaSet::any_color(1),
         )],
         has_mana_cost: true,
         ..Face::EMPTY
@@ -65,6 +85,24 @@ static EXILER: CardDef = CardDef {
             vellum_card::mana("{2}"),
             &[CostPart::exile(1, Zone::Graveyard, Filter::Any)],
         ))
+        .effect(&GAIN)],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// "{3}, Exile this card from your graveyard: You gain 1 life."
+static SURVEYOR: CardDef = CardDef {
+    name: "Outlet Surveyor",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::activated(Cost::of(
+            vellum_card::mana("{3}"),
+            &[CostPart::This(CostAction::Exile)],
+        ))
+        .in_zones(vellum_card::ZoneSet::GRAVEYARD)
         .effect(&GAIN)],
         has_mana_cost: true,
         ..Face::EMPTY
@@ -131,13 +169,14 @@ static RECALLED: CardDef = CardDef {
 };
 
 static FORAGE_CARDS: CardTable = CardTable::new(&[
-    &LAND, &VAULT, &FOOD, &ACTIVATOR, &EXILER, &FORAGING, &EXHUMING, &DELVING, &RECALLED,
-    &SPELL_2U, &SPELL_3,
+    &LAND, &VAULT, &DIGGER, &FOOD, &ACTIVATOR, &EXILER, &FORAGING, &EXHUMING, &DELVING, &RECALLED,
+    &SURVEYOR, &SPELL_2U, &SPELL_3,
 ]);
 
 const DECK: &[(u8, &str)] = &[
     (20, "Test Land"),
     (4, "Outlet Vault"),
+    (12, "Outlet Digger"),
     (4, "Outlet Food"),
     (4, "Outlet Seedmiser"),
     (4, "Outlet Exiler"),
@@ -145,12 +184,13 @@ const DECK: &[(u8, &str)] = &[
     (4, "Outlet Exhuming Spell"),
     (4, "Outlet Delving Spell"),
     (4, "Outlet Recalled Spell"),
+    (4, "Outlet Surveyor"),
     (4, "Outlet Spell 2U"),
     (4, "Outlet Spell 3"),
 ];
 
 /// What a payment on these boards takes: mana in all, whether some of it is blue, which only a
-/// Vault makes, and the other parts of the cost.
+/// Vault or a Digger makes, and the other parts of the cost.
 #[derive(Clone, Copy)]
 struct Price {
     mana: u32,
@@ -169,18 +209,20 @@ const PRICE: Price = Price {
     delves: false,
 };
 
-/// The player's sources: lands, Vaults that can tap, other cards in the graveyard, and Foods.
+/// The player's sources: lands, Vaults and Diggers that can tap, other cards in the graveyard, and Foods.
 #[derive(Clone, Copy, Debug)]
 struct Sources {
     lands: u32,
     vaults: u32,
+    diggers: u32,
     cards: u32,
     foods: u32,
 }
 
-/// Whether some number of Vaults foraging by each way pays `price` with what is left for its
-/// other parts.
-fn can_pay(price: Price, has: Sources) -> bool {
+/// Whether some number of Vaults foraging by each way and some number of Diggers pay `price` with
+/// what is left for its other parts. With `reuse`, a Food that a Vault sacrificed is a card in the
+/// graveyard for what follows.
+fn can_pay(price: Price, has: Sources, reuse: bool) -> bool {
     let ways: &[(u32, u32)] = if price.forages {
         &[(3, 0), (0, 1)]
     } else {
@@ -190,13 +232,16 @@ fn can_pay(price: Price, has: Sources) -> bool {
         let cards = cards + price.exiles;
         (0..=has.vaults).any(|exiling| {
             (0..=has.vaults - exiling).any(|eating| {
-                let made = has.lands + 2 * (exiling + eating);
-                let gone = cards + 3 * exiling;
-                let left = has.cards.saturating_sub(gone);
-                has.cards >= gone
-                    && has.foods >= foods + eating
-                    && (!price.blue || exiling + eating > 0)
-                    && made + if price.delves { left } else { 0 } >= price.mana
+                (0..=has.diggers).any(|digging| {
+                    let made = has.lands + 2 * (exiling + eating) + digging;
+                    let gone = cards + 3 * exiling + digging;
+                    let held = has.cards + if reuse { eating } else { 0 };
+                    let left = held.saturating_sub(gone);
+                    held >= gone
+                        && has.foods >= foods + eating
+                        && (!price.blue || exiling + eating + digging > 0)
+                        && made + if price.delves { left } else { 0 } >= price.mana
+                })
             })
         })
     })
@@ -238,7 +283,7 @@ pub(super) fn every_sequence_ends(
 }
 
 /// The spells and abilities the boards are asked to pay for, where each is and what it takes.
-static ASKS: [(&CardDef, Zone, Price); 8] = [
+static ASKS: [(&CardDef, Zone, Price); 9] = [
     (&SPELL_3, Zone::Hand, PRICE),
     (
         &SPELL_2U,
@@ -268,6 +313,7 @@ static ASKS: [(&CardDef, Zone, Price); 8] = [
         },
     ),
     (&RECALLED, Zone::Graveyard, PRICE),
+    (&SURVEYOR, Zone::Graveyard, PRICE),
     (
         &ACTIVATOR,
         Zone::Battlefield,
@@ -290,14 +336,26 @@ static ASKS: [(&CardDef, Zone, Price); 8] = [
 
 #[test]
 fn a_cost_and_a_vault_never_take_the_same_card_or_food_on_150_seeded_boards() {
+    pays_on_seeded_boards(0x0F0D, 1);
+}
+
+/// Each Digger takes a card of its own (see CR 118.3), so two of them make one mana from a
+/// graveyard of one card.
+#[test]
+fn a_cost_and_each_digger_take_cards_of_their_own_on_150_seeded_boards() {
+    pays_on_seeded_boards(0xD166, 4);
+}
+
+/// Asks for a payment on 150 boards seeded by `seed`, each with fewer than `diggers` Diggers.
+fn pays_on_seeded_boards(seed: u64, diggers: u64) {
     let t = GameTable::new(
         vellum_kernel::format::Format::CONSTRUCTED,
         &FORAGE_CARDS,
         [DECK, DECK],
     )
     .unwrap();
-    let mut rng = SplitMix64::new(0x0F0D);
-    let (mut paid, mut through_vaults) = (0, 0);
+    let mut rng = SplitMix64::new(seed);
+    let (mut paid, mut through_outlets) = (0, 0);
     for board in 0..150 {
         let mut s = State::new(&t, board + 1, Profile::EXACT).unwrap();
         super::super::begin(&t, &mut s);
@@ -305,12 +363,18 @@ fn a_cost_and_a_vault_never_take_the_same_card_or_food_on_150_seeded_boards() {
         let has = Sources {
             lands: rng.below(3) as u32,
             vaults: rng.below(3) as u32,
+            diggers: if diggers > 1 {
+                rng.below(diggers) as u32
+            } else {
+                0
+            },
             cards: rng.below(8) as u32,
             foods: rng.below(3) as u32,
         };
         for (n, name, zone) in [
             (has.lands, LAND.name, Zone::Battlefield),
             (has.vaults, VAULT.name, Zone::Battlefield),
+            (has.diggers, DIGGER.name, Zone::Battlefield),
             (has.foods, FOOD.name, Zone::Battlefield),
             (has.cards, LAND.name, Zone::Graveyard),
         ] {
@@ -318,10 +382,13 @@ fn a_cost_and_a_vault_never_take_the_same_card_or_food_on_150_seeded_boards() {
                 place(&t, &mut s, p, name, zone).unwrap();
             }
         }
-        let (def, zone, price) = ASKS[(board % 8) as usize];
+        let (def, zone, price) = ASKS[board as usize % ASKS.len()];
         let subject = place(&t, &mut s, p, def.name, zone).unwrap();
         crate::facade::continuous::layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
-        let expected = can_pay(price, has);
+        // Whether a cost is offered does not always count a sacrificed Food as a card, which only
+        // offers less than the rules allow. What is offered must be payable, though.
+        let must_offer = can_pay(price, has, false);
+        let may_offer = can_pay(price, has, true);
         let before = s;
         for payment in [Payment::KeepMostPayable, Payment::Greedy, Payment::Manual] {
             let ctx = format!("{payment:?}, board {board}: {} with {has:?}", def.name);
@@ -335,10 +402,11 @@ fn a_cost_and_a_vault_never_take_the_same_card_or_food_on_150_seeded_boards() {
                 matches!(d.candidates.option(Choice(i as u16)),
                     Some(Opt::Cast { slot, .. } | Opt::Activate { slot, .. }) if slot == subject)
             });
-            assert_eq!(offer.is_some(), expected, "{ctx}");
+            assert!(offer.is_some() || !must_offer, "not offered: {ctx}");
+            assert!(offer.is_none() || may_offer, "can't be paid: {ctx}");
             let Some(i) = offer else { continue };
             paid += 1;
-            through_vaults += u32::from(has.lands < price.mana);
+            through_outlets += u32::from(has.lands < price.mana);
             let mut x = Scratch::new();
             crate::facade::apply(&mut s, &t, &mut x, &mut Replay, Choice(i as u16));
             assert_eq!(x.capacity_stall(), None, "{ctx}");
@@ -347,7 +415,7 @@ fn a_cost_and_a_vault_never_take_the_same_card_or_food_on_150_seeded_boards() {
     }
     assert!(paid > 60, "too few costs were paid: {paid}");
     assert!(
-        through_vaults > 40,
-        "too few costs needed a Vault: {through_vaults}"
+        through_outlets > 40,
+        "too few costs needed an outlet: {through_outlets}"
     );
 }

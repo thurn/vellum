@@ -17,8 +17,8 @@ use vellum_card::{
 
 pub(crate) use self::amounts::reads_mana_value_of;
 pub(crate) use self::combined::passes_so_far;
+pub use self::combined::{attacks_one_of, creature_types, targets_match};
 use self::combined::{combined, unblocked};
-pub use self::combined::{creature_types, targets_match};
 pub use self::names::same_name;
 pub use self::no_abilities::prints_none as prints_no_abilities;
 use crate::bitboard::Bitboard;
@@ -255,6 +255,7 @@ impl Evaluate for Filter {
             | Filter::Stat { .. }
             | Filter::GreatestOfController(..)
             | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingPlayer(_)
             | Filter::SharesNameWithAnother(_)
             | Filter::Unpaired
             | Filter::HasWarp
@@ -453,6 +454,7 @@ fn matches_printed(
         Filter::AnyOf(fs) => fs.iter().any(passes),
         Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -620,6 +622,8 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
         } = filter
         {
             bound_casting_player = amount.counts_casters_lands();
+        } else if let Filter::AttackingPlayer(players) = filter {
+            read &= reads(players);
         } else if let Filter::Whose(players) | Filter::Owned(players) = filter {
             read &= std::mem::take(&mut bound_casting_player)
                 || reads(players)
@@ -672,6 +676,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Tapped
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

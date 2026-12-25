@@ -1759,5 +1759,27 @@
       "plu"
     ],
     "extra": []
+  },
+  "Captain Howler, Sea Scourge": {
+    "reason": "wording",
+    "note": "The amount is twice the number of cards discarded, which is +2/+0 for each of them, and the card is drawn by the controller either way.",
+    "missing": [
+      "+2/+0",
+      "discarded"
+    ],
+    "extra": [
+      "+x/+0",
+      "amount",
+      "twice"
+    ]
+  },
+  "Haunt the Network": {
+    "reason": "wording",
+    "note": "The target opponent is chosen as the spell is cast in both texts, and the chosen player who loses the life is that opponent.",
+    "missing": [
+      "chosen",
+      "player"
+    ],
+    "extra": []
   }
 }

@@ -1,6 +1,7 @@
 //! A creature's combat role as an adjective: "attacking", "unblocked", "blocking", "blocked",
 //! and the alternatives "attacking or blocking".
 
+use crate::effect::Players;
 use crate::filter::Filter;
 
 /// The combat role filters and their adjectives.
@@ -24,4 +25,14 @@ pub(super) fn adjective(filter: Filter) -> Option<&'static str> {
 /// blocking.
 pub(super) fn alternatives(filters: &[Filter]) -> Option<&'static str> {
     matches!(filters, [Filter::Attacking, Filter::Blocking]).then_some("attacking or blocking")
+}
+
+/// Whom a creature attacks: "one of your opponents" of Oviya, Automech Artisan's "each creature
+/// that's attacking one of your opponents" ([`Filter::AttackingPlayer`]).
+pub(super) fn attacked(players: Players) -> &'static str {
+    match players {
+        Players::You => "you",
+        Players::EachOpponent => "one of your opponents",
+        _ => "a player",
+    }
 }

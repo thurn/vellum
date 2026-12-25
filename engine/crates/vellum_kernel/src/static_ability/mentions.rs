@@ -26,6 +26,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::OwnedByController
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -77,7 +78,9 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
 /// Whether `filter` asks if a creature is attacking.
 pub(super) fn mentions_attacking(filter: Filter) -> bool {
     match filter {
-        Filter::Attacking | Filter::AttackingYouOrYourPlaneswalkers => true,
+        Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayer(_) => true,
         Filter::Not(filter) => mentions_attacking(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().any(|&filter| mentions_attacking(filter))
@@ -173,6 +176,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::Tapped
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
