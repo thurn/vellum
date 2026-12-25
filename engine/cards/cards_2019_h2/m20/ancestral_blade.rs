@@ -7,7 +7,7 @@
 //! Equipped creature gets +1/+1.
 //! Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
-// Provisional (unread e24b67004813, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread c9fb69835c43, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Ancestral Blade
@@ -18,8 +18,7 @@ pub static CARD: CardDef = Printed::AncestralBlade
         when_enters(&sequence(&[
             create_tokens(you(), &SOLDIER, 1),
             attach(this(), those()),
-        ]))
-        .joined(&[vellum_card::Join::Then]),
+        ])),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
             condition: None,
@@ -27,5 +26,6 @@ pub static CARD: CardDef = Printed::AncestralBlade
         }),
         Ability::equip(mana("{1}")),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card()
     .creating(&[&SOLDIER]);

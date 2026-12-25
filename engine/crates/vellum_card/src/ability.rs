@@ -31,7 +31,6 @@ mod siege;
 mod sized;
 mod speed;
 mod then;
-mod wording;
 mod zones;
 
 pub use behavior::{Behavior, Custom, Says};
@@ -520,6 +519,16 @@ impl Ability {
     pub const fn in_paragraph_before(self) -> Ability {
         Ability {
             flags: self.flags | SHARES_PARAGRAPH,
+            ..self
+        }
+    }
+
+    /// The ability without the marks that change only its text, to compare what two
+    /// definitions do.
+    #[must_use]
+    pub const fn without_wording(self) -> Ability {
+        Ability {
+            flags: self.flags & !(WHERE_X | RECIPIENT_FIRST),
             ..self
         }
     }

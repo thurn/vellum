@@ -7,27 +7,26 @@
 //! X or less from among them onto the battlefield. Then put all cards revealed this way that
 //! weren't put onto the battlefield into your graveyard.
 // End of the generated card header.
-// Provisional (unread c21defac554b, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 6a339bc2caed, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SaheelisDirective
     .keywords(Keywords::IMPROVISE)
-    .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Stop, vellum_card::Join::StopThen])
-        .effect(&Effect::Dig {
-            player: you(),
-            library: None,
-            look: Amount::X,
-            take: Taken::ChooseRevealed(&Choose {
-                count: u8::MAX,
-                up_to: true,
-                filter: Filter::All(&[Filter::Types(Types::ARTIFACT), mana_value_at_most_x()]),
-                to: PutTo::Battlefield { tapped: false },
-                different: None,
-            }),
-            top: 0,
-            top_optional: false,
-            rest: LibraryRest::Graveyard,
-        })])
+    .abilities(&[Ability::spell().effect(&Effect::Dig {
+        player: you(),
+        library: None,
+        look: Amount::X,
+        take: Taken::ChooseRevealed(&Choose {
+            count: u8::MAX,
+            up_to: true,
+            filter: Filter::All(&[Filter::Types(Types::ARTIFACT), mana_value_at_most_x()]),
+            to: PutTo::Battlefield { tapped: false },
+            different: None,
+        }),
+        top: 0,
+        top_optional: false,
+        rest: LibraryRest::Graveyard,
+    })])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop, Join::StopThen])])
     .card();

@@ -195,8 +195,6 @@ struct Ctx {
     /// The recorded wording ([`Face::wordings`]) of the ability being written, and how many
     /// of its joins have been written.
     wording: Option<crate::Wording>,
-    /// The ability being written, for the marks of older card files ([`Ability::joined`]).
-    marked: Option<crate::Ability>,
     /// The wording of the next ability written, when it is a changed copy of the face's own,
     /// which the face cannot find by its place.
     recorded: Option<crate::Wording>,
@@ -482,7 +480,6 @@ impl Ctx {
             continued: false,
             wording: None,
             instead: None,
-            marked: None,
             recorded: None,
             joins_written: 0,
             named_objects: std::cell::RefCell::default(),

@@ -21,7 +21,6 @@ const THEIR_CREATURE: Filter = Filter::All(&[
 pub static CARD: CardDef = Printed::SharaeOfNumbingDepths
     .abilities(&[
         Ability::triggered(&Trigger::ENTERS)
-            .joined(&[vellum_card::Join::And])
             .target(&TargetSpec::one(TargetKind::Permanent, THEIR_CREATURE))
             .effect(&sequence(&[
                 Effect::Tap(target()),
@@ -33,4 +32,5 @@ pub static CARD: CardDef = Printed::SharaeOfNumbingDepths
         .triggers_once_each_turn()
         .effect(&draw(you(), 1)),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

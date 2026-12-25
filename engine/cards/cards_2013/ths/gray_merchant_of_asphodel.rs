@@ -6,14 +6,13 @@
 //! gain life equal to the life lost this way. (Each {B} in the mana costs of permanents you control
 //! counts toward your devotion to black.)
 // End of the generated card header.
-// Provisional (unread cd3dee3acf8e, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread e9025acfed79, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::GrayMerchantOfAsphodel
     .abilities(&[Ability::triggered(&Trigger::ENTERS)
         .where_x()
-        .joined(&[vellum_card::Join::Stop])
         .effect(&sequence(&[
             Effect::LoseLife {
                 player: each_opponent(),
@@ -27,4 +26,5 @@ pub static CARD: CardDef = Printed::GrayMerchantOfAsphodel
                 amount: Amount::ThatMany,
             },
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card();

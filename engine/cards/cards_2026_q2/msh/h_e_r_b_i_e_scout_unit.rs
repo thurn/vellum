@@ -6,7 +6,7 @@
 //! When this creature enters, draw a card, then you may put a land card from your hand onto the
 //! battlefield tapped.
 // End of the generated card header.
-// Provisional (unread ae6931c1e273, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 2e24a1078a61, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -28,6 +28,6 @@ pub static CARD: CardDef = Printed::HERBIEScoutUnit
                 ..onto_battlefield(those())
             }),
         ]),
-    ]))
-    .joined(&[vellum_card::Join::Then])])
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

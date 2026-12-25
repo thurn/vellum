@@ -6,7 +6,7 @@
 //! cast.
 //! −2: Create a 2/2 blue Wizard creature token. Draw a card, then discard a card.
 // End of the generated card header.
-// Provisional (unread e02527116eaf, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 3dcf9cf8aa0c, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Kasmina, Enigmatic Mentor
@@ -34,13 +34,12 @@ pub static CARD: CardDef = Printed::KasminaEnigmaticMentor
             },
             SpellCost::More(2),
         )),
-        Ability::activated(Cost::loyalty(-2))
-            .joined(&[vellum_card::Join::Stop, vellum_card::Join::Then])
-            .effect(&sequence(&[
-                create_tokens(you(), &WIZARD, 1),
-                draw(you(), 1),
-                discard(you(), 1),
-            ])),
+        Ability::activated(Cost::loyalty(-2)).effect(&sequence(&[
+            create_tokens(you(), &WIZARD, 1),
+            draw(you(), 1),
+            discard(you(), 1),
+        ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Stop, Join::Then])])
     .card()
     .creating(&[&WIZARD]);

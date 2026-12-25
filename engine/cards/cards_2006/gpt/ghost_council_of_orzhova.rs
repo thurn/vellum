@@ -6,14 +6,13 @@
 //! {1}, Sacrifice a creature: Exile Ghost Council of Orzhova. Return it to the battlefield under
 //! its owner's control at the beginning of the next end step.
 // End of the generated card header.
-// Provisional (unread a64069c7aa09, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread fd7595f61d0b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::GhostCouncilOfOrzhova
     .abilities(&[
         Ability::triggered(&Trigger::ENTERS)
-            .joined(&[vellum_card::Join::And])
             .target(&TargetSpec::opponent())
             .effect(&sequence(&[
                 lose_life(target_player(), 1),
@@ -27,4 +26,5 @@ pub static CARD: CardDef = Printed::GhostCouncilOfOrzhova
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
             .effect(&return_to_battlefield(carried_object())),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

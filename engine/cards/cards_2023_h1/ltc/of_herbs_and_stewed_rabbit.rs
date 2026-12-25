@@ -7,7 +7,7 @@
 //! II — Draw a card. Create a Food token.
 //! III — Create a 1/1 white Halfling creature token for each Food you control.
 // End of the generated card header.
-// Provisional (unread 30989c4426a7, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 21edc2ca97b2, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Of Herbs and Stewed Rabbit
@@ -17,7 +17,6 @@ static HALFLING: CardDef = Token::HalflingToken.card();
 pub static CARD: CardDef = Printed::OfHerbsAndStewedRabbit
     .abilities(&[
         Ability::chapter(1)
-            .joined(&[vellum_card::Join::Stop])
             .target(&TargetSpec::up_to_one(
                 TargetKind::Permanent,
                 Filter::Types(Types::CREATURE),
@@ -37,5 +36,6 @@ pub static CARD: CardDef = Printed::OfHerbsAndStewedRabbit
             Arrival::NONE,
         )),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card()
     .creating(&[&FOOD, &HALFLING]);

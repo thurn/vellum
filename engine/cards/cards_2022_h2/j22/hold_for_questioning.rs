@@ -8,7 +8,7 @@
 //! Enchanted permanent doesn't untap during its controller's untap step and its activated abilities
 //! can't be activated.
 // End of the generated card header.
-// Provisional (unread 639de905b981, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 1fd43afa9dae, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::investigate;
@@ -22,8 +22,7 @@ pub static CARD: CardDef = Printed::HoldForQuestioning
         when_enters(&sequence(&[
             Effect::Tap(Objects::AttachedTo),
             investigate(),
-        ]))
-        .joined(&[vellum_card::Join::And]),
+        ])),
         Ability::rule_change(&RuleChange {
             players: Players::You,
             what: Governed::UntapInUntapStep(Objects::AttachedTo),
@@ -39,5 +38,6 @@ pub static CARD: CardDef = Printed::HoldForQuestioning
         })
         .in_paragraph_before(),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card()
     .creating(&[&crate::tokens::CLUE]);

@@ -4,13 +4,13 @@
 //!
 //! Each player loses 2 life. You draw two cards.
 // End of the generated card header.
-// Provisional (unread 90d10aad9233, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread f6bc52c39f64, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::CrushingDisappointment
-    .abilities(&[Ability::spell()
-        .says_you()
-        .joined(&[vellum_card::Join::Stop])
-        .effect(&sequence(&[lose_life(each_player(), 2), draw(you(), 2)]))])
+    .abilities(
+        &[Ability::spell().effect(&sequence(&[lose_life(each_player(), 2), draw(you(), 2)]))],
+    )
+    .wordings(&[Wording::of(0).says_you().joined(&[Join::Stop])])
     .card();

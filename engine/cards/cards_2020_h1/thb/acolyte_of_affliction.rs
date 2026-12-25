@@ -5,7 +5,7 @@
 //! When this creature enters, mill two cards, then you may return a permanent card from your
 //! graveyard to your hand.
 // End of the generated card header.
-// Provisional (unread a820a1b29ae3, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread a41de084ff98, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -22,6 +22,6 @@ pub static CARD: CardDef = Printed::AcolyteOfAffliction
             ),
             return_to_hand(those()),
         ]),
-    ]))
-    .joined(&[vellum_card::Join::Then])])
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

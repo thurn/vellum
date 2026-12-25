@@ -9,7 +9,7 @@
 //! life.
 //! First strike
 // End of the generated card header.
-// Provisional (unread acfaaade540f, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 86a2b17628a4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -26,7 +26,6 @@ pub static CARD: CardDef = Printed::SummonIxion
             ))
             .effect(&exile_until_this_leaves(target())),
         Ability::chapters::<2, 3>()
-            .joined(&[vellum_card::Join::Stop])
             .target(&TargetSpec::up_to(
                 2,
                 TargetKind::Permanent,
@@ -37,5 +36,6 @@ pub static CARD: CardDef = Printed::SummonIxion
                 gain_life(you(), 2),
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Stop])])
     .flavor_words(&[FlavorWord::new(0, "Aerospark")])
     .card();

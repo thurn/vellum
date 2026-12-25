@@ -6,7 +6,7 @@
 //! to your hand. (To mill three cards, put the top three cards of your library into your
 //! graveyard.)
 // End of the generated card header.
-// Provisional (unread 77690abacbe4, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread a11393633c29, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -23,6 +23,6 @@ pub static CARD: CardDef = Printed::EccentricFarmer
             ),
             return_to_hand(those()),
         ]),
-    ]))
-    .joined(&[vellum_card::Join::Then])])
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

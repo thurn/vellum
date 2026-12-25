@@ -7,7 +7,7 @@
 //! control with power 4 or greater. (Activate each power-up ability only once. Reduce the cost by
 //! his mana cost if he entered this turn.)
 // End of the generated card header.
-// Provisional (unread f40bff5cb55d, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 6dca2d473c9a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -15,7 +15,6 @@ pub static CARD: CardDef = Printed::GoliathMassManipulator
     .keywords(Keywords::REACH)
     .abilities(&[Ability::activated(Cost::mana(mana("{4}{G}")))
         .power_up()
-        .joined(&[vellum_card::Join::StopThen])
         .effect(&sequence(&[
             add_counters(this(), CounterKind::PlusOne, 2),
             Effect::Draw {
@@ -27,4 +26,5 @@ pub static CARD: CardDef = Printed::GoliathMassManipulator
                 ]))),
             },
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::StopThen])])
     .card();

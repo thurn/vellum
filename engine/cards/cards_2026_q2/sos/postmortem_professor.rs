@@ -7,7 +7,7 @@
 //! {1}{B}, Exile an instant or sorcery card from your graveyard: Return this card from your
 //! graveyard to the battlefield.
 // End of the generated card header.
-// Provisional (unread 823405df9bcf, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 591936903b70, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -21,8 +21,7 @@ pub static CARD: CardDef = Printed::PostmortemProfessor
         whenever_attacks(&sequence(&[
             lose_life(each_opponent(), 1),
             gain_life(you(), 1),
-        ]))
-        .joined(&[vellum_card::Join::And]),
+        ])),
         Ability::activated(Cost::of(
             mana("{1}{B}"),
             &[CostPart::exile(
@@ -34,4 +33,5 @@ pub static CARD: CardDef = Printed::PostmortemProfessor
         .in_graveyard()
         .effect(&return_to_battlefield(this())),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

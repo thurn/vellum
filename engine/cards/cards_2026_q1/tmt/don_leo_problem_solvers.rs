@@ -6,7 +6,7 @@
 //! At the beginning of your end step, exile up to one target artifact you control and up to one
 //! target creature you control. Then return them to the battlefield under their owners' control.
 // End of the generated card header.
-// Provisional (unread 8e95edf7c1db, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 455fbf8003dd, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -14,7 +14,6 @@ pub static CARD: CardDef = Printed::DonLeoProblemSolvers
     .keywords(Keywords::VIGILANCE)
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
-            .joined(&[vellum_card::Join::StopThen])
             .targeting(&[
                 TargetSpec::up_to_one(
                     TargetKind::Permanent,
@@ -30,4 +29,5 @@ pub static CARD: CardDef = Printed::DonLeoProblemSolvers
                 put_onto_battlefield(&onto_battlefield(those())),
             ])),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::StopThen])])
     .card();

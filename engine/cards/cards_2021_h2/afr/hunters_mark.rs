@@ -7,7 +7,7 @@
 //! Target creature you control gets +1/+1 until end of turn. Then it deals damage equal to its
 //! power to target creature or planeswalker you don't control.
 // End of the generated card header.
-// Provisional (unread 31bd377ad06e, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 05cc38f9b995, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -34,7 +34,6 @@ pub static CARD: CardDef = Printed::HuntersMark
             when: When::Never,
         }),
         Ability::spell()
-            .joined(&[vellum_card::Join::StopThen])
             .targeting(&[
                 TargetSpec::one(
                     TargetKind::Permanent,
@@ -67,4 +66,5 @@ pub static CARD: CardDef = Printed::HuntersMark
                 ),
             ])),
     ])
+    .wordings(&[Wording::of(2).joined(&[Join::StopThen])])
     .card();

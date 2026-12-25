@@ -7,7 +7,7 @@
 //! Equipped creature gets +3/+3.
 //! Equip {4} ({4}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
-// Provisional (unread ee176d143481, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread bcb255000a06, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: HYDRA Disintegrator
@@ -18,8 +18,7 @@ pub static CARD: CardDef = Printed::HydraDisintegrator
         when_enters(&sequence(&[
             create_tokens(you(), &VILLAIN, 1),
             attach(this(), those()),
-        ]))
-        .joined(&[vellum_card::Join::Then]),
+        ])),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
             condition: None,
@@ -27,5 +26,6 @@ pub static CARD: CardDef = Printed::HydraDisintegrator
         }),
         Ability::equip(mana("{4}")),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card()
     .creating(&[&VILLAIN]);

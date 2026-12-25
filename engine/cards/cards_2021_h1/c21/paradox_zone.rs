@@ -7,7 +7,7 @@
 //! Then create a 0/0 green and blue Fractal creature token. Put X +1/+1 counters on it, where X is
 //! the number of growth counters on this enchantment.
 // End of the generated card header.
-// Provisional (unread 81f04a9c36eb, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 663bc9d7fa9e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Paradox Zone
@@ -21,7 +21,6 @@ pub static CARD: CardDef = Printed::ParadoxZone
         )),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
             .where_x()
-            .joined(&[vellum_card::Join::StopThen, vellum_card::Join::Stop])
             .effect(&sequence(&[
                 double_counters(this(), CounterKind::Growth),
                 create_tokens(you(), &FRACTAL, 1),
@@ -32,5 +31,6 @@ pub static CARD: CardDef = Printed::ParadoxZone
                 },
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::StopThen, Join::Stop])])
     .card()
     .creating(&[&FRACTAL]);

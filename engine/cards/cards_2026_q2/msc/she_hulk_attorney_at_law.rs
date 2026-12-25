@@ -7,7 +7,7 @@
 //! on each creature you control. (Activate each power-up ability only once. Reduce the cost by her
 //! mana cost if she entered this turn.)
 // End of the generated card header.
-// Provisional (unread b2b61649b1a4, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread a90d4f282859, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -15,7 +15,6 @@ pub static CARD: CardDef = Printed::SheHulkAttorneyAtLaw
     .keywords(Keywords::VIGILANCE)
     .abilities(&[Ability::activated(Cost::mana(mana("{G/W}{6}")))
         .power_up()
-        .joined(&[vellum_card::Join::StopThen])
         .effect(&sequence(&[
             add_counters(this(), CounterKind::PlusOne, 1),
             double_counters(
@@ -26,4 +25,5 @@ pub static CARD: CardDef = Printed::SheHulkAttorneyAtLaw
                 CounterKind::PlusOne,
             ),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::StopThen])])
     .card();

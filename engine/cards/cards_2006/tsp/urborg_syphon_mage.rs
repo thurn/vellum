@@ -5,7 +5,7 @@
 //! {2}{B}, {T}, Discard a card: Each other player loses 2 life. You gain life equal to the life
 //! lost this way.
 // End of the generated card header.
-// Provisional (unread 14381fa85dcb, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 8f968f3e0b33, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -14,7 +14,6 @@ pub static CARD: CardDef = Printed::UrborgSyphonMage
         mana("{2}{B}"),
         &[CostPart::TAP, CostPart::discard(Filter::Any)],
     ))
-    .joined(&[vellum_card::Join::Stop])
     .effect(&sequence(&[
         lose_life(Players::EachOther(&Players::You), 2),
         Effect::GainLife {
@@ -22,4 +21,5 @@ pub static CARD: CardDef = Printed::UrborgSyphonMage
             amount: Amount::ThatMany,
         },
     ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card();

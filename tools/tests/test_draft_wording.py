@@ -51,10 +51,6 @@ def test_a_file_without_the_marks_is_the_same_draft() -> None:
     )
     assert same_but_for_wordings("Printed::Opt.abilities(&[A]).card()", marked)
     assert not same_but_for_wordings("Printed::Opt.abilities(&[B]).card()", marked)
-    older = (
-        "Printed::Opt.abilities(&[A.joined(&[\n vellum_card::Join::Then,\n])]).card()"
-    )
-    assert same_but_for_wordings(older, marked)
 
 
 def references(line: str, name: str = "Test Card") -> str:

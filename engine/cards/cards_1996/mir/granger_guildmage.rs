@@ -5,14 +5,13 @@
 //! {R}, {T}: This creature deals 1 damage to any target and 1 damage to you.
 //! {W}, {T}: Target creature gains first strike until end of turn.
 // End of the generated card header.
-// Provisional (unread dace28748a67, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 7a89e7208bce, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::GrangerGuildmage
     .abilities(&[
         Ability::activated(Cost::of(mana("{R}"), &[CostPart::TAP]))
-            .joined(&[vellum_card::Join::And])
             .target(&TargetSpec::any_target())
             .effect(&sequence(&[
                 deal_damage_to_any_target(1),
@@ -26,4 +25,5 @@ pub static CARD: CardDef = Printed::GrangerGuildmage
                 Duration::EndOfTurn,
             )),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

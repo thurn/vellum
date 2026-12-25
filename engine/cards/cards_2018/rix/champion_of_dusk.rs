@@ -5,15 +5,13 @@
 //! When this creature enters, you draw X cards and you lose X life, where X is the number of
 //! Vampires you control.
 // End of the generated card header.
-// Provisional (unread eaa2363d5d76, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 113fdcecab2c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ChampionOfDusk
     .abilities(&[Ability::triggered(&Trigger::ENTERS)
         .where_x()
-        .says_you()
-        .joined(&[vellum_card::Join::And])
         .effect(&sequence(&[
             Effect::Draw {
                 player: you(),
@@ -30,4 +28,5 @@ pub static CARD: CardDef = Printed::ChampionOfDusk
                 ]))),
             },
         ]))])
+    .wordings(&[Wording::of(0).says_you().joined(&[Join::And])])
     .card();

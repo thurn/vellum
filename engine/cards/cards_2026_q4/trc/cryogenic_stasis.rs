@@ -6,17 +6,17 @@
 //! become untapped, remove one from it instead.)
 //! Draw a card.
 // End of the generated card header.
-// Provisional (unread 1c3e13a30222, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 8e80d796d8c4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::CryogenicStasis
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::And, vellum_card::Join::Stop])
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             Effect::Tap(target()),
             add_counters(target(), CounterKind::Stun, 1),
             draw(you(), 1),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And, Join::Stop])])
     .card();

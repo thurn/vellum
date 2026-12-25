@@ -5,7 +5,7 @@
 //! At the beginning of your upkeep, if there are seven or more lands on the battlefield, sacrifice
 //! this enchantment and destroy all lands.
 // End of the generated card header.
-// Provisional (unread 391548d7b247, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread ebb15da9890c, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -20,10 +20,10 @@ pub static CARD: CardDef = Printed::ImpendingDisaster
                 Comparison::AtLeast,
                 Amount::Fixed(7),
             ))
-            .joined(&[vellum_card::Join::And])
             .effect(&sequence(&[
                 sacrifice(this()),
                 destroy(permanents(Filter::Types(Types::LAND))),
             ])),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

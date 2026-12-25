@@ -9,7 +9,7 @@
 //! gets +1/+2" and equip {2}.
 //! III — Tap up to one target creature and put a stun counter on it.
 // End of the generated card header.
-// Provisional (unread 50a29487cbb7, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread b99cd2f13336, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Origin of Captain America
@@ -43,7 +43,6 @@ pub static CARD: CardDef = Printed::OriginOfCaptainAmerica
             ])),
         Ability::chapter(2).effect(&create_tokens(you(), &STURDY_SHIELD, 1)),
         Ability::chapter(3)
-            .joined(&[vellum_card::Join::And])
             .target(&TargetSpec::up_to_one(
                 TargetKind::Permanent,
                 Filter::Types(Types::CREATURE),
@@ -53,5 +52,6 @@ pub static CARD: CardDef = Printed::OriginOfCaptainAmerica
                 add_counters(target(), CounterKind::Stun, 1),
             ])),
     ])
+    .wordings(&[Wording::of(2).joined(&[Join::And])])
     .card()
     .creating(&[&STURDY_SHIELD]);
