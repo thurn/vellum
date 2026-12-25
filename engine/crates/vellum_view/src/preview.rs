@@ -10,7 +10,8 @@ use vellum_engine::layout::Queue;
 use vellum_engine::state::Pending;
 use vellum_engine::{
     Candidates, Choice, Decision, DecisionKind, GameTable, Layout, Number as _, Opt, Replay,
-    Scratch, Seat, SlotId, State, Step, Zone, apply, cost_being_cast, next,
+    Scratch, Seat, SlotId, State, Step, Zone, apply, apply_decided, apply_each, cost_being_cast,
+    next,
 };
 
 use crate::prompt::forced;
@@ -21,18 +22,19 @@ use crate::protocol::{Payment, PlayerView, TargetRef};
 /// Adds to `view`, at the open decision `d` in `s`, the ways each candidate is paid
 /// ([`payments`]) and the attackers each blocker may block ([`blocks`]). They read the whole
 /// state, not the viewer's observation, but only the costs, the viewer's own permanents and
-/// the attackers' public characteristics decide them.
+/// the attackers' public characteristics decide them. `scratch` counts the work of the payments.
 pub fn add_previews<L: Layout>(
     view: &mut PlayerView,
     s: &State<L>,
     t: &GameTable,
+    scratch: &mut Scratch<L>,
     d: &Decision<L>,
 ) {
     if let Status::Deciding { decision } = &mut view.status {
         for (((c, p), b), targets) in decision
             .candidates
             .iter_mut()
-            .zip(payments(s, t, d))
+            .zip(payments(s, t, scratch, d))
             .zip(blocks(s, t, d))
             .zip(targets(s, t, d))
         {
@@ -144,7 +146,18 @@ fn targets<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> Vec<Vec<T
 /// "If the total cost includes a mana payment, the player then has a chance to activate mana
 /// abilities"; the engine settles which sources among plans with the same consequences
 /// (architecture §10), so a payment per plan it offers.
-fn payments<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> Vec<Vec<Payment>> {
+///
+/// The payment plans of a cast are each played out from one search ([`apply_each`]). A plan
+/// question asked within a resolution searches again for each plan, so there, past
+/// [`PLANS_PREVIEWED`], the first plan that taps the same permanents as one before it is the last
+/// played out: the prompt tells plans apart by what they tap, and draws none of them once two tap
+/// the same.
+fn payments<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    scratch: &mut Scratch<L>,
+    d: &Decision<L>,
+) -> Vec<Vec<Payment>> {
     let Candidates::Options(opts) = &d.candidates else {
         return vec![Vec::new(); d.len()];
     };
@@ -154,6 +167,9 @@ fn payments<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> Vec<Vec<
     } else {
         s
     };
+    if d.kind == DecisionKind::PaymentPlan {
+        return plan_payments(s, before, t, scratch, d);
+    }
     opts.iter()
         .enumerate()
         .map(|(i, &o)| {
@@ -171,10 +187,6 @@ fn payments<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> Vec<Vec<
                     x: Some(vellum_engine::UnsignedNumber::to_u64(n)),
                     ..Payment::default()
                 },
-                (DecisionKind::PaymentPlan, Opt::Plan(plan)) => Payment {
-                    plan: Some(plan.into()),
-                    ..Payment::default()
-                },
                 (DecisionKind::YesNo, Opt::Yes)
                     if matches!(d.prompt.purpose, Purpose::UnlessPays | Purpose::MayPay) =>
                 {
@@ -185,13 +197,48 @@ fn payments<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> Vec<Vec<
             // The walk sees where the cast ends.
             let at = priced(at, before, t);
             let mut copy = forced(s);
-            let mut scratch = Scratch::new();
-            apply(&mut copy, t, &mut scratch, &mut Replay, choice(i));
+            apply(&mut copy, t, scratch, &mut Replay, choice(i));
             let mut out = Vec::new();
-            walk(before, copy, t, &mut scratch, &at, &mut out);
+            walk(before, copy, t, scratch, &at, &mut out);
             out
         })
         .collect()
+}
+
+/// [`payments`] at a choice among payment plans.
+fn plan_payments<L: Layout>(
+    s: &State<L>,
+    before: &State<L>,
+    t: &GameTable,
+    scratch: &mut Scratch<L>,
+    d: &Decision<L>,
+) -> Vec<Vec<Payment>> {
+    let searches_each = d.len() > PLANS_PREVIEWED && !matches!(s.pending(), Pending::Casting(_));
+    let mut out: Vec<Vec<Payment>> = Vec::with_capacity(d.len());
+    let each = &mut |c, paid, scratch: &mut Scratch<L>| {
+        let at = match d.candidates.option(c) {
+            Some(Opt::Plan(plan)) => Payment {
+                plan: Some(plan.into()),
+                ..Payment::default()
+            },
+            // An activation offered beside the plans.
+            Some(Opt::Activate { .. }) => Payment::default(),
+            _ => {
+                out.push(Vec::new());
+                return true;
+            }
+        };
+        let mut payments = Vec::new();
+        walk(before, paid, t, scratch, &at, &mut payments);
+        let taps = |payments: &[Payment]| payments.first().map(|p| p.taps.clone());
+        let shown = taps(&payments);
+        let repeated = searches_each && shown.is_some() && out.iter().any(|p| taps(p) == shown);
+        out.push(payments);
+        !repeated
+    };
+    apply_each(forced(s), t, scratch, &mut Replay, d, each);
+    out.resize(d.len(), Vec::new());
+    out
 }
 
 /// What paying an "unless pays" cost taps, by the yes at `i` of `d`, the open decision in `s`,
@@ -258,7 +305,7 @@ fn walk<L: Layout>(
             return;
         };
         let Candidates::Options(opts) = &d.candidates else {
-            apply(&mut s, t, scratch, &mut Replay, Choice(0));
+            apply_decided(&mut s, t, scratch, &mut Replay, &d, Choice(0));
             continue;
         };
         let branch = |o: Opt<L>| match (d.kind, o) {
@@ -302,12 +349,12 @@ fn walk<L: Layout>(
                 let shown = vellum_engine::view(&s, t, scratch);
                 let at = priced(branch, shown, t);
                 let mut copy = s.clone();
-                apply(&mut copy, t, scratch, &mut Replay, choice(i));
+                apply_decided(&mut copy, t, scratch, &mut Replay, &d, choice(i));
                 walk(before, copy, t, scratch, &at, out);
             }
             return;
         }
-        apply(&mut s, t, scratch, &mut Replay, Choice(0));
+        apply_decided(&mut s, t, scratch, &mut Replay, &d, Choice(0));
     }
     let after = vellum_engine::view(&s, t, scratch);
     out.push(Payment {

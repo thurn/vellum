@@ -327,8 +327,8 @@ pub use continuous::rule_change::{
     protected_from_opponents, stays_tapped_in_untap,
 };
 pub use engine::{
-    AdvanceUntil, Counts, Scratch, apply, apply_decided, concede, decision, interchangeable, next,
-    next_in_step, next_within, observe, paused_events, refusal, view,
+    AdvanceUntil, Counts, Scratch, apply, apply_decided, apply_each, concede, decision,
+    interchangeable, next, next_in_step, next_within, observe, paused_events, refusal, view,
 };
 pub use game::Game;
 pub use interpret::choices;

@@ -414,7 +414,7 @@ fn cascade_under_trinisphere_previews_payment_and_warns_on_own_target() {
             StopsSetting::EXACT,
             &[],
         );
-        add_previews(&mut view_out, s, t, d);
+        add_previews(&mut view_out, s, t, &mut vellum_engine::Scratch::new(), d);
         if d.kind == DecisionKind::CastOffer {
             let Status::Deciding { decision } = &view_out.status else {
                 panic!("expected deciding view");
@@ -515,7 +515,7 @@ fn search_previews_panglacial_wurm_payment() {
             StopsSetting::EXACT,
             &[],
         );
-        add_previews(&mut view_out, s, t, d);
+        add_previews(&mut view_out, s, t, &mut vellum_engine::Scratch::new(), d);
         let Status::Deciding { decision } = &view_out.status else {
             panic!("expected deciding view");
         };

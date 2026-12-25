@@ -871,7 +871,7 @@ fn views_agree<L: Layout>(
         if let Some(d) = &d
             && d.player == Seat::P0
         {
-            add_previews(&mut theirs, &det, t, d);
+            add_previews(&mut theirs, &det, t, &mut Scratch::new(), d);
         }
         // Who won the opening flip, whether a cast can be taken back, and whether the
         // turn can, are the session's to say, not the position's. Copy `cancellable` before

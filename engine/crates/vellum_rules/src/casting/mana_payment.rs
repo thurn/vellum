@@ -459,6 +459,47 @@ pub(super) fn plans<L: Layout>(
     })
 }
 
+/// The plans that the open payment question of a cast or an activation offers, found once so that
+/// several of its answers can each be paid from the state that asked it
+/// ([`crate::engine::apply_each`]).
+pub(crate) struct OpenPlans<L: Layout> {
+    plans: Plans<L>,
+    /// The cost the plans pay ([`plans`] sets it).
+    cost: PaymentCost<L>,
+}
+
+impl<L: Layout> OpenPlans<L> {
+    /// The plans `c` offers at [`CastStep::Plan`] or [`CastStep::PlanAfterMana`] in `s`.
+    pub(crate) fn find(
+        s: &State<L>,
+        t: &GameTable,
+        sink: &mut Sink<L>,
+        c: &Casting<L>,
+    ) -> Result<Self, Full> {
+        let mut cost = total_cost(s, t, top(s), c)?;
+        let plans = plans(s, t, sink, c, &mut cost, false)?;
+        Ok(Self { plans, cost })
+    }
+
+    /// Pays with the plan at `index` and goes on with the cast, in the state the plans were
+    /// found in or a copy of it.
+    pub(crate) fn pay(
+        &self,
+        s: &mut State<L>,
+        t: &GameTable,
+        sink: &mut Sink<L>,
+        c: Casting<L>,
+        index: usize,
+    ) -> Result<(), Full> {
+        let paying = owed::paying(s, t, &c);
+        let exclude = spent_by_entry(s, t, top(s));
+        let plan = self.plans.get(index).expect("an offered plan");
+        let paid = mana::pay(s, t, sink, c.player, self.cost, exclude, plan, paying)?;
+        super::spent::record(s, t, sink, &c, paid)?;
+        after_mana(s, t, sink, c)
+    }
+}
+
 /// Offers the next choices of a manual mana payment.
 pub(super) fn manual_decision<L: Layout>(
     s: &State<L>,
