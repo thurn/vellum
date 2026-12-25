@@ -8242,13 +8242,13 @@ label whose value is not a declared capability constrains nothing. The
 `maintenance` label adds no need of its own: a maintenance round reads and
 writes its playbook through routes the cloud listener also serves (see
 "Maintenance rounds" below), so a round needs `fleet` only when one of the
-sources above says so, such as a playbook body that names `ignite ledger`.
-A ticket whose body or acceptance names, in a code span or at the start of a
-line, an `ignite` command that only a fleet machine can run (such as
-`ignite ledger` or `ignite fleet`) needs `fleet`. The table is
+sources above says so, such as a playbook body that names `ignite ledger`. A
+ticket whose body or acceptance names, in a code span or at the start of a line,
+an `ignite` command that only a fleet machine can run (such as `ignite ledger`
+or `ignite fleet`) needs `fleet`. The table is
 `ignite_core::hub_commands::HUB_COMMANDS`. No ticket command is in it, because a
-cloud session runs those too (see "Ticket commands" below). `person` is the capability no
-machine offers, so every `[machine]` table lacks it.
+cloud session runs those too (see "Ticket commands" below). `person` is the
+capability no machine offers, so every `[machine]` table lacks it.
 `ignite_core::needs::effective_needs` works out a ticket's needs with the source
 of each.
 
@@ -8812,8 +8812,8 @@ uploads attachments (`/cloud/v1/attachments` and
 the session's own), comments on any ticket (`POST /cloud/v1/comments`), tells
 any ticket's holder (`POST /cloud/v1/tells`), files and changes tickets
 (`POST /cloud/v1/tickets`), and moves or retires a failing check's regression
-(`POST /cloud/v1/regressions/move` and `/retire`). Each of these runs
-the private API's own handling with the writer taken from the token: the machine
+(`POST /cloud/v1/regressions/move` and `/retire`). Each of these runs the
+private API's own handling with the writer taken from the token: the machine
 `cloud-<session>` and the session as the actor. It never reads a machine token
 or `X-Actor`. The work token also sends the session's own ticket's saved work as
 a git bundle (`PUT /cloud/v1/bundle`). The hub's machine pushes the bundle,
@@ -9189,8 +9189,8 @@ the ticket that merges the shards (the coordinator) is:
 A cloud session ends its own ticket as a fleet worker does: `ignite land`,
 `ignite release`, or `ignite close` for a ticket with nothing to land, such as
 an audit that passed (`POST /cloud/v1/close`). The close goes through the
-fleet's own close, so it is refused in the same cases as a fleet close, and it frees the worker and revokes the work
-token.
+fleet's own close, so it is refused in the same cases as a fleet close, and it
+frees the worker and revokes the work token.
 
 A cloud session holding a ticket labelled `review` can file a follow-up and make
 the review wait for it in the same request. Use
