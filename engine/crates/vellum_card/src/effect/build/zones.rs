@@ -592,6 +592,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::InZone(_)
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked => false,

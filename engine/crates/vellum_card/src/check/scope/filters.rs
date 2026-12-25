@@ -11,6 +11,21 @@ use crate::effect::Objects;
 const DAMAGED_PLAYERS: Malformed =
     Malformed::NotYet("the players dealt combat damage by this outside an instruction's set");
 
+/// Checks the players of [`Filter::AttackingPlayer`], whose readers compare the player attacked
+/// with the filter's "you" alone.
+const fn attacked(players: &Players) -> Checked {
+    if matches!(
+        players,
+        Players::You | Players::EachOpponent | Players::EachPlayer
+    ) {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "a creature attacking a player that only a resolution names",
+        ))
+    }
+}
+
 impl Scope<'_> {
     pub(in crate::check) const fn filters(self, filters: &[Filter]) -> Checked {
         let mut i = 0;
@@ -80,6 +95,7 @@ impl Scope<'_> {
 
     /// Checks `filter` as what a set of objects accepts ([`Objects::All`],
     /// [`Objects::Matching`]).
+    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub(in crate::check) const fn set_filter(self, filter: &Filter) -> Checked {
         let chosen = filter.chosen_values();
         if self.casting() && chosen > 0 {
@@ -91,6 +107,7 @@ impl Scope<'_> {
         match filter {
             Filter::Whose(Players::DealtCombatDamageByThisThisTurn) => Ok(()),
             Filter::Whose(players) | Filter::Owned(players) => self.players(players),
+            Filter::AttackingPlayer(players) => attacked(players),
             Filter::Not(filter) => self.set_filter(filter),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 if filter.stat_values() > 1 {

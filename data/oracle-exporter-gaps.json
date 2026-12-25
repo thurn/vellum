@@ -3223,5 +3223,11 @@
     "card": "Tinybones Joins Up",
     "scenario": "generated 15: cast from hand with filter partners",
     "gap": "The legendary creature's entry triggers 'any number of target players' and Vellum chooses none. The exporter writes no answer for that empty choice, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Oviya, Automech Artisan",
+    "scenario": "generated 11: activate ability 1 with matching card in hand on the battlefield",
+    "gap": "XMage asks for one target card from the hand, up to one, with no yes or no before it. The exporter answers a hidden pick from the hand as a yes or no and then a target. Forge plays the scenario."
   }
 ]

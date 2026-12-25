@@ -331,6 +331,7 @@ fn verdict(
         | Filter::InZone(_)
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked => Some(accepts(spells, face, x)),

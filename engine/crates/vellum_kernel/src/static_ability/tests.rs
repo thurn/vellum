@@ -100,6 +100,14 @@ fn an_ability_that_asks_which_creatures_attack_reads_the_attackers() {
         condition: None,
         modifications: &[GAINS_FLYING],
     };
+    static OF_ATTACKERS_OF_OPPONENTS: LayerSpec = LayerSpec {
+        affected: Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::AttackingPlayer(&Players::EachOpponent),
+        },
+        condition: None,
+        modifications: &[GAINS_FLYING],
+    };
     static WHILE_ATTACKING: LayerSpec = LayerSpec {
         affected: Objects::This,
         condition: Some(Condition::Is(Objects::This, Filter::Attacking)),
@@ -114,8 +122,11 @@ fn an_ability_that_asks_which_creatures_attack_reads_the_attackers() {
             signs: vellum_card::PtSigns::Plus,
         }],
     };
-    static ABILITIES: [[vellum_card::Ability; 1]; 3] = [
+    static ABILITIES: [[vellum_card::Ability; 1]; 4] = [
         [vellum_card::Ability::static_ability(&OF_A_SET)],
+        [vellum_card::Ability::static_ability(
+            &OF_ATTACKERS_OF_OPPONENTS,
+        )],
         [vellum_card::Ability::static_ability(&WHILE_ATTACKING)],
         [vellum_card::Ability::static_ability(&FOR_EACH)],
     ];

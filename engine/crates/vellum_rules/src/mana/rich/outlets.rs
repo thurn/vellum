@@ -654,6 +654,7 @@ impl<L: Layout> Search<'_, L> {
                 }
                 continue;
             }
+            // A permanent sacrificed and a card exiled from a graveyard are both gone after it.
             let mut able = o.fodder & !gone;
             if o.action == CostAction::Tap {
                 able &= !tapped;
@@ -662,10 +663,10 @@ impl<L: Layout> Search<'_, L> {
             for x in takes.sorted(|slot| slot) {
                 let mut next_gone = gone;
                 let mut next_tapped = tapped;
-                if o.action == CostAction::Sacrifice {
-                    next_gone.insert(x);
-                } else {
+                if o.action == CostAction::Tap {
                     next_tapped.insert(x);
+                } else {
+                    next_gone.insert(x);
                 }
                 if o.taps_self {
                     next_tapped.insert(o.slot);

@@ -1,20 +1,23 @@
 //! What attacking does for a static ability and for triggers: a static ability that affects the
 //! tokens that are attacking, from when each becomes an attacking creature until it is removed
-//! from combat (see [CR 508.1k]), and abilities that a creature attacking causes to trigger an
+//! from combat (see [CR 508.1k]), one that affects the creatures that attack certain players
+//! (see [CR 508.1b]), and abilities that a creature attacking causes to trigger an
 //! additional time (see [CR 603.2d]).
 //!
+//! [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
 //! [CR 508.1k]: https://yawgatog.com/resources/magic-rules/#R5081k
 //! [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
 
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{ME, Pick, Resolve, THEM, advance_to, stack};
+use vellum_scenario::{GameFormat, P0, P1, P2, Scenario};
+use vellum_scenario_types::{ME, Pick, Player, Resolve, THEM, advance_to, stack};
 
-use crate::names;
+use crate::{names, props};
 
 const BUTCHER: &str = names::BONE_CAIRN_BUTCHER;
 const SKYRIDER: &str = names::STARRY_EYED_SKYRIDER;
 const SIEGE: &str = names::WINDCRAG_SIEGE;
+const OVIYA: &str = names::OVIYA_AUTOMECH_ARTISAN;
 
 /// "Mobilize 2".
 const VOICE: &str = names::VOICE_OF_VICTORY;
@@ -29,6 +32,7 @@ const HORDECALLER: &str = names::RAZORKIN_HORDECALLER;
 const WARDEN: &str = names::SOUL_WARDEN;
 const PREY: &str = names::PREY_UPON;
 const MURDER: &str = names::MURDER;
+const WALKER: &str = props::PLANESWALKER.card;
 const GIANT: &str = names::HILL_GIANT;
 const BEARS: &str = names::GRIZZLY_BEARS;
 const GOBLIN: &str = "Goblin Token";
@@ -167,6 +171,84 @@ pub const TOKENS_HAVE_FLYING: &[Scenario] = &[
             ME.controls(GOBLIN, 0),
             THEM.controls(GIANT, 1),
             THEM.life(20),
+        ]),
+];
+
+/// "Each creature that's attacking one of your opponents has trample." A Hill Giant blocked by
+/// Grizzly Bears tramples over them for 1.
+pub const ATTACKING_AN_OPPONENT: &[Scenario] = &[
+    Scenario::new("a creature attacking your opponent tramples over its blocker")
+        .interaction(&[GIANT])
+        .battlefield(P0, &[OVIYA, GIANT])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(GIANT),
+            ME.done_attacking(),
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.controls(BEARS, 0),
+            THEM.life(19),
+        ]),
+    Scenario::new("an opponent's creature attacking you has no trample")
+        .interaction(&[GIANT])
+        .at(1, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[OVIYA, BEARS])
+        .battlefield(P1, &[GIANT])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            THEM.passes(),
+            THEM.attacks_with(GIANT),
+            ME.chooses(DecisionKind::Blocker, BEARS),
+            ME.answers(DecisionKind::Blocker, Pick::Done),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.controls(BEARS, 0),
+            ME.life(20),
+        ]),
+    Scenario::new("a creature attacking your opponent's planeswalker has no trample")
+        .interaction(&[GIANT])
+        .battlefield(P0, &[OVIYA, GIANT])
+        .battlefield(P1, &[BEARS, WALKER])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(GIANT),
+            ME.chooses(DecisionKind::AttackTarget, WALKER),
+            ME.done_attacking(),
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.controls(BEARS, 0),
+            THEM.has_loyalty(WALKER, 3),
+            THEM.life(20),
+        ]),
+    // CR 102.3: every other player is an opponent, so a creature of one opponent that attacks
+    // another has trample.
+    Scenario::new("an opponent's creature attacking another of your opponents has trample")
+        .interaction(&[
+            GIANT,
+            names::ADELINE_RESPLENDENT_CATHAR,
+            names::URZA_LORD_HIGH_ARTIFICER,
+            names::REKI_THE_HISTORY_OF_KAMIGAWA,
+        ])
+        .seats(3)
+        .format(GameFormat::Commander)
+        .at(1, P1, TurnStep::PrecombatMain)
+        .command_zone(P0, &[names::ADELINE_RESPLENDENT_CATHAR])
+        .command_zone(P1, &[names::URZA_LORD_HIGH_ARTIFICER])
+        .command_zone(P2, &[names::REKI_THE_HISTORY_OF_KAMIGAWA])
+        .battlefield(P0, &[OVIYA])
+        .battlefield(P1, &[GIANT])
+        .battlefield(P2, &[BEARS])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            Player(P1).passes(),
+            Player(P1).attacks_with(GIANT),
+            Player(P1).answers(DecisionKind::AttackTarget, Pick::Player { player: P2 }),
+            Player(P2).chooses(DecisionKind::Blocker, BEARS),
+            advance_to(1, TurnStep::PostcombatMain),
+            Player(P2).controls(BEARS, 0),
+            Player(P2).life(39),
         ]),
 ];
 
@@ -336,6 +418,7 @@ pub const THE_OTHER_WORD: &[Scenario] = &[
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (BUTCHER, TOKENS_HAVE_DEATHTOUCH),
     (SKYRIDER, TOKENS_HAVE_FLYING),
+    (OVIYA, ATTACKING_AN_OPPONENT),
     (SIEGE, ATTACKING_TRIGGERS_AGAIN),
     (SIEGE, THE_OTHER_WORD),
 ];

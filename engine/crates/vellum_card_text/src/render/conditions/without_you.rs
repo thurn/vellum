@@ -22,6 +22,7 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::OwnedByController
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

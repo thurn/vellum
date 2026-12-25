@@ -269,6 +269,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::OwnedByController
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

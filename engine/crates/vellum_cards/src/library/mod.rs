@@ -85,6 +85,7 @@ mod given_embalm;
 pub mod given_rules;
 pub mod granted_storm;
 pub mod grants_and_reveals;
+mod graveyard_mana;
 pub mod instructions;
 pub(crate) mod interactions;
 mod kept_and_restricted;
@@ -286,6 +287,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     first_of_turn::BY_CARD,
     first_time::BY_CARD,
     forage::BY_CARD,
+    graveyard_mana::BY_CARD,
     gift_targets::BY_CARD,
     cant_be_attacked::BY_CARD,
     given_embalm::BY_CARD,

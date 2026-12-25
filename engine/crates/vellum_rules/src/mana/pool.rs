@@ -456,7 +456,9 @@ impl<L: Layout> Funds<L> {
         if !self.may_have_rich {
             return false;
         }
-        if t.can(Capability::RemembersMana) {
+        // A mana ability that exiles cards from a graveyard may not take the card being cast from
+        // there, which is on the stack by the time mana is paid (see CR 601.2a).
+        if t.can_either(Capability::RemembersMana, Capability::GraveyardOutlet) {
             let paying = Paying::casting(s, t, slot, face).owing(owes);
             return self.pays_for(s, t, cost, Bitboard::EMPTY, paying);
         }

@@ -530,6 +530,7 @@ pub(in crate::derive) fn printed(
         Filter::Tapped => permanent.tapped,
         Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

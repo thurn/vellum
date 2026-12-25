@@ -55,6 +55,7 @@ impl Filter {
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingPlayer(_)
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked

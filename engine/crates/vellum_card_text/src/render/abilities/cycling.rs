@@ -110,6 +110,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::InZone(_)
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked => unreachable!("a typecycling filter names only types"),

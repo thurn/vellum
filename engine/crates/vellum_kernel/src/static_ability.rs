@@ -576,11 +576,13 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // A Ring-bearer's memo is a layer input, and its controller is layer 2's.
         | Filter::RingBearer(_)
         // A creature that becomes an attacking creature or stops being one marks the results
-        // stale while a permanent's ability asks ([`Inputs::ATTACKERS`]).
+        // stale while a permanent's ability asks ([`Inputs::ATTACKERS`]), and so does a change of
+        // the player it attacks.
         | Filter::Attacking
         // A permanent's entry marks the results stale, and so does the beginning of a turn while
         // a permanent's ability asks ([`Inputs::TURN`]).
         | Filter::EnteredThisTurn
+        | Filter::AttackingPlayer(_)
         // Turning a permanent face up or face down marks the results stale (see CR 110.5).
         | Filter::FaceDown
         | Filter::Nameless

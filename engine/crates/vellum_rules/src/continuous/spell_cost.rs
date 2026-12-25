@@ -332,6 +332,7 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
 }
 
 /// A composed mana-value predicate can change only at one of its leaf thresholds.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn last_drop_in_filter(
     filter: Filter,
     whole: Filter,
@@ -427,6 +428,7 @@ fn last_drop_in_filter(
         | Filter::InZone(_)
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked => None,

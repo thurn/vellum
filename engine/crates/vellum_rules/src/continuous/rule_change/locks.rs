@@ -296,6 +296,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Owned(_)
         | Filter::OwnedByController
         | Filter::EnchantedByYou
+        | Filter::AttackingPlayer(_)
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Targets { .. } => true,

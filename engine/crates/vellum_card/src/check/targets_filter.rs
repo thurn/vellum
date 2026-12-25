@@ -49,6 +49,7 @@ impl Scope<'_> {
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingPlayer(_)
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked
@@ -226,6 +227,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Tapped
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

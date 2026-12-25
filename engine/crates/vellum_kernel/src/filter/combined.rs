@@ -4,7 +4,7 @@
 //! Implements: CR 115.9b, CR 115.9c, CR 700.9
 
 use vellum_card::{
-    CastingOption, Face, Objects, Recipients, Stat, StatValue, Subtype, Words, Zone,
+    CastingOption, Face, Objects, Players, Recipients, Stat, StatValue, Subtype, Words, Zone,
 };
 
 use super::{Evaluate, Filter, is_for};
@@ -12,7 +12,7 @@ use crate::definition::Definition;
 use crate::ids::{Seat, SlotId as _};
 use crate::layout::Layout;
 use crate::memos::LinkKind;
-use crate::object::{AbilityMask as _, AttackTarget};
+use crate::object::{AbilityMask as _, AttackTarget, Object};
 use crate::query::zone_characteristics::SoFar;
 use crate::state::State;
 use crate::table::GameTable;
@@ -106,6 +106,7 @@ pub(super) fn combined<L: Layout>(
             greatest_of_controller(s, t, slot, stat, types)
         }
         Filter::AttackingYouOrYourPlaneswalkers => attacks_you_or_yours(s, slot, you),
+        Filter::AttackingPlayer(players) => attacks_one_of(s.object(slot), players, you),
         Filter::SharesNameWithAnother(other) => {
             super::names::shares_with_another(s, t, slot, other, (you, words, wide))
         }
@@ -198,6 +199,20 @@ pub(super) fn combined<L: Layout>(
         | Filter::OneOf(_)
         | Filter::InZone(_) => filter.matches_x(s, t, slot, you, words, x),
     }
+}
+
+/// Whether `object` is attacking one of `players` as `you` names them, and not a planeswalker or a
+/// battle (see [CR 508.1b]): each attacker attacks a "player, planeswalker, or battle". One whose
+/// planeswalker or battle was removed from combat attacks no player (see [CR 506.4c]): "It
+/// continues to be an attacking creature, although it is not attacking any player, planeswalker,
+/// or battle."
+///
+/// [CR 506.4c]: https://yawgatog.com/resources/magic-rules/#R5064c
+/// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
+#[cold]
+#[inline(never)]
+pub fn attacks_one_of<L: Layout>(object: &Object<L>, players: &Players, you: Seat) -> bool {
+    matches!(object.attack_target(), Some(AttackTarget::Player(player)) if is_for(players, player, you))
 }
 
 /// Whether the creature in `slot` is attacking `you` or a planeswalker `you` control (see
@@ -456,6 +471,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::OwnedByController
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

@@ -4,8 +4,8 @@
 use vellum_card::words::Words;
 use vellum_card::{
     Ability, AbilityKind, Amount, CardDef, Comparison, Condition, CostAction, CostPart,
-    CounterKind, Face, Filter, ManaCost, Measure, Node, Objects, Players, Span, Supertypes, Tally,
-    Types, Zone,
+    CounterKind, Face, Filter, ManaCost, Measure, Modification, Node, Objects, Players, Span,
+    Supertypes, Tally, Types, Zone,
 };
 use vellum_engine::TurnStep;
 use vellum_scenario::{Action, P0, Permanent};
@@ -83,19 +83,23 @@ pub(super) fn append_power_and_condition_openings(
 
                 // When `power >= 2`, a single creature with `power - 1` cannot pay the cost,
                 // killing `TotalPower(n)` -> `TotalPower(n - 1)`.
-                if power >= 2 {
+                if power >= 2
+                    && let Some(creature) = short_creature(face, power - 1)
+                {
                     let mut short = Opening::new(
                         def,
                         place,
                         format!("cannot pay ability {index} with power {}", power - 1),
                     );
                     let mut res = lands.clone();
-                    res.push(
-                        Permanent::new(props::COLORLESS_CREATURE.card)
-                            .counters(CounterKind::PlusOne, power - 1),
-                    );
+                    res.push(creature);
                     clear_other_creatures(&mut short, def);
                     short.fund(def, &res);
+                    // The assertion asks about every ability of the source, and a tapped source
+                    // can still be crewed but can't activate an ability whose cost has {T}.
+                    if another_ability_taps(face, usize::from(index)) {
+                        tap_source(&mut short, def);
+                    }
                     short.stimuli = vec![
                         Stimulus::Act(ME.can_activate(source, false)),
                         Stimulus::Keep,
@@ -124,6 +128,67 @@ pub(super) fn append_power_and_condition_openings(
             }
         }
     }
+}
+
+/// An untapped creature with `power` as the source with `face` leaves it, which can't pay a cost
+/// that asks for more: one whose power no static ability of `face` changes, as "Other artifact creatures
+/// you control get +2/+2." would. `None` where the face affects each creature tried.
+fn short_creature(face: &Face, power: u8) -> Option<Permanent> {
+    let affected = |card: &'static str| {
+        let def = CARDS.get(card);
+        (face.abilities.iter())
+            .filter_map(Ability::layer)
+            .filter(|spec| spec.modifications.iter().any(changes_power))
+            .any(|spec| {
+                let (Objects::All { filter, .. } | Objects::Other(&Objects::All { filter, .. })) =
+                    spec.affected
+                else {
+                    return false;
+                };
+                def.is_some_and(|def| matches(filter, def, P0, Zone::Battlefield))
+            })
+    };
+    [
+        (props::COLORLESS_CREATURE.card, 0),
+        (props::VANILLA.card, 2),
+    ]
+    .into_iter()
+    .filter(|&(card, _)| !affected(card))
+    .find_map(|(card, printed)| {
+        let counters = power.checked_sub(printed)?;
+        Some(Permanent::new(card).counters(CounterKind::PlusOne, counters))
+    })
+}
+
+/// Whether `modification` changes a creature's power or may do so.
+fn changes_power(modification: &Modification) -> bool {
+    matches!(
+        modification,
+        Modification::DefinePt { .. }
+            | Modification::ModifyPt(..)
+            | Modification::ModifyPtLarge(..)
+            | Modification::MultiplyPt { .. }
+            | Modification::ModifyPtBy { .. }
+            | Modification::SetBasePt(..)
+            | Modification::SwitchPt
+    )
+}
+
+/// Whether an activated ability of `face` other than the one at `index` has {T} in its cost.
+fn another_ability_taps(face: &Face, index: usize) -> bool {
+    (face.abilities.iter().enumerate()).any(|(i, a)| {
+        i != index && a.kind() == AbilityKind::Activated && a.cost().does(CostAction::Tap)
+    })
+}
+
+/// Starts with player 0's permanents named as `def` tapped.
+fn tap_source(out: &mut Opening, def: &CardDef) {
+    let mine = &mut out.start.setup.players[P0.index()];
+    let mut board = mine.permanents.to_vec();
+    for perm in board.iter_mut().filter(|p| p.card == def.name) {
+        perm.tapped = true;
+    }
+    mine.permanents = Vec::leak(board);
 }
 
 /// The openings of each activated ability whose condition `classify` accepts: the condition met
@@ -380,12 +445,7 @@ fn emit_condition_openings(
         tapped.start = tapped.start.at(TURN, P0, TurnStep::PrecombatMain);
         if apply(&mut tapped, true, lands) {
             give_an_action(&mut tapped, kind);
-            let mine = &mut tapped.start.setup.players[P0.index()];
-            let mut board = mine.permanents.to_vec();
-            for perm in board.iter_mut().filter(|p| p.card == def.name) {
-                perm.tapped = true;
-            }
-            mine.permanents = Vec::leak(board);
+            tap_source(&mut tapped, def);
             tapped
                 .stimuli
                 .push(Stimulus::Act(ME.can_activate(face_name, false)));

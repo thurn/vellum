@@ -10,7 +10,8 @@ use crate::pending::{MOST_OUTLET_CARDS, MOST_OUTLET_PAID};
 /// What an outlet mana ability's cost takes besides `{T}`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OutletCost {
-    /// One permanent sacrificed, or up to [`MOST_OUTLET_PAID`] tapped.
+    /// One permanent sacrificed, up to [`MOST_OUTLET_PAID`] tapped, or one card exiled from a
+    /// graveyard.
     One(CostAction, Chosen),
     /// Forage's two ways to pay (see CR 701.61a): three cards exiled from a graveyard, or a
     /// Food sacrificed. They take objects of different zones, so the first object chosen says
@@ -46,10 +47,11 @@ impl OutletCost {
 
 /// What the cost of an outlet mana ability takes: a mana ability with no mana in its cost whose
 /// cost is one [`CostPart::Chosen`] part that sacrifices one permanent on the battlefield or
-/// taps up to [`MOST_OUTLET_PAID`], with or without `{T}`, or `{T}` and forage, or `{T}` and
-/// collecting evidence of at most [`MOST_OUTLET_CARDS`], which cards of mana value 1 reach in that
-/// many. It produces one
-/// kind of mana, any one color, or two mana in any combination of colors ([`adds_two_colors`]).
+/// taps up to [`MOST_OUTLET_PAID`], with or without `{T}`, or `{T}` and one of these: forage, one
+/// card exiled from a graveyard, as Molt Tender's "{T}, Exile a card from your graveyard: Add one
+/// mana of any color" has, or collecting evidence of at most [`MOST_OUTLET_CARDS`], which cards of
+/// mana value 1 reach in that many. It produces one kind of mana, any one color, or two mana in
+/// any combination of colors ([`adds_two_colors`]).
 /// [`outlet_takes`] says how many objects each way takes.
 #[inline]
 pub fn outlet_part(a: &Ability) -> Option<OutletCost> {
@@ -81,6 +83,12 @@ fn cost_of(a: &Ability) -> Option<OutletCost> {
         _ => return None,
     };
     let valid_part = match cost {
+        // The most mana these add is bounded by their sources, each of which {T} uses once.
+        OutletCost::One(CostAction::Exile, chosen) => {
+            a.cost().does(CostAction::Tap)
+                && chosen.zone == Zone::Graveyard
+                && chosen.measure == Measure::Count(1)
+        }
         OutletCost::One(action, chosen) => {
             matches!(action, CostAction::Sacrifice | CostAction::Tap)
                 && chosen.zone == Zone::Battlefield

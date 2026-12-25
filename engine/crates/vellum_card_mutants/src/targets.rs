@@ -350,6 +350,15 @@ fn parts_with(
                 .map(|(name, who)| (name, Filter::Owned(leak(who))))
                 .collect()
         }
+        // Attacking other players, or anyone or anything.
+        Filter::AttackingPlayer(who) => {
+            let swap = |p| valid(rebuild(Filter::AttackingPlayer(leak(p))));
+            operands::chooser_matching(*who, &swap)
+                .into_iter()
+                .map(|(name, who)| (name, Filter::AttackingPlayer(leak(who))))
+                .chain([("filter attacking anyone".to_owned(), Filter::Attacking)])
+                .collect()
+        }
         Filter::RingBearer(who) => {
             operands::chooser_matching(*who, &|p| valid(rebuild(Filter::RingBearer(leak(p)))))
                 .into_iter()
