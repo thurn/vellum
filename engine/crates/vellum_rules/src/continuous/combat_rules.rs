@@ -19,7 +19,7 @@ use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{AttackTarget, RuleKind, Rules, State};
+use crate::state::{AttackTarget, RuleId, RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 pub use blocked_by::blocker_bounds;
 pub(crate) use blocked_by::refuses_blocker;
@@ -236,8 +236,9 @@ pub(crate) fn any_rule_in_force<L: Layout>(
 /// Whether each blocking restriction on `blocker` allows it to block `attacker`
 /// (see [CR 509.1b]): "If any restrictions are being disobeyed, the declaration of
 /// blockers is illegal." Each rule's filter is read against the attacker's current
-/// characteristics. The card table accepts filters that use the blocker's words
-/// or controller only when the rule comes from the blocker's own static ability.
+/// characteristics, for the controller and with the words of the permanent whose static ability
+/// makes the rule: the blocker, or each Aura or Equipment attached to it (see CR 109.5). The card
+/// table accepts no filter that uses either in a rule that a resolved effect started.
 ///
 /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
 #[cold]
@@ -256,11 +257,37 @@ pub(crate) fn blocks_only_allows<L: Layout>(
         .common(of_kind)
         .iter()
         .all(|id| {
-            let Governed::BlocksOnly { attackers, .. } = t.rule(id).what else {
+            let Governed::BlocksOnly {
+                blockers,
+                attackers,
+            } = t.rule(id).what
+            else {
                 unreachable!("a rule restricting a blocker's attackers");
             };
-            attackers.matches(s, t, attacker, s.controller(blocker), &s.words_of(blocker))
+            let allowed_by =
+                |maker| attackers.matches(s, t, attacker, s.controller(maker), &s.words_of(maker));
+            if blockers == Objects::AttachedTo {
+                attached_makers(s, t, blocker, id).all(allowed_by)
+            } else {
+                allowed_by(blocker)
+            }
         })
+}
+
+/// The Auras and Equipment attached to the creature in `slot` that make the rule `id` about it
+/// now: each still has the static ability, whose condition holds.
+fn attached_makers<'a, L: Layout>(
+    s: &'a State<L>,
+    t: &'a GameTable,
+    slot: L::Slot,
+    id: RuleId,
+) -> impl Iterator<Item = L::Slot> + 'a {
+    s.battlefield().iter().copied().filter(move |&permanent| {
+        s.object(permanent).attached_to() == Some(slot)
+            && object_rules(s, t, permanent).contains(id)
+            && (!s.abilities_may_be_lost() || maker_of(s, t, permanent, id).is_some())
+            && own_condition_holds(s, t, permanent, id)
+    })
 }
 
 /// The combat rules in force for `player` ([`RuleKind::CombatLimit`], [`RuleKind::AttackCost`]

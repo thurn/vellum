@@ -140,7 +140,8 @@ fn affected_combat(
 }
 
 /// Whether a `BlocksOnly` attacker filter reads the source object's controller or text words,
-/// which the kernel allows only when `blockers == Objects::This` on a static ability.
+/// which the kernel allows only of a static ability. Such a rule of a creature is not turned into
+/// one about what the creature is attached to.
 fn reads_block_rule_source(filter: Filter) -> bool {
     match filter {
         Filter::SubtypeWord(_) | Filter::ColorWords(_) | Filter::Whose(_) | Filter::Owned(_) => {

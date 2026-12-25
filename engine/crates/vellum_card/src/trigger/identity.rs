@@ -69,6 +69,9 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::PutIntoExile { from: a } => {
                 matches!(other, TriggerEvent::PutIntoExile { from: b } if a == b)
             }
+            TriggerEvent::PermanentOrCardPutIntoExile { from: a } => {
+                matches!(other, TriggerEvent::PermanentOrCardPutIntoExile { from: b } if a == b)
+            }
             TriggerEvent::State(a) => {
                 matches!(other, TriggerEvent::State(b) if std::ptr::eq(*a, *b))
             }
@@ -176,7 +179,8 @@ impl std::hash::Hash for TriggerEvent {
                 to,
                 no_greater_mana_value,
             } => (to, no_greater_mana_value).hash(h),
-            TriggerEvent::PutIntoExile { from } => from.hash(h),
+            TriggerEvent::PutIntoExile { from }
+            | TriggerEvent::PermanentOrCardPutIntoExile { from } => from.hash(h),
             TriggerEvent::Blocks { what: by }
             | TriggerEvent::BecomesBlocked { by }
             | TriggerEvent::BlocksOrBecomesBlocked { by } => {

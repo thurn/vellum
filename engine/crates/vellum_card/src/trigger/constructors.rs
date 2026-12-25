@@ -157,6 +157,28 @@ impl Trigger {
         Trigger::of(TriggerEvent::PutIntoExile { from }, Subject::A(card)).batched()
     }
 
+    /// "Whenever one or more [permanents] and/or [cards in a graveyard] are put into exile", what
+    /// `object` accepts put there from `from`, tokens included
+    /// ([`TriggerEvent::PermanentOrCardPutIntoExile`]).
+    pub const fn permanent_or_card_put_into_exile(from: ZoneSet, object: Filter) -> Trigger {
+        Trigger::of(
+            TriggerEvent::PermanentOrCardPutIntoExile { from },
+            Subject::A(object),
+        )
+        .batched()
+    }
+
+    /// Whether this is "whenever one or more ... are put into exile"
+    /// ([`TriggerEvent::PutIntoExile`], [`TriggerEvent::PermanentOrCardPutIntoExile`]).
+    pub const fn is_batched_exile(&self) -> bool {
+        self.batched
+            && matches!(
+                self.event,
+                TriggerEvent::PutIntoExile { .. }
+                    | TriggerEvent::PermanentOrCardPutIntoExile { .. }
+            )
+    }
+
     /// "Whenever [whose] discard a card."
     pub const fn discards(whose: Players) -> Trigger {
         Trigger::of(TriggerEvent::Discards, Subject::A(Filter::Any)).whose(whose)

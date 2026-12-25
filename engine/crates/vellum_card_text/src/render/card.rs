@@ -147,7 +147,7 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
             continue;
         }
         if let Some((text, spoken)) = (ctx.attached_identity(&face.abilities[index..]))
-            .or_else(|| ctx.umbra_armor_otherwise(&face.abilities[index..]))
+            .or_else(|| ctx.attached_otherwise(&face.abilities[index..]))
         {
             lines.push(with_flavor_word(face, index, text));
             said = spoken - 1;

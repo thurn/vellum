@@ -27,7 +27,18 @@ impl<L: Layout> Scene<'_, L> {
         let s = self.s;
         let info = self.subject.info;
         let carried = if info.carries_group() {
-            s.carried_group(info)
+            let group = s.carried_group(info);
+            // What "one or more ... are put into exile" triggered on is found in exile alone
+            // (see CR 400.7e): a commander's card, parted from the permanent that was exiled,
+            // may have gone to the command zone (see CR 903.9c).
+            let exiled = crate::stack::trigger::ability(self.t, &self.subject.of)
+                .trigger()
+                .is_some_and(vellum_card::Trigger::is_batched_exile);
+            if exiled {
+                group & s.in_zone(Zone::Exile)
+            } else {
+                group
+            }
         } else {
             self.triggered_on()
                 .map_or(Bitboard::EMPTY, |object| s.exiled_together(object.slot))

@@ -95,7 +95,29 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
                 # XMage asks whether to return a permanent, then takes it from the
                 # target queue without treating it as a target of the ability.
                 return (True, "addTarget")
+            if (
+                choose["kind"] == "Choose"
+                and choose.get("optional")
+                and move["kind"] == "BecomeCopy"
+            ):
+                # "You may have Lazav become a copy of a creature card exiled with it" asks a
+                # yes or no first. "You may choose a creature card from among them" (Kaya,
+                # Spirits' Justice) asks once, for up to one. Both take the card as a target.
+                return (xmage_classes.uses(card, "chooseUse"), "addTarget")
     return exporter.cards.may_choose(card)
+
+
+def exiles_chosen_graveyard_card(exporter: Exporter, card: str) -> bool:
+    """Whether the pick open now is the one of "exile a card from a graveyard", which XMage takes
+    from its choice queue because the card is no target (Kaya, Spirits' Justice)."""
+    return exporter.may_choose is None and any(
+        choose["kind"] == "Choose"
+        and choose.get("objects") == "All Graveyard"
+        and exile["kind"] == "Exile"
+        and exile.get("objects") == "Those"
+        for ability in exporter.cards.abilities(card)
+        for choose, exile in pairwise(cast(list[Json], ability.get("instructions", [])))
+    )
 
 
 def granted_hand_put(cards: Cards, source: str) -> str | None:

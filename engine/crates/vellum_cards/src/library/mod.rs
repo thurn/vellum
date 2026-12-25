@@ -40,6 +40,7 @@ mod constrained_choices;
 pub mod continuous;
 pub mod control_changes;
 pub mod copies;
+mod copies_of_exiled;
 pub mod copies_of_graveyard_cards;
 pub mod cost_took;
 pub mod costs;
@@ -237,6 +238,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     combat::BY_CARD,
     combat_and_exile::BY_CARD,
     combat_costs::BY_CARD,
+    copies_of_exiled::BY_CARD,
     combat_damage_dealt::BY_CARD,
     combat_roles::BY_CARD,
     continuous::BY_CARD,

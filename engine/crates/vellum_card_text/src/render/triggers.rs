@@ -369,6 +369,9 @@ impl Ctx {
                 self.graveyard_trigger_text(trigger)
             }
             TriggerEvent::PutIntoExile { from } => self.exile_trigger_text(trigger, from),
+            TriggerEvent::PermanentOrCardPutIntoExile { from } => {
+                self.exile_of_either_text(trigger, from)
+            }
             TriggerEvent::Draws(draws) => {
                 let card = drawn_card(draws, trigger.whose);
                 format!("whenever {} {card}", player_verb("draw"))
@@ -459,6 +462,7 @@ impl Ctx {
             | TriggerEvent::PutIntoGraveyard { .. }
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::PutIntoExile { .. }
+            | TriggerEvent::PermanentOrCardPutIntoExile { .. }
             | TriggerEvent::Cycles
             | TriggerEvent::PlaysFrom { lands: true, .. }
             | TriggerEvent::DiesOrExiled
@@ -706,6 +710,7 @@ impl Ctx {
             | TriggerEvent::PutIntoGraveyard { .. }
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::PutIntoExile { .. }
+            | TriggerEvent::PermanentOrCardPutIntoExile { .. }
             | TriggerEvent::LastCounterRemoved(_)
             | TriggerEvent::CountersPut(_)
             | TriggerEvent::State(_) => String::new(),

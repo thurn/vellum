@@ -15,7 +15,7 @@ impl Ctx {
         if self.carried_cast_spell {
             return "that spell".to_owned();
         }
-        if self.carries_entrants() {
+        if self.carries_entrants() || self.trigger.is_some_and(crate::Trigger::is_batched_exile) {
             return "them".to_owned();
         }
         // "Exile those tokens when this creature leaves the battlefield."

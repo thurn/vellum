@@ -242,6 +242,22 @@ impl Ctx {
         )
     }
 
+    /// "Whenever one or more creatures you control and/or creature cards in your graveyard are put
+    /// into exile" ([`TriggerEvent::PermanentOrCardPutIntoExile`]).
+    pub(super) fn exile_of_either_text(&mut self, trigger: &Trigger, from: ZoneSet) -> String {
+        let mut said = Vec::new();
+        if from.contains(Zone::Battlefield) {
+            said.extend(self.batched_subject(trigger, Kind::Permanent));
+        }
+        if from.contains(Zone::Graveyard)
+            && let Subject::A(filter) = trigger.subject
+        {
+            let kind = Kind::of_zone(Zone::Graveyard);
+            said.push(self.noun(filter, kind).plural(kind));
+        }
+        format!("whenever {} are put into exile", said.join(" and/or "))
+    }
+
     /// A card arriving in or leaving a graveyard: "when this card is put into your graveyard
     /// from your library", "whenever an instant or sorcery card leaves your graveyard".
     pub(super) fn graveyard_trigger_text(&mut self, trigger: &Trigger) -> String {

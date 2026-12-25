@@ -239,6 +239,13 @@ impl Ability {
             && self.names(|objects| matches!(objects, Objects::Carried))
     }
 
+    /// Whether its effect names the cards that a "one or more ... are put into exile" trigger is
+    /// about: "you may choose a creature card from among them" ([`Objects::Carried`]).
+    pub fn names_exiled_batch(&self) -> bool {
+        self.trigger().is_some_and(crate::Trigger::is_batched_exile)
+            && self.names(|objects| matches!(objects, Objects::Carried))
+    }
+
     /// Whether its intervening "if" or its effect reads the mana spent to cast what a "one or
     /// more permanents enter" trigger is about ([`crate::Amount::ManaSpentOnEntrants`]).
     pub fn reads_mana_spent_on_entrants(&self) -> bool {

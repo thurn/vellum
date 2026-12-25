@@ -159,11 +159,10 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         },
         // From one of the zones, or from another of a card that names one.
         Event::PutIntoExile { from } => Event::PutIntoExile {
-            from: if from == ZoneSet::GRAVEYARD {
-                ZoneSet::BATTLEFIELD
-            } else {
-                ZoneSet::GRAVEYARD
-            },
+            from: other_exile_zone(from),
+        },
+        Event::PermanentOrCardPutIntoExile { from } => Event::PermanentOrCardPutIntoExile {
+            from: other_exile_zone(from),
         },
         // One kind of counter, or any.
         Event::CountersPut(Some(_)) => Event::CountersPut(None),
@@ -257,4 +256,14 @@ pub(super) fn event_filter_flips(trigger: &Trigger, node: &str) -> Neighbours<Tr
             )
         })
         .collect()
+}
+
+/// Another zone for a "put into exile" trigger to look back on: graveyards, or the battlefield of
+/// a trigger that names graveyards alone.
+fn other_exile_zone(from: ZoneSet) -> ZoneSet {
+    if from == ZoneSet::GRAVEYARD {
+        ZoneSet::BATTLEFIELD
+    } else {
+        ZoneSet::GRAVEYARD
+    }
 }

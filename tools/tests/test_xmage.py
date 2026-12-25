@@ -4611,6 +4611,44 @@ def test_a_name_starting_with_a_digit_still_names_a_java_class() -> None:
     assert name == "Card70000LightYearsFromHomeVellumTest"
 
 
+@pytest.mark.parametrize("asks", [True, False])
+def test_a_card_in_exile_to_copy_is_taken_as_a_target(
+    monkeypatch: pytest.MonkeyPatch, asks: bool
+) -> None:
+    # "You may have ~ become a copy of a creature card exiled with it" is a yes or no and then a
+    # target, and "you may choose a creature card from among them" is up to one target.
+    name = "Made-Up Shapeshifter"
+    instructions = [
+        {"kind": "Choose", "objects": "Matching", "optional": True},
+        {"kind": "BecomeCopy", "objects": "This"},
+    ]
+    ability = {"index": "Own 0", "kind": "Triggered", "instructions": instructions}
+    faces: card_facts.Json = {name: {"faces": [{"name": name, "abilities": [ability]}]}}
+    exporter = cast(xmage.Exporter, SimpleNamespace(cards=card_facts.Cards(faces)))
+
+    def uses(_card: str, _name: str) -> bool:
+        return asks
+
+    monkeypatch.setattr(xmage_optional.xmage_classes, "uses", uses)
+    assert xmage_optional.optional_pick(exporter, name) == (asks, "addTarget")
+
+
+def test_a_card_exiled_from_a_graveyard_is_a_choice_unless_another_is_open() -> None:
+    name = "Made-Up Warden"
+    instructions = [
+        {"kind": "Choose", "objects": "All Graveyard"},
+        {"kind": "Exile", "objects": "Those"},
+    ]
+    ability = {"index": "Own 0", "kind": "Loyalty", "instructions": instructions}
+    faces: card_facts.Json = {name: {"faces": [{"name": name, "abilities": [ability]}]}}
+    cards = card_facts.Cards(faces)
+    for open_choice, expected in ((None, True), ("addTarget", False)):
+        exporter = cast(
+            xmage.Exporter, SimpleNamespace(cards=cards, may_choose=open_choice)
+        )
+        assert xmage_optional.exiles_chosen_graveyard_card(exporter, name) == expected
+
+
 def test_a_choice_of_another_graveyard_card_is_one_pick_with_no_yes_or_no() -> None:
     # "If you sacrificed a permanent this way, you may return another permanent card from your
     # graveyard to your hand": XMage asks for up to one card.

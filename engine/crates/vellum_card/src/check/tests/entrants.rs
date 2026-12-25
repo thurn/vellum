@@ -1,11 +1,13 @@
 //! What a "whenever one or more ... enter" ability may say of the permanents that entered
-//! ([`Objects::Carried`], [`Amount::ManaSpentOnEntrants`]), which no other enters ability keeps.
+//! ([`Objects::Carried`], [`Amount::ManaSpentOnEntrants`]), which no other enters ability keeps,
+//! and "whenever one or more ... are put into exile" of the cards that were.
 
 use super::checked;
 use crate::ability::Ability;
 use crate::effect::build::{create_copy, destroy, draw, sacrifice, you};
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
+use crate::ids::ZoneSet;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 const TOGETHER: Trigger = Trigger::of(TriggerEvent::Enters, Subject::A(Filter::Any)).batched();
@@ -84,4 +86,32 @@ fn events_that_keep_a_number_are_batched_and_name_no_object() {
     for refused in [&DESTROYS, &ONE_AT_A_TIME, &ANYONE_UNTAPS] {
         assert!(checked(refused).is_err());
     }
+}
+
+static COPIES_EXILED: [Ability; 1] =
+    [
+        Ability::triggered(&Trigger::put_into_exile(ZoneSet::GRAVEYARD, Filter::Any))
+            .effect(&create_copy(you(), Objects::Carried)),
+    ];
+static COPIES_EITHER: [Ability; 1] =
+    [
+        Ability::triggered(&Trigger::permanent_or_card_put_into_exile(
+            ZoneSet::BATTLEFIELD,
+            Filter::Any,
+        ))
+        .effect(&create_copy(you(), Objects::Carried)),
+    ];
+static FROM_HAND: [Ability; 1] = [
+    Ability::triggered(&Trigger::permanent_or_card_put_into_exile(
+        ZoneSet::HAND,
+        Filter::Any,
+    ))
+    .effect(&draw(you(), 1)),
+];
+
+#[test]
+fn cards_put_into_exile_together_are_carried() {
+    assert_eq!(checked(&COPIES_EXILED), Ok(()));
+    assert_eq!(checked(&COPIES_EITHER), Ok(()));
+    assert!(checked(&FROM_HAND).is_err());
 }
