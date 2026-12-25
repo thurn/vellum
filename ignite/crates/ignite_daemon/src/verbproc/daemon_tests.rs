@@ -195,3 +195,105 @@ fn a_verb_process_finishes_through_the_daemon_over_the_socket() {
     }
     assert!(steps.by_handle(&handle).is_none(), "the activity ended");
 }
+
+/// When the daemon stops a verb while a remote build is in flight, the build exits with a
+/// failure before the mirror thread's next poll reaches the verb process. Polling on a failed
+/// build reply syncs the stop state before `ensure` returns, so callers (such as a native
+/// sweep) report a stop instead of a broken build.
+#[test]
+fn a_failed_remote_build_syncs_a_daemon_stop_before_returning() {
+    use ignite_core::fakes::FakeHost;
+    use ignite_core::protocol::host::{BuildReply, Hello, PROTOCOL_VERSION, RequestIds};
+    use ignite_core::traits::{BuildResult, Builds};
+
+    let host = Arc::new(FakeHost::default());
+    let handle = Handle::new("N-9").unwrap();
+    let link = Arc::new(super::link::Link::new(
+        host.clone(),
+        Hello {
+            handle: handle.clone(),
+            protocol: PROTOCOL_VERSION,
+            executable: "1a2b3c4".to_owned(),
+            pid: 42,
+        },
+        timing(),
+    ));
+    let steps = Steps::new(Arc::new(FakeClock::new(T0)));
+    let activity = steps.begin(
+        crate::steps::Kind::Verb("native-sweep".to_owned()),
+        crate::steps::Work::default(),
+    );
+    link.attach(&activity);
+    let tree = TreeId::new("landing-4").unwrap();
+    host.script_build(
+        &tree,
+        "app",
+        BuildReply::Failed {
+            output: PathBuf::from("/tmp/build.log"),
+            usage: Usage::default(),
+        },
+    );
+    // The daemon asks the verb to stop without any mirror thread polling in between.
+    host.request_stop().unwrap();
+    let remote = Arc::new(super::remote::Remote {
+        link,
+        ids: Arc::new(RequestIds::new(handle)),
+        clock: Arc::new(FakeClock::new(T0)),
+        notes: PathBuf::new(),
+    });
+    let builds = super::remote::RemoteBuilds::new(remote, Arc::new(|_, _| true));
+    let _entered = activity.enter();
+    assert!(!crate::steps::stop_requested());
+    let result = builds.ensure(&tree, "app", &[]);
+    assert!(matches!(result, BuildResult::Failed { .. }));
+    assert!(
+        crate::steps::stop_requested(),
+        "a failed remote build must sync a daemon stop before returning"
+    );
+}
+
+/// When the daemon refuses a remote command because a stop was asked before the mirror thread
+/// polled, polling on the refusal syncs the stop state before `run` returns.
+#[test]
+fn a_refused_remote_command_syncs_a_daemon_stop_before_returning() {
+    use ignite_core::fakes::FakeHost;
+    use ignite_core::protocol::host::{Hello, PROTOCOL_VERSION, RequestIds};
+    use ignite_core::traits::Launcher;
+
+    let scratch = Scratch::new("remote-cmd-stop");
+    let host = Arc::new(FakeHost::default());
+    let handle = Handle::new("N-10").unwrap();
+    let link = Arc::new(super::link::Link::new(
+        host.clone(),
+        Hello {
+            handle: handle.clone(),
+            protocol: PROTOCOL_VERSION,
+            executable: "1a2b3c4".to_owned(),
+            pid: 42,
+        },
+        timing(),
+    ));
+    let steps = Steps::new(Arc::new(FakeClock::new(T0)));
+    let activity = steps.begin(
+        crate::steps::Kind::Verb("native-sweep".to_owned()),
+        crate::steps::Work::default(),
+    );
+    link.attach(&activity);
+    // The daemon asks the verb to stop without any mirror thread polling in between.
+    host.request_stop().unwrap();
+    let remote = Arc::new(super::remote::Remote {
+        link,
+        ids: Arc::new(RequestIds::new(handle)),
+        clock: Arc::new(FakeClock::new(T0)),
+        notes: scratch.home.clone(),
+    });
+    let launcher = super::remote::RemoteLauncher(remote);
+    let _entered = activity.enter();
+    assert!(!crate::steps::stop_requested());
+    let result = launcher.run(&spec(&["cargo", "test"]));
+    assert_eq!(result.exit, None);
+    assert!(
+        crate::steps::stop_requested(),
+        "a refused remote command must sync a daemon stop before returning"
+    );
+}

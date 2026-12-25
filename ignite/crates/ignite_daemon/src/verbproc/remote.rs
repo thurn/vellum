@@ -139,6 +139,8 @@ impl Launcher for RemoteLauncher {
                 Ok(RunReply::Started { run }) => break run,
                 Ok(RunReply::Waiting { what }) => wait.show(what),
                 Ok(RunReply::Refused { reason }) => {
+                    // The daemon may have stopped this verb before the mirror thread polled.
+                    let _ = remote.link.poll();
                     return self.failed(&counter, &format!("the daemon refused it: {reason}"));
                 }
                 Err(error) => {
@@ -147,7 +149,14 @@ impl Launcher for RemoteLauncher {
             }
         };
         drop(wait);
-        wait_for(&RunDir::at(run), &|| steps::stop_requested() || cancelled())
+        let result = wait_for(&RunDir::at(run), &|| steps::stop_requested() || cancelled());
+        // The daemon ends a running command as soon as it receives a stop, before the mirror
+        // thread's next poll reaches this process. Sync the stop state before returning a
+        // non-zero exit so callers treat it as a stop rather than a failed command.
+        if result.exit != Some(0) {
+            let _ = remote.link.poll();
+        }
+        result
     }
 }
 
@@ -659,6 +668,13 @@ impl RemoteBuilds {
             match remote.build_call(&call) {
                 Ok(BuildReply::Waiting { what }) => wait.show(what),
                 Ok(reply) => {
+                    // The daemon ends an in-flight build as soon as it receives a stop, before
+                    // the mirror thread's next poll reaches this process. Sync the stop state
+                    // before returning a failure so callers treat it as a stop rather than a
+                    // broken build.
+                    if matches!(reply, BuildReply::Failed { .. }) {
+                        let _ = remote.link.poll();
+                    }
                     return reply
                         .into_result()
                         .expect("only a waiting build has no result");
