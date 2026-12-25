@@ -215,11 +215,15 @@ fn dock_foot(profile: Profile, bounds: Rect) -> f32 {
     bounds.bottom() + DOCK_BOTTOM - (DOCK_BOTTOM * scale - t * size::SHORT_DOCK_BOTTOM_TIGHTEN)
 }
 
+/// The least scale at which a dock shrinks to stay below the stack, where its buttons are still
+/// larger than the smallest control.
+const LEAST_DOCK_FIT: f32 = 0.75;
+
 /// On short windows (< `size::SHORT_WINDOW_HEIGHT`), wraps `dock` in an unscaled holder so
 /// the dock itself scales down into the bottom-right corner without pulling or scaling any
 /// anchored prompt controls (such as divide steppers or pile overlays) later added as siblings.
 pub(super) fn scale_short_dock(dock: Element, profile: Profile) -> Element {
-    scale_short_dock_above(dock, profile, 0.0)
+    scale_dock_above(dock, profile, 0.0, 1.0)
 }
 
 /// `scale_short_dock` for a dock of `buttons` stacked buttons, under a title if `titled`, which stands above the viewer's back
@@ -228,6 +232,10 @@ pub(super) fn scale_short_dock(dock: Element, profile: Profile) -> Element {
 /// them had no area left to press. The row's edges come from the table's camera, so the dock
 /// does not depend on a placement scene, which the desktop profile does not build. A dock that
 /// does not reach the row stays in its corner.
+///
+/// A dock too tall to stand below the front card of the stack is drawn smaller, about its
+/// bottom-right corner. At 1440x900 the question of Expedition Map's activation stood over
+/// Cancel and three ways to pay, and "Pay {1}." covered the Expedition Map that asked.
 pub(super) fn scale_short_dock_clear(
     mut dock: Element,
     profile: Profile,
@@ -273,21 +281,34 @@ pub(super) fn scale_short_dock_clear(
         }
         _ => lift,
     };
-    if window.size.height >= size::SHORT_WINDOW_HEIGHT {
+    let mut fit = 1.0;
+    if let Some(card) =
+        super::heading::front_of_stack(input).filter(|card| bounds.right() > card.x)
+    {
+        // Measured with the title's own line, which is shorter than a button.
+        let line = type_style::TITLE.size * type_style::TITLE.line_height * input.font_scale;
+        let own = buttons as f32 * (size::BUTTON_HEIGHT + dock.style.gap)
+            + if titled { line } else { 0.0 };
+        let room = (foot - lift - card.bottom() - space::S) / scale;
+        fit = (room / own).clamp(LEAST_DOCK_FIT, 1.0);
+    }
+    if window.size.height >= size::SHORT_WINDOW_HEIGHT && fit >= 1.0 {
         // A full-height window keeps the dock in the root's layout, offset from its corner.
         dock.style.inset[0] = dock.style.inset[0].map(|top| top - lift);
         return dock;
     }
-    scale_short_dock_above(dock, profile, lift)
+    scale_dock_above(dock, profile, lift, fit)
 }
 
-fn scale_short_dock_above(mut dock: Element, profile: Profile, lift: f32) -> Element {
+/// Anchors `dock` by its bottom-right corner, `lift` above its corner place, at the short
+/// window's scale times `fit`. A dock that needs no scaling stays where it is.
+fn scale_dock_above(mut dock: Element, profile: Profile, lift: f32, fit: f32) -> Element {
     let Some(slot) = profile.slot(SlotName::PromptBar) else {
         return dock;
     };
     let window = profile.window();
     let scale = (window.size.height / size::SHORT_WINDOW_HEIGHT).min(1.0);
-    if scale >= 1.0 {
+    if scale >= 1.0 && fit >= 1.0 {
         return dock;
     }
     let bounds = slot.rect;
@@ -320,7 +341,7 @@ fn scale_short_dock_above(mut dock: Element, profile: Profile, lift: f32) -> Ele
     }
     dock.anchor = Some(Anchor::Point(corner, Vec2::ONE));
     dock.style.inset = [None; 4];
-    dock.style.scale = scale;
+    dock.style.scale = scale * fit;
     dock.style.scale_origin = Vec2::ONE;
     column().name("prompt").width(0.0).height(0.0).child(dock)
 }
