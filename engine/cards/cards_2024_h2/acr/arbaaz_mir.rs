@@ -5,7 +5,7 @@
 //! Whenever Arbaaz Mir or another nontoken historic permanent you control enters, Arbaaz Mir deals
 //! 1 damage to each opponent and you gain 1 life. (Artifacts, legendaries, and Sagas are historic.)
 // End of the generated card header.
-// Provisional (unread 0d0682959c86, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread a5ee12552df7, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
@@ -18,13 +18,12 @@ const TRIGGER_0: Trigger = Trigger::of(
 );
 
 pub static CARD: CardDef = Printed::ArbaazMir
-    .abilities(&[Ability::triggered(&TRIGGER_0)
-        .joined(&[vellum_card::Join::And])
-        .effect(&sequence(&[
-            Effect::DealDamage {
-                to: Recipients::Players(each_opponent()),
-                amount: Amount::Fixed(1),
-            },
-            gain_life(you(), 1),
-        ]))])
+    .abilities(&[Ability::triggered(&TRIGGER_0).effect(&sequence(&[
+        Effect::DealDamage {
+            to: Recipients::Players(each_opponent()),
+            amount: Amount::Fixed(1),
+        },
+        gain_life(you(), 1),
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

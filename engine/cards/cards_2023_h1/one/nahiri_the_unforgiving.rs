@@ -27,7 +27,6 @@ pub static CARD: CardDef = Printed::NahiriTheUnforgiving
             .target(&TargetSpec::creature().range(0, 1))
             .effect(&change_rule(&ATTACKS_A_PLAYER, Duration::UntilYourNextTurn)),
         Ability::activated(Cost::loyalty(1))
-            .joined(&[vellum_card::Join::Then])
             .effect(&sequence(&[discard(you(), 1), draw(you(), 1)])),
         Ability::activated(Cost::loyalty(0))
             .target(&TargetSpec::one(
@@ -56,6 +55,7 @@ pub static CARD: CardDef = Printed::NahiriTheUnforgiving
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
             .effect(&exile(carried_object())),
     ])
+    .wordings(&[Wording::of(2).joined(&[Join::Then])])
     .card();
 
 #[cfg(feature = "scenarios")]
