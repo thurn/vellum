@@ -16,6 +16,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/returned_as_creatures.rs`. XMage and
   Forge both give Grist the counters too, against that rule, so only Vellum
   guards that one.
+
 - **A Cavern of Souls that chose no creature type paid for a changeling.** A
   land that becomes a copy of Cavern of Souls chooses nothing, yet its colored
   mana could be spent on Shapesharer. "No type chosen" shared its number with
