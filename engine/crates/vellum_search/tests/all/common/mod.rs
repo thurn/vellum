@@ -19,6 +19,7 @@ use vellum_search::{
 use vellum_test_files::overlong::Overlong;
 
 pub mod widening;
+pub mod winding;
 
 /// A game between two fuzz decks drawn from `seed`, under the exact profile on even seeds and
 /// smart stops on odd ones.
