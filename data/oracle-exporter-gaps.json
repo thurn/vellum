@@ -3771,5 +3771,17 @@
     "card": "Vraska, Betrayal's Sting",
     "scenario": "Vraska enters with two fewer loyalty counters for a symbol paid with life",
     "gap": "Too few lands pay for the cost with mana alone, so Vellum pays its Phyrexian mana with life without asking. Forge asks its own player how to pay, and the harness has no answer to give it, so Forge never puts the spell on the stack."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sword of Light and Shadow",
+    "scenario": "generated 53: hit a player while attached on the battlefield",
+    "gap": "XMage returns the targeted card without asking the yes or no question that \"you may return\" calls for, so the script's answer is never used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Excalibur, Sword of Eden",
+    "scenario": "generated 1: activate ability 2 on the battlefield with filter partners",
+    "gap": "XMage names the ability \"Equip legendary creature {2}\", so the script does not find the command \"Equip {2}\"."
   }
 ]

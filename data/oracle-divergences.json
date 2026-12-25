@@ -1930,5 +1930,12 @@
     "scenario": "Tin Street Gossip's mana turns no face-down land face up",
     "cr": "CR 701.40b (https://yawgatog.com/resources/magic-rules/#R70140b): \"Any time you have priority, you may turn a manifested permanent you control face up. This is a special action that doesn't use the stack (see rule 116.2b). To do this, show all players that the card representing that permanent is a creature card and what that card's mana cost is, pay that cost, then turn the permanent face up. The effect defining its characteristics while it was face down ends, and it regains its normal characteristics. (If the card representing that permanent isn't a creature card or it doesn't have a mana cost, it can't be turned face up this way.)\"",
     "reason": "XMage gives a manifested permanent an activated ability that turns it face up, and Imprisoned in the Moon takes it away with the permanent's other abilities. The rules let the controller of any manifested permanent turn it face up, whatever abilities it has."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Aesir Escape Valhalla",
+    "scenario": "generated 3: reach chapter 3 on the battlefield",
+    "cr": "CR 609.3 (https://yawgatog.com/resources/magic-rules/#R6093): \"If an effect attempts to do something impossible, it does only as much as possible.\"",
+    "reason": "XMage's chapter III throws a null pointer error when chapter I exiled nothing, instead of returning the Saga to its owner's hand."
   }
 ]
