@@ -321,6 +321,56 @@ fn a_batch_file_makes_an_epic_with_three_children_and_two_edges_in_one_request()
 }
 
 #[test]
+fn a_batch_file_sent_again_files_nothing_and_lists_the_tickets_that_exist() {
+    let hub = Fixture::new("replay");
+    let file = hub.dir.join("plan.json");
+    let plan = |title: &str, guard: u64| {
+        json!({"if": [{"seq": guard}], "ops": [
+            {"op": "create", "fields": {"title": title, "type": "epic"}},
+            {"op": "create", "parent": "$0", "fields": {"title": "One"}},
+            {"op": "comment", "id": "$0", "text": "Planned"},
+        ]})
+        .to_string()
+    };
+    let send = |actor: &str| {
+        let mut client = hub.client(true);
+        client.actor = actor.to_owned();
+        let line = format!("ignite ticket batch {}", file.display());
+        let reply =
+            execute(&client, &parse(&line)).unwrap_or_else(super::http::Failure::into_reply);
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        reply
+    };
+    let count = || hub.json("list --all").as_array().unwrap().len();
+    let seq = || hub.json("graph")["seq"].as_u64().unwrap();
+
+    std::fs::write(&file, plan("Epic", seq())).unwrap();
+    let first = send("planner").json.unwrap();
+    let after = seq();
+    // The guard is now stale, and then refreshed: neither files anything again.
+    let again = send("planner");
+    std::fs::write(&file, plan("Epic", after)).unwrap();
+    let refreshed = send("planner").json.unwrap();
+    let again_json = again.json.unwrap();
+    assert_eq!(
+        again_json["existing"],
+        json!([first["results"][0]["id"], first["results"][1]["id"]])
+    );
+    assert_eq!(again_json["results"], first["results"]);
+    assert_eq!(refreshed["existing"], again_json["existing"]);
+    assert!(again.text.contains("already existed"), "{}", again.text);
+    assert_eq!((count(), seq()), (2, after), "the comment was not repeated");
+
+    // Another session's copy and another file each make their own tickets.
+    std::fs::write(&file, plan("Epic", seq())).unwrap();
+    assert_eq!(send("other").json.unwrap().get("existing"), None);
+    assert_eq!(count(), 4);
+    std::fs::write(&file, plan("Second", seq())).unwrap();
+    assert_eq!(send("planner").json.unwrap().get("existing"), None);
+    assert_eq!(count(), 6);
+}
+
+#[test]
 fn a_batch_with_a_bad_operation_changes_nothing() {
     let hub = Fixture::new("atomic");
     let file = hub.dir.join("bad.json");

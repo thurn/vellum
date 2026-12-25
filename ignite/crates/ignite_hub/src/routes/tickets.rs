@@ -19,7 +19,8 @@ use serde_json::{Value, json};
 use ignite_core::ids::TicketId;
 use ignite_core::pins::{from_labels, machine_label};
 use ignite_core::protocol::tickets::{
-    BLOCK_HELD_REVIEW, BatchRequest, LeaseOp, LeaseReply, Operation, Status, TicketQuery,
+    BLOCK_HELD_REVIEW, BatchRequest, EXISTING_TICKETS, LeaseOp, LeaseReply, Operation, Status,
+    TicketQuery,
 };
 use ignite_core::time::Timestamp;
 use ignite_store::StoreError;
@@ -130,6 +131,16 @@ pub(crate) fn apply_batch_as(
     let mut tx = conn
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(|e| store_failure(&e.into()))?;
+    // A batch file sent again is answered with the tickets it made, and changes nothing. This
+    // comes first, so that no check of the first filing runs on it again.
+    if creates.is_empty()
+        && let Some((reply, existing)) =
+            batch::replay_in(&tx, &batch, now).map_err(|e| store_failure(&e))?
+    {
+        let mut value = json!(reply);
+        value[EXISTING_TICKETS] = json!(existing);
+        return Ok(Response::json(200, &value));
+    }
     let automatic = raw.get(AUTOMATIC).and_then(Value::as_bool) == Some(true);
     if automatic {
         let machine =

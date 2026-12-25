@@ -7291,6 +7291,14 @@ session page names the inherited tier.
 ticket runs. `ignite ticket batch` creates or changes many tickets in one
 request that succeeds or fails as a whole.
 
+Sending the same batch file again from the same session within a day changes
+nothing: the reply lists the tickets the first send created. `ignite` derives
+each create's `request_key` from the session, the file's operations and the
+create's position, and the hub recognizes a batch whose creates all have such
+keys that it has already used. Changing only the `if` preconditions does not make
+it a new batch. To file a second set of equal tickets, change the operations.
+Single `ignite ticket create` commands are not affected.
+
 Every change to anything in Vellum has a ticket. `ignite start "<summary>"`
 makes that cheap for a session that was handed a task directly: it files the
 ticket with the label `adhoc`, claims it and leases a tree in one command.

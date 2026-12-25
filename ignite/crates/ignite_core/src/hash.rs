@@ -41,6 +41,16 @@ pub fn input_hash(parts: &HashParts<'_>) -> InputHash {
     HashedInputs::new(parts.inputs).finish(parts)
 }
 
+/// SHA-256 of `parts` in order, as hex. Each part is written with its length in front, so no two
+/// lists of parts run together into the same bytes.
+pub fn text_hash(parts: &[&str]) -> InputHash {
+    let mut hasher = Sha256::new();
+    for part in parts {
+        field(&mut hasher, part);
+    }
+    finish(hasher)
+}
+
 /// An input hash after its inputs and before everything else. Thousands of checks can share one
 /// list of inputs and differ only in their digests, so the list is hashed once for all of them.
 #[derive(Clone)]

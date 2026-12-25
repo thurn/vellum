@@ -651,6 +651,15 @@ pub enum Operation {
     },
 }
 
+/// How a `request_key` begins when `ignite ticket batch` derived it from the writing session,
+/// the file's operations and the create's position. Since a batch is applied whole, a batch
+/// whose creates all have such keys, all already answered, was applied before.
+pub const BATCH_KEY_PREFIX: &str = "batch:";
+
+/// The key of `POST /batch`'s reply that lists the tickets the batch's creates made when it was
+/// applied before. It is present only when the hub changed nothing for that reason.
+pub const EXISTING_TICKETS: &str = "existing";
+
 /// `POST /batch`: every operation succeeds or none does.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct BatchRequest {

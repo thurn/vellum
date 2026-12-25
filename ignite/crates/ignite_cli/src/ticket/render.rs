@@ -1,6 +1,7 @@
 //! The text each ticket verb prints. `--json` prints the hub's reply instead, so agents that
 //! parse it see the shapes `tk` printed.
 
+use ignite_core::protocol::tickets::EXISTING_TICKETS;
 use std::fmt::Write as _;
 
 use serde_json::Value;
@@ -274,6 +275,17 @@ pub fn open_children(children: &Value) -> String {
 /// What a write did: the tickets it touched, any ancestors a close closed with them, and any
 /// ticket a close filed to verify an epic's acceptance instead of closing the epic.
 pub fn written(verb: &str, reply: &Value) -> String {
+    let existing: Vec<&str> = reply[EXISTING_TICKETS]
+        .as_array()
+        .map(|ids| ids.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    if !existing.is_empty() {
+        return format!(
+            "nothing changed: this session sent the same batch before, so these tickets \
+             already existed: {}",
+            existing.join(", ")
+        );
+    }
     let ids: Vec<&str> = reply["results"]
         .as_array()
         .map(|rows| rows.iter().map(|row| text(row, "id")).collect())

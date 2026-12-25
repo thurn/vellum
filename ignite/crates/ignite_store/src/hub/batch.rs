@@ -37,6 +37,8 @@ pub use epic_dependencies::outer_epic;
 mod fields;
 mod moves;
 pub mod postmortem;
+mod replay;
+pub use replay::replay_in;
 pub(crate) mod roots;
 mod temporary;
 

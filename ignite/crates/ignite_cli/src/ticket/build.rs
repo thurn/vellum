@@ -6,6 +6,9 @@ use std::path::Path;
 
 use serde_json::{Map, Value, json};
 
+use ignite_core::hash::text_hash;
+use ignite_core::protocol::tickets::BATCH_KEY_PREFIX;
+
 use super::http::{Failure, Result, usage};
 use crate::args::TicketFieldArgs;
 
@@ -251,17 +254,27 @@ pub fn single(op: Value) -> Value {
 }
 
 /// A batch read from a file: an object with `ops` (and optionally `if`), or a bare array of
-/// operations.
-pub fn batch_file(path: &Path) -> Result<Value> {
+/// operations. Each create without a `request_key` gets one derived from `actor` (the session
+/// writing), the file's operations and the create's position, so that the same session sending
+/// the same file again is answered with the tickets already made. The `if` preconditions are
+/// left out, so that refreshing a guarded file's version does not file its tickets again.
+pub fn batch_file(path: &Path, actor: &str) -> Result<Value> {
     let text = read_file(Some(path))?.unwrap_or_default();
     let value: Value = serde_json::from_str(&text).map_err(|e| usage(format!("batch: {e}")))?;
-    let body = if value.is_array() {
+    let mut body = if value.is_array() {
         json!({"ops": value})
     } else {
         value
     };
     if !body["ops"].is_array() {
         return Err(usage("a batch file needs an `ops` array"));
+    }
+    let content = text_hash(&[actor, &body["ops"].to_string()]);
+    let operations = body["ops"].as_array_mut().into_iter().flatten();
+    for (index, operation) in operations.enumerate() {
+        if operation["op"] == "create" && operation.get("request_key").is_none() {
+            operation["request_key"] = json!(format!("{BATCH_KEY_PREFIX}{content}:{index}"));
+        }
     }
     Ok(body)
 }
@@ -536,6 +549,31 @@ mod tests {
         assert!(safe);
         assert_eq!(body["ops"][0]["request_key"], "k1");
         assert_eq!(body["ops"][1]["request_key"], "mine");
+    }
+
+    #[test]
+    fn a_batch_file_is_given_keys_from_the_session_the_operations_and_the_position() {
+        let dir = ignite_core::test_files::temp_dir()
+            .join(format!("ignite-batch-keys-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let keys = |actor: &str, title: &str| {
+            let file = dir.join("batch.json");
+            let plan = json!([
+                {"op": "create", "fields": {"title": title}},
+                {"op": "create", "fields": {"title": title}},
+                {"op": "create", "fields": {"title": title}, "request_key": "mine"},
+            ]);
+            std::fs::write(&file, plan.to_string()).unwrap();
+            let body = batch_file(&file, actor).unwrap();
+            [0, 1, 2].map(|i| body["ops"][i]["request_key"].as_str().unwrap().to_owned())
+        };
+        let first = keys("a", "T");
+        assert_eq!(keys("a", "T"), first);
+        assert_ne!(first[0], first[1]);
+        assert_eq!(first[2], "mine");
+        assert_ne!(keys("b", "T")[0], first[0]);
+        assert_ne!(keys("a", "U")[0], first[0]);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

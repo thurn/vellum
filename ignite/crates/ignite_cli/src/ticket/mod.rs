@@ -98,6 +98,12 @@ fn write(hub: &Hub, verb: &str, mut body: Value) -> Result<Reply> {
     Ok(reply(answer, |answer| render::written(verb, answer)))
 }
 
+/// `ticket batch <file>`.
+fn batch(hub: &Hub, file: &std::path::Path) -> Result<Reply> {
+    let body = build::batch_file(file, &hub.actor)?;
+    write(hub, "batch applied to", body)
+}
+
 fn mark_review_follow_up(hub: &Hub, op: &mut Value) -> Result<()> {
     if !hub.cloud {
         return Err(usage("--block-held-review requires a cloud review"));
@@ -202,7 +208,7 @@ pub fn execute(hub: &Hub, command: &TicketCommand) -> Result<Reply> {
         TicketCommand::Regression {
             command: RegressionCommand::Retire { check, note },
         } => regression::retire_check(hub, check, note),
-        TicketCommand::Batch { file } => write(hub, "batch applied to", build::batch_file(file)?),
+        TicketCommand::Batch { file } => batch(hub, file),
         TicketCommand::Wait {
             id,
             status,

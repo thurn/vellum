@@ -1,6 +1,6 @@
 //! Creates tickets, their history and their initial dependencies in one batch.
 
-use rusqlite::{OptionalExtension, params, params_from_iter};
+use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 use serde_json::{Map, Value, json};
 
 use ignite_core::ids::{MachineId, Seq, SessionId, TicketId};
@@ -48,10 +48,10 @@ impl Run<'_> {
         // turn an existing ticket into a follow-up or edit an existing edge.
         let key = request_key.map(|key| match review {
             Some(review) => format!("review-follow-up:{review}:{}:{key}", self.actor),
-            None => format!("create:{key}"),
+            None => stored_key(key),
         });
         if let Some(key) = &key
-            && let Some(id) = self.created_for(key)?
+            && let Some(id) = created_for(self.conn, key, self.now)?
         {
             return Ok(id);
         }
@@ -157,28 +157,34 @@ impl Run<'_> {
         self.filer = filer;
         created.map(drop)
     }
+}
 
-    /// The ticket an earlier create with this request key made, if it was less than a day ago.
-    fn created_for(&self, key: &str) -> Step<Option<String>> {
-        let saved: Option<String> = self
-            .conn
-            .query_row("SELECT value FROM meta WHERE key = ?1", [key], |row| {
-                row.get(0)
-            })
-            .optional()?;
-        let Some(saved) = saved.and_then(|text| serde_json::from_str::<Value>(&text).ok()) else {
-            return Ok(None);
-        };
-        let at = saved["at"]
-            .as_str()
-            .and_then(|at| Timestamp::parse(at).ok());
-        Ok(match (saved["id"].as_str(), at) {
-            (Some(id), Some(at)) if at.plus_seconds(REQUEST_KEY_SECONDS) > self.now => {
-                Some(id.to_owned())
-            }
-            _ => None,
+/// The ticket an earlier create with this stored key made, if it was less than a day ago.
+pub(super) fn created_for(
+    conn: &Connection,
+    key: &str,
+    now: Timestamp,
+) -> rusqlite::Result<Option<String>> {
+    let saved: Option<String> = conn
+        .query_row("SELECT value FROM meta WHERE key = ?1", [key], |row| {
+            row.get(0)
         })
-    }
+        .optional()?;
+    let Some(saved) = saved.and_then(|text| serde_json::from_str::<Value>(&text).ok()) else {
+        return Ok(None);
+    };
+    let at = saved["at"]
+        .as_str()
+        .and_then(|at| Timestamp::parse(at).ok());
+    Ok(match (saved["id"].as_str(), at) {
+        (Some(id), Some(at)) if at.plus_seconds(REQUEST_KEY_SECONDS) > now => Some(id.to_owned()),
+        _ => None,
+    })
+}
+
+/// The key `meta` holds an ordinary create's `request_key` under.
+pub(super) fn stored_key(request_key: &str) -> String {
+    format!("create:{request_key}")
 }
 
 /// Justiciar and incident tickets use private hub data and fleet commands. Give them

@@ -191,6 +191,9 @@ fn send(
     }
 }
 
+#[path = "ticket_api/replay.rs"]
+mod replay;
+
 #[test]
 fn an_unknown_project_is_not_found_and_the_configured_one_serves_reads() {
     let fixture = Fixture::new("projects");
