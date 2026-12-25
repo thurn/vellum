@@ -356,8 +356,8 @@ pub(super) fn change<L: Layout>(
             Quality::Controller => {
                 let controllers = controllers_of(s, others().filter_map(Target::as_object));
                 set.objects = set.objects.filter(|slot| {
-                    let seat = s.controller(slot);
-                    controllers.iter().all(|&c| c == Some(seat))
+                    let controller = s.controller(slot);
+                    controllers.iter().all(|&c| c == Some(controller))
                 });
             }
             Quality::CardType

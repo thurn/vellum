@@ -595,9 +595,9 @@ pub(super) fn fire_granted<L: Layout>(
             // "This ability triggers only once each turn", or twice: once it has triggered so
             // often this turn, no later event, no further occurrence in this one and no
             // additional time another effect gives it (see CR 603.2d) triggers it.
-            let limited = t.can(Capability::AbilityUsedThisTurn);
-            let most = limited.then(|| a.limit().most_triggers()).flatten();
-            let once = limited && a.limit() == crate::card::Limit::Once;
+            let limited = t.can(Capability::AbilityUsedThisTurn)
+                && (a.limit().most_triggers().is_some()
+                    || a.limit() == crate::card::Limit::Once);
             let again = times::additional(s, t, &of, || times::Caused::by(s, trigger, e));
             if L::Batch::SUPPORTED && t.batches() {
                 let Some(mut batch) = times::batch(s, t, trigger, of.source, e) else {
@@ -609,21 +609,18 @@ pub(super) fn fire_granted<L: Layout>(
                     };
                     batch = scaled;
                 }
-                let mut rounds = again + 1;
-                if let Some(most) = most {
-                    rounds = limits::claim_batch(s, t, &of, most, (&mut batch, rounds))?;
-                    if rounds == 0 {
-                        return Ok(());
-                    }
-                } else if once {
-                    rounds = limits::claim_once_batch(s, &of, (&mut batch, rounds))?;
-                    if rounds == 0 {
-                        return Ok(());
-                    }
-                } else if first {
-                    batch = times::once_each_turn(s, of.source, batch);
-                }
                 pending.batch = batch;
+                let rounds = if limited {
+                    within_limit(s, t, &mut pending, a.limit(), again + 1)?
+                } else {
+                    if first {
+                        pending.batch = times::once_each_turn(s, of.source, pending.batch);
+                    }
+                    again + 1
+                };
+                if rounds == 0 {
+                    return Ok(());
+                }
                 if let Some(words) = words {
                     pending.words = Some(s.capture_ability_words(words)?);
                 }
@@ -637,12 +634,8 @@ pub(super) fn fire_granted<L: Layout>(
                     times = times.min(1);
                 }
                 times *= again + 1;
-                if let Some(most) = most
-                    && times != 0
-                {
-                    times = limits::claim(s, t, &of, most, times)?;
-                } else if once && times != 0 {
-                    times = limits::claim_once(s, &of, times)?;
+                if limited && times != 0 {
+                    times = within_limit(s, t, &mut pending, a.limit(), times)?;
                 }
                 if let Some(words) = words
                     && times != 0
