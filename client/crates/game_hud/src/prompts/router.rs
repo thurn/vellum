@@ -33,7 +33,7 @@ pub struct Router {
     presented_hidden: bool,
     /// The tray's fan order and its two possible scroll offsets when the browser is hidden.
     parked_tray: Option<(Held, [f32; 2])>,
-    suggesting: Suggesting,
+    suggesting: Changing,
     /// Each reply consumes the oldest click, even if its decision has closed.
     /// Keep those entries when a view opens the next decision.
     clicks: VecDeque<ClickRequest>,
@@ -48,6 +48,8 @@ pub struct Router {
     was_source: Option<ObjectId>,
     carried: Option<ObjectId>,
     was_carried: Option<ObjectId>,
+    /// Whether the viewer's graveyard is open in the pile viewer.
+    browsing: Changing,
     /// How many views the client had been given when the prompt last changed, which the steps
     /// that end a closed prompt's marks are written under: a batch of views that play on can
     /// arrive before the next frame plays those steps.
@@ -75,8 +77,9 @@ pub struct Router {
     responding: Option<Responding>,
 }
 
+/// A state of the table that changes how a prompt's marks look, now and before the change.
 #[derive(Default)]
-struct Suggesting {
+struct Changing {
     now: bool,
     was: bool,
 }
@@ -165,6 +168,7 @@ impl Router {
             source: self.source,
             view: latest,
             carried: self.carried,
+            browsing: self.browsing.now,
         });
         let was = was.map(|prompt| prompts::Shown {
             prompt,
@@ -172,6 +176,7 @@ impl Router {
             source: self.was_source,
             view: latest,
             carried: self.was_carried,
+            browsing: self.browsing.was,
         });
         let mut steps = prompts::Steps::new(lit, timings, now, record);
         steps.browser_motion_ms = browser_motion_ms;
@@ -589,6 +594,19 @@ impl Router {
         }
     }
 
+    /// The pile viewer opened the viewer's graveyard (`browsing`), or closed it: the outline of
+    /// the pile goes while its cards are laid out.
+    pub fn browse(&mut self, browsing: bool, views: usize, show: &Show) {
+        if browsing != self.browsing.now {
+            if self.prompt.is_some() {
+                let was = self.prompt.clone();
+                let suggesting = self.suggesting.now;
+                self.changed_prompt(was, suggesting, views, show);
+            }
+            self.browsing.now = browsing;
+        }
+    }
+
     /// The prompt as the table shows it changed from `was` to the open prompt with `suggesting`.
     /// A change the next frame has not yet passed to `prompts::own` keeps the state before it,
     /// which is the last one `prompts::own` saw. Where the open prompt's tray's cards would lie,
@@ -605,6 +623,7 @@ impl Router {
             self.suggesting.was = self.suggesting.now;
             self.was_source = self.source;
             self.was_carried = self.carried;
+            self.browsing.was = self.browsing.now;
             self.was_view = views;
             self.was_given = show.given();
         }

@@ -67,8 +67,9 @@ use kit_ui::input::FaceId;
 /// shows what the prompt would tap, such as a payment's Auto Pay (`shows`). The web interface
 /// keeps the second as `usePaying` in `ui/src/stage/PromptBar.tsx`. `source` is the spell or
 /// ability the decision is for (`DecisionView::source`), which a target's arrow comes from;
-/// `view` the latest view, which says where each object lies; and `carried` the card the
-/// pointer carries out of the hand, whose payment's taps the table outlines.
+/// `view` the latest view, which says where each object lies; `carried` the card the
+/// pointer carries out of the hand, whose payment's taps the table outlines; and `browsing`
+/// whether the viewer's graveyard lies open, so that its pile is not there to outline.
 #[derive(Clone, Copy, Debug)]
 pub struct Shown<'a> {
     pub prompt: &'a PromptView,
@@ -76,6 +77,8 @@ pub struct Shown<'a> {
     pub source: Option<ObjectId>,
     pub view: Option<&'a PlayerView>,
     pub carried: Option<ObjectId>,
+    /// Whether the viewer's graveyard is open in the pile viewer.
+    pub browsing: bool,
 }
 
 impl Shown<'_> {
@@ -187,6 +190,28 @@ pub fn offered_pile(prompt: &PromptView) -> Option<(Side, ZoneName)> {
         ButtonId::ShowZone { player, zone } if button.enabled => Some((player, zone)),
         _ => None,
     })
+}
+
+/// Whether `prompt` picks a craft's materials on the table and offers cards of the graveyard among
+/// them, which are picked in the pile viewer.
+#[must_use]
+pub fn picks_in_graveyard(prompt: &PromptView) -> bool {
+    prompt.is(Purpose::ExileCost)
+        && !prompt.about.is_empty()
+        && matches!(&prompt.body, ShapeBody::Pick { tray, .. } if tray.is_empty())
+        && (prompt.from).is_some_and(|lies| lies.zone == ZoneName::Battlefield)
+}
+
+/// The card on top of the graveyard that a pick of a craft's materials offers beside the
+/// battlefield, which the prompt names ([`PromptView::about`]). A click on the pile opens the
+/// pile viewer, whose cards are picked as the permanents are (`92KeSu_ByBg` 21:33).
+#[must_use]
+pub(crate) fn picked_pile(prompt: &PromptView) -> Option<ObjectId> {
+    let &top = prompt.about.first()?;
+    // A card that wears a mark of its own needs no outline for its pile.
+    (picks_in_graveyard(prompt)
+        && !(prompt.marks.iter()).any(|marked| marked.on == Subject::Object { slot: top }))
+    .then_some(top)
 }
 
 /// Whether the marks of `prompt` stay on the table while its chooser is put aside. A chooser of

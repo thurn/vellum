@@ -16,7 +16,7 @@
 use vellum_protocol::prompt::ShapeBody;
 use vellum_protocol::script::{Mark, Subject};
 
-use super::{Shown, Steps, mark_spans, offered_pile, target_arrows, tray};
+use super::{Shown, Steps, mark_spans, offered_pile, picked_pile, target_arrows, tray};
 use game_play::light::{MarkSpan, Span};
 
 /// Makes what the table shows for the prompt `shown` replace what it showed for `was`, as one
@@ -50,12 +50,17 @@ fn spans(prompt: Option<Shown<'_>>) -> impl Iterator<Item = Span> + '_ {
 }
 
 /// The outline of a pile the prompt offers to browse, on its top card, as Arena outlines the
-/// graveyard while it asks to forage (`fsCskc9PJC4` 33:15.5). The prompt names that card
+/// graveyard while it asks to forage (`fsCskc9PJC4` 33:15.5) or for a craft's materials
+/// (`92KeSu_ByBg` 21:33). The prompt names that card
 /// (`PromptView::about`). The view can't say it, because the outline ends with the prompt, when
 /// the view may already show the pile without the card.
 fn pile_mark(shown: Shown<'_>) -> Option<Span> {
-    offered_pile(shown.prompt)?;
-    let &slot = shown.prompt.about.first()?;
+    let slot = if offered_pile(shown.prompt).is_some() {
+        *shown.prompt.about.first()?
+    } else {
+        // In the pile viewer the top card stands by itself, and may not be one to pick.
+        picked_pile(shown.prompt).filter(|_| !shown.browsing)?
+    };
     Some(Span::Mark(MarkSpan {
         mark: Mark::Eligible,
         on: Subject::Object { slot },

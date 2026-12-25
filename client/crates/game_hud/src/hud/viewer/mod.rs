@@ -58,6 +58,9 @@ pub struct Inputs<'a> {
     pub card: Card,
     pub view: Option<&'a PlayerView>,
     pub revision: usize,
+    /// Whether the open prompt picks cards in the player's graveyard, whose viewer then ends
+    /// with "Done".
+    pub picking: bool,
     /// Turns the messages of the dialog into text.
     pub words: &'a Words,
 }
@@ -71,7 +74,7 @@ impl Feature for Viewer {
     type State = State;
     type Message = Message;
     type Inputs<'a> = Inputs<'a>;
-    type ViewKey = (Size, Vec2, Card, Option<Viewed>, Option<usize>);
+    type ViewKey = (Size, Vec2, Card, Option<Viewed>, Option<usize>, bool);
     type Command = Infallible;
     type Request = Request;
 
@@ -104,14 +107,21 @@ impl Feature for Viewer {
             Some(Viewed::Pile(..) | Viewed::Row { .. } | Viewed::Attached(_))
         )
         .then_some(input.revision);
-        (input.window, input.centre, input.card, state.open, revision)
+        (
+            input.window,
+            input.centre,
+            input.card,
+            state.open,
+            revision,
+            input.picking,
+        )
     }
 
     fn view(state: &State, input: Inputs<'_>) -> Element {
         view::dialog(
             (input.window, input.centre, input.card),
             input.view,
-            state.open,
+            (state.open, input.picking),
             &state.revealed,
             input.words,
         )
@@ -135,6 +145,7 @@ impl<'a> Inputs<'a> {
             card: profile.card(),
             view,
             revision,
+            picking: false,
             words,
         })
     }
@@ -282,7 +293,10 @@ pub fn viewer(input: &HudIn<'_>) -> Option<Element> {
     view::dialog(
         (layout.window, layout.centre, layout.card),
         layout.view,
-        input.viewing,
+        (
+            input.viewing,
+            input.prompt.is_some_and(crate::prompts::picks_in_graveyard),
+        ),
         input.revealed,
         input.words,
     )

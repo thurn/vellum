@@ -86,8 +86,8 @@ pub use legal::{
     payable_responses, phyrexian_least_life, pointless, why,
 };
 pub(crate) use legal::{priority_options, refusal};
-pub use parts::exact_total_being_paid;
 pub(crate) use parts::raise_foraged;
+pub use parts::{choosing_materials, exact_total_being_paid};
 pub use parts::{mana_before_parts, may_tap_more, quality_being_beheld};
 pub use payment::forage_objects;
 pub(crate) use plotted_spell::plot_as_resolves;

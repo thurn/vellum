@@ -288,7 +288,13 @@ impl Client {
             self.show.latest().map(|update| &update.view),
             self.views,
             &self.words,
-        );
+        )
+        .map(|inputs| game_hud::hud::viewer::Inputs {
+            picking: input
+                .prompt
+                .is_some_and(game_hud::prompts::picks_in_graveyard),
+            ..inputs
+        });
         Furniture {
             players,
             companions: game_hud::hud::companion::furniture(&input),

@@ -4,7 +4,8 @@ use vellum_card::{Behavior, Effect, Filter, Objects, Rewrite, Words};
 use vellum_card_text::{
     opponents_exiled_counter_card, render_card_filter, render_card_filter_plural,
     render_card_filter_with_x, render_cast_choice, render_cost_permanents, render_counters_among,
-    render_divided_recipients, render_optional_card_filter, render_optional_target_subject,
+    render_divided_recipients, render_materials, render_optional_card_filter,
+    render_optional_target_subject,
 };
 use vellum_engine::card::{CostAction, Measure, Part, Players, Purpose, TargetKind};
 use vellum_engine::layout::Queue;
@@ -450,11 +451,11 @@ fn one_target_what<L: Layout>(
 }
 
 /// What a cost being paid says the objects it takes are: "two creatures", "a blue card".
-fn paid_what(
+fn paid_what<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
     prompt: vellum_card::Prompt,
-    action: CostAction,
-    chosen: &vellum_card::Chosen,
-    words: &vellum_card::Words,
+    (action, chosen, words): (CostAction, &vellum_card::Chosen, vellum_card::Words),
 ) -> Option<String> {
     // What is left to pay with, of the number the cost takes. "One or more artifacts" stays as
     // it is however many could be picked.
@@ -465,6 +466,10 @@ fn paid_what(
         },
         ..*chosen
     };
+    let words = &words;
+    if vellum_engine::choosing_materials(obs.shown(), t) {
+        return render_materials(left, words);
+    }
     match (prompt.purpose, action) {
         (Purpose::ReturnToHandCost, CostAction::ReturnToHand) => {
             // The title says "you control" itself, as Arena's "Return an Island you
@@ -565,8 +570,7 @@ fn decision_what<L: Layout>(
         }
         // A discard that no cost asks falls through to the questions below.
         if paying.is_some() || d.prompt.purpose != Purpose::Discard {
-            return paying
-                .and_then(|(action, chosen, words)| paid_what(d.prompt, action, chosen, &words));
+            return paid_what(t, obs, d.prompt, paying?);
         }
     }
     if d.prompt.purpose == Purpose::TapX {

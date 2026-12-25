@@ -28,6 +28,7 @@ use crate::table::GameTable;
 use vellum_kernel::memos::{LinkKind, Memo};
 
 use super::eligibility::candidates_through;
+use super::{CastStep, Pending};
 
 /// Whether `part` is craft's materials.
 pub(super) fn is_materials(part: Option<&CostPart>) -> bool {
@@ -56,6 +57,19 @@ pub(super) fn candidates<L: Layout>(
     let exile = CostAction::Exile;
     candidates_through(s, t, player, itself, exile, &in_graveyard, words)
         | candidates_through(s, t, player, itself, exile, &on_battlefield, words)
+}
+
+/// Whether the choice open in `s` is of craft's materials, whose candidates may lie on the
+/// battlefield and in the graveyard at once (see CR 702.167a).
+#[must_use]
+pub fn choosing_materials<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    let Pending::Casting(c) = s.pending() else {
+        return false;
+    };
+    let CastStep::Objects(paying) = c.step else {
+        return false;
+    };
+    is_materials(super::part_at(t, super::top(s), paying.part))
 }
 
 /// Whether `player` has the materials a craft ability of the object in `itself` needs

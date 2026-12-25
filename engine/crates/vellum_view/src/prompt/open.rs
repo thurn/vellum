@@ -8,6 +8,7 @@ use vellum_engine::{
 use vellum_messages::Msg;
 use vellum_protocol::prompt::{ModeOption, ModeSelection};
 
+use super::pick::materials;
 use super::wording::{
     Does, Holes, budget_words, cancel_word, counters_asked, counters_or_tokens, end_words,
     modal_target_title, mode_subtitle, pile_word, range_words, spree_words, tiered_words,
@@ -61,7 +62,12 @@ pub fn prompt_view<L: Layout>(
 ) -> PromptView {
     // The card the question is about, and the first of the cards the prompt shows.
     let about = d.about.min(|slot| slot);
-    let shown_slot = shown(d);
+    let materials = materials::picks(obs.shown(), t, d);
+    let shown_slot = if materials {
+        materials::first(obs, d)
+    } else {
+        shown(d)
+    };
     let shown = shown_slot.map(|slot| obs.object(slot));
     // A choice of how many counters to pay names one counter of the kind: "{E}".
     let counters = match d.prompt.purpose {
@@ -135,6 +141,9 @@ pub fn prompt_view<L: Layout>(
         }),
         ..words
     };
+    if materials {
+        materials::word(&mut view, obs, d, what);
+    }
     if let vellum_engine::Candidates::NumberRange(max) = d.candidates {
         view.body = ShapeBody::Number {
             values: Vec::new(),

@@ -71,6 +71,7 @@ mod source;
 pub(in crate::casting) use eligibility::payable_through;
 pub(super) use eligibility::tap_beside_mana;
 pub(crate) use eligibility::{beside_source, candidates, candidates_through, payable, purpose};
+pub use materials::choosing_materials;
 pub(in crate::casting) use materials::link_activation;
 pub(crate) use materials::materials_payable;
 pub(crate) use mill::can_mill;
