@@ -72,21 +72,22 @@ pub mod scenarios {
     const SIEGE: &str = Card::InvasionOfTarkir;
     const DRAGON: &str = Card::ShivanDragon;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "it deals 2 damage plus 1 for each Dragon card revealed",
-    )
-    .interaction(&[DRAGON])
-    .battlefield(P0, &[Card::Mountain, Card::Mountain])
-    .hand(P0, &[SIEGE, DRAGON, DRAGON])
-    .actions(&[
-        ME.casts(SIEGE),
-        Resolve,
-        Resolve,
-        ME.picks_up_to(DRAGON),
-        ME.picks_up_to(DRAGON),
-        ME.targets_player(P1),
-        Resolve,
-        THEM.life(16),
-        ME.has(Zone::Hand, DRAGON, 2),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("it deals 2 damage plus 1 for each Dragon card revealed")
+                .interaction(&[DRAGON])
+                .battlefield(P0, &[Card::Mountain, Card::Mountain])
+                .hand(P0, &[SIEGE, DRAGON, DRAGON])
+                .actions(&[
+                    ME.casts(SIEGE),
+                    Resolve,
+                    Resolve,
+                    ME.picks_up_to(DRAGON),
+                    ME.picks_up_to(DRAGON),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    THEM.life(16),
+                    ME.has(Zone::Hand, DRAGON, 2),
+                ]),
+        ];
 }

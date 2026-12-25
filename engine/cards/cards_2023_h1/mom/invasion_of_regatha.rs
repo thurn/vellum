@@ -55,10 +55,7 @@ pub static CARD: CardDef = card_with_shape(
                             zone: Zone::Battlefield,
                             filter: Filter::AnyOf(&[
                                 Filter::Types(Types::CREATURE),
-                                Filter::All(&[
-                                    Filter::Types(Types::BATTLE),
-                                    Filter::Whose(&Players::EachOpponent),
-                                ]),
+                                Filter::Types(Types::BATTLE),
                             ]),
                         },
                     )),
