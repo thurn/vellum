@@ -1,12 +1,13 @@
 //! The choices of [`vellum_card::ChoiceEffect`]: a creature type chosen in secret, which the
 //! source remembers and a cost reveals later, up to one permanent for each player, which token
-//! to create, whether to put a counter or remove one, and a guess at the kind of the top card.
+//! to create, whether to put a counter or remove one, a guess at the kind of the top card, and
+//! which card to copy by name.
 //!
 //! Implements: none. The rule on choices made on resolution belongs to the choices module.
 
 use vellum_card::{
-    Amount, Arrival, CardDef, ChoiceEffect, ChosenKind, CostAction, CounterKind, Filter, Objects,
-    Part, Players, Prompt, Purpose, Subtype, Types,
+    Amount, Arrival, CardDef, ChoiceEffect, ChosenKind, CostAction, CounterKind, Filter, ModeIx,
+    ModePicks, Objects, Part, Players, Prompt, Purpose, Subtype, Types,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
@@ -59,6 +60,7 @@ pub(super) fn instruction<L: Layout>(
             chooser,
         } => separate_permanents(run, (separator, chooser), whose, among),
         ChoiceEffect::ChooseLandOrNonlandOpponentGuesses => land_guess(run),
+        ChoiceEffect::ChooseUnchosenCardCopy(names) => copy_unchosen_card(run, names),
     }
 }
 
@@ -337,6 +339,58 @@ fn land_guess<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
     } else {
         Ok(Outcome::NOTHING)
     }
+}
+
+/// "Choose a card name that hasn't been chosen from among [names]. Create a copy of the card with
+/// the chosen name. You may cast the copy." The controller chooses as the instruction is reached
+/// (see [CR 608.2d]): "the player announces these while applying the effect." The source remembers
+/// each name chosen, by its place in `names`, as it remembers a mode
+/// ([`vellum_kernel::State::modes_chosen_before`]), whether or not the copy is cast. With none left
+/// there is nothing to do (see CR 609.3).
+///
+/// The copy is outside the game (see [CR 707.13]): the player "creates the copy outside of the
+/// game." It is cast from there while the ability is still resolving (see CR 608.2g), and one that is
+/// not cast ceases to exist (see [CR 704.5e]): "If a copy of a card is in any zone other than the
+/// stack or the battlefield, it ceases to exist." The outcome is the spell cast, if any.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+/// [CR 704.5e]: https://yawgatog.com/resources/magic-rules/#R7045e
+/// [CR 707.13]: https://yawgatog.com/resources/magic-rules/#R70713
+fn copy_unchosen_card<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    names: &'static [&'static str],
+) -> Result<Outcome<L>, Stop> {
+    let you = run.you();
+    let of = run.scene().subject.of;
+    let before = run.state().modes_chosen_before(&of, false);
+    let (game, resolution) = run.resolving();
+    let t = game.table;
+    // The place of each name left in the list, and its card's number in the game table.
+    let left: Vec<(u8, u8)> = (0..)
+        .zip(names)
+        .filter(|&(place, _)| before & (1 << place) == 0)
+        .filter_map(|(place, name)| Some((place, t.copied_card_number(name)?)))
+        .collect();
+    if left.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let numbers = left.iter().map(|&(_, number)| number);
+    let prompt = Prompt::new(Purpose::CardToCopy);
+    let chosen = choices::number_among(game, resolution, you, numbers, prompt)?;
+    let &(place, _) =
+        (left.iter().find(|&&(_, number)| number == chosen)).expect("a number that was offered");
+    let (card, _) = (t.token_choice::<L::Card>(chosen)).expect("a number that was offered");
+    let picked = ModePicks::default().with(ModeIx::new(place));
+    game.state.remember_modes_chosen(&of, picked, false)?;
+    let value = ChosenValue::Name(Some(card));
+    game.sink.note(Event::ValueChosen { player: you, value });
+    let copy = game.state.make_named_card_copy(t, card, you)?;
+    let offered = Bitboard::single(copy);
+    if crate::casting::start::offer(game, resolution, offered, you, false)?.is_none() {
+        game.state.cease_to_exist(copy)?;
+        return Ok(Outcome::of(Bitboard::EMPTY, 1)?);
+    }
+    Ok(Outcome::acted_on(run.state(), offered))
 }
 
 /// The value the cost of the activated ability `entry` revealed

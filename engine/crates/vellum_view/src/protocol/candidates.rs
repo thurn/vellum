@@ -123,7 +123,8 @@ pub fn catalog_label<L: Layout>(
             .dungeon::<L::Card>(vellum_engine::UnsignedNumber::to_u8_saturating(number))
             .map(|(_, def)| def.name.to_owned());
     }
-    if d.prompt.purpose == vellum_card::Purpose::CreateTokenKind
+    if let vellum_card::Purpose::CreateTokenKind | vellum_card::Purpose::CardToCopy =
+        d.prompt.purpose
         && let Opt::Number(number) = o
     {
         return t

@@ -3,7 +3,7 @@
 
 use super::rooms::same_name;
 use super::{Checked, Malformed};
-use crate::ability::{Ability, Behavior};
+use crate::ability::{Ability, AbilityKind, Behavior, ModePicks};
 use crate::continuous::ChosenKind;
 use crate::cost::{Cost, CostAction, CostPart};
 use crate::definition::CardDef;
@@ -11,7 +11,8 @@ use crate::effect::{Branches, ChoiceEffect, Effect};
 use crate::prompt::Shape;
 
 /// Whether `choice` is one the engine asks: a secret choice among two or more creature types,
-/// one pick for each player, one of two or more tokens, or a counter put or removed.
+/// one pick for each player, one of two or more tokens, a counter put or removed, or one of up to
+/// eight different card names.
 pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
     match choice {
         ChoiceEffect::ChooseSecretly { kind, among } => {
@@ -41,7 +42,41 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Err(Malformed::TokenChoice)
             }
         }
+        ChoiceEffect::ChooseUnchosenCardCopy(names) => {
+            if names.is_empty() || names.len() > ModePicks::MAX_MODES || !names_differ(names) {
+                Err(Malformed::CopiedNames)
+            } else {
+                Ok(())
+            }
+        }
     }
+}
+
+/// Only an activated ability copies a card by a name not chosen before: the names chosen are kept
+/// past its source's departure for the abilities of it on the stack, not for waiting triggers.
+pub(super) const fn copies_unchosen(ability: &Ability, choice: &ChoiceEffect) -> Checked {
+    if !matches!(ability.kind(), AbilityKind::Activated) {
+        return Err(Malformed::NotYet(
+            "choosing an unchosen card name to copy in anything but an activated ability",
+        ));
+    }
+    self::choice(choice)
+}
+
+/// Whether no two of `names` are the same.
+const fn names_differ(names: &[&str]) -> bool {
+    let mut i = 0;
+    while i < names.len() {
+        let mut j = i + 1;
+        while j < names.len() {
+            if same_name(names[i], names[j]) {
+                return false;
+            }
+            j += 1;
+        }
+        i += 1;
+    }
+    true
 }
 
 /// Whether no two of `tokens` have the same name, by which a player tells them apart.

@@ -3022,6 +3022,7 @@ def test_the_object_vellum_paid_is_put_on_the_activation(
         ("form", False),
         ("may-pay-either", False),
         ("create-token-kind", False),
+        ("card-to-copy", False),
         ("door", False),
         ("one-of", False),
         ("read-ahead", False),

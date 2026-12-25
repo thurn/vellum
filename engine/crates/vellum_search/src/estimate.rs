@@ -240,6 +240,7 @@ impl Effects {
             }
             Effect::ManifestDread(Players::You)
             | Effect::Wish { .. }
+            | Effect::Choice(ChoiceEffect::ChooseUnchosenCardCopy(_))
             | Effect::Bring(Bring::SearchZonesOrOutside { .. } | Bring::ExileUntilCastOne { .. }) =>
             {
                 e.cards = 1;

@@ -115,4 +115,18 @@ pub enum ChoiceEffect {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
     ChooseLandOrNonlandOpponentGuesses,
+    /// "Choose a card name that hasn't been chosen from among [names]. Create a copy of the card
+    /// with the chosen name. You may cast the copy." The ability's controller chooses one of
+    /// these card names as the instruction is reached ([CR 608.2d]), of those not chosen for this
+    /// ability of its source before. The source remembers each for as long as it is the same
+    /// object, and with none left nothing happens. The copy is created outside the game
+    /// ([CR 707.13]): "the player uses the Oracle card reference to determine the characteristics
+    /// of the copy and creates the copy outside of the game." The controller may cast it for its
+    /// costs at once, and it ceases to exist if they don't ([CR 704.5e]). The check accepts the
+    /// instruction only in an activated ability. Garth One-Eye.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    /// [CR 704.5e]: https://yawgatog.com/resources/magic-rules/#R7045e
+    /// [CR 707.13]: https://yawgatog.com/resources/magic-rules/#R70713
+    ChooseUnchosenCardCopy(&'static [&'static str]),
 }

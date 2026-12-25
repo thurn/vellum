@@ -4961,5 +4961,17 @@
     "card": "Mila, Crafty Companion",
     "scenario": "Lukka draws two for a creature card discarded and returns it with haste",
     "gap": "XMage asks for the card to discard with Lukka's +1 in one optional choice, and the exporter also sends a yes before it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Garth One-Eye",
+    "scenario": "a copy of Braingeyser draws the X its caster pays",
+    "gap": "The harness chooses the targets of a spell cast from an offer without taking the script's answer for X first, so it finds no answer for the target of a copy of Braingeyser."
+  },
+  {
+    "oracle": "forge",
+    "card": "Garth One-Eye",
+    "scenario": "mana for spells cast from anywhere but a hand pays for the copy",
+    "gap": "The harness chooses the targets of a spell cast from an offer without taking the script's answer for X first, so it finds no answer for the target of a copy of Braingeyser."
   }
 ]

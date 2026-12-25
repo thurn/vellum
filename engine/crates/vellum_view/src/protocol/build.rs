@@ -140,7 +140,7 @@ pub fn player_view_after<L: Layout>(
 ) -> PlayerView {
     let turn = obs.turn();
     let drawing = Drawing::new(t, obs, before);
-    let mut objects = Vec::new();
+    let mut objects = offered_copy(&drawing, moment);
     let piles =
         |objects: &mut Vec<ObjectView>, lists: [&[ObjectId]; 3]| {
             objects.extend(lists.into_iter().flatten().map(|&slot| {
@@ -252,6 +252,22 @@ pub fn player_view_after<L: Layout>(
         undone: false,
         script: None,
     }
+}
+
+/// The copy an open offer asks the viewer to cast, if it was made outside the game (see CR
+/// 707.13): it is in no zone, so no list of a zone holds it, and the prompt holds it up.
+fn offered_copy<L: Layout>(drawing: &Drawing<'_, L>, moment: Moment<'_, L>) -> Vec<ObjectView> {
+    let Moment::Deciding(_, d, _) = moment else {
+        return Vec::new();
+    };
+    if d.prompt.purpose != Purpose::CastOffer {
+        return Vec::new();
+    }
+    let outside = slots_by_id(d.about).filter(|&slot| {
+        let object = drawing.obs.object(slot);
+        object.zone() == Zone::Nowhere && object.is_token()
+    });
+    outside.map(|slot| drawing.object(slot)).collect()
 }
 
 fn add_battlefield_objects<L: Layout>(

@@ -375,6 +375,9 @@ impl RolloutPolicy {
             }
             // The first option would discard a card whenever no Lesson card is outside the game.
             DecisionKind::Mode if d.prompt.purpose == Purpose::Learn => p.learn(d, pick),
+            DecisionKind::Mode if d.prompt.purpose == Purpose::CardToCopy => {
+                p.card_to_copy(d, pick)
+            }
             DecisionKind::Mode if d.prompt.purpose == Purpose::Anchor => {
                 anchor::choose(obs, d, pick)
             }

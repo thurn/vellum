@@ -664,6 +664,7 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
                 | Purpose::Learn
                 | Purpose::RemoveCounterKind
                 | Purpose::CreateTokenKind
+                | Purpose::CardToCopy
                 | Purpose::Form
                 | Purpose::Fabricate
                 | Purpose::Endure

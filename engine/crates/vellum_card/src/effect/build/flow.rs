@@ -332,6 +332,12 @@ pub const fn note_unnoted_creature_type() -> Effect {
     Effect::Choice(ChoiceEffect::NoteUnnotedCreatureType)
 }
 
+/// [`ChoiceEffect::ChooseUnchosenCardCopy`]: "choose a card name that hasn't been chosen from among
+/// [names]. Create a copy of the card with the chosen name. You may cast the copy."
+pub const fn may_cast_copy_of_unchosen(names: &'static [&'static str]) -> Effect {
+    Effect::Choice(ChoiceEffect::ChooseUnchosenCardCopy(names))
+}
+
 /// [`ChoiceEffect::SeparatePermanents`]: "separate all [permanents `among` accepts] [`whose`]
 /// controls into two piles", of which that player chooses one. The next instruction acts on the
 /// pile as `those()`: "that player sacrifices all permanents in the pile of their choice".

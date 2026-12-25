@@ -468,6 +468,30 @@ impl<L: Layout> State<L> {
         Ok(copy)
     }
 
+    /// Makes a copy of the card at game index `card`, owned by `owner`, in a free slot of the shared
+    /// pool, outside the game (see CR 707.13): "the player uses the Oracle card reference to
+    /// determine the characteristics of the copy and creates the copy outside of the game." The
+    /// slot stays in [`Zone::Nowhere`], so the caller casts the copy at once or ends it
+    /// ([`State::cease_to_exist`]) before anything else looks for a free slot. Every player knows
+    /// it, as its card was named aloud. Returns its slot. [`Full`] if the pool has no free slot.
+    #[cold]
+    #[inline(never)]
+    pub fn make_named_card_copy(
+        &mut self,
+        t: &GameTable,
+        card: L::Card,
+        owner: Seat,
+    ) -> Result<L::Slot, Full> {
+        let copy = L::Slot::pool()
+            .find(|&slot| self.object(slot).zone == Zone::Nowhere)
+            .ok_or(Full::here())?;
+        self.make_token(t, copy, owner, Copiable::of_card(card))?;
+        for known in seated_entries(self.seated(), &mut self.knowledge) {
+            known.insert(copy);
+        }
+        Ok(copy)
+    }
+
     /// [`State::make_token`] of values already as a record keeps them
     /// ([`Copiable::recorded`]).
     #[inline]

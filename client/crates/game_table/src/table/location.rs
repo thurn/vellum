@@ -21,6 +21,19 @@ pub enum Place {
     Revealed,
 }
 
+impl Place {
+    /// Whether placement gives an object here a resting place (`Rest::in_no_zone`).
+    pub(super) fn in_a_zone(self) -> bool {
+        !matches!(
+            self,
+            Self::Card {
+                zone: ZoneName::Nowhere,
+                ..
+            }
+        )
+    }
+}
+
 macro_rules! with_rows {
     ($prefix:expr) => {
         [

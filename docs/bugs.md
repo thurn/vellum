@@ -28,6 +28,16 @@ was not found and fixed in the same session. Newest first.
   Guard: `only_the_player_told_so_may_activate_a_second_loyalty_ability`; no
   type says which permissions on a permanent belong to one player.
 
+- Avatar's Wrath did not stop an opponent from casting the copy that Garth
+  One-Eye makes, and Mm'menon's mana for spells cast "from anywhere other than
+  your hand" could not pay for it. The copy is cast from outside the game (CR
+  707.13), which is no zone, so no `ZoneSet` holds it. Both now ask
+  `ZoneSet::takes_cast_from`, which reads a set of every zone but a hand as
+  "anywhere else". Guard: the scenarios "Avatar's Wrath stops an opponent's
+  Garth from casting the copy" and "mana for spells cast from anywhere but a
+  hand pays for the copy"; no type separates the zones an ability works in from
+  those a spell is cast from.
+
 - A melded planeswalker entered with no loyalty counters and was put into the
   graveyard at once, and Containment Priest would have exiled it as a creature.
   The meld instruction keeps the combined back face aside until the permanent

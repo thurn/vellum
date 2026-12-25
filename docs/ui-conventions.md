@@ -2637,6 +2637,14 @@ recordings do not show them.
   counter. A counter that goes onto another permanent is chosen the same way,
   one counter at a time, with Done once the first is chosen where one or more
   may move. The composed instruction is then Move a counter.
+- **Choosing a named card to copy.** An ability that has its controller choose
+  one of several named cards to copy, as Garth One-Eye's does, opens the
+  choose-one chooser as it resolves, with each card that is left side by side.
+  The heading is Choose One, and one press on a card chooses it. The offer to
+  cast the copy is the usual one, "Select Card to Cast" over "Cast the copy?",
+  with the copy held up in the middle and Decline beside Cast. The copy is in no
+  zone, so it is seen only while it is held up. The other player sees nothing
+  until the copy is cast.
 - **Choosing a replacement effect.** When a draw could be replaced by dredge,
   the player picks the card to dredge, or declines and draws, with the pick
   prompt Vellum uses for choosing up to a number of cards. The title reads

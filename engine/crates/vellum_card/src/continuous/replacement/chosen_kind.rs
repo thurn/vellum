@@ -198,6 +198,7 @@ impl ChosenKind {
             | Purpose::RemoveCounterKind
             | Purpose::AddCounterKind
             | Purpose::CreateTokenKind
+            | Purpose::CardToCopy
             | Purpose::MayPay
             | Purpose::UnlessPays
             | Purpose::UnlessPaysLife

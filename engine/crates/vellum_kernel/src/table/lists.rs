@@ -312,8 +312,8 @@ fn gather_role(
     Ok(indices)
 }
 
-/// Index the tokens and emblems the cards can create and the combined back faces their meld
-/// cards meld into, then the extra definitions. A meld card whose result `cards` does not
+/// Index the tokens and emblems the cards can create, the combined back faces their meld
+/// cards meld into and the cards they copy by name, then the extra definitions. A meld card whose result `cards` does not
 /// have can't meld in this game (see CR 701.42c), so the game is played without it.
 pub(super) fn gather_extra(
     defs: &mut Vec<&'static CardDef>,
@@ -337,7 +337,12 @@ pub(super) fn gather_extra(
             | Shape::Designation(_)
             | Shape::Inherent => None,
         };
-        for &made in defs[i].tokens.iter().chain(melded.as_ref()) {
+        let mut copied = Vec::new();
+        defs[i].copies_by_name(&mut |name| copied.extend(cards.get(name)));
+        for &made in (defs[i].tokens.iter())
+            .chain(melded.as_ref())
+            .chain(&copied)
+        {
             if !defs.iter().any(|d| std::ptr::eq(*d, made)) {
                 defs.push(made);
             }

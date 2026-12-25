@@ -35,14 +35,17 @@ def add_counter_kind(exporter: Exporter, who: str, kind: int) -> None:
 
 
 def named_choice(exporter: Exporter, who: str, purpose: object, pick: Json) -> bool:
-    """Answers a choice XMage offers by name, a kind of counter, a token or a keyword. Returns
-    whether `purpose` is one of them."""
+    """Answers a choice XMage offers by name, a kind of counter, a token, a card to
+    copy or a keyword. Returns whether `purpose` is one of them."""
     if purpose == "add-counter-kind":
         add_counter_kind(exporter, who, cast(int, pick["n"]))
     elif purpose == "create-token-kind":
         # XMage offers each token by its subtype, without the word "Token".
         name = cast(str, pick["name"]).removesuffix(" Token")
         exporter.emit(f"setChoice({who}, {java_string(name)});")
+    elif purpose == "card-to-copy":
+        # XMage offers each card by its name.
+        exporter.emit(f"setChoice({who}, {java_string(cast(str, pick['name']))});")
     elif purpose == "choose-keyword":
         choose_keyword(exporter, who, cast(int, pick["n"]))
     else:

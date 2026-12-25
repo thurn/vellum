@@ -184,6 +184,7 @@ impl Effect {
                 crate::ChoiceEffect::ChooseSecretly { .. }
                 | crate::ChoiceEffect::NoteUnnotedCreatureType
                 | crate::ChoiceEffect::CreateOneOf { .. }
+                | crate::ChoiceEffect::ChooseUnchosenCardCopy(_)
                 | crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses,
             )
             | Effect::RollAgain

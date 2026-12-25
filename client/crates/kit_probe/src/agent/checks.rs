@@ -55,6 +55,7 @@ pub fn check_with(frame: &Frame, context: &Context, reuse: &mut ReachableReuse<'
         ));
     }
     faults.extend(super::choosers::hidden_in_chooser(frame, context));
+    faults.extend(super::choosers::empty_boxes(frame, context));
     faults.extend(duplicates(frame, context));
     faults.extend(text_fits(frame, context));
     faults.extend(whole_labels(frame, context));

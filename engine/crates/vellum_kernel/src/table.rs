@@ -252,7 +252,7 @@ pub struct GameTable {
     speed: Option<(CardIx, LargeCardIx)>,
     /// The game indices of its dungeons, in order ([`GameTable::dungeon`]).
     dungeons: Vec<usize>,
-    /// The game indices of the tokens its cards offer a choice of, in order
+    /// The game indices of the tokens and named cards its cards offer a choice of, in order
     /// ([`GameTable::token_choice`]).
     token_choices: Vec<usize>,
     /// [`GameTable::batches`].
@@ -536,7 +536,7 @@ impl GameTable {
         let listens_anywhere = listens_anywhere | tallies.listens();
         let mut table = Self {
             dungeons: dungeons::numbered(&defs),
-            token_choices: token_choices::numbered(&defs),
+            token_choices: token_choices::numbered(&defs, cards),
             format,
             cards,
             defs,

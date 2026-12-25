@@ -1,6 +1,6 @@
 //! A new prompt tray's movement is limited to the cards in that tray.
 
-use game_table::table::{Held, Table, TrayKind, Window};
+use game_table::table::{Held, Placement, Table, TrayKind, Window};
 use kit_base::pose::Curve;
 use vellum_protocol::protocol::{CardType, ObjectId, Side, ZoneName};
 use vellum_protocol::testing::ViewBuilder;
@@ -56,6 +56,40 @@ fn a_new_tray_cannot_replay_the_movement_of_a_card_from_an_old_tray() {
     assert!(table.letting_go(usize::from(first.0)).is_some());
     assert!(table.letting_go(slot).is_none());
     assert_eq!(table.drawn_pose(slot, rest, 1200), rest);
+}
+
+/// A copy created outside the game is in no zone, so nothing on the table places it, yet the offer
+/// to cast it holds it up: its box in the tray stood empty. It is held up whether the view is put
+/// up at once or at the end of a script, and hidden without the prompt.
+#[test]
+fn a_card_in_no_zone_is_drawn_only_while_a_prompt_holds_it_up() {
+    let mut view = ViewBuilder::new();
+    let copy = view
+        .card(ZoneName::Nowhere, Side::YOU, "Shivan Dragon")
+        .slot;
+    let view = view.build();
+    let slot = usize::from(copy.0);
+    let mut table = Table::new(crate::test_data::data(), Window::default());
+    table.apply(&view);
+    let unheld = table.rest(slot);
+
+    let held = Held {
+        piles: vec![vec![copy]],
+        rooms: vec![None],
+        ..Held::default()
+    };
+    let shown = table.tray_poses(&held).cards[0].1;
+    table.hold(Some(held));
+    table.apply(&view);
+    assert_ne!(unheld, Some(shown));
+    assert_eq!(table.rest(slot), Some(shown));
+    // What a script starts from has no place for it either.
+    assert!(table.rests().get(copy).is_none());
+
+    // A script places only what is in a zone, so its last scene has no rest for the copy.
+    let mut arrived = table.objects_for(&view, Vec::new(), &Placement::default());
+    table.swap_objects(&mut arrived);
+    assert_eq!(table.rest(slot), Some(shown));
 }
 
 /// A scry's row reads from the library's bottom at the left to its top at the right, as

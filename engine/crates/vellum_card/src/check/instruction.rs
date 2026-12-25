@@ -538,6 +538,9 @@ impl Scope<'_> {
             Effect::Choice(crate::ChoiceEffect::NoteUnnotedCreatureType) => {
                 super::trigger::notes_creature_type(self.ability)
             }
+            Effect::Choice(choice @ crate::ChoiceEffect::ChooseUnchosenCardCopy(_)) => {
+                super::choices::copies_unchosen(self.ability, choice)
+            }
             Effect::Choice(choice) => super::choices::choice(choice),
             Effect::Sequence(_)
             | Effect::CreateTokensWithCounters(_)
