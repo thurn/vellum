@@ -126,6 +126,7 @@ pub(crate) fn protection_giver<L: Layout>(
         return Some(Ok(slot));
     }
     s.effects()
+        .iter()
         .find_map(|effect| match (effect.affected, effect.payload) {
             (Affects::Player(who), Payload::Rule(id))
                 if who == player && active.contains(id) && gives(id) =>
