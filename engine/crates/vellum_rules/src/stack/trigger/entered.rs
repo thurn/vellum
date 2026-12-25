@@ -2,7 +2,8 @@
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (see CR 603.2).
 
-use vellum_card::{Amount, Node};
+use vellum_card::definition::Shape;
+use vellum_card::{Amount, FaceIx, Node};
 use vellum_kernel::Number as _;
 
 use crate::layout::Layout;
@@ -33,6 +34,19 @@ pub(super) fn entered_amount<L: Layout>(
     } else {
         s.x_of(object.slot)
     }
+}
+
+/// Whether the permanent in `slot`, which has just entered, entered transformed
+/// (see [CR 712.11a]): "If a spell or ability puts a double-faced card onto the battlefield
+/// “transformed” or “converted,” it enters the battlefield with its back face up." A modal
+/// double-faced one with its back face up is not transformed, by Corruption of Towashi's ruling.
+///
+/// [CR 712.11a]: https://yawgatog.com/resources/magic-rules/#R71211a
+#[cold]
+#[inline(never)]
+pub(super) fn transformed<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    s.object(slot).face() == FaceIx::BACK
+        && t.def(s.card_really_is(slot)).shape == Shape::Transforming
 }
 
 /// Whether the ability's targets are bounded by the mana spent to cast its source, as

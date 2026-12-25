@@ -61,30 +61,7 @@ impl Ctx {
         }
         let (word, subject) = match trigger.subject {
             Subject::This => (
-                if matches!(
-                    trigger.event,
-                    TriggerEvent::Attacks
-                        | TriggerEvent::AttacksWith(_)
-                        | TriggerEvent::AttacksWithOther(_)
-                        | TriggerEvent::AttacksAndIsntBlocked
-                        | TriggerEvent::Blocks { .. }
-                        | TriggerEvent::DealsDamage { .. }
-                        | TriggerEvent::BecomesTargetOfSpell
-                        | TriggerEvent::BecomesTargetOfSpellPermanent
-                        | TriggerEvent::PhasesIn
-                        | TriggerEvent::BecomesTargetOfSpellOrAbility
-                        | TriggerEvent::Mutates
-                        | TriggerEvent::BecomesBlocked { .. }
-                        | TriggerEvent::BlocksOrBecomesBlocked { .. }
-                        | TriggerEvent::IsDealtDamage { .. }
-                        | TriggerEvent::IsDealtDamageAtLeast(_)
-                        | TriggerEvent::BecomesTapped
-                        | TriggerEvent::BecomesUntapped
-                        | TriggerEvent::BecomesAttached { .. }
-                        | TriggerEvent::Transforms
-                        | TriggerEvent::EntersOrTransformsInto
-                        | TriggerEvent::Acts(_)
-                ) {
+                if happens_again(trigger.event) {
                     "whenever"
                 } else {
                     "when"
@@ -123,7 +100,8 @@ impl Ctx {
             }
             Subject::A(filter) => {
                 let kind = subject_kind(trigger.event);
-                ("whenever", self.noun(filter, kind).indefinite(kind))
+                let named = super::parts::named_before_the_verb(trigger.event, filter);
+                ("whenever", self.noun(named, kind).indefinite(kind))
             }
             Subject::Another(filter) => (
                 "whenever",
@@ -177,4 +155,34 @@ fn subject_kind(event: TriggerEvent) -> Kind {
     } else {
         Kind::Permanent
     }
+}
+
+/// Whether `event` may happen to "this" more than once, so that its ability says "whenever this"
+/// and not "when this".
+const fn happens_again(event: TriggerEvent) -> bool {
+    matches!(
+        event,
+        TriggerEvent::Attacks
+            | TriggerEvent::AttacksWith(_)
+            | TriggerEvent::AttacksWithOther(_)
+            | TriggerEvent::AttacksAndIsntBlocked
+            | TriggerEvent::Blocks { .. }
+            | TriggerEvent::DealsDamage { .. }
+            | TriggerEvent::BecomesTargetOfSpell
+            | TriggerEvent::BecomesTargetOfSpellPermanent
+            | TriggerEvent::PhasesIn
+            | TriggerEvent::BecomesTargetOfSpellOrAbility
+            | TriggerEvent::BecomesTargetOfBackupAbility
+            | TriggerEvent::Mutates
+            | TriggerEvent::BecomesBlocked { .. }
+            | TriggerEvent::BlocksOrBecomesBlocked { .. }
+            | TriggerEvent::IsDealtDamage { .. }
+            | TriggerEvent::IsDealtDamageAtLeast(_)
+            | TriggerEvent::BecomesTapped
+            | TriggerEvent::BecomesUntapped
+            | TriggerEvent::BecomesAttached { .. }
+            | TriggerEvent::Transforms
+            | TriggerEvent::EntersOrTransformsInto
+            | TriggerEvent::Acts(_)
+    )
 }

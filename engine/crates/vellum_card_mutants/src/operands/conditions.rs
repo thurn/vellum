@@ -74,6 +74,19 @@ fn parts_with(
         Condition::FirstCountersThisTurn(which) => {
             object_condition(which, Condition::FirstCountersThisTurn, rebuild, valid)
         }
+        Condition::FirstCountersOfKindThisTurn(which, kind) => {
+            let mut out = object_condition(
+                which,
+                |o| Condition::FirstCountersOfKindThisTurn(o, kind),
+                rebuild,
+                valid,
+            );
+            let any = Condition::FirstCountersThisTurn(which);
+            if valid(rebuild(any)) {
+                out.push(("counters of any kind".to_owned(), any));
+            }
+            out
+        }
         Condition::PutCounterThisTurn(who, which, kind) => {
             let other = if who == Players::You {
                 Players::EachOpponent

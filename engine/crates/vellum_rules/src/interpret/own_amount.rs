@@ -127,6 +127,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::WasCastWith(..)
         | Condition::EnteredThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
+        | Condition::FirstCountersOfKindThisTurn(..)
         | Condition::PutCounterThisTurn(..)
         | Condition::OnBattlefield(_)
         | Condition::Token(_)

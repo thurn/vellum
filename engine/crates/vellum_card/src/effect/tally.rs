@@ -2,6 +2,7 @@
 //! player the tally is kept for.
 
 use super::Comparison;
+use crate::counter::CounterKind;
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::ManaColor;
@@ -194,6 +195,15 @@ pub enum Tally {
     ///
     /// [CR 107.14]: https://yawgatog.com/resources/magic-rules/#R10714
     EnergyPaidOrLost,
+    /// The counters of this kind, or of any with `None`, put on permanents under the player's
+    /// control: Fairgrounds Trumpeter's "if a +1/+1 counter was put on a permanent under your
+    /// control this turn". Whoever put them, each counts for the player who controlled the
+    /// permanent as it was put there, whatever became of either since, and so do the counters a
+    /// permanent enters with ([CR 122.6]): "an object that's given counters as it enters the
+    /// battlefield." Kept for [`Span::ThisTurn`] only, and of +1/+1 counters and of all counters.
+    ///
+    /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
+    CountersPutOnYourPermanents(Option<CounterKind>),
 }
 
 /// When a [`Tally`] is counted over.
@@ -205,6 +215,10 @@ pub enum Span {
     LastTurn,
     /// Since the game began: only [`Tally::SpellsCast`] is kept so long.
     ThisGame,
+    /// Since the last turn of the player it is counted for ended, or since the game began for one
+    /// who has had no turn: only [`Tally::CombatDamageTaken`] is kept so. Marchesa, Resolute
+    /// Monarch's "if you haven't been dealt combat damage since your last turn".
+    SinceYourLastTurn,
 }
 
 impl Tally {
@@ -246,16 +260,22 @@ impl Tally {
     pub const fn reads_flag(self, span: Span, comparison: Comparison, n: i64) -> Option<bool> {
         match span {
             Span::ThisTurn => self.flag_test(comparison, n),
-            Span::LastTurn | Span::ThisGame => None,
+            Span::LastTurn | Span::ThisGame | Span::SinceYourLastTurn => None,
         }
     }
 
     /// Whether a tally of `span` is kept at all: a flag kind only this turn, and only
-    /// [`Tally::SpellsCast`] for the whole game.
+    /// [`Tally::SpellsCast`] for the whole game or [`Tally::CombatDamageTaken`] since a player's
+    /// last turn.
     #[inline]
     pub const fn kept_for(self, span: Span) -> bool {
         match span {
-            Span::ThisTurn => true,
+            Span::ThisTurn => {
+                matches!(
+                    self,
+                    Tally::CountersPutOnYourPermanents(None | Some(CounterKind::PlusOne))
+                ) || !matches!(self, Tally::CountersPutOnYourPermanents(_))
+            }
             Span::LastTurn => {
                 !self.is_flag()
                     && !matches!(
@@ -264,9 +284,11 @@ impl Tally {
                             | Tally::EnteredMatching(_)
                             | Tally::SpellsCastMatching(_)
                             | Tally::PutIntoGraveyard { .. }
+                            | Tally::CountersPutOnYourPermanents(_)
                     )
             }
             Span::ThisGame => matches!(self, Tally::SpellsCast),
+            Span::SinceYourLastTurn => matches!(self, Tally::CombatDamageTaken),
         }
     }
 }

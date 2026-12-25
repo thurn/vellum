@@ -45,6 +45,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::WasCastWith(..)
         | Condition::EnteredThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
+        | Condition::FirstCountersOfKindThisTurn(..)
         | Condition::PutCounterThisTurn(..)
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)

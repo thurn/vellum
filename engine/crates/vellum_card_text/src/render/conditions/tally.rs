@@ -7,7 +7,7 @@
 use crate::effect::{Amount, Comparison, Players, Span, Tally};
 use crate::filter::Filter;
 
-use super::super::amounts::{has_done, span_words};
+use super::super::amounts::{counters_of, has_done, span_words};
 use super::super::filters::Kind;
 use super::super::words::{how_many, mana_color, with_article};
 use super::Ctx;
@@ -134,11 +134,11 @@ impl Ctx {
                     "you've played a land or cast a spell {when} from anywhere other than your hand"
                 ));
             }
-            // "You haven't activated an exhaust ability this turn".
+            // "You haven't activated an exhaust ability this turn", "you haven't been dealt combat
+            // damage since your last turn".
             (_, Some(false))
                 if players == Players::You
-                    && span == Span::ThisTurn
-                    && let Some(what) = not_done_yet(tally) =>
+                    && let Some(what) = not_done_yet(tally, span) =>
             {
                 return Some(format!("you haven't {what} {when}"));
             }
@@ -288,6 +288,11 @@ impl Ctx {
             Tally::CombatDamageTaken => format!(
                 "{who} {} dealt {life} combat damage {when}",
                 if you { "were" } else { "was" }
+            ),
+            Tally::CountersPutOnYourPermanents(kind) => format!(
+                "{many} {} were put on permanents under {} control {when}",
+                counters_of(kind),
+                whose(who, you)
             ),
             Tally::NoncombatDamage(color) => format!(
                 "{} sources {who} controlled dealt {life} noncombat damage {when}",
@@ -490,6 +495,20 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
             whose(who, you)
         ),
         Tally::DealtDamage => format!("{who} was dealt damage {when}"),
+        Tally::CountersPutOnYourPermanents(kind) => {
+            let counter = kind.map_or_else(
+                || "counter".to_owned(),
+                |kind| format!("{} counter", kind.name()),
+            );
+            format!(
+                "{} was put on a permanent under {} control {when}",
+                with_article(&counter),
+                whose(who, you)
+            )
+        }
+        Tally::CombatDamageTaken if you && span == Span::SinceYourLastTurn => {
+            format!("you've been dealt combat damage {when}")
+        }
         Tally::CombatDamageTaken => format!(
             "{who} {} dealt combat damage {when}",
             if you { "were" } else { "was" }
@@ -507,12 +526,18 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
     }
 }
 
-/// The words after "you haven't" for the tallies that Oracle text says so of, as long as the turn
+/// The words after "you haven't" for the tallies that Oracle text says so of, as long as `span`
 /// goes on; the others say "you didn't" ([`base_verb`]).
-const fn not_done_yet(tally: Tally) -> Option<&'static str> {
-    if matches!(tally, Tally::ExhaustActivations) {
+fn not_done_yet(tally: Tally, span: Span) -> Option<&'static str> {
+    if span == Span::SinceYourLastTurn {
+        return (tally == Tally::CombatDamageTaken).then_some("been dealt combat damage");
+    }
+    if span != Span::ThisTurn {
+        return None;
+    }
+    if tally == Tally::ExhaustActivations {
         Some("activated an exhaust ability")
-    } else if matches!(tally, Tally::SpellsCastFromHand) {
+    } else if tally == Tally::SpellsCastFromHand {
         Some("cast a spell from your hand")
     } else {
         None
@@ -546,6 +571,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::NonlandsLeft
         | Tally::DealtDamage
         | Tally::CombatDamageTaken
+        | Tally::CountersPutOnYourPermanents(_)
         | Tally::NoncombatDamage(_)
         | Tally::CardsLeftGraveyard
         | Tally::LandsEntered

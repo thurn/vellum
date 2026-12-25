@@ -74,6 +74,29 @@ pub enum DamageTaker {
     /// ("whenever a creature deals damage to you", Dread; "whenever a source deals damage
     /// to you", Circle of Affliction).
     PlayerBySource,
+    /// A permanent the trigger's subject accepts, once for each source that deals it damage
+    /// ([`Trigger::is_dealt_damage_by_each_source`]).
+    PermanentBySource,
+    /// A player the trigger's `whose` accepts or a permanent such a player controls, once for each
+    /// source the subject accepts and each of them it damages
+    /// ([`Trigger::deals_damage_to_or_permanent`]).
+    PlayerOrPermanentBySource,
+}
+
+impl DamageTaker {
+    /// Whether the trigger is about each source of damage dealt to a permanent, so that its
+    /// object is the source and its player the source's controller.
+    pub const fn names_the_sources_controller(self) -> bool {
+        matches!(
+            self,
+            DamageTaker::PermanentBySource | DamageTaker::PlayerOrPermanentBySource
+        )
+    }
+
+    /// Whether each source of the damage dealt at one time is an occurrence of its own.
+    pub const fn by_source(self) -> bool {
+        matches!(self, DamageTaker::PlayerBySource) || self.names_the_sources_controller()
+    }
 }
 
 impl Trigger {
@@ -247,6 +270,47 @@ impl Trigger {
         Trigger::of(
             TriggerEvent::IsDealtDamage {
                 to: DamageTaker::PlayerBySource,
+                combat,
+            },
+            source,
+        )
+        .whose(whose)
+    }
+
+    /// "Whenever a source deals damage to [subject]", or "deals combat damage" when `combat`:
+    /// [`DamageTaker::PermanentBySource`]. It triggers once for each source, even when several
+    /// deal damage at once ([CR 120.1]): "An object that deals damage is the source of that
+    /// damage." The trigger's object is that source ([`crate::Objects::TriggeredOn`]), its player
+    /// the source's controller, and its amount the damage that source dealt. Rona, Tolarian
+    /// Obliterator's "Whenever a source deals damage to Rona, that source's controller exiles a
+    /// card from their hand at random."
+    ///
+    /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
+    pub const fn is_dealt_damage_by_each_source(subject: Subject, combat: bool) -> Trigger {
+        Trigger::of(
+            TriggerEvent::IsDealtDamage {
+                to: DamageTaker::PermanentBySource,
+                combat,
+            },
+            subject,
+        )
+    }
+
+    /// "Whenever [source] deals damage to [whose] or a permanent [whose] control", or "deals
+    /// combat damage" when `combat`: [`DamageTaker::PlayerOrPermanentBySource`]. It triggers once
+    /// for each source and each player or permanent that source damages, so a spell that damages
+    /// you and two creatures you control triggers it three times. The trigger's object is that
+    /// source ([`crate::Objects::TriggeredOn`]), its player the source's controller, and its
+    /// amount the damage. Elesh Norn's "Whenever a source an opponent controls deals damage to
+    /// you or a permanent you control".
+    pub const fn deals_damage_to_or_permanent(
+        source: Subject,
+        whose: Players,
+        combat: bool,
+    ) -> Trigger {
+        Trigger::of(
+            TriggerEvent::IsDealtDamage {
+                to: DamageTaker::PlayerOrPermanentBySource,
                 combat,
             },
             source,

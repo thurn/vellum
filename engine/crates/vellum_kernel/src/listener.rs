@@ -143,7 +143,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     };
     let kind = classified.kind();
     let (about, has_player) = match classified {
-        ClassifiedTrigger::Enters(EntersTrigger::Enters | EntersTrigger::EntersFrom(_) | EntersTrigger::EntersFromOrCastFrom(_) | EntersTrigger::EntersUntapped)
+        ClassifiedTrigger::Enters(EntersTrigger::Enters | EntersTrigger::EntersFrom(_) | EntersTrigger::EntersFromOrCastFrom(_) | EntersTrigger::EntersUntapped | EntersTrigger::EntersTransformed)
         // The permanent tapped or untapped, any player's.
         | ClassifiedTrigger::Tapped
         | ClassifiedTrigger::Untapped
@@ -155,6 +155,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::DealsTotal { .. }
         // The permanent dealt the damage.
         | ClassifiedTrigger::DealtDamageAtLeast(_)
+        // The permanent as it is after it transformed: into the face with the ability for "this".
+        | ClassifiedTrigger::Transformed
         // Each blocking pair is an event of its own, so a filter may say which attacker.
         | ClassifiedTrigger::Blocked(_) => (About::Either, false),
         // The player who controls the permanent as it leaves: of "one or more" of them, and of the
@@ -184,8 +186,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // The card in exile with the ability, whoever made it plotted.
         | ClassifiedTrigger::BecomesPlotted
         // The face with the ability is the one up after the event, so only "this" is matched.
-        | ClassifiedTrigger::Enters(EntersTrigger::EntersOrTransforms)
-        | ClassifiedTrigger::Transformed => (About::This, false),
+        | ClassifiedTrigger::Enters(EntersTrigger::EntersOrTransforms) => (About::This, false),
         // A land played enters the battlefield (see CR 305.1): the matcher reads why it moved.
         ClassifiedTrigger::Enters(EntersTrigger::PlaysLand)
         | ClassifiedTrigger::Attack(AttackTrigger::PlayerAttacks(_))
@@ -260,11 +261,14 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::FinalSagaChapter => (About::Nothing, true),
         ClassifiedTrigger::State(_) => (About::Nothing, false),
         // The permanent dealt damage, any player's; the player dealt damage; the source that
-        // dealt damage to the player.
+        // dealt damage to the player, or to the player or a permanent of theirs. A trigger on each
+        // source that damages a permanent is about that permanent.
         ClassifiedTrigger::DealtDamage { to, .. } => match to {
-            DamageTaker::Permanent => (About::Either, false),
+            DamageTaker::Permanent | DamageTaker::PermanentBySource => (About::Either, false),
             DamageTaker::Player => (About::Nothing, true),
-            DamageTaker::PlayerBySource => (About::Filtered, true),
+            DamageTaker::PlayerBySource | DamageTaker::PlayerOrPermanentBySource => {
+                (About::Filtered, true)
+            }
         },
         ClassifiedTrigger::Chapter { .. } if zones == ZoneSet::BATTLEFIELD => (About::This, false),
         ClassifiedTrigger::Chapter { .. } => return Err(Unmatched::Zone),

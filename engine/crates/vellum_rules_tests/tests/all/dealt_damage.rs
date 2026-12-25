@@ -6,7 +6,7 @@
 //! Most listeners gain 10 life for each time they trigger and then "that much" life, so a life
 //! total shows both how many times an ability triggered and for how much.
 
-use vellum_card::effect::build::{gain_life, you};
+use vellum_card::effect::build::{gain_life, lose_life, you};
 use vellum_card::{DamageTaker, PreventSide, Prevention, Regeneration, Replacement};
 
 use super::LAND;
@@ -161,6 +161,35 @@ static WALKER: CardDef = vellum_card::definition::card(
     "Test Walker",
     &[Face::EMPTY.types(Types::PLANESWALKER).loyalty(4)],
 );
+/// "Whenever a source an opponent controls deals damage to you or a permanent you control, that
+/// source's controller loses 3 life."
+static SENTINEL: CardDef = vellum_card::definition::card(
+    "Test Sentinel",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::triggered(
+            &const {
+                Trigger::deals_damage_to_or_permanent(
+                    Subject::A(Filter::Whose(&Players::EachOpponent)),
+                    Players::You,
+                    false,
+                )
+            },
+        )
+        .effect(&lose_life(Players::ControllerOf(Objects::TriggeredOn), 3))])],
+);
+/// "Whenever a source deals damage to this creature, that source's controller loses 3 life."
+static MARTYR: CardDef =
+    creature!(
+        "Test Martyr",
+        2,
+        6,
+        Keywords::NONE,
+        &[Ability::triggered(
+            &const { Trigger::is_dealt_damage_by_each_source(Subject::This, false) }
+        )
+        .effect(&lose_life(Players::ControllerOf(Objects::TriggeredOn), 3))],
+    );
 static BEAR: CardDef = creature!("Test Bear", 2, 2, Keywords::NONE, &[]);
 static KNIGHT: CardDef = creature!("Test Knight", 2, 2, Keywords::FIRST_STRIKE, &[]);
 static GIANT: CardDef = creature!("Test Giant", 127, 127, Keywords::NONE, &[]);
@@ -180,6 +209,8 @@ static CARDS: CardTable = CardTable::new(&[
     &KNIGHT,
     &GIANT,
     &TENFOLD_LICH,
+    &SENTINEL,
+    &MARTYR,
 ]);
 
 const DECK: &Decklist = &[
@@ -197,6 +228,8 @@ const DECK: &Decklist = &[
     (2, KNIGHT.name),
     (3, GIANT.name),
     (1, TENFOLD_LICH.name),
+    (1, SENTINEL.name),
+    (1, MARTYR.name),
 ];
 
 fn game() -> Game {
@@ -483,11 +516,13 @@ fn damage_dealt_twice_in_sequence_triggers_twice() {
 }
 
 #[test]
-fn the_three_forms_classify_as_dealt_damage() {
+fn every_form_classifies_as_dealt_damage() {
     for to in [
         DamageTaker::Permanent,
         DamageTaker::Player,
         DamageTaker::PlayerBySource,
+        DamageTaker::PermanentBySource,
+        DamageTaker::PlayerOrPermanentBySource,
     ] {
         let event = TriggerEvent::IsDealtDamage { to, combat: false };
         assert_eq!(
@@ -497,6 +532,60 @@ fn the_three_forms_classify_as_dealt_damage() {
             EventKind::DealtDamage
         );
     }
+}
+
+/// Combat damage is dealt at once, but each source of it is an occurrence of its own.
+#[test]
+fn each_source_that_damages_the_permanent_is_an_occurrence() {
+    let mut g = game();
+    let martyr = mine(&mut g, MARTYR.name);
+    let first = theirs(&mut g, BEAR.name);
+    let second = theirs(&mut g, BEAR.name);
+    fight(&mut g, &[martyr], &[(first, martyr), (second, martyr)]);
+    assert_eq!(g.s.player(g.them).life(), 20 - 3 - 3);
+    assert_eq!(g.s.player(g.me).life(), 20);
+}
+
+/// The controller of the source loses the life, though the permanent's controller damaged it.
+#[test]
+fn your_own_source_that_damages_your_permanent_costs_you() {
+    let mut g = game();
+    let martyr = mine(&mut g, MARTYR.name);
+    let bear = mine(&mut g, BEAR.name);
+    deal(&mut g, bear, To::Permanent(martyr), 1);
+    resolve_all(&g.t, &mut g.s, &mut g.x);
+    assert_eq!(g.s.player(g.me).life(), 20 - 3);
+}
+
+/// Damage to the player and to a permanent of theirs each trigger it, for an opponent's source
+/// and not for their own.
+#[test]
+fn an_opponents_source_that_damages_you_or_your_permanent_is_an_occurrence() {
+    let mut g = game();
+    theirs(&mut g, SENTINEL.name);
+    let victim = theirs(&mut g, GIANT.name);
+    let bear = mine(&mut g, BEAR.name);
+    let own = theirs(&mut g, BEAR.name);
+    deal(&mut g, own, To::Permanent(victim), 1);
+    deal(&mut g, own, To::Them, 1);
+    deal(&mut g, bear, To::Permanent(own), 1);
+    deal(&mut g, bear, To::Me, 1);
+    assert_eq!(g.s.triggers().len(), 1);
+    deal(&mut g, bear, To::Them, 1);
+    assert_eq!(g.s.triggers().len(), 2);
+    resolve_all(&g.t, &mut g.s, &mut g.x);
+    assert_eq!(g.s.player(g.me).life(), 20 - 1 - 3 - 3);
+}
+
+/// Two attackers that damage the player at once are two sources.
+#[test]
+fn each_attacker_that_damages_you_is_an_occurrence() {
+    let mut g = game();
+    theirs(&mut g, SENTINEL.name);
+    let first = mine(&mut g, BEAR.name);
+    let second = mine(&mut g, BEAR.name);
+    fight(&mut g, &[first, second], &[]);
+    assert_eq!(g.s.player(g.me).life(), 20 - 3 - 3);
 }
 
 #[test]

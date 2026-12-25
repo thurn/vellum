@@ -132,18 +132,44 @@ const _: () = assert!(size_of::<Trackers<Small>>() == 32 * Tracker::ALL.len() + 
 
 impl<L: Layout> Trackers<L> {
     /// The store as the next turn begins: nothing has happened in it, and each count `t` keeps
-    /// of last turn is what this turn's was. [`Full`] if a count of last turn has no place in
-    /// [`Small`]. Made apart from the state, which changes only once it is made.
+    /// of last turn is what this turn's was. What `t` keeps of the time since a player's own turn
+    /// goes on for everyone but `ending`, whose turn this was. [`Full`] if a count kept on has no
+    /// place in [`Small`]. Made apart from the state, which changes only once it is made.
     #[inline]
-    pub(crate) fn next_turn(&self, t: &GameTable) -> Result<Self, Full> {
+    pub(crate) fn next_turn(&self, t: &GameTable, ending: Seat) -> Result<Self, Full> {
         let mut next = Trackers {
             game_spells_cast: self.game_spells_cast.clone(),
             ..Self::empty()
         };
-        if !t.last_turn_pairs().is_empty() {
+        if t.tallies().carries() {
             self.carry_last_turn(t, &mut next)?;
+            self.carry_since_own_turn(t, ending, &mut next)?;
         }
         Ok(next)
+    }
+
+    /// Copies the combat damage dealt to each player since their own last turn into `next`, but
+    /// not that of `ending`, whose turn ends.
+    #[cold]
+    #[inline(never)]
+    fn carry_since_own_turn(
+        &self,
+        t: &GameTable,
+        ending: Seat,
+        next: &mut Self,
+    ) -> Result<(), Full> {
+        let count = Count::CombatDamageSinceOwnTurn;
+        let Some(place) = t.tally_place(count, Span::ThisTurn).map(usize::from) else {
+            return Ok(());
+        };
+        let players = self.counts.iter().zip(next.counts.as_mut_slice());
+        for (seat, (from, to)) in players.enumerate() {
+            let n = from.as_ref().get(place).copied().unwrap_or(L::Count::ZERO);
+            if seat != ending.index() && n > L::Count::ZERO {
+                *to.as_mut().get_mut(place).ok_or(Full::here())? = n;
+            }
+        }
+        Ok(())
     }
 
     /// Copies each count of this turn that `t` keeps of last turn too into `next`'s place of
@@ -351,7 +377,9 @@ impl<L: Layout> Store<L> for Trackers<L> {
                         let (count, span) = t.tallies().at(place)?;
                         let words = match span {
                             Span::LastTurn => format!("{} (of last turn)", count.words()),
-                            Span::ThisTurn | Span::ThisGame => count.words().to_owned(),
+                            Span::ThisTurn | Span::ThisGame | Span::SinceYourLastTurn => {
+                                count.words().to_owned()
+                            }
                         };
                         (n > L::Count::ZERO).then(|| format!("{player:?}: {n} {words}"))
                     })

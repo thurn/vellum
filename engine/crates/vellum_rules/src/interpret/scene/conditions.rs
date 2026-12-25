@@ -299,9 +299,11 @@ impl<L: Layout> Scene<'_, L> {
             // a card that asks (`vellum_kernel`'s `Capability::FirstCounters`), so as a trigger
             // reads it the mark tells of an earlier placement.
             Condition::FirstCountersThisTurn(names) => {
-                let objects = self.objects(names);
-                !objects.is_empty()
-                    && !objects.any(|slot| self.s.marks(slot).contains(ObjectMarks::COUNTERS_PUT))
+                self.none_marked(names, ObjectMarks::COUNTERS_PUT)
+            }
+            // The definition check admits no kind but +1/+1.
+            Condition::FirstCountersOfKindThisTurn(names, _) => {
+                self.none_marked(names, ObjectMarks::PLUS_ONE_PUT)
             }
             // A Saga remembers each player who put a lore counter on it this turn, and so does
             // each card exiled with it, in a game with a card that asks (`vellum_kernel`'s

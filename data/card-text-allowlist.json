@@ -2233,5 +2233,24 @@
     "extra": [
       "many"
     ]
+  },
+  "Elesh Norn // The Argent Etchings": {
+    "reason": "wording",
+    "note": "\"They pay\" is the source's controller, named just before it. \"All other permanents except for artifacts, lands, and Phyrexians\" are those that aren't any of the three. The Saga names no controller for its return, so it enters under the control of the player who returns it, which the renderer says.",
+    "missing": [
+      "battlefield",
+      "except"
+    ],
+    "extra": [
+      "not",
+      "your"
+    ]
+  },
+  "Rona, Herald of Invasion // Rona, Tolarian Obliterator": {
+    "reason": "wording",
+    "note": "\"Exile a card at random from that source's controller's hand\" and \"that source's controller exiles a card from their hand at random\" are the same exile: chance picks the card. The renderer says \"return\" for a card put onto the battlefield from exile.",
+    "diff": [
+      "Rona, Tolarian Obliterator: whenever a source deals damage to ~ , {+exile a card at random from+} that source's [-controller exiles a card from their-] {+controller's+} hand [-at random-] . if it's a land card , you may [-put-] {+return+} it [-onto-] {+to+} the battlefield under your control . otherwise , you may cast that card without paying its mana cost ."
+    ]
   }
 }

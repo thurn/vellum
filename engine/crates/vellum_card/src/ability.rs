@@ -10,6 +10,7 @@ use crate::trigger::Trigger;
 
 mod accessors;
 mod attack_keywords;
+mod backup;
 mod behavior;
 mod block_keywords;
 mod cast_keywords;

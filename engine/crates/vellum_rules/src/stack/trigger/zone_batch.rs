@@ -9,12 +9,14 @@ use vellum_kernel::stacks::TriggerBatch as _;
 use super::times::Caused;
 use super::{ability, graveyard, subject::MatchSubject, visit_kind};
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, Node, Objects, TriggerEvent, Words};
+use crate::card::{Ability, Limit, Node, Objects, Subject, TriggerEvent, Words};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::EventKind;
-use crate::state::{AbilityRef, PendingTrigger, State, TriggerInfo, TriggeredAbility, Zone};
+use crate::state::{
+    AbilityRef, ObjectRef, PendingTrigger, State, TriggerInfo, TriggeredAbility, Zone,
+};
 use crate::table::{Capability, GameTable};
 
 /// Matches each "one or more cards are put into" listener against all the cards that
@@ -217,7 +219,7 @@ pub(crate) fn match_batched_entering<L: Layout>(
             let times = times_now(s, t, of, info, words, Caused::Entering(all))?;
             if times != 0 {
                 let info = s.carry_entrants(info, all)?;
-                queue_for_each_source(s, t, of, info, words, times)?;
+                queue_for_each_source(s, t, of, info, words, times, None)?;
             }
         } else {
             queue_batched_zone_trigger(s, t, of, info, words, Caused::Entering(all))?;
@@ -247,9 +249,29 @@ pub(super) fn queue_batched_zone_trigger<L: Layout>(
 ) -> Result<bool, Full> {
     let times = times_now(s, t, of, info, words, caused)?;
     if times != 0 {
-        queue_for_each_source(s, t, of, info, words, times)?;
+        queue_for_each_source(s, t, of, info, words, times, None)?;
     }
     Ok(times != 0)
+}
+
+/// [`queue_batched_zone_trigger`] for a "one or more" ability about each permanent apart, which
+/// the event of `about`, its subject and the permanent, made trigger: each token of a stack is a permanent of its own, so the ability triggers
+/// for each of them. One that triggers or acts only so often each turn does so once for each of
+/// its source permanents.
+pub(super) fn queue_for_each_permanent<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    of: AbilityRef<L, TriggeredAbility>,
+    info: TriggerInfo<L>,
+    words: Option<Words>,
+    about: (&Subject, ObjectRef<L>),
+) -> Result<(), Full> {
+    let times = times_now(s, t, of, info, words, Caused::Otherwise)?;
+    if times != 0 {
+        let apart = (ability(t, &of).limit() == Limit::None).then_some(about);
+        queue_for_each_source(s, t, of, info, words, times, apart)?;
+    }
+    Ok(())
 }
 
 /// How many times the "one or more" ability `of`, whose event has happened and which `caused`
@@ -292,7 +314,7 @@ fn times_now<L: Layout>(
 }
 
 /// Queues the "one or more" ability `of` for each of its source permanents, as many `times` as it
-/// triggers ([`times_now`]).
+/// triggers ([`times_now`]), and with `apart` for each of the permanents that stand in its slot.
 fn queue_for_each_source<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -300,6 +322,7 @@ fn queue_for_each_source<L: Layout>(
     info: TriggerInfo<L>,
     words: Option<Words>,
     times: u64,
+    apart: Option<(&Subject, ObjectRef<L>)>,
 ) -> Result<(), Full> {
     let mut pending = PendingTrigger {
         of,
@@ -309,7 +332,20 @@ fn queue_for_each_source<L: Layout>(
     };
     if L::Batch::SUPPORTED {
         let sources = of.source.map_or(1, |source| s.multiplicity(source.slot));
-        pending.batch = L::Batch::of(sources, sources > 1).expect("one or more sources");
+        let count = apart.map_or(sources, |(subject, object)| {
+            super::times::pair_count(
+                of.source,
+                object,
+                subject,
+                sources,
+                s.multiplicity(object.slot),
+            )
+        });
+        // A lone permanent is not "another" to itself.
+        let Some(batch) = L::Batch::of(count, sources > 1) else {
+            return Ok(());
+        };
+        pending.batch = batch;
     }
     if let Some(words) = words {
         pending.words = Some(s.capture_ability_words(words)?);

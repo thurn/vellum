@@ -1,7 +1,8 @@
 //! The event nearest to the one a trigger listens for.
 
 use vellum_card::{
-    Condition, Dealing, DealtTo, Players, Subject, Trigger, TriggerEvent, TurnStep, ZoneSet,
+    Condition, DamageTaker, Dealing, DealtTo, Players, Subject, Trigger, TriggerEvent, TurnStep,
+    ZoneSet,
 };
 
 use super::super::targets::{Scope, filters_in};
@@ -85,10 +86,13 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::BecomesAttached { .. }
         // A card in exile listens for no other event of its own: with this one it never triggers.
         | Event::BecomesPlotted
+        | Event::EntersTransformed
         // Phasing in is no entry (see CR 702.26d).
         | Event::PhasesIn => Event::Enters,
         // Entering too, or only transforming.
         Event::EntersOrTransformsInto => Event::Transforms,
+        // Any permanent's transforming, or its entering with the back face up.
+        Event::Transforms if matches!(trigger.subject, Subject::A(_)) => Event::EntersTransformed,
         Event::Transforms => Event::EntersOrTransformsInto,
         // A permanent sacrificed becomes one that died however it did.
         // Creatures that die together are the nearest to those dealt excess damage together.
@@ -110,6 +114,22 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
             Event::BecomesBlocked { by: None }
         }
         Event::BecomesBlocked { by: None } => Event::BlocksOrBecomesBlocked { by: None },
+        // Once for all the damage, or once for each source.
+        Event::IsDealtDamage {
+            to: DamageTaker::PermanentBySource,
+            combat,
+        } => Event::IsDealtDamage {
+            to: DamageTaker::Permanent,
+            combat,
+        },
+        // The player alone, without their permanents.
+        Event::IsDealtDamage {
+            to: DamageTaker::PlayerOrPermanentBySource,
+            combat,
+        } => Event::IsDealtDamage {
+            to: DamageTaker::PlayerBySource,
+            combat,
+        },
         // Any damage, or combat damage only.
         Event::IsDealtDamage { to, combat } => Event::IsDealtDamage {
             to,
@@ -161,6 +181,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::Casts | Event::Cycles | Event::UntapsInUntapStep => Event::Discards,
         Event::CombatDamageBatch => Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event,
         damage @ Event::DealsDamage { .. } => damage_event(damage),
+        // Any ability or spell, not only a backup ability.
+        Event::BecomesTargetOfBackupAbility => Event::BecomesTargetOfSpellOrAbility,
         // A spell only, or a spell or an ability.
         Event::BecomesTargetOfSpellOrAbility => Event::BecomesTargetOfSpell,
         Event::BecomesTargetOfSpell

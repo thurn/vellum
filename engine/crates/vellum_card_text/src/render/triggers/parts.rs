@@ -132,7 +132,14 @@ impl Ctx {
     ) -> String {
         let (whom, third) = self.trigger_player(trigger.whose);
         let damage = if combat { "combat damage" } else { "damage" };
-        if to != DamageTaker::PlayerBySource {
+        if to == DamageTaker::PermanentBySource {
+            let subject = self.damaged_permanent(trigger.subject);
+            return format!("whenever a source deals {damage} to {subject}");
+        }
+        if !matches!(
+            to,
+            DamageTaker::PlayerBySource | DamageTaker::PlayerOrPermanentBySource
+        ) {
             let verb = match (trigger.whose, third) {
                 (Players::You, _) => "you're".to_owned(),
                 (_, true) => format!("{whom} is"),
@@ -140,8 +147,16 @@ impl Ctx {
             };
             return format!("whenever {verb} dealt {damage}");
         }
+        let or_permanent = to == DamageTaker::PlayerOrPermanentBySource;
         let source = match trigger.subject {
             Subject::A(crate::Filter::Any) => "a source".to_owned(),
+            // A spell deals damage too (CR 120.1), so the source is no permanent.
+            Subject::A(crate::Filter::Whose(&Players::EachOpponent)) if or_permanent => {
+                "a source an opponent controls".to_owned()
+            }
+            Subject::A(crate::Filter::Whose(&Players::You)) if or_permanent => {
+                "a source you control".to_owned()
+            }
             Subject::A(filter) => self
                 .noun(filter, Kind::Permanent)
                 .indefinite(Kind::Permanent),
@@ -155,7 +170,83 @@ impl Ctx {
             | Subject::Carried(_)
             | Subject::AttackingYouOrYourPlaneswalkers => self.this.clone(),
         };
-        format!("whenever {source} deals {damage} to {whom}")
+        let permanent = match trigger.whose {
+            _ if !or_permanent => String::new(),
+            Players::You => " or a permanent you control".to_owned(),
+            Players::EachOpponent => " or a permanent an opponent controls".to_owned(),
+            _ => " or a permanent they control".to_owned(),
+        };
+        format!("whenever {source} deals {damage} to {whom}{permanent}")
+    }
+
+    /// The permanent a source deals damage to: "this creature", "a creature you control".
+    fn damaged_permanent(&mut self, subject: Subject) -> String {
+        match subject {
+            Subject::A(filter) => self
+                .noun(filter, Kind::Permanent)
+                .indefinite(Kind::Permanent),
+            Subject::Another(filter) => format!(
+                "another {}",
+                self.noun(filter, Kind::Permanent).singular(Kind::Permanent)
+            ),
+            Subject::AttachedTo => self.attached_to(),
+            Subject::This
+            | Subject::ThisOr(_)
+            | Subject::Carried(_)
+            | Subject::AttackingYouOrYourPlaneswalkers => self.this.clone(),
+        }
+    }
+
+    /// "Becomes the target of a spell or ability an opponent controls", or "of a backup
+    /// ability" ([CR 702.165](https://yawgatog.com/resources/magic-rules/#R702165)).
+    pub(super) fn becomes_target(trigger: &Trigger) -> String {
+        let mut verb = match trigger.event {
+            TriggerEvent::BecomesTargetOfBackupAbility => "becomes the target of a backup ability",
+            event if event.targets_with_either() => "becomes the target of a spell or ability",
+            _ => "becomes the target of a spell",
+        }
+        .to_owned();
+        if trigger.whose == Players::EachOpponent {
+            verb.push_str(" an opponent controls");
+        } else if trigger.whose == Players::You {
+            verb.push_str(" you control");
+        }
+        verb
+    }
+
+    /// "Transforms", or "transforms into a Phyrexian" where the trigger asks for a subtype of
+    /// the face the permanent has afterwards.
+    pub(super) fn transforms_verb(trigger: &Trigger) -> String {
+        let Subject::A(filter) = trigger.subject else {
+            return "transforms".to_owned();
+        };
+        match transformed_into(filter).1 {
+            Some(subtype) => format!(
+                "transforms into {}",
+                super::super::words::with_article(subtype.name())
+            ),
+            None => "transforms".to_owned(),
+        }
+    }
+
+    /// "Whenever a permanent you control transforms or a permanent you control enters
+    /// transformed": one ability with those two events.
+    pub(in crate::render) fn transforms_or_enters_transformed(
+        &mut self,
+        trigger: &Trigger,
+    ) -> Option<String> {
+        let mut events = trigger.events();
+        let (first, second) = (events.next()?, events.next()?);
+        if first.event != TriggerEvent::Transforms
+            || second.event != TriggerEvent::EntersTransformed
+            || events.next().is_some()
+        {
+            return None;
+        }
+        let transforms = self.trigger_text(first);
+        let enters = self.trigger_text(second);
+        let enters = enters.strip_prefix("whenever ").unwrap_or(&enters);
+        Some(format!("{transforms} or {enters}"))
     }
 
     /// "becomes blocked", or "becomes blocked by a non-Wall creature" with the filter the
@@ -560,6 +651,30 @@ impl Ctx {
             ""
         };
         format!("{enters}transforms into {}", self.name)
+    }
+}
+
+/// A filter such as "a Phyrexian you control" split into "you control" and the subtype, so
+/// that the subtype is said after "transforms into". Any other shape is returned whole.
+pub(super) fn transformed_into(filter: crate::Filter) -> (crate::Filter, Option<crate::Subtype>) {
+    if let crate::Filter::All(&[first, second]) = filter {
+        match (first, second) {
+            (rest, crate::Filter::SubtypeWord(word)) | (crate::Filter::SubtypeWord(word), rest) => {
+                return (rest, Some(word.printed()));
+            }
+            _ => {}
+        }
+    }
+    (filter, None)
+}
+
+/// What of `filter` is said before the verb of `event`: all but the subtype that "transforms
+/// into" says after it ([`transformed_into`]).
+pub(super) fn named_before_the_verb(event: TriggerEvent, filter: crate::Filter) -> crate::Filter {
+    if event == TriggerEvent::Transforms {
+        transformed_into(filter).0
+    } else {
+        filter
     }
 }
 

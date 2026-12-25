@@ -22,6 +22,15 @@ impl Trigger {
         Trigger::of(TriggerEvent::FirstStep(step), Subject::A(Filter::Any)).whose(whose)
     }
 
+    /// "Whenever [subject] becomes the target of a backup ability"
+    /// ([`TriggerEvent::BecomesTargetOfBackupAbility`], [`crate::Ability::as_backup`]). As with
+    /// [`TriggerEvent::BecomesTargetOfSpellOrAbility`], an effect names the ability that targeted
+    /// as [`crate::Objects::TriggeredOn`] ("that ability"), and the player is its controller.
+    /// Mirror-Shield Hoplite.
+    pub const fn becomes_target_of_backup(subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::BecomesTargetOfBackupAbility, subject)
+    }
+
     /// "At the beginning of [whose] main phase."
     pub const fn main_phase(whose: Players) -> Trigger {
         Trigger::of(TriggerEvent::MainPhase, Subject::A(Filter::Any)).whose(whose)

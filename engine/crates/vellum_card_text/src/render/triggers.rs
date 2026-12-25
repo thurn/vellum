@@ -145,6 +145,8 @@ impl Ctx {
             | TriggerEvent::BecomesTargetOfSpellPermanent
             | TriggerEvent::PhasesIn
             | TriggerEvent::BecomesTargetOfSpellOrAbility
+            | TriggerEvent::BecomesTargetOfBackupAbility
+            | TriggerEvent::EntersTransformed
             | TriggerEvent::Mutates
             | TriggerEvent::Exploits
             | TriggerEvent::DealsDamage { .. }
@@ -534,7 +536,8 @@ impl Ctx {
             {
                 "it"
             }
-            TriggerEvent::AbilityTriggers { .. } => "that ability",
+            TriggerEvent::AbilityTriggers { .. }
+            | TriggerEvent::BecomesTargetOfBackupAbility => "that ability",
             TriggerEvent::Enters if self.names_equipment(trigger.subject) => "that Equipment",
             TriggerEvent::Casts if trigger.this_turn => "it",
             TriggerEvent::Discards
@@ -595,6 +598,7 @@ impl Ctx {
             | TriggerEvent::TurnedFaceUp
             | TriggerEvent::Transforms
             | TriggerEvent::EntersOrTransformsInto
+            | TriggerEvent::EntersTransformed
             | TriggerEvent::BecomesMonstrous
             | TriggerEvent::DealtExcessNoncombatDamage
             | TriggerEvent::BecomesBlocked { by: Some(_) }
@@ -636,6 +640,10 @@ impl Ctx {
             | TriggerEvent::BecomesTargetOfSpellPermanent
             | TriggerEvent::PhasesIn => "it",
             TriggerEvent::CombatDamageBatch => "those creatures",
+            TriggerEvent::IsDealtDamage {
+                to: DamageTaker::PermanentBySource | DamageTaker::PlayerOrPermanentBySource,
+                ..
+            } => "that source",
             TriggerEvent::Acts(acts) => super::acts::act_object(acts, trigger.subject),
             TriggerEvent::DealsDamage { to, .. } => damage::damaged(to),
         }
@@ -740,18 +748,8 @@ impl Ctx {
             TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTargetOfSpell
             | TriggerEvent::BecomesTargetOfSpellPermanent
-            | TriggerEvent::BecomesTargetOfSpellOrAbility => {
-                let mut verb = "becomes the target of a spell".to_owned();
-                if trigger.event.targets_with_either() {
-                    verb.push_str(" or ability");
-                }
-                if trigger.whose == Players::EachOpponent {
-                    verb.push_str(" an opponent controls");
-                } else if trigger.whose == Players::You {
-                    verb.push_str(" you control");
-                }
-                verb
-            }
+            | TriggerEvent::BecomesTargetOfSpellOrAbility
+            | TriggerEvent::BecomesTargetOfBackupAbility => Self::becomes_target(trigger),
             TriggerEvent::Mutates => "mutates".to_owned(),
             TriggerEvent::DealtExcessNoncombatDamage if trigger.batched => {
                 "are dealt excess noncombat damage".to_owned()
@@ -777,9 +775,13 @@ impl Ctx {
             TriggerEvent::IsDealtDamage { combat: true, .. } => "is dealt combat damage".to_owned(),
             TriggerEvent::IsDealtDamageAtLeast(n) => format!("is dealt {n} or more damage"),
             TriggerEvent::TurnedFaceUp => "is turned face up".to_owned(),
+            TriggerEvent::Transforms if matches!(trigger.subject, Subject::A(_)) => {
+                Self::transforms_verb(trigger)
+            }
             TriggerEvent::Transforms | TriggerEvent::EntersOrTransformsInto => {
                 self.transforms_into(trigger.event)
             }
+            TriggerEvent::EntersTransformed => "enters transformed".to_owned(),
             TriggerEvent::BecomesMonstrous => "becomes monstrous".to_owned(),
             TriggerEvent::BecomesPlotted => "becomes plotted".to_owned(),
             TriggerEvent::PhasesIn => "phases in".to_owned(),

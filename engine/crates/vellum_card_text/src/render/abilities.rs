@@ -267,7 +267,10 @@ impl Ctx {
         let mut lead = self.trigger_text(trigger);
         if entry::enters_or_attacks(trigger) {
             lead = format!("whenever {} enters or attacks", self.this);
-        } else if let Some(both) = self.gains_or_loses_life(trigger) {
+        } else if let Some(both) = self
+            .gains_or_loses_life(trigger)
+            .or_else(|| self.transforms_or_enters_transformed(trigger))
+        {
             lead = both;
         } else {
             for other in trigger.events().skip(1) {
@@ -720,6 +723,7 @@ fn lead_names_this(trigger: &crate::Trigger, ability: &Ability) -> bool {
                     TriggerEvent::BecomesTarget
                         | TriggerEvent::BecomesTargetOfSpell
                         | TriggerEvent::BecomesTargetOfSpellOrAbility
+                        | TriggerEvent::BecomesTargetOfBackupAbility
                 ))
             // "Whenever this creature blocks, it gets +1/+1 until end of turn."
             || (matches!(trigger.subject, Subject::This)

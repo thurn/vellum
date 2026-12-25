@@ -113,6 +113,11 @@ impl Ctx {
             Tally::CombatDamageTaken => {
                 format!("the amount of combat damage {who} was dealt {when}")
             }
+            Tally::CountersPutOnYourPermanents(kind) => format!(
+                "the number of {} put on permanents under {} control {when}",
+                counters_of(kind),
+                self.possessive(players)
+            ),
             Tally::NoncombatDamage(color) => format!(
                 "the amount of noncombat damage {} sources {who} controlled dealt {when}",
                 mana_color(color)
@@ -191,11 +196,20 @@ pub(in crate::render) fn has_done(you: bool, span: Span, past: &str, participle:
     }
 }
 
+/// "+1/+1 counters", or "counters" of every kind.
+pub(in crate::render) fn counters_of(kind: Option<crate::CounterKind>) -> String {
+    kind.map_or_else(
+        || "counters".to_owned(),
+        |kind| format!("{} counters", kind.name()),
+    )
+}
+
 /// "This turn", "last turn", "this game".
 pub(in crate::render) const fn span_words(span: Span) -> &'static str {
     match span {
         Span::ThisTurn => "this turn",
         Span::LastTurn => "last turn",
+        Span::SinceYourLastTurn => "since your last turn",
         Span::ThisGame => "this game",
     }
 }

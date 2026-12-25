@@ -65,28 +65,29 @@ pub(super) fn resolve_per_member_self<L: Layout>(
     resolve_once(s, t, sink, entry, ability, legal, keep_remaining)
 }
 
-/// Whether `ability` puts counters on the source of the damage it triggered on ("whenever a
-/// creature you control deals combat damage, put that many +1/+1 counters on it"). Each token of
-/// a stack triggers it for itself alone (see CR 603.2c).
-pub(super) fn counts_each_dealer(ability: &Ability, effect: &Effect) -> bool {
-    ability
-        .trigger()
-        .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::DealsDamage { .. }))
-        && matches!(
-            effect,
-            Effect::AddCounters {
-                objects: vellum_card::Objects::TriggeredOn,
-                ..
-            }
+/// Whether `ability` puts counters on the permanent it triggered on: the source of damage
+/// ("whenever a creature you control deals combat damage, put that many +1/+1 counters on it"),
+/// or one that transformed. Each token of a stack triggers it for itself alone (see CR 603.2c).
+pub(super) fn counts_each_actor(ability: &Ability, effect: &Effect) -> bool {
+    ability.trigger().is_some_and(|trigger| {
+        matches!(
+            trigger.event,
+            TriggerEvent::DealsDamage { .. } | TriggerEvent::Transforms
         )
+    }) && matches!(
+        effect,
+        Effect::AddCounters {
+            objects: vellum_card::Objects::TriggeredOn,
+            ..
+        }
+    )
 }
 
-/// Resolves an ability that acts on the source of the damage it triggered on
-/// ([`counts_each_dealer`]) once for the whole stack of tokens that dealt it, which gives each
-/// token what its own copy would. The copies of another ability of the same kind stay on the
+/// Resolves an ability that acts on the permanent it triggered on ([`counts_each_actor`]) once
+/// for the whole stack of tokens that dealt the damage or transformed, which gives each token what its own copy would. The copies of another ability of the same kind stay on the
 /// stack. With fewer copies than tokens, as after one was countered, that many tokens are split
 /// off.
-pub(super) fn resolve_for_each_dealer<L: Layout>(
+pub(super) fn resolve_for_each_actor<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
@@ -97,12 +98,12 @@ pub(super) fn resolve_for_each_dealer<L: Layout>(
     let count = entry.batch.count();
     let mut keep_remaining = None;
     if let StackItem::Triggered { info, .. } = &mut entry.item
-        && let Some(dealer) = info.object
-        && s.permanent(dealer).is_some()
+        && let Some(actor) = info.object
+        && s.permanent(actor).is_some()
     {
-        let tokens = s.multiplicity(dealer.slot);
+        let tokens = s.multiplicity(actor.slot);
         if count < tokens {
-            let split = s.split_token_stack(sink, dealer.slot, count)?;
+            let split = s.split_token_stack(sink, actor.slot, count)?;
             info.object = Some(s.object_ref(split));
         } else if count > tokens {
             // Copies whose own token has gone find nothing.

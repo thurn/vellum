@@ -376,6 +376,7 @@ impl Condition {
             }
             Condition::EnteredThisTurn(objects)
             | Condition::FirstCountersThisTurn(objects)
+            | Condition::FirstCountersOfKindThisTurn(objects, _)
             | Condition::WasCastWith(objects, _)
             | Condition::Token(objects)
             | Condition::OnBattlefield(objects)

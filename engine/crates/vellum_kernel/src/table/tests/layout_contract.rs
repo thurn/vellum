@@ -327,6 +327,7 @@ fn store_bits() {
         (ObjectMarks::SUSPEND, 11),
         (ObjectMarks::DEALT_DAMAGE, 12),
         (ObjectMarks::ATTACKED_THIS_COMBAT, 13),
+        (ObjectMarks::PLUS_ONE_PUT, 14),
     ];
     for (mark, bit) in marks {
         assert_eq!(mark.bits(), 1 << bit, "{mark:?}");
@@ -448,6 +449,9 @@ fn turn_trackers() {
         Count::EnergyPaidOrLost,
         Count::CombatDamageDealtKinds,
         Count::AttackedPlayersThemselves,
+        Count::CountersPut,
+        Count::PlusOneCountersPut,
+        Count::CombatDamageSinceOwnTurn,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

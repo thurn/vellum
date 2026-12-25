@@ -6,7 +6,7 @@
 mod members;
 mod sequence;
 
-use members::{counts_each_dealer, resolve_for_each_dealer, resolve_per_member_self};
+use members::{counts_each_actor, resolve_for_each_actor, resolve_per_member_self};
 pub(crate) use sequence::ability_mutates_self;
 use sequence::{
     amount_is_invariant, condition_is_invariant, mutates_self, resolve_sequence,
@@ -118,8 +118,8 @@ pub(super) fn try_resolve<L: Layout>(
     if count <= 1 {
         return Ok(BatchOutcome::PeelOne);
     }
-    if !may_ask && !is_spell && counts_each_dealer(ability, effect) {
-        return resolve_for_each_dealer(s, t, sink, entry, ability, legal);
+    if !may_ask && !is_spell && counts_each_actor(ability, effect) {
+        return resolve_for_each_actor(s, t, sink, entry, ability, legal);
     }
 
     // 2. O(1) closed-form linear batching.

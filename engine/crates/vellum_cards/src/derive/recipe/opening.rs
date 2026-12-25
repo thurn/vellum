@@ -185,21 +185,22 @@ pub(in crate::derive) fn cast_partner(
 /// combat damage, in which two creatures that block one, or two unblocked attackers, deal
 /// their damage at once.
 pub(super) fn dealt_damage(event: Trigger, to: DamageTaker) -> Vec<Recipe> {
+    use DamageTaker as To;
     let other = |player: Seat| if player == P0 { P1 } else { P0 };
     match (to, event.subject) {
-        (DamageTaker::Permanent, Subject::This | Subject::AttachedTo) => vec![
+        (To::Permanent | To::PermanentBySource, Subject::This | Subject::AttachedTo) => vec![
             Recipe::BoltSource,
             Recipe::AttackIntoBlockers,
             Recipe::Attack(P1),
         ],
-        (DamageTaker::Permanent, _) => {
+        (To::Permanent | To::PermanentBySource, _) => {
             vec![
                 Recipe::DamageCreature,
                 Recipe::Attack(P0),
                 Recipe::Attack(P1),
             ]
         }
-        (DamageTaker::Player | DamageTaker::PlayerBySource, _) => {
+        (To::Player | To::PlayerBySource | To::PlayerOrPermanentBySource, _) => {
             let mut recipes = on(event, |player| Recipe::Attack(other(player)));
             if players(event.whose).contains(&P1) {
                 recipes.push(Recipe::DamagePlayer);

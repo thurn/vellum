@@ -5,4 +5,4 @@ mod others;
 mod tally;
 
 pub(super) use fixed::fixed_product;
-pub(super) use tally::{has_done, span_words};
+pub(super) use tally::{counters_of, has_done, span_words};

@@ -195,9 +195,29 @@ pub(super) fn recipient_side<L: Layout>(
         (DamageTaker::PlayerBySource, Recipient::Player(player)) => (whose(player)
             && subject.matches_source(dealt.source, &words))
         .then(|| TriggerInfo::new(Some(dealt.source), player, dealt.amount)),
-        (DamageTaker::Permanent, Recipient::Player(_))
+        (DamageTaker::PermanentBySource, Recipient::Permanent(object)) => {
+            (subject.matches(object, words)).then(|| by_its_controller(s, dealt))
+        }
+        (DamageTaker::PlayerOrPermanentBySource, to) => {
+            let harmed = match to {
+                Recipient::Player(player) => player,
+                Recipient::Permanent(object) => s.controller(object.slot),
+            };
+            (whose(harmed) && subject.matches_source(dealt.source, &words))
+                .then(|| by_its_controller(s, dealt))
+        }
+        (DamageTaker::Permanent | DamageTaker::PermanentBySource, Recipient::Player(_))
         | (DamageTaker::Player | DamageTaker::PlayerBySource, Recipient::Permanent(_)) => None,
     }
+}
+
+/// What a trigger on each source of damage records of the damage `dealt`: the source, "that
+/// source's controller" and how much it dealt.
+#[cold]
+#[inline(never)]
+fn by_its_controller<L: Layout>(s: &State<L>, dealt: Dealt<L>) -> TriggerInfo<L> {
+    let controller = crate::combat::damage::source_controller(s, dealt.source);
+    TriggerInfo::new(Some(dealt.source), controller, dealt.amount)
 }
 
 /// The form of a recipient-side trigger, or `None` for any other trigger.
@@ -213,10 +233,10 @@ fn taker(event: TriggerEvent) -> Option<DamageTaker> {
 /// [`super::match_event`] for a damage event, as its recipient sees it: out of line, since only
 /// a game with an ability that triggers on being dealt damage looks.
 ///
-/// Noncombat damage is one event for each source and recipient, so all three forms match it,
+/// Noncombat damage is one event for each source and recipient, so every form matches it,
 /// unless several sources deal it at once ([`AtOnce`]): it is then read as combat damage is.
-/// Combat damage is matched here only by the form that counts each source,
-/// [`DamageTaker::PlayerBySource`] ("a source deals damage to you" triggers once for each
+/// Combat damage is matched here only by the forms that count each source
+/// ([`DamageTaker::by_source`]: "a source deals damage to you" triggers once for each
 /// source). The other two count each recipient once for all the combat damage of a step
 /// (see [CR 510.2]): "all combat damage that's been assigned is dealt simultaneously." So they
 /// see the step's totals, after it, in [`match_combat_dealt`].
@@ -241,10 +261,9 @@ pub(super) fn dealt_damage<L: Layout>(
         EventKind::DealtDamage,
         &mut |s, trigger, of, words| {
             match taker(trigger.event) {
-                Some(DamageTaker::PlayerBySource) => {}
-                Some(DamageTaker::Permanent | DamageTaker::Player)
-                    if !combat && !s.deals_at_once() => {}
-                Some(DamageTaker::Permanent | DamageTaker::Player) | None => return Ok(()),
+                Some(taker) if taker.by_source() => {}
+                Some(_) if !combat && !s.deals_at_once() => {}
+                Some(_) | None => return Ok(()),
             }
             fire_through(s, t, trigger, of, &matched, words)
         },
@@ -479,10 +498,10 @@ fn match_totals<L: Layout>(
             t,
             EventKind::DealtDamage,
             &mut |s, trigger, of, words| match taker(trigger.event) {
-                Some(DamageTaker::Permanent | DamageTaker::Player) => {
+                Some(taker) if !taker.by_source() => {
                     fire_through(s, t, trigger, of, &matched, words)
                 }
-                Some(DamageTaker::PlayerBySource) | None => Ok(()),
+                Some(_) | None => Ok(()),
             },
         )?;
     }

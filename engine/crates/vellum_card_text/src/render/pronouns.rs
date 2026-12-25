@@ -129,6 +129,8 @@ impl Ctx {
                             | TriggerEvent::AttacksWith(_)
                             | TriggerEvent::DealsDamage { .. }
                             | TriggerEvent::Enters
+                            | TriggerEvent::EntersTransformed
+                            | TriggerEvent::Transforms
                     )
                     || matches!(trigger.subject, Subject::Another(_))
                         && trigger.event == TriggerEvent::Attacks
@@ -214,6 +216,10 @@ impl Ctx {
     /// acting or "you" are, "its" would mean the wrong one, so a permanent named before is
     /// named by its kind.
     pub(super) fn possessive_by_kind(&mut self, objects: Objects) -> Option<String> {
+        // "That source's controller loses 2 life".
+        if objects == Objects::TriggeredOn && self.triggered_noun() == "that source" {
+            return Some("that source's".to_owned());
+        }
         if !self.by_kind {
             return None;
         }

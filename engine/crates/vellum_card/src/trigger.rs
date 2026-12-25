@@ -13,6 +13,7 @@ mod constructors;
 mod counters;
 mod damage;
 mod doors;
+mod double_faced;
 mod event;
 mod identity;
 mod mana;
@@ -494,6 +495,9 @@ pub enum TriggerEvent {
     /// ability, which is no object, by its place on the stack. Ward's trigger
     /// ([`crate::Ability::ward`]), Frost Titan's and Kira, Great Glass-Spinner's.
     BecomesTargetOfSpellOrAbility,
+    /// "Whenever [subject] becomes the target of a backup ability"
+    /// ([`Trigger::becomes_target_of_backup`]).
+    BecomesTargetOfBackupAbility,
     /// "When [subject] exploits a creature" (see CR 702.110b): the controller of an exploit
     /// ability sacrifices a creature as it resolves. The object is the creature sacrificed
     /// ("the exploited creature") and the player the exploit ability's controller. No game
@@ -663,12 +667,14 @@ pub enum TriggerEvent {
     /// "Whenever [subject] transforms into [name]" (see CR 701.27): the permanent turned over,
     /// and its face up now is the face that has the ability, so it triggers only on the
     /// transform to that face. The object is the permanent. Moonrage Brute's and the Crimson
-    /// Vow werewolves', such as Howlpack Piper's.
+    /// Vow werewolves', such as Howlpack Piper's. Of any permanent: [`Trigger::transforms`].
     Transforms,
     /// "Whenever [subject] enters or transforms into [name]": it enters the battlefield with
     /// the face that has the ability up, or it transforms to that face (see CR 701.27).
     /// Brutal Cathar's, Tovolar's Huntmaster's and Hound Tamer's.
     EntersOrTransformsInto,
+    /// "Whenever [subject] enters transformed" ([`Trigger::enters_transformed`]).
+    EntersTransformed,
     /// "Whenever the Ring tempts [whose]" (see CR 701.54a), with no creature to choose too (see
     /// CR 701.54d). The player is the one tempted. Sméagol, Helpful Guide's and Nazgûl's.
     RingTempts,

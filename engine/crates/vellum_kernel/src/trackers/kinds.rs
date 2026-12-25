@@ -369,6 +369,17 @@ kinds! {
         /// whom this player attacked this turn, one bit for each seat (see CR 508.6).
         /// `vellum_card`'s `Condition::AttackedPlayerThisTurn` reads it.
         AttackedPlayersThemselves = "players themselves they attacked this turn, one bit each" => None,
+        /// The counters of any kind put on permanents under the player's control this turn
+        /// (`vellum_card`'s `Tally::CountersPutOnYourPermanents`).
+        CountersPut = "counters put on their permanents this turn" => None,
+        /// The +1/+1 counters among [`Count::CountersPut`]. Fairgrounds Trumpeter's "if a +1/+1
+        /// counter was put on a permanent under your control this turn" reads it.
+        PlusOneCountersPut = "+1/+1 counters put on their permanents this turn" => None,
+        /// The combat damage dealt to the player since their own last turn ended (`vellum_card`'s
+        /// `Span::SinceYourLastTurn`). Unlike every other count, it begins again only as that
+        /// player's turn ends, not as each turn does. Marchesa, Resolute Monarch's "if you haven't
+        /// been dealt combat damage since your last turn" reads it.
+        CombatDamageSinceOwnTurn = "combat damage dealt to them since their last turn" => None,
     }
 }
 

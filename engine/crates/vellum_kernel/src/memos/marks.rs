@@ -60,6 +60,11 @@ impl ObjectMarks {
     /// [`crate::Capability::FirstCounters`], and cleared as the next turn begins.
     pub const COUNTERS_PUT: ObjectMarks = ObjectMarks::of(1 << 10);
 
+    /// +1/+1 counters were put on the permanent this turn, or it was given some as it entered.
+    /// Written and cleared with [`ObjectMarks::COUNTERS_PUT`], for a card that asks of them alone
+    /// ([`vellum_card::Condition::FirstCountersOfKindThisTurn`]).
+    pub const PLUS_ONE_PUT: ObjectMarks = ObjectMarks::of(1 << 14);
+
     /// The card has suspend by an effect (see CR 702.62a), while it stays in the exile zone it
     /// was given it in: it has the abilities of [`vellum_card::designations::SUSPEND`] there, and
     /// the only other status of a card in exile is [`ObjectMarks::RETURNS_TO_HAND`]. Written only in a game with
@@ -221,12 +226,15 @@ impl<L: Layout> State<L> {
 
 impl<L: Layout> State<L> {
     /// Forgets which permanents had counters put on them this turn
-    /// ([`ObjectMarks::COUNTERS_PUT`]), as the next turn begins.
+    /// ([`ObjectMarks::COUNTERS_PUT`], [`ObjectMarks::PLUS_ONE_PUT`]), as the next turn begins.
     #[cold]
     #[inline(never)]
     pub(crate) fn forget_counters_put(&mut self) {
         for slot in self.marked(ObjectMarks::COUNTERS_PUT).iter() {
-            self.unmark(slot, ObjectMarks::COUNTERS_PUT);
+            self.unmark(
+                slot,
+                ObjectMarks::COUNTERS_PUT.union(ObjectMarks::PLUS_ONE_PUT),
+            );
         }
     }
 

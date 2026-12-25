@@ -616,6 +616,10 @@ impl Scope<'_> {
             Condition::FirstCountersThisTurn(o) => {
                 both(trigger::first_counters(self.ability, o), self.objects(o))
             }
+            Condition::FirstCountersOfKindThisTurn(o, kind) => both(
+                trigger::first_counters_of_kind(self.ability, o, *kind),
+                self.objects(o),
+            ),
             Condition::PutCounterThisTurn(who, what, kind) => self.put_counter(who, what, *kind),
             // A moved object is read where it went (CR 701.17c) or as it last was (CR 608.2h).
             Condition::HasChosenName(o)

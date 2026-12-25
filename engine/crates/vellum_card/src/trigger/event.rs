@@ -35,12 +35,17 @@ impl TriggerEvent {
                     // The player dealt the damage: Grievous Wound's "Whenever enchanted player is
                     // dealt damage, they lose half their life".
                     | Self::IsDealtDamage {
-                        to: DamageTaker::Player | DamageTaker::PlayerBySource,
+                        to: DamageTaker::Player
+                            | DamageTaker::PlayerBySource
+                            // The source's controller.
+                            | DamageTaker::PermanentBySource
+                            | DamageTaker::PlayerOrPermanentBySource,
                         ..
                     }
                     | Self::Takes(_)
                     | Self::CombatDamageBatch
                     | Self::BecomesTargetOfSpellOrAbility
+                    | Self::BecomesTargetOfBackupAbility
                     | Self::GainsLife
                     | Self::GetsCounters(_)
                     | Self::LosesLife

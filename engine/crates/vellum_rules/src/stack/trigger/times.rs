@@ -499,8 +499,25 @@ pub(super) fn batch<L: Layout>(
         MatchedEvent::DealtDamage {
             source: dmg_source,
             to,
+            combat,
             ..
         } => {
+            if let TriggerEvent::IsDealtDamage { to: taker, .. } = trigger.event
+                && taker.names_the_sources_controller()
+                && let Recipient::Permanent(object) = to
+            {
+                // Each token of a stack is a permanent of its own, and in combat a source of its
+                // own too. Attackers and blockers that both stand for several tokens fight one to
+                // one, so the larger stack holds the pairs.
+                let sources = if combat { members(dmg_source) } else { 1 };
+                let pairs = sources.max(members(object));
+                let watchers = if matches!(trigger.subject, Subject::This) {
+                    1
+                } else {
+                    ms
+                };
+                return L::Batch::of(watchers.saturating_mul(pairs).saturating_mul(base), ms > 1);
+            }
             let object = match to {
                 Recipient::Permanent(object) => object,
                 Recipient::Player(_) => dmg_source,
@@ -518,8 +535,12 @@ pub(super) fn batch<L: Layout>(
         MatchedEvent::Block { blocker } => {
             pair_count(source, blocker, &trigger.subject, ms, members(blocker)).saturating_mul(base)
         }
-        // Each token of a stack that changed control or phased in is a permanent of its own.
-        MatchedEvent::ControlChanged { object, .. } | MatchedEvent::PhasesIn { object } => {
+        // Each token of a stack that changed control, phased in, transformed or was given counters
+        // is a permanent of its own.
+        MatchedEvent::ControlChanged { object, .. }
+        | MatchedEvent::PhasesIn { object }
+        | MatchedEvent::Transformed { object }
+        | MatchedEvent::CountersPut { object, .. } => {
             pair_count(source, object, &trigger.subject, ms, members(object)).saturating_mul(base)
         }
         // Each token of a stack that turned is a permanent of its own, unless the trigger says
@@ -557,7 +578,6 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::Targeted { .. }
         | MatchedEvent::Mutated { .. }
         | MatchedEvent::TurnedFaceUp { .. }
-        | MatchedEvent::Transformed { .. }
         | MatchedEvent::DoorUnlocked { .. }
         | MatchedEvent::ClassLevel { .. }
         | MatchedEvent::BecomesMonstrous { .. }
@@ -575,7 +595,6 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::UntappedInStep { .. }
         | MatchedEvent::LifeLost { .. }
         | MatchedEvent::PlayerLost { .. }
-        | MatchedEvent::CountersPut { .. }
         | MatchedEvent::CountersGotten { .. }
         | MatchedEvent::Cycled { .. }
         | MatchedEvent::Crime { .. }
@@ -632,7 +651,7 @@ pub(super) fn look_back_batch<L: Layout>(
 /// objects: self-triggers (`Subject::This`) fire once per member (`ms`), self-observing
 /// "another" triggers fire `ms * (ms - 1)`, and distinct-slot pairs fire `ms * me`.
 #[inline]
-fn pair_count<L: Layout>(
+pub(super) fn pair_count<L: Layout>(
     source: Option<ObjectRef<L>>,
     event_object: ObjectRef<L>,
     subject: &Subject,

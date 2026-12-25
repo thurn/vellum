@@ -2,6 +2,7 @@
 
 use crate::ability::{Ability, Behavior, Limit};
 use crate::continuous::Duration;
+use crate::counter::CounterKind;
 use crate::effect::{Branches, Effect, Objects};
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
@@ -220,6 +221,20 @@ pub(super) const fn first_counters(ability: &Ability, objects: &Objects) -> Chec
     };
     if whole && counters_put && matches!(objects, Objects::TriggeredOn) {
         Ok(())
+    } else {
+        Err(Malformed::FirstCounters)
+    }
+}
+
+/// [`first_counters`] of one kind of counter: +1/+1 counters, the only kind whose placements a
+/// permanent is marked for.
+pub(super) const fn first_counters_of_kind(
+    ability: &Ability,
+    objects: &Objects,
+    kind: CounterKind,
+) -> Checked {
+    if matches!(kind, CounterKind::PlusOne) {
+        first_counters(ability, objects)
     } else {
         Err(Malformed::FirstCounters)
     }

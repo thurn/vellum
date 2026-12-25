@@ -464,7 +464,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             let mut out = Vec::new();
             let span_neighbour = match span {
                 Span::ThisTurn => Some(Span::LastTurn),
-                Span::LastTurn => Some(Span::ThisTurn),
+                Span::LastTurn | Span::SinceYourLastTurn => Some(Span::ThisTurn),
                 Span::ThisGame => None,
             };
             if let Some(other) = span_neighbour.filter(|&other| tally.kept_for(other)) {
@@ -473,6 +473,13 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             let tally_neighbour = match tally {
                 Tally::LifeGained => Some(Tally::LifeLost),
                 Tally::LifeLost => Some(Tally::LifeGained),
+                // Counters of one kind, or of any.
+                Tally::CountersPutOnYourPermanents(kind) => {
+                    Some(Tally::CountersPutOnYourPermanents(match kind {
+                        Some(_) => None,
+                        None => Some(vellum_card::CounterKind::PlusOne),
+                    }))
+                }
                 // A land that left, and a spell cast for its mana cost, from anywhere or of
                 // any kind.
                 Tally::NonlandsLeft => Some(Tally::PermanentsLeft),

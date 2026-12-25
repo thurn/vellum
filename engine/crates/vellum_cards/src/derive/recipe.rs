@@ -328,9 +328,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
             recipes
         }
         TriggerEvent::CommitsCrime => on(event, Recipe::Crimes),
-        TriggerEvent::RingTempts | TriggerEvent::ChoosesRingBearer => {
-            on(event, Recipe::RingTempts)
-        }
+        TriggerEvent::RingTempts | TriggerEvent::ChoosesRingBearer => on(event, Recipe::RingTempts),
         // Each act of the set: a player's, a permanent's, or day and night changing.
         TriggerEvent::Acts(acts) => acts::ALL
             .into_iter()
@@ -380,17 +378,15 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         }
         // These trigger as an instruction runs, which the recipes of its ability reach: a
         // reflexive ability, a designation taken, a room ventured into, counters put, an exploit,
-        // a sacrifice (such as an activation with a sacrifice cost), a permanent becoming
-        // monstrous and a transform (also as day and night change; only "this" enters or
-        // transforms). Miracle's ability triggers as its own card is revealed while drawn, which
-        // no recipe of another object reaches, and "when you cycle this card" as its own
-        // cycling ability is activated, which the recipes of that ability reach. No recipe yet
-        // takes a card out of a graveyard, exiles one, returns a permanent to a hand, makes the
-        // source's controller lose life, or cycles another card, none gives an opponent control of a
-        // permanent, and none attaches an object to another's permanent. A player who loses the game leaves it only in a game of three or more,
-        // which no recipe plays.
+        // a sacrifice (such as an activation cost), a permanent becoming monstrous and a
+        // transform (also as day and night change; only "this" enters or transforms). Miracle
+        // triggers as its own card is drawn, and "when you cycle this card" as its own cycling
+        // ability is activated. No recipe yet takes a card out of a graveyard, exiles one,
+        // returns a permanent to a hand, makes the source's controller lose life, cycles another
+        // card, gives an opponent control of a permanent or attaches an object to another's, none
+        // gets a player counters or plays the three players it takes for one to leave, and
+        // `additional_trigger_openings` casts the creature with backup.
         TriggerEvent::LosesLife
-        // Counters are got as another object's instruction runs, which no recipe arranges.
         | TriggerEvent::GetsCounters(_)
         | TriggerEvent::PlayerLoses
         | TriggerEvent::ControlChanges { .. }
@@ -407,6 +403,8 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::TurnedFaceUp
         | TriggerEvent::Transforms
         | TriggerEvent::EntersOrTransformsInto
+        | TriggerEvent::EntersTransformed
+        | TriggerEvent::BecomesTargetOfBackupAbility
         | TriggerEvent::EntersFrom(_)
         | TriggerEvent::EntersFromOrCastFrom(_)
         | TriggerEvent::CastsFrom(_)

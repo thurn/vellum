@@ -184,7 +184,9 @@ fn ability_targets_heard<L: Layout>(t: &GameTable) -> bool {
             .any(|trigger| {
                 matches!(
                     trigger.event,
-                    TriggerEvent::BecomesTarget | TriggerEvent::BecomesTargetOfSpellOrAbility
+                    TriggerEvent::BecomesTarget
+                        | TriggerEvent::BecomesTargetOfSpellOrAbility
+                        | TriggerEvent::BecomesTargetOfBackupAbility
                 )
             })
     })

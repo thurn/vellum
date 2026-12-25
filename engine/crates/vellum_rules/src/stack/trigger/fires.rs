@@ -19,7 +19,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{MatchedEvent, Reason};
 use crate::state::TriggeredAbility;
-use crate::state::{AbilityRef, ObjectRef, State, TriggerInfo, Zone};
+use crate::state::{AbilityRef, ObjectRef, StackEntry, StackItem, State, TriggerInfo, Zone};
 use crate::table::{Capability, GameTable};
 
 /// Whether a trigger of a source controlled by `you` fires on `e`, an event of the kind it
@@ -141,6 +141,11 @@ pub(super) fn fires<L: Layout>(
                 | EntersTrigger::EntersOrTransforms => subject
                     .matches(object, words)
                     .then(|| info(Some(object), you, entered_amount(s, t, of, object))),
+                EntersTrigger::EntersTransformed => {
+                    (super::entered::transformed(s, t, object.slot)
+                        && subject.matches(object, words))
+                    .then(|| info(Some(object), you, L::Count::ZERO))
+                }
                 // Triggers are matched as the move finishes, before anything else can tap or untap
                 // the permanent, so whether it is tapped now is whether it entered tapped (CR 603.2).
                 EntersTrigger::EntersUntapped => (!s.object(object.slot).is_tapped()
@@ -270,7 +275,8 @@ pub(super) fn fires<L: Layout>(
                 None
             }
         }
-        // The face with the ability is the face up now, as the listeners were found by it.
+        // For "this", the face with the ability is the face up now, as the listeners were found by
+        // it. A filter reads the permanent with its new face up.
         MatchedEvent::Transformed { object } => {
             let (ClassifiedTrigger::Transformed
             | ClassifiedTrigger::Enters(EntersTrigger::EntersOrTransforms)) = classified
@@ -461,14 +467,27 @@ pub(super) fn fires<L: Layout>(
                     TargetedTrigger::BecomesTargetOfSpell
                     | TargetedTrigger::BecomesTargetOfSpellPermanent,
                     None,
-                ) => None,
+                )
+                | (TargetedTrigger::BecomesTargetOfBackupAbility, Some(_)) => None,
                 (TargetedTrigger::BecomesTargetOfSpellPermanent, Some(_)) => {
                     Some(info(Some(object), controller, zero))
                 }
                 (_, Some(spell)) => Some(info(Some(spell), controller, zero)),
+                (TargetedTrigger::BecomesTargetOfBackupAbility, None)
+                    if !is_backup(s, t, place) =>
+                {
+                    None
+                }
                 // An ability is no object: the trigger records its place on the stack.
                 (TargetedTrigger::BecomesTargetOfSpellOrAbility, None) => {
                     Some(info(None, controller, zero).with_stack_entry(place.into()))
+                }
+                // It records the ability's source too, by which one that has been countered is
+                // still copied ([`State::departed_ability`]).
+                (TargetedTrigger::BecomesTargetOfBackupAbility, None) => {
+                    let place: usize = place.into();
+                    let source = (s.stack().get(place)).and_then(StackEntry::source);
+                    Some(info(source, controller, zero).with_stack_entry(place))
                 }
             }
         }
@@ -696,6 +715,17 @@ pub(super) fn fires<L: Layout>(
             (whose(to) && is_for(&losing, from, you) && about)
                 .then(|| info(Some(object), to, L::Count::ZERO))
         }
+    })
+}
+
+/// Whether the stack entry at `place` is a backup ability ([`vellum_card::Ability::as_backup`]).
+#[cold]
+#[inline(never)]
+fn is_backup<L: Layout>(s: &State<L>, t: &GameTable, place: L::Index) -> bool {
+    let place: usize = place.into();
+    (s.stack().get(place)).is_some_and(|entry| {
+        matches!(entry.item, StackItem::Triggered { ref of, .. }
+            if super::ability(t, of).as_backup().is_some())
     })
 }
 

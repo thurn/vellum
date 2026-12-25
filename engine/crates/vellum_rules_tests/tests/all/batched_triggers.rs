@@ -59,6 +59,7 @@ macro_rules! ench_card {
     };
 }
 
+mod each_token;
 mod entrants;
 mod events_apart;
 mod totals;

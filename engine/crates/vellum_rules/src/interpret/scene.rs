@@ -23,7 +23,7 @@ pub(crate) use sacrificed::Sacrificed;
 
 use vellum_card::{CastingKind, Objects, Players, SpecIx, Words};
 use vellum_kernel::filter::Names;
-use vellum_kernel::memos::LinkKind;
+use vellum_kernel::memos::{LinkKind, ObjectMarks};
 use vellum_kernel::reference::Current;
 
 use crate::bitboard::Bitboard;
@@ -608,6 +608,12 @@ impl<L: Layout> Scene<'_, L> {
             counters: self.s.counters(slot).held(),
             x: self.s.x_of(slot),
         }
+    }
+
+    /// Whether `names` names some permanent and none of those it names has `mark`.
+    fn none_marked(&self, names: Objects, mark: ObjectMarks) -> bool {
+        let objects = self.objects(names);
+        !objects.is_empty() && !objects.any(|slot| self.s.marks(slot).contains(mark))
     }
 
     pub(crate) fn passing(&self, objects: Bitboard<L::Slot>, filter: Filter) -> Bitboard<L::Slot> {

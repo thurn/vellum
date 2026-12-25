@@ -2,9 +2,9 @@
 //! oracle exporters identify generated scenarios by number.
 
 use vellum_card::{
-    Ability, CardDef, CounterKind, DamageTaker, DealtTo, Declared, Face, Filter, Node, Objects,
-    Players, Subject, Subtype, TargetKind, TargetSpec, Trigger, TriggerEvent, TurnStep, Types,
-    Zone,
+    Ability, Amount, CardDef, Condition, CounterKind, DamageTaker, DealtTo, Declared, Face, Filter,
+    Node, Objects, Players, Span, Subject, Subtype, Tally, TargetKind, TargetSpec, Trigger,
+    TriggerEvent, TurnStep, Types, Zone,
 };
 use vellum_engine::DecisionKind;
 use vellum_scenario::{Action, P0, P1, Permanent, Pick};
@@ -29,7 +29,16 @@ pub(in crate::derive) fn additional_trigger_openings(def: &'static CardDef) -> V
             if t.delayed || !ability.zones().contains(Zone::Battlefield) {
                 continue;
             }
+            if ability
+                .condition()
+                .is_some_and(|c| c.any(&counters_were_put))
+            {
+                out.push(put_a_counter_before_end_step(def, place));
+            }
             match (t.event, t.subject) {
+                (TriggerEvent::BecomesTargetOfBackupAbility, _) => {
+                    out.push(back_up(def, place, face));
+                }
                 (TriggerEvent::AttacksWith(n), Subject::This)
                     if face.types.contains(Types::CREATURE)
                         && !face.keywords.contains(vellum_card::Keywords::DEFENDER) =>
@@ -141,6 +150,49 @@ fn enters(def: &'static CardDef, place: Place, face: &Face, t: &Trigger, out: &m
         }
         _ => {}
     }
+}
+
+/// Whether `condition` asks that +1/+1 counters, or counters of any kind, were put on the
+/// player's permanents this turn.
+fn counters_were_put(condition: &Condition) -> bool {
+    matches!(
+        *condition,
+        Condition::Compare(
+            Amount::Tally(_, Tally::CountersPutOnYourPermanents(_), Span::ThisTurn),
+            _,
+            _
+        )
+    )
+}
+
+/// Player 0 puts a +1/+1 counter on a creature of theirs before their end step.
+fn put_a_counter_before_end_step(def: &'static CardDef, place: Place) -> Opening {
+    let mut opening = Opening::new(def, place, "put a +1/+1 counter before end step");
+    opening.permanent(P0, props::GREEN_CREATURE.card);
+    add_mana_for(&mut opening, P0, names::BATTLEGROWTH, 1);
+    opening.cast(def, P0, names::BATTLEGROWTH);
+    opening.aim(P0, props::GREEN_CREATURE.card);
+    opening
+        .stimuli
+        .extend([Stimulus::PassUntil(TURN, TurnStep::End), Stimulus::Keep]);
+    opening
+}
+
+/// Player 0 casts a creature with backup and aims its backup ability at a creature of theirs:
+/// this permanent if it is a creature, and another one otherwise.
+fn back_up(def: &'static CardDef, place: Place, face: &Face) -> Opening {
+    let mut opening = Opening::new(def, place, "target a creature with a backup ability");
+    let creature = if face.types.contains(Types::CREATURE) {
+        source_name(def, place)
+    } else {
+        opening.permanent(P0, props::GREEN_CREATURE.card);
+        props::GREEN_CREATURE.card
+    };
+    add_mana_for(&mut opening, P0, names::FEARLESS_SKALD, 1);
+    opening.cast(def, P0, names::FEARLESS_SKALD);
+    opening.aim(P0, creature);
+    opening.stimuli.push(Stimulus::Keep);
+    opening
 }
 
 /// "Whenever another creature you control enters, target creature you control gets +1/+1": the
@@ -331,7 +383,7 @@ fn damage(def: &'static CardDef, place: Place, face: &Face, t: &Trigger, out: &m
     match (t.event, t.subject) {
         (
             TriggerEvent::IsDealtDamage {
-                to: DamageTaker::Player,
+                to: DamageTaker::Player | DamageTaker::PlayerOrPermanentBySource,
                 ..
             },
             _,
@@ -352,7 +404,7 @@ fn damage(def: &'static CardDef, place: Place, face: &Face, t: &Trigger, out: &m
         }
         (
             TriggerEvent::IsDealtDamage {
-                to: DamageTaker::Permanent,
+                to: DamageTaker::Permanent | DamageTaker::PermanentBySource,
                 ..
             },
             Subject::This,

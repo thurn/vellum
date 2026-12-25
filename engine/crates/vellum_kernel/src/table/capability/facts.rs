@@ -3,10 +3,14 @@
 //! Implements: none. Finds the state a game's abilities read.
 
 use vellum_card::{
-    Ability, AbilityKind, Act, Amount, CardDef, CastingOption, Condition, CostPart, DamageTaker,
-    Draws, EquipRule, FaceIx, Filter, Governed, Limit, Node, Objects, Players, Span, StatValue,
-    Subject, Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
+    Ability, AbilityKind, Amount, CardDef, CastingOption, Condition, CostPart, EquipRule, FaceIx,
+    Filter, Governed, Limit, Node, Objects, Players, Span, StatValue, Subject, Tally, Trigger,
+    TriggerEvent, Zone, trigger::CastNumber,
 };
+
+mod triggers;
+
+use triggers::{abilities_watched, draw_facts, reads_damage_source};
 
 use super::super::TableError;
 use super::keywords::counter_capabilities;
@@ -118,48 +122,6 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     found
 }
 
-/// What a trigger on draws counts: the cards drawn this turn, or in the draw step.
-fn draw_facts(trigger: &Trigger) -> Capabilities {
-    if let TriggerEvent::Draws(draws) = trigger.event {
-        match draws {
-            Draws::ExceptFirstInDrawStep => return Capability::DrewInDrawStep.bit(),
-            Draws::Nth(_) | Draws::FirstTo(_) => return Capability::CardsDrawn.bit(),
-            Draws::Each => {}
-        }
-    }
-    Capabilities::NONE
-}
-
-/// Whether `trigger` asks what a source of damage is, so that one which has left is matched by
-/// its last-known information. "This creature" and "enchanted creature" name a permanent that
-/// must still be there, and "a source" is any.
-fn reads_damage_source(trigger: &Trigger) -> bool {
-    let of_source = matches!(
-        trigger.event,
-        TriggerEvent::DealsDamage { .. }
-            | TriggerEvent::IsDealtDamage {
-                to: DamageTaker::PlayerBySource,
-                ..
-            }
-    );
-    of_source
-        && matches!(
-            trigger.subject,
-            Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter)
-                if filter != Filter::Any
-        )
-}
-
-/// What an ability that triggers on other abilities reads: that they trigger, or that a player
-/// activates them.
-fn abilities_watched(event: TriggerEvent) -> Capabilities {
-    let activations = matches!(event, TriggerEvent::Acts(acts) if acts.has(Act::ActivatesAbility));
-    Capabilities::when(
-        matches!(event, TriggerEvent::AbilityTriggers { .. }),
-        Capability::AbilityTriggers,
-    ) | Capabilities::when(activations, Capability::WatchesActivations)
-}
-
 /// Whether `spec` compares its targets in a way that still reads one that has left: by creature
 /// type or by controller.
 fn compares_kept_targets(spec: &vellum_card::TargetSpec) -> bool {
@@ -244,7 +206,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Condition(Condition::EnteredThisTurn(_)) | Node::Filter(Filter::EnteredThisTurn) => {
             Capability::EnteredThisTurn.bit()
         }
-        Node::Condition(Condition::FirstCountersThisTurn(_)) => Capability::FirstCounters.bit(),
+        Node::Condition(
+            Condition::FirstCountersThisTurn(_) | Condition::FirstCountersOfKindThisTurn(..),
+        ) => Capability::FirstCounters.bit(),
         Node::Amount(Amount::Devotion { .. }) => Capability::Devotion.bit(),
         Node::Amount(Amount::Speed(_)) => Capability::Speed.bit() | Capability::PlayerMarks.bit(),
         Node::Condition(Condition::ItIs(_)) => {
@@ -837,7 +801,10 @@ fn tally_reader<'a>(
             }
         } else if let Node::Amount(amount @ Amount::Tally(_, tally, span)) = node {
             *seen = true;
-            if flagged != Some(core::ptr::from_ref(amount))
+            // A count of its own, which the turns between leave as it is.
+            if *span == Span::SinceYourLastTurn {
+                read_this_turn(reads, Count::CombatDamageSinceOwnTurn);
+            } else if flagged != Some(core::ptr::from_ref(amount))
                 && let Some(count) = Count::of_tally(*tally)
                 && *span != Span::ThisGame
                 && !reads.contains(&(count, *span))

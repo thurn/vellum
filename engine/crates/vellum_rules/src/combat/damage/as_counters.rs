@@ -18,7 +18,7 @@ use crate::zones::counters::{self, Putter};
 /// another zone had no controller but its owner.
 #[cold]
 #[inline(never)]
-pub(super) fn source_controller<L: Layout>(s: &State<L>, source: ObjectRef<L>) -> Seat {
+pub(crate) fn source_controller<L: Layout>(s: &State<L>, source: ObjectRef<L>) -> Seat {
     let controller = if s.is_current(source) {
         s.controller_or_owner(source.slot)
     } else {

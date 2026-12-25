@@ -223,7 +223,7 @@ impl Malformed {
                 "`Condition::EnteredOrCastFromYour` is only the whole `only_if` of an ability that triggers as a permanent enters, or its negation"
             }
             Malformed::FirstCounters => {
-                "`Condition::FirstCountersThisTurn` is only the whole `only_if` of a `Trigger::counters_put` ability, or its negation, and asks of `Objects::TriggeredOn`"
+                "`Condition::FirstCountersThisTurn` is only the whole `only_if` of a `Trigger::counters_put` ability, or its negation, and asks of `Objects::TriggeredOn`; `Condition::FirstCountersOfKindThisTurn` also only of +1/+1 counters"
             }
             Malformed::OtherRingBearer => {
                 "`Condition::ChoseOtherRingBearer` is only the whole `only_if` of a \"whenever the Ring tempts you\" ability, or its negation"

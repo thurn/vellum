@@ -291,6 +291,19 @@ was not found and fixed in the same session. Newest first.
   power already have one. Guard: that layer, and Multiversal Passage's scenario
   with Urborg.
 
+- **An ability that triggers when counters are put on another permanent counted
+  a stack of alike tokens as one permanent.** In the large layout, five alike
+  tokens share one slot. When one instruction put a +1/+1 counter on each of
+  them, "whenever one or more +1/+1 counters are put on another creature you
+  control" triggered once instead of five times. The number of triggers counted
+  the copies of the permanent with the ability and not the tokens given the
+  counters. `queue_for_each_permanent` in
+  `engine/crates/vellum_rules/src/stack/trigger/zone_batch.rs` now counts both,
+  as does `batch` in `times.rs` for an ability that triggers for each counter.
+  Guard: `each_token_given_counters_triggers_a_one_or_more_ability` in
+  `engine/crates/vellum_rules_tests/tests/all/batched_triggers/each_token.rs`.
+  No type can say that an event is about each token of a slot.
+
 - **A permanent's plain mana ability could not be tapped at priority beside one
   with a condition.** Fanatic of Rhonas has "{T}: Add {G}." and "{T}: Add
   {G}{G}{G}{G}. Activate only if you control a creature with power 4 or

@@ -475,6 +475,24 @@ fn a_count_of_last_turn_is_this_turns_as_it_ended_and_then_forgotten() {
     assert_eq!(s.trackers, Trackers::empty());
 }
 
+/// Combat damage dealt to a player is kept through the other players' turns until a turn of their
+/// own ends.
+#[test]
+fn a_count_since_your_own_turn_lasts_until_that_turn_ends() {
+    let (mut t, _) = counting(false);
+    t.read_tallies(&[(Count::CombatDamageSinceOwnTurn, Span::ThisTurn)]);
+    let place = usize::from(
+        t.tally_place(Count::CombatDamageSinceOwnTurn, Span::ThisTurn)
+            .expect("kept"),
+    );
+    let mut trackers = Trackers::<Small>::empty();
+    trackers.set_place(place, Seat::P0, 2);
+    let theirs = trackers.next_turn(&t, Seat::P1).unwrap();
+    assert_eq!(theirs.counts[0].as_ref()[place], 2);
+    let own = theirs.next_turn(&t, Seat::P0).unwrap();
+    assert_eq!(own.counts[0].as_ref()[place], 0);
+}
+
 #[test]
 fn the_turn_clears_turn_flags_and_colors_cast_but_keeps_game_spells_cast() {
     let (t, _) = counting(false);
@@ -482,7 +500,7 @@ fn the_turn_clears_turn_flags_and_colors_cast_but_keeps_game_spells_cast() {
     trackers.turn_flags[0] = TurnFlag::LeftBattlefield.bit() | TurnFlag::LifeGained.bit();
     trackers.game_spells_cast[1] = 1;
     trackers.colors_cast[0] = vellum_card::Colors::BLUE;
-    let trackers = trackers.next_turn(&t).unwrap();
+    let trackers = trackers.next_turn(&t, Seat::P0).unwrap();
     assert_eq!(trackers.turn_flags, [0, 0]);
     assert_eq!(trackers.colors_cast, [vellum_card::Colors::NONE; 2]);
     assert_eq!(trackers.game_spells_cast, [0, 1]);

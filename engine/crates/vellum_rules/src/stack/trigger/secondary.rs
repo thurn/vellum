@@ -32,8 +32,14 @@ pub(super) fn secondary<L: Layout>(
         && t.listens_anywhere().hears(m.kind())
     {
         match_kind(s, t, &m)?;
-        if let MatchedEvent::CountersPut { object, .. } = m {
-            crate::zones::counters::mark_put(s, t, object)?;
+        if let MatchedEvent::CountersPut {
+            object,
+            kind,
+            count,
+            ..
+        } = m
+        {
+            crate::zones::counters::note_put(s, t, object, kind, count)?;
         }
     }
     Ok(())

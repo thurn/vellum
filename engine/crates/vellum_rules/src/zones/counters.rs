@@ -23,9 +23,11 @@ use crate::table::GameTable;
 pub(crate) mod any;
 pub(crate) mod distribute;
 pub(crate) mod moved;
+mod noted;
 mod picked;
 mod together;
 pub(crate) mod up_to;
+pub(crate) use noted::note_put;
 pub(crate) use picked::{add_picked, add_to_both};
 pub(crate) use together::{Together, listened};
 
@@ -181,27 +183,6 @@ fn place<L: Layout>(
             .add_action_counters(object, kind, amount, layered, action)?
     };
     Ok(Some(by.put(e)))
-}
-
-/// Marks the permanent `object` as one that counters were put on this turn
-/// ([`ObjectMarks::COUNTERS_PUT`]), once the triggers of the placement are matched, so that a
-/// trigger that asks for the first time finds only earlier ones. Written only in a game with a
-/// card that asks. An object that has left the battlefield is not marked.
-///
-/// [`ObjectMarks::COUNTERS_PUT`]: vellum_kernel::memos::ObjectMarks::COUNTERS_PUT
-#[inline]
-pub(crate) fn mark_put<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    object: ObjectRef<L>,
-) -> Result<(), Full> {
-    if t.can(crate::table::Capability::FirstCounters)
-        && s.is_current(object)
-        && s.object(object.slot).on_battlefield()
-    {
-        s.mark(object.slot, vellum_kernel::memos::ObjectMarks::COUNTERS_PUT)?;
-    }
-    Ok(())
 }
 
 /// Lore placement also matches any chapter thresholds it crosses (see CR 715.2b).

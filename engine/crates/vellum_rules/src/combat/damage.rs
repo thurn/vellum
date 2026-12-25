@@ -35,6 +35,7 @@ mod records;
 pub(crate) mod shields;
 pub(crate) mod split;
 
+pub(crate) use as_counters::source_controller;
 pub(crate) use gathered::Gathered;
 pub(crate) use in_combat::dealt_in_combat;
 pub(super) use one_gain::counts_life_gains;

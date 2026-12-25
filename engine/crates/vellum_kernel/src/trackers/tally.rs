@@ -46,6 +46,9 @@ impl Count {
             Tally::DamageSources => Some(Count::DamageSources),
             Tally::CreaturesAttacked => Some(Count::CreaturesAttacked),
             Tally::EnergyPaidOrLost => Some(Count::EnergyPaidOrLost),
+            Tally::CountersPutOnYourPermanents(None) => Some(Count::CountersPut),
+            // The definition check refuses a kind but +1/+1.
+            Tally::CountersPutOnYourPermanents(Some(_)) => Some(Count::PlusOneCountersPut),
             Tally::PermanentsLeft
             | Tally::NonlandsLeft
             | Tally::SpellsWarped
@@ -115,6 +118,7 @@ impl TurnFlag {
             | Tally::DamageSources
             | Tally::CreaturesAttacked
             | Tally::EnergyPaidOrLost
+            | Tally::CountersPutOnYourPermanents(_)
             | Tally::PutIntoGraveyard { .. }
             | Tally::SpellsCastMatching(_) => None,
         }
@@ -140,6 +144,10 @@ impl<L: Layout> State<L> {
             } else {
                 0
             };
+        }
+        if span == Span::SinceYourLastTurn {
+            let count = Count::CombatDamageSinceOwnTurn;
+            return self.counted(t, count, Span::ThisTurn, player).to_i64();
         }
         match Count::of_tally(tally) {
             Some(count) => self.counted(t, count, span, player).to_i64(),

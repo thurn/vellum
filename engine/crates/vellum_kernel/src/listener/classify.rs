@@ -26,6 +26,8 @@ pub enum EntersTrigger {
     /// "Enters or transforms into [this face]": matched against an entry and against a
     /// transform ([`crate::event::Event::Transformed`]).
     EntersOrTransforms,
+    /// "Enters transformed": with its back face up ([`TriggerEvent::EntersTransformed`]).
+    EntersTransformed,
 }
 
 /// The [`TriggerEvent`] variants indexed under [`EventKind::Attack`].
@@ -92,6 +94,7 @@ pub enum TargetedTrigger {
     BecomesTargetOfSpell,
     BecomesTargetOfSpellPermanent,
     BecomesTargetOfSpellOrAbility,
+    BecomesTargetOfBackupAbility,
 }
 
 /// The [`TriggerEvent`] variants indexed under [`EventKind::Blocked`]. `by` is the filter the
@@ -239,7 +242,8 @@ pub enum ClassifiedTrigger {
     /// placement is the trigger's `batched`, and once for all the permanents given counters
     /// together is its event ([`TriggerEvent::CountersPutOnAny`]).
     CountersPut(Option<CounterKind>),
-    /// A permanent transforms into the face with the ability ([`TriggerEvent::Transforms`]).
+    /// A permanent transforms ([`TriggerEvent::Transforms`]): this one, into the face with the
+    /// ability, or any the filter accepts.
     Transformed,
     /// The door with the ability becomes unlocked ([`TriggerEvent::UnlocksDoor`]), or with
     /// `fully` the second door of a Room does ([`TriggerEvent::FullyUnlocksRoom`]).
@@ -346,6 +350,9 @@ impl ClassifiedTrigger {
             TriggerEvent::BecomesTargetOfSpellOrAbility => {
                 Self::Targeted(TargetedTrigger::BecomesTargetOfSpellOrAbility)
             }
+            TriggerEvent::BecomesTargetOfBackupAbility => {
+                Self::Targeted(TargetedTrigger::BecomesTargetOfBackupAbility)
+            }
             TriggerEvent::ClassLevel(level) => Self::ClassLevel(level),
             TriggerEvent::BecomesMonstrous => Self::BecomesMonstrous,
             TriggerEvent::BecomesPlotted => Self::BecomesPlotted,
@@ -389,6 +396,7 @@ impl ClassifiedTrigger {
             TriggerEvent::UnlocksDoor => Self::DoorUnlocked { fully: false },
             TriggerEvent::FullyUnlocksRoom => Self::DoorUnlocked { fully: true },
             TriggerEvent::EntersOrTransformsInto => Self::Enters(EntersTrigger::EntersOrTransforms),
+            TriggerEvent::EntersTransformed => Self::Enters(EntersTrigger::EntersTransformed),
             TriggerEvent::Cycles => Self::Cycled,
             TriggerEvent::Acts(acts) => Self::Acted(acts),
             TriggerEvent::Expends(n) => Self::Expended(n),

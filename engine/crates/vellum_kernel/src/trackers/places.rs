@@ -17,6 +17,7 @@
 use vellum_card::{Filter, Span, Words, Zone};
 
 use super::{AsCast, Count};
+use crate::event::{EventKind, Listens};
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -89,6 +90,8 @@ pub struct Tallies {
     places: [Option<u8>; TALLY_PLACES],
     /// Each count read of last turn: its place of this turn, then its place of last turn.
     last_turn: Vec<(u8, u8)>,
+    /// Whether any count is kept as the next turn begins ([`Tallies::carries`]).
+    carries: bool,
     /// Each rule change about the nth spell its filter accepts that a player casts each turn,
     /// with the place of the count of those spells.
     matching: Vec<(RuleId, u8)>,
@@ -181,13 +184,14 @@ pub(crate) struct HistoryFilters {
 }
 
 /// The index of `count` of `span` in [`Tallies::places`]: none for [`Span::ThisGame`], which
-/// is kept apart.
+/// is kept apart, or [`Span::SinceYourLastTurn`], which has a count of its own
+/// ([`Count::CombatDamageSinceOwnTurn`]).
 #[inline]
 const fn pair(count: Count, span: Span) -> Option<usize> {
     match span {
         Span::ThisTurn => Some(2 * count.index()),
         Span::LastTurn => Some(2 * count.index() + 1),
-        Span::ThisGame => None,
+        Span::ThisGame | Span::SinceYourLastTurn => None,
     }
 }
 
@@ -196,6 +200,7 @@ impl Tallies {
     pub const NONE: Tallies = Tallies {
         places: [None; TALLY_PLACES],
         last_turn: Vec::new(),
+        carries: false,
         matching: Vec::new(),
         counted_casts: Vec::new(),
         entered_matching: Vec::new(),
@@ -352,6 +357,23 @@ impl Tallies {
                 self.last_turn.push((this, last));
             }
         }
+        self.carries = !self.last_turn.is_empty()
+            || (self.place(Count::CombatDamageSinceOwnTurn, Span::ThisTurn)).is_some();
+    }
+
+    /// The kinds of event that the game must raise for its counts, whether or not any card
+    /// triggers on one: the acts of bending, and counters put on a permanent, for a card that asks
+    /// for them later in the turn.
+    pub(crate) fn listens(&self) -> Listens {
+        let kept = |count| self.place(count, Span::ThisTurn).is_some();
+        let mut listens = Listens::NONE;
+        if kept(Count::Bends) {
+            listens |= Listens::event(EventKind::Acted);
+        }
+        if kept(Count::CountersPut) || kept(Count::PlusOneCountersPut) {
+            listens |= Listens::event(EventKind::CountersPut);
+        }
+        listens
     }
 
     /// Gives `count` of `span` the lowest place no other count has, unless it has one.
@@ -390,6 +412,13 @@ impl Tallies {
     #[inline]
     pub fn last_turn_pairs(&self) -> &[(u8, u8)] {
         &self.last_turn
+    }
+
+    /// Whether any count is kept as the next turn begins: of last turn, or since each player's own
+    /// last turn.
+    #[inline]
+    pub(crate) const fn carries(&self) -> bool {
+        self.carries
     }
 
     /// Whether a static ability of the game reads a tally as its layer applies: "as long as

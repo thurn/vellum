@@ -9,7 +9,7 @@ use vellum_card::{
 
 use vellum_card::definition::Shape;
 
-use crate::event::{EventKind, Listens, ReplacementKind, Replaces};
+use crate::event::{Listens, ReplacementKind, Replaces};
 use crate::format::Format;
 use crate::ids::{CardId, CardIx, LargeCardIx, Seat};
 use crate::layout::{Layout, PerLayout};
@@ -524,16 +524,7 @@ impl GameTable {
             capability::counted_casts(&defs)?,
             capability::entered_filters(&defs)?,
         );
-        // The acts of bending are noted for a card that asks for them later in the turn, whether
-        // or not any card triggers on one.
-        let listens_anywhere = if (tallies
-            .place(crate::trackers::Count::Bends, vellum_card::Span::ThisTurn))
-        .is_some()
-        {
-            listens_anywhere | EventKind::Acted
-        } else {
-            listens_anywhere
-        };
+        let listens_anywhere = listens_anywhere | tallies.listens();
         let mut table = Self {
             dungeons: dungeons::numbered(&defs),
             token_choices: token_choices::numbered(&defs),

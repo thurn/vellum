@@ -4,7 +4,7 @@ use super::super::amounts::fixed_product;
 use super::super::words::how_many;
 use super::Ctx;
 use crate::effect::{Amount, Comparison, Objects};
-use crate::{CounterKind, Subject, TriggerEvent};
+use crate::{CounterKind, Subject, TriggerEvent, Types};
 
 impl Ctx {
     /// "There are 1,000 or more time counters on this artifact": a number too large for
@@ -42,6 +42,31 @@ impl Ctx {
             return format!("{subject} has a counter on it");
         }
         format!("{subject} has {} counters on it", how_many(comparison, n))
+    }
+
+    /// "It's the first time +1/+1 counters have been put on that permanent this turn"
+    /// ([`crate::Condition::FirstCountersOfKindThisTurn`]).
+    pub(super) fn first_counters_of_kind(
+        &mut self,
+        objects: Objects,
+        kind: CounterKind,
+        it_is: &str,
+    ) -> String {
+        let subject = self.trigger.map(|trigger| trigger.subject);
+        let what = match (objects, subject) {
+            (Objects::TriggeredOn, Some(Subject::A(filter) | Subject::Another(filter))) => {
+                if super::super::enchanted_type(filter) == Some(Types::CREATURE) {
+                    "that creature".to_owned()
+                } else {
+                    "that permanent".to_owned()
+                }
+            }
+            _ => self.objects(objects),
+        };
+        format!(
+            "{it_is} the first time {} counters have been put on {what} this turn",
+            kind.name()
+        )
     }
 
     /// "There are four or more chorus counters on this creature": a counter total compared with

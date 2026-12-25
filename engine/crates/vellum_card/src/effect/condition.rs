@@ -89,6 +89,11 @@ pub enum Condition {
     ///
     /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
     FirstCountersThisTurn(Objects),
+    /// "If it's the first time +1/+1 counters have been put on that permanent this turn":
+    /// [`Condition::FirstCountersThisTurn`] of counters of this kind alone, so that counters of
+    /// another kind put on it before change nothing. The engine keeps it of +1/+1 counters only.
+    /// Botanical Brawler.
+    FirstCountersOfKindThisTurn(Objects, CounterKind),
     /// "You put a lore counter on this Saga this turn": one of these players put a counter of
     /// this kind on the object this turn, or its controller was given it as it entered
     /// ([CR 122.6a]): "If an object enters the battlefield with counters on it, the effect
@@ -559,6 +564,7 @@ impl Condition {
             }
             Condition::EnteredThisTurn(objects)
             | Condition::FirstCountersThisTurn(objects)
+            | Condition::FirstCountersOfKindThisTurn(objects, _)
             | Condition::WasCastWith(objects, _)
             | Condition::Token(objects)
             | Condition::OnBattlefield(objects)
@@ -597,10 +603,12 @@ impl Condition {
         matches!(
             self,
             Condition::FirstCountersThisTurn(_)
+                | Condition::FirstCountersOfKindThisTurn(..)
                 | Condition::EnteredOrCastFromYour(_)
                 | Condition::ChoseOtherRingBearer
                 | Condition::Not(
                     Condition::FirstCountersThisTurn(_)
+                        | Condition::FirstCountersOfKindThisTurn(..)
                         | Condition::EnteredOrCastFromYour(_)
                         | Condition::ChoseOtherRingBearer
                 )
@@ -632,6 +640,7 @@ impl Condition {
                 | Condition::CardIs(..)
                 | Condition::EnteredThisTurn(_)
                 | Condition::FirstCountersThisTurn(_)
+                | Condition::FirstCountersOfKindThisTurn(..)
                 | Condition::PutCounterThisTurn(..)
                 | Condition::OnBattlefield(_)
                 | Condition::Token(_)

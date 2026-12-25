@@ -275,7 +275,7 @@ impl<L: Layout> State<L> {
     /// [CR 724.1]: https://yawgatog.com/resources/magic-rules/#R7241
     #[inline]
     pub fn begin_turn(&mut self, t: &GameTable) -> Result<Seat, Full> {
-        let trackers = self.trackers.next_turn(t)?;
+        let trackers = self.trackers.next_turn(t, self.turn.active)?;
         if self.turn.starting_draw_later
             && self.turn.number > 0
             && self.turn.active == self.turn.starting_player
