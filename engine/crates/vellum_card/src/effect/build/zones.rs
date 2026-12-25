@@ -370,6 +370,26 @@ pub const fn dig_choose(
     }
 }
 
+/// [`Taken::MayCastFreeBelow`]: "[player] looks at the top [look] cards of their library. You
+/// may cast a spell with mana value less than [below] from among them without paying its mana
+/// cost. Put the rest [rest]". Kiora, Sovereign of the Deep.
+pub const fn dig_may_cast_free_below(
+    player: Players,
+    look: Amount,
+    below: &'static Amount,
+    rest: LibraryRest,
+) -> Effect {
+    Effect::Dig {
+        player,
+        library: None,
+        look,
+        take: Taken::MayCastFreeBelow(below),
+        top: 0,
+        top_optional: false,
+        rest,
+    }
+}
+
 /// [`Taken::ChooseLooked`]: "[player] puts [choose] from among those cards [somewhere]. Put the
 /// rest [rest]", of the `looked` cards that an earlier [`look_at`](super::look_at) of the same
 /// effect showed them.

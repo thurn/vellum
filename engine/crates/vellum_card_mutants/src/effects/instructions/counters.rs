@@ -101,6 +101,37 @@ pub(super) fn distributed(
     );
 }
 
+/// [`Effect::DistributeCountersBy`]: other permanents, another kind, and one counter in place of
+/// the number counted.
+pub(super) fn distributed_by(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let Effect::DistributeCountersBy {
+        objects: which,
+        kind,
+        count,
+    } = effect
+    else {
+        return;
+    };
+    let build = |objects, kind| Effect::DistributeCountersBy {
+        objects,
+        kind,
+        count,
+    };
+    objects_of(which, |objects| build(objects, kind), add);
+    for (name, kind) in object_counters(kind) {
+        add(Kind::PlacedCounter, name, build(which, kind));
+    }
+    add(
+        Kind::Amount,
+        "distribute 1".to_owned(),
+        Effect::DistributeCounters {
+            objects: which,
+            kind,
+            count: 1,
+        },
+    );
+}
+
 pub(super) fn player_counters(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     match effect {
         Effect::AddPlayerCounters {

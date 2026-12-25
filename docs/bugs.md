@@ -141,6 +141,16 @@ was not found and fixed in the same session. Newest first.
   nothing keeps. Guard: the carried-bound scenarios in
   `engine/crates/vellum_cards/src/library/checks_and_targeting.rs`.
 
+- **A player was asked who would choose when there was nothing to choose.** With
+  several opponents, "an opponent chooses a nonland card exiled this way" asked
+  for the opponent before it looked for such a card. No guard: no type orders
+  the two questions, and only a game with three seats and no candidate shows it.
+
+- **A player was asked who would choose when there was nothing to choose.** With
+  several opponents, "an opponent chooses a nonland card exiled this way" asked
+  for the opponent before it looked for such a card. No guard: no type orders
+  the two questions, and only a game with three seats and no candidate shows it.
+
 - **A new Ring-bearer was not legendary until the spell that chose it had
   finished.** Unless a card in the game triggered on the Ring tempting, the
   layers were not recomputed after the choice, so a later instruction of the

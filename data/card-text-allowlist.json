@@ -3044,5 +3044,23 @@
     ],
     "extra": [],
     "order": "create -> create, create"
+  },
+  "Feast of the Victorious Dead": {
+    "reason": "wording",
+    "note": "The renderer says \"a creature died\" for \"one or more creatures died\", and names the count of creatures that died where the card says \"that much life\" and \"that many +1/+1 counters\".",
+    "missing": [
+      "1",
+      "least",
+      "many",
+      "much"
+    ],
+    "extra": []
+  },
+  "Vesuvan Drifter": {
+    "reason": "wording",
+    "note": "\"If it's a creature card, it becomes a copy of it\" names the revealed card the way \"if you reveal a creature card this way\" does: nothing else is revealed.",
+    "missing": [],
+    "extra": [],
+    "order": "reveal, reveal -> reveal"
   }
 }

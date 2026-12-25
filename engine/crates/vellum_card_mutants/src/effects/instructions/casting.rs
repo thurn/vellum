@@ -393,3 +393,27 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
         add(Kind::FreeCast, format!("within_x: {}", !within_x), limit);
     }
 }
+
+/// [`Effect::MayCastUpTo`]: one cast more and one fewer, and no offer at all.
+pub(super) fn may_cast_up_to(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let Effect::MayCastUpTo {
+        player,
+        cards,
+        terms,
+        max,
+    } = effect
+    else {
+        return;
+    };
+    for max in [max.saturating_add(1), max.saturating_sub(1)] {
+        let effect = Effect::MayCastUpTo {
+            player,
+            cards,
+            terms,
+            max,
+        };
+        add(Kind::Amount, format!("up to {max}"), effect);
+    }
+    let omitted = "omit the casts".to_owned();
+    add(Kind::SequenceStep, omitted, Effect::NOTHING);
+}

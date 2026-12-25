@@ -111,6 +111,16 @@ pub const fn distribute_among(objects: Objects, kind: CounterKind, count: u8) ->
     }
 }
 
+/// [`Effect::DistributeCountersBy`]: [`distribute_among`] of a number counted as the spell or
+/// ability resolves, as Feast of the Victorious Dead's "distribute that many +1/+1 counters".
+pub const fn distribute_among_by(objects: Objects, kind: CounterKind, count: Amount) -> Effect {
+    Effect::DistributeCountersBy {
+        objects,
+        kind,
+        count,
+    }
+}
+
 /// [`Effect::Earthbend`]: "earthbend [count]", of the land `target` names.
 pub const fn earthbend(target: Objects, count: Amount) -> Effect {
     Effect::Earthbend { target, count }

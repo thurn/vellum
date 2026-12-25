@@ -632,6 +632,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
         | Effect::DistributeCounters { .. }
+        | Effect::DistributeCountersBy { .. }
         | Effect::MayPayAnyLife { .. }
         | Effect::MayPayUpTo { .. }
         | Effect::MayPayAnyCounters { .. }
@@ -679,6 +680,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::PermitCast { .. }
         | Effect::PermitCastFreeFor { .. }
         | Effect::MayCast { .. }
+        | Effect::MayCastUpTo { .. }
         | Effect::UntapUpTo { .. }
         | Effect::Delay { .. }
         | Effect::GrantTrigger { .. }

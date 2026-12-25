@@ -20,6 +20,7 @@ pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
         | Effect::AddCountersToBoth { kind, .. }
         | Effect::EntersWithAdditional { kind, .. }
         | Effect::DistributeCounters { kind, .. }
+        | Effect::DistributeCountersBy { kind, .. }
         | Effect::ReturnTransformed {
             counters: Some((kind, _)),
             ..

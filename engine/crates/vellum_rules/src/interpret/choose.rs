@@ -10,7 +10,8 @@ use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::filter::Filter;
 use crate::fixed::Full;
-use crate::interpret::choices::{hidden_pick, may_pick, pick, pick_prepared};
+use crate::ids::Seat;
+use crate::interpret::choices::{choose_a_player, hidden_pick, may_pick, pick, pick_prepared};
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::event::Event;
@@ -49,7 +50,11 @@ pub(super) fn about_instruction<L: Layout>(
     about: Bitboard<L::Slot>,
 ) -> Result<Outcome<L>, Stop> {
     let candidates = run.scene().objects(among);
-    let Some(player) = run.chooser(player) else {
+    // With nothing to choose, no one is asked who chooses.
+    if candidates.is_empty() && !hidden {
+        return Ok(Outcome::NOTHING);
+    }
+    let Some(player) = chooser(run, player)? else {
         return Ok(Outcome::NOTHING);
     };
     // Cards a filter chooses in a zone are named by it ("Put an artifact, creature,
@@ -71,6 +76,7 @@ pub(super) fn about_instruction<L: Layout>(
         | Objects::CounteredSources
         | Objects::Tapped
         | Objects::Milled
+        | Objects::ExiledThisWay
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
         | Objects::ThisIn(_)
@@ -120,9 +126,6 @@ pub(super) fn about_instruction<L: Layout>(
             ..Outcome::acted_on(run.state(), chosen)
         });
     }
-    if candidates.is_empty() {
-        return Ok(Outcome::NOTHING);
-    }
     let (game, resolution) = run.resolving();
     let chosen = resolution.described_by(described, |resolution| {
         if !about.is_empty() {
@@ -148,6 +151,15 @@ pub(super) fn about_instruction<L: Layout>(
         }
         Outcome::acted_on(game.state, Bitboard::single(slot))
     }))
+}
+
+/// Who picks. "An opponent chooses": the controller says which one (see CR 608.2d).
+fn chooser<L: Layout>(run: &mut Run<'_, '_, L>, player: Players) -> Result<Option<Seat>, Stop> {
+    if player == Players::EachOpponent {
+        let you = run.you();
+        return choose_a_player(run, you, player);
+    }
+    Ok(run.chooser(player))
 }
 
 /// [`vellum_card::Effect::ChooseAtRandom`] picks one object uniformly at random from `among`,

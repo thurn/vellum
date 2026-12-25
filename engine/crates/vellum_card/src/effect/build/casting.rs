@@ -287,3 +287,15 @@ pub const fn may_cast_any_number_free(player: Players, cards: Objects, below: Am
         instead: None,
     }
 }
+
+/// [`Effect::MayCastUpTo`]: "[player] may cast up to [max] spells from among [cards] without
+/// paying their mana costs". The casts are made one after another as the ability resolves, as
+/// [`may_cast_any_number_free`] makes them, and no more than `max` of them. Plargg and Nassari.
+pub const fn may_cast_up_to_free(player: Players, cards: Objects, max: u8) -> Effect {
+    Effect::MayCastUpTo {
+        player,
+        cards,
+        terms: &CastTerms::FREE,
+        max,
+    }
+}

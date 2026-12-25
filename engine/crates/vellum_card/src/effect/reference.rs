@@ -134,6 +134,9 @@ pub enum Objects {
     /// instruction to exile them in the first ability." Known whether or not this is still
     /// where it was.
     ExiledWithThis,
+    /// "Cards exiled this way": those the exile instructions of this resolution have put into
+    /// exile that are still there.
+    ExiledThisWay,
     /// The top `count` cards of each named player's library: "the top three cards", "the top
     /// X cards of your library, where X is one plus the mana value of the sacrificed
     /// artifact" (Memorial Vault). The amount is read once, as the instruction applies (see
@@ -314,6 +317,7 @@ impl Objects {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -531,6 +535,7 @@ impl Objects {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::ExiledThisWay
             | Objects::Paid(_)
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)

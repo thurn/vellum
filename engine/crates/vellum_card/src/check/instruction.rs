@@ -316,6 +316,10 @@ impl Scope<'_> {
             Effect::MayCast {
                 player: Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
                 ..
+            }
+            | Effect::MayCastUpTo {
+                player: Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
+                ..
             } => Err(Malformed::CastPlayer),
             _ if super::casting::substitute_conflicts(effect) => Err(Malformed::NotYet(
                 "MayCast::instead beside free, a limit or another face",
@@ -345,6 +349,7 @@ impl Scope<'_> {
             Effect::MayCast {
                 terms, free_below, ..
             } => super::costs::offered_terms(terms, free_below.is_some()),
+            Effect::MayCastUpTo { terms, .. } => super::costs::offered_terms(terms, false),
             Effect::PermitCast { terms, .. } => self.permitted(terms),
             Effect::PermitCastFreeFor { terms, .. } => self.permitted_free_for(terms),
             // What a permanent enters changed to is settled as it arrives, so it reads nothing.
@@ -606,6 +611,7 @@ impl Scope<'_> {
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
+            | Effect::DistributeCountersBy { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::RemoveCounters { .. }

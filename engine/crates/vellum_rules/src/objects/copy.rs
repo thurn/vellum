@@ -212,6 +212,7 @@ fn departed_original<L: Layout>(
         | Objects::CounteredSources
         | Objects::Tapped
         | Objects::Milled
+        | Objects::ExiledThisWay
         | Objects::TriggeredOnIn(_)
         | Objects::ThisIn(_)
         | Objects::Granter

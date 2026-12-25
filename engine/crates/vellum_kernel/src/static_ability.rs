@@ -188,6 +188,7 @@ fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::CounteredSources
         | Objects::Tapped
         | Objects::Milled
+        | Objects::ExiledThisWay
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
         | Objects::ThisIn(_)

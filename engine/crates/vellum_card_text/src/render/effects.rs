@@ -591,7 +591,18 @@ impl Ctx {
                 objects,
                 kind,
                 count,
+            } => self.distribute_among(objects, kind, crate::Amount::Fixed(count)),
+            Effect::DistributeCountersBy {
+                objects,
+                kind,
+                count,
             } => self.distribute_among(objects, kind, count),
+            Effect::MayCastUpTo {
+                player,
+                cards,
+                terms,
+                max,
+            } => vec![self.cast_up_to(player, cards, *terms, max)],
             Effect::AddPlayerCounters {
                 player,
                 kind,

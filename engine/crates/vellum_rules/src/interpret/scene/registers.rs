@@ -72,6 +72,9 @@ pub(crate) struct Registers<L: Layout> {
     /// What the last instruction to mill milled, as each card arrived ([`vellum_card::Objects::Milled`]),
     /// kept in a game with a card that reads it.
     pub(crate) milled: Vec<ObjectRef<L>>,
+    /// What the instructions to exile of this resolution exiled
+    /// ([`vellum_card::Objects::ExiledThisWay`]), kept in a game with a card that reads it.
+    pub(crate) exiled: Vec<ObjectRef<L>>,
     /// How many counters the last payment of any number of them paid
     /// ([`vellum_card::Amount::CountersPaid`]).
     pub(crate) counters_paid: L::Count,
@@ -107,6 +110,7 @@ impl<L: Layout> Default for Registers<L> {
             countered_sources: Bitboard::EMPTY,
             tapped: Vec::new(),
             milled: Vec::new(),
+            exiled: Vec::new(),
             counters_paid: L::Count::from(0_u8),
             kept_on_top: L::Count::from(0_u8),
             picked: Vec::new(),

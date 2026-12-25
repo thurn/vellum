@@ -112,6 +112,40 @@ pub(crate) fn offer_free_at_most<L: Layout>(
     Ok(cast.is_some())
 }
 
+/// Offers `player` a cast of one of `cards` without paying its mana cost, if the resulting
+/// spell's mana value is less than `below`. The spell cast, if any.
+///
+/// See [CR 608.2g]: "If an effect specifically instructs or allows a player to cast a spell
+/// during resolution, they do so by following the steps in rules 601.2a-i, except no player
+/// receives priority after it's cast."
+///
+/// [CR 608.2g]: https://yawgatog.com/resources/magic-rules/#R6082g
+///
+/// # Errors
+///
+/// Returns [`Stop::Pause`] for an unanswered choice and [`Stop::Full`] at a capacity limit.
+pub(crate) fn offer_free_below<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    cards: Bitboard<L::Slot>,
+    player: Seat,
+    below: i64,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let cast = offer_spell(
+        game,
+        resolution,
+        cards,
+        player,
+        CastTerms::FREE,
+        Some(below),
+        false,
+        CastFace::Up,
+        None,
+        0,
+    )?;
+    Ok(cast.map_or(Bitboard::EMPTY, |spell| Bitboard::single(spell.slot)))
+}
+
 /// What a player did with an offer to cast one of several cards ([`offer_spell`]).
 struct OfferTaken<L: Layout> {
     /// The card they chose.
@@ -617,7 +651,7 @@ pub(crate) fn may_cast_instruction<L: Layout>(
     }
     if any_number {
         let cast = offer_any_number(
-            game, resolution, cards, player, terms, below, copy, face, shared,
+            game, resolution, cards, player, terms, below, copy, face, shared, None,
         )?;
         return Ok(Outcome::acted_on(run.state(), cast));
     }
@@ -627,6 +661,48 @@ pub(crate) fn may_cast_instruction<L: Layout>(
     Ok(cast.map_or(Outcome::NOTHING, |spell| {
         Outcome::acted_on(run.state(), Bitboard::single(spell.slot))
     }))
+}
+
+/// [`Effect::MayCastUpTo`](vellum_card::Effect::MayCastUpTo): [`may_cast_instruction`] of no
+/// more than `max` of the cards, each cast free. The outcome is the spells cast.
+///
+/// See [CR 608.2g]: "If an effect specifically instructs or allows a player to cast a spell
+/// during resolution, they do so by following the steps in rules 601.2a-i, except no player
+/// receives priority after it's cast."
+///
+/// [CR 608.2g]: https://yawgatog.com/resources/magic-rules/#R6082g
+pub(crate) fn may_cast_up_to<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effect: &vellum_card::Effect,
+) -> Result<Outcome<L>, Stop> {
+    let &vellum_card::Effect::MayCastUpTo {
+        player,
+        cards,
+        terms,
+        max,
+    } = effect
+    else {
+        return Ok(Outcome::NOTHING);
+    };
+    let cards = run.scene().objects(cards);
+    let Some(player) = run.one(player) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (game, resolution) = run.resolving();
+    let cast = offer_any_number(
+        game,
+        resolution,
+        cards,
+        player,
+        *terms,
+        None,
+        false,
+        CastFace::Up,
+        0,
+        Some(max),
+    )?;
+    let outcome = Outcome::acted_on(run.state(), cast);
+    Ok(run.optional_taken(outcome)?)
 }
 
 /// [`Effect::PermitCast`](vellum_card::Effect::PermitCast): "[Player] may cast [cards]

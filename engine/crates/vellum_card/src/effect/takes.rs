@@ -129,6 +129,7 @@ impl Effect {
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
+            | Effect::DistributeCountersBy { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
             | Effect::MayPayAnyCounters { .. }
@@ -201,6 +202,7 @@ impl Effect {
             | Effect::ReplaceUntil { .. }
             | Effect::ChangeMana { .. }
             | Effect::MayCast { .. }
+            | Effect::MayCastUpTo { .. }
             | Effect::UntapUpTo { .. }
             | Effect::Delay { .. }
             | Effect::GrantTrigger { .. }

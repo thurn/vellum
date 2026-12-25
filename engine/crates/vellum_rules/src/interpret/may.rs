@@ -410,6 +410,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::MoveOneOfEachMissingCounter { .. }
         | Effect::MoveSomeCounters { .. }
         | Effect::DistributeCounters { .. }
+        | Effect::DistributeCountersBy { .. }
         | Effect::MayPayAnyLife { .. }
         | Effect::MayPayUpTo { .. }
         | Effect::MayPayAnyCounters { .. }
@@ -445,6 +446,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::PermitCast { .. }
         | Effect::PermitCastFreeFor { .. }
         | Effect::MayCast { .. }
+        | Effect::MayCastUpTo { .. }
         | Effect::UntapUpTo { .. }
         | Effect::Delay { .. }
         | Effect::GrantTrigger { .. }

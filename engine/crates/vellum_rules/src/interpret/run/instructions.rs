@@ -471,6 +471,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 kind,
                 count,
             } => counters::distribute::instruction(self, objects, kind, count)?,
+            Effect::DistributeCountersBy { .. } => counters::distribute::counted(self, effect)?,
             Effect::AddPlayerCounters {
                 player,
                 kind,
@@ -482,6 +483,7 @@ impl<L: Layout> Run<'_, '_, L> {
             | Effect::MayPayUpTo { .. }
             | Effect::MayPay { .. }
             | Effect::MayCast { .. }
+            | Effect::MayCastUpTo { .. }
                 if self.optional_action_taken_already() =>
             {
                 Outcome::default()
@@ -682,6 +684,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 )?;
                 self.optional_taken(outcome)?
             }
+            Effect::MayCastUpTo { .. } => start::may_cast_up_to(self, effect)?,
             Effect::UntapUpTo {
                 player,
                 count,
@@ -723,7 +726,7 @@ impl<L: Layout> Run<'_, '_, L> {
     /// The outcome of an optional action or cost, which a "Do this only once each turn"
     /// ability records as taken when its controller did it ([`Run::took_optional_action`]).
     #[inline]
-    fn optional_taken(&mut self, outcome: Outcome<L>) -> Result<Outcome<L>, Full> {
+    pub(crate) fn optional_taken(&mut self, outcome: Outcome<L>) -> Result<Outcome<L>, Full> {
         if outcome.did {
             self.took_optional_action()?;
         }
@@ -808,6 +811,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::AddCounters { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
+            | Effect::DistributeCountersBy { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPayUpTo { .. }
             | Effect::MayPay { .. }

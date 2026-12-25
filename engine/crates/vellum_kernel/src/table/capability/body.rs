@@ -253,7 +253,7 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             // Day and night are kept among the player marks (see CR 732.2).
             walked.set(walked.get() | Capability::DayNight.bit() | Capability::PlayerMarks.bit());
         }
-        if let Effect::MayCast { terms, .. } = instruction {
+        if let Effect::MayCast { terms, .. } | Effect::MayCastUpTo { terms, .. } = instruction {
             walked.set(walked.get() | offered(terms));
         }
         // Harmonize is cast from a graveyard, and taps a creature its caster chooses with the

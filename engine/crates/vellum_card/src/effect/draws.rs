@@ -78,6 +78,7 @@ impl Effect {
             | Effect::AddManaKeptRestricted { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
+            | Effect::DistributeCountersBy { .. }
             | Effect::AddProduct { .. }
             | Effect::AdditionalPhases { .. }
             | Effect::AdditionalStep(_)
@@ -165,6 +166,7 @@ impl Effect {
             | Effect::ManifestDread(_)
             | Effect::May { .. }
             | Effect::MayCast { .. }
+            | Effect::MayCastUpTo { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
             | Effect::MayPayAnyCounters { .. }

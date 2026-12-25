@@ -43,12 +43,9 @@ pub enum Effect {
     /// Cumulative upkeep's effect, with its ability's cost ([`crate::Ability::cumulative_upkeep`]).
     CumulativeUpkeep,
     /// "Each [player] [effect]", where the effect differs by player: within it,
-    /// [`Players::ThatPlayer`] is the player it is being done for. The players take their
-    /// turns at it in turn order from the active player
-    /// (see CR 101.4). An instruction that is the same for every player takes the players instead.
-    ///
-    /// With `starting_with_you`, "Starting with you, each player [effect]": the turn order
-    /// starts from the ability's controller, whoever's turn it is.
+    /// [`Players::ThatPlayer`] is the player it is being done for. They take turns at it in turn
+    /// order from the active player (see CR 101.4), or with `starting_with_you` from the
+    /// ability's controller. An instruction the same for every player takes the players instead.
     ForEachPlayer {
         players: Players,
         starting_with_you: bool,
@@ -72,15 +69,10 @@ pub enum Effect {
         body: &'static Effect,
         stop: Stop,
     },
-    /// "[Player] chooses one of [objects]", as the instruction is reached (CR 608.2d): what "a card
-    /// exiled with this" or "a nonland card from it" says before the card says what is done with
-    /// it, which the instruction after does to [`Objects::Those`]. With `optional`, "you may": the
-    /// player may choose none. With none to choose among, no one is asked and nothing is chosen
-    /// ([CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)). The `prompt` is what the
-    /// choice is for ([`Prompt`]): a pick of one object. With `hidden`, the pick is not revealed to
-    /// the other players as it is made ([`Effect::hidden_pick`] says how), and takes up to the
-    /// prompt's `most` cards one at a time, as Tooth and Nail's "put up to two creature cards
-    /// from your hand onto the battlefield" does where Elvish Piper's takes one.
+    /// "[Player] chooses one of [objects]" (CR 608.2d), named after as [`Objects::Those`]; with
+    /// `optional`, "you may". With none to choose among, no one is asked
+    /// ([CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)). A `hidden` pick is not
+    /// revealed ([`Effect::hidden_pick`]) and takes up to the `prompt`'s `most`, one at a time.
     Choose {
         player: Players,
         among: Objects,
@@ -151,9 +143,8 @@ pub enum Effect {
     Tap(Objects),
     /// "[Permanents] phase out" ([CR 702.26b]): "If a permanent phases out, its status changes to
     /// “phased out.” Except for rules and effects that specifically mention phased-out
-    /// permanents, a phased-out permanent is treated as though it does not exist." What is
-    /// attached to them phases out with them (CR 702.26g), and they phase in during the untap
-    /// step of the player who controlled them ([CR 502.1]).
+    /// permanents, a phased-out permanent is treated as though it does not exist." Attachments go
+    /// too (CR 702.26g), and all phase in as their controller untaps ([CR 502.1]).
     ///
     /// [CR 702.26b]: https://yawgatog.com/resources/magic-rules/#R70226b
     /// [CR 502.1]: https://yawgatog.com/resources/magic-rules/#R5021
@@ -280,13 +271,9 @@ pub enum Effect {
     /// knows their order." A player shuffles though none of the cards were theirs
     /// ([CR 701.24d](https://yawgatog.com/resources/magic-rules/#R70124d)).
     ShuffleInto { player: Players, cards: Objects },
-    /// "[Player] looks at the top [look] cards of their library", takes some into their hand
-    /// ([`Taken`], which also specifies any reveals), puts `top` of them (with `top_optional`,
-    /// up to `top`) on top of their library in any order, and the rest where [`LibraryRest`]
-    /// names. Looking at cards of a library is an exception to
-    /// [CR 401.2](https://yawgatog.com/resources/magic-rules/#R4012): "Players can't look at
-    /// or change the order of cards in a library." A player looks at all of a smaller library
-    /// (CR 609.3). `library` is another player's, as "target opponent's library", if it is given.
+    /// "[Player] looks at the top [look] cards of their library", takes what [`Taken`] says, puts
+    /// `top` of them (with `top_optional`, up to `top`) back on top and the rest where
+    /// [`LibraryRest`] names (see CR 401.2). `library` is another player's, if it is given.
     Dig {
         player: Players,
         library: Option<&'static Players>,
@@ -516,6 +503,11 @@ pub enum Effect {
         kind: CounterKind,
         count: u8,
     },
+    DistributeCountersBy {
+        objects: Objects,
+        kind: CounterKind,
+        count: Amount,
+    },
     /// "Remove [count] [kind] counters from [objects]" (CR 122.1), or all each has (CR 609.3).
     /// With no kind, counters of any kinds, which the controller of the spell or ability
     /// chooses one at a time as it resolves (CR 608.2d). `up_to` lets them stop early.
@@ -666,6 +658,13 @@ pub enum Effect {
         any_number: bool,
         /// What is paid rather than the mana cost; `terms.free` is then false.
         instead: Option<crate::CastSubstitute>,
+    },
+    /// "You may cast up to [max] spells from among [cards]" (`build::may_cast_up_to_free`).
+    MayCastUpTo {
+        player: Players,
+        cards: Objects,
+        terms: &'static CastTerms,
+        max: u8,
     },
     /// "[Player] untaps up to [count] [permanents]" ([`super::build::untap_up_to`]).
     UntapUpTo {
