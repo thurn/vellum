@@ -223,8 +223,8 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::SetName(_)
         | LayerChange::Lend { .. } => return Characteristics::NONE,
     };
-    if let vellum_card::Modification::BorrowKeywords { from, .. } =
-        spec.modifications[usize::from(part)]
+    if let vellum_card::Modification::BorrowKeywords { from, .. }
+    | vellum_card::Modification::BorrowProtection(from) = spec.modifications[usize::from(part)]
     {
         return match *from {
             vellum_card::LentFrom::ExiledWithThis(filter)

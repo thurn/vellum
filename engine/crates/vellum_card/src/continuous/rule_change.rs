@@ -608,6 +608,14 @@ pub enum Governed {
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     /// [CR 701.60a]: https://yawgatog.com/resources/magic-rules/#R70160a
     BecomeSuspected(Objects),
+    /// Crewing Vehicles with these creatures ([CR 702.122a]). With [`When::Never`], "Enchanted
+    /// permanent can't ... crew Vehicles.": the creature can't be tapped to pay the cost of a crew
+    /// ability ([CR 101.2]). It may still saddle a Mount and pay any other cost that taps it.
+    /// Intercessor's Arrest.
+    ///
+    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+    /// [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a
+    Crew(Objects),
     /// Turning these permanents face up, by the special action ([CR 116.2b]) or by an effect
     /// ([`crate::Effect::TurnFaceUp`]). With [`When::Never`], "As long as enchanted creature is
     /// face down, it can't be turned face up.", as Unable to Scream says of what it enchants

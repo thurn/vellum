@@ -490,3 +490,19 @@ pub(super) fn permanent_rules(what: Governed) -> Neighbours<Governed> {
         }
     }
 }
+
+/// The neighbours of "can't become suspected" and "can't crew Vehicles": the same ban on other
+/// creatures.
+///
+/// # Panics
+///
+/// For any other rule change, which no caller gives.
+pub(super) fn creature_ban(what: Governed) -> Neighbours<Governed> {
+    if let Governed::Crew(objects) = what {
+        return super::objects_of(objects, Governed::Crew);
+    }
+    let Governed::BecomeSuspected(objects) = what else {
+        unreachable!("a ban on one thing a creature does")
+    };
+    super::objects_of(objects, Governed::BecomeSuspected)
+}

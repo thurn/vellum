@@ -1,0 +1,101 @@
+//! "Each nontoken creature you control gets +1/+1 for each other creature you control with the same
+//! name as that creature.": an amount counted apart for each creature the ability affects
+//! ([CR 201.2a]): "An object with no name doesn't have the same name as any other object, including
+//! another object with no name."
+//!
+//! [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
+
+use vellum_card::prelude::*;
+
+use super::LAND;
+use super::cast::{BEAR, Game};
+use crate::facade::ids::Slot;
+use crate::facade::replacement::event::Sink;
+use crate::facade::{CardTable, Decklist, Profile};
+
+const YOUR_CREATURES: Objects = permanents(Filter::All(&[
+    Filter::Types(Types::CREATURE),
+    Filter::Whose(&Players::You),
+]));
+
+static NAMESAKES: Amount = Amount::Count(&Objects::Other(&permanents(Filter::All(&[
+    Filter::Types(Types::CREATURE),
+    Filter::Whose(&Players::You),
+    Filter::SameNameAs(&Objects::Those),
+]))));
+
+static MIRROR: CardDef = card(
+    "Test Mirror",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: YOUR_CREATURES,
+            condition: None,
+            modifications: &[Modification::plus_pt_by(&NAMESAKES, &NAMESAKES)],
+        })])],
+);
+
+static OX: CardDef = card(
+    "Test Ox",
+    &[Face::EMPTY.types(Types::CREATURE).power_toughness(3, 3)],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &OX, &MIRROR]);
+
+const DECK: &Decklist = &[
+    (20, "Test Land"),
+    (8, "Test Bear"),
+    (4, "Test Ox"),
+    (2, "Test Mirror"),
+];
+
+/// What the mirrors add to the power of the creature in `slot`, printed with power `printed`.
+fn bonus(g: &mut Game, slot: Slot, printed: i32) -> i32 {
+    vellum_rules::continuous::layers::refresh(&mut g.s, &g.t, &mut Sink::off()).unwrap();
+    let derived = g.s.derived(slot);
+    assert_eq!(derived.power, derived.toughness);
+    i32::from(derived.power) - printed
+}
+
+#[test]
+fn each_creature_counts_the_others_with_its_own_name() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let bears = [(); 3].map(|()| g.give(me, "Test Bear", Zone::Battlefield));
+    let ox = g.give(me, "Test Ox", Zone::Battlefield);
+    // An opponent's creature counts for nobody else and gets nothing.
+    let theirs = g.give(them, "Test Bear", Zone::Battlefield);
+    g.give(me, "Test Mirror", Zone::Battlefield);
+    for bear in bears {
+        assert_eq!(bonus(&mut g, bear, 2), 2);
+    }
+    assert_eq!(bonus(&mut g, ox, 3), 0);
+    assert_eq!(bonus(&mut g, theirs, 2), 0);
+
+    // Each of two such permanents counts once.
+    let second = g.give(me, "Test Ox", Zone::Battlefield);
+    g.give(me, "Test Mirror", Zone::Battlefield);
+    assert_eq!(bonus(&mut g, bears[0], 2), 4);
+    assert_eq!(bonus(&mut g, ox, 3), 2);
+    assert_eq!(bonus(&mut g, second, 3), 2);
+}
+
+#[test]
+fn a_creature_that_leaves_is_counted_no_more() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    let first = g.give(me, "Test Bear", Zone::Battlefield);
+    g.give(me, "Test Bear", Zone::Battlefield);
+    g.give(me, "Test Mirror", Zone::Battlefield);
+    assert_eq!(bonus(&mut g, first, 2), 1);
+    let gone = g.give(me, "Test Bear", Zone::Battlefield);
+    assert_eq!(bonus(&mut g, first, 2), 2);
+    g.s.move_object(
+        &mut Sink::off(),
+        gone,
+        Zone::Graveyard,
+        crate::facade::zone::Place::Top,
+    )
+    .unwrap();
+    assert_eq!(bonus(&mut g, first, 2), 1);
+}

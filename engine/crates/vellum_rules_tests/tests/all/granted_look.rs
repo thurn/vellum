@@ -147,31 +147,21 @@ fn a_creature_without_abilities_lets_nobody_look() {
 fn only_a_game_with_the_grant_reads_for_it() {
     static PLAIN: CardTable = CardTable::new(&[&LAND, &BEAR]);
     let with = Game::with(&CARDS, DECK, Profile::EXACT);
-    assert!(with.t.can(Capability::GrantsLibraryLook) && with.t.looks_any_time());
+    assert!(with.t.can(Capability::GrantsPlayerRule) && with.t.looks_any_time());
     let without = Game::with(
         &PLAIN,
         &[(30, "Test Land"), (8, "Test Bear")],
         Profile::EXACT,
     );
-    assert!(!without.t.can(Capability::GrantsLibraryLook) && !without.t.looks_any_time());
+    assert!(!without.t.can(Capability::GrantsPlayerRule) && !without.t.looks_any_time());
 }
 
-/// Any other granted rule about a player would do nothing, so its card is refused.
+/// A granted rule about players with a condition of its own would do nothing, so its card is refused.
 #[test]
-fn a_table_refuses_other_granted_rules_about_players() {
+fn a_table_refuses_a_granted_player_rule_with_a_condition() {
     static YOUR_TURN: Condition = Condition::TurnOf(Players::You);
-    static GRANTS: [[Ability; 1]; 4] = [
-        [Ability::rule_change(&rule(Players::EachPlayer, LOOK))],
-        [Ability::rule_change(&rule(
-            Players::You,
-            PlayerRules::TOP_CARD_REVEALED,
-        ))],
-        [Ability::rule_change(&rule(
-            Players::You,
-            LOOK.union(PlayerRules::NO_MAXIMUM_HAND_SIZE),
-        ))],
-        [Ability::rule_change(&rule(Players::You, LOOK)).only_if(&YOUR_TURN)],
-    ];
+    static GRANTS: [[Ability; 1]; 1] =
+        [[Ability::rule_change(&rule(Players::You, LOOK)).only_if(&YOUR_TURN)]];
     for grants in &GRANTS {
         let faces = Box::leak(Box::new([Face::EMPTY
             .types(Types::ARTIFACT)

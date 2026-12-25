@@ -71,37 +71,11 @@ impl Ctx {
         set: crate::Keywords,
         from: &crate::LentFrom,
     ) -> String {
-        let mut names = super::words::keywords(set);
-        // "The same is true for ..." lists flying first, then first strike and double strike,
-        // then the rest alphabetically (Urborg Scavengers, Soulflayer, Odric).
-        names.sort_by(|a, b| {
-            let rank = |s: &str| match s {
-                "flying" => 0,
-                "first strike" => 1,
-                "double strike" => 2,
-                _ => 3,
-            };
-            rank(a).cmp(&rank(b)).then_with(|| a.cmp(b))
-        });
+        let names = borrowed_names(set, false);
         let Some((first, rest)) = names.split_first() else {
             return String::new();
         };
-        let kind = Kind::Card(None);
-        let source = match *from {
-            crate::LentFrom::ExiledWithThis(filter) => {
-                let card = self.noun(filter, kind).singular(kind);
-                format!("{} exiled with it", super::words::with_article(&card))
-            }
-            crate::LentFrom::Graveyards(filter) => {
-                let card = self.noun(filter, kind).singular(kind);
-                format!("{} in a graveyard", super::words::with_article(&card))
-            }
-            crate::LentFrom::Battlefield(filter) => {
-                let perm = self.permanents_but_its_namesakes(filter);
-                format!("one of {perm}")
-            }
-            crate::LentFrom::LastChosen => "the last chosen card".to_owned(),
-        };
+        let source = self.borrowed_source(from, "it");
         if rest.is_empty() {
             format!("{first} as long as {source} has {first}")
         } else {
@@ -114,6 +88,67 @@ impl Ctx {
 }
 
 impl Ctx {
+    /// "Protection as long as a card exiled with it has protection"
+    /// ([`crate::Modification::BorrowProtection`]).
+    pub(super) fn borrowed_protection(&mut self, from: &crate::LentFrom) -> String {
+        let source = self.borrowed_source(from, "it");
+        format!("protection as long as {source} has protection")
+    }
+
+    /// "As long as a card exiled with Eater of Virtue has flying, equipped creature has flying. The
+    /// same is true for ... menace, protection, reach ...": keywords and protections borrowed from
+    /// the same cards, said as one list.
+    pub(super) fn keywords_and_protection_borrowed(
+        &mut self,
+        layer: &crate::LayerSpec,
+    ) -> Option<String> {
+        let [
+            crate::Modification::BorrowKeywords { keywords, from },
+            crate::Modification::BorrowProtection(protection_from),
+        ] = layer.modifications
+        else {
+            return None;
+        };
+        if from != protection_from || layer.condition.is_some() {
+            return None;
+        }
+        let names = borrowed_names(*keywords, true);
+        let (first, rest) = names.split_first()?;
+        let this = self.this.clone();
+        let source = self.borrowed_source(from, &this);
+        let has = if self.is_plural(layer.affected) {
+            "have"
+        } else {
+            "has"
+        };
+        let who = self.modified_objects(layer.affected);
+        Some(format!(
+            "as long as {source} has {first}, {who} {has} {first}. The same is true for {}",
+            super::words::list(rest, "and")
+        ))
+    }
+
+    /// The cards that keywords are borrowed from: "a card exiled with it", with `this` as the name
+    /// of the permanent that exiled them.
+    fn borrowed_source(&mut self, from: &crate::LentFrom, this: &str) -> String {
+        let kind = Kind::Card(None);
+        match *from {
+            crate::LentFrom::ExiledWithThis(filter) => {
+                let card = self.noun(filter, kind).singular(kind);
+                format!("{} exiled with {this}", super::words::with_article(&card))
+            }
+            crate::LentFrom::Graveyards(filter) => {
+                let card = self.noun(filter, kind).singular(kind);
+                format!("{} in a graveyard", super::words::with_article(&card))
+            }
+            crate::LentFrom::Battlefield(filter) => {
+                let perm = self.permanents_but_its_namesakes(filter);
+                format!("one of {perm}")
+            }
+            crate::LentFrom::LastChosen => "the last chosen card".to_owned(),
+        }
+    }
+
     /// The permanents a filter accepts, with a part that leaves out those named as the permanent
     /// with the ability said last: "creatures you control that don't have the same name as this
     /// creature".
@@ -148,4 +183,28 @@ pub(super) fn flashback(cost: FlashbackCost) -> String {
         }
         FlashbackCost::Generic(n) => format!("flashback {{{n}}}"),
     }
+}
+
+/// The names of the keywords in `set`, and "protection" if `protection`, as "The same is true for
+/// ..." lists them: flying first, then first strike and double strike, then the rest alphabetically
+/// (Urborg Scavengers, Soulflayer, Odric). "Hexproof" stands for every "hexproof from [quality]"
+/// listed beside it.
+fn borrowed_names(set: crate::Keywords, protection: bool) -> Vec<String> {
+    let mut names = super::words::keywords(set);
+    if set.contains(crate::Keywords::HEXPROOF) {
+        names.retain(|name| !name.starts_with("hexproof from"));
+    }
+    if protection {
+        names.push("protection".to_owned());
+    }
+    names.sort_by(|a, b| {
+        let rank = |s: &str| match s {
+            "flying" => 0,
+            "first strike" => 1,
+            "double strike" => 2,
+            _ => 3,
+        };
+        rank(a).cmp(&rank(b)).then_with(|| a.cmp(b))
+    });
+    names
 }

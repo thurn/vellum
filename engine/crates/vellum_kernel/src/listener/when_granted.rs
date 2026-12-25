@@ -3,8 +3,8 @@
 //! Implements: none. Says what the rules find among the abilities a permanent has.
 
 use vellum_card::{
-    Ability, AbilityKind, Designation, Filter, Governed, Objects, PlayerRules, Players, Recipients,
-    Replaced, Rewrite, When,
+    Ability, AbilityKind, Designation, Filter, Governed, Objects, Players, Recipients, Replaced,
+    Rewrite, When,
 };
 
 use super::granted_kind;
@@ -28,8 +28,7 @@ use crate::rule_changes::RuleKind;
 /// replacement and rule masks. Five of those are read of the permanent instead: the choice of
 /// an additional counter as it enters, a counter removed instead of untapping, a replacement of
 /// damage by or to the permanent ([`replaces_own_damage`]), a rule about itself that the rules
-/// read of the permanent, and its controller's look at the top card of their library
-/// ([`is_look_at_top`]).
+/// read of the permanent, and a rule about players ([`changes_player_rules`]).
 ///
 /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
 pub fn read_when_granted(ability: &Ability) -> bool {
@@ -37,7 +36,7 @@ pub fn read_when_granted(ability: &Ability) -> bool {
         AbilityKind::Activated => ability.works_where_its_kind_does(),
         AbilityKind::Static if ability.rule().is_some() => {
             rule_of_its_own(ability)
-                || is_look_at_top(ability)
+                || changes_player_rules(ability)
                 || super::classify::triggers_again(ability)
         }
         // A granted effect on objects in every zone would leave the battlefield's layers for
@@ -106,20 +105,22 @@ pub fn replaces_own_damage(ability: &Ability) -> bool {
         })
 }
 
-/// Whether `ability` is "You may look at the top card of your library any time." and nothing
-/// more. When another object grants it to a permanent, the rules read it of that permanent
-/// (`vellum_rules`' `library_top`), so "you" is the permanent's controller (see [CR 109.5]):
-/// "The words “you” and “your” on an object refer to the object’s controller". No other rule
-/// change about a player is read when granted: those are found through each face's own.
+/// Whether `ability` is a static ability that changes a rule for players and says nothing more, as
+/// "You can't lose the game" and "You may look at the top card of your library any time." do. When
+/// another object grants it to a permanent, the layers read it of that permanent once they have
+/// settled who controls it (`vellum_rules`' `continuous::layers::player_rules`), so "you" is the
+/// permanent's controller (see [CR 109.5]): "The words “you” and “your” on an object refer to the
+/// object’s controller". One with a condition is refused.
 ///
 /// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
-pub fn is_look_at_top(ability: &Ability) -> bool {
+pub fn changes_player_rules(ability: &Ability) -> bool {
     ability.kind() == AbilityKind::Static
         && ability.rule().is_some_and(|rule| {
-            matches!(
-                rule.what,
-                Governed::Player(PlayerRules::LOOK_AT_TOP_OF_LIBRARY)
-            ) && rule.players == Players::You
+            matches!(rule.what, Governed::Player(_))
+                && matches!(
+                    rule.players,
+                    Players::You | Players::EachOpponent | Players::EachPlayer
+                )
                 && rule.when == When::AsUsual
         })
         && ability.condition().is_none()
@@ -130,7 +131,7 @@ pub fn is_look_at_top(ability: &Ability) -> bool {
 
 /// Whether `ability` is a static ability that only changes a combat rule for the creature with
 /// it, as "This creature attacks each combat if able." does, or keeps its permanent from being
-/// sacrificed or becoming suspected, or gives its Aura umbra armor. The declarations of attackers and blockers, and whatever sacrifices or destroys a
+/// sacrificed, becoming suspected or crewing, or gives its Aura umbra armor. The declarations of attackers and blockers, and whatever sacrifices or destroys a
 /// permanent, read such a rule from the abilities the permanent has, granted ones among them (the rules'
 /// `object_rules`).
 fn rule_of_its_own(ability: &Ability) -> bool {
@@ -143,6 +144,7 @@ fn rule_of_its_own(ability: &Ability) -> bool {
                         | RuleKind::CantBeAttacked
                         | RuleKind::AttackersLimited
                         | RuleKind::CantBecomeSuspected
+                        | RuleKind::CantCrew
                         | RuleKind::UmbraArmor
                 ) || RuleKind::OF_A_CREATURE_IN_COMBAT.contains(&kind)
             })

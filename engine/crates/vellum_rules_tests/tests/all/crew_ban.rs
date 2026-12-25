@@ -1,0 +1,104 @@
+//! "Enchanted permanent can't ... crew Vehicles." ([`Governed::Crew`]): such a creature can't be
+//! tapped for a crew cost ([CR 702.122b]), and still pays the other costs that ask for total power.
+//!
+//! [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
+
+use vellum_card::ObjectAbility;
+use vellum_card::prelude::*;
+
+use super::LAND;
+use super::cast::{BEAR, Game};
+use crate::facade::ids::Slot;
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
+
+static VEHICLE: CardDef = card(
+    "Test Vehicle",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .power_toughness(3, 3)
+        .abilities(&[Ability::crew(2)])],
+);
+
+static MOUNT: CardDef = card(
+    "Test Mount",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(2, 2)
+        .abilities(&[Ability::saddle(2)])],
+);
+
+/// An artifact whose ability costs what crew 2 costs but is no crew ability.
+static ENGINE: CardDef = card(
+    "Test Engine",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::activated(Cost::crew(2)).effect(&gain_life(Players::You, 1))])],
+);
+
+static CUFFS: CardDef = card(
+    "Test Cuffs",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&ATTACHED_CANT_CREW)])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &VEHICLE, &MOUNT, &ENGINE, &CUFFS]);
+
+const DECK: &Decklist = &[
+    (20, "Test Land"),
+    (8, "Test Bear"),
+    (2, "Test Vehicle"),
+    (2, "Test Mount"),
+    (2, "Test Engine"),
+    (2, "Test Cuffs"),
+];
+
+const fn first_ability(slot: Slot) -> Opt {
+    Opt::Activate {
+        slot,
+        ability: ObjectAbility::own(0),
+    }
+}
+
+fn offers(g: &mut Game, slot: Slot) -> bool {
+    let d = g.current();
+    d.kind == DecisionKind::Priority
+        && (0..d.len()).any(|i| d.candidates.option(Choice::at(i)) == Some(first_ability(slot)))
+}
+
+/// A game with a creature that can't crew: it and the permanent named `payee`, whose ability asks
+/// for total power 2.
+fn game(payee: &str) -> (Game, Slot, Slot) {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    let payee = g.give(me, payee, Zone::Battlefield);
+    let bear = g.give(me, "Test Bear", Zone::Battlefield);
+    let cuffs = g.give(me, "Test Cuffs", Zone::Battlefield);
+    g.s.board().attach(cuffs, bear);
+    (g, payee, bear)
+}
+
+#[test]
+fn a_creature_that_cant_crew_pays_no_crew_cost() {
+    let (mut g, vehicle, bear) = game("Test Vehicle");
+    assert!(!offers(&mut g, vehicle));
+
+    // Another creature crews, and the one that can't is never offered.
+    let me = g.me;
+    let other = g.give(me, "Test Bear", Zone::Battlefield);
+    assert!(offers(&mut g, vehicle));
+    g.pick(first_ability(vehicle));
+    if g.current().kind == DecisionKind::ChooseObject {
+        assert_eq!(g.current().len(), 1);
+        g.pick_object(other);
+    }
+    assert!(g.s.object(other).is_tapped() && !g.s.object(bear).is_tapped());
+}
+
+#[test]
+fn a_creature_that_cant_crew_saddles_and_pays_other_costs() {
+    for payee in ["Test Mount", "Test Engine"] {
+        let (mut g, payee, _) = game(payee);
+        assert!(offers(&mut g, payee));
+    }
+}

@@ -140,6 +140,7 @@ impl Ctx {
                 | Modification::GrantRetrace
                 | Modification::GrantJumpStart
                 | Modification::BorrowKeywords { .. }
+                | Modification::BorrowProtection(_)
                 | Modification::GrantDredge(_)
                 | Modification::GrantMayhem
                 | Modification::GrantFlashback { .. }

@@ -141,6 +141,7 @@ impl Governed {
             | Governed::BeSacrificed(objects)
             | Governed::CantPhaseIn(objects)
             | Governed::BecomeSuspected(objects)
+            | Governed::Crew(objects)
             | Governed::UmbraArmor(objects)
             | Governed::IgnoreHexproof(objects)
             | Governed::OfPermanents {
