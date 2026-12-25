@@ -7,7 +7,9 @@ use vellum_card::{
 };
 use vellum_kernel::table::is_simple;
 
-use super::super::super::abilities::{Placed, mana_ability, playable_mana, preserve};
+use super::super::super::abilities::{
+    Placed, mana_ability, playable_mana, preserve, restricted_to,
+};
 use super::super::super::targets::{self, Scope};
 use super::super::super::{Neighbours, costs, here, leak, leak_slice, operands};
 use super::{Kind, player_count};
@@ -410,7 +412,7 @@ fn with_terms(ability: &Ability, terms: &[Term]) -> Option<Ability> {
         _ => Ability::mana_of(*ability.cost(), leak_slice(terms.to_vec())),
     };
     if let Some(filter) = ability.only_if_you_control() {
-        changed = changed.if_you_control(filter);
+        changed = restricted_to(changed, filter);
     }
     if let Some(restriction) = ability.spend() {
         changed = changed.spent_only(restriction);
