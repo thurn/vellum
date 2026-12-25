@@ -365,6 +365,9 @@ impl Malformed {
             Malformed::Anchors => {
                 "a card with anchor words lists them with `.anchors(&[\"Sultai\", \"Abzan\"])`, chooses once with `Replacement::choose_as_enters(ChosenKind::Anchor)`, and marks each ability with `.anchored(n)`, its word's place in the list"
             }
+            Malformed::ReducedX => {
+                "`Ability::costs_less_mana_if` reduces a cost by mana known before any X is announced: use it on a cost with no {X}, with a reduction of no {X}"
+            }
             Malformed::GenericX => {
                 "`CostPart::waterbend_x()` pays for the {X} of the mana cost beside it: give that cost an {X}, or use `CostPart::waterbend(n)`"
             }

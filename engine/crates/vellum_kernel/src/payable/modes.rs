@@ -8,7 +8,9 @@ use super::Unpayable;
 
 /// Whether the ability is a kind the casting steps choose modes for: an instant's or a
 /// sorcery's spell ability, or an activated or triggered ability with neither mode costs nor
-/// more modes on a condition, nor an X to announce (see CR 700.2a and see CR 700.2b). Only a
+/// an X to announce (see CR 700.2a and see CR 700.2b). A triggered ability may choose more modes
+/// on a condition, as "choose one. If it was kicked, choose both instead" says, but an activated
+/// one may not. Only a
 /// triggered ability may choose "up to" an amount or a mode that hasn't been chosen, and none
 /// may repeat a mode, since its stack entry keeps a bit for each
 /// ([`crate::stack::TriggerModes`]). Only a spell has a budget of pawprints (see CR 700.2i).
@@ -18,15 +20,19 @@ fn modal_kind_supported(
     modal: &vellum_card::Modal,
 ) -> bool {
     let plain = modal.choose.up_to.is_none() && !modal.choose.unchosen;
-    let uncosted = !modal.tiered
-        && !modal.spree
-        && !modal.has_mode_costs()
-        && modal.extra.is_none()
-        && ability.cost().mana.x == 0;
+    let uncosted =
+        !modal.tiered && !modal.spree && !modal.has_mode_costs() && ability.cost().mana.x == 0;
     match ability.kind() {
         AbilityKind::Spell => plain && face.is_instant_or_sorcery(),
-        AbilityKind::Activated => plain && uncosted && modal.choose.budget == 0,
-        AbilityKind::Triggered => uncosted && !modal.repeat && modal.choose.budget == 0,
+        AbilityKind::Activated => {
+            plain && uncosted && modal.extra.is_none() && modal.choose.budget == 0
+        }
+        AbilityKind::Triggered => {
+            uncosted
+                && (plain || modal.extra.is_none())
+                && !modal.repeat
+                && modal.choose.budget == 0
+        }
         AbilityKind::Mana
         | AbilityKind::Static
         | AbilityKind::Replacement
@@ -73,6 +79,9 @@ pub(super) fn check_modes(
                     option.cost().x != 0 || option.cost().phyrexian() != 0
                         || matches!(option, vellum_card::CastingOption::Replicate { .. })
                 })))
+        // Escalate's cost is fixed mana too.
+        || modal.escalate.x != 0
+        || modal.escalate.phyrexian() != 0
         // A spell that chose no mode remembers none, so its modes would be asked for again after
         // its X.
         || (modal.choose.budget != 0

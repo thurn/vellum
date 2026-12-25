@@ -76,7 +76,7 @@ impl CastingOption {
             CastingOption::Foretell(_) => OptionKind::Foretell,
             CastingOption::Blitz { .. } => OptionKind::Blitz,
             CastingOption::Reduced { keyword, .. } => OptionKind::Reduced(keyword),
-            CastingOption::Bestow(_) => OptionKind::Bestow,
+            CastingOption::Bestow { .. } => OptionKind::Bestow,
             CastingOption::Disturb(_) => OptionKind::Disturb,
             CastingOption::Retrace => OptionKind::Retrace,
             CastingOption::Bargain => OptionKind::Bargain,

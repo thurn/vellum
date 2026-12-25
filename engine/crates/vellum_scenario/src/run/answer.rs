@@ -2,6 +2,7 @@
 
 use vellum_engine::card::{ChosenKind, ManaSet, Prompt, Purpose, Types};
 use vellum_engine::chosen::ChosenValue;
+use vellum_engine::state::{CastStep, Pending};
 use vellum_engine::table::{is_consumed, is_simple};
 use vellum_engine::{
     Choice, Decision, DecisionKind, GameTable, Layout, Opt, Seat, State, Zone, view,
@@ -280,11 +281,15 @@ pub fn describe<L: Layout>(t: &GameTable, s: &State<L>, d: &Decision<L>) -> Stri
 }
 
 /// The mode's symbols let an oracle pre-float the right colors before choosing the mode.
+/// Each mode of a spell with escalate costs what escalate says, but for the first one chosen (see
+/// CR 702.120a).
 fn mode_costs<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     purpose: Option<Purpose>,
 ) -> impl Iterator<Item = String> + use<L> {
+    let first = !matches!(s.pending(), Pending::Casting(c)
+        if matches!(c.step, CastStep::Modes(picks) if !picks.is_empty()));
     purpose
         .filter(|&purpose| purpose == Purpose::Modes)
         .and_then(|_| s.stack().last())
@@ -292,8 +297,14 @@ fn mode_costs<L: Layout>(
         .and_then(vellum_engine::card::Ability::modes)
         .filter(|modal| modal.has_mode_costs())
         .into_iter()
-        .flat_map(|modal| modal.modes)
-        .map(|mode| vellum_card_text::mana_text(mode.cost))
+        .flat_map(move |modal| modal.modes.iter().map(move |mode| (modal, mode)))
+        .map(move |(modal, mode)| {
+            vellum_card_text::mana_text(if modal.escalates() && !first {
+                modal.escalate
+            } else {
+                mode.cost
+            })
+        })
 }
 
 /// The pawprints of each mode of a spell that chooses them within a budget, in printed order

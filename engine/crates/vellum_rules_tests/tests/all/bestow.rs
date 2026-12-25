@@ -14,7 +14,7 @@ use crate::facade::state::Zone;
 use crate::facade::{CardTable, Decklist, Opt, Profile};
 
 /// "Bestow {1}{W}".
-static BESTOW: [CastingOption; 1] = [CastingOption::Bestow(ManaCost::new(1, [1, 0, 0, 0, 0, 0]))];
+static BESTOW: [CastingOption; 1] = [CastingOption::bestow(ManaCost::new(1, [1, 0, 0, 0, 0, 0]))];
 
 /// "Enchanted creature gets +1/+1."
 static PUMP: LayerSpec = LayerSpec {

@@ -399,7 +399,7 @@ impl Ctx {
             } => return self.keyed_cost(spells, &who, keyword, cost),
             Governed::GrantWarp { cards, cost } => return self.hand_has_warp(cards, cost),
             Governed::GrantPayment { spells, keyword } => {
-                return self.granted_payment(spells, &who, keyword);
+                return self.granted_payment(spells, rule.players, &who, keyword);
             }
             // "For each {B} in a cost, you may pay 2 life rather than pay that mana."
             Governed::LifeForMana(color) => {

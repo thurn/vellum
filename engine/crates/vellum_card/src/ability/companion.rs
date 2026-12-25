@@ -61,6 +61,7 @@ impl Ability {
             | OfKind::Reconfigure
             | OfKind::None
             | OfKind::CostLessBy(_)
+            | OfKind::CostLessIf(_)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)

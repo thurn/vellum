@@ -9,8 +9,9 @@ use vellum_card::{
 use vellum_card::{TurnStep, Zone};
 
 use super::{
-    RuleKind, Unchecked, of_a_permanent, of_a_spells_characteristics, of_ability_cost, of_casting,
-    of_combat, of_cost, of_library_casts, of_targeting,
+    RuleKind, Unchecked, of_a_permanent, of_a_spells_characteristics, of_ability_cost,
+    of_cast_zone_and_characteristics, of_casting, of_combat, of_cost, of_library_casts,
+    of_targeting,
 };
 
 impl RuleKind {
@@ -86,8 +87,11 @@ impl RuleKind {
                 }
                 for_players(RuleKind::KeyedCost)
             }
+            // "Noncreature spells you cast from exile have convoke": the zone is read of the spell
+            // as its cost is paid, as a cost change's is.
             (Governed::GrantPayment { spells, .. }, When::AsUsual) => {
-                if !of_a_spells_characteristics(spells) {
+                if !of_a_spells_characteristics(spells) && !of_cast_zone_and_characteristics(spells)
+                {
                     return Err(Unchecked::Filter);
                 }
                 for_players(RuleKind::GrantPayment)

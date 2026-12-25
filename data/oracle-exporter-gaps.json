@@ -3004,5 +3004,11 @@
     "card": "Abstruse Appropriation",
     "scenario": "A white mana and a colorless one pay {W}{U} for the exiled card a turn later",
     "gap": "Forge's automatic payment does not pay {W}{U} with a Plains and a Wastes, and the script names no source for each symbol. Forge does cast the card for two colorless mana."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Toxic Deluge",
+    "scenario": "Toxic Deluge under K'rrik leaves the life its {B} takes out of X",
+    "gap": "XMage asks for the X of \"pay X life\" before it asks whether life pays for {B}, and its test player reads its answers in order. The exporter queues the answers about life before the command that casts the spell, so they come ahead of X."
   }
 ]

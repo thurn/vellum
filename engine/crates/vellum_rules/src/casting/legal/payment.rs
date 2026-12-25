@@ -3,7 +3,7 @@
 //! Implements: none. Checks whether a spell's total cost can be paid.
 
 use super::super::costs::{self, From};
-use super::super::{color_for_life, exiled, owed, payment_keywords, start};
+use super::super::{color_for_life, exiled, graveyard, owed, payment_keywords, start};
 use super::{
     Bitboard, Capability, Castings, Face, FaceIx, Funds, GameTable, Layout,
     OBJECT_PAYMENT_KEYWORDS, Seat, Situation, State, base_spell_cost, convoke, delve, mana,
@@ -58,7 +58,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
         }
     }
     if t.can(Capability::PaysWithObjects) {
-        let keywords = payment_keywords::of(s, t, player, face_ref);
+        let keywords = payment_keywords::of(s, t, player, slot, face_ref);
         if (keywords.contains(Keywords::DELVE)
             && delve::delve_pays(s, t, funds, player, slot, face, costs, cost))
             || convoke::part_among(keywords).is_some_and(|index| {
@@ -84,7 +84,9 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     }
     t.can_either(Capability::PricedMana, Capability::ManaChanges) && {
         let owes = if t.can(Capability::LifeOrUnlimitedMana) {
-            (owed::of_face(t, face_ref, costs)).saturating_add(paid_life)
+            (owed::of_face(t, face_ref, costs, x))
+                .saturating_add(paid_life)
+                .saturating_add(graveyard::life_to_begin(s, t, player, slot, face, costs, x).into())
         } else {
             0
         };
@@ -117,7 +119,7 @@ pub(super) fn pays_fallback<L: Layout, const TARGETS: bool>(
         | t.can(Capability::ManaChanges)
         || (t.can(Capability::PaysWithObjects)
             && (increase > 0
-                || payment_keywords::of(s, t, now.player, face)
+                || payment_keywords::of(s, t, now.player, slot, face)
                     .intersects(OBJECT_PAYMENT_KEYWORDS)
                 || face.waterbends())))
         && pays_otherwise(

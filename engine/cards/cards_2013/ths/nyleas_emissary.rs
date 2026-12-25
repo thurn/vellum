@@ -7,7 +7,7 @@
 //! Trample
 //! Enchanted creature gets +3/+3 and has trample.
 // End of the generated card header.
-// Provisional (unread d012600f679f, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const FACE: Face = Printed::NyleasEmissary
@@ -20,6 +20,6 @@ const FACE: Face = Printed::NyleasEmissary
             Modification::AddKeywords(Keywords::TRAMPLE),
         ],
     })])
-    .casting(&[CastingOption::Bestow(mana("{5}{G}"))]);
+    .casting(&[CastingOption::bestow(mana("{5}{G}"))]);
 
 pub static CARD: CardDef = card(Card::NyleasEmissary, &[FACE, FACE.bestowed()]);

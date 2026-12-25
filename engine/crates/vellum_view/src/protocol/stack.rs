@@ -90,7 +90,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
                 keyword: ReducingKeyword::Emerge,
                 ..
             }
-            | CastingOption::Bestow(_)
+            | CastingOption::Bestow { .. }
             | CastingOption::Disturb(_)
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }

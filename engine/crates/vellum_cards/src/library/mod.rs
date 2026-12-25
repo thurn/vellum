@@ -11,6 +11,7 @@ pub mod aggregates;
 pub mod amount_costs;
 pub mod amount_into_hand;
 pub mod amounts;
+pub mod announced_costs;
 pub mod attached_bans;
 pub mod attackers_count;
 pub mod attacking;
@@ -298,6 +299,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     played_from_elsewhere::BY_CARD,
     mana_sources::BY_CARD,
     mana_triggers::BY_CARD,
+    announced_costs::BY_CARD,
     modal_triggers::BY_CARD,
     modified::BY_CARD,
     mounted::BY_CARD,

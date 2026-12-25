@@ -7,7 +7,7 @@
 //! Menace (This creature can't be blocked except by two or more creatures.)
 //! Enchanted creature gets +3/+3 and has menace.
 // End of the generated card header.
-// Provisional (unread fc9dbbe744da, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const FACE: Face = Printed::PurphorossEmissary
@@ -20,6 +20,6 @@ const FACE: Face = Printed::PurphorossEmissary
             Modification::AddKeywords(Keywords::MENACE),
         ],
     })])
-    .casting(&[CastingOption::Bestow(mana("{6}{R}"))]);
+    .casting(&[CastingOption::bestow(mana("{6}{R}"))]);
 
 pub static CARD: CardDef = card(Card::PurphorossEmissary, &[FACE, FACE.bestowed()]);

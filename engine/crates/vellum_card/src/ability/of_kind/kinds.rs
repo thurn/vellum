@@ -20,6 +20,9 @@ pub(in crate::ability) enum OfKind {
     Keyword(super::super::mounts::ActivatedKeyword),
     /// Activated abilities: how much generic mana their cost is reduced by.
     CostLessBy(&'static Amount),
+    /// Activated abilities: mana their cost is reduced by on a condition
+    /// ([`Ability::costs_less_mana_if`]).
+    CostLessIf(&'static super::ActivationReduction),
     /// A Channel ability, with its optional reduction.
     Channel(Option<&'static Amount>),
     /// Triggered abilities: what they trigger on.

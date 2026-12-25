@@ -163,7 +163,22 @@ pub(super) fn casting_line(
             !keyword.exiles_on_leave(),
             reduced_line(ctx, keyword, cost, parts),
         ),
-        CastingOption::Bestow(cost) => (true, format!("Bestow {}", mana_text(cost))),
+        CastingOption::Bestow { cost, parts } => (
+            true,
+            if parts.is_empty() {
+                format!("Bestow {}", mana_text(cost))
+            } else {
+                // "Bestow--{R}, Collect evidence 6."
+                let mut actions = ctx.cost_actions(Cost::of_parts(parts));
+                if let Some(first) = actions.first_mut() {
+                    *first = capitalized(first);
+                }
+                if !cost.is_zero() {
+                    actions.insert(0, mana_text(cost));
+                }
+                format!("Bestow\u{2014}{}.", actions.join(", "))
+            },
+        ),
         CastingOption::Disturb(cost) => (false, format!("Disturb {}", mana_text(cost))),
         CastingOption::Retrace => (false, "Retrace".to_owned()),
         // An ability no keyword names, in its Oracle words, the last line of the text.

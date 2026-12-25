@@ -59,12 +59,15 @@ pub(super) fn view(
             .zip(&labels)
             .zip(&selection.picked)
             .zip(mode::modal_faces(prompt, selection, input))
-            .map(|((((option, cost), label), picked), face)| {
+            .enumerate()
+            .map(|(mode, ((((option, cost), label), picked), face))| {
                 // A mode that costs more pawprints than are left is dimmed as one with no legal
                 // target is (sPb-ekv9d1c 1:12:43.0).
                 let open = option
                     .candidate
-                    .filter(|_| left.is_none_or(|left| option.pawprints.unwrap_or(0) <= left));
+                    .filter(|_| left.is_none_or(|left| option.pawprints.unwrap_or(0) <= left))
+                    // So is one more than the caster can pay escalate's cost for.
+                    .filter(|_| !selection.range || selection.toggles(mode));
                 let room = mode::venture_card(prompt, option, input).and_then(|(_, room)| room);
                 (
                     Choice {

@@ -100,6 +100,9 @@ const fn mode_count_fits(modal: &crate::Modal) -> bool {
     if count.this_turn && !count.unchosen {
         return false;
     }
+    if modal.escalates() && !escalate_fits(modal) {
+        return false;
+    }
     if modal.spree {
         return count.min == 1 && count.max as usize == modes && count.budget == 0;
     }
@@ -127,4 +130,23 @@ const fn mode_count_fits(modal: &crate::Modal) -> bool {
     }
     // "Choose one or both —" and "Choose one or more —" are the ranges whose wording renders.
     count.min == 1 && count.max as usize == modes && !modal.repeat && !modal.tiered
+}
+
+/// Whether escalate fits `modal`: a spell that chooses "one or more" of modes that each cost
+/// nothing of their own ([`crate::Modal::escalating`]).
+const fn escalate_fits(modal: &crate::Modal) -> bool {
+    let mut i = 0;
+    while i < modal.modes.len() {
+        if !modal.modes[i].cost.is_empty() {
+            return false;
+        }
+        i += 1;
+    }
+    let count = modal.choose;
+    count.is_range()
+        && count.min == 1
+        && count.up_to.is_none()
+        && count.budget == 0
+        && modal.extra.is_none()
+        && !(modal.spree || modal.tiered || modal.repeat)
 }

@@ -8,7 +8,7 @@
 //! Enchanted creature gets +4/+4 and has "When this creature becomes the target of a spell or
 //! ability, sacrifice it."
 // End of the generated card header.
-// Provisional (unread 44b374977a56, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const FACE: Face = Printed::CrystallineNautilus
@@ -20,7 +20,7 @@ const FACE: Face = Printed::CrystallineNautilus
             modifications: &[Modification::ModifyPt(4, 4), Modification::grant(0)],
         }),
     ])
-    .casting(&[CastingOption::Bestow(mana("{3}{U}{U}"))])
+    .casting(&[CastingOption::bestow(mana("{3}{U}{U}"))])
     .grants(&[
         Ability::triggered(&Trigger::BECOMES_TARGET_OF_SPELL_OR_ABILITY).effect(&sacrifice(this())),
     ]);

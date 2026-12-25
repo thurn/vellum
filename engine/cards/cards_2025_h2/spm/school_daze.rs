@@ -18,6 +18,7 @@ pub static CARD: CardDef = Printed::SchoolDaze
         extra: None,
         shared: None,
         spree: false,
+        escalate: ManaCost::NONE,
         modes: &[
             Mode::new(&draw(you(), 3), &[]).costed(ManaCost::NONE, Some("Do Homework")),
             Mode::new(

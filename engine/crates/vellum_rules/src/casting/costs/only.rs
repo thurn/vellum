@@ -57,7 +57,7 @@ pub(in crate::casting) fn only_sets(
                 | CastingOption::Foretell(_)
                 | CastingOption::Blitz { .. }
                 | CastingOption::Reduced { .. }
-                | CastingOption::Bestow(_)
+                | CastingOption::Bestow { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }

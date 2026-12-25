@@ -71,7 +71,7 @@ fn copies_itself(ability: &Ability) -> bool {
 fn ever_targets(face: &Face) -> bool {
     face.casting
         .iter()
-        .any(|option| matches!(option, CastingOption::Bestow(_)))
+        .any(|option| matches!(option, CastingOption::Bestow { .. }))
         || face
             .abilities
             .iter()

@@ -420,7 +420,7 @@ fn last_drop_in_filter(
 /// ([`State::cast_from`]) in a game with a card that asks. "Your graveyard" is the caster's
 /// own, so a spell cast from another player's is not one of these.
 #[inline]
-fn cast_from_its_zone<L: Layout>(
+pub(crate) fn cast_from_its_zone<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,

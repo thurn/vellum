@@ -301,6 +301,56 @@ pub(super) fn life_owed<L: Layout>(s: &State<L>, t: &GameTable, object: ObjectRe
         .map_or(0, |id| life_of(t, id))
 }
 
+/// The life that casting the card in `slot`, still in `player`'s graveyard, as its face `at` with
+/// `costs` and `x` would owe beside its other costs once it is a spell ([`life_owed`]), so that
+/// what is offered can be paid for with a land that takes life for its mana. None where the card
+/// has another way to be cast from there, which uses no such rule change.
+#[inline]
+pub(super) fn life_to_begin<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    at: FaceIx,
+    costs: Castings,
+    x: u64,
+) -> u8 {
+    if !t.can(Capability::CastsFromGraveyard) || s.object(slot).zone() != Zone::Graveyard {
+        return 0;
+    }
+    life_of_permission(s, t, player, slot, at, costs, x)
+}
+
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+fn life_of_permission<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    at: FaceIx,
+    costs: Castings,
+    x: u64,
+) -> u8 {
+    let face = s.copiable(slot).turned(t, at).face(t);
+    let own_cost = costs.paid(face, t.keyed_grants()).any(|option| {
+        option.from_graveyard()
+            || super::legal::uses_self_cast_permission(face, option.option_kind())
+    });
+    if own_cost
+        || super::start::permission(s, t, player, slot, at).is_some()
+        || super::legal::use_self_graveyard_permission(s, t, player, slot, at)
+    {
+        return 0;
+    }
+    let x = u8::try_from(x).unwrap_or(u8::MAX);
+    relied_on(s, t, player, face, x).map_or(0, |(_, life)| life)
+}
+
 /// The counter that the permanent the spell in `slot` becomes enters with, as the rule change it
 /// was cast under says: "If you cast a spell this way, that artifact enters with a finality
 /// counter on it." A copy of the spell was not cast (see [CR 707.10]), so it has none.

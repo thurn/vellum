@@ -78,8 +78,8 @@ pub(super) static IMPROVISE: CostPart = CostPart::Chosen(
 /// The index the casting steps give [`IMPROVISE`] among a spell's parts.
 pub(super) const IMPROVISE_PART: u8 = u8::MAX - 2;
 
-/// The part, by its index, that convoke or improvise adds to the cost of a spell of `face`,
-/// that `player` casts, if it has one of them, of its own or by a rule
+/// The part, by its index, that convoke or improvise adds to the cost of a spell of `face`, the
+/// card in `spell`, that `player` casts, if it has one of them, of its own or by a rule
 /// ([`payment_keywords::of`]). Each functions only while its spell is on the stack
 /// ([CR 702.51a], [CR 702.126a]). Delve pays ahead of either. The table rejects a face that
 /// prints improvise beside convoke, and a spell that a rule gives the other of them pays with
@@ -91,9 +91,10 @@ pub(super) fn part_of<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    spell: L::Slot,
     face: &Face,
 ) -> Option<u8> {
-    part_among(payment_keywords::of(s, t, player, face))
+    part_among(payment_keywords::of(s, t, player, spell, face))
 }
 
 /// [`part_of`] of a spell with `keywords`, which the caller has read.
@@ -239,17 +240,21 @@ pub(super) fn entry_pays<L: Layout>(
     if super::waterbend::entry_pays(s, t, c, entry, cost)? {
         return Ok(true);
     }
-    let StackItem::Spell { card, face, .. } = entry.item else {
+    let StackItem::Spell {
+        object, card, face, ..
+    } = entry.item
+    else {
         return Ok(false);
     };
+    let slot = object.slot;
     let face_ref = t.def(card).face(face);
-    if super::delve::delves(s, t, c.player, face_ref) || super::parts::forbids_mana(t, entry) {
+    if super::delve::delves(s, t, c.player, slot, face_ref) || super::parts::forbids_mana(t, entry)
+    {
         return super::delve::entry_pays(s, t, c, entry, face_ref, cost);
     }
-    let Some(index) = part_of(s, t, c.player, face_ref) else {
+    let Some(index) = part_of(s, t, c.player, slot, face_ref) else {
         return Ok(false);
     };
-    let slot = entry.object().expect("a spell's card").slot;
     let funds = Funds::of(s, t, c.player)?;
     Ok(convoke_pays(
         s, t, &funds, c.player, slot, face, index, cost,
@@ -608,6 +613,7 @@ pub fn card_pays<L: Layout>(
         s,
         t,
         player,
+        slot,
         s.card_def(t, slot).expect("a card").face(face),
     ) else {
         return Ok(None);

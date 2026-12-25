@@ -400,7 +400,7 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::Foretell(_)
                 | CastingOption::Blitz { .. }
                 | CastingOption::Reduced { .. }
-                | CastingOption::Bestow(_)
+                | CastingOption::Bestow { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
                 | CastingOption::ReducingSacrifice { .. }

@@ -20,6 +20,7 @@ pub static CARD: CardDef = Printed::ScoutTheCity
         extra: None,
         shared: None,
         spree: false,
+        escalate: ManaCost::NONE,
         modes: &[
             Mode::new(
                 &sequence(&[

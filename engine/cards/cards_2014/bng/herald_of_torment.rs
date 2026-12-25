@@ -8,7 +8,7 @@
 //! At the beginning of your upkeep, you lose 1 life.
 //! Enchanted creature gets +3/+3 and has flying.
 // End of the generated card header.
-// Provisional (unread 3b8116c1de43, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const FACE: Face = Printed::HeraldOfTorment
@@ -26,6 +26,6 @@ const FACE: Face = Printed::HeraldOfTorment
             ],
         }),
     ])
-    .casting(&[CastingOption::Bestow(mana("{3}{B}{B}"))]);
+    .casting(&[CastingOption::bestow(mana("{3}{B}{B}"))]);
 
 pub static CARD: CardDef = card(Card::HeraldOfTorment, &[FACE, FACE.bestowed()]);

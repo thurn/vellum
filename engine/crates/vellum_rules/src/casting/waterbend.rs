@@ -146,6 +146,7 @@ pub(super) fn pays<L: Layout>(
     t: &GameTable,
     funds: Option<&Funds<L>>,
     player: Seat,
+    spell: L::Slot,
     face: &Face,
     cost: PaymentCost<L>,
     most: u8,
@@ -153,7 +154,7 @@ pub(super) fn pays<L: Layout>(
     paying: Paying<L>,
 ) -> bool {
     let able = objects(s, player) & !used;
-    let Some(part) = convoke::part_of(s, t, player, face) else {
+    let Some(part) = convoke::part_of(s, t, player, spell, face) else {
         return if let Some(funds) = funds {
             parts::payable_with_substitutes(s, t, funds, cost, most, able, used, paying)
         } else {
@@ -220,7 +221,18 @@ pub(super) fn card_pays<L: Layout>(
     }
     let cost = after_delve(s, t, player, slot, face, costs, cost);
     let paying = Paying::casting(s, t, slot, face_index);
-    pays(s, t, Some(funds), player, face, cost, most, used, paying)
+    pays(
+        s,
+        t,
+        Some(funds),
+        player,
+        slot,
+        face,
+        cost,
+        most,
+        used,
+        paying,
+    )
 }
 
 /// The rest of `cost` once delve, if `face` has it, exiled all it can.
@@ -233,7 +245,7 @@ fn after_delve<L: Layout>(
     costs: Castings,
     cost: PaymentCost<L>,
 ) -> PaymentCost<L> {
-    if !delve::delves(s, t, player, face) {
+    if !delve::delves(s, t, player, slot, face) {
         return cost;
     }
     let cards = delve::delve_candidates(s, t, player, slot);
@@ -280,6 +292,7 @@ pub(super) fn entry_pays<L: Layout>(
         t,
         funds.as_ref(),
         c.player,
+        object.slot,
         face,
         cost,
         most,

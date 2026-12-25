@@ -14,8 +14,8 @@ fn one_away(pawprints: u8) -> impl Iterator<Item = u8> {
 }
 
 /// `ability` with one pawprint more or fewer to spend on the modes of `modal`, or to pay for one
-/// of them (see CR 700.2i).
-fn pawprint_neighbours(
+/// of them (see CR 700.2i), or with another escalate cost ([`escalate_neighbours`]).
+fn price_neighbours(
     ability: &Ability,
     modal: &'static Modal,
     at: &str,
@@ -41,7 +41,33 @@ fn pawprint_neighbours(
     });
     (budgets.chain(weights))
         .filter(|(.., changed)| valid(*changed).is_ok())
+        .chain(escalate_neighbours(ability, modal, at))
         .collect()
+}
+
+/// `ability` where each mode of `modal` beyond the first costs nothing, or one generic mana more
+/// than escalate says (see CR 702.120a).
+fn escalate_neighbours(
+    ability: &Ability,
+    modal: &'static Modal,
+    at: &str,
+) -> Vec<(String, Kind, String, Ability)> {
+    if !modal.escalates() {
+        return Vec::new();
+    }
+    let dearer = modal
+        .escalate
+        .map_generic(|generic| generic.saturating_add(1));
+    [
+        ("no escalate", vellum_card::ManaCost::NONE),
+        ("escalate for one more generic mana", dearer),
+    ]
+    .map(|(name, escalate)| {
+        let changed = ability.with_modes(leak(Modal { escalate, ..*modal }));
+        let node = format!("{at}, modes");
+        (node, Kind::AdditionalCost, name.to_owned(), changed)
+    })
+    .to_vec()
 }
 
 /// A mode numbers its targets from zero. Rebuild only that mode when checking a
@@ -82,7 +108,7 @@ pub(super) fn mode_neighbours(
             }),
         ));
     }
-    out.extend(pawprint_neighbours(ability, modal, at, valid));
+    out.extend(price_neighbours(ability, modal, at, valid));
     if let Some(&amount) = modal.choose.up_to {
         let found = at_node(&format!("{at}, modes"), || {
             operands::amounts_matching(amount, &|changed| {

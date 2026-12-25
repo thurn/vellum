@@ -253,5 +253,6 @@ fn waterbent_rest_pays<L: Layout>(
     let face = t.def(entry.card()).face(entry.face());
     let paying = mana::Paying::entry(s, t, entry);
     let player = entry.controller();
-    waterbend::pays(s, t, funds, player, face, cost, most, used, paying)
+    let spell = entry.object().expect("a spell's card").slot;
+    waterbend::pays(s, t, funds, player, spell, face, cost, most, used, paying)
 }

@@ -47,10 +47,11 @@ pub struct Casting<L: Layout = Small> {
     /// Where a spell was before it moved to the stack (see CR 601.2a).
     pub from: Zone,
     /// Whether the spell uses [`vellum_card::Ability::cast_from_graveyard_each_turn`]
-    /// ([`Casting::from_graveyard_permission`]) in bit 7, the color of [`Casting::life_for`] in
-    /// bits 4 to 6, and [`Casting::cost_choice`] in bits 0 to 3: one byte, as `Pending::Casting`
-    /// has no room for three. Read and write it through those methods; it is public so that a
-    /// casting can be copied with another field changed.
+    /// ([`Casting::from_graveyard_permission`]), or an activation's cost is reduced on a condition
+    /// ([`Casting::mana_reduced`]), in bit 7, the color of [`Casting::life_for`] in bits 4 to 6,
+    /// and [`Casting::cost_choice`] in bits 0 to 3: one byte, as `Pending::Casting` has no room
+    /// for more. Read and write it through those methods; it is public so that a casting can be
+    /// copied with another field changed.
     pub packed: u8,
     /// The symbols of the cost that are paid with 2 life each: how many Phyrexian ones
     /// ([`Casting::phyrexian_life`]) in bits 0 and 1, and how many of a color
@@ -107,6 +108,9 @@ impl<L: Layout> std::hash::Hash for Casting<L> {
         if self.cost_choice().is_some() {
             self.cost_choice().hash(h);
         }
+        if self.mana_reduced() {
+            Self::MANA_REDUCED.hash(h);
+        }
     }
 }
 
@@ -147,6 +151,23 @@ impl<L: Layout> Casting<L> {
     }
 
     const GRAVEYARD_PERMISSION: u8 = 1 << 7;
+    /// The same bit as the permission, which only a spell uses.
+    const MANA_REDUCED: u8 = Self::GRAVEYARD_PERMISSION;
+
+    /// Whether the condition of the ability's own mana reduction
+    /// ([`vellum_card::Ability::costs_less_mana_if`]) held as the activation began. The total
+    /// cost becomes "locked in" (see CR 601.2f, and see CR 602.2b, which applies it to an ability), so what
+    /// paying it does to the condition changes nothing.
+    #[inline]
+    pub fn mana_reduced(&self) -> bool {
+        matches!(self.kind, CastKind::Activation) && self.packed & Self::MANA_REDUCED != 0
+    }
+
+    /// Keeps that the activation's cost is reduced ([`Casting::mana_reduced`]).
+    pub fn reduce_mana(&mut self) {
+        debug_assert!(matches!(self.kind, CastKind::Activation));
+        self.packed |= Self::MANA_REDUCED;
+    }
 
     /// The spell is cast under a permanent's permission to cast from a graveyard:
     /// [`vellum_card::Ability::cast_from_graveyard_each_turn`], or a rule change
@@ -154,12 +175,13 @@ impl<L: Layout> Casting<L> {
     /// is used, or the life it asks for is paid, as the spell becomes cast.
     #[inline]
     pub fn from_graveyard_permission(&self) -> bool {
-        self.packed & Self::GRAVEYARD_PERMISSION != 0
+        !matches!(self.kind, CastKind::Activation) && self.packed & Self::GRAVEYARD_PERMISSION != 0
     }
 
     /// The same casting, using the permission or not.
     #[must_use]
     pub fn with_graveyard_permission(mut self, uses: bool) -> Casting<L> {
+        debug_assert!(!matches!(self.kind, CastKind::Activation));
         self.packed = (self.packed & !Self::GRAVEYARD_PERMISSION)
             | if uses { Self::GRAVEYARD_PERMISSION } else { 0 };
         self

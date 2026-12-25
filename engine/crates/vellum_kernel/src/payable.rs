@@ -59,6 +59,9 @@ enum CostContext {
 fn supports(part: &CostPart, context: CostContext) -> bool {
     match *part {
         CostPart::Life(_)
+        // "Pay X life", with the X announced for the ability, or for the spell whose additional
+        // cost it is (see CR 107.3a). No casting option asks for it ([`check`]).
+        | CostPart::LifeX
         | CostPart::PayCounters(..)
         // One card in the payer's hand or permanent they control (see CR 701.4a).
         | CostPart::Behold(_)
@@ -131,13 +134,12 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         ) => true,
-        // An activation's {Q} (see CR 107.6), its mill (see CR 701.17b), "Pay X life", "Pay X
-        // {E}" and "Discard your hand": a spell's cost has none of them.
+        // An activation's {Q} (see CR 107.6), its mill (see CR 701.17b), "Pay X {E}" and "Discard
+        // your hand": a spell's cost has none of them.
         // "Exert Basri" can always be paid (see CR 701.43b). "Reveal the creature type you chose"
         // is an activated ability's.
         CostPart::This(CostAction::Untap | CostAction::Exert | CostAction::RevealChoice)
         | CostPart::Mill(_)
-        | CostPart::LifeX
         | CostPart::PayCountersX(_)
         | CostPart::DiscardHand
         // "Exile X artifact cards from your graveyard", with the X announced for the ability
@@ -237,8 +239,8 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
 /// and no Phyrexian symbol, and at most one part, which they pay as they pay such a part
 /// alone. No alternative is itself a choice.
 fn one_of_supported(costs: &[vellum_card::Cost], context: CostContext) -> bool {
-    costs.len() >= 2
-        && u8::try_from(costs.len()).is_ok()
+    // `Casting::choose_cost` keeps the choice in four bits.
+    (2..=15).contains(&costs.len())
         && costs.iter().all(|cost| {
             cost.mana.x == 0
                 && cost.mana.phyrexian() == 0
@@ -665,6 +667,21 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
             .find_map(|parts| beside_counters_among(additional.clone().chain(parts)));
         if let Some(conflict) = with_options {
             return Err(Unpayable::Part(*conflict));
+        }
+        // The X of an additional cost is announced however the spell is cast. A casting option's
+        // would be announced only with that option, which no step reads, and the most life X may
+        // be is found before the Phyrexian symbols paid with life are chosen.
+        let x_life = |part: &CostPart| matches!(part, CostPart::LifeX);
+        let option_parts = |o: &vellum_card::CastingOption| {
+            o.face_down_cast()
+                .map_or(o.parts(), |(cost, _)| cost.parts())
+        };
+        if (face.casting.iter()).any(|o| option_parts(o).iter().any(x_life))
+            || (face.additional_cost.iter().any(x_life)
+                && (face.cost.phyrexian() > 0
+                    || face.casting.iter().any(|o| o.cost().phyrexian() > 0)))
+        {
+            return Err(Unpayable::Part(CostPart::LifeX));
         }
         // A choice of costs is an additional cost the face prints, not a casting option's.
         one_choice(face.additional_cost)?;

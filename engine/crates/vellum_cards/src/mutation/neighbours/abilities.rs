@@ -86,6 +86,35 @@ fn carries_source(ability: &Ability, siblings: &[Ability]) -> bool {
             .all(|&o| o == Some(vellum_card::Objects::This))
 }
 
+/// `ability` with another amount of generic mana, or another condition, in what its cost is
+/// reduced by on a condition ([`Ability::costs_less_mana_if`]).
+fn mana_reduction_neighbours(
+    ability: &Ability,
+    at: &str,
+    valid: &Placed,
+) -> Vec<(Kind, String, Ability)> {
+    let Some(&reduction) = ability.mana_reduction() else {
+        return Vec::new();
+    };
+    let changed = |mana, condition| {
+        ability.costs_less_mana_if(leak(vellum_card::ActivationReduction { mana, condition }))
+    };
+    let mana = reduction.mana;
+    let amounts = super::costs::unsigned(mana.generic).map(|generic| {
+        let mana = vellum_card::ManaCost { generic, ..mana };
+        let changed = changed(mana, reduction.condition);
+        (Kind::Amount, format!("generic {generic}"), changed)
+    });
+    let conditions = at_node(&format!("{at}, cost reduction"), || {
+        operands::conditions_matching(reduction.condition, &|condition| {
+            valid(changed(mana, condition)).is_ok()
+        })
+    });
+    let conditions = (conditions.into_iter())
+        .map(|(name, condition)| (Kind::AbilityCondition, name, changed(mana, condition)));
+    amounts.chain(conditions).collect()
+}
+
 /// [`ability_neighbours`], with the ability's targets known to the code that names them.
 fn own_neighbours(
     ability: &Ability,
@@ -174,6 +203,9 @@ fn own_neighbours(
                 ability.costs_less_by(leak(changed)),
             );
         }
+    }
+    for (kind, name, changed) in mana_reduction_neighbours(ability, at_ability, valid) {
+        add("cost reduction", kind, name, changed);
     }
     super::targets::target_neighbours(
         ability.targets(),

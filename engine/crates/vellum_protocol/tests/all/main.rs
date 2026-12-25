@@ -170,6 +170,7 @@ fn a_script_names_what_was_beheld_to_cast_a_spell() {
     assert!(text.ends_with("#7 kicker beheld Dragon\n"), "{text}");
 }
 
+mod mode_selection;
 mod multiplayer;
 mod shortcut;
 mod side;

@@ -12,7 +12,7 @@ use crate::prelude::*;
 
 const SATYR: Face = Printed::BoonSatyr
     .keywords(Keywords::FLASH)
-    .casting(&[CastingOption::Bestow(mana("{3}{G}{G}"))])
+    .casting(&[CastingOption::bestow(mana("{3}{G}{G}"))])
     .abilities(&[Ability::static_ability(&LayerSpec {
         affected: Objects::AttachedTo,
         condition: None,

@@ -7,7 +7,7 @@
 //! Reach
 //! Enchanted creature gets +2/+2 and has reach.
 // End of the generated card header.
-// Provisional (unread c9ddc25340ad, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const FACE: Face = Printed::LeafcrownDryad
@@ -20,6 +20,6 @@ const FACE: Face = Printed::LeafcrownDryad
             Modification::AddKeywords(Keywords::REACH),
         ],
     })])
-    .casting(&[CastingOption::Bestow(mana("{3}{G}"))]);
+    .casting(&[CastingOption::bestow(mana("{3}{G}"))]);
 
 pub static CARD: CardDef = card(Card::LeafcrownDryad, &[FACE, FACE.bestowed()]);

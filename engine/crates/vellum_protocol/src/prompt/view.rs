@@ -529,6 +529,22 @@ impl ModeSelection {
             .fold(0, u8::saturating_add);
         Some(self.budget?.saturating_sub(spent))
     }
+
+    /// Whether a press picks or puts back the mode at `mode` of a chooser that holds the modes
+    /// picked: not where as many as can be chosen are picked already, as where the caster can't
+    /// pay escalate's cost for one more. Where an ability or a spree spell can choose one mode,
+    /// another takes its place.
+    pub fn toggles(&self, mode: usize) -> bool {
+        let count = self.picked.iter().filter(|&&n| n > 0).count();
+        self.picked.get(mode).is_some_and(|&n| n > 0)
+            || count < usize::from(self.remaining)
+            || self.replaces()
+    }
+
+    /// Whether picking a mode puts back the one picked before.
+    pub fn replaces(&self) -> bool {
+        self.remaining == 1 && (self.optional || !self.range)
+    }
 }
 
 /// The text and live decision index of a mode shown in the chooser.

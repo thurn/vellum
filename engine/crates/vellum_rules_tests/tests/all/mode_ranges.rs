@@ -55,6 +55,7 @@ const fn range(modes: &'static [Mode]) -> Modal {
         extra: None,
         shared: None,
         spree: false,
+        escalate: vellum_card::ManaCost::NONE,
     }
 }
 

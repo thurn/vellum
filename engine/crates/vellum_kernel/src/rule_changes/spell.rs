@@ -101,7 +101,7 @@ fn of_cast_prohibition(filter: Filter) -> bool {
 
 /// Whether a filter asks for the zone a spell is cast from ([`Filter::cast_zone`]), itself or
 /// in a conjunction, and otherwise only for what the spell is by its own characteristics.
-fn of_cast_zone_and_characteristics(filter: Filter) -> bool {
+pub(super) fn of_cast_zone_and_characteristics(filter: Filter) -> bool {
     if let Filter::All(filters) = filter {
         filter.cast_zone().is_some()
             && (filters.iter())

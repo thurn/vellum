@@ -17,7 +17,7 @@ static SPIRITS: Effect = create_tokens(you(), &SPIRIT, 1);
 const AFTERLIFE: Ability = Ability::afterlife(&SPIRITS);
 
 const FACE: Face = Printed::IndebtedSpirit
-    .casting(&[CastingOption::Bestow(mana("{2}{W}"))])
+    .casting(&[CastingOption::bestow(mana("{2}{W}"))])
     .abilities(&[
         AFTERLIFE,
         Ability::static_ability(&LayerSpec {

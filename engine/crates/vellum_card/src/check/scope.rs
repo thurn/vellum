@@ -35,6 +35,16 @@ impl Scope<'_> {
         {
             return Err(error);
         }
+        // A colored reduction beyond the printed symbols takes generic mana, which an X that is
+        // still to be announced would hide.
+        if let Some(reduction) = self.ability.mana_reduction() {
+            if self.ability.cost().mana.x > 0 || reduction.mana.x > 0 {
+                return Err(Malformed::ReducedX);
+            }
+            if let Err(error) = self.condition(&reduction.condition) {
+                return Err(error);
+            }
+        }
         if let Some(modal) = self.ability.modes() {
             return both(self.modal(modal), self.around_modes());
         }

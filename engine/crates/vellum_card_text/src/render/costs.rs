@@ -62,9 +62,11 @@ impl Ctx {
             );
         }
         // "This ability costs {X} less to activate, ... Activate only as a sorcery.": a cost
-        // reduction is said before the timing.
-        let reduced_first =
-            ability.cost_reduction().is_some() && ability.timing() == Timing::Sorcery;
+        // reduction is said before the timing. One on a condition is said before the limit too:
+        // "This ability costs {4}{B} less to activate if .... Activate only once each turn."
+        let reduced_first = (ability.cost_reduction().is_some()
+            && ability.timing() == Timing::Sorcery)
+            || ability.mana_reduction().is_some();
         if reduced_first {
             self.reduction_sentence(ability, text);
         }
@@ -150,6 +152,14 @@ impl Ctx {
         if let Some(amount) = ability.cost_reduction() {
             let reduction = self.less_by(*amount, "activate");
             let _ = write!(text, " This ability costs {reduction}.");
+        }
+        if let Some(reduction) = ability.mana_reduction() {
+            let condition = self.condition(reduction.condition);
+            let _ = write!(
+                text,
+                " This ability costs {} less to activate if {condition}.",
+                super::words::mana_text(reduction.mana)
+            );
         }
     }
 

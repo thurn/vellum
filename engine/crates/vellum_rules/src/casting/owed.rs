@@ -48,29 +48,39 @@ pub(super) fn life_of(cost: &Cost, x: u64) -> u16 {
     life(cost.parts(), u16::try_from(x).unwrap_or(u16::MAX))
 }
 
-/// The life the costs of casting `face` with the options `costs` take, Phyrexian symbols aside.
+/// The life the costs of casting `face` with the options `costs` and an X of `x` take, Phyrexian
+/// symbols aside.
 #[inline]
-pub(super) fn of_face(t: &GameTable, face: &Face, costs: Castings) -> u16 {
+pub(super) fn of_face(t: &GameTable, face: &Face, costs: Castings, x: u64) -> u16 {
     if !t.can(Capability::LifeOrUnlimitedMana)
         || face.additional_cost.is_empty() && costs.is_empty()
     {
         return 0;
     }
-    life(face.cost_parts(costs, t.keyed_grants()), 0)
+    life(
+        face.cost_parts(costs, t.keyed_grants()),
+        u16::try_from(x).unwrap_or(u16::MAX),
+    )
 }
 
-/// The life all the parts of the cost of the spell or ability `entry` take, paid already or not.
+/// The life all the parts of the cost of the spell or ability `entry` take, paid already or not,
+/// and what the permission to cast a spell from a graveyard asks for beside them.
 #[cold]
 #[inline(never)]
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the face of the spell being paid for"
 )]
-fn all<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> u16 {
+fn all<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> u16 {
     match entry.item {
         StackItem::Spell {
-            card, face, costs, ..
-        } => of_face(t, t.def(card).face(face), costs),
+            object,
+            card,
+            face,
+            costs,
+            ..
+        } => of_face(t, t.def(card).face(face), costs, entry.x.to_u64())
+            .saturating_add(super::graveyard::life_owed(s, t, object).into()),
         StackItem::Activated { .. } => entry
             .ability_in(t)
             .map_or(0, |a| of_cost(t, a.cost(), entry.x.to_u64())),
@@ -85,7 +95,7 @@ pub(crate) fn after_mana<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEn
     if !t.can(Capability::LifeOrUnlimitedMana) || !mana_first(s, t, entry) {
         return 0;
     }
-    all(t, entry)
+    all(s, t, entry)
 }
 
 fn mana_first<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> bool {
@@ -182,13 +192,14 @@ pub(super) fn paying<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> 
     if !t.can(Capability::LifeOrUnlimitedMana) || !mana_first(s, t, entry) {
         return paying;
     }
-    paying.owing(all(t, entry).saturating_add(chosen(t, entry, c)))
+    paying.owing(all(s, t, entry).saturating_add(chosen(t, entry, c)))
 }
 
 /// `paying`, a payment for `entry` that no part of its cost has been paid for yet, as `c` makes
 /// its choices.
 #[inline]
 pub(super) fn before<L: Layout>(
+    s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
     c: &Casting<L>,
@@ -197,5 +208,5 @@ pub(super) fn before<L: Layout>(
     if !t.can(Capability::LifeOrUnlimitedMana) {
         return paying;
     }
-    paying.owing(all(t, entry).saturating_add(chosen(t, entry, c)))
+    paying.owing(all(s, t, entry).saturating_add(chosen(t, entry, c)))
 }

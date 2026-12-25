@@ -60,14 +60,7 @@ impl Ctx {
             self.noun(spells, Kind::Spell)
         };
         // "Spells you cast from your graveyard": the zone follows the caster.
-        let from = match spells.cast_zone() {
-            None => String::new(),
-            Some(crate::Zone::Exile) => "from exile".to_owned(),
-            Some(zone) => {
-                let whose = self.possessive(players);
-                format!("from {whose} {}", super::super::filters::zone_name(zone))
-            }
-        };
+        let from = self.cast_from(spells, players);
         let cast = [cast, from];
         let cast: Vec<&str> = (cast.iter().map(String::as_str))
             .filter(|part| !part.is_empty())
@@ -464,6 +457,19 @@ impl Ctx {
             | Amount::Devotion { .. }
             | Amount::If { .. }) => {
                 format!("{{X}} less to {action}, where X is {}", self.amount(other))
+            }
+        }
+    }
+
+    /// Where the caster casts the spells `spells` accepts from, after "you cast": "from exile",
+    /// "from your graveyard", or nothing where it asks for no zone ([`Filter::cast_zone`]).
+    pub(in crate::render) fn cast_from(&mut self, spells: Filter, players: Players) -> String {
+        match spells.cast_zone() {
+            None => String::new(),
+            Some(crate::Zone::Exile) => "from exile".to_owned(),
+            Some(zone) => {
+                let whose = self.possessive(players);
+                format!("from {whose} {}", super::super::filters::zone_name(zone))
             }
         }
     }

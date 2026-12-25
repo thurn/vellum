@@ -53,8 +53,14 @@ pub(super) const DELVE_PART: u8 = u8::MAX;
 ///
 /// [CR 702.66a]: https://yawgatog.com/resources/magic-rules/#R70266a
 /// [CR 702.66c]: https://yawgatog.com/resources/magic-rules/#R70266c
-pub(super) fn delves<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &Face) -> bool {
-    payment_keywords::of(s, t, player, face).contains(Keywords::DELVE)
+pub(super) fn delves<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: L::Slot,
+    face: &Face,
+) -> bool {
+    payment_keywords::of(s, t, player, spell, face).contains(Keywords::DELVE)
 }
 
 /// Whether `player` can pay `cost` for casting the card in `slot` as its face `face`, a spell
@@ -81,7 +87,7 @@ pub(super) fn delve_pays<L: Layout>(
     let cards = delve_candidates(s, t, player, slot);
     let face_ref = s.copiable(slot).turned(t, face).face(t);
     let most = delve_most(t, face_ref, costs, cards);
-    if let Some(part) = convoke::part_of(s, t, player, face_ref) {
+    if let Some(part) = convoke::part_of(s, t, player, slot, face_ref) {
         return convoke::convoke_pays(
             s,
             t,
@@ -122,12 +128,12 @@ pub(super) fn pays_without_mana<L: Layout>(
     if cost.is_zero() {
         return true;
     }
-    if delves(s, t, player, face) && mana::most_generic(cost) != 0 {
+    if delves(s, t, player, slot, face) && mana::most_generic(cost) != 0 {
         let cards = delve_candidates(s, t, player, slot);
         cost = after_delving::<L>(cost, delve_most(t, face, costs, cards));
     }
     cost.is_zero()
-        || convoke::part_of(s, t, player, face)
+        || convoke::part_of(s, t, player, slot, face)
             .is_some_and(|part| convoke::objects_pay(s, player, part, cost))
 }
 
@@ -198,9 +204,20 @@ pub(super) fn after_delve_pays<L: Layout>(
     if bends > 0 {
         let paying = mana::Paying::entry(s, t, entry);
         let (face, used) = (t.def(card).face(face), Bitboard::EMPTY);
-        return waterbend::pays(s, t, funds, player, face, cost, bends, used, paying);
+        return waterbend::pays(
+            s,
+            t,
+            funds,
+            player,
+            object.slot,
+            face,
+            cost,
+            bends,
+            used,
+            paying,
+        );
     }
-    if let Some(part) = convoke::part_of(s, t, player, t.def(card).face(face)) {
+    if let Some(part) = convoke::part_of(s, t, player, object.slot, t.def(card).face(face)) {
         return match funds {
             Some(funds) => {
                 convoke::convoke_pays(s, t, funds, player, object.slot, face, part, cost)

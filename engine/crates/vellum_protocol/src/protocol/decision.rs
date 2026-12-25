@@ -102,7 +102,7 @@ impl From<CastingOption> for CastingName {
                 ReducingKeyword::Emerge => CastingName::Emerge,
                 ReducingKeyword::Harmonize => CastingName::Harmonize,
             },
-            CastingOption::Bestow(_) => CastingName::Bestow,
+            CastingOption::Bestow { .. } => CastingName::Bestow,
             CastingOption::Disturb(_) => CastingName::Disturb,
             CastingOption::Retrace => CastingName::Retrace,
             CastingOption::FromGraveyard { .. } => CastingName::FromGraveyard,

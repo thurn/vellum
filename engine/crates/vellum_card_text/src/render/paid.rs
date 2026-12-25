@@ -324,9 +324,11 @@ impl super::Ctx {
     pub(super) fn granted_payment(
         &mut self,
         spells: Filter,
+        players: crate::Players,
         who: &str,
         keyword: crate::Keywords,
     ) -> String {
+        let spells_from = spells;
         let spells = self
             .noun(spells, super::filters::Kind::Spell)
             .plural(super::filters::Kind::Spell);
@@ -336,7 +338,13 @@ impl super::Ctx {
         } else {
             ""
         };
-        format!("{spells} {who} cast have {name}{reminder}")
+        let from = self.cast_from(spells_from, players);
+        let from = if from.is_empty() {
+            from
+        } else {
+            format!(" {from}")
+        };
+        format!("{spells} {who} cast{from} have {name}{reminder}")
     }
 
     /// Emerge a rule gives spells, its cost their mana cost.

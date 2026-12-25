@@ -257,6 +257,10 @@ fn spell_parts_payable<L: Layout>(
                 behold::payable(s, t, player, slot, quality, s.words_of(slot))
             }
             CostPart::Life(n) => life::can_pay(s, t, player, *n),
+            // X may be 0 (see CR 119.4b): "Players can always pay 0 life, no matter what their
+            // (or their team’s) life total is". The X offered later stops at the caster's life
+            // ([`super::x_options`]).
+            CostPart::LifeX => true,
             CostPart::PayCounters(kind, _) => counter_parts_fit(s, t, player, *kind, || {
                 face.cost_parts(costs, t.keyed_grants())
             }),
@@ -268,7 +272,6 @@ fn spell_parts_payable<L: Layout>(
             CostPart::This(_)
             | CostPart::Loyalty(_)
             | CostPart::LifeFor(_)
-            | CostPart::LifeX
             | CostPart::GenericFor(_)
             | CostPart::PayCountersFor(..)
             | CostPart::PayCountersX(_)
@@ -584,10 +587,14 @@ pub(super) fn pay_substitutes<L: Layout>(
     let entry = top(s);
     let found = match entry.item {
         StackItem::Spell {
-            card, face, costs, ..
+            object,
+            card,
+            face,
+            costs,
+            ..
         } => {
             let face = t.def(card).face(face);
-            if delves(s, t, c.player, face) {
+            if delves(s, t, c.player, object.slot, face) {
                 let cards = delve_candidates(s, t, c.player, itself(entry));
                 Some((DELVE_PART, delve_most(t, face, costs, cards)))
             } else {

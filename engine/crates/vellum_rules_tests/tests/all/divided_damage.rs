@@ -81,6 +81,7 @@ static SPELL: CardDef = card(
                 Mode::new(&deal_divided(4), &[TargetSpec::creature().range(1, 4)]),
             ],
             spree: false,
+            escalate: vellum_card::ManaCost::NONE,
         })],
         ..INSTANT
     },

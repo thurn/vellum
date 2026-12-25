@@ -7,7 +7,7 @@
 //! Flying, first strike
 //! Enchanted creature gets +4/+4 and has flying and first strike.
 // End of the generated card header.
-// Provisional (unread b5ce02e1fad3, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const FACE: Face = Printed::CelestialArchon
@@ -20,6 +20,6 @@ const FACE: Face = Printed::CelestialArchon
             Modification::AddKeywords(Keywords::FLYING.union(Keywords::FIRST_STRIKE)),
         ],
     })])
-    .casting(&[CastingOption::Bestow(mana("{5}{W}{W}"))]);
+    .casting(&[CastingOption::bestow(mana("{5}{W}{W}"))]);
 
 pub static CARD: CardDef = card(Card::CelestialArchon, &[FACE, FACE.bestowed()]);

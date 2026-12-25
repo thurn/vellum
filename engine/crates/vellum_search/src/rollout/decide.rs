@@ -402,15 +402,22 @@ impl RolloutPolicy {
     }
 }
 
-/// The X a rollout aims for where the ability being activated costs X life
+/// The X a rollout aims for where the spell or ability being announced costs X life
 /// ([`vellum_engine::card::CostPart::LifeX`]): at most half of what its player can lose and
 /// live, since paying all of it loses the game. None for any other X.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the additional cost of the face being cast"
+)]
 fn life_for_x<L: Layout>(t: &GameTable, obs: Observation<'_, L>, player: Seat) -> Option<i32> {
-    let ability = obs.stack().last()?.ability_in(t)?;
-    ability
-        .cost()
-        .pays_x_life()
-        .then(|| (obs.player(player).life().quantity() - 1).max(0) / 2)
+    use vellum_engine::card::CostPart;
+    let entry = obs.stack().last()?;
+    let pays_x_life = if entry.spell().is_some() {
+        (t.def(entry.card()).face(entry.face()).additional_cost).contains(&CostPart::LifeX)
+    } else {
+        entry.ability_in(t)?.cost().pays_x_life()
+    };
+    pays_x_life.then(|| (obs.player(player).life().quantity() - 1).max(0) / 2)
 }
 
 /// Whether `slot` is a token that is no creature, or has power 1 or less: what a rollout gives

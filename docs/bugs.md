@@ -122,6 +122,15 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/casting/colorless_as_color.rs`. No
   type can guard the class, since the checks of a cast before it is on the stack
   read the permission by hand.
+- **A spell cast through Festival of Embers could be paid for with life its
+  caster did not have.** With 1 life, a Lightning Bolt in the graveyard and Mana
+  Confluence as the only land, the Bolt was offered, though the Festival's 1
+  life and the land's 1 life can't both be paid (CR 119.4). The life that a
+  permission to cast from a graveyard asks for was compared with the caster's
+  life alone, and never counted among what the spell still owes while its mana
+  is paid. `graveyard::life_to_begin` now counts it as a cast is offered, and
+  `owed::all` as it is paid for. Guard: `X_LIFE_BESIDE_A_PERMISSION` in
+  `engine/crates/vellum_cards/src/library/announced_costs.rs`.
 
 - A target "attached to that creature" stayed legal when the creature target had
   become illegal: Fiery Annihilation at a creature that gained protection from

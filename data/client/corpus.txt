@@ -1710,6 +1710,7 @@ choice-cycling
 choice-disruptor-flute
 choice-energy-payment
 choice-enter-order
+choice-escalated-mode
 choice-evoke
 choice-explore
 choice-jace

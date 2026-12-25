@@ -33,7 +33,7 @@ const LANDFALL: Effect = sequence(&[
 ]);
 
 const NANTUKO: Face = Printed::SpringheartNantuko
-    .casting(&[CastingOption::Bestow(mana("{1}{G}"))])
+    .casting(&[CastingOption::bestow(mana("{1}{G}"))])
     .abilities(&[
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,

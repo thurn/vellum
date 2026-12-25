@@ -340,7 +340,15 @@ fn payable_with<L: Layout>(
     };
     let paying = Paying::casting(s, t, slot, face_index)
         .with_tap_cost(t, slot, face_index, face, costs)
-        .owing(owed::of_face(t, face, costs).saturating_add(life));
+        // The least X, 0, takes no life.
+        .owing(
+            owed::of_face(t, face, costs, 0)
+                .saturating_add(life)
+                .saturating_add(
+                    super::graveyard::life_to_begin(s, t, player, slot, face_index, costs, 0)
+                        .into(),
+                ),
+        );
     let mana = super::legal::permitted_cost(s, t, player, slot, face_index, from, mana);
     other.payable(s, t, mana, exclude, paying)
 }

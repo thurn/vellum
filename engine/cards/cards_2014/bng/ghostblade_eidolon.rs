@@ -7,7 +7,7 @@
 //! Double strike (This creature deals both first-strike and regular combat damage.)
 //! Enchanted creature gets +1/+1 and has double strike.
 // End of the generated card header.
-// Provisional (unread dfa755730fb2, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const FACE: Face = Printed::GhostbladeEidolon
@@ -20,6 +20,6 @@ const FACE: Face = Printed::GhostbladeEidolon
             Modification::AddKeywords(Keywords::DOUBLE_STRIKE),
         ],
     })])
-    .casting(&[CastingOption::Bestow(mana("{5}{W}"))]);
+    .casting(&[CastingOption::bestow(mana("{5}{W}"))]);
 
 pub static CARD: CardDef = card(Card::GhostbladeEidolon, &[FACE, FACE.bestowed()]);
