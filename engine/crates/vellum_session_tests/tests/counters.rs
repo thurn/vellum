@@ -38,10 +38,20 @@ fn a_card_counters_its_target_exactly_where_its_text_says_so() {
         let mut printed_counters = false;
         for (index, printed) in card.printed_face_ixs().zip(printed_faces) {
             let text = printed.oracle_text.as_deref().unwrap_or_default();
-            let says = text.to_lowercase().contains("counter target");
+            let lower = text.to_lowercase();
+            let says = lower.contains("counter target")
+                || lower.contains("counter up to one target")
+                || (lower.contains("target spell")
+                    && (lower.contains("counter that spell")
+                        || lower.contains("counter the chosen spell")));
             printed_counters |= says;
             let face = card.face(index);
-            let countering: Vec<&Ability> = face.abilities.iter().filter(|a| counters(a)).collect();
+            let countering: Vec<&Ability> = face
+                .abilities
+                .iter()
+                .chain(face.grants)
+                .filter(|a| counters(a))
+                .collect();
             assert_eq!(!countering.is_empty(), says, "{}: {text:?}", printed.name);
             for ability in countering {
                 match ability.body() {

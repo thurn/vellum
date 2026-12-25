@@ -37,7 +37,7 @@ pub(super) fn toggle(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> 
 
 /// The top of the toggle in `area`, under the life total of a player the chooser marks where it
 /// would lie on it: on a narrow phone the opponent's reaches into the toggle's corner.
-fn clear_of_marked(prompt: &PromptView, input: &HudIn<'_>, area: Rect) -> f32 {
+pub(super) fn clear_of_marked(prompt: &PromptView, input: &HudIn<'_>, area: Rect) -> f32 {
     (prompt.marks.iter())
         .filter_map(|marked| match marked.on {
             Subject::Player { player } => input.profile.player_slot(PlayerSlot::Player, player),

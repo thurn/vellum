@@ -160,7 +160,7 @@ fn awaiting(view: &vellum_protocol::PlayerView) -> bool {
     )
 }
 
-fn opponent_acts(view: &vellum_protocol::PlayerView) -> bool {
+pub(crate) fn opponent_acts(view: &vellum_protocol::PlayerView) -> bool {
     match view.status {
         vellum_protocol::protocol::Status::Thinking
         | vellum_protocol::protocol::Status::WaitingForHuman => true,

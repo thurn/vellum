@@ -48,7 +48,7 @@ fn clear_of_toggle(
     let toggle_hit = toggle.filter(|toggle| overlaps(toggle, corner.y));
     let control_bottom = controls
         .iter()
-        .filter(|c| overlaps(c, corner.y) && c.y < corner.y)
+        .filter(|c| overlaps(c, corner.y) && c.y < area.y + area.height * 0.4) // scene-literals: 0.4 marks top-region controls (menu, toggle, phase).
         .map(|r| r.bottom())
         .reduce(f32::max);
     let Some(first_bottom) = toggle_hit

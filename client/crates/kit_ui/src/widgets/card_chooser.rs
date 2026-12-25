@@ -393,13 +393,20 @@ impl Panel {
             }));
         heading.layer_depth = LayerDepth::AboveCards;
         let area = self.area;
+        // On a narrow phone at an enlarged font scale, centering an overflowing column pushes
+        // the heading up over the toggle button or top strip above `area.y`.
+        let justify = if !self.landscape && self.font_scale > 1.0 {
+            Justify::Start
+        } else {
+            Justify::Center
+        };
         let mut panel = column()
             .name("prompt")
             .width(area.width)
             .height(area.height)
             .gap(self.gap)
             .align_items(Align::Stretch)
-            .justify_content(Justify::Center)
+            .justify_content(justify)
             .child(heading)
             .child(choices);
         panel.anchor = Some(Anchor::Point(
@@ -496,11 +503,18 @@ impl Panel {
     /// How tall the title and subtitle stand over the faces, `picked` where the player picks
     /// several.
     fn heading_height(&self, picked: bool) -> f32 {
-        let subtitle_lines = if self.landscape || !picked { 1.0 } else { 2.0 };
+        let subtitle_lines = if self.landscape || !picked {
+            1.0
+        } else if self.font_scale > 1.0 {
+            3.0 // scene-literals: 3.0 reserves three wrapped subtitle lines at enlarged font scale.
+        } else {
+            2.0
+        };
         (self.title_size * type_style::TITLE.line_height
             + subtitle_lines * self.subtitle_size * type_style::BODY.line_height)
             * self.font_scale
             + self.note_height
+            + 2.0 * self.gap
     }
 
     /// How tall a row's captions stand over its faces: `lines` of them, the last a padded

@@ -7,7 +7,7 @@ use crate::screens::start::State;
 use crate::screens::tools::note;
 use crate::settings::Setting;
 use kit_base::tokens::{color, space, type_style};
-use kit_ui::element::{Action, Align, Element, Justify, column, row, text};
+use kit_ui::element::{Action, Element, column, text};
 use kit_ui::widgets::amethyst::{Card, preferences::heading};
 use kit_ui::widgets::icons;
 use vellum_messages::Msg;
@@ -52,12 +52,10 @@ fn route(link: &PeerLink) -> Msg {
 }
 
 fn line(name: &str, value: Option<&str>) -> Element {
-    row()
+    column()
         .shrink(0.0)
-        .gap(space::M)
+        .gap(space::S)
         .margin([space::M, 0.0, space::M, 0.0])
-        .align_items(Align::Center)
-        .justify_content(Justify::SpaceBetween)
         .child(
             text(name)
                 .style(type_style::CAPTION)

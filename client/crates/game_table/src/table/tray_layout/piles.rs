@@ -71,7 +71,7 @@ impl TraySpace {
         match self.choose_at() {
             ChooseAt::Under => (self.heading + button, 0.0),
             ChooseAt::UnderInRow => (button, 0.0),
-            ChooseAt::Beside => (0.0, wide * 0.25), // scene-literals: 0.25 of the band holds a button.
+            ChooseAt::Beside => (0.0, wide * 0.30), // scene-literals: 0.30 of the band holds a button.
         }
     }
 
