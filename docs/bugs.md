@@ -7985,3 +7985,12 @@ was not found and fixed in the same session. Newest first.
   `hundreds_of_plans_are_paid_from_one_search` in
   `engine/crates/vellum_session_tests/tests/preview.rs`, which counts the
   searches.
+
+- **A payment could keep colorless mana floating and spend colored mana on the
+  generic cost.** With Nephalia Drownyard, The Fair Basilica and Mana Flare,
+  paying {2}{W} from two colorless and two white mana left {C}, where {W} could
+  have paid for more. The sequencing solver (`mana/rich`), which plans payments
+  that the plain classes cannot, took generic mana from the pool in WUBRGC order.
+  It now takes colorless first. Guard:
+  `colorless_mana_pays_generic_before_spare_colored_mana` in
+  `vellum_rules_tests/tests/all/mana_sources.rs`.

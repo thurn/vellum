@@ -4589,5 +4589,11 @@
     "card": "Ob Nixilis, the Adversary",
     "scenario": "generated 38: play with matching permanent for conditional effect on the battlefield",
     "gap": "XMage asks the opponent yes or no whether to discard, and picks a card only after a yes. Vellum asks for the card and lets the opponent decline, and the exporter writes that as a skipped pick, which XMage leaves unused. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 769839164575694",
+    "gap": "Two sources make more mana than the cost needs, and which color stays floating is the player's choice (CR 601.2h). XMage picks which floating mana pays the generic part itself, and the exporter has no way to script that choice."
   }
 ]
