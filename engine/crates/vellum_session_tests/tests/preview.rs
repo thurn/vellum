@@ -477,3 +477,34 @@ fn up_to_one_target_previews_what_the_target_may_be() {
         ]
     );
 }
+
+#[test]
+fn a_cast_with_dozens_of_plans_previews_its_default_alone() {
+    // Cascading Cataracts turns {5} from other lands into five mana in any colours, so a cast
+    // beside it has many plans. Playing out each, and each plan the engine asked for after
+    // one, never finished building the view.
+    const LANDS: &[Permanent] = &[
+        Permanent::new(names::ISLAND),
+        Permanent::new(names::ISLAND),
+        Permanent::new(names::PLAINS),
+        Permanent::new(names::PLAINS),
+        Permanent::new(names::SWAMP),
+        Permanent::new(names::SWAMP),
+        Permanent::new(names::MOUNTAIN),
+        Permanent::new(names::MOUNTAIN),
+        Permanent::new(names::CASCADING_CATARACTS),
+    ];
+    let jace = priority(&[names::JACE_VRYNS_PRODIGY], LANDS);
+    assert_eq!(
+        jace.cast(names::JACE_VRYNS_PRODIGY, true),
+        [(None, Some(0), vec![names::ISLAND, names::ISLAND])]
+    );
+    // A cast with a handful of plans still previews every one.
+    let wrath = priority(&[names::WRATH_OF_GOD], LANDS);
+    let plans: Vec<Option<u16>> = wrath
+        .cast(names::WRATH_OF_GOD, true)
+        .iter()
+        .map(|p| p.1)
+        .collect();
+    assert_eq!(plans, (0..6).map(Some).collect::<Vec<_>>());
+}

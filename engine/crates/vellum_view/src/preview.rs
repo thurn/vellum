@@ -233,8 +233,15 @@ fn casting_in_progress<L: Layout>(s: &State<L>, t: &GameTable, scratch: &mut Scr
     }
 }
 
+/// The most payment plans a cast may offer and have each played out; a cast with more has
+/// only its default plan, the first, played out. Playing a plan out copies the game and
+/// searches its plans again, and beside a source that makes mana in any combination of colors
+/// a cast offers dozens of plans, each search of which is slow. The prompts read only a
+/// cast's first payment.
+const PLANS_PREVIEWED: usize = 8;
+
 /// Answers the rest of the cast in `s`: every value of X, each payment plan of a cast with no
-/// X, each on a copy, and the first answer to anything else (targets cost the same whichever is
+/// X (the default alone past [`PLANS_PREVIEWED`]), each on a copy, and the first answer to anything else (targets cost the same whichever is
 /// chosen; a cast with an X takes its default plan).
 /// Pushes what each finished cast tapped, from `before` on.
 fn walk<L: Layout>(
@@ -262,7 +269,13 @@ fn walk<L: Layout>(
             // payment the UI shows for that X. Branching on every plan of every X made the
             // walk pay each pair on its own copy of the game: with mana floating, a cast with
             // twenty values of X offered dozens of plans for each, so one view took minutes.
-            (DecisionKind::PaymentPlan, Opt::Plan(plan)) if opts.len() > 1 && at.x.is_none() => {
+            //
+            // A later plan question of the same cast takes its default too: after some plans
+            // the engine asks again with as many to choose from, and branching each time
+            // multiplied the copies until the view was never built.
+            (DecisionKind::PaymentPlan, Opt::Plan(plan))
+                if opts.len() > 1 && at.x.is_none() && at.plan.is_none() =>
+            {
                 Some(Payment {
                     plan: Some(plan.into()),
                     ..at.clone()
@@ -275,7 +288,11 @@ fn walk<L: Layout>(
             .first()
             .is_some_and(|&o| branch(o).is_some())
         {
-            for (i, &o) in opts.iter().enumerate() {
+            let most = match d.kind {
+                DecisionKind::PaymentPlan if opts.len() > PLANS_PREVIEWED => 1,
+                _ => usize::MAX,
+            };
+            for (i, &o) in opts.iter().enumerate().take(most) {
                 // A payment with outlets offers them after its plans: each plan is a branch,
                 // and an outlet is a step towards one of them, which the plans already show.
                 let Some(branch) = branch(o) else {

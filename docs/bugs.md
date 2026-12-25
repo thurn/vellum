@@ -55,6 +55,17 @@ was not found and fixed in the same session. Newest first.
   own craft and Locus copies what it activates" in
   `engine/crates/vellum_cards/src/library/craft.rs`.
 
+- **The game froze when a player could cast beside Cascading Cataracts.**
+  Building the player's view plays out each way of paying for a cast, to show
+  what it would tap (`walk` in `engine/crates/vellum_view/src/preview.rs`). A
+  source that makes mana in any combination of colors gives a cast dozens of
+  payment plans, and after a plan the engine can ask for a plan again within the
+  same cast. `walk` branched at every such question, so the copies multiplied
+  and the view was never built. It now branches at the first plan question of a
+  cast only, and a cast with more than eight plans previews its default plan
+  alone. Guard: `a_cast_with_dozens_of_plans_previews_its_default_alone` in
+  `engine/crates/vellum_session_tests/tests/preview.rs`.
+
 - **A game stopped as combat ended, with "rules read while dirty".** In a game
   whose turns can gain or lose steps, the engine asks before each step whether a
   rule skips it (`skips_step` in
