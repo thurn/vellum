@@ -1,5 +1,6 @@
-//! After a confirmed exit the host has released its own lock. Another profile
-//! can still be using the same installation.
+//! Uninstalls the desktop app, from About or from `--uninstall`, which the Windows Apps list runs.
+//! After a confirmed exit the host has released its own lock. Another profile can still be using
+//! the same installation, and the Apps list can start this while the game is open.
 
 use std::fs::{self, File, TryLockError};
 use std::path::Path;
@@ -18,7 +19,8 @@ pub fn run(data_dir: &Path) -> Result<(), String> {
     }
     #[cfg(windows)]
     {
-        crate::selfinstall::uninstall_running().map_err(|error| format!("{ERROR_PREFIX} {error}"))
+        crate::selfinstall::uninstall_running(data_dir)
+            .map_err(|error| format!("{ERROR_PREFIX} {error}"))
     }
     #[cfg(target_os = "linux")]
     {

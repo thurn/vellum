@@ -43,8 +43,9 @@
 //! the archive there, writes the per-user Start-menu shortcut `Vellum.lnk` and uninstall entry
 //! under `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Vellum`, starts the installed
 //! `Vellum.exe`, and exits. Running with no trailer or from inside the install folder continues
-//! straight into the game. Running with `--uninstall` removes the install folder, shortcut, and
-//! registry entry while leaving the player's data folder intact.
+//! straight into the game. Running with `--uninstall` removes the install folder, shortcut,
+//! registry entry and the game versions downloaded to `update/` in the player's data folder. It
+//! keeps the rest of that folder, and refuses while Vellum is running.
 
 #[cfg(windows)]
 #[path = "selfinstall_win.rs"]
@@ -112,18 +113,21 @@ pub enum Outcome {
     Exit,
 }
 
-/// Use the same deferred removal as the Windows Apps control panel.
+/// Removes the installation this process belongs to. Call it through `crate::uninstall::run`,
+/// which first checks that no other Vellum is running.
 #[cfg(windows)]
-pub fn uninstall_running() -> Result<(), String> {
+pub fn uninstall_running(data_dir: &Path) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|error| error.to_string())?;
-    win::uninstall(&win::install_paths()?, Some(&exe))
+    let layout = vellum_update::Layout::running(data_dir);
+    win::uninstall(&win::install_paths()?, layout.root(), Some(&exe))
 }
 
 /// Runs Windows self-install or `--uninstall` before any window opens.
 #[cfg(windows)]
 pub fn maybe_run() -> Result<Outcome, String> {
     if std::env::args_os().skip(1).any(|arg| arg == "--uninstall") {
-        uninstall_running()?;
+        let data_dir = vellum_update::installed_base().ok_or("no home folder")?;
+        crate::uninstall::run(&data_dir)?;
         return Ok(Outcome::Exit);
     }
     let paths = win::install_paths()?;

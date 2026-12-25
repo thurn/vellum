@@ -605,6 +605,8 @@ mod windows_tests {
         let _g1 = EnvVarGuard::set("VELLUM_TEST_INSTALL_DIR", &install_dir);
         let _g2 = EnvVarGuard::set("VELLUM_TEST_START_MENU_DIR", &start_menu);
         let _g3 = EnvVarGuard::set("VELLUM_TEST_UNINSTALL_KEY", &subkey);
+        let scheme = format!(r"Software\Classes\vellum-test-{}", std::process::id());
+        let _g4 = EnvVarGuard::set("VELLUM_TEST_SCHEME_KEY", &scheme);
 
         let paths = win::install_paths().unwrap();
         assert_eq!(paths.install_dir, install_dir);
@@ -654,9 +656,29 @@ mod windows_tests {
             Some(expected_uninstall.as_str())
         );
 
-        // Now run --uninstall and verify install folder, shortcut, and registry key are removed,
-        // while the player's data folder stays untouched.
-        win::uninstall(&paths, None).unwrap();
+        let update = player_data.join("update");
+        let version = update.join("versions").join("abc");
+        fs::create_dir_all(&version).unwrap();
+        fs::write(version.join("vellum_game.dll"), &dll_bytes).unwrap();
+
+        // While Vellum is open, uninstalling changes nothing, so it can be tried again.
+        let running = crate::instance::lock(&player_data).unwrap().unwrap();
+        assert_eq!(
+            crate::uninstall::run(&player_data).unwrap_err(),
+            crate::uninstall::RUNNING_ERROR
+        );
+        assert!(installed_exe.exists());
+        assert!(paths.shortcut.exists());
+        assert!(version.join("vellum_game.dll").exists());
+        assert_eq!(
+            read_reg_sz(&subkey, "DisplayName").unwrap().as_deref(),
+            Some("Vellum")
+        );
+        drop(running);
+
+        // Once it has quit, the app and its downloaded versions go and the player's data stays.
+        crate::uninstall::run(&player_data).unwrap();
+        assert!(!update.exists(), "downloaded versions should be removed");
         assert!(!install_dir.exists(), "install folder should be removed");
         assert!(!paths.shortcut.exists(), "Vellum.lnk should be removed");
         assert_eq!(

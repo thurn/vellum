@@ -427,8 +427,9 @@ Desktop hosts from interface 2.19 accept an uninstall request after the player
 confirms it in About. Cancel returns to About. The host closes the game and
 checks for another running profile before removing files. On macOS this uses the
 same uninstaller as the application menu and deletes local player data. Windows
-uses the uninstaller registered with Windows Apps. Windows and Linux keep player
-data.
+uses the uninstaller registered with Windows Apps, which also refuses while
+Vellum is running and also deletes the downloaded game versions in `update/`.
+Windows and Linux keep player data.
 
 On Linux the host removes the running installation and its updates. If the
 launcher points to this installation, Vellum asks for administrator approval

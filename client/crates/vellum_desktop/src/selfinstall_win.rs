@@ -124,11 +124,18 @@ pub fn install_from_reader<R: Read + Seek>(
     Ok(extracted.host_exe)
 }
 
-/// Removes the shortcut, registry entry, and install folder while keeping player data intact.
+/// Removes the shortcut, install folder, downloaded game versions in `update_dir`, and registry
+/// entries while keeping player data intact.
 ///
-/// When `current_exe` is inside `paths.install_dir`, schedules a hidden `cmd.exe` cleanup
-/// after this process exits so Windows releases the lock on the running executable.
-pub fn uninstall(paths: &InstallPaths, current_exe: Option<&Path>) -> Result<(), String> {
+/// Windows does not delete an executable or library that a process has loaded. When `current_exe`
+/// is inside `paths.install_dir`, or this process ran the game from `update_dir`, a hidden
+/// `cmd.exe` deletes what is left after this process exits. The registry entries go last, so
+/// that after an error Vellum is still in the Windows Apps list and the player can try again.
+pub fn uninstall(
+    paths: &InstallPaths,
+    update_dir: &Path,
+    current_exe: Option<&Path>,
+) -> Result<(), String> {
     match fs::remove_file(&paths.shortcut) {
         Ok(()) => {}
         Err(error) if error.kind() == io::ErrorKind::NotFound => {}
@@ -139,12 +146,17 @@ pub fn uninstall(paths: &InstallPaths, current_exe: Option<&Path>) -> Result<(),
             ));
         }
     }
-    delete_uninstall_entry(&paths.uninstall_subkey)?;
-    delete_uninstall_entry(&paths.scheme_subkey)?;
-
-    if !paths.install_dir.exists() {
-        return Ok(());
+    if update_dir.exists() && fs::remove_dir_all(update_dir).is_err() {
+        schedule_deferred_delete(update_dir)?;
     }
+    if paths.install_dir.exists() {
+        remove_install_dir(paths, current_exe)?;
+    }
+    delete_uninstall_entry(&paths.uninstall_subkey)?;
+    delete_uninstall_entry(&paths.scheme_subkey)
+}
+
+fn remove_install_dir(paths: &InstallPaths, current_exe: Option<&Path>) -> Result<(), String> {
     let running_from_install =
         current_exe.is_some_and(|exe| is_in_install_dir(exe, &paths.install_dir));
     if running_from_install {
@@ -162,19 +174,19 @@ pub fn uninstall(paths: &InstallPaths, current_exe: Option<&Path>) -> Result<(),
 }
 
 /// Spawns a hidden `cmd.exe` process that retries `rmdir /S /Q` after this process exits.
-fn schedule_deferred_delete(install_dir: &Path) -> Result<(), String> {
+fn schedule_deferred_delete(dir: &Path) -> Result<(), String> {
     // Pass the folder through an environment variable so cmd.exe never interprets characters
     // like `&`, `^`, or spaces inside the user's profile path as shell syntax.
     Command::new("cmd.exe")
         .current_dir(std::env::temp_dir())
-        .env("VELLUM_UNINSTALL_DIR", install_dir)
+        .env("VELLUM_UNINSTALL_DIR", dir)
         .args([
             "/C",
             "for /L %i in (1,1,20) do (rmdir /S /Q \"%VELLUM_UNINSTALL_DIR%\" >nul 2>&1 & if not exist \"%VELLUM_UNINSTALL_DIR%\" exit /b 0 & ping -n 2 127.0.0.1 >nul)",
         ])
         .creation_flags(CREATE_NO_WINDOW)
         .spawn()
-        .map_err(|error| format!("could not schedule install folder removal: {error}"))?;
+        .map_err(|error| format!("could not schedule removal of {}: {error}", dir.display()))?;
     Ok(())
 }
 
