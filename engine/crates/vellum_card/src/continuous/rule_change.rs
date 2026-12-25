@@ -16,6 +16,7 @@ mod another_cost;
 mod assigns;
 mod blocked_by;
 mod cause;
+pub mod combat_docs;
 mod crew_power;
 mod equip;
 mod exiled;
@@ -63,12 +64,8 @@ pub enum Governed {
     TakeStep(crate::TurnStep),
     /// Activating the loyalty abilities of these permanents.
     ActivateLoyaltyAbilities(Objects),
-    /// Blocking with these creatures, as "This creature can't block." says
-    /// ([CR 509.1a]): "The defending player chooses which creatures they control, if any,
-    /// will block." The players are those who would declare the block: "you", the
-    /// creatures' controller. Falter says it of a [`Group`].
-    ///
-    /// [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
+    /// Blocking with these creatures, as "This creature can't block." says.
+    /// [Rules](combat_docs#block).
     Block(Objects),
     /// Untapping these permanents, or a [`Group`], during their controller's untap step.
     UntapInUntapStep(Objects),
@@ -81,37 +78,14 @@ pub enum Governed {
     ///
     /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
     UntapDuringUntapStepOf { objects: Objects, players: Players },
-    /// The creature may block any number of attackers. This changes the limit of one in
-    /// [CR 509.1a], which says "For each of the chosen creatures, the defending player chooses one
-    /// creature for it to block". Use with [`When::AsUsual`] and read it during declaration.
-    ///
-    /// [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
+    /// The creature may block any number of attackers. [Rules](combat_docs#blockanynumber).
     BlockAnyNumber(Objects),
-    /// Attacking with these creatures, as "This creature can't attack." says ([CR 508.1c]):
-    /// "The active player checks each creature they control to see whether it's affected by any
-    /// restrictions (effects that say a creature can't attack, or that it can't attack unless
-    /// some condition is met)." A condition of the ability that names
-    /// [`Players::DefendingPlayer`], as "unless defending player controls an Island" and "if
-    /// defending player controls an untapped land" do, is asked of each player the creature
-    /// could attack, through the words of the text of the permanent with the ability: when a
-    /// text change makes Dandân's "Island" read as "Swamp", it asks for a Swamp. The players
-    /// are those who would declare the attack: "you", the creatures' controller.
-    ///
-    /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+    /// Attacking with these creatures, as "This creature can't attack." says.
+    /// [Rules](combat_docs#attack).
     Attack(Objects),
     /// Attacking "you" or a planeswalker you control with these creatures, as Eriette of the
     /// Charmed Apple's "Each creature that's enchanted by an Aura you control can't attack you
-    /// or planeswalkers you control." says. It is a restriction ([CR 508.1c]) on what each
-    /// creature attacks, so the creature may still attack another player, a planeswalker of
-    /// theirs, or a battle, whoever protects it. "You" is the controller of the permanent with
-    /// the ability, and the filter is read for them. A creature put onto the battlefield
-    /// attacking may attack them all the same ([CR 508.4c]): "A creature that's put onto the
-    /// battlefield attacking or that is stated to be attacking isn't affected by requirements or
-    /// restrictions that apply to the declaration of attackers." Made with [`When::Never`], of
-    /// the creatures a filter accepts on the battlefield.
-    ///
-    /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
-    /// [CR 508.4c]: https://yawgatog.com/resources/magic-rules/#R5084c
+    /// or planeswalkers you control." says. [Rules](combat_docs#attackyouoryourplaneswalkers).
     AttackYouOrYourPlaneswalkers(Objects),
     /// Attacking their owner with these creatures, as Alexios, Deimos of Kosmos's "can't attack its
     /// owner" says (see CR 508.1c). Their owner's planeswalkers, and battles that player protects,
@@ -352,133 +326,55 @@ pub enum Governed {
     /// and for. Made with [`When::AsUsual`] for "you". Case File Auditor.
     SpendAsAnyColorToCast(Filter),
     /// "All creatures able to block [objects] do so.": each creature able to block one of
-    /// these attackers has, for each of them, a requirement to block it ([CR 509.1c]): "The
-    /// defending player checks each creature they control to see whether it's affected by
-    /// any requirements (effects that say a creature must block, or that it must block if
-    /// some condition is met)." Made with [`When::AsUsual`]. Of the creature with the
-    /// ability ([`Objects::This`]) or the one its Aura or Equipment is attached to
-    /// ([`Objects::AttachedTo`]).
-    ///
-    /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+    /// these attackers has, for each of them, a requirement to block it.
+    /// [Rules](combat_docs#mustblock).
     MustBlock(Objects),
     /// "[Objects] must be blocked if able": one requirement for each of these attackers,
-    /// obeyed when one or more creatures block it ([CR 509.1c]): "If the number of
-    /// requirements that are being obeyed is fewer than the maximum possible number of
-    /// requirements that could be obeyed without disobeying any restrictions, the
-    /// declaration of blockers is illegal." Made with [`When::AsUsual`], usually by an effect
-    /// about its target for a turn.
-    ///
-    /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+    /// obeyed when one or more creatures block it. [Rules](combat_docs#mustbeblocked).
     MustBeBlocked(Objects),
     /// These attackers can be blocked only as `by` allows: by the creatures a filter accepts
-    /// or refuses, by enough or few enough creatures, or by no creature with greater power
-    /// ([CR 509.1b]). Made with [`When::AsUsual`]. Said of the creatures a filter accepts
-    /// (`Objects::All` on the battlefield), the declaration of blockers reads it from the
-    /// permanents and emblems that make it, as the Ring's "Your Ring-bearer ... can't be
-    /// blocked by creatures with greater power." is.
-    ///
-    /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+    /// or refuses, by enough or few enough creatures, or by no creature with greater power.
+    /// [Rules](combat_docs#blockedby).
     BlockedBy { attackers: Objects, by: BlockedBy },
-    /// These blockers can block only attackers accepted by the filter ([CR 509.1b]).
-    /// Made with [`When::AsUsual`].
-    ///
-    /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+    /// These blockers can block only attackers accepted by the filter.
+    /// [Rules](combat_docs#blocksonly).
     BlocksOnly {
         blockers: Objects,
         attackers: &'static Filter,
     },
-    /// The creatures `Objects` names can attack as though they didn't have defender (see
-    /// [CR 702.3b]). Made with [`When::AsUsual`]. Drowsing Tyrannodon (with a condition), Wall
-    /// of One Thousand Cuts (this turn), High Alert, Assault Formation.
-    ///
-    /// [CR 702.3b]: https://yawgatog.com/resources/magic-rules/#R7023b
+    /// The creatures `Objects` names can attack as though they didn't have defender.
+    /// [Rules](combat_docs#attackdespitedefender).
     AttackDespiteDefender(Objects),
-    /// "[Objects] attacks each combat if able": a requirement of each of these creatures
-    /// ([CR 508.1d]): "The active player checks each creature they control to see whether
-    /// it's affected by any requirements (effects that say a creature attacks if able, or
-    /// that it attacks if some condition is met)." Made with [`When::AsUsual`]. Or of a [`Group`].
-    ///
-    /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
+    /// "[Objects] attacks each combat if able": a requirement of each of these creatures.
+    /// [Rules](combat_docs#mustattack).
     MustAttack(Objects),
     /// "[Objects] blocks this turn if able": a requirement that each of these creatures blocks,
-    /// whatever attacker it blocks ([CR 509.1c]): "The defending player checks each creature they
-    /// control to see whether it's affected by any requirements (effects that say a creature must
-    /// block, or that it must block if some condition is met)." One that is tapped or can't block
-    /// any attacker can obey none, so the requirement asks nothing of it. [`Governed::MustBlock`]
-    /// is about the attacker everyone must block, and [`Governed::BlocksIfAble`] names the one
-    /// attacker. Made with [`When::AsUsual`]. Culvert Ambusher. "Attacks or blocks this turn if
-    /// able" is this beside [`Governed::MustAttack`].
-    ///
-    /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+    /// whatever attacker it blocks. [Rules](combat_docs#blocksanyifable).
     BlocksAnyIfAble(Objects),
-    /// The creature an effect goaded ([CR 701.15b]): "A goaded creature attacks each combat
-    /// if able and attacks a player other than the controller of the permanent, spell, or
-    /// ability that caused it to be goaded if able." Only [`crate::Effect::Goad`] starts it,
-    /// as [`GOADED`], on each creature it goads until the goading player's next turn, so it
-    /// names no objects: each effect that started it is about one creature and was made by
-    /// one player.
-    ///
-    /// [CR 701.15b]: https://yawgatog.com/resources/magic-rules/#R70115b
+    /// The creature an effect goaded. [Rules](combat_docs#goaded).
     Goaded,
     /// "[Creatures] can't attack or block alone": a restriction on each of these creatures
-    /// as an attacker if `attack`, and as a blocker if `block`, broken when it is the only
-    /// creature declared ([CR 508.1c]): "The active player checks each creature they control
-    /// to see whether it's affected by any restrictions (effects that say a creature can't
-    /// attack, or that it can't attack unless some condition is met)." And blocking
-    /// ([CR 509.1b]): "If any restrictions are being disobeyed, the declaration of blockers
-    /// is illegal." Made with [`When::AsUsual`].
-    ///
-    /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
-    /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+    /// as an attacker if `attack`, and as a blocker if `block`. [Rules](combat_docs#alone).
     Alone {
         attack: bool,
         block: bool,
         creatures: Objects,
     },
     /// "No more than [n] creatures can attack each combat", and the same of blocking: a
-    /// restriction on the declaration as a whole ([CR 508.1c], [CR 509.1b]), at most
-    /// `attackers` attackers and at most `blockers` blockers where each is given. Made with
-    /// [`When::AsUsual`] for each player.
-    ///
-    /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
-    /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+    /// restriction on the declaration as a whole. [Rules](combat_docs#combatlimit).
     CombatLimit {
         attackers: Option<u8>,
         blockers: Option<u8>,
     },
     /// "Creatures can't attack you unless their controller pays [cost] for each creature they
-    /// control that's attacking you": a cost to attack the players it applies to, paid once
-    /// for each creature attacking them ([CR 508.1h]): "If any of the chosen creatures require
-    /// paying costs to attack, or if any optional costs to attack were chosen, the active
-    /// player determines the total cost to attack." A requirement to attack that only paying
-    /// it could obey need not be ([CR 508.1d]): "If a creature can't attack unless a player
-    /// pays a cost, that player is not required to pay that cost". Made with
-    /// [`When::AsUsual`] for "you".
-    ///
-    /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
-    /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
+    /// control that's attacking you": a cost to attack the players it applies to.
+    /// [Rules](combat_docs#attackcost).
     AttackCost(ManaCost),
-    /// "Creatures can't attack you or planeswalkers you control unless their controller pays [cost]
-    /// for each of those creatures": [`Governed::AttackCost`], owed too for each creature that
-    /// attacks a planeswalker the player controls ([CR 508.1h]): "If any of the chosen creatures
-    /// require paying costs to attack, or if any optional costs to attack were chosen, the active
-    /// player determines the total cost to attack." Attacking a battle costs nothing. Made with
-    /// [`When::AsUsual`] for "you", as Archangel of Tithes says it while it is untapped.
-    ///
-    /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
+    /// "Creatures can't attack you or planeswalkers you control unless their controller pays
+    /// [cost] for each of those creatures". [Rules](combat_docs#attackcostwithplaneswalkers).
     AttackCostWithPlaneswalkers(ManaCost),
     /// "Creatures can't block unless their controller pays [cost] for each of those creatures": a
-    /// cost to block, paid once for each creature that blocks, however many attackers it blocks
-    /// ([CR 509.1d]): "If any of the chosen creatures require paying costs to block, the
-    /// defending player determines the total cost to block." A requirement to block need not be
-    /// obeyed by paying it ([CR 509.1c]): "If a creature can't block unless a player pays a cost,
-    /// that player is not required to pay that cost". Made with [`When::AsUsual`] for each player,
-    /// as Archangel of Tithes says it while it is attacking. The cost must be generic mana, as on
-    /// every such card: a colored symbol could be paid with life ([`Governed::LifeForMana`]),
-    /// which this payment does not ask.
-    ///
-    /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
-    /// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
+    /// cost to block. [Rules](combat_docs#blockcost).
     BlockCost(ManaCost),
     /// "You may play [n] additional lands on each of your turns": more land plays each turn
     /// for the players it applies to ([CR 305.2]): "A player can normally play one land during
@@ -512,28 +408,12 @@ pub enum Governed {
     PlayFromZone { zones: ZoneSet },
     /// Matching cards in these zones can't enter the battlefield (see CR 101.2).
     EnterFromZone { objects: Filter, from: ZoneSet },
-    /// "[Objects] attacks [player] this turn if able": a requirement of each of these creatures
-    /// ([CR 508.1d]): "The active player checks each creature they control to see whether
-    /// it's affected by any requirements (effects that say a creature attacks if able, or
-    /// that it attacks if some condition is met)." It is obeyed only by attacking one of the
-    /// rule change's `players`, read for the creature's owner as "you": the player who made a
-    /// token is its owner ([CR 111.2]), so the copies encore makes must attack an opponent of
-    /// the player who activated it (Trove Tracker). [`Players::EachPlayer`] is "a player". Made
-    /// with [`When::AsUsual`] by a resolving effect about the creatures it names.
-    ///
-    /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
-    /// [CR 111.2]: https://yawgatog.com/resources/magic-rules/#R1112
+    /// "[Objects] attacks [player] this turn if able": a requirement of each of these creatures.
+    /// [Rules](combat_docs#attacksplayerifable).
     AttacksPlayerIfAble(Objects),
     /// "Each creature attacks each combat if able and attacks a player other than you if
-    /// able": two requirements of each creature a filter accepts, whoever controls it
-    /// ([CR 508.1d]), one obeyed by attacking and one by attacking a player other than the
-    /// rule's player. They are goad's requirements without the designation (see
-    /// [CR 701.15b]). A resolving effect starts it, with [`When::AsUsual`] for "you", and
-    /// the declaration of attackers finds the creatures, so one that enters later has the
-    /// requirements too.
-    ///
-    /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
-    /// [CR 701.15b]: https://yawgatog.com/resources/magic-rules/#R70115b
+    /// able": two requirements of each creature a filter accepts, whoever controls it.
+    /// [Rules](combat_docs#attacksothersifable).
     AttacksOthersIfAble(Objects),
     /// "You may cast [filter] spells from the top of your library": the top card of the
     /// library of each player it applies to may be cast if the filter accepts it, with its
@@ -616,28 +496,11 @@ pub enum Governed {
         changed: &'static [super::Modification],
     },
     /// Blocking these attacking creatures, as "This creature can't be blocked." and Kappa
-    /// Cannoneer's "It can't be blocked this turn." say ([CR 509.1b]): "The defending player
-    /// checks each creature they control to see whether it's affected by any restrictions
-    /// (effects that say a creature can't block, or that it can't block unless some condition
-    /// is met)." Made with [`When::AsUsual`], for "you", the attackers'
-    /// controller. Phantom Warrior has it, and Deepchannel Mentor of a [`Group`].
-    ///
-    /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+    /// Cannoneer's "It can't be blocked this turn." say. [Rules](combat_docs#beblocked).
     BeBlocked(Objects),
     /// "[Blockers] block [attackers] this combat if able": for each pair of a blocker and an
-    /// attacker these name, a requirement that the blocker block that attacker
-    /// ([CR 509.1c]): "If the number of requirements that are being obeyed is fewer than the
-    /// maximum possible number of requirements that could be obeyed without disobeying any
-    /// restrictions, the declaration of blockers is illegal." A blocker that is tapped or
-    /// can't block that attacker can obey none, so the requirement asks nothing of it. Only a
-    /// resolving effect starts it, which settles both sides as it resolves (as a target and
-    /// "this creature" are read then), so it is about one attacker even after that attacker
-    /// changes. Made with [`When::AsUsual`]. Provoke says it of its target and its creature
-    /// ([CR 702.39a]), Avalanche Tusker of "target creature" and "it", and Hunt Down and
-    /// Rimehorn Aurochs of two targets.
-    ///
-    /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
-    /// [CR 702.39a]: https://yawgatog.com/resources/magic-rules/#R70239a
+    /// attacker these name, a requirement that the blocker block that attacker.
+    /// [Rules](combat_docs#blocksifable).
     BlocksIfAble {
         blockers: Objects,
         attackers: Objects,
@@ -676,13 +539,7 @@ pub enum Governed {
     CrewsWith { creatures: Objects, by: CrewPower },
     /// Attacking and blocking with these creatures, as Pacifism's "Enchanted creature can't
     /// attack or block." and Blind-Spot Giant's "This creature can't attack or block unless you
-    /// control another Giant." say. It is a restriction on attacking ([CR 508.1c]) and on blocking
-    /// ([CR 509.1b]). The rules read it wherever they read [`Governed::Attack`] and
-    /// [`Governed::Block`], so one static ability says both, as Arrest's and Bound in Silence's
-    /// first sentences do. The players are the creatures' controller: "you".
-    ///
-    /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
-    /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+    /// control another Giant." say. [Rules](combat_docs#attackorblock).
     AttackOrBlock(Objects),
     /// The "legend rule" ([CR 704.5j]): "If two or more legendary permanents with the same name
     /// are controlled by the same player, that player chooses one of them, and the rest are put
@@ -730,20 +587,11 @@ pub enum Governed {
     /// [CR 116.2b]: https://yawgatog.com/resources/magic-rules/#R1162b
     TurnFaceUp(Objects),
     /// "The Aetherspark can't be attacked": creatures can't be declared attacking the
-    /// planeswalker (see [CR 508.1c]). A creature an effect puts onto the battlefield attacking
-    /// may still attack it ([CR 508.4c]): "A creature that's put onto the battlefield attacking or
-    /// that is stated to be attacking isn't affected by requirements or restrictions that apply
-    /// to the declaration of attackers." One that attacks it already goes on doing so. Made with
-    /// [`When::Never`] for "you" as a static ability of the planeswalker, whose condition is
-    /// the ability's own.
-    ///
-    /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
-    /// [CR 508.4c]: https://yawgatog.com/resources/magic-rules/#R5084c
+    /// planeswalker. [Rules](combat_docs#beattacked).
     BeAttacked(Objects),
     /// "They can't attack you or planeswalkers you control this turn.": no creature can be declared
-    /// attacking the player this applies to or a planeswalker they control (see CR 508.1c). A
-    /// battle they protect may still be attacked, and earlier attacks go on. Started by a resolving
-    /// effect with [`When::Never`] for "you". Sandswirl Wanderglyph.
+    /// attacking the player this applies to or a planeswalker they control.
+    /// [Rules](combat_docs#beattackedwithplaneswalkers).
     BeAttackedWithPlaneswalkers,
     /// "If a triggered ability of an Ally you control triggers, that ability triggers an
     /// additional time.", which [`TriggerSources`] describes. Made with [`When::AsUsual`].

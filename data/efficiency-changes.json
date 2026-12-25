@@ -3975,5 +3975,10 @@
     "label": "Three engine files within 60 lines of the 860-line landing limit (`render/clauses.rs`, `render/replacements.rs` and `derive/mod.rs`) now keep their stable methods in submodules, so a finished change is no longer refused when its lines join what landed meanwhile. Judge it by landings that `source:file-length` refuses on these files.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The long explanations of the attacking and blocking variants of `Governed` moved from `rule_change.rs` to a documentation-only module, so a change that adds a rule kind is no longer refused when the file passes 860 lines. Judge it by landings that `source:file-length` refuses on this file.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]
