@@ -42,42 +42,26 @@ pub mod scenarios {
 
     const SPELL: &str = Card::SeeDouble;
     const CREATURE: &str = Prop::GreenWhiteCreature;
-    const POWER: &str = Card::DisplayOfPower;
-    const LANDS: [&str; 4] = [Card::Island; 4];
-
     const fn mode(n: u8) -> Action {
         ME.answers(DecisionKind::Mode, Pick::Number { n: n as u64 })
     }
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::setup()
-            .hand(P0, &[SPELL])
-            .battlefield(P0, &LANDS)
-            .graveyard(P1, &[Card::Plains; 8])
-            .battlefield(P1, &[CREATURE])
-            .titled("See Double takes both modes and copies a creature")
-            .actions(&[
-                ME.casts(SPELL),
-                mode(0),
-                mode(1),
-                Resolve,
-                ME.controls(CREATURE, 1),
-                THEM.controls(CREATURE, 1),
-            ]),
-        Scenario::setup()
-            .hand(P0, &[SPELL, POWER])
-            .battlefield(P0, &[Card::Island; 4])
-            .battlefield(P0, &[Card::Mountain; 3])
-            .battlefield(P1, &[CREATURE])
-            .titled("See Double can't be copied")
-            .actions(&[
-                ME.casts(SPELL),
-                mode(1),
-                ME.casts(POWER),
-                ME.targets(SPELL),
-                Resolve,
-                Resolve,
-                ME.controls(CREATURE, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::setup()
+        .hand(P0, &[SPELL, SPELL])
+        .battlefield(P0, &[Card::Island; 8])
+        .graveyard(P1, &[Card::Plains; 8])
+        .battlefield(P1, &[CREATURE])
+        .titled("See Double takes both modes and can't copy another See Double")
+        .actions(&[
+            ME.casts(SPELL),
+            mode(1),
+            ME.casts(SPELL),
+            mode(0),
+            mode(1),
+            Resolve,
+            ME.controls(CREATURE, 1),
+            Resolve,
+            ME.controls(CREATURE, 2),
+            THEM.controls(CREATURE, 1),
+        ])];
 }

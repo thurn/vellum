@@ -3537,5 +3537,21 @@
     "extra": [
       "1"
     ]
+  },
+  "See Double": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"This spell can't be copied\" on a modal spell, which the ability still carries and a scenario observes. It says \"an opponent has eight or more cards\" as the greatest count among your opponents being at least 8.",
+    "missing": [
+      "can't",
+      "copied",
+      "opponent"
+    ],
+    "extra": [
+      "among",
+      "cast",
+      "every-opponent",
+      "greatest",
+      "your"
+    ]
   }
 }
