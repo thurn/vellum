@@ -2947,6 +2947,12 @@
   },
   {
     "oracle": "forge",
+    "card": "Orcish Medicine",
+    "scenario": "generated 10: cast with Glorious Anthem for 0/0 token from hand",
+    "gap": "After the answer to which keyword the creature gains, the generated script resolves once more, and Forge, which finished the spell as it took the answer, has an empty stack."
+  },
+  {
+    "oracle": "forge",
     "card": "Reluctant Role Model",
     "scenario": "generated 36: wait for a step on the battlefield",
     "gap": "After the answer to which counter to put, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."

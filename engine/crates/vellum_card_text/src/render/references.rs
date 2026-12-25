@@ -313,6 +313,7 @@ impl Ctx {
         }
         match objects {
             Objects::Those if self.revealed_card => "that card's".to_owned(),
+            Objects::Those if self.amassed => "the amassed Army's".to_owned(),
             Objects::Those => if self.plural { "their" } else { "its" }.to_owned(),
             Objects::TriggeredOn
                 if self.trigger.is_some_and(|trigger| {
