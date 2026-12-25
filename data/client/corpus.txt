@@ -992,6 +992,13 @@ bark-knuckle-boxer/sees-the-fourth-mana-while-a-static-ability-reads-a-tally
 barter-in-blood/takes-two-creatures-of-each-players-choice
 barter-in-blood/takes-two-creatures-of-each-players-choice-0
 barter-in-blood/takes-two-creatures-of-each-players-choice-ask-3
+basalt-monolith/ability-2
+basalt-monolith/bounced
+basalt-monolith/lands-tapped
+basalt-monolith/s-own-mana-pays-to-untap-it
+basalt-monolith/stops-main
+basalt-monolith/stops-their-end
+basalt-monolith/three-lands-untap-a-tapped-basalt-monolith
 basilica-screecher/drains-nothing-with-no-mana-left
 basilica-screecher/drains-only-the-opponent-when-nobody-can-gain-life
 basilica-screecher/extorts-as-lightning-bolt-is-cast
