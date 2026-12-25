@@ -1,0 +1,28 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Act of Treason {2}{R}
+//! Sorcery
+//!
+//! Gain control of target creature until end of turn. Untap that creature. It gains haste until end
+//! of turn. (It can attack and {T} this turn.)
+// End of the generated card header.
+// Provisional (unread 379c9a61c9e7, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::ActOfTreason
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&sequence(&[
+            modify(target(), &[Modification::Control], Duration::EndOfTurn),
+            Effect::Untap(target()),
+            modify(
+                target(),
+                &[Modification::AddKeywords(Keywords::HASTE)],
+                Duration::EndOfTurn,
+            ),
+        ]))])
+    .wordings(&[Wording::of(0).refers(&[
+        (0, Reference::That(ReferenceNoun::Creature)),
+        (1, Reference::It),
+    ])])
+    .card();
