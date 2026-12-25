@@ -120,6 +120,7 @@ impl Effect {
             | Effect::ExileUntil { .. }
             | Effect::Fateseal { .. }
             | Effect::Wish { .. }
+            | Effect::Bring(_)
             | Effect::Search { .. }
             | Effect::SearchZones { .. }
             | Effect::GainLife { .. }

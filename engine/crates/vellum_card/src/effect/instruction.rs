@@ -185,10 +185,7 @@ pub enum Effect {
         /// alternative, or at all for any other filter.
         other: bool,
     },
-    /// "Return [objects] to their owners' hands"
-    /// ([CR 400.3](https://yawgatog.com/resources/magic-rules/#R4003)): "If an object would go to
-    /// any library, graveyard, or hand other than its owner's, it goes to its owner's
-    /// corresponding zone."
+    /// "Return [objects] to their owners' hands" (see CR 400.3).
     ReturnToHand(Objects),
     /// "Put [objects] into their owners' graveyards" (CR 400.3), from wherever they are, by no
     /// keyword action: one put there from exile was not destroyed, sacrificed, milled or discarded.
@@ -833,6 +830,8 @@ pub enum Effect {
     RollAgain,
     /// "[Player] creates [count] X/X [token] tokens, where X is [size]" ([`super::SizedTokens`]).
     CreateSizedTokens(&'static super::SizedTokens),
+    /// Cards or tokens brought somewhere in steps of their own ([`super::Bring`]).
+    Bring(super::Bring),
     /// "Create a [token], then put [n] [kind] counters on it" ([`super::CounteredTokens`]).
     CreateTokensWithCounters(&'static super::CounteredTokens),
     /// "Manifest" or "cloak" cards ([`super::face_down::Manifest`]; see CR 701.40, CR 701.58).

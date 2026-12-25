@@ -338,23 +338,37 @@ fn attacked_players<L: Layout>(run: &mut Run<'_, '_, L>, arrival: Arrival) -> Pl
 pub(crate) fn create_sized_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     sized: &vellum_card::SizedTokens,
+    arrival: Arrival,
 ) -> Result<Outcome<L>, Stop> {
     let count = run.scene().amount(sized.count)?;
     if count.is_zero() {
         return Ok(Outcome::NOTHING);
     }
     let size = run.scene().amount(sized.size)?;
+    let defending = attacked_players(run, arrival);
     let who = run.scene().players(sized.player);
-    if who.sole().is_none() {
+    if who.sole().is_none() && arrival.attacking.is_none() {
         let what = predefined(run.game().table, sized.token);
-        let tokens = create_for(run, who, &[(what, count, size)], Arrival::NONE)?;
+        let tokens = create_for(run, who, &[(what, count, size)], arrival)?;
         return Ok(Outcome::acted_on(run.state(), tokens));
     }
+    let arrival = (arrival, arrival::counters(run, arrival)?);
     let mut tokens = Bitboard::EMPTY;
     for player in run.state().players_in_turn_order(who) {
-        let game = run.game();
+        let (game, resolution) = run.resolving();
         let what = predefined(game.table, sized.token);
-        tokens |= create_sized(game, player, what, count, size)?;
+        tokens |= arrival::arrive(
+            game,
+            resolution,
+            player,
+            arrival,
+            defending,
+            |game, entry, may_stack| {
+                let entry = Entry { x: size, ..entry };
+                let may_stack = may_stack && size.is_zero();
+                create_batch(game, player, what, count, entry, may_stack)
+            },
+        )?;
     }
     Ok(Outcome::acted_on(run.state(), tokens))
 }

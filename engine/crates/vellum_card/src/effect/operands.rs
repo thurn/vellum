@@ -487,10 +487,14 @@ impl Effect {
             Effect::AddManaInAnyCombinationOf(mana) => Operands::of_players(&mana.player)
                 .objects(&mana.colors_of)
                 .amount(&mana.count),
-            Effect::CreateSizedTokens(sized) => Operands {
+            Effect::CreateSizedTokens(sized)
+            | Effect::Bring(super::Bring::SizedTokensArriving(sized, _)) => Operands {
                 size: Some(&sized.size),
                 ..Operands::of_players(&sized.player).amount(&sized.count)
             },
+            Effect::Bring(super::Bring::SearchZonesOrOutside { filter }) => {
+                Operands::of_players(&Players::You).filter(Some(filter))
+            }
             Effect::CreateTokensWithCounters(made) => Operands {
                 size: Some(&made.counters),
                 ..Operands::of_players(&made.player).amount(&made.count)
@@ -554,7 +558,8 @@ impl Effect {
             | Effect::KeepByTypeSacrificeRest { players, among, .. }
             | Effect::Choice(
                 crate::ChoiceEffect::ChooseForEachPlayer { players, among, .. }
-                | crate::ChoiceEffect::ChooseOneForEachPlayer { players, among, .. },
+                | crate::ChoiceEffect::ChooseOneForEachPlayer { players, among, .. }
+                | crate::ChoiceEffect::ChooseCardInEachGraveyard { players, among, .. },
             ) => {
                 Operands::of_players(players).filter(Some(among))
             }
@@ -601,7 +606,8 @@ impl Effect {
                 ..Operands::of_objects(objects)
             },
             Effect::Discover { player, value, .. } => Operands::of_players(player).amount(value),
-            Effect::RevealUntil { player, filter, .. } => {
+            Effect::RevealUntil { player, filter, .. }
+            | Effect::Bring(super::Bring::ExileUntilCastOne { player, filter, .. }) => {
                 Operands::of_players(player).filter(Some(filter))
             }
             Effect::ExileUntil {

@@ -70,6 +70,7 @@ impl Effect {
                 times: stop.times(),
             },
             Effect::ExileUntil { when_found, .. } => Branches::Within(when_found),
+            Effect::Bring(super::Bring::ExileUntilCastOne { cast, .. }) => Branches::Within(cast),
             Effect::ForEachColor(body) => Branches::Within(body),
             Effect::Discover {
                 then: Some(then), ..
@@ -132,6 +133,7 @@ impl Effect {
             | Effect::Dig { .. }
             | Effect::Fateseal { .. }
             | Effect::Wish { .. }
+            | Effect::Bring(_)
             | Effect::Search { .. }
             | Effect::SearchZones { .. }
             | Effect::Draw { .. }
@@ -368,6 +370,7 @@ impl Effect {
             | Effect::ExileUntil { .. }
             | Effect::Fateseal { .. }
             | Effect::Wish { .. }
+            | Effect::Bring(_)
             | Effect::Search { .. }
             | Effect::SearchZones { .. }
             | Effect::Draw { .. }
@@ -714,6 +717,7 @@ impl Effect {
             | Effect::ExileUntil { .. }
             | Effect::Fateseal { .. }
             | Effect::Wish { .. }
+            | Effect::Bring(_)
             | Effect::Search { .. }
             | Effect::SearchZones { .. }
             | Effect::Draw { .. }

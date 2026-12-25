@@ -57,6 +57,14 @@ pub enum ChoiceEffect {
         among: Filter,
         prompt: Prompt,
     },
+    /// "For each player, choose a [card `among` accepts] in that player's graveyard": as
+    /// [`ChoiceEffect::ChooseOneForEachPlayer`], but of a card in each graveyard. Breach the
+    /// Multiverse.
+    ChooseCardInEachGraveyard {
+        players: Players,
+        among: Filter,
+        prompt: Prompt,
+    },
     /// "Create your choice of a [token], a [token], or a [token]": the ability's controller
     /// chooses one of `tokens` as the instruction is reached ([CR 608.2d]), and creates one.
     /// The card's text has no "choose one", so the ability is not modal ([CR 700.2]) and

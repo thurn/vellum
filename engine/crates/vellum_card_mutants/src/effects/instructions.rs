@@ -849,7 +849,9 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         | Effect::GrantTrigger { player: None, .. }
         // Its choice and its counters have their own.
         | Effect::RollAgain
-        | Effect::ForEachColor(_) => {}
+        | Effect::ForEachColor(_)
+        // What it brings is fixed by the card's whole clause.
+        | Effect::Bring(_) => {}
     }
     out
 }

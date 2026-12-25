@@ -250,6 +250,7 @@ pub(super) fn entering<L: Layout>(
                 // each pair and multiplied: the check admits no other product here.
                 | Amount::Times(..)
                 | Amount::DividedBy { .. }
+                | Amount::Times(_, Amount::Count(Objects::Convoked))
                 | Amount::Count(
                     Objects::All {
                         zone: vellum_card::Zone::Battlefield,

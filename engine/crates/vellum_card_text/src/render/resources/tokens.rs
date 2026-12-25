@@ -31,6 +31,21 @@ impl Ctx {
     /// "Create an X/X blue Shark creature token with flying", with ", where X is [size]" when
     /// the size is another amount ([`crate::Effect::CreateSizedTokens`]).
     pub(in crate::render) fn create_sized_tokens(&mut self, sized: &crate::SizedTokens) -> String {
+        self.sized_tokens_arriving(sized, crate::effect::Arrival::NONE)
+    }
+
+    /// [`Ctx::create_sized_tokens`], of tokens that arrive as `arrival` says: "create a tapped
+    /// and attacking X/X green Dinosaur creature token with trample".
+    pub(in crate::render) fn sized_tokens_arriving(
+        &mut self,
+        sized: &crate::SizedTokens,
+        arrival: crate::effect::Arrival,
+    ) -> String {
+        let adjectives = match (arrival.tapped, arrival.attacking.is_some()) {
+            (true, true) => "tapped and attacking ",
+            (true, false) => "tapped ",
+            _ => "",
+        };
         // Only one card's owner can be meant: "the exiled card's owner creates ...".
         if sized.player == Players::OwnerOf(crate::Objects::ExiledWithThis) {
             let tokens = self.sized_tokens(sized.token, sized.count, "", Some("X/X"));
@@ -46,7 +61,7 @@ impl Ctx {
             return format!("the exiled card's owner creates {tokens}, where X is {size}");
         }
         self.clause(sized.player, ("create", "creates"), |c| {
-            let tokens = c.sized_tokens(sized.token, sized.count, "", Some("X/X"));
+            let tokens = c.sized_tokens(sized.token, sized.count, adjectives, Some("X/X"));
             // "X" is said "ex": "an X/X".
             let tokens = match tokens.strip_prefix("a X/X") {
                 Some(rest) => format!("an X/X{rest}"),

@@ -470,7 +470,8 @@ pub(super) fn instruction<L: Layout>(
         | Effect::AdditionalStepPhases(..)
         | Effect::AdditionalPhases { .. }
         | Effect::ExtraTurn(..)
-        | Effect::Wish { .. } => (MAY, Bitboard::EMPTY),
+        | Effect::Wish { .. }
+        | Effect::Bring(_) => (MAY, Bitboard::EMPTY),
     };
     let (game, resolution) = run.resolving();
     let agreed = resolution.described_by(described, |resolution| {

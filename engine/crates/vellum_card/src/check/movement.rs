@@ -102,6 +102,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::ExileUntil { .. }
         | Effect::Fateseal { .. }
         | Effect::Wish { .. }
+        | Effect::Bring(_)
         | Effect::Search { .. }
         | Effect::SearchZones { .. }
         | Effect::Draw { .. }

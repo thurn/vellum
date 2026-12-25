@@ -41,6 +41,7 @@ impl Ctx {
             .or_else(|| self.shuffle_then_mill(effect, next))
             .or_else(|| self.counter_on_one_of_targets(effect, next))
             .or_else(|| self.chosen_then_countered(effect, next))
+            .or_else(|| self.chosen_then_copied(effect, next))
             .or_else(|| super::chosen::exiled_from_graveyard_with_counter(effect, next))
             .or_else(|| self.exiled_with_counter(effect, next))
             .or_else(|| self.this_way_pair(effect, next))

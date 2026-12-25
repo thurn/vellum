@@ -25,6 +25,13 @@ impl Ctx {
                 "{this} enters with {counters} on it for each {group} spent to cast it"
             );
         }
+        // "Two +1/+1 counters on it for each creature that convoked it".
+        if let Amount::Times(times, &Amount::Count(&Objects::Convoked)) = n {
+            let counters = self.count_of(Amount::Fixed(times), &singular, &format!("{singular}s"));
+            return format!(
+                "{this} enters with {counters} on it for each creature that convoked it"
+            );
+        }
         if let Amount::Count(objects) = n {
             let each = self.one_of_counted(*objects);
             return format!(

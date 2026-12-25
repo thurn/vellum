@@ -310,6 +310,14 @@ fn opening_paragraphs(
     if let Some(condition) = face.flash_if {
         lines.push(ctx.flash_permission(*condition));
     }
+    // A spell with no mana cost to show its colors says them: "Awaken the Maelstrom is all
+    // colors."
+    if !face.has_mana_cost
+        && face.colors == crate::Colors::ALL
+        && face.types.intersects(Types::INSTANT.union(Types::SORCERY))
+    {
+        lines.push(format!("{} is all colors.", face.name));
+    }
     if face.keywords.contains(Keywords::DEVOID) {
         lines.push("Devoid (This card has no color.)".to_owned());
     }

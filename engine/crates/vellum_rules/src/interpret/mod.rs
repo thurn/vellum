@@ -7,6 +7,7 @@
 //!
 //! Implements: CR 101.4, CR 608.2c
 
+pub(crate) mod bring;
 pub(crate) mod catalog;
 pub mod choices;
 mod choose;

@@ -90,6 +90,7 @@ impl Effect {
             | Effect::Dig { .. }
             | Effect::Fateseal { .. }
             | Effect::Wish { .. }
+            | Effect::Bring(_)
             | Effect::Search { .. }
             | Effect::SearchZones { .. }
             | Effect::MayCast { .. }
@@ -398,6 +399,7 @@ impl Effect {
             | Effect::ExileUntil { .. }
             | Effect::Fateseal { .. }
             | Effect::Wish { .. }
+            | Effect::Bring(_)
             | Effect::Search { .. }
             | Effect::SearchZones { .. }
             | Effect::Draw { .. }

@@ -8,6 +8,7 @@ use vellum_card::{Amount, Objects};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::card::Words;
+use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::interpret::known_mana_value;
 use crate::layout::Layout;
@@ -73,6 +74,12 @@ pub(super) fn compared<L: Layout>(
         // graveyard counts itself, and tokens aren't cards.
         let words = source.map_or(Words::NONE, |this| s.words_of(this.slot));
         u64::try_from(s.graveyard_cards_passing(t, scope, Some(you), filter, &words)).ok()
+    } else if let Amount::Count(Objects::All { filter, .. }) = *amount {
+        // "The number of lands you control", of the ability's controller, read as targets are
+        // chosen and again on resolution (see CR 608.2b).
+        let words = source.map_or(Words::NONE, |this| s.words_of(this.slot));
+        let permanents = s.permanents().slots();
+        Some(filter.select(s, t, permanents, you, &words).count().into())
     } else {
         unreachable!("the definition check refuses another amount on a target")
     }

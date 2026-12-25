@@ -17,7 +17,7 @@ use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
-use crate::state::StackEntry;
+use crate::state::{StackEntry, Zone, ZoneKey};
 use crate::table::GameTable;
 use crate::zones::{
     counters::{self, Putter},
@@ -44,6 +44,11 @@ pub(super) fn instruction<L: Layout>(
             among,
             prompt,
         } => for_each_player(run, players, among, prompt, true),
+        ChoiceEffect::ChooseCardInEachGraveyard {
+            players,
+            among,
+            prompt,
+        } => in_each_graveyard(run, players, among, prompt),
         ChoiceEffect::CreateOneOf { tokens } => create_one_of(run, tokens),
         ChoiceEffect::NoteUnnotedCreatureType => note_type(run),
         ChoiceEffect::PutOrRemoveCounter { on, kind } => put_or_remove(run, on, kind),
@@ -211,6 +216,37 @@ fn separate_permanents<L: Layout>(
             choices::choose_pile(game, resolution, chooser, first, prompt)
         })?;
         chosen |= if takes_first { first } else { second };
+    }
+    Ok(Outcome::acted_on(run.state(), chosen))
+}
+
+/// "For each player, choose a creature or planeswalker card in that player's graveyard." The
+/// ability's controller makes every choice as the instruction is reached (see [CR 608.2d]), in
+/// turn order from the active player. A player with no such card is passed over. The outcome is
+/// every card chosen, for the next instruction to move at once.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+fn in_each_graveyard<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    among: Filter,
+    prompt: Prompt,
+) -> Result<Outcome<L>, Stop> {
+    let you = run.you();
+    let mut chosen = Bitboard::EMPTY;
+    for player in run.in_turn_order(players) {
+        let graveyard = run.state().zone(ZoneKey::Of(player, Zone::Graveyard));
+        let theirs = run
+            .scene()
+            .passing(run.state().only_cards(graveyard), among);
+        if theirs.is_empty() {
+            continue;
+        }
+        let (game, resolution) = run.resolving();
+        let picked = resolution.described_by(among, |resolution| {
+            choices::pick(game, resolution, you, theirs, prompt)
+        })?;
+        chosen.insert(picked);
     }
     Ok(Outcome::acted_on(run.state(), chosen))
 }

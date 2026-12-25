@@ -137,6 +137,43 @@ impl Ctx {
         Some(format!("put {counters} on {chosen}"))
     }
 
+    /// "Create a token that's a copy of a permanent you control", of a choice among permanents
+    /// and a copy of the one chosen.
+    pub(super) fn chosen_then_copied(&mut self, choose: &Effect, copy: &Effect) -> Option<String> {
+        let (
+            &Effect::Choose {
+                player: Players::You,
+                among:
+                    Objects::All {
+                        zone: crate::Zone::Battlefield,
+                        filter,
+                    },
+                optional: false,
+                hidden: false,
+                prompt,
+            },
+            &Effect::CreateCopies {
+                player: Players::You,
+                of: Objects::Those,
+                count: Amount::Fixed(1),
+                except: None,
+                arrival,
+            },
+        ) = (choose, copy)
+        else {
+            return None;
+        };
+        if prompt.most != 1 || *arrival != crate::effect::Arrival::NONE {
+            return None;
+        }
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = false;
+        let permanent = super::super::filters::Kind::Permanent;
+        let chosen = self.noun(filter, permanent).indefinite(permanent);
+        Some(format!("create a token that's a copy of {chosen}"))
+    }
+
     /// "Put a stun counter on one of them", of a choice among the targets and the counter put
     /// on the one chosen.
     pub(super) fn counter_on_one_of_targets(

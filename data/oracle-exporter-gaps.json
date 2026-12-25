@@ -4862,5 +4862,23 @@
     "card": "Wash Away",
     "scenario": "Wash Away counters the copy of a spell cast from a hand",
     "gap": "The exported script names the spell to counter by its card name, Firebolt, which names the spell cast from a hand, an illegal target, so XMage never offers to cast Wash Away at the copy. Forge passes the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Invasion of Alara",
+    "scenario": "generated 10: cast from hand with a shield counter",
+    "gap": "XMage asks for the two cards' choices in other steps than Vellum's offer to cast one and then the card for the hand, so the script's command does not match any XMage choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Invasion of Alara",
+    "scenario": "generated 10: cast from hand with a shield counter",
+    "gap": "Forge wants one of the two exiled cards picked where Vellum's player declines the free cast, and the script has no pick to give there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Invasion of Arcavios",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Vellum offers a card from outside the game first and then asks which of the library and graveyard to search. XMage asks in its own way, so the script's skipped target is left over."
   }
 ]

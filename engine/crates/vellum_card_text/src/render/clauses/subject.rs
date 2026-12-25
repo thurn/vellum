@@ -177,6 +177,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::GrantCardAbility(_)
         | Effect::ControlPlayer(..)
         | Effect::Wish { .. }
+        | Effect::Bring(_)
         | Effect::Delay { .. }
         | Effect::GrantTrigger { .. }
         | Effect::Reflexive { .. }

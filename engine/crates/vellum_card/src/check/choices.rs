@@ -22,7 +22,8 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
             }
         }
         ChoiceEffect::ChooseForEachPlayer { prompt, .. }
-        | ChoiceEffect::ChooseOneForEachPlayer { prompt, .. } => {
+        | ChoiceEffect::ChooseOneForEachPlayer { prompt, .. }
+        | ChoiceEffect::ChooseCardInEachGraveyard { prompt, .. } => {
             if matches!(prompt.purpose.shape(), Shape::Pick) && prompt.most == 1 {
                 Ok(())
             } else {

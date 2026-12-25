@@ -84,7 +84,10 @@ impl Scope<'_> {
             Effect::PutOneOfEachTriggeredCounterKind(_) => {
                 super::trigger::triggered_counter_kinds(self.ability)
             }
-            Effect::CreateSizedTokens(sized) => super::created::sized_token(sized.token),
+            Effect::CreateSizedTokens(sized)
+            | Effect::Bring(crate::Bring::SizedTokensArriving(sized, _)) => {
+                super::created::sized_token(sized.token)
+            }
             Effect::OnStack(crate::StackEffect::Ward) => {
                 if ward_cost_ok(self.ability) {
                     match self.ability.cost().parts() {
@@ -595,6 +598,7 @@ impl Scope<'_> {
             | Effect::ShuffleInto { .. }
             | Effect::ExileUntil { .. }
             | Effect::Wish { .. }
+            | Effect::Bring(_)
             | Effect::Search { .. }
             | Effect::SearchZones { .. }
             | Effect::Draw { .. }

@@ -4045,5 +4045,27 @@
       "1",
       "least"
     ]
+  },
+  "Invasion of Lorwyn // Winnowing Forces": {
+    "reason": "wording",
+    "note": "The renderer says \"power less than or equal to the number of lands you control\" for \"power X or less, where X is the number of lands you control\". Both bound the target's power by that count.",
+    "missing": [
+      "less"
+    ],
+    "extra": [
+      "most"
+    ]
+  },
+  "Invasion of Alara // Awaken the Maelstrom": {
+    "reason": "wording",
+    "note": "The renderer says \"among any number of creatures you control\" for \"among one, two, or three creatures you control\". Each creature gets at least one of the three counters, so any number is one to three.",
+    "missing": [
+      "1",
+      "2",
+      "3"
+    ],
+    "extra": [
+      "any"
+    ]
   }
 }

@@ -230,7 +230,8 @@ impl Effect {
             | Effect::Venture { .. }
             | Effect::RingTempts(_)
             | Effect::WinGame(_)
-            | Effect::Wish { .. } => false,
+            | Effect::Wish { .. }
+            | Effect::Bring(_) => false,
         }
     }
 }

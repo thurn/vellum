@@ -637,6 +637,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::RevealUntilCounted { .. }
         | Effect::Fateseal { .. }
         | Effect::Wish { .. }
+        | Effect::Bring(_)
         | Effect::Search { .. }
         | Effect::SearchZones { .. }
         | Effect::Draw { .. }
