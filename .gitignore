@@ -35,3 +35,7 @@ __pycache__/
 
 # Wrangler (tools/cloud/r2_put.sh, the R2 lifecycle command) writes its account cache here.
 .wrangler/
+
+# The inputs of a merge driver named in .gitattributes. `git merge-tree`, which replays a
+# landing in its tree, writes them here and deletes them a moment later.
+/.merge_file_*
