@@ -71,6 +71,9 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             // by one of those cards counts is settled before layer 7a, where this is read.
             | Amount::Power(Objects::ExiledWithThis)
             | Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis)
+            | Amount::Count(Objects::ExiledWithThis)
+            // The counters on the permanent that the one with the ability is attached to.
+            | Amount::AllCounters(Objects::AttachedTo)
             | Amount::Counters(Objects::This | Objects::Those, _) => Characteristics::NONE,
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)

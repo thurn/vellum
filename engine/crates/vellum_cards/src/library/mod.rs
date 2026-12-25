@@ -212,6 +212,7 @@ pub mod small_triggers;
 pub mod speed;
 pub mod spell_control;
 pub mod standing_conditions;
+mod standing_counts;
 pub mod standing_rules;
 pub mod statics_reads;
 pub mod station;
@@ -476,6 +477,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     excepted_copies::BY_CARD,
     exempted::BY_CARD,
     standing_conditions::BY_CARD,
+    standing_counts::BY_CARD,
     shields::BY_CARD,
     silent_entries::BY_CARD,
     small_triggers::BY_CARD,

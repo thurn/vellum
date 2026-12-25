@@ -74,7 +74,8 @@ pub enum Unapplied {
     /// apply: anything but a number, a count of permanents by their characteristics and
     /// controllers, the colors, basic land types or names among such permanents, the unlocked
     /// doors among them or the counters of a kind on them, the
-    /// cards or the card types in all graveyards, the controller's graveyard or those of the
+    /// cards exiled with the permanent with the ability, every counter on the one it is attached to,
+    /// the cards or the card types in all graveyards, the controller's graveyard or those of the
     /// controller's opponents, the cards in the hands a [`HandScope`] names, the cards the
     /// controller owns in exile, the counters
     /// of a kind on the permanent with the ability, and a multiple of one, one plus a number
@@ -295,7 +296,7 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
 /// Whether the power of a card off the battlefield can be `amount`, one the layers read on it: a
 /// characteristic-defining ability works in every zone (see [CR 604.3]), so its amount is also
 /// read where the card is no permanent (`crate::query::defined_power`). The counters on the
-/// permanent itself and its controller's speed are read only by the layers. The test
+/// permanent itself or on its host and its controller's speed are read only by the layers. The test
 /// `every_amount_the_table_admits_is_read_off_the_battlefield` holds the two lists together.
 ///
 /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
@@ -304,7 +305,9 @@ fn read_off_the_battlefield(amount: &Amount) -> bool {
     amount.walk(&mut |node| {
         read &= !matches!(
             node,
-            vellum_card::Node::Amount(Amount::Counters(Objects::This, _) | Amount::Speed(_))
+            vellum_card::Node::Amount(
+                Amount::Counters(Objects::This, _) | Amount::AllCounters(_) | Amount::Speed(_)
+            )
         );
     });
     read
@@ -474,7 +477,13 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         // them: a change to which cards those are marks the results stale while a permanent
         // reads them ([`Inputs::LINKED`]).
         | Amount::Power(Objects::ExiledWithThis)
-        | Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis) => Ok(()),
+        | Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis)
+        // "The number of cards exiled with it" (see CR 607.2a), stale with the same input.
+        | Amount::Count(Objects::ExiledWithThis)
+        // "For each counter on it", of the permanent that the one with the ability is attached
+        // to: no layer changes its counters, and a change of them or of the attachment marks the
+        // results stale ([`Inputs::ANY_COUNTERS`]).
+        | Amount::AllCounters(Objects::AttachedTo) => Ok(()),
         // "Each other creature you control with the same name as that creature": no layer after the
         // third changes a name, and each other part is read as any count's is.
         Amount::Count(objects)

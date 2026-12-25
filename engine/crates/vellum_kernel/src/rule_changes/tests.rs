@@ -399,3 +399,33 @@ fn a_cost_change_compares_a_spells_mana_value_either_way() {
     };
     assert_eq!(RuleKind::of(&free), Err(Unchecked::Filter));
 }
+
+/// "All creatures attack enchanted creature's controller each combat if able." is read of the
+/// permanents that say it, so a resolved effect, which leaves no such permanent, can't start it.
+/// "Each opponent" is read for the owner of a creature that an effect names, never of a group.
+#[test]
+fn only_a_static_ability_makes_creatures_attack_the_enchanted_creatures_controller() {
+    const fn attack(players: Players) -> RuleChange {
+        RuleChange {
+            players,
+            what: Governed::AttacksPlayerIfAble(Objects::All {
+                zone: vellum_card::Zone::Battlefield,
+                filter: Filter::Types(vellum_card::Types::CREATURE),
+            }),
+            when: When::AsUsual,
+        }
+    }
+    static HOSTS: RuleChange = attack(Players::ControllerOf(Objects::AttachedTo));
+    static OPPONENTS: RuleChange = attack(Players::EachOpponent);
+    let numbered = |ability: &Ability| named_by(ability, &mut RuleChanges::default());
+    assert_eq!(RuleKind::of(&HOSTS), Ok(RuleKind::AttacksHostsController));
+    assert_eq!(numbered(&Ability::rule_change(&HOSTS)), Ok(Replaces::NONE));
+    assert_eq!(
+        numbered(&Ability::rule_change(&OPPONENTS)),
+        Err(Unchecked::Rule)
+    );
+    assert_eq!(
+        numbered(&Ability::spell().starting(&HOSTS)),
+        Err(Unchecked::Rule)
+    );
+}

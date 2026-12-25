@@ -349,6 +349,18 @@ impl<L: Layout> SoFar<'_, '_, L> {
         }
     }
 
+    /// Whose graveyards `scope` names, and for which player: the controller, as layer 2 left it, of
+    /// the permanent with the ability or of the one that it is attached to.
+    fn graveyards(&self, scope: GraveyardScope) -> (GraveyardScope, Option<Seat>) {
+        if scope != GraveyardScope::AttachedController {
+            return (scope, Some(self.by.you));
+        }
+        let host = (self.s.object(self.s.battlefield()[self.at]).attached_to())
+            .and_then(|host| self.s.battlefield_position(host));
+        let controller = host.map(|at| self.s.rows()[at].controller);
+        (GraveyardScope::Controller, controller)
+    }
+
     /// [`SoFar::select`] by asking the filter of each permanent in turn.
     fn select_each(&self, filter: Filter) -> Bitboard<L::Slot> {
         (self.s.battlefield().iter().copied().enumerate())
@@ -458,18 +470,13 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
     }
 
     fn graveyard_types(&self, scope: GraveyardScope) -> usize {
-        let (scope, player) = if scope == GraveyardScope::AttachedController {
-            let controller = self
-                .s
-                .object(self.s.battlefield()[self.at])
-                .attached_to()
-                .and_then(|host| self.s.battlefield_position(host))
-                .map(|host_at| self.s.rows()[host_at].controller);
-            (GraveyardScope::Controller, controller)
-        } else {
-            (scope, Some(self.by.you))
-        };
+        let (scope, player) = self.graveyards(scope);
         self.s.card_types_in_graveyard_scope(self.t, scope, player)
+    }
+
+    fn graveyard_mana_values(&self, scope: GraveyardScope) -> usize {
+        let (scope, player) = self.graveyards(scope);
+        (self.s).mana_values_in_graveyard_scope(self.t, scope, player)
     }
 
     fn exiled_card_types(&self) -> u32 {
@@ -503,6 +510,14 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
         (0..battlefield.len())
             .filter(|&i| self.passes_at(filter, i))
             .map(|i| self.s.counters_on_each(battlefield[i], kind))
+            .fold(0, usize::saturating_add)
+    }
+
+    fn counters_among(&self, filter: Filter) -> usize {
+        let battlefield = self.s.battlefield();
+        (0..battlefield.len())
+            .filter(|&i| self.passes_at(filter, i))
+            .map(|i| self.s.all_counters_on_each(battlefield[i]))
             .fold(0, usize::saturating_add)
     }
 

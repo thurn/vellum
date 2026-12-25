@@ -388,6 +388,7 @@ impl Effect {
                 None => ToneAcc::None,
             },
             Effect::Attach { .. }
+            | Effect::EquipPlaneswalker(_)
             | Effect::Mutate(_)
             | Effect::CopySpell { .. }
             | Effect::ExchangeLife { .. }

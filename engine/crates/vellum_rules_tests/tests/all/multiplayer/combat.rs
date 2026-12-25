@@ -31,6 +31,7 @@ use vellum_kernel::format::Format;
 
 mod barred;
 mod defending;
+mod hosted;
 
 type Slot = <Large as crate::facade::Layout>::Slot;
 
@@ -177,6 +178,7 @@ static CARDS: CardTable = CardTable::new(&[
     &defending::HERALD,
     &defending::STINGER,
     &defending::LONER,
+    &hosted::ENEMY,
 ]);
 
 const DECK: &Decklist = &[
@@ -201,6 +203,7 @@ const DECK: &Decklist = &[
     (1, "Test Herald"),
     (1, "Test Stinger"),
     (1, "Test Loner"),
+    (2, "Test Enemy"),
 ];
 
 struct Pod {

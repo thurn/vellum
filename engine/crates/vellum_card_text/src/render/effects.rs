@@ -142,6 +142,7 @@ impl Ctx {
                 let rest = format!("{} to {host}", super::attached::attached_from(objects));
                 vec![self.acts(("attach", "attaches"), objects, &rest)]
             }
+            Effect::EquipPlaneswalker(to) => vec![self.equips_planeswalker(to)],
             Effect::ExchangeControl(first, second) => vec![self.exchange_control(first, second)],
             Effect::ExchangeLife { with } => vec![self.life_exchange(with)],
             Effect::DealDamageSplit { from, parts } => self.split_damage(from, parts),

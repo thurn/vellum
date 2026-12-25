@@ -256,6 +256,7 @@ pub fn attack_decision<L: Layout>(
             && !(t.rules_of(crate::state::RuleKind::Goaded))
                 .union(t.rules_of(crate::state::RuleKind::MustAttack))
                 .union(t.rules_of(crate::state::RuleKind::AttacksOthers))
+                .union(t.rules_of(crate::state::RuleKind::AttacksHostsController))
                 .is_empty()
         {
             crate::actions::goad::keep_targets(s, t, attacker, &mut list)?;

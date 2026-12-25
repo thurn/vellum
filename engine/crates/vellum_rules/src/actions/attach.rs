@@ -1,6 +1,6 @@
 //! Attach ([CR 701.3](https://yawgatog.com/resources/magic-rules/#R7013)).
 //!
-//! Implements: CR 301.5c, CR 303.4d, CR 701.3, CR 702.5a, CR 702.5c, CR 702.16c, CR 702.16d, CR 702.103b, CR 702.151b
+//! Implements: CR 301.5c, CR 303.4d, CR 701.3, CR 702.5a, CR 702.5c, CR 702.6e, CR 702.16c, CR 702.16d, CR 702.103b, CR 702.151b
 
 use vellum_card::{AbilityKind, ObjectAbility, Objects, TargetKind, TargetSpec};
 use vellum_kernel::event::Event;
@@ -214,12 +214,24 @@ pub(crate) fn may_equip_in<L: Layout>(
     equipment: L::Slot,
     host: L::Slot,
 ) -> bool {
-    let (gear, creature) = (s.derived(equipment), s.derived(host));
+    may_equip_one_of(s, t, equipment, host, Types::CREATURE)
+}
+
+/// [`may_equip_in`] with a host of one of `types` rather than a creature, for an instruction that
+/// attaches the Equipment to it "as though" it were one ([`equip_planeswalker`]).
+fn may_equip_one_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    equipment: L::Slot,
+    host: L::Slot,
+    types: Types,
+) -> bool {
+    let (gear, permanent) = (s.derived(equipment), s.derived(host));
     let is_equipment = t.subtypes().has(Subtype::Equipment).of(gear.subtypes);
     is_equipment
         && equipment != host
         && (!gear.types.contains(Types::CREATURE) || reconfigures(s, t, equipment))
-        && creature.types.contains(Types::CREATURE)
+        && permanent.types.intersects(types)
         && !protection::protected(s, t, host, equipment)
 }
 
@@ -315,7 +327,28 @@ pub(crate) fn instruction<L: Layout>(
     let Some(attached) = attachments.sole() else {
         return several(run, attachments, host);
     };
-    attach_one(run, attached, host)
+    attach_one(run, attached, host, Types::CREATURE)
+}
+
+/// [`Effect::EquipPlaneswalker`](vellum_card::Effect::EquipPlaneswalker): equip planeswalker's
+/// effect ([CR 702.6e]): "Attach this permanent to target planeswalker you control as though that
+/// planeswalker were a creature." State-based actions then unattach it from a permanent that is
+/// not a creature (see CR 704.5n), unless an ability of the Equipment has made the planeswalker
+/// one. The outcome is the Equipment, if it moved.
+///
+/// [CR 702.6e]: https://yawgatog.com/resources/magic-rules/#R7026e
+#[cold]
+#[inline(never)]
+pub(crate) fn equip_planeswalker<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Objects,
+) -> Result<Outcome<L>, Full> {
+    let equipment = run.permanents(Objects::This).slots().sole();
+    let host = run.permanents(to).slots().min(|slot| slot);
+    let (Some(equipment), Some(host)) = (equipment, host) else {
+        return Ok(Outcome::NOTHING);
+    };
+    attach_one(run, equipment, host, Types::PLANESWALKER)
 }
 
 /// Attaches `attachments`, several Equipment or none, to the permanent in `host`, one after another
@@ -336,16 +369,18 @@ fn several<L: Layout>(
         // Whether the next one may be attached is read from the layers the last one changed.
         let game = run.game();
         crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
-        moved |= attach_one(run, attached, host)?.objects;
+        moved |= attach_one(run, attached, host, Types::CREATURE)?.objects;
     }
     Ok(Outcome::acted_on(run.state(), moved))
 }
 
-/// Attaches the permanent in `attached` to the one in `host`, if it may be and isn't already.
+/// Attaches the permanent in `attached` to the one in `host`, if it may be and isn't already. An
+/// Equipment goes only onto a permanent of one of `types`.
 fn attach_one<L: Layout>(
     run: &mut Run<'_, '_, L>,
     attached: L::Slot,
     host: L::Slot,
+    types: Types,
 ) -> Result<Outcome<L>, Full> {
     let game = run.game();
     let (s, t) = (&*game.state, game.table);
@@ -356,7 +391,7 @@ fn attach_one<L: Layout>(
     let may = if aura {
         may_enchant(s, t, attached, host)
     } else {
-        may_equip_in(s, t, attached, host)
+        may_equip_one_of(s, t, attached, host, types)
     };
     if s.object(attached).attached_to() == Some(host) || !may {
         return Ok(Outcome::NOTHING);

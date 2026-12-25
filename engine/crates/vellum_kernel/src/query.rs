@@ -26,6 +26,7 @@ pub use defined_power::basic_land_types_among;
 mod exiled_cards;
 mod graveyard_colors;
 mod names;
+mod totals;
 pub mod zone_characteristics;
 
 pub use crate::copiable::{Copiable, DefinitionKey};

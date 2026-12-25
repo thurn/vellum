@@ -28,7 +28,8 @@ pub(crate) const fn attaches_this_to(effect: &Effect, target: SpecIx) -> bool {
         Effect::Attach {
             objects: Objects::This,
             to,
-        } if is_target_obj(to, target)
+        } | Effect::EquipPlaneswalker(to)
+            if is_target_obj(to, target)
     )
 }
 

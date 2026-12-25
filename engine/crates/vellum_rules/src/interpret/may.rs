@@ -441,6 +441,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::ChangeText { .. }
         | Effect::ExchangeControl(..)
         | Effect::Attach { .. }
+        | Effect::EquipPlaneswalker(_)
         | Effect::ChangeRule { .. }
         | Effect::ReplaceDamage { .. }
         | Effect::ReplaceUntil { .. }

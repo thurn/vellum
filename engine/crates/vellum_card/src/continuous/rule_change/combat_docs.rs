@@ -164,7 +164,9 @@
 //! rule change's `players`, read for the creature's owner as "you": the player who made a
 //! token is its owner ([CR 111.2]), so the copies encore makes must attack an opponent of
 //! the player who activated it (Trove Tracker). [`Players::EachPlayer`] is "a player". Made
-//! with [`When::AsUsual`] by a resolving effect about the creatures it names.
+//! with [`When::AsUsual`] by a resolving effect about the creatures it names. A static ability
+//! says it of the creatures a filter accepts and of the controller of what its permanent is
+//! attached to: "All creatures attack enchanted creature's controller each combat if able."
 //!
 //! # `AttacksOthersIfAble`
 //!

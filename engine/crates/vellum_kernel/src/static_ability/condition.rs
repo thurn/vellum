@@ -131,6 +131,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
                     | Counted::CounterKinds(f)
                     | Counted::UnlockedDoors(f)
                     | Counted::CountersOn(f, _)
+                    | Counted::CountersAmong(f)
                     if mentions(*f)
             )
         }),
@@ -329,6 +330,7 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
                     Counted::GraveyardCards(_)
                         | Counted::MostOpposingGraveyard(_)
                         | Counted::GraveyardTypes(_)
+                        | Counted::GraveyardManaValues(_)
                 )
             }),
             Inputs::GRAVEYARDS,
@@ -348,7 +350,12 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
         ),
         (asks_step(condition), Inputs::STEP),
         (
-            compared(|n| matches!(n, Counted::CounterKinds(_) | Counted::CountersOn(..))),
+            compared(|n| {
+                matches!(
+                    n,
+                    Counted::CounterKinds(_) | Counted::CountersOn(..) | Counted::CountersAmong(_)
+                )
+            }),
             Inputs::ANY_COUNTERS,
         ),
         (
@@ -602,6 +609,7 @@ fn read_amount<L: Layout>(
         Some(Counted::GraveyardTypes(scope)) => {
             i64::try_from(results.graveyard_types(scope)).expect("card types fit in i64")
         }
+        Some(Counted::GraveyardManaValues(scope)) => wide(results.graveyard_mana_values(scope)),
         Some(Counted::ExiledWithThisTypes) => i64::from(results.exiled_card_types()),
         Some(Counted::ExiledWithThis) => i64::from(results.exiled_with_count()),
         Some(Counted::ExiledCards) => wide(s.cards_in_exile()),
@@ -633,6 +641,7 @@ fn read_amount<L: Layout>(
         Some(Counted::Tally(players, tally)) => results.tally(players, tally),
         Some(Counted::CounterKinds(filter)) => wide(results.counter_kinds(filter)),
         Some(Counted::CountersOn(filter, kind)) => wide(results.counters_on(filter, kind)),
+        Some(Counted::CountersAmong(filter)) => wide(results.counters_among(filter)),
         Some(Counted::UnlockedDoors(filter)) => wide(results.unlocked_doors(filter)),
         None => unreachable!("the card table refuses a static ability that compares this"),
     }

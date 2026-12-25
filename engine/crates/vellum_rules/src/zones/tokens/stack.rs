@@ -157,7 +157,10 @@ pub(crate) fn is_non_uniform_body(effect: &Effect) -> bool {
 }
 
 fn has_per_object_mutation(effect: &Effect) -> bool {
-    if matches!(effect, Effect::Attach { .. } | Effect::ChooseAtRandom(_)) {
+    if matches!(
+        effect,
+        Effect::Attach { .. } | Effect::EquipPlaneswalker(_) | Effect::ChooseAtRandom(_)
+    ) {
         return true;
     }
     if let Effect::Sequence(steps) | Effect::OneOf(steps) = effect {

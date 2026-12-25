@@ -677,6 +677,7 @@ impl Scope<'_> {
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
+            | Effect::EquipPlaneswalker(_)
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::UntapUpTo { .. }

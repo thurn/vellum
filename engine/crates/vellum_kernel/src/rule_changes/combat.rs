@@ -97,6 +97,19 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         {
             Ok(RuleKind::MustAttack)
         }
+        // "All creatures attack enchanted creature's controller each combat if able.": of the
+        // creatures a filter accepts as attackers are declared, and of the player who controls
+        // what the permanent with the ability is attached to then.
+        Governed::AttacksPlayerIfAble(Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) if matches!(rule.players, Players::ControllerOf(Objects::AttachedTo)) => {
+            if of_a_permanent(filter) {
+                Ok(RuleKind::AttacksHostsController)
+            } else {
+                Err(Unchecked::Filter)
+            }
+        }
         Governed::AttacksPlayerIfAble(_) => Err(Unchecked::Players),
         // Of the creatures on the battlefield as attackers are declared, so the filter reads
         // nothing of the resolution that started it.
