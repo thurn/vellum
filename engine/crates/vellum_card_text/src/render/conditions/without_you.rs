@@ -67,6 +67,7 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
+        | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored

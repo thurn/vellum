@@ -123,9 +123,48 @@ fn prohibitions_join(before: &Ability, ability: &Ability) -> bool {
         && ability.condition() == your_turn
 }
 
+/// Adds a third rule change about the object to the sentence that says two: "Alexios attacks each
+/// combat if able, can't be sacrificed, and can't attack its owner."
+fn third_rule(ctx: &mut Ctx, before: &Ability, ability: &Ability, lines: &mut [String]) -> bool {
+    let in_one_sentence = before.rule().is_some()
+        && before.shares_paragraph()
+        && ability.rule().is_some()
+        && ability.shares_paragraph()
+        && before.condition() == ability.condition();
+    if !in_one_sentence {
+        return false;
+    }
+    let Some(last) = lines.last_mut() else {
+        return false;
+    };
+    let said = words::uncapitalized(&ctx.paragraph(ability));
+    let Some((first, second)) = (last.strip_suffix('.')).and_then(|two| two.split_once(" and "))
+    else {
+        return false;
+    };
+    let first = first.trim_end_matches(',');
+    let third = ctx.without_shared_subject(first, said);
+    if !second.starts_with("can't ") || !third.starts_with("can't ") {
+        return false;
+    }
+    *last = format!("{first}, {second}, and {third}");
+    true
+}
+
+/// Says `ability` in the last paragraph, which says `before` and what came before it: a third rule
+/// change ([`third_rule`]) or haste beside the counters a permanent enters with.
+pub(super) fn continues_paragraph(
+    ctx: &mut Ctx,
+    before: &Ability,
+    ability: &Ability,
+    lines: &mut [String],
+) -> bool {
+    third_rule(ctx, before, ability, lines) || and_with_haste(ability, lines)
+}
+
 /// "... on it and with haste.": a haste that a kicked permanent has, said at the end of the
 /// sentence of the counters it enters with.
-pub(super) fn and_with_haste(ability: &Ability, lines: &mut [String]) -> bool {
+fn and_with_haste(ability: &Ability, lines: &mut [String]) -> bool {
     let Some(line) = lines.last_mut().filter(|_| ability.shares_paragraph()) else {
         return false;
     };

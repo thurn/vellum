@@ -81,6 +81,22 @@ impl Scope<'_> {
         }
     }
 
+    /// Checks what a [`Filter::EquippedWith`] asks of an attached Equipment, which the kernel and
+    /// the layers read with no resolution to name objects or evaluate an amount.
+    const fn attached_equipment(self, equipment: &Filter) -> Checked {
+        if equipment.needs_a_resolution()
+            || equipment.compares_names()
+            || equipment.chosen_values() > 0
+            || equipment.stat_values() > 0
+        {
+            Err(Malformed::NotYet(
+                "an attached Equipment that the resolution names or compares",
+            ))
+        } else {
+            self.filter(equipment)
+        }
+    }
+
     /// [`Scope::filter`] where the reader passes the ability's source, which
     /// [`Filter::CrewedOrSaddledThisThisTurn`] asks about: a target, or the objects a resolving
     /// ability names. The players the source damaged
@@ -141,6 +157,7 @@ impl Scope<'_> {
                 self.objects(objects)
             }
             Filter::SharesNameWithAnother(other) => self.compared_names(other),
+            Filter::EquippedWith(equipment) => self.attached_equipment(equipment),
             // Only a reader that passes the source reads it ([`Scope::spell_filter`]).
             Filter::Targets { .. } => Err(Malformed::SpellTargets),
             // Only amplify's entering choice passes the source it compares with.

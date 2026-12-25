@@ -350,6 +350,10 @@ impl RuleKind {
                 }
                 for_controller(RuleKind::CantAttackYou)
             }
+            // "This creature can't attack its owner".
+            (Governed::AttackItsOwner(Objects::This), When::Never) => {
+                for_controller(RuleKind::CantAttackYou)
+            }
             (
                 Governed::ActivateAbilities {
                     sources: AbilitySources::Named(Named::Chosen),
@@ -498,6 +502,19 @@ impl RuleKind {
             (Governed::PlayLandsFrom(Zone::Graveyard | Zone::Library), When::AsUsual) => {
                 for_players(RuleKind::PlayLandsFrom)
             }
+            // The filter is read of the land card's own characteristics, as a spell's is.
+            (
+                Governed::PlayMatchingLandsFrom {
+                    zone: Zone::Graveyard | Zone::Library,
+                    lands,
+                },
+                When::AsUsual,
+            ) => {
+                if !of_a_spells_characteristics(lands) {
+                    return Err(Unchecked::Filter);
+                }
+                for_players(RuleKind::PlayLandsFrom)
+            }
             (
                 Governed::CastFromLibraryTop { spells, .. }
                 | Governed::CastFromLibraryTopOnceEachTurn { spells },
@@ -543,6 +560,7 @@ impl RuleKind {
                 | Governed::Attack(_)
                 | Governed::AttackOrBlock(_)
                 | Governed::AttackYouOrYourPlaneswalkers(_)
+                | Governed::AttackItsOwner(_)
                 | Governed::ActivateAbilities { .. }
                 | Governed::ActivateAbilitiesOf(_)
                 | Governed::CastNamed(_)
@@ -568,6 +586,7 @@ impl RuleKind {
                 | Governed::ExtraLandPlays(_)
                 | Governed::PayLifeFromLibrary
                 | Governed::PlayLandsFrom(_)
+                | Governed::PlayMatchingLandsFrom { .. }
                 | Governed::UntapDuringUntapStepOf { .. }
                 | Governed::TriggersAgain { .. }
                 | Governed::EnteringCausesNoTriggers(_)

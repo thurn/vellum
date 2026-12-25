@@ -93,6 +93,7 @@ impl Scope<'_> {
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
+            | Filter::EquippedWith(_)
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored
@@ -276,6 +277,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
+        | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored

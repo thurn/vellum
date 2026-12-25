@@ -155,6 +155,9 @@ pub(super) fn combined<L: Layout>(
         Filter::Historic => historic(s, t, slot),
         Filter::Modified => modified(s, t, slot),
         Filter::Equipped => attached(s, t, slot, Subtype::Equipment, |_| true),
+        Filter::EquippedWith(accepted) => attached(s, t, slot, Subtype::Equipment, |equipment| {
+            accepted.matches_wide(s, t, equipment, you, words, wide)
+        }),
         Filter::Enchanted { ours } => attached(s, t, slot, Subtype::Aura, |aura| {
             !ours || s.controller(aura) == s.controller(slot)
         }),
@@ -521,6 +524,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
+        | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::SharesCreatureTypeWithThis

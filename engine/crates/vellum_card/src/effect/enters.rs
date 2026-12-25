@@ -67,6 +67,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
+        | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored

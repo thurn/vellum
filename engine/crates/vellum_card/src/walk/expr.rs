@@ -92,7 +92,9 @@ impl Filter {
                     condition.walk(visit);
                 }
             },
-            Filter::Not(filter) | Filter::SharesNameWithAnother(filter) => filter.walk(visit),
+            Filter::Not(filter)
+            | Filter::SharesNameWithAnother(filter)
+            | Filter::EquippedWith(filter) => filter.walk(visit),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 for filter in *filters {
                     filter.walk(visit);

@@ -388,6 +388,7 @@ fn last_drop_in_filter(
         | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
+        | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored

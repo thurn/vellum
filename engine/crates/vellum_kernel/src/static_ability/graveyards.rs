@@ -254,6 +254,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
+        | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::SharesCreatureTypeWithThis

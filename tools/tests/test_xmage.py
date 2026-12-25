@@ -4571,6 +4571,15 @@ def test_a_cost_xmage_words_differently_is_named_as_xmage_writes_it() -> None:
     ]
 
 
+def test_a_mana_value_cost_of_only_some_cards_is_no_evidence() -> None:
+    """The Capitoline Triad's "Exile any number of historic cards" is named by its own words."""
+    part: card_facts.Json = {"action": "Exile", "of": "Chosen", "total_mana_value": 30}
+    ability: card_facts.Json = {"kind": "Activated"}
+    assert mana_symbols.cost_text(ability, {}, [part]) == "Collect evidence 30"
+    some: card_facts.Json = {**part, "filtered": True}
+    assert mana_symbols.cost_text(ability, {}, [some]) == "Exile any number of"
+
+
 @pytest.mark.parametrize(
     ("text", "asks"),
     [

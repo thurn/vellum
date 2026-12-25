@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Checks the static abilities of emblems for the card table.
 
-use vellum_card::{AbilityKind, CardDef, Modification, Objects, Zone};
+use vellum_card::{AbilityKind, Amount, CardDef, Modification, Objects, Zone};
 
 use super::Unapplied;
 
@@ -12,13 +12,12 @@ use super::Unapplied;
 ///
 /// The layers list an emblem's static abilities with those of the permanents
 /// (`vellum_rules`' `layers`), with what they affect found by their filter, "you" read as
-/// the emblem's holder. An emblem has no timestamp, so within a layer its effect applies
-/// before every permanent's. That is right for a change that adds to power and toughness
-/// or adds a keyword, protection or supertype, which is what every static ability of an emblem
-/// printed so far does: a change that sets a value would come out differently in another
-/// order, and is refused until a card needs one.
+/// the emblem's holder. Within a layer its effect applies by the emblem's timestamp (see
+/// [CR 613.7a]), which matters to a change that sets a value. Only one with fixed amounts is
+/// accepted: the emblem's effects are resolved with no permanent to read an amount for.
 ///
 /// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
+/// [CR 613.7a]: https://yawgatog.com/resources/magic-rules/#R6137a
 pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
     let abilities = emblem.faces.iter().flat_map(|face| face.abilities);
     // Only an emblem's triggered abilities (`vellum_rules`' trigger matching), its layer
@@ -59,6 +58,7 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
                 m,
                 Modification::ModifyPt(..)
                     | Modification::ModifyPtLarge(..)
+                    | Modification::SetBasePt(Amount::Fixed(_), Amount::Fixed(_))
                     | Modification::AddKeywords(_)
                     | Modification::AddProtection(_)
                     | Modification::AddSupertypes(_)

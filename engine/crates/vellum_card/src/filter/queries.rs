@@ -41,7 +41,7 @@ impl Filter {
                         StatValue::SourcePower | StatValue::OwnPower | StatValue::BasePower
                     )
             }
-            Filter::Not(filter) => filter.reads_tapped_or_size(),
+            Filter::Not(filter) | Filter::EquippedWith(filter) => filter.reads_tapped_or_size(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut i = 0;
                 while i < filters.len() {
@@ -200,6 +200,7 @@ impl Filter {
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
+            | Filter::EquippedWith(_)
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored
@@ -275,6 +276,7 @@ impl Filter {
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
+            | Filter::EquippedWith(_)
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored
@@ -362,6 +364,7 @@ impl Filter {
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
+            | Filter::EquippedWith(_)
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored
@@ -425,6 +428,7 @@ impl Filter {
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
+            | Filter::EquippedWith(_)
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored
@@ -565,6 +569,7 @@ impl Filter {
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
+            | Filter::EquippedWith(_)
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored
@@ -649,6 +654,7 @@ impl Filter {
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
+            | Filter::EquippedWith(_)
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored
@@ -736,6 +742,7 @@ impl Filter {
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
+            | Filter::EquippedWith(_)
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored
@@ -823,6 +830,7 @@ impl Filter {
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
+            | Filter::EquippedWith(_)
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored

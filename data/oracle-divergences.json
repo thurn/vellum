@@ -1909,5 +1909,12 @@
     "scenario": "Hit the Mother Lode makes no Treasures without a discovered card",
     "cr": "CR 701.57c (https://yawgatog.com/resources/magic-rules/#R70157c): \"If the final card exiled during the process described in rule 701.57a has mana value N or less, it is the “discovered card,” regardless of whether it was cast or put into a player’s hand.\"",
     "reason": "The library holds only lands, so no card is the discovered card and none has a mana value less than 10. XMage takes the mana value as 0 and creates ten Treasure tokens. Forge creates none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Capitoline Triad",
+    "scenario": "The Triad's ability is not offered for a total mana value of 29",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
+    "reason": "XMage adds up the mana values of every card in the graveyard to say whether the ability can be activated, Grizzly Bears among them, though only historic cards can be exiled for it. So it offers an activation that no payment can complete. Forge agrees with Vellum."
   }
 ]

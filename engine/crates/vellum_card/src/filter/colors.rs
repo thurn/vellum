@@ -78,6 +78,7 @@ impl Filter {
             | Filter::Modal
             | Filter::Modified
             | Filter::Equipped
+            | Filter::EquippedWith(_)
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored

@@ -208,6 +208,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
+        | Governed::AttackItsOwner(_)
         | Governed::ActivateAbilities { .. }
         | Governed::ActivateAbilitiesOf(_)
         | Governed::Counter(_)
@@ -229,6 +230,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::ExtraLandPlays(_)
         | Governed::PayLifeFromLibrary
         | Governed::PlayLandsFrom(_)
+        | Governed::PlayMatchingLandsFrom { .. }
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
         | Governed::EnteringCausesNoTriggers(_)
@@ -319,6 +321,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
+        | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored
@@ -447,12 +450,14 @@ impl RuleChange {
             (Governed::Attack(_), When::Never) => {
                 "with creatures that can't attack, or only some players".to_owned()
             }
-            (Governed::AttackYouOrYourPlaneswalkers(_), When::Never) => {
-                "with creatures that can't attack some players".to_owned()
-            }
-            (Governed::AttackYouOrYourPlaneswalkers(_), When::OnlyAsSorcery | When::AsInstant) => {
-                "with creatures that attack some players at a changed time".to_owned()
-            }
+            (
+                Governed::AttackYouOrYourPlaneswalkers(_) | Governed::AttackItsOwner(_),
+                When::Never,
+            ) => "with creatures that can't attack some players".to_owned(),
+            (
+                Governed::AttackYouOrYourPlaneswalkers(_) | Governed::AttackItsOwner(_),
+                When::OnlyAsSorcery | When::AsInstant,
+            ) => "with creatures that attack some players at a changed time".to_owned(),
             (Governed::AttackOrBlock(_), When::Never) => {
                 "with creatures that can't attack or block".to_owned()
             }
@@ -626,6 +631,9 @@ impl RuleChange {
             }
             (Governed::PlayLandsFrom(zone), _) => {
                 format!("able to play lands from their {zone:?}")
+            }
+            (Governed::PlayMatchingLandsFrom { zone, .. }, _) => {
+                format!("able to play some lands from their {zone:?}")
             }
             (
                 Governed::CastFromLibraryTop {

@@ -300,7 +300,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Targets { .. } => true,
-        Filter::Not(filter) => reads_its_maker(*filter),
+        Filter::Not(filter) | Filter::EquippedWith(filter) => reads_its_maker(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().any(|&filter| reads_its_maker(filter))
         }

@@ -311,7 +311,7 @@ pub enum Malformed {
     OffBattlefieldSelfStatic,
     /// [`Modification::Chosen`] in a resolving effect or with an unsupported kind/mode: the
     /// chosen value is one the permanent with a static ability remembers, and only color
-    /// (add/set), creature type (add), and basic land type (add/set) are supported.
+    /// (add/set), creature type and basic land type (each add/set) are supported.
     ChosenColor,
     /// An [`Ability::room`] that leads to a room its face lacks, or whose face is no dungeon.
     Room,

@@ -120,6 +120,15 @@ pub(super) fn passes<L: Layout>(
                 || attached(s, t, i, Subtype::Aura, Some(d.controller))
         }
         Filter::Equipped => attached(s, t, i, Subtype::Equipment, None),
+        Filter::EquippedWith(accepted) => {
+            let host = s.battlefield()[i];
+            let has = t.subtypes().has(Subtype::Equipment);
+            (s.battlefield().iter().enumerate()).any(|(j, &other)| {
+                s.object(other).attached_to() == Some(host)
+                    && has.of(s.rows()[j].subtypes)
+                    && passes(s, t, *accepted, j, by)
+            })
+        }
         Filter::Enchanted { ours } => {
             attached(s, t, i, Subtype::Aura, ours.then_some(d.controller))
         }
@@ -313,6 +322,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         // The subtypes of what is attached, and for an Aura whether its controller is the
         // permanent's or the reader.
         Filter::Equipped | Filter::Enchanted { ours: false } => Characteristics::SUBTYPES,
+        Filter::EquippedWith(accepted) => Characteristics::SUBTYPES.union(filter_reads(*accepted)),
         Filter::Modified | Filter::Enchanted { ours: true } | Filter::EnchantedByYou => {
             Characteristics::SUBTYPES.union(Characteristics::CONTROLLER)
         }

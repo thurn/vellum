@@ -110,6 +110,10 @@ pub enum Governed {
     /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
     /// [CR 508.4c]: https://yawgatog.com/resources/magic-rules/#R5084c
     AttackYouOrYourPlaneswalkers(Objects),
+    /// Attacking their owner with these creatures, as Alexios, Deimos of Kosmos's "can't attack its
+    /// owner" says (see CR 508.1c). Their owner's planeswalkers, and battles that player protects,
+    /// can still be attacked. Made with [`When::Never`] for "you", of [`Objects::This`].
+    AttackItsOwner(Objects),
     /// Activating the activated abilities of the sources these name, as "Activated
     /// abilities of sources with the chosen name can't be activated unless they're mana
     /// abilities." and "Activated abilities of artifacts can't be activated." say
@@ -492,6 +496,9 @@ pub enum Governed {
     ///
     /// [CR 116.2a]: https://yawgatog.com/resources/magic-rules/#R1162a
     PlayLandsFrom(Zone),
+    /// [`Governed::PlayLandsFrom`] for the lands that a filter accepts, as Crystal Skull, Isu
+    /// Spyglass's "you may play historic lands ... from the top of your library".
+    PlayMatchingLandsFrom { zone: Zone, lands: Filter },
     /// "If you would pay life while your library has at least that many cards in it, exile that
     /// many cards from the top of your library instead." (Ashiok, Wicked Manipulator). No life is
     /// lost, and a player still can't pay more than they have (see CR 119.4).
@@ -668,16 +675,10 @@ pub enum Governed {
     CrewsWith { creatures: Objects, by: CrewPower },
     /// Attacking and blocking with these creatures, as Pacifism's "Enchanted creature can't
     /// attack or block." and Blind-Spot Giant's "This creature can't attack or block unless you
-    /// control another Giant." say. It is a restriction on attacking ([CR 508.1c]): "The active
-    /// player checks each creature they control to see whether it's affected by any
-    /// restrictions (effects that say a creature can't attack, or that it can't attack unless
-    /// some condition is met)." It is also a restriction on blocking ([CR 509.1b]): "The
-    /// defending player checks each creature they control to see whether it's affected by any
-    /// restrictions (effects that say a creature can't block, or that it can't block unless
-    /// some condition is met)." The rules read it wherever they read [`Governed::Attack`]
-    /// and [`Governed::Block`], so one static ability says both, as
-    /// Arrest's and Bound in Silence's first sentences do. The players are the creatures'
-    /// controller: "you".
+    /// control another Giant." say. It is a restriction on attacking ([CR 508.1c]) and on blocking
+    /// ([CR 509.1b]). The rules read it wherever they read [`Governed::Attack`] and
+    /// [`Governed::Block`], so one static ability says both, as Arrest's and Bound in Silence's
+    /// first sentences do. The players are the creatures' controller: "you".
     ///
     /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
     /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
@@ -710,10 +711,8 @@ pub enum Governed {
     BeSacrificed(Objects),
     /// Becoming suspected ([CR 701.60a]): "Certain spells and abilities instruct a player to suspect
     /// a creature." With [`When::Never`], "Enchanted creature ... can't become suspected.": an
-    /// instruction to suspect it does nothing to it ([CR 101.2]): "When a rule or effect allows or
-    /// directs something to happen, and another effect states that it can’t happen, the “can’t”
-    /// effect takes precedence." A creature that is suspected already stays so (see CR 614.17a).
-    /// Airtight Alibi.
+    /// instruction to suspect it does nothing to it ([CR 101.2]). A creature that is suspected
+    /// already stays so (see CR 614.17a). Airtight Alibi.
     ///
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     /// [CR 701.60a]: https://yawgatog.com/resources/magic-rules/#R70160a
@@ -721,9 +720,8 @@ pub enum Governed {
     /// Turning these permanents face up, by the special action ([CR 116.2b]) or by an effect
     /// ([`crate::Effect::TurnFaceUp`]). With [`When::Never`], "As long as enchanted creature is
     /// face down, it can't be turned face up.", as Unable to Scream says of what it enchants
-    /// ([CR 101.2]): "When a rule or effect allows or directs something to happen, and another
-    /// effect states that it can't happen, the "can't" effect takes precedence." A permanent that
-    /// is face up can't be turned face up anyway, so the change needs no condition. Of
+    /// ([CR 101.2]). A permanent that is face up can't be turned face up anyway, so the change
+    /// needs no condition. Of
     /// [`Objects::All`], "Permanents your opponents control can't be turned face up", which Karlov
     /// Watchdog says during your turn.
     ///

@@ -78,7 +78,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Commander
         | Filter::Keywords(_)
         | Filter::InZone(_) => true,
-        Filter::Not(filter) => of_a_permanent(*filter),
+        Filter::Not(filter) | Filter::EquippedWith(filter) => of_a_permanent(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().all(|&filter| of_a_permanent(filter))
         }
@@ -106,7 +106,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Owned(_)
         | Filter::AttackingPlayer(_)
         | Filter::EnchantedByYou => true,
-        Filter::Not(filter) => reads_block_rule_source(*filter),
+        Filter::Not(filter) | Filter::EquippedWith(filter) => reads_block_rule_source(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().copied().any(reads_block_rule_source)
         }

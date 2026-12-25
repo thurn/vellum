@@ -227,17 +227,28 @@ impl State<Large> {
         let incarnations = <Large as Layout>::Slot::all()
             .map(|slot| self.objects[slot.index()].incarnation)
             .collect();
+        let emblems = self.emblem_slots();
         let mut live: Vec<u16> = self
             .battlefield
             .iter()
             .map(|&slot| self.objects[slot.index()].timestamp)
             .chain(self.effects().iter().map(|e| e.timestamp))
+            .chain(
+                emblems
+                    .iter()
+                    .map(|slot| self.objects[slot.index()].timestamp),
+            )
             .collect();
         crate::sorting::sort(&mut live);
         live.dedup();
         let _canonical = Canonical::begin(Names { incarnations, live });
         let mut h = WordHasher::new();
         self.hash_position(&mut h, false);
+        // An emblem's own hash feeds no timestamp, as a commander's beside it in the command zone
+        // is stale. A game with no emblem feeds nothing here.
+        for slot in emblems.iter() {
+            timestamp(self.objects[slot.index()].timestamp, true).hash(&mut h);
+        }
         h.finish()
     }
 

@@ -9,7 +9,7 @@ use vellum_card::effect::build::permanents;
 use vellum_card::words::ColorWords;
 use vellum_card::{
     Ability, CardDef, Colors, CounterKind, Face, Filter, Keywords, LayerSpec, ManaCost,
-    Modification, Players, Subtype, Subtypes, Types, Words,
+    Modification, Players, Subtype, Subtypes, Supertypes, Types, Words,
 };
 use vellum_kernel::filter::Evaluate;
 
@@ -31,6 +31,9 @@ const MODIFIED_YOURS: Filter = Filter::All(&[
     Filter::Whose(&Players::You),
     Filter::Modified,
 ]);
+
+/// "With a legendary Equipment attached to it".
+const WITH_RELIC: Filter = Filter::EquippedWith(&Filter::Supertypes(Supertypes::LEGENDARY));
 
 /// A green 2/2.
 static BEAR: CardDef = card(
@@ -58,6 +61,29 @@ static GEAR: CardDef = card(
         .cost(ManaCost::NONE)
         .types(Types::ARTIFACT)
         .subtypes(Subtypes::of(&[Subtype::Equipment])),
+);
+
+/// A legendary Equipment with no abilities.
+static RELIC: CardDef = card(
+    "Test Modified Relic",
+    &Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ARTIFACT)
+        .supertypes(Supertypes::LEGENDARY)
+        .subtypes(Subtypes::of(&[Subtype::Equipment])),
+);
+
+/// "Creatures with a legendary Equipment attached to them have trample."
+static CURATOR: CardDef = card(
+    "Test Modified Curator",
+    &Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: permanents(Filter::All(&[Filter::Types(Types::CREATURE), WITH_RELIC])),
+            condition: None,
+            modifications: &[Modification::AddKeywords(Keywords::TRAMPLE)],
+        })]),
 );
 
 /// An artifact that is no Equipment, as an Equipment an effect made lose its subtype is.
@@ -102,7 +128,7 @@ static PAINT: CardDef = card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &BEAR, &GOLEM, &GEAR, &TRINKET, &AURA, &TRAMPLER, &PAINT,
+    &LAND, &BEAR, &GOLEM, &GEAR, &TRINKET, &AURA, &TRAMPLER, &PAINT, &RELIC, &CURATOR,
 ]);
 
 const DECK: &Decklist = &[
@@ -114,6 +140,8 @@ const DECK: &Decklist = &[
     (2, AURA.name),
     (1, TRAMPLER.name),
     (1, PAINT.name),
+    (1, RELIC.name),
+    (1, CURATOR.name),
 ];
 
 fn game() -> Game {
@@ -190,6 +218,27 @@ fn an_equipment_equips_and_modifies_and_an_attached_artifact_that_is_none_does_n
     assert!(passes(&g, Filter::Equipped, bear));
     assert!(passes(&g, Filter::Modified, bear));
     assert!(!passes(&g, Filter::Equipped, gear));
+}
+
+/// "With a legendary Equipment attached to it" asks for one that is both: another legendary
+/// permanent beside an Equipment that is not doesn't count, and whose Equipment it is doesn't
+/// matter (see CR 301.5d). The layers read it as the rules do.
+#[test]
+fn a_filter_on_the_attached_equipment_reads_the_equipment() {
+    let mut g = game();
+    put(&mut g, true, CURATOR.name);
+    let bear = put(&mut g, true, BEAR.name);
+    let relic = put(&mut g, false, RELIC.name);
+    let tramples = |g: &Game| g.s.derived(bear).keywords.contains(Keywords::TRAMPLE);
+    let gear = put(&mut g, true, GEAR.name);
+    attach(&mut g, gear, bear);
+    assert!(passes(&g, Filter::Equipped, bear));
+    assert!(!passes(&g, WITH_RELIC, bear));
+    assert!(!tramples(&g));
+    attach(&mut g, relic, bear);
+    assert!(passes(&g, WITH_RELIC, bear));
+    assert!(tramples(&g));
+    assert!(!passes(&g, WITH_RELIC, relic));
 }
 
 #[test]

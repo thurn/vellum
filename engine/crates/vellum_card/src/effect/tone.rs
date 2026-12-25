@@ -657,6 +657,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
+        | Governed::AttackItsOwner(_)
         | Governed::UntapInUntapStep(_)
         | Governed::ActivateLoyaltyAbilities(_)
         | Governed::ActivateAbilities { .. }
@@ -716,6 +717,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::ExtraLandPlays(_)
         | Governed::PayLifeFromLibrary
         | Governed::PlayLandsFrom(_)
+        | Governed::PlayMatchingLandsFrom { .. }
         | Governed::CastFromZone { .. }
         | Governed::PlayFromZone { .. }
         | Governed::EnterFromZone { .. }

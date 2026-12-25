@@ -20,11 +20,11 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
                 | Modification::SetColorWords(_)
                 | Modification::AddColorWords(_)
                 | Modification::Chosen {
-                    kind: crate::ChosenKind::Color,
+                    kind: crate::ChosenKind::Color | crate::ChosenKind::CreatureType,
                     ..
                 }
                 | Modification::Chosen {
-                    kind: crate::ChosenKind::CreatureType | crate::ChosenKind::BasicLandType,
+                    kind: crate::ChosenKind::BasicLandType,
                     set: false,
                 }
                 | Modification::AddKeywords(_)

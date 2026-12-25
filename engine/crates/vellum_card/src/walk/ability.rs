@@ -432,6 +432,7 @@ impl crate::RuleChange {
                 }
             }
             Governed::CastSpells(filter)
+            | Governed::PlayMatchingLandsFrom { lands: filter, .. }
             | Governed::CastFromLibraryTop { spells: filter, .. }
             | Governed::CastFromLibraryTopOnceEachTurn { spells: filter }
             | Governed::CastFromZone { spells: filter, .. }
@@ -492,7 +493,8 @@ impl crate::RuleChange {
                 creatures: objects, ..
             }
             | Governed::AttackOrBlock(objects)
-            | Governed::AttackYouOrYourPlaneswalkers(objects) => {
+            | Governed::AttackYouOrYourPlaneswalkers(objects)
+            | Governed::AttackItsOwner(objects) => {
                 objects.walk(visit);
             }
             Governed::UntapDuringUntapStepOf { objects, players } => {

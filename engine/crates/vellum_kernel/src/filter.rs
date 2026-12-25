@@ -282,6 +282,7 @@ impl Evaluate for Filter {
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
+            | Filter::EquippedWith(_)
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::SharesCreatureTypeWithThis
@@ -516,6 +517,7 @@ fn matches_printed(
         | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
+        | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::SharesCreatureTypeWithThis
@@ -653,6 +655,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
+        | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored

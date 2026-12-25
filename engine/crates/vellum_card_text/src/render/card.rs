@@ -260,7 +260,7 @@ fn under_one_condition(
     ability: &Ability,
     lines: &mut [String],
 ) -> bool {
-    if merged::and_with_haste(ability, lines) {
+    if merged::continues_paragraph(ctx, before, ability, lines) {
         return true;
     }
     let at = face.abilities.iter().position(|a| std::ptr::eq(a, before));

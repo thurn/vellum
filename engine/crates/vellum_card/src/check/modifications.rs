@@ -454,12 +454,11 @@ impl Scope<'_> {
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)
             | Modification::Chosen {
-                kind: crate::ChosenKind::Color | crate::ChosenKind::BasicLandType,
+                kind:
+                    crate::ChosenKind::Color
+                    | crate::ChosenKind::BasicLandType
+                    | crate::ChosenKind::CreatureType,
                 ..
-            }
-            | Modification::Chosen {
-                kind: crate::ChosenKind::CreatureType,
-                set: false,
             }
             | Modification::SwitchPt
             | Modification::AddProtection(_)

@@ -65,6 +65,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::Modal
             | Filter::Modified
             | Filter::Equipped
+            | Filter::EquippedWith(_)
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored

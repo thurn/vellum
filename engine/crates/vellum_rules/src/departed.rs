@@ -100,6 +100,7 @@ pub(crate) fn departed_matches<L: Layout>(
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Equipped
+        | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::SharesColorWithThis

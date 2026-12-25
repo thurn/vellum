@@ -129,6 +129,17 @@ impl Ctx {
         format!("once each turn, {who} may cast {spell} from the top of {whose} library")
     }
 
+    /// The lands a permission to play them from another zone names: "lands", "historic lands".
+    pub(super) fn played_lands(&mut self, what: Governed) -> String {
+        if let Governed::PlayMatchingLandsFrom { lands, .. } = what {
+            let mut noun = self.noun(lands, Kind::Permanent);
+            noun.kind_or_adjective(vec!["land".to_owned()]);
+            noun.plural(Kind::Permanent)
+        } else {
+            "lands".to_owned()
+        }
+    }
+
     /// A permission to play lands from a zone and one to cast every spell from there, under one
     /// condition, said together: "During your turn, you may play cards from your graveyard.", "As
     /// long as this Vehicle attacked this turn, you may play the top card of your library." To
@@ -173,6 +184,21 @@ impl Ctx {
             ) => {
                 let spells = self.noun(spells, Kind::Spell).plural(Kind::Spell);
                 format!("lands and cast {spells} from the top of your library")
+            }
+            // "You may play historic lands and cast historic spells from the top of your library."
+            (
+                lands @ Governed::PlayMatchingLandsFrom {
+                    zone: Zone::Library,
+                    ..
+                },
+                Governed::CastFromLibraryTop {
+                    spells,
+                    pay_life: false,
+                },
+            ) => {
+                let lands = self.played_lands(lands);
+                let spells = self.noun(spells, Kind::Spell).plural(Kind::Spell);
+                format!("{lands} and cast {spells} from the top of your library")
             }
             _ => return None,
         };

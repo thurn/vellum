@@ -85,6 +85,7 @@ impl Governed {
             }
             | Governed::AttackOrBlock(objects)
             | Governed::AttackYouOrYourPlaneswalkers(objects)
+            | Governed::AttackItsOwner(objects)
             | Governed::StationsWith {
                 creatures: objects, ..
             }
@@ -131,6 +132,7 @@ impl Governed {
             | Governed::ExtraLandPlays(_)
             | Governed::PayLifeFromLibrary
             | Governed::PlayLandsFrom(_)
+            | Governed::PlayMatchingLandsFrom { .. }
             | Governed::CastFromLibraryTop { .. }
             | Governed::CastFromLibraryTopOnceEachTurn { .. }
             | Governed::PlotFromLibraryTop

@@ -16,7 +16,9 @@ use crate::replacement::{
 };
 use crate::state::{Pending, RuleKind, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
-use vellum_card::Governed;
+use vellum_card::{FaceIx, Filter, Governed, Words};
+use vellum_kernel::filter::Evaluate as _;
+
 use vellum_kernel::query::Copiable;
 
 /// Plays a land: a special action that puts it onto the battlefield. A land that enters
@@ -556,11 +558,37 @@ pub(crate) fn permitted_lands<L: Layout>(
     lands
 }
 
+/// Whether a permission to play the lands that `lands` accepts covers the card in `slot` played
+/// with its face `face`: the card's own characteristics where it is, or, of the back face of a
+/// modal double-faced card, that face's (see [CR 712.9]).
+///
+/// [CR 712.9]: https://yawgatog.com/resources/magic-rules/#R7129
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the land is played with"
+)]
+fn accepts<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+    lands: Filter,
+) -> bool {
+    if face == FaceIx::FRONT {
+        lands.matches(s, t, slot, player, &Words::NONE)
+    } else {
+        let face = s.copiable(slot).turned(t, face).face(t);
+        crate::continuous::rule_change::accepts(lands, face, 0)
+    }
+}
+
 /// The land cards `player` may play under a rule change that lets them play lands from
 /// another zone ([CR 116.2a]): "To play a land, a player puts that land onto the battlefield
 /// from the zone it was in (usually that player's hand)." Each rule names its zone: their
 /// graveyard's land cards, or the top card of their library if it is a land ("You may play
-/// lands from the top of your library"). Short-circuits in one bitwise AND when no such rule
+/// lands from the top of your library"), and may accept only some of them ("You may play
+/// historic lands"). Short-circuits in one bitwise AND when no such rule
 /// is in force for `player`. Out of line: only a game with such a rule comes here.
 ///
 /// [CR 116.2a]: https://yawgatog.com/resources/magic-rules/#R1162a
@@ -575,10 +603,21 @@ pub(crate) fn rule_lands<L: Layout>(
         crate::continuous::rule_change::permissions(s, t, player, RuleKind::PlayLandsFrom);
     let mut lands = Bitboard::EMPTY;
     for zone in [Zone::Graveyard, Zone::Library] {
-        if !in_force
-            .iter()
-            .any(|id| matches!(t.rule(id).what, Governed::PlayLandsFrom(z) if z == zone))
-        {
+        // The lands each rule in force for this zone accepts.
+        let accepted = || {
+            in_force.iter().filter_map(|id| {
+                let what = t.rule(id).what;
+                let (from, lands) = if let Governed::PlayMatchingLandsFrom { zone, lands } = what {
+                    (zone, lands)
+                } else if let Governed::PlayLandsFrom(zone) = what {
+                    (zone, Filter::Any)
+                } else {
+                    unreachable!("a rule of kind PlayLandsFrom")
+                };
+                (from == zone).then_some(lands)
+            })
+        };
+        if accepted().next().is_none() {
             continue;
         }
         let cards = if zone == Zone::Library {
@@ -587,10 +626,11 @@ pub(crate) fn rule_lands<L: Layout>(
             s.zone(ZoneKey::Of(player, zone))
         };
         lands |= cards.filter(|slot| {
-            land_face(s, t, slot).is_some()
-                && !crate::continuous::rule_change::prohibits_land_from_zone(
-                    s, t, slot, zone, player,
-                )
+            land_face(s, t, slot).is_some_and(|face| {
+                accepted().any(|lands| accepts(s, t, player, slot, face, lands))
+            }) && !crate::continuous::rule_change::prohibits_land_from_zone(
+                s, t, slot, zone, player,
+            )
         });
     }
     lands

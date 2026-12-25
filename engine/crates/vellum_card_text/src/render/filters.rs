@@ -379,6 +379,16 @@ impl Ctx {
                     self.another_named(*other)
                 ));
             }
+            // "A creature you control with a legendary Equipment attached to it".
+            Filter::EquippedWith(equipment) => {
+                let mut equipment = self.noun(*equipment, Kind::Permanent);
+                equipment.kind_or_adjective(vec!["Equipment".to_owned()]);
+                let equipment = equipment.indefinite(Kind::Permanent);
+                noun.numbered_suffix(
+                    format!("with {equipment} attached to it"),
+                    format!("with {equipment} attached to them"),
+                );
+            }
             Filter::OneOf(objects) => {
                 let these = self.objects(*objects);
                 noun.suffix(format!("among {these}"));
@@ -602,7 +612,7 @@ impl Noun {
 
     /// Sets the kinds, or when they are set, says these as words before them ("artifact
     /// creature").
-    fn kind_or_adjective(&mut self, names: Vec<String>) {
+    pub(super) fn kind_or_adjective(&mut self, names: Vec<String>) {
         if self.kinds.is_empty() && self.alternatives.is_empty() {
             self.kinds = names;
         } else {
