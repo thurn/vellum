@@ -43,7 +43,9 @@ MUTATE_SPELL = Ability(
 
 def symbols(cost: str) -> list[str]:
     """The mana symbols of `cost`, each hybrid symbol's colors in one order."""
-    return sorted("/".join(sorted(s.split("/"))) for s in re.findall(r"\{([^{}]+)\}", cost))
+    return sorted(
+        "/".join(sorted(s.split("/"))) for s in re.findall(r"\{([^{}]+)\}", cost)
+    )
 
 
 def hybrid_cost(value: object, build: Build) -> str:
@@ -73,11 +75,7 @@ def mutate(value: object, build: Build) -> None:
     hybrid = any(
         isinstance(shard, str) and shard not in COLORS for shard in items(shards or [])
     )
-    cost = (
-        hybrid_cost(value, build)
-        if hybrid
-        else printed_cost("Mutate", value, build)
-    )
+    cost = hybrid_cost(value, build) if hybrid else printed_cost("Mutate", value, build)
     build.casting.append(f"CastingOption::mutate({cost}, {MUTATE_INDEX})")
 
 
