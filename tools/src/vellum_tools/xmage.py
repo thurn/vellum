@@ -50,6 +50,7 @@ from . import (
     xmage_mana_choice,
     xmage_retarget,
     xmage_stack,
+    xmage_waterbend,
 )
 from .card_facts import (
     Cards,
@@ -738,6 +739,9 @@ class Exporter:
         # A face-down permanent has no name there (CR 708.2a).
         named = text if card in p.face_down else f"{card}\t{text}"
         self.emit(activate_on_stack(self.at(p), who, named, p.spell_on_top()))
+        if "waterbend {" in text.partition(":")[0].lower():
+            if not xmage_waterbend.picks_next(self):
+                xmage_waterbend.stop(self, who, p)
         xmage_costs.settled_x(self, who)
         if ability := self.cards.ability(written, how, index):
             instructions = cast("list[Json]", ability.get("instructions", []))

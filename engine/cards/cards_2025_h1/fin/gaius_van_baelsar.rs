@@ -34,5 +34,24 @@ pub static CARD: CardDef = Printed::GaiusVanBaelsar
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const GAIUS: &str = Card::GaiusVanBaelsar;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Gaius is the only nontoken creature, so its sacrifice is no choice, and the land
+        // played after it asks the next question.
+        Scenario::new("Gaius alone is sacrificed to its own second mode")
+            .interaction(&[Card::BreedingPool])
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp])
+            .hand(P0, &[GAIUS, Card::BreedingPool])
+            .actions(&[
+                ME.casts(GAIUS),
+                Resolve,
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+                Resolve,
+                ME.has(Zone::Graveyard, GAIUS, 1),
+                ME.plays(Card::BreedingPool),
+                ME.no(),
+                ME.life(20),
+            ]),
+    ];
 }

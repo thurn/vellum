@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, cast
 from . import xmage_classes
 from .card_facts import Cards, Json, Unsupported
 from .xmage_automatic import AutomaticTake
+from .xmage_guards import is_random
 from .payment_trace import TAPPED_AS_COST
 from .xmage_java import java_string
 from .xmage_trace import Position, cast_targets
@@ -348,6 +349,18 @@ def settle_unfinished(exporter: Exporter, trace: list[Position]) -> None:
         raise Unsupported("a look at the top of a library left unordered at the end")
     if last is not None and last.paying_objects and last.purpose == "discard":
         raise Unsupported("an activation whose cost is not fully paid at the end")
+    # A random scenario stops wherever its seed does, even partway through a resolution or
+    # with triggers to put on the stack, where XMage can't stop.
+    if (
+        last is not None
+        and is_random(exporter)
+        and (
+            last.kind in ("Target", "TriggerOrder")
+            or last.purpose in ("surveil", "discard")
+        )
+        and last.kind != "Priority"
+    ):
+        raise Unsupported(f"an unanswered {last.purpose} at the end of the scenario")
     if last is not None and last.kind == "ChooseUpTo" and last.purpose == "search":
         who = exporter.player(last.decider)
         exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")

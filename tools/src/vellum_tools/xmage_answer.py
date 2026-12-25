@@ -34,6 +34,7 @@ from . import (
     xmage_devour,
     xmage_piles,
     xmage_rooms,
+    xmage_waterbend,
 )
 from .xmage_choices import choose_player, color_choice, named_choice
 from .xmage_optional import (
@@ -686,6 +687,8 @@ def queue_answer(
         else:
             command = choice_command(exporter, source, kind, purpose)
         exporter.emit(f"{command}({who}, {name});")
+        if bending and not xmage_waterbend.more_picks(exporter, action, p):
+            xmage_waterbend.stop(exporter, who, p)
     elif action.get("purpose", p.purpose) == "proliferate" and what == "Player":
         # XMage's proliferate (`ProliferateEffect`) takes permanents and players from the
         # choice queue, a player by name ("PlayerA").
@@ -694,7 +697,9 @@ def queue_answer(
         exporter.emit(f"setChoice({who}, {java_string(name)});")
     elif action.get("purpose", p.purpose) == "delve" and what == "Done":
         pass  # XMage's delve ends once it has as many cards as generic mana left to pay
-    elif (kind == "ChooseUpTo" or bending) and what == "Done":
+    elif bending and what == "Done":
+        xmage_waterbend.stop(exporter, who, p)
+    elif kind == "ChooseUpTo" and what == "Done":
         purpose = action.get("purpose", p.purpose)
         if decline(exporter, who, source, kind, purpose) == "setChoice":
             exporter.lines.extend(skipped_zones(exporter, who, resolving, p))

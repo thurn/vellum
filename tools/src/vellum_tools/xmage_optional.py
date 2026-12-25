@@ -73,8 +73,10 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
             for i in instructions
         ):
             # "You may put one of those cards back on top of your library": XMage's look takes
-            # up to one card as a target, with no yes or no.
-            return (False, "addTarget")
+            # up to one card as a target, with no yes or no. A card with a look of its own
+            # (Thassa's Oracle) takes it from the choice queue instead.
+            chooses = xmage_classes.uses(card, "player.choose(")
+            return (False, "setChoice" if chooses else "addTarget")
         previous: Json | None = None
         for choose, move in pairwise(instructions):
             before, previous = previous, choose

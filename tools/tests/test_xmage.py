@@ -1121,6 +1121,26 @@ def test_a_look_at_a_library_left_unordered_at_the_end_is_unsupported() -> None:
 
 
 @pytest.mark.parametrize(
+    ("kind", "purpose"),
+    [("ChooseUpTo", "surveil"), ("ChooseObject", "discard"), ("Target", "target")],
+)
+def test_a_random_scenario_that_ends_at_a_question_is_unsupported(
+    kind: str, purpose: str
+) -> None:
+    dump = json.loads(FIXTURE.read_text())
+    entry = next(
+        e
+        for e in dump
+        if e["name"] == "Mana Crypt's flip lost: 3 damage to its controller"
+    )
+    entry["card"] = "Generated"
+    entry["trace"][-1]["kind"] = kind
+    entry["trace"][-1]["purpose"] = purpose
+    export = xmage_export.export_one(entry, 1, fixture_faces(), XMAGE_CARDS)
+    assert export.unsupported == f"an unanswered {purpose} at the end of the scenario"
+
+
+@pytest.mark.parametrize(
     ("name", "oracle"),
     [
         ("Mystic Remora", "Cumulative upkeep {1}"),
@@ -1929,6 +1949,39 @@ def test_an_anchor_word_and_a_beheld_card_are_queued_as_choices(
     assert export.body == [f"setChoice(playerA, {answer});" for answer in queued]
 
 
+def test_a_waterbend_that_ends_unasked_still_declines_more_permanents() -> None:
+    # XMage counts North Pole Patrol itself, its {T} unpaid, and so asks for a permanent
+    # more than Vellum offers. The decline is optional, as XMage may not ask at all.
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [],
+    }
+    source = "North Pole Patrol"
+    export = xmage_java.Export(card=source, scenario="waterbend", method="waterbend")
+    writer = xmage.Exporter(
+        entry, xmage_java.Faces.load(card_store.STORE, [source]), export
+    )
+    position = xmage.Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": "ManaPayment",
+            "purpose": "waterbend",
+            "stack": [{"name": source, "spell": False}],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+        }
+    )
+    pick: card_facts.Json = {"pick": "Card", "card": "Cathartic Adept"}
+    writer.answer({"player": 0, "kind": "ManaPayment", "pick": pick}, position)
+    assert export.body == [
+        'setChoice(playerA, "Cathartic Adept");',
+        "setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, TestPlayer.CHOICE_SKIP);",
+    ]
+
+
 def test_what_pays_a_cost_is_told_by_the_prompts_purpose() -> None:
     # Vellum asks a waterbend's permanents as a mana payment and a crew's creatures as a choice
     # of an object, as it asks an effect's: the trace's purpose says which they are.
@@ -1953,10 +2006,13 @@ def test_what_pays_a_cost_is_told_by_the_prompts_purpose() -> None:
         creatures=[1, 0],
     )
     crypt: card_facts.Json = {"pick": "Card", "card": "Mana Crypt"}
-    writer.answer({"player": 0, "kind": "ManaPayment", "pick": crypt}, position)
-    writer.answer(
-        {"player": 0, "kind": "ManaPayment", "pick": {"pick": "Done"}}, position
-    )
+    paid: list[card_facts.Json] = [
+        {"action": "Answer", "player": 0, "kind": "ManaPayment", "pick": pick}
+        for pick in (crypt, {"pick": "Done"})
+    ]
+    writer.actions, writer.trace = paid, [position, position]
+    for writer.index, action in enumerate(paid):
+        writer.answer(action, position)
     # XMage asks a cost's one answer, and an effect's only when it stands for several cards.
     forced: card_facts.Json = {"player": 0, "kind": "ChooseObject", "turn": 1}
     forced |= {"step": "PrecombatMain", "pick": {"pick": "Card", "card": "Island"}}
@@ -1967,7 +2023,7 @@ def test_what_pays_a_cost_is_told_by_the_prompts_purpose() -> None:
     )
     assert export.body == [
         'setChoice(playerA, "Mana Crypt");',
-        "setChoice(playerA, TestPlayer.CHOICE_SKIP);",
+        "setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, TestPlayer.CHOICE_SKIP);",
         'setChoice(playerA, "Island");',
         'setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "Island");',
         'setChoice(playerA, "Island");',
@@ -4815,6 +4871,27 @@ def test_a_card_in_exile_to_copy_is_taken_as_a_target(
 
     monkeypatch.setattr(xmage_optional.xmage_classes, "uses", uses)
     assert xmage_optional.optional_pick(exporter, name) == (asks, "addTarget")
+
+
+@pytest.mark.parametrize(
+    ("chooses", "queue"), [(True, "setChoice"), (False, "addTarget")]
+)
+def test_a_card_to_put_back_on_top_is_queued_where_xmage_asks_for_it(
+    monkeypatch: pytest.MonkeyPatch, chooses: bool, queue: str
+) -> None:
+    # XMage's Thassa's Oracle asks `player.choose` for the card, where a card using one of
+    # its shared look effects takes it as a target.
+    name = "Made-Up Oracle"
+    instructions = [{"kind": "Dig", "top": 1, "optional": True}]
+    ability = {"index": "Own 0", "kind": "Triggered", "instructions": instructions}
+    faces: card_facts.Json = {name: {"faces": [{"name": name, "abilities": [ability]}]}}
+    exporter = cast(xmage.Exporter, SimpleNamespace(cards=card_facts.Cards(faces)))
+
+    def uses(_card: str, _name: str) -> bool:
+        return chooses
+
+    monkeypatch.setattr(xmage_optional.xmage_classes, "uses", uses)
+    assert xmage_optional.optional_pick(exporter, name) == (False, queue)
 
 
 def test_a_card_exiled_from_a_graveyard_is_a_choice_unless_another_is_open() -> None:
