@@ -1,0 +1,1020 @@
+{
+ "compost": {
+  "name": "Compost",
+  "oracle_text": "Whenever a black card is put into an opponent's graveyard from anywhere, you may draw a card.",
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "printed_clause": {
+      "face_name": "Compost",
+      "producer": {
+       "Trigger": 0
+      },
+      "depth": 0,
+      "fragment": "you may draw a card."
+     },
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "HasColor",
+       "color": "Black"
+      },
+      {
+       "type": "Owned",
+       "controller": "Opponent"
+      }
+     ]
+    },
+    "origin": null,
+    "destination": "Graveyard",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Typed",
+     "type_filters": [],
+     "controller": "Opponent",
+     "properties": []
+    },
+    "valid_source": null,
+    "description": "Whenever a black card is put into an opponent's graveyard from anywhere, you may draw a card.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "pedantic learning": {
+  "name": "Pedantic Learning",
+  "oracle_text": "Whenever a land card is put into your graveyard from your library, you may pay {1}. If you do, draw a card.",
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PayCost",
+      "cost": {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 1
+       }
+      },
+      "payer": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Draw",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Controller"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "EffectOutcome",
+       "signal": "OptionalEffectPerformed"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Land",
+      "Card"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "Owned",
+       "controller": "You"
+      }
+     ]
+    },
+    "origin": "Library",
+    "destination": "Graveyard",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Typed",
+     "type_filters": [],
+     "controller": "You",
+     "properties": []
+    },
+    "valid_source": null,
+    "description": "Whenever a land card is put into your graveyard from your library, you may pay {1}. If you do, draw a card.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "canoptek tomb sentinel": {
+  "name": "Canoptek Tomb Sentinel",
+  "oracle_text": "Vigilance\nExile Cannon \u2014 When this creature enters from a graveyard, exile up to one target nonland permanent.\nUnearth {7} ({7}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)",
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": null,
+      "destination": "Exile",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Permanent",
+        {
+         "Non": "Land"
+        }
+       ],
+       "controller": null,
+       "properties": []
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "multi_target": {
+      "min": 0,
+      "max": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": "Graveyard",
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters from a graveyard, exile up to one target nonland permanent.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "scrapheap": {
+  "name": "Scrapheap",
+  "oracle_text": "Whenever an artifact or enchantment is put into your graveyard from the battlefield, you gain 1 life.",
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GainLife",
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Artifact"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Owned",
+         "controller": "You"
+        }
+       ]
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Enchantment"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Owned",
+         "controller": "You"
+        }
+       ]
+      }
+     ]
+    },
+    "origin": "Battlefield",
+    "destination": "Graveyard",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Typed",
+     "type_filters": [],
+     "controller": "You",
+     "properties": []
+    },
+    "valid_source": null,
+    "description": "Whenever an artifact or enchantment is put into your graveyard from the battlefield, you gain 1 life.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "vash, freelance archaeologist": {
+  "name": "Vash, Freelance Archaeologist",
+  "oracle_text": "At the beginning of your upkeep, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)\nWhenever a card leaves your graveyard, draw a card. This ability triggers only once each turn.",
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Surveil",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep, surveil 1.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": null,
+    "batched": false
+   },
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "zone_change_clauses": [
+     {
+      "origin": {
+       "type": "Equals",
+       "data": "Graveyard"
+      },
+      "valid_card": {
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ],
+       "controller": "You",
+       "properties": []
+      }
+     }
+    ],
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever a card leaves your graveyard, draw a card. This ability triggers only once each turn.",
+    "constraint": {
+     "type": "OncePerTurn"
+    },
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "imotekh the stormlord": {
+  "name": "Imotekh the Stormlord",
+  "oracle_text": "Phaeron \u2014 Whenever one or more artifact cards leave your graveyard, create two 2/2 black Necron Warrior artifact creature tokens.\nGrand Strategist \u2014 At the beginning of combat on your turn, another target artifact creature you control gets +2/+2 and gains menace until end of turn.",
+  "triggers": [
+   {
+    "mode": "ChangesZoneAll",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Necron Warrior",
+      "power": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "types": [
+       "Artifact",
+       "Creature",
+       "Necron",
+       "Warrior"
+      ],
+      "colors": [
+       "Black"
+      ],
+      "keywords": [],
+      "tapped": false,
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Artifact"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "Owned",
+       "controller": "You"
+      }
+     ]
+    },
+    "origin": "Graveyard",
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever one or more artifact cards leave your graveyard, create two 2/2 black Necron Warrior artifact creature tokens.",
+    "constraint": null,
+    "condition": null,
+    "batched": true
+   },
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "modifications": [
+         {
+          "type": "AddPower",
+          "value": 2
+         },
+         {
+          "type": "AddToughness",
+          "value": 2
+         },
+         {
+          "type": "AddKeyword",
+          "keyword": "Menace"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "get +2/+2 and gains menace"
+       }
+      ],
+      "duration": "UntilEndOfTurn",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Artifact",
+        "Creature"
+       ],
+       "controller": "You",
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ]
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "BeginCombat",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of combat on your turn, another target artifact creature you control gets +2/+2 and gains menace until end of turn.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "dreadhound": {
+  "name": "Dreadhound",
+  "oracle_text": "When this creature enters, mill three cards. (Put the top three cards of your library into your graveyard.)\nWhenever a creature dies or a creature card is put into a graveyard from a library, each opponent loses 1 life.",
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Mill",
+      "count": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "destination": "Graveyard"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, mill three cards.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   },
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "LoseLife",
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "player_scope": {
+      "type": "Opponent"
+     }
+    },
+    "valid_card": null,
+    "origin": null,
+    "zone_change_clauses": [
+     {
+      "origin": {
+       "type": "Equals",
+       "data": "Battlefield"
+      },
+      "destination": "Graveyard",
+      "valid_card": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     },
+     {
+      "origin": {
+       "type": "Equals",
+       "data": "Library"
+      },
+      "destination": "Graveyard",
+      "valid_card": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature",
+        "Card"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     }
+    ],
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever a creature dies or a creature card is put into a graveyard from a library, each opponent loses 1 life.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "tezzeret's touch": {
+  "name": "Tezzeret's Touch",
+  "oracle_text": "Enchant artifact\nEnchanted artifact is a creature with base power and toughness 5/5 in addition to its other types.\nWhen enchanted artifact is put into a graveyard, return that card to its owner's hand.",
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Bounce",
+      "target": {
+       "type": "ParentTarget"
+      },
+      "destination": null
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Artifact"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      }
+     ]
+    },
+    "origin": null,
+    "destination": "Graveyard",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When enchanted artifact is put into a graveyard, return that card to its owner's hand.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "thousand-faced shadow": {
+  "name": "Thousand-Faced Shadow",
+  "oracle_text": "Ninjutsu {2}{U}{U} ({2}{U}{U}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)\nFlying\nWhen this creature enters from your hand, if it's attacking, create a token that's a copy of another target attacking creature. The token enters tapped and attacking.",
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "CopyTokenOf",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Attacking"
+        },
+        {
+         "type": "Another"
+        }
+       ]
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": true,
+      "tapped": true,
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": "Hand",
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters from your hand, if it's attacking, create a token that's a copy of another target attacking creature. The token enters tapped and attacking.",
+    "constraint": null,
+    "condition": {
+     "type": "SourceIsAttacking"
+    },
+    "batched": false
+   }
+  ]
+ },
+ "planar void": {
+  "name": "Planar Void",
+  "oracle_text": "Whenever another card is put into a graveyard from anywhere, exile that card.",
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": null,
+      "destination": "Exile",
+      "target": {
+       "type": "TriggeringSource"
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "Another"
+      }
+     ]
+    },
+    "origin": null,
+    "destination": "Graveyard",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever another card is put into a graveyard from anywhere, exile that card.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "flayer of the hatebound": {
+  "name": "Flayer of the Hatebound",
+  "oracle_text": "Undying (When this creature dies, if it had no +1/+1 counters on it, return it to the battlefield under its owner's control with a +1/+1 counter on it.)\nWhenever this creature or another creature enters from your graveyard, that creature deals damage equal to its power to any target.",
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Ref",
+       "qty": {
+        "type": "Power",
+        "scope": {
+         "type": "EventSource"
+        }
+       }
+      },
+      "target": {
+       "type": "Any"
+      },
+      "damage_source": "TriggeringSource"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "SelfRef"
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ]
+      }
+     ]
+    },
+    "origin": "Graveyard",
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever ~ or another creature enters from your graveyard, that creature deals damage equal to its power to any target.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   },
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": "Graveyard",
+      "destination": "Battlefield",
+      "target": {
+       "type": "SelfRef"
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": false,
+      "enters_attacking": false,
+      "enter_with_counters": [
+       [
+        "P1P1",
+        {
+         "type": "Fixed",
+         "value": 1
+        }
+       ]
+      ]
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": "Return it to the battlefield with a +1/+1 counter on it",
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": "Battlefield",
+    "destination": "Graveyard",
+    "trigger_zones": [],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "CR 702.93a: When ~ dies, if it had no +1/+1 counters on it, return it to the battlefield under its owner's control with a +1/+1 counter on it.",
+    "constraint": null,
+    "condition": {
+     "type": "Not",
+     "condition": {
+      "type": "HadCounters",
+      "counter_type": "P1P1"
+     }
+    },
+    "batched": false
+   }
+  ]
+ }
+}

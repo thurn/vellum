@@ -1532,6 +1532,13 @@
     ],
     "tools/tests/test_render_diff.py": [
       "data/catalogs.json"
+    ],
+    "tools/tests/test_phase_bridge_b14_moves.py": [
+      "tools/tests/fixtures/phase-bridge-b14-moves.json"
+    ],
+    "tools/tests/test_phase_bridge_b14_steps.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b14-steps.json"
     ]
   }
 }
