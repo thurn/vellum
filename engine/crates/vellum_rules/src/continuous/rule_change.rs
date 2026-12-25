@@ -381,15 +381,16 @@ pub(crate) fn can_block_any_number<L: Layout>(s: &State<L>, t: &GameTable, slot:
 /// active player checks each creature they control to see whether it's affected by any
 /// restrictions (effects that say a creature can't attack, or that it can't attack unless
 /// some condition is met)." Made by a static ability of its own whose condition holds. A
-/// creature that some players' permanents keep from attacking them ([`attackable::barred`]) may
-/// still attack another player or a battle. Asked only in a game whose cards can say it ([`attacks_restricted`]).
+/// creature that some players' permanents keep from attacking them
+/// ([`attackable::barred_by_permanents`]) may still attack another player or a battle. Asked
+/// only in a game whose cards can say it ([`attacks_restricted`]).
 ///
 /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
 #[cold]
 #[inline(never)]
 pub(crate) fn cant_attack<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let of_kind = t.rules_of(RuleKind::CantAttack);
-    let barred = attackable::barred(s, t, slot);
+    let barred = attackable::barred_by_permanents(s, t, slot);
     let may_face = |player| !attack_forbidden(s, t, slot, player, of_kind);
     restricted_by_an_effect(s, slot, of_kind)
         || !((s.defending_players()).any(|player| !barred.contains(player) && may_face(player))
@@ -412,7 +413,7 @@ pub(crate) fn attacks_restricted(t: &GameTable) -> bool {
 /// "Island" reads as "Swamp" can attack only a player who controls a Swamp.
 ///
 /// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
-fn attack_forbidden<L: Layout>(
+pub(crate) fn attack_forbidden<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
@@ -456,7 +457,7 @@ pub(crate) fn attack_refusal<L: Layout>(
     if super::combat_rules::forbidden_by_a_permanent(s, t, slot) {
         return Some(crate::decision::Refusal::CantAttack);
     }
-    if !attackable::barred(s, t, slot).is_empty() && cant_attack(s, t, slot) {
+    if !attackable::barred_by_permanents(s, t, slot).is_empty() && cant_attack(s, t, slot) {
         return Some(crate::decision::Refusal::CantAttack);
     }
     let of_kind = t.rules_of(RuleKind::CantAttack);

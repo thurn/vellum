@@ -138,7 +138,7 @@ fn goad_requirements<L: Layout>(
     let goaders = (on.common(t.rules_of(RuleKind::Goaded)).iter().next())
         .map_or_else(Default::default, |id| s.goaders(s.object_ref(slot), id));
     let toward = crate::combat::attacks_player::count(t, on);
-    let barred = combat::attackable::barred(s, t, slot);
+    let barred = combat::attackable::barred(s, t, slot).players;
     let obeyed = (s.defending_players().in_seat_order())
         .filter(|&p| !barred.contains(p))
         .filter(|&p| attack_cost(s, t, p).is_ok_and(ManaCost::is_zero))
@@ -283,10 +283,11 @@ impl Prices {
     fn choices<L: Layout>(&self, s: &State<L>, t: &GameTable, slot: L::Slot) -> Vec<ManaCost> {
         let barred = combat::attackable::barred(s, t, slot);
         let may_attack =
-            |player| s.defending_players().contains(player) && !barred.contains(player);
+            |player| s.defending_players().contains(player) && !barred.players.contains(player);
         let free_permanent = s.permanents_with_derived().any(|(slot, d)| {
             if d.types.contains(Types::BATTLE) {
                 combat::battles::attackable(s, slot)
+                    && !(s.protector(slot)).is_some_and(|player| barred.protectors.contains(player))
             } else {
                 d.types.contains(Types::PLANESWALKER)
                     && may_attack(d.controller)

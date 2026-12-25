@@ -168,6 +168,8 @@ static CARDS: CardTable = CardTable::new(&[
     &barred::CHARM,
     &barred::TOLL,
     &barred::BANDER,
+    &barred::SERPENT,
+    &barred::ISLE,
 ]);
 
 const DECK: &Decklist = &[
@@ -184,6 +186,8 @@ const DECK: &Decklist = &[
     (1, "Test Charm"),
     (1, "Test Toll"),
     (1, "Test Bander"),
+    (1, "Test Serpent"),
+    (2, "Test Isle"),
 ];
 
 struct Pod {

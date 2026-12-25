@@ -7008,3 +7008,14 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/zones/tokens.rs` now turns it to the creature.
   Guard: `a_copy_of_a_bestowed_aura_is_a_creature_attached_to_nothing` in
   `engine/crates/vellum_rules_tests/tests/all/together.rs`.
+- In a game with three or more players, a creature that "can't attack unless
+  defending player controls an Island" (Dandân, Sea Monster) could attack any
+  opponent as soon as one of them controlled an Island. The restriction only
+  asked whether some defending player could be attacked, and the list of targets
+  then held all of them. `barred` in
+  `engine/crates/vellum_rules/src/combat/attackable.rs` now reads it for each
+  defending player, and drops the players without one, their planeswalkers and
+  the battles they protect. Guard:
+  `a_creature_needing_an_island_is_offered_only_the_players_with_one` and
+  `a_creature_needing_an_island_joins_only_a_band_it_could_attack_with` in
+  `engine/crates/vellum_rules_tests/tests/all/multiplayer/combat/barred.rs`.

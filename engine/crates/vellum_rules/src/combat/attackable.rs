@@ -1,11 +1,18 @@
-//! What one creature may attack, when a restriction keeps it from attacking some players
-//! ([`vellum_card::Governed::AttackYouOrYourPlaneswalkers`]), as "Each creature that's
+//! What one creature may attack, when a restriction keeps it from attacking some players. One
+//! is [`vellum_card::Governed::AttackYouOrYourPlaneswalkers`], as "Each creature that's
 //! enchanted by an Aura you control can't attack you or planeswalkers you control." says (see
 //! [CR 508.1c]): "The active player checks each creature they control to see whether it's
 //! affected by any restrictions (effects that say a creature can't attack, or that it can't
 //! attack unless some condition is met)." A barred player and the planeswalkers they control
 //! leave the creature's list of targets. A battle stays on it, whoever protects it, since the
 //! restriction names no battle.
+//!
+//! The other is a restriction of the creature's own that asks about the defending player, as
+//! "This creature can't attack unless defending player controls an Island." does. With more
+//! than one defending player it is read for each (see CR 508.5, see CR 802.2a), and a player
+//! it forbids leaves the list with their planeswalkers and the battles they protect. With one
+//! defending player, such a creature is kept from attacking altogether
+//! ([`rule_change::cant_attack`]).
 //!
 //! Only the declaration of attackers asks. A creature put onto the battlefield attacking may
 //! attack a player it is barred from (see [CR 508.4c]).
@@ -28,7 +35,7 @@ use vellum_card::Types;
 use super::unattackable::declared_targets;
 use super::{attack_cost, battles};
 use crate::PlayerSet;
-use crate::continuous::combat_rules;
+use crate::continuous::{combat_rules, rule_change};
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -36,10 +43,56 @@ use crate::layout::{Layout, Queue};
 use crate::state::{AttackTarget, RuleKind, State};
 use crate::table::GameTable;
 
-/// The players the creature in `slot` can't attack, nor their planeswalkers. Nobody, after one
-/// test, in a game with no card that says it.
+/// The defending players a creature can't attack.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Barred {
+    /// Those it can't attack, nor their planeswalkers.
+    pub(crate) players: PlayerSet,
+    /// Those of them whose protected battles it can't attack either.
+    pub(crate) protectors: PlayerSet,
+}
+
+/// Whom the creature in `slot` can't attack. Nobody, after one test, in a game with no card
+/// that restricts attacking.
 #[inline]
-pub(crate) fn barred<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> PlayerSet {
+pub(crate) fn barred<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Barred {
+    if t.rules_restricting_attacks().is_empty() {
+        Barred::default()
+    } else {
+        barred_each_way(s, t, slot)
+    }
+}
+
+/// [`barred`] in a game with a card that restricts attacking.
+#[cold]
+#[inline(never)]
+fn barred_each_way<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Barred {
+    let mut players = barred_by_permanents(s, t, slot);
+    let mut protectors = PlayerSet::default();
+    let of_kind = t.rules_of(RuleKind::CantAttack);
+    let defending = s.defending_players();
+    if !of_kind.is_empty() && defending.count() > 1 {
+        for player in defending.in_seat_order() {
+            if rule_change::attack_forbidden(s, t, slot, player, of_kind) {
+                players.insert(player);
+                protectors.insert(player);
+            }
+        }
+    }
+    Barred {
+        players,
+        protectors,
+    }
+}
+
+/// The players whose permanents keep the creature in `slot` from attacking them or their
+/// planeswalkers. Nobody, after one test, in a game with no card that says it.
+#[inline]
+pub(crate) fn barred_by_permanents<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> PlayerSet {
     let of_kind = t.rules_of(RuleKind::CantAttackYou);
     if of_kind.is_empty() {
         PlayerSet::default()
@@ -60,18 +113,20 @@ pub(crate) fn battle_left<L: Layout>(s: &State<L>, may_face: impl Fn(Seat) -> bo
     })
 }
 
-/// The player that attacking the permanent in `slot` counts as attacking for these
-/// restrictions: a planeswalker's controller, and nobody for a battle, even one that is a
-/// planeswalker too, since a creature then attacks it as a battle.
-fn faced<L: Layout>(s: &State<L>, slot: L::Slot) -> Option<Seat> {
-    match battles::attacked(s, slot) {
-        AttackTarget::Planeswalker(walker) => Some(s.controller(walker)),
-        AttackTarget::Player(_) | AttackTarget::Battle(_) | AttackTarget::Removed => None,
+/// Whether a creature that `barred` describes can't attack `target`, a player's, a
+/// planeswalker's or a battle's.
+fn bars<L: Layout>(s: &State<L>, barred: Barred, target: AttackTarget<L>) -> bool {
+    match target {
+        AttackTarget::Player(player) => barred.players.contains(player),
+        AttackTarget::Planeswalker(walker) => barred.players.contains(s.controller(walker)),
+        AttackTarget::Battle(battle) => s
+            .protector(battle)
+            .is_some_and(|protector| barred.protectors.contains(protector)),
+        AttackTarget::Removed => false,
     }
 }
 
-/// Removes from `targets`, what a creature could attack, each player `attacker` is barred from
-/// and that player's planeswalkers.
+/// Removes from `targets`, what a creature could attack, what `attacker` is barred from.
 #[inline]
 pub(super) fn keep_targets<L: Layout>(
     s: &State<L>,
@@ -80,7 +135,7 @@ pub(super) fn keep_targets<L: Layout>(
     targets: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     let barred = barred(s, t, attacker);
-    if barred.is_empty() {
+    if barred.players.is_empty() {
         Ok(())
     } else {
         remove(s, barred, targets)
@@ -92,20 +147,20 @@ pub(super) fn keep_targets<L: Layout>(
 #[inline(never)]
 fn remove<L: Layout>(
     s: &State<L>,
-    barred: PlayerSet,
+    barred: Barred,
     targets: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     let mut kept: L::Queue<Opt<L>, OPTIONS> = Default::default();
     for &opt in targets.as_slice() {
-        let player = if let Opt::AttackPlayer(player) = opt {
-            Some(player)
+        let target = if let Opt::AttackPlayer(player) = opt {
+            Some(AttackTarget::Player(player))
         } else if let Opt::Defender(Some(slot)) = opt {
-            faced(s, slot)
+            Some(battles::attacked(s, slot))
         } else {
             // `Opt::Defender(None)`, the one defending player.
-            s.defending_players().sole()
+            s.defending_players().sole().map(AttackTarget::Player)
         };
-        if player.is_none_or(|player| !barred.contains(player)) {
+        if target.is_none_or(|target| !bars(s, barred, target)) {
             kept.push(opt)?;
         }
     }
@@ -123,22 +178,19 @@ pub(super) fn may_join<L: Layout>(
     first: L::Slot,
 ) -> bool {
     let barred = barred(s, t, slot);
-    if barred.is_empty() {
+    if barred.players.is_empty() {
         return true;
     }
-    let player = match s.object(first).attack_target() {
-        Some(AttackTarget::Player(player)) => Some(player),
-        Some(AttackTarget::Planeswalker(walker)) => Some(s.controller(walker)),
-        Some(AttackTarget::Battle(_) | AttackTarget::Removed) | None => None,
-    };
-    player.is_none_or(|player| !barred.contains(player))
+    s.object(first)
+        .attack_target()
+        .is_none_or(|target| !bars(s, barred, target))
 }
 
-/// What a creature that the players of `barred` bar may attack.
+/// What a creature that `barred` describes may attack.
 fn targets_of<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    barred: PlayerSet,
+    barred: Barred,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let mut targets = declared_targets(s, t)?;
     remove(s, barred, &mut targets)?;
@@ -146,7 +198,7 @@ fn targets_of<L: Layout>(
 }
 
 /// Whether the creature in `slot` is barred from some player and owes a cost to attack each
-/// target it has left. With one defending player it never does: only a battle, which costs
+/// target it has left. With one defending player it never does: at most a battle, which costs
 /// nothing to attack, is left to a creature barred from that player.
 pub(super) fn always_pays<L: Layout>(
     s: &State<L>,
@@ -154,7 +206,7 @@ pub(super) fn always_pays<L: Layout>(
     slot: L::Slot,
 ) -> Result<bool, Full> {
     let barred = barred(s, t, slot);
-    if barred.is_empty()
+    if barred.players.is_empty()
         || t.rules_of(RuleKind::AttackCost).is_empty()
         || s.defending_players().count() < 2
     {

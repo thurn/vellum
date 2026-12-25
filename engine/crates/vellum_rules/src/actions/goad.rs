@@ -123,7 +123,7 @@ pub(crate) fn obeyed_by_attacking<L: Layout>(
     goaders: PlayerSet,
     toward: impl Fn(Seat) -> u32,
 ) -> Result<u32, Full> {
-    let barred = attackable::barred(s, t, attacker);
+    let barred = attackable::barred(s, t, attacker).players;
     let mut best = 0;
     for player in s.defending_players().in_seat_order() {
         if barred.contains(player) {

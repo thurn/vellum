@@ -1,7 +1,8 @@
-//! A creature that some players' permanents keep from attacking them or their planeswalkers
-//! (`Governed::AttackYouOrYourPlaneswalkers`, CR 508.1c), in a game with other players to
-//! attack: what is left for it to attack, and how the ban meets goad, a cost to attack, bands
-//! and creatures put onto the battlefield attacking.
+//! A creature that a restriction keeps from attacking some players (CR 508.1c), in a game with
+//! other players to attack: what is left for it to attack, whether the ban is other players'
+//! permanents' (`Governed::AttackYouOrYourPlaneswalkers`), and how that meets goad, a cost to
+//! attack, bands and creatures put onto the battlefield attacking, or its own, which asks what
+//! the defending player controls.
 
 use super::*;
 use crate::facade::card::{ManaCost, Subtypes};
@@ -66,6 +67,30 @@ pub(super) static BANDER: CardDef = vellum_card::card(
         .types(Types::CREATURE)
         .keywords(Keywords::BANDING)
         .power_toughness(1, 1)],
+);
+
+/// "This creature can't attack unless defending player controls an Island."
+static NEEDS_ISLAND: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::Attack {
+        attackers: Objects::This,
+        unless_defender_controls: Some(Filter::Subtype(Subtype::Island)),
+    },
+    when: When::Never,
+};
+pub(super) static SERPENT: CardDef = vellum_card::card(
+    "Test Serpent",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .abilities(&[Ability::rule_change(&NEEDS_ISLAND)])
+        .power_toughness(5, 5)],
+);
+
+pub(super) static ISLE: CardDef = vellum_card::card(
+    "Test Isle",
+    &[Face::EMPTY
+        .types(Types::LAND)
+        .subtypes(Subtypes::of(&[Subtype::Island]))],
 );
 
 /// P0's bear, enchanted by P1's Aura while P1 has the Warder, in a game of `seats` seats.
@@ -224,4 +249,74 @@ fn a_token_created_attacking_ignores_the_ban() {
             .collect();
     attacked.sort_unstable();
     assert_eq!(attacked, [Some(Seat::P1), Some(Seat::P2)]);
+}
+
+/// CR 508.5 with CR 802.2a: "defending player" is read for each attacker, so with only P2
+/// controlling an Island the Serpent is offered P2, their planeswalker and the battle they
+/// protect. P1 and P3, their planeswalkers and their battles are not offered.
+#[test]
+fn a_creature_needing_an_island_is_offered_only_the_players_with_one() {
+    let mut g = pod(4);
+    let serpent = g.put(Seat::P0, "Test Serpent");
+    let other = g.put(Seat::P0, "Test Raider");
+    g.put(Seat::P2, "Test Isle");
+    let dry_walker = g.enter(Seat::P1, "Test Walker");
+    let walker = g.enter(Seat::P2, "Test Walker");
+    // A battle that is no Siege is protected by its controller.
+    let dry_battle = g.enter(Seat::P1, "Test Battle");
+    let battle = g.enter(Seat::P2, "Test Battle");
+    let d = g.pass_until(DecisionKind::Attacker);
+    verify_all_paths(&g.s, &g.t);
+    g.pick(&d, Opt::attack(serpent));
+    let aim = g.decide();
+    let offered = options(&aim);
+    for opt in [
+        Opt::AttackPlayer(Seat::P2),
+        Opt::Defender(Some(walker)),
+        Opt::Defender(Some(battle)),
+    ] {
+        assert!(offered.contains(&opt), "{opt:?} in {offered:?}");
+    }
+    assert_eq!(offered.len(), 3, "{offered:?}");
+    g.pick(&aim, Opt::Defender(Some(battle)));
+    let d = g.decide();
+    g.pick(&d, Opt::attack(other));
+    let offered = options(&g.decide());
+    for opt in [
+        Opt::AttackPlayer(Seat::P1),
+        Opt::AttackPlayer(Seat::P3),
+        Opt::Defender(Some(dry_walker)),
+        Opt::Defender(Some(dry_battle)),
+    ] {
+        assert!(offered.contains(&opt), "{opt:?} in {offered:?}");
+    }
+}
+
+/// CR 702.22d: a band attacks one thing, so the Serpent joins a band that attacks a battle
+/// only if its protector controls an Island.
+#[test]
+fn a_creature_needing_an_island_joins_only_a_band_it_could_attack_with() {
+    for (protector, joins) in [(Seat::P1, false), (Seat::P2, true)] {
+        let mut g = pod(3);
+        let serpent = g.put(Seat::P0, "Test Serpent");
+        let bander = g.put(Seat::P0, "Test Bander");
+        g.put(Seat::P2, "Test Isle");
+        let battle = g.enter(protector, "Test Battle");
+        let d = g.pass_until(DecisionKind::Attacker);
+        g.pick(
+            &d,
+            Opt::Attack {
+                slot: bander,
+                band: Some(bander),
+            },
+        );
+        let aim = g.decide();
+        g.pick(&aim, Opt::Defender(Some(battle)));
+        let offered = options(&g.decide());
+        let joining = Opt::Attack {
+            slot: serpent,
+            band: Some(bander),
+        };
+        assert_eq!(offered.contains(&joining), joins, "{offered:?}");
+    }
 }
