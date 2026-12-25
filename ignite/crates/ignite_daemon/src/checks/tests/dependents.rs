@@ -77,7 +77,7 @@ fn workspace(manifest: &str, changed: &[&str]) -> World {
     world.ctx.config.gate.zero_extra_builds = true;
     // Every check the gate may build for is chosen, so what is left out is left out by scope.
     world.ctx.config.gate.threshold = 0.0;
-    for path in ["rust/Cargo.lock", "rust/Cargo.toml", "rust/crates"] {
+    for path in ["rust/Cargo.lock", "rust/Cargo.toml", "rust/crates", "tools/lint.py"] {
         world
             .git
             .set_object(path, Oid::new("a".repeat(40)).unwrap());
@@ -91,6 +91,7 @@ fn workspace(manifest: &str, changed: &[&str]) -> World {
     *world.launcher.listing.lock().unwrap() = listing();
     let mut trees = FakeTrees::new(&world.dir, changed);
     trees.tracked = [
+        "tools/lint.py",
         "rust/Cargo.lock",
         "rust/Cargo.toml",
         "rust/crates/menu/src/lib.rs",
@@ -438,4 +439,150 @@ gate_inputs = { "rust:menu::layout_contract" = ["rust/crates/menu/src/**/*.rs"] 
         "{:?}",
         gated.price_lines
     );
+}
+
+const LINT_MANIFEST: &str = r#"
+[product.python-env]
+build = "true"
+inputs = []
+outputs = ["tools/.venv"]
+
+[product.lint]
+compiles = true
+build = "cargo check {packages}"
+dir = "rust"
+inputs = ["crate-closure", "rust/Cargo.toml"]
+outputs = ["rust/target/lint"]
+
+[family.lint]
+kind = "regression"
+adapter = "jsonl"
+platforms = ["macos"]
+needs = ["python-env", "lint"]
+list_needs = ["python-env"]
+always = true
+gate_edited_packages = true
+builds = true
+early = true
+list = "lister"
+run = "runner {checks}"
+inputs = ["tools/lint.py"]
+cpu_minutes = 1.0
+"#;
+
+fn lint_workspace(changed: &[&str], regressions: &[(&str, &str)]) -> World {
+    let mut world = world(LINT_MANIFEST, &[], FakeHistory::default());
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.gate.threshold = 0.0;
+    if !regressions.is_empty() {
+        world.hub.set_open_regressions(
+            regressions
+                .iter()
+                .map(|&(check, ticket)| ignite_core::protocol::hub::OpenRegression {
+                    check: CheckName::new(check).unwrap(),
+                    ticket: ticket.parse().unwrap(),
+                    off: false,
+                    retiring: false,
+                })
+                .collect(),
+        );
+    }
+    for path in ["rust/Cargo.lock", "rust/Cargo.toml", "rust/crates", "tools/lint.py"] {
+        world
+            .git
+            .set_object(path, Oid::new("a".repeat(40)).unwrap());
+    }
+    for package in PACKAGES {
+        world.git.set_object(
+            &format!("rust/crates/{package}"),
+            Oid::new("a".repeat(40)).unwrap(),
+        );
+    }
+    let listing: String = PACKAGES
+        .iter()
+        .map(|p| {
+            format!(
+                r#"{{"check":"lint:{p}","inputs":["crate:{p}"],"package":"{p}"}}"#
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    *world.launcher.listing.lock().unwrap() = listing;
+    let mut trees = FakeTrees::new(&world.dir, changed);
+    trees.tracked = [
+        "tools/lint.py",
+        "rust/Cargo.lock",
+        "rust/Cargo.toml",
+        "rust/crates/menu/src/lib.rs",
+        "rust/crates/inspect/src/lib.rs",
+        "rust/crates/menu_tests/tests/room.rs",
+        "rust/crates/cards_tests/src/lib.rs",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect();
+    trees.graph.add_workspace(METADATA, "/repo").unwrap();
+    world.checks = daemon(
+        &world,
+        ignite_store::local::open_in_memory().unwrap(),
+        trees,
+    );
+    world
+}
+
+fn lint_built(world: &World) -> Vec<Vec<String>> {
+    world
+        .builds
+        .requests()
+        .into_iter()
+        .filter(|(_, product, _)| product == "lint")
+        .map(|(_, _, packages)| packages)
+        .collect()
+}
+
+/// An `always = true` JSONL lint family with `gate_edited_packages = true` builds and checks
+/// only the directly edited package in the landing gate, leaving unedited downstream packages
+/// to tip and train verification.
+#[test]
+fn gate_edited_packages_scopes_always_jsonl_family_to_edited_package() {
+    let world = lint_workspace(&["rust/crates/menu/src/lib.rs"], &[]);
+    let gated = land(&world);
+
+    assert!(gated.run.passed(), "{gated:?}");
+    assert_eq!(ran(&gated), ["lint:menu"], "{gated:?}");
+    assert_eq!(lint_built(&world), vec![vec!["menu".to_owned()]]);
+    assert!(
+        gated.left >= 2,
+        "downstream packages should be left to tip: {gated:?}"
+    );
+}
+
+/// Editing a non-crate input of the family or product (such as the workspace manifest) falls
+/// back to building and linting every affected package.
+#[test]
+fn gate_edited_packages_builds_whole_when_non_crate_input_changes() {
+    let world = lint_workspace(&["rust/crates/menu/src/lib.rs", "rust/Cargo.toml"], &[]);
+    let gated = land(&world);
+
+    assert!(gated.run.passed(), "{gated:?}");
+    let checked = ran(&gated);
+    assert!(checked.contains(&"lint:menu"), "{checked:?}");
+    assert!(checked.contains(&"lint:inspect"), "{checked:?}");
+    assert!(checked.contains(&"lint:cards_tests"), "{checked:?}");
+}
+
+/// Repairing a regression of the family builds the whole product so the regressed downstream
+/// package is verified in the landing gate.
+#[test]
+fn gate_edited_packages_builds_whole_when_repairing_regression() {
+    let world = lint_workspace(
+        &["rust/crates/menu/src/lib.rs"],
+        &[("lint:inspect", "tk.7")],
+    );
+    let gated = land(&world);
+
+    assert!(gated.run.passed(), "{gated:?}");
+    let checked = ran(&gated);
+    assert!(checked.contains(&"lint:menu"), "{checked:?}");
+    assert!(checked.contains(&"lint:inspect"), "{checked:?}");
 }

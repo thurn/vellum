@@ -312,6 +312,12 @@ pub struct Family {
     /// on an edited member, directly or not, so a library's separate test package runs too.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scope_dependents: Vec<String>,
+    /// Under `[gate] zero_extra_builds`, an `always` family whose compiled product accepts
+    /// `{packages}` scopes its gate build and checks to the packages the change directly
+    /// edits (plus `scope_dependents`), leaving unedited downstream packages to tip and
+    /// train verification.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub gate_edited_packages: bool,
     /// For `nextest`, the packages whose tests the filterset in `list` never selects. A gate
     /// whose scope for the family holds only these neither builds nor lists for it: the
     /// listing would compile them and list no test.
@@ -748,31 +754,6 @@ fn check_family(family: &Family) -> Result<(), (String, String)> {
         );
     }
     input_pattern::check_inputs(family)?;
-    if family.digest_changes_run_in_gate {
-        if family.adapter != Adapter::Jsonl {
-            return fail("digest_changes_run_in_gate", "requires adapter = \"jsonl\"");
-        }
-        if family.digest_inputs.is_empty() {
-            return fail(
-                "digest_changes_run_in_gate",
-                "requires digest_inputs to name the files that determine check digests",
-            );
-        }
-    }
-    if !family.digest_gate_inputs.is_empty() && !family.digest_changes_run_in_gate {
-        return fail(
-            "digest_gate_inputs",
-            "requires digest_changes_run_in_gate = true",
-        );
-    }
-    for (check, paths) in &family.digest_gate_inputs {
-        if check.is_empty() || paths.is_empty() {
-            return fail(
-                "digest_gate_inputs",
-                "requires a check glob and at least one path",
-            );
-        }
-    }
     match (family.kind, &family.next) {
         (Kind::Exploration, None) => {
             return fail("next", "is required for an exploration family");

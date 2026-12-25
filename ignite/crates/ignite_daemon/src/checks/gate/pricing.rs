@@ -1,6 +1,7 @@
 //! A gate's build permissions apply to listing as well as execution. The same
 //! meter observes each command, including retries, and only the owner's build CPU.
 
+use super::scope_packages::{scoped_always_product, touched_members};
 use super::{
     BTreeMap, BTreeSet, CachedResult, CheckName, CheckRun, Checks, Context, Family, GateChanges,
     GatePlan, Item, OpenTree, Outcome, Prepared, RunOptions, TreeId, plan,
@@ -209,41 +210,17 @@ impl Launcher for Meter {
     }
 }
 
-/// The members a gate that builds only edited packages builds for `family`: the edited ones, and
-/// each member that matches the family's `scope_dependents` and depends on an edited member,
-/// directly or through others. On 2026-12-16 a change to the main menu's library packages
-/// built and listed only those two packages, so the menu's tests, in a separate test package
-/// that depends on them, were left cold to the tip, and eight of them failed there.
-fn scoped_packages(
-    members: &[&inputs::Package],
-    edited: &BTreeSet<String>,
-    family: &Family,
-    graph: &inputs::CrateGraph,
-) -> Vec<String> {
-    let touched: BTreeSet<&str> = members
-        .iter()
-        .filter(|p| edited.contains(&p.name))
-        .map(|p| p.name.as_str())
-        .collect();
-    if touched.is_empty() {
-        return Vec::new();
+fn merge_packages(
+    packages: &mut BTreeMap<String, Vec<String>>,
+    product: String,
+    selected: Vec<String>,
+) {
+    let built = packages.entry(product).or_default();
+    for package in selected {
+        if !built.contains(&package) {
+            built.push(package);
+        }
     }
-    members
-        .iter()
-        .filter(|p| {
-            let dependent = || {
-                inputs::closure(&p.name, graph)
-                    .is_ok_and(|closure| closure.iter().any(|dep| touched.contains(dep.as_str())))
-            };
-            touched.contains(p.name.as_str())
-                || (family
-                    .scope_dependents
-                    .iter()
-                    .any(|glob| inputs::path_matches(glob, &p.name))
-                    && dependent())
-        })
-        .map(|p| p.name.clone())
-        .collect()
 }
 
 impl Prices {
@@ -289,6 +266,25 @@ impl Prices {
             // So does a family whose rules the change edits, for its rule sample, and one with
             // checks the change forces by name.
             let own = family.forces_builds(changes.paths) || changes.rules.contains_key(name);
+            let always = family.always_for(changes.paths) && !family.scheduled(&ctx.config);
+            if always
+                && !own
+                && !repair
+                && family.gate_edited_packages
+                && let Some((product, selected)) = scoped_always_product(
+                    checks,
+                    ctx,
+                    tree,
+                    name,
+                    family,
+                    &edited,
+                    changes.paths,
+                )
+            {
+                whole.extend(all.filter(|need| **need != product).cloned());
+                merge_packages(&mut packages, product, selected);
+                continue;
+            }
             if ((family.always_for(changes.paths) || own) && !family.scheduled(&ctx.config))
                 || repair
             {
@@ -309,15 +305,7 @@ impl Prices {
                 && let Some(product) = listing.first()
                 && let Some(declared) = checks.settings.manifest.products.get(product)
             {
-                let dir = declared.dir.as_deref().unwrap_or("");
-                let members: Vec<_> = tree
-                    .graph
-                    .dir_packages(dir)
-                    .members
-                    .into_iter()
-                    .filter(|p| !declared.exclude.contains(&p.name))
-                    .collect();
-                let touched = scoped_packages(&members, &edited, family, &tree.graph);
+                let touched = touched_members(tree, declared, &edited, family);
                 if family.lists_none_of(&touched) {
                     // Kept in scope so the family is not listed whole, but nothing is built.
                     scopes.insert(name.to_owned(), touched);
@@ -330,12 +318,7 @@ impl Prices {
                         // Families that share a product each add their packages: one family's
                         // `scope_dependents` must not take another's edited packages away.
                         for need in listing {
-                            let built = packages.entry(need.clone()).or_insert_with(Vec::new);
-                            for package in &selected {
-                                if !built.contains(package) {
-                                    built.push(package.clone());
-                                }
-                            }
+                            merge_packages(&mut packages, need.clone(), selected.clone());
                         }
                     }
                 }

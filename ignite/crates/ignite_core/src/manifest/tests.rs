@@ -854,3 +854,24 @@ fn programs_lie_in_a_directory_checks_read_and_need_one_build() {
         assert_eq!(error.key, "product.a.programs", "{build}, {program}");
     }
 }
+
+#[test]
+fn gate_edited_packages_requires_always() {
+    let valid = RUST.replacen(
+        "needs = [\"rust-tests\"]\n",
+        "needs = [\"rust-tests\"]\nalways = true\ngate_edited_packages = true\n",
+        1,
+    );
+    let (manifest, _) =
+        Manifest::from_files_with_unknown(&files(&[("checks/rust.toml", &valid)])).unwrap();
+    assert!(manifest.families["rust"].family.gate_edited_packages);
+
+    let invalid = RUST.replacen(
+        "needs = [\"rust-tests\"]\n",
+        "needs = [\"rust-tests\"]\ngate_edited_packages = true\n",
+        1,
+    );
+    let error =
+        Manifest::from_files_with_unknown(&files(&[("checks/rust.toml", &invalid)])).unwrap_err();
+    assert_eq!(error.key, "family.rust.gate_edited_packages");
+}

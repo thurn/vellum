@@ -3945,5 +3945,10 @@
     "label": "Listing the `script` checks (`vellum_cli specs-check --digests`) runs `Spec::generated()` inside `vellum_scenario::without_engine_checks`, so deriving scenarios, dressing them (`dressed`) and resolving setup targets (`setup_targets`) no longer run the slow reference oracle and debug invariants on every step; `card_check` and `every_scenario` already run those checks on every scenario. On December 25, 2026 at 2:33 AM Pacific, the tip round at `fad0fe5c` on jarvis spent 1,015 s wall, 8,101.8 CPU-s and 90,609 billion instructions listing `script` (834 s lone, 38% of the 36.1-minute round). Over the five heaviest cards (1,528 moments, 550 skipped), instructions fell from 676.9 to 531.7 billion (-21.4%) and CPU from 59.7 to 52.6 s (-11.9%) with identical `ok` and `digest` output. Judge it by the next whole `script` tip listing's instructions and CPU-s per check on jarvis.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The `clippy` family now sets `gate_edited_packages = true` and `always_when`, so under `[gate] zero_extra_builds = true` a landing gate compiles and lints only the Rust packages the change directly edits (falling back to the whole workspace when a workspace-level input changes or a regression is repaired), while tip and train verification continue to lint every package with `--all-targets`. In the 24 hours to 2:30 AM Pacific on December 25, 2026, `clippy` landing builds spent 70.38 CPU-hours (29.82 wall-hours, averaging 83.9 rebuilt units per build, with 84.5% of CPU in builds rebuilding 11+ `cards_*` crates). On a local warm-tree benchmark, scoping to the edited package cut `clippy` CPU by 93.2% on a card-batch edit with stale `vellum_card` (31.24s to 2.13s, 65 to 4 units), 94.9% on a `vellum_card` edit (44.31s to 2.27s, 69 to 1 unit), and 71.7% on a `vellum_rules` edit (23.75s to 6.73s, 15 to 4 units). Judge it by `clippy` landing build CPU-hours and mean rebuilt units per build.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

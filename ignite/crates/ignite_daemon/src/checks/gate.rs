@@ -33,6 +33,7 @@ mod economic_shadow;
 mod incomplete;
 pub(super) mod notes;
 pub(super) mod pricing;
+mod scope_packages;
 pub(super) mod train;
 
 /// A check the gate chose, with its cached result when the plan takes it from the cache.

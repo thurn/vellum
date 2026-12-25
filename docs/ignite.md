@@ -2707,6 +2707,12 @@ The fields:
   or through others. A workspace that keeps a library's tests in a separate test
   package uses it: without it, a change to the library builds only the library,
   and every test of it is left to the tip.
+- `gate_edited_packages = true` scopes an `always = true` family whose compiled
+  product accepts `{packages}` to the packages the change directly edits (plus
+  `scope_dependents`) under `[gate] zero_extra_builds = true`, leaving unedited
+  downstream packages to tip and train verification. Changes that edit no member
+  package, touch a non-crate input of the family or its product, or repair a
+  regression of the family still build the whole product.
 - `listing_excludes` names the packages whose tests a nextest family's filterset
   never selects. When the landing gate's scope for the family holds only these,
   it neither builds nor lists for the family, since the listing would compile

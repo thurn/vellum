@@ -194,6 +194,32 @@ needs = ["python-env", "clippy"]
 # made a one-line card change build clippy (333 s) only to list one check per package.
 list_needs = ["python-env"]
 always = true
+# Scope gate builds and checks to the packages the change directly edits when no workspace-wide
+# input changed. Unedited downstream packages (notably `vellum_cards` and the 44 `cards_*` crates
+# when an engine crate or card file changes) wait for tip and train verification, cutting landing
+# clippy CPU by 70-95% while keeping full `--all-targets` lint coverage on edited packages and on
+# every package in tip/train verification.
+gate_edited_packages = true
+always_when = [
+  "engine/**",
+  "Cargo.toml",
+  "Cargo.lock",
+  ".cargo/config.toml",
+  "rust-toolchain.toml",
+  "data/card-store.tsv",
+  "data/catalogs.json",
+  "data/deck-printings.csv",
+  "data/save-breaks.json",
+  "data/ui-conventions.json",
+  "data/words/en-US/*.ftl",
+  "data/set-groups.json",
+  "ignite/checks/rust.toml",
+  "tools/src/vellum_tools/ignite/__init__.py",
+  "tools/src/vellum_tools/ignite/rust.py",
+  "tools/src/vellum_tools/__init__.py",
+  "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/workspace.py",
+]
 # A build check: a failure means the code does not type-check, so the tip round ends after it.
 builds = true
 # Running all pending packages in one Cargo invocation avoids repeating Cargo startup and

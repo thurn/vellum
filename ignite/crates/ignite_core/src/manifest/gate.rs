@@ -27,6 +27,40 @@ pub(super) fn validate(family: &Family) -> Result<(), (String, String)> {
             "requires nextest, gate_inputs, a cargo nextest run command and the same first product in needs and list_needs".to_owned(),
         ));
     }
+    if family.gate_edited_packages && !family.always {
+        return Err((
+            "gate_edited_packages".to_owned(),
+            "requires always = true".to_owned(),
+        ));
+    }
+    if family.digest_changes_run_in_gate {
+        if family.adapter != Adapter::Jsonl {
+            return Err((
+                "digest_changes_run_in_gate".to_owned(),
+                "requires adapter = \"jsonl\"".to_owned(),
+            ));
+        }
+        if family.digest_inputs.is_empty() {
+            return Err((
+                "digest_changes_run_in_gate".to_owned(),
+                "requires digest_inputs to name the files that determine check digests".to_owned(),
+            ));
+        }
+    }
+    if !family.digest_gate_inputs.is_empty() && !family.digest_changes_run_in_gate {
+        return Err((
+            "digest_gate_inputs".to_owned(),
+            "requires digest_changes_run_in_gate = true".to_owned(),
+        ));
+    }
+    for (check, paths) in &family.digest_gate_inputs {
+        if check.is_empty() || paths.is_empty() {
+            return Err((
+                "digest_gate_inputs".to_owned(),
+                "requires a check glob and at least one path".to_owned(),
+            ));
+        }
+    }
     Ok(())
 }
 
