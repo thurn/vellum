@@ -6779,3 +6779,24 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/game/life.rs`). Guard:
   `every_trigger_of_a_batch_is_a_life_gain_event` in
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/events_apart.rs`.
+- A game with an echo card crashed when Phantasmal Image entered as a copy of
+  Moonrage Brute, the back face of a two-faced card. The echo check read the
+  arriving permanent before the copy effect had started, so it asked the
+  single-faced card for its second face. It now runs after the copy effect
+  starts. Guard: `a_copy_owes_echo_for_what_it_copies` in
+  `engine/crates/vellum_rules_tests/tests/all/entering.rs`.
+
+- A discard cost could take the only card that made its mana: a Blood token
+  offered to discard Simian Spirit Guide, which then had to be exiled from hand
+  to pay the {1}, and the engine stopped. A spell with a discard cost was
+  offered the same way. Discard costs are now checked against mana from cards
+  in hand. Guard:
+  `a_card_that_must_make_the_mana_is_not_discarded_for_the_same_cost` in
+  `engine/crates/vellum_rules_tests/tests/all/hand_mana.rs`.
+
+- The test-only sequence reference for mana payments gave every token of a
+  stack the same source number beside a priced mana ability that counts, so
+  sacrificing one Treasure used up them all, and it reported the engine as
+  wrong. Each token is now its own source. Guard:
+  `the_sequence_reference_sacrifices_each_token_of_a_stack` in
+  `engine/crates/vellum_rules_tests/tests/all/sacrifice_mana.rs`.
