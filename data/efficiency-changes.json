@@ -3965,5 +3965,10 @@
     "label": "A landing's replay now lints only the packages that the change or the commits landed since its gated base edit, plus `scope_dependents`, for a family with `gate_edited_packages = true` (`clippy`). The setting had scoped the gate but not the replay after it, which reran every `clippy` check whose inputs both sides touch. Nearly every ticket edits `vellum_card` or `vellum_rules`, so that was the whole workspace: from 4:00 to 5:46 AM Pacific on December 25, 2026, replays spent 25,380 of the 42,141 CPU-seconds of `clippy` landing builds, and 78 of the 84 replay builds rebuilt the whole workspace. A simulation over 403 commits, each replayed over the 8 before it, lints 9.7 packages per replay instead of 25.9 and compiles 47.5 instead of 56.0, because a replay that lints `vellum_cards` still compiles all 44 `cards_*` crates it depends on. Judge it by the CPU-hours of `clippy` landing builds followed by a `replay` record.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A disk cleanup deletes a build directory's shared `debug` profile after every other profile, and measures the directories again before it stops deleting profiles, so deleting hard-linked artifacts no longer counts as freeing space and leads on to deleting every build directory. Cloud containers ran 13 cold builds of 492 to 557 seconds after such cleanups in the 24 hours to 4:30 AM Pacific on December 25, 2026. Judge it by cloud cold builds of 453 units.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

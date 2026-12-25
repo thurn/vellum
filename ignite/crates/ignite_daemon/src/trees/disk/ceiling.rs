@@ -244,16 +244,18 @@ impl Pass {
         }
     }
 
-    /// Cleans every directory. `excess` is how many bytes must go to get under the target.
+    /// Cleans every directory, whose outputs take `before` bytes, towards `target` bytes.
     fn clean<E: From<io::Error>>(
         self,
         dirs: &[PathBuf],
         used: &BTreeSet<PathBuf>,
-        excess: u64,
+        before: u64,
+        target: u64,
         size: Size,
         eviction: Eviction,
         before_delete: &mut impl FnMut() -> Result<(), E>,
     ) -> Result<bool, E> {
+        let excess = before.saturating_sub(target);
         match self {
             Self::Removed => return Ok(sweep_removed(dirs)?),
             Self::Sessions => return Ok(sweep_sessions(&incremental_caches(dirs)?)?),
@@ -261,11 +263,14 @@ impl Pass {
                 let caches = incremental_caches(dirs)?;
                 return Ok(trim_incremental(caches, excess, size, eviction)?);
             }
-            Self::Profiles => return trim_profiles(dirs, used, excess, size, before_delete),
+            Self::Profiles => {
+                return trim_profiles(dirs, used, excess, target, size, before_delete);
+            }
             Self::RemainingProfiles => {
-                return remove_oldest(
+                return remove_profiles(
                     dirs.iter().flat_map(|dir| profile_dirs(dir)).collect(),
                     excess,
+                    (dirs, target),
                     size,
                     before_delete,
                 );
@@ -379,7 +384,8 @@ pub(in crate::trees) fn clean<E: From<io::Error>>(
         let result = pass.clean(
             dirs,
             used,
-            before - target,
+            before,
+            target,
             size,
             eviction,
             &mut before_delete,
@@ -421,7 +427,7 @@ pub(in crate::trees) fn reclaim(
         if before <= target {
             break;
         }
-        let result = pass.clean(dirs, used, before - target, size, eviction, &mut noop);
+        let result = pass.clean(dirs, used, before, target, size, eviction, &mut noop);
         let after = size.measure(dirs)?;
         if after < before || !matches!(result, Ok(false)) {
             log(pass.label(), before.saturating_sub(after));
@@ -556,6 +562,7 @@ fn trim_incremental(
             excess,
             size,
             |_, bytes| Reverse(bytes),
+            None,
             &mut before_delete,
         ),
     }
@@ -570,12 +577,14 @@ fn trim_incremental(
 /// compiled the whole workspace from nothing. A tree's profiles are mostly independent builds
 /// (`debug`, `release`, `clippy`, an iOS simulator target), and a ticket usually builds only one
 /// or two of them, so the profiles nobody has built recently go first and the one in use is
-/// usually kept. Cargo rebuilds a deleted profile from source the next time a command needs it,
+/// usually kept. A build directory's `debug` profile that several products share goes after the
+/// others, however long ago it was written ([`is_shared_debug_profile`]). Cargo rebuilds a deleted profile from source the next time a command needs it,
 /// so this changes how long a build takes, never what it produces.
 fn trim_profiles<E: From<io::Error>>(
     dirs: &[PathBuf],
     used: &BTreeSet<PathBuf>,
     excess: u64,
+    target: u64,
     size: Size,
     before_delete: &mut impl FnMut() -> Result<(), E>,
 ) -> Result<bool, E> {
@@ -588,7 +597,11 @@ fn trim_profiles<E: From<io::Error>>(
             .collect();
         let newest = traced
             .is_empty()
-            .then(|| profiles.iter().max_by_key(|path| last_written(path)))
+            .then(|| {
+                profiles
+                    .iter()
+                    .max_by_key(|path| (is_shared_debug_profile(path), last_written(path)))
+            })
             .flatten();
         old.extend(
             profiles
@@ -597,7 +610,37 @@ fn trim_profiles<E: From<io::Error>>(
                 .cloned(),
         );
     }
-    remove_oldest(old, excess, size, before_delete)
+    remove_profiles(old, excess, (dirs, target), size, before_delete)
+}
+
+/// Whether `path` is the `debug` profile of a build directory that is separate from the artifact
+/// directory: it has Cargo's `.cargo-build-lock` and no `.cargo-lock`. Several products build in
+/// it, so deleting it makes each of them compile from nothing. On December 25, 2026, 12 of 13
+/// slow cold builds in cloud containers followed a cleanup that had deleted every build directory
+/// or an older shared `target/debug`.
+fn is_shared_debug_profile(path: &Path) -> bool {
+    path.file_name().is_some_and(|name| name == "debug")
+        && path.join(".cargo-build-lock").is_file()
+        && !path.join(".cargo-lock").is_file()
+}
+
+/// Deletes profile directories, a shared `debug` profile last and otherwise the one written
+/// longest ago first, until the outputs under `goal`'s directories take at most its bytes.
+fn remove_profiles<E: From<io::Error>>(
+    paths: Vec<PathBuf>,
+    excess: u64,
+    goal: (&[PathBuf], u64),
+    size: Size,
+    before_delete: &mut impl FnMut() -> Result<(), E>,
+) -> Result<bool, E> {
+    remove_in_order(
+        paths,
+        excess,
+        size,
+        |path, bytes| (is_shared_debug_profile(path), last_written(path), bytes),
+        Some(goal),
+        before_delete,
+    )
 }
 
 /// Deletes `paths` in order of their [`last_written`] time, oldest first, until `excess` bytes
@@ -613,17 +656,23 @@ fn remove_oldest<E: From<io::Error>>(
         excess,
         size,
         |path, bytes| (last_written(path), bytes),
+        None,
         before_delete,
     )
 }
 
 /// Deletes `paths` in ascending order of `key`, given each path and its bytes, until `excess`
 /// bytes are gone. Paths that hold no bytes stay.
+///
+/// A path's own size can overstate what deleting it frees: Cargo hard-links an artifact profile's
+/// files to the build directory's `deps`. With a `verified_goal` of directories and the bytes to
+/// bring them down to, the directories are measured again before stopping.
 fn remove_in_order<K: Ord, E: From<io::Error>>(
     paths: Vec<PathBuf>,
     excess: u64,
     size: Size,
     key: impl Fn(&Path, u64) -> K,
+    verified_goal: Option<(&[PathBuf], u64)>,
     before_delete: &mut impl FnMut() -> Result<(), E>,
 ) -> Result<bool, E> {
     let mut entries = Vec::new();
@@ -635,16 +684,27 @@ fn remove_in_order<K: Ord, E: From<io::Error>>(
     }
     entries.sort();
     entries.dedup_by(|a, b| a.1 == b.1);
+    let mut remaining = excess;
     let mut freed = 0_u64;
+    let mut deleted = false;
     for (_, path, bytes) in entries {
-        if freed >= excess {
-            break;
+        if freed >= remaining {
+            let Some((dirs, goal)) = verified_goal else {
+                break;
+            };
+            let current = size.measure(dirs)?;
+            if current <= goal {
+                break;
+            }
+            remaining = current - goal;
+            freed = 0;
         }
         before_delete()?;
         remove_output(&path)?;
         freed = freed.saturating_add(bytes);
+        deleted = true;
     }
-    Ok(freed > 0)
+    Ok(deleted)
 }
 
 /// The newest modification time of a path and its direct children. Rustc adds a session

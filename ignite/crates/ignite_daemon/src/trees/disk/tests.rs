@@ -537,6 +537,93 @@ fn set_dir_modified(dir: &Path, age: u64) {
         .unwrap();
 }
 
+/// Writes a 100-byte library into `profile`'s `deps/` beside an empty fingerprint folder and the
+/// lock files named, all last written `age` seconds after the epoch. Returns the library.
+fn built_profile(profile: &Path, locks: &[&str], age: u64) -> PathBuf {
+    let library = profile.join("deps/libpkg.rlib");
+    fs::create_dir_all(profile.join(".fingerprint")).unwrap();
+    fs::create_dir_all(profile.join("deps")).unwrap();
+    fs::write(&library, [b'x'; 100]).unwrap();
+    for lock in locks {
+        fs::write(profile.join(lock), "").unwrap();
+    }
+    date_profile(profile, age);
+    library
+}
+
+/// Dates `profile` and everything directly in it `age` seconds after the epoch.
+fn date_profile(profile: &Path, age: u64) {
+    for entry in fs::read_dir(profile).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            set_dir_modified(&path, age);
+        } else {
+            let file = fs::File::options().write(true).open(path).unwrap();
+            file.set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(age))
+                .unwrap();
+        }
+    }
+    set_dir_modified(profile, age);
+}
+
+#[cfg(unix)]
+#[test]
+fn deleting_hard_linked_artifacts_does_not_end_profile_cleanup_early() {
+    let t = Target::new();
+    let shared = t.0.join("target/debug");
+    let library = built_profile(&shared, &[".cargo-build-lock"], 1);
+    let artifacts = t.0.join("client/target/debug");
+    fs::create_dir_all(&artifacts).unwrap();
+    fs::write(artifacts.join(".cargo-artifact-lock"), "").unwrap();
+    fs::hard_link(library, artifacts.join("libpkg.rlib")).unwrap();
+    date_profile(&artifacts, 2);
+    let clippy = t.0.join("engine/target/clippy/debug");
+    built_profile(&clippy, &[".cargo-build-lock", ".cargo-lock"], 3);
+    let dirs = [
+        t.0.join("target"),
+        artifacts,
+        t.0.join("engine/target"),
+    ];
+    let mut stages = Vec::new();
+    super::clean(
+        &dirs,
+        150,
+        &BTreeSet::new(),
+        Size::Logical,
+        CleanupMode::Headroom,
+        || Ok::<_, io::Error>(()),
+        |stage, bytes| stages.push((stage, bytes)),
+    )
+    .unwrap();
+    assert_eq!(stages, [("remaining profiles", 100)]);
+    assert!(!clippy.exists());
+    assert!(shared.join("deps/libpkg.rlib").is_file());
+}
+
+#[test]
+fn an_untraced_cleanup_keeps_a_shared_debug_profile_over_a_newer_release_one() {
+    let t = Target::new();
+    let target = t.0.join("target");
+    let debug = target.join("debug");
+    built_profile(&debug, &[".cargo-build-lock"], 1);
+    let release = target.join("release");
+    built_profile(&release, &[".cargo-build-lock"], 2);
+    let mut stages = Vec::new();
+    super::clean(
+        std::slice::from_ref(&target),
+        150,
+        &BTreeSet::new(),
+        Size::Logical,
+        CleanupMode::Headroom,
+        || Ok::<_, io::Error>(()),
+        |stage, bytes| stages.push((stage, bytes)),
+    )
+    .unwrap();
+    assert_eq!(stages, [("least recently built profiles", 100)]);
+    assert!(!release.exists());
+    assert!(debug.join("deps/libpkg.rlib").is_file());
+}
+
 const REMOVED: &str = "outputs of crates no workspace contains";
 
 /// Fills a checkout in `t` with a `.git` folder, `locks` as `(path, contents)` and a target
