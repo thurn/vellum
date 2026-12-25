@@ -18,6 +18,15 @@
 //! first stored — even days earlier — instead of from the previous train's promotion that had
 //! reused that cached result hours before.
 //!
+//! The hub keeps the evidence of only the two newest promoted trains (see `train::retention`),
+//! so a check whose inputs changed in the older one, and that no sweep has run since, has no
+//! verdict in either. The previous measurement still bounds its wait: every check it counted
+//! had a verdict no older than its family's oldest, so no check is dated before that. On
+//! December 25 the `pytest` checks had a verdict at the train promoted at 5:53 PM Pacific the
+//! day before. The next train changed a module most of them import, and once the train after it
+//! was promoted the figure fell back to a result from 2:21 AM. It showed 24.6 hours for a wait
+//! of 9 and filed a ticket.
+//!
 //! On December 17 the figure was read from every check that was on, at any input hash. It
 //! showed 17 families over the bound, up to 72 hours. In eight of them every check over a day
 //! was a name `master` no longer lists (a test that was renamed or moved to another crate),
@@ -243,11 +252,23 @@ fn measure_with_waits(conn: &Connection, now: Timestamp, waits: &mut Waits) -> R
     } else {
         listed_at_master(conn, &shipped, waits)?
     };
+    // Every check of a family had a verdict at least this new when upkeep last measured, though
+    // the evidence that showed it may be pruned since.
+    let floors: HashMap<String, String> = stored(conn)?
+        .into_iter()
+        .flat_map(|ages| ages.families)
+        .map(|age| (age.family, age.newest.to_string()))
+        .collect();
     let mut oldest: BTreeMap<String, Oldest> = BTreeMap::new();
     for (family, check, newest) in rows {
-        let Some(newest) = newest else {
+        let Some(mut newest) = newest else {
             continue;
         };
+        if let Some(floor) = floors.get(&family)
+            && *floor > newest
+        {
+            newest.clone_from(floor);
+        }
         let entry = oldest.entry(family).or_insert_with(|| Oldest {
             check: check.clone(),
             newest: newest.clone(),
@@ -523,5 +544,60 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn a_verdict_at_a_train_whose_evidence_is_pruned_still_counts() {
+        let conn = hub::open_in_memory().unwrap();
+        let hour = |h: f64| Timestamp::EPOCH.plus_seconds(h * 3600.0);
+        let store = |hash: &str, at: Timestamp| {
+            conn.execute(
+                "INSERT INTO results(check_name, hash, platform, outcome, machine, record, at,
+                 last_lookup) VALUES ('unit:deferred', ?1, '', 'pass', 'm-1', 1, ?2, ?2)",
+                params![hash, at.to_string()],
+            )
+            .unwrap();
+        };
+        let oldest = |now: f64| {
+            refresh(&conn, hour(now)).unwrap();
+            stored(&conn).unwrap().unwrap().families[0].newest
+        };
+        // Train 1 reused a result from hour 1. Train 2 changed the check's inputs, and trains 2
+        // and 3 both deferred it.
+        store("old", hour(1.0));
+        for (train, hash) in [(1, "old"), (2, "new"), (3, "new")] {
+            conn.execute(
+                "INSERT INTO train_records(id, record_json) VALUES (?1, '{}')",
+                [train],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO train_phases(train, generation, phase, at)
+                 VALUES (?1, 1, 'promoting', ?2)",
+                params![train, hour(14.0 + 4.0 * f64::from(train)).to_string()],
+            )
+            .unwrap();
+            let deferred = serde_json::json!([{"check": "unit:deferred", "hash": hash}]);
+            conn.execute(
+                "INSERT INTO train_evidence(train, generation, platform, evidence_json)
+                 VALUES (?1, 1, 'macos', ?2)",
+                params![
+                    train,
+                    serde_json::json!({"required": [], "deferred": deferred}).to_string()
+                ],
+            )
+            .unwrap();
+            if train == 2 {
+                assert_eq!(oldest(23.0), hour(18.0));
+            }
+        }
+        conn.execute("DELETE FROM train_evidence WHERE train = 1", [])
+            .unwrap();
+        // The check has waited since train 1's promotion, not since hour 1.
+        assert_eq!(oldest(27.0), hour(18.0));
+        // It keeps waiting from there until it runs.
+        assert_eq!(oldest(43.0), hour(18.0));
+        store("new", hour(44.0));
+        assert_eq!(oldest(45.0), hour(44.0));
     }
 }

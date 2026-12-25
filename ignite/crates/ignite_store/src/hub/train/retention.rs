@@ -11,7 +11,8 @@
 //!   `earlier_obligations` and `earlier_failures` read its earlier generations;
 //! - `verdict_ages` reads the last generation of the newest promoted train (the shipped `master`)
 //!   and the previous promoted train so a newly promoted train that changes a deferred check's
-//!   inputs still knows when that check last had a verdict at `master`;
+//!   inputs still knows when that check last had a verdict at `master` (a verdict at an older
+//!   train is carried by the previous measurement);
 //! - upkeep's finished-train alert reads the open train's current generation.
 //!
 //! The history of older trains (the Trains page and `ignite train show`) reads the small

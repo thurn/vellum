@@ -6144,8 +6144,13 @@ absent from the previous promotion on that platform, its wait starts when the
 check returns. On December 21, both checks for a generated scenario appeared
 over a day late just 27 minutes after they returned. The cache still held their
 December 19 results. Upkeep remembers when each such wait began until a newer
-result arrives, even after the previous listing is pruned. A check whose cached
-results were all pruned is not counted. For each family the figure names the
+result arrives, even after the previous listing is pruned. The hub keeps the
+listings of only the two newest promoted trains, so no check is dated before its
+family's oldest verdict in the previous measurement, which every check of the
+family had met. Until December 25 a check whose inputs changed in the older of
+the two, and that no sweep had run since, was dated from its last run instead.
+`pytest` then showed 24.6 hours for a wait of 9, and upkeep filed a ticket. A
+check whose cached results were all pruned is not counted. For each family the figure names the
 check with the oldest verdict. `GET /fleet` carries it as `train.verdict_ages`,
 `ignite fleet` and `ignite train show` print the families past 24 hours (or the
 oldest family when none is), and the Trains page lists every family with its
