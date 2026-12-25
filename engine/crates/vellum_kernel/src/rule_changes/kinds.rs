@@ -50,6 +50,7 @@ impl RuleKind {
                 | RuleKind::EquipAsInstant
                 | RuleKind::FirstEquipIsFree
                 | RuleKind::CantGetCounters
+                | RuleKind::VentureCap
         )
     }
 

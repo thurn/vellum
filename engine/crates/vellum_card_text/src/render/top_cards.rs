@@ -203,6 +203,7 @@ impl Ctx {
             | Amount::Devotion { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
+            | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
             | Amount::StartingLife(_)
             | Amount::Tally(..)

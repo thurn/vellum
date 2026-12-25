@@ -76,6 +76,7 @@ pub(crate) use permanents::{attached, untapped_together};
 pub(crate) use secondary::{life_lost, life_lost_in_all};
 pub(crate) use state::match_states;
 pub(super) use step::begins;
+pub(crate) use times::queue_room;
 use times::times;
 pub(crate) use trains::trained;
 pub use waiting::next_to_stack;

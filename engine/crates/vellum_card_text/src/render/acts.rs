@@ -141,41 +141,24 @@ fn player_acts(acts: Acts, third: bool) -> String {
         });
     }
     activation_verbs(acts, third, &mut verbs);
-    if acts.has(Act::GivesGift) {
-        verbs.push(if third { "gives a gift" } else { "give a gift" });
-    }
-    if acts.has(Act::Forages) {
-        verbs.push(if third { "forages" } else { "forage" });
-    }
-    if acts.has(Act::CollectsEvidence) {
-        verbs.push(if third {
-            "collects evidence"
-        } else {
-            "collect evidence"
-        });
-    }
-    if acts.has(Act::ManifestsDread) {
-        verbs.push(if third {
-            "manifests dread"
-        } else {
-            "manifest dread"
-        });
-    }
-    if acts.has(Act::SolvesCase) {
-        verbs.push(if third {
-            "solves a Case"
-        } else {
-            "solve a Case"
-        });
-    }
-    if acts.has(Act::Discovers) {
-        verbs.push(if third { "discovers" } else { "discover" });
-    }
-    if acts.has(Act::Proliferates) {
-        verbs.push(if third { "proliferates" } else { "proliferate" });
-    }
-    // In the order Avatar Aang names them.
     for (act, you, they) in [
+        (Act::GivesGift, "give a gift", "gives a gift"),
+        (Act::Forages, "forage", "forages"),
+        (
+            Act::CollectsEvidence,
+            "collect evidence",
+            "collects evidence",
+        ),
+        (Act::ManifestsDread, "manifest dread", "manifests dread"),
+        (Act::SolvesCase, "solve a Case", "solves a Case"),
+        (Act::Discovers, "discover", "discovers"),
+        (Act::Proliferates, "proliferate", "proliferates"),
+        (
+            Act::CompletesDungeon,
+            "complete a dungeon",
+            "completes a dungeon",
+        ),
+        // In the order Avatar Aang names them.
         (Act::Waterbends, "waterbend", "waterbends"),
         (Act::Earthbends, "earthbend", "earthbends"),
         (Act::Firebends, "firebend", "firebends"),

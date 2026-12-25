@@ -5,7 +5,7 @@
 use std::cell::RefCell;
 
 use vellum_card::{
-    Behavior, Effect, EquipRule, Face, Filter, Governed, PlayerRules, RuleChange, Types,
+    Ability, Behavior, Effect, EquipRule, Face, Filter, Governed, PlayerRules, RuleChange, Types,
 };
 
 use super::body::exile_facts;
@@ -43,6 +43,16 @@ pub(super) fn push_spell_cap_filters(face: &Face, filters: &mut Vec<Filter>) {
             });
         }
     }
+}
+
+/// Whether `ability` limits how often players venture into the dungeon each turn
+/// ([`Governed::VentureCap`]), as a static ability or as it resolves.
+pub(super) fn caps_ventures(ability: &Ability) -> bool {
+    let caps = |rule: &RuleChange| matches!(rule.what, Governed::VentureCap(_));
+    ability.rule().is_some_and(caps)
+        || matches!(ability.body(), Behavior::Data(effect) if effect.any(&|instruction| {
+            matches!(instruction, Effect::ChangeRule { rule, .. } if caps(rule))
+        }))
 }
 
 /// The facts a rule change reads: a limit of one card drawn each turn reads how many cards each

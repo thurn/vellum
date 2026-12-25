@@ -481,6 +481,10 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .into_iter()
             .map(|(name, who)| (name, Amount::PlayerCount(who)))
             .collect(),
+        Amount::CompletedDungeonsDistinct(who) => chooser(who)
+            .into_iter()
+            .map(|(name, who)| (name, Amount::CompletedDungeonsDistinct(who)))
+            .collect(),
         Amount::Speed(who) => chooser(who)
             .into_iter()
             .map(|(name, who)| (name, Amount::Speed(who)))

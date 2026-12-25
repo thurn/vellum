@@ -97,7 +97,7 @@ pub enum Unapplied {
     EmblemCondition,
     /// An emblem's static ability does something the layers don't apply for an emblem, such as
     /// set a power to an amount they would have to read, or give a static ability. It may add to
-    /// or set power and toughness by fixed numbers, and give keywords, supertypes, protection or
+    /// or set power and toughness by fixed numbers, add an amount of its holder's, and give keywords, supertypes, protection or
     /// a triggered or activated ability ([`check_emblem`]).
     EmblemModification,
     /// An emblem's static ability has parts in several layers, or no part
@@ -295,7 +295,8 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
 /// Whether the power of a card off the battlefield can be `amount`, one the layers read on it: a
 /// characteristic-defining ability works in every zone (see [CR 604.3]), so its amount is also
 /// read where the card is no permanent (`crate::query::defined_power`). The counters on the
-/// permanent itself and its controller's speed are read only by the layers. The test
+/// permanent itself, its controller's speed and the dungeons its controller has completed are read
+/// only by the layers. The test
 /// `every_amount_the_table_admits_is_read_off_the_battlefield` holds the two lists together.
 ///
 /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
@@ -304,7 +305,11 @@ fn read_off_the_battlefield(amount: &Amount) -> bool {
     amount.walk(&mut |node| {
         read &= !matches!(
             node,
-            vellum_card::Node::Amount(Amount::Counters(Objects::This, _) | Amount::Speed(_))
+            vellum_card::Node::Amount(
+                Amount::Counters(Objects::This, _)
+                    | Amount::Speed(_)
+                    | Amount::CompletedDungeonsDistinct(_)
+            )
         );
     });
     read
@@ -451,6 +456,8 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         // Nor does a layer change the controller's speed, and a change of it marks the results
         // stale ([`State::set_speed`](crate::State::set_speed)): Samut, the Driving Force's
         // "+X/+0, where X is your speed".
+        // Nor does a layer complete a dungeon, and completing one marks the results stale
+        // ([`State::complete_dungeon`](crate::State::complete_dungeon)).
         // Of each permanent the ability affects, no layer changes its mana value, and layer 4
         // has settled its creature types.
         Amount::Fixed(_)
@@ -459,6 +466,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::Counters(Objects::This | Objects::Those, _)
         | Amount::Life(vellum_card::Players::You)
         | Amount::Speed(vellum_card::Players::You)
+        | Amount::CompletedDungeonsDistinct(vellum_card::Players::You)
         | Amount::Devotion {
             players: vellum_card::Players::You,
             ..
@@ -531,6 +539,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::Devotion { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
+        | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
         | Amount::StartingLife(_)
         | Amount::Tally(..)

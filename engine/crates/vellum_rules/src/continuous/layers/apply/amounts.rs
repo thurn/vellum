@@ -211,6 +211,11 @@ pub(super) fn defined<L: Layout>(
         // effect that refers to speed."). A change of speed marks the results stale
         // (`State::set_speed`).
         Amount::Speed(crate::card::Players::You) => usize::from(s.speed(by.you)),
+        // "For each differently named dungeon you've completed" (see CR 309.7). Completing one
+        // marks the results stale (`State::complete_dungeon`).
+        Amount::CompletedDungeonsDistinct(crate::card::Players::You) => {
+            usize::from(s.dungeon_place(by.you).completed_distinct())
+        }
         // "For each +1/+1 counter on this Equipment": the counters on the permanent with the
         // ability, which no layer changes.
         Amount::Counters(Objects::This, kind) => {
@@ -268,6 +273,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::Devotion { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
+        | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
         | Amount::StartingLife(_)
         | Amount::TimesResolvedThisTurn

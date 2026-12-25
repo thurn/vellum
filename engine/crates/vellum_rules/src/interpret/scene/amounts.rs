@@ -13,12 +13,14 @@ use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{AbilityRef, PendingTrigger};
+use crate::state::{AbilityRef, PendingTrigger, State};
 
 use super::{Known, Scene, party};
 
 mod aggregate;
 mod tally;
+
+use tally::dungeons_named;
 
 impl<L: Layout> Scene<'_, L> {
     /// Whether at least the colored and total mana in `cost` was spent to cast this spell or
@@ -342,12 +344,8 @@ impl<L: Layout> Scene<'_, L> {
                 i64::try_from(self.players(players).in_seat_order().count())
                     .map_err(|_| Full::here())?
             }
-            // No speed is 0 (see CR 702.179f).
-            Amount::Speed(players) => self
-                .players(players)
-                .in_seat_order()
-                .map(|player| i64::from(self.s.speed(player)))
-                .sum(),
+            Amount::Speed(players) => self.marked(players, State::speed),
+            Amount::CompletedDungeonsDistinct(players) => self.marked(players, dungeons_named),
             // The format gives every player the same one (see CR 103.4).
             Amount::StartingLife(players) => self
                 .players(players)
@@ -804,7 +802,7 @@ fn round_half(value: i64, round_up: bool) -> i64 {
 #[cold]
 #[inline(never)]
 pub(crate) fn returned_mana_value<L: Layout>(
-    s: &crate::state::State<L>,
+    s: &State<L>,
     t: &crate::table::GameTable,
     entry: &crate::state::StackEntry<L>,
 ) -> Result<L::Count, Full> {

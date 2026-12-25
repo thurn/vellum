@@ -5483,5 +5483,35 @@
     "card": "Dokuchi Silencer",
     "scenario": "generated 34: attack on the battlefield with filter partners",
     "gap": "XMage asks yes or no before the discard and then which card, while Vellum asks once for up to one creature card, so the script does not answer XMage's question and nothing is discarded."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ellywick Tumblestrum",
+    "scenario": "generated 49: dig through 6 distinct cards and draw next turn on the battlefield",
+    "gap": "XMage's EllywickTumblestrumEffect asks once for up to one of the six cards, from its choices. The exporter answers a look with an optional pick with a yes and then a target, as XMage's shared look effect asks. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ellywick Tumblestrum",
+    "scenario": "generated 56: take the last of 6 cards looked at on the battlefield",
+    "gap": "XMage's EllywickTumblestrumEffect asks once for up to one of the six cards, from its choices. The exporter answers a look with an optional pick with a yes and then a target, as XMage's shared look effect asks. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ellywick Tumblestrum",
+    "scenario": "Ellywick gains life for a legendary creature card",
+    "gap": "XMage's EllywickTumblestrumEffect asks once for up to one of the six cards, from its choices. The exporter answers a look with an optional pick with a yes and then a target, as XMage's shared look effect asks. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ellywick Tumblestrum",
+    "scenario": "Ellywick gains no life for a creature card that is not legendary",
+    "gap": "XMage's EllywickTumblestrumEffect asks once for up to one of the six cards, from its choices. The exporter answers a look with an optional pick with a yes and then a target, as XMage's shared look effect asks. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Varis, Silverymoon Ranger",
+    "scenario": "generated 35: cast matching spells on successive turns on the battlefield",
+    "gap": "Oubliette has the player sacrifice a creature, an artifact and a land. Vellum asks for the land first and Forge for the creature, so the exporter's answers come in the wrong order. XMage plays the scenario."
   }
 ]

@@ -13,6 +13,7 @@ was not found and fixed in the same session. Newest first.
   as CR 110.2a requires. The scenario "The True Scriptures returns Sheoldred to
   the player who controlled chapter III" checks the result after Steal
   Enchantment changes who controls the Saga.
+
 - **An Aura's "when enchanted creature dies, return that card" returned
   nothing.** Demonic Vigor's trigger resolved and left the creature card in the
   graveyard, which XMage and Forge both moved. "That card" named only the
@@ -165,6 +166,7 @@ was not found and fixed in the same session. Newest first.
   `replicate::decision` offers 0 kicks only where that can be paid. Guard:
   `vellum_rules_tests/tests/all/kicked_mana.rs`, which compares the offer and
   the numbers of kicks with the mana of several boards.
+
 - Fortified Beachhead asked its controller to reveal a Soldier card in hand but
   identified the entering land as the object of that choice. The offered cards
   now identify the hand. The scenario check
@@ -176,12 +178,22 @@ was not found and fixed in the same session. Newest first.
   other than the one it was created for. Its attack requirement named every
   opponent. The effect now records the opponent for each copy as it is made.
   Guard: the scenario "Each encore copy attacks the opponent it was made for".
+
 - A Commander game could panic when a defender conceded while choosing what a
   stolen creature would block. The open choice followed the creature back to a
   defender whose declaration had already ended. The engine remembers who chose
   the blocker and removes it from combat if its controller changes. The Control
   Magic scenario in the multiplayer rules library checks that the creature
   returns and the unblocked attacker deals combat damage.
+
+- A finished dungeon left the game before the other state-based actions of the
+  same check, so "whenever you complete a dungeon" would trigger for a permanent
+  that died in that check, and not for a card that the check put into the
+  graveyard. State-based actions are performed at once, and abilities look at
+  the game after all of them. `sba::check` now completes a dungeon only in a
+  check that moves nothing. Guard:
+  `a_completion_is_heard_from_where_cards_are_after_the_same_state_based_actions`
+  in `engine/crates/vellum_rules_tests/tests/all/dungeon_completion.rs`.
 
 - When a cost with Phyrexian symbols gained a symbol of another color, such as a
   {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A

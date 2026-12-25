@@ -474,6 +474,9 @@ pub enum RuleKind {
     /// The mana abilities of the permanent with the ability take more life (see CR 601.2f). Asked
     /// as the mana that a player can make is found, and as one of those abilities is paid for.
     ManaAbilitiesCostLife,
+    /// Some players can't venture into the dungeon more than a number of times each turn (see
+    /// CR 701.49). Asked as an instruction would have a player venture.
+    VentureCap,
 }
 
 impl RuleKind {
@@ -481,5 +484,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::ManaAbilitiesCostLife as usize + 1;
+    pub(super) const COUNT: usize = Self::VentureCap as usize + 1;
 }

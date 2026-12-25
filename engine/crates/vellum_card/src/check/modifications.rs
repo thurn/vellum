@@ -81,8 +81,7 @@ impl Scope<'_> {
         else {
             return Ok(());
         };
-        // "A spell or another permanent" is said of the permanents a filter accepts.
-        if (spells || another) && !matches!(sources, crate::TriggerSources::Permanents(_)) {
+        if !sources.takes(cause, spells || another) {
             return Err(Malformed::Rules);
         }
         if let Some(filter) = sources.filter()

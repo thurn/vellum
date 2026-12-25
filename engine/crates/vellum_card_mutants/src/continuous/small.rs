@@ -366,6 +366,16 @@ pub(super) fn triggers_again(
 ) -> Neighbours<Governed> {
     static ANY: Filter = Filter::Any;
     let mut out: Neighbours<Governed> = Vec::new();
+    // Of a dungeon's rooms only one cause makes sense.
+    if let TriggerSources::DungeonRoomsYouOwn = sources {
+        let what = Governed::TriggersAgain {
+            sources: TriggerSources::ThisOrYourEmblem,
+            cause,
+            spells: false,
+            another: false,
+        };
+        return vec![("emblems".to_owned(), what)];
+    }
     let mut add = |name: String, sources, cause| {
         // Only the permanents a filter accepts are said with spells or without this one.
         let filtered = matches!(sources, TriggerSources::Permanents(_));
@@ -393,6 +403,7 @@ pub(super) fn triggers_again(
                 cause,
             );
         }
+        TriggerSources::DungeonRoomsYouOwn => {}
         TriggerSources::ThisOrYourEmblem => {
             add(
                 "attached".to_owned(),

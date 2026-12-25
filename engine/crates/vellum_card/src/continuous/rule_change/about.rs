@@ -201,6 +201,7 @@ impl Governed {
             | Governed::EnteringCausesNoTriggers(_)
             | Governed::EnteringCausesNoTriggersOf { .. }
             | Governed::GetCounters(_)
+            | Governed::VentureCap(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }
             | Governed::UntapAtMost { .. }

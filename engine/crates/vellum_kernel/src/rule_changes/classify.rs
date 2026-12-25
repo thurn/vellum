@@ -351,6 +351,7 @@ impl RuleKind {
                 of_permanents(permanents, rule).and_then(for_controller)
             }
             (Governed::GetCounters(_), When::Never) => for_players(RuleKind::CantGetCounters),
+            (Governed::VentureCap(_), When::Never) => for_players(RuleKind::VentureCap),
             (Governed::CastExiledWithThis { .. }, When::AsUsual) => {
                 for_controller(RuleKind::CastExiledWithThis)
             }
@@ -675,6 +676,7 @@ impl RuleKind {
                 | Governed::EnteringCausesNoTriggersOf { .. }
                 | Governed::OfPermanents { .. }
                 | Governed::GetCounters(_)
+                | Governed::VentureCap(_)
                 | Governed::CastExiledWithThis { .. }
                 | Governed::CastOwnedExiledWithThis { .. }
                 | Governed::CastFromLibraryTop { .. }

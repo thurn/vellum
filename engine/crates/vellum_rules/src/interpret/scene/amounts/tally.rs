@@ -10,11 +10,24 @@
 
 use vellum_card::{Comparison, Players, Span, Tally};
 
+use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::state::State;
 
 use super::super::Scene;
 
 impl<L: Layout> Scene<'_, L> {
+    /// What `of` says of each player `players` names, such as their speed, summed. No
+    /// speed is 0 (see CR 702.179f).
+    pub(in crate::interpret::scene) fn marked(
+        &self,
+        players: Players,
+        of: fn(&State<L>, Seat) -> u8,
+    ) -> i64 {
+        let each = self.players(players).in_seat_order();
+        each.map(|player| i64::from(of(self.s, player))).sum()
+    }
+
     /// `tally` of `span`, summed over the players `players` names. A tally kept as yes or no
     /// counts 1 for each player it happened to.
     pub(in crate::interpret::scene) fn tally(
@@ -49,4 +62,10 @@ impl<L: Layout> Scene<'_, L> {
             .any(|player| self.s.tally_happened(self.t, tally, span, player));
         Some(any == happened)
     }
+}
+
+/// How many differently named dungeons `player` has completed (see CR 309.7): one completed twice
+/// is one name.
+pub(super) fn dungeons_named<L: Layout>(s: &State<L>, player: Seat) -> u8 {
+    s.dungeon_place(player).completed_distinct()
 }

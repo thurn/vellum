@@ -274,6 +274,7 @@ impl Amount {
             | Amount::ThoseOf(players)
             | Amount::DamageDealtByThisToPlayerThisTurn(players)
             | Amount::Speed(players)
+            | Amount::CompletedDungeonsDistinct(players)
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::Party(players) => players.walk(visit),

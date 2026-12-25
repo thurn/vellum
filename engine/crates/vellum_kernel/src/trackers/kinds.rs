@@ -400,6 +400,12 @@ kinds! {
         /// `Condition::AttackedWithTotalPower` compares it with a byte. The end of combat clears
         /// it ([`State::forget_combat_attackers`]).
         AttackedPowerThisCombat = "total power of the attackers declared this combat" => None,
+        /// The times the player ventured into the dungeon this turn, into Undercity too (see
+        /// [CR 701.49d]): "Venture into [quality] is a variant of venture into the dungeon."
+        /// `vellum_card`'s `Governed::VentureCap` reads it.
+        ///
+        /// [CR 701.49d]: https://yawgatog.com/resources/magic-rules/#R70149d
+        Ventures = "times they ventured into the dungeon this turn" => None,
     }
 }
 

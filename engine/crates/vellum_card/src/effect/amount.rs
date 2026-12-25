@@ -370,6 +370,13 @@ pub enum Amount {
     ///
     /// [CR 702.179f]: https://yawgatog.com/resources/magic-rules/#R702179f
     Speed(Players),
+    /// "The number of differently named dungeons you've completed" ([CR 309.7]): "A player
+    /// completes a dungeon as that dungeon card is removed from the game." A dungeon completed
+    /// twice counts once, and those completed before the amount was first asked for count too. Of
+    /// several players, their total. The emblem of Ellywick Tumblestrum reads it.
+    ///
+    /// [CR 309.7]: https://yawgatog.com/resources/magic-rules/#R3097
+    CompletedDungeonsDistinct(Players),
     /// "The number of players in the game" ([CR 102.1]), of [`Players::EachPlayer`]: a player
     /// who has left the game is not counted.
     ///
@@ -601,6 +608,7 @@ impl Amount {
             | Amount::UnspentMana(players)
             | Amount::Devotion { players, .. }
             | Amount::Speed(players)
+            | Amount::CompletedDungeonsDistinct(players)
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::Tally(players, ..)
@@ -688,6 +696,7 @@ impl Amount {
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
             | Amount::Speed(players)
+            | Amount::CompletedDungeonsDistinct(players)
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::Tally(players, ..)

@@ -98,6 +98,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             // turn" is: a change of control changes it too.
             Amount::Life(vellum_card::Players::You)
             | Amount::Speed(vellum_card::Players::You)
+            | Amount::CompletedDungeonsDistinct(vellum_card::Players::You)
             | Amount::Devotion {
                 players: vellum_card::Players::You,
                 ..
@@ -150,6 +151,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Devotion { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
+            | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
             | Amount::StartingLife(_)
             | Amount::TimesResolvedThisTurn
