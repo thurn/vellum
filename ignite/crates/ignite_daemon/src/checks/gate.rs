@@ -255,6 +255,13 @@ impl Checks {
         changes.rules = self.changed_rules(ctx, tree, changes.paths, options.ticket.as_ref());
         let catches =
             plan::GateCatches::read(self, ctx, tree, changes.paths, options.ticket.as_ref());
+        // A family's listing holds a sample of its checks, plus those its history file requires.
+        // That file is written once, from a hub call a cloud machine cannot make, so the
+        // checks the ticket holds are required here, before the first listing. Otherwise a
+        // switched-off check outside the sample never runs, and the landing is refused.
+        tree.signals
+            .required
+            .extend(held_checks(&catches, options).cloned());
         let required = required_families(&catches, options);
         let (mut among, left_out) = self.gate_scope(ctx, tree, &mut changes, &catches, options);
         run.touched_families = among.iter().map(|(name, _)| (*name).to_owned()).collect();
@@ -568,16 +575,24 @@ impl GateRun {
     }
 }
 
-/// The families holding a required check, for a regression fix or a recent product catch.
-pub(super) fn required_families<'a>(
+/// The checks whose regression the landing's ticket holds.
+fn held_checks<'a>(
     catches: &'a plan::GateCatches,
-    options: &RunOptions,
-) -> BTreeSet<&'a str> {
+    options: &'a RunOptions,
+) -> impl Iterator<Item = &'a CheckName> {
     catches
         .regressions
         .iter()
         .filter(|(_, ticket)| options.ticket.as_ref() == Some(*ticket))
         .map(|(check, _)| check)
+}
+
+/// The families holding a required check, for a regression fix or a recent product catch.
+pub(super) fn required_families<'a>(
+    catches: &'a plan::GateCatches,
+    options: &'a RunOptions,
+) -> BTreeSet<&'a str> {
+    held_checks(catches, options)
         .chain(&catches.recent)
         .map(CheckName::family)
         .collect()

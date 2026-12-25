@@ -5,7 +5,9 @@
 //! of the tests.
 
 use super::*;
-use ignite_core::protocol::hub::RunStage;
+use crate::testhub::SpyHub;
+use ignite_core::protocol::hub::{OpenRegression, RunStage};
+use ignite_core::traits::Error;
 
 fn tree() -> TreeId {
     TreeId::new("tree-01").unwrap()
@@ -452,6 +454,45 @@ fn a_candidate_run_reads_the_history_its_listing_read() {
     };
     assert!(history(run).is_some(), "{:?}", run.env);
     assert_eq!(history(run), history(listing));
+}
+
+/// A cloud machine's hub client cannot list every open regression, only those its ticket's gate
+/// needs. The listing must still hold a switched-off check the ticket holds, or the gate never
+/// runs it and the landing is refused because it has not passed.
+#[test]
+fn the_gates_listing_requires_the_switched_off_checks_its_ticket_holds() {
+    let mut world = world(
+        &TREE_MANIFEST.replace("--tree", "--{stage}"),
+        &["src/a.py"],
+        FakeHistory::default(),
+    );
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.gate.family_shares = true;
+    let ticket = TicketId::new("tk.7").unwrap();
+    world.hub.set_open_regressions(vec![OpenRegression {
+        check: name("unit:b"),
+        ticket: ticket.clone(),
+        off: true,
+        retiring: false,
+    }]);
+    world.ctx.hub = Arc::new(SpyHub::new(world.hub.clone()).refusing(|method| {
+        (method == "open_regressions").then(|| Error::Conflict("local only".into()))
+    }));
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:a"}"#.into();
+    let mut landing = options(false);
+    landing.verb = "land".to_owned();
+    landing.class = Class::Land;
+    landing.stage = RunStage::Gate;
+    landing.ticket = Some(ticket);
+
+    world.checks.gate(&world.ctx, &tree(), &landing);
+
+    let histories = world.launcher.histories.lock().unwrap();
+    assert!(!histories.is_empty(), "no listing read a history file");
+    for history in histories.iter() {
+        assert_eq!(history["required"], serde_json::json!(["unit:b"]));
+    }
 }
 
 #[test]

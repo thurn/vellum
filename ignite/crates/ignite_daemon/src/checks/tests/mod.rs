@@ -113,6 +113,8 @@ struct ScriptLauncher {
     held: Mutex<Option<(String, Arc<Gate>)>>,
     /// An argument of a family's `list` command that waits until the gate opens.
     held_list: Mutex<Option<(String, Arc<Gate>)>>,
+    /// The history file each listing read, which is removed when the run ends.
+    histories: Mutex<Vec<serde_json::Value>>,
 }
 
 /// A gate a held run waits at until the test opens it.

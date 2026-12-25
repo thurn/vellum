@@ -6,6 +6,7 @@ impl ScriptLauncher {
             let signals: serde_json::Value =
                 serde_json::from_slice(&fs::read(file).unwrap()).unwrap();
             assert!(signals["changed_paths"].is_array() && signals["required"].is_array());
+            self.histories.lock().unwrap().push(signals.clone());
             if signals["failed_30d"]
                 .as_array()
                 .is_some_and(|failed| failed.iter().any(|name| name == "unit-nightly:small"))

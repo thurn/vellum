@@ -340,6 +340,10 @@ impl Hub for SpyHub {
         self.gate("open_regressions")?;
         self.inner.open_regressions()
     }
+    fn gate_regressions(&self, ticket: &TicketId) -> Result<Vec<OpenRegression>> {
+        self.gate("gate_regressions")?;
+        self.inner.gate_regressions(ticket)
+    }
     fn audit(&self, report: &AuditReport) -> Result<ReportFiled> {
         self.gate("audit")?;
         self.inner.audit(report)
