@@ -4130,5 +4130,30 @@
     "extra": [
       "player"
     ]
+  },
+  "Extinguish the Light": {
+    "reason": "wording",
+    "note": "\"Its mana value is at most 3\" reads the destroyed permanent's last known mana value, which is what \"was 3 or less\" asks.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
+  },
+  "Tail Swipe": {
+    "reason": "wording",
+    "note": "The renderer names both targets where it uses them, says the main phase of the cast as \"it's your main phase as you cast\", and says the fight without reminder text.",
+    "missing": [
+      "during",
+      "other"
+    ],
+    "extra": []
+  },
+  "Twinferno": {
+    "reason": "wording",
+    "note": "\"When you next cast an instant or sorcery spell\" is the same delayed trigger as \"When you cast your next instant or sorcery spell\".",
+    "missing": [
+      "your"
+    ],
+    "extra": []
   }
 }

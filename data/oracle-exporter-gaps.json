@@ -4901,5 +4901,23 @@
     "scenario": "generated 12: activate ability 2 and on to the next upkeep on the battlefield",
     "gap": "XMage does not accept a choice that the exporter queues for this run. Forge plays the scenario.",
     "failure": "Found wrong choice command (invalid target or miss skip command):"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Inscribed Tablet",
+    "scenario": "generated 23: take the last of 5 cards looked at on the battlefield",
+    "gap": "XMage asks for the land card to take from the revealed five as a target, and the script gives it none, so XMage stops with \"Missing TARGET def\". Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Inscribed Tablet",
+    "scenario": "generated 3: activate ability 0 on the battlefield",
+    "gap": "XMage asks for the land card to take from the revealed five as a target, and the script gives it none, so XMage stops with \"Missing TARGET def\". Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Quirion Beastcaller",
+    "scenario": "generated 19: cast a matching spell on the battlefield",
+    "gap": "Quirion dies in combat with no +1/+1 counter, so its dies trigger has nothing to distribute. XMage asks for no target then, and the script's skipped target is left unused. Forge plays the scenario."
   }
 ]
