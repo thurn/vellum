@@ -208,7 +208,7 @@ pub const NETHERWORLD_SCENARIOS: &[Scenario] = &[
         .actions(&[
             ME.casts(THRILL),
             ME.yes(),
-            ME.targets(KNIGHT),
+            // The Knight is the only target, so there is no prompt for it.
             Resolve,
             ME.has(Zone::Hand, KNIGHT, 1),
             ME.has(Zone::Graveyard, NETHERWORLD, 1),
