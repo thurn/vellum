@@ -3082,5 +3082,55 @@
     ],
     "extra": [],
     "order": "sacrifice, draw -> sacrifice, draw, draw"
+  },
+  "Axgard Artisan": {
+    "reason": "wording",
+    "note": "The renderer words \"for the first time each turn\" as the condition that these are the first +1/+1 counters put on it this turn, which is what the definition checks.",
+    "missing": [],
+    "extra": [
+      "+1/+1"
+    ]
+  },
+  "Borborygmos and Fblthp": {
+    "reason": "wording",
+    "note": "The renderer words the choice of any number of land cards as choosing a land card and its owner discarding it, and leaves out \"twice\"; the card's scenario discards three lands and the creature takes 6 damage.",
+    "missing": [
+      "1",
+      "any",
+      "double",
+      "least"
+    ],
+    "extra": [
+      "hand",
+      "much",
+      "owner",
+      "when-done",
+      "your"
+    ],
+    "order": "draw, discard, discard, deal, double -> draw, discard, deal"
+  },
+  "Halo-Charged Skaab": {
+    "reason": "wording",
+    "note": "The renderer words the move as choosing a card in your graveyard and putting it on top of its owner's library, who is you.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Hidetsugu and Kairi": {
+    "reason": "wording",
+    "note": "The renderer says \"if it was\" for the exiled card, which the condition reads where it is now, in exile.",
+    "missing": [],
+    "extra": [
+      "was"
+    ]
+  },
+  "Kogla and Yidaro": {
+    "reason": "wording",
+    "note": "The renderer names the card where the modes say \"it\", and says \"shuffle it\" without \"from your graveyard\", where the discarded card is.",
+    "missing": [
+      "graveyard"
+    ],
+    "extra": []
   }
 }

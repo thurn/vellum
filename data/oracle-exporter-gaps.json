@@ -4277,5 +4277,11 @@
     "card": "Kiora, Sovereign of the Deep",
     "scenario": "generated 18: cast two matching spells on the battlefield",
     "gap": "The first trigger puts the looked-at cards on the bottom of the library in a random order, so the second trigger's look takes some of them in an order Forge drew from its own random numbers, and the recorded pick does not fit."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Djeru and Hazoret",
+    "scenario": "generated 52: take the last of 6 cards looked at on the battlefield",
+    "gap": "The script's choice of the card to exile from the six looked at is not one XMage's choice accepts: it stops with \"Found wrong choice command (invalid target or miss skip command)\"."
   }
 ]
