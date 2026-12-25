@@ -8865,8 +8865,8 @@ often goes on after a landing that was refused or runs in the background. The
 hub replaces the transcript it has only with a longer one, and answers 409 to
 any other. The hook does nothing where there is no report token, so a checkout
 outside the cloud pays nothing, and it always exits 0 so that it never fails a
-turn. `ignite pool watch <ticket>` follows a cloud session from
-the hub's copy of this digest.
+turn. `ignite pool watch <ticket>` follows a cloud session from the hub's copy
+of this digest.
 
 **The turn-end rule.** A container freezes about 4.5 minutes after a turn ends
 with no background command running, so no work may be left without a command
