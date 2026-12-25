@@ -6,16 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- **A land that is a type chosen as it entered erased the types that other
-  cards add to lands.** Multiversal Passage says "This land is the chosen type."
-  With Urborg, Tomb of Yawgmoth or Yavimaya, Cradle of Growth already on the
+- **A land that is a type chosen as it entered erased the types that other cards
+  add to lands.** Multiversal Passage says "This land is the chosen type." With
+  Urborg, Tomb of Yawgmoth or Yavimaya, Cradle of Growth already on the
   battlefield, a Passage chosen as Plains was only a Plains, not also a Swamp or
   a Forest. The ability is characteristic-defining, so it applies first in layer
   4 (CR 604.3, CR 613.3), and the engine applied it in timestamp order.
-  `list_static` in
-  `engine/crates/vellum_rules/src/continuous/layers/listing.rs` now lists such a
-  type ability in its own `Layer::TypeDefining`, as color and power already
-  have one. Guard: that layer, and Multiversal Passage's scenario with Urborg.
+  `list_static` in `engine/crates/vellum_rules/src/continuous/layers/listing.rs`
+  now lists such a type ability in its own `Layer::TypeDefining`, as color and
+  power already have one. Guard: that layer, and Multiversal Passage's scenario
+  with Urborg.
 
 - **A permanent's plain mana ability could not be tapped at priority beside one
   with a condition.** Fanatic of Rhonas has "{T}: Add {G}." and "{T}: Add
@@ -7401,6 +7401,7 @@ was not found and fixed in the same session. Newest first.
   `Effect::AddCountersToBoth` now puts both counters on at once, and two on a
   permanent that both objects name. Guard: the scenarios of
   `engine/cards/cards_2024_h1/mkm/sumala_sentry.rs`.
+
 - A spell with convoke or delve could be cast without the color it needs while
   its caster could spend mana of any type on it. With Vizier of the Menagerie,
   five green creatures cast Venerated Loxodon, which costs {4}{W}, and with
