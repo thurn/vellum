@@ -3876,5 +3876,56 @@
       "graveyard"
     ],
     "extra": []
+  },
+  "Archangel of Wrath": {
+    "reason": "wording",
+    "note": "Both say the first trigger needs either kicker cost paid and the second needs both.",
+    "missing": [
+      "twice"
+    ],
+    "extra": [
+      "kicker",
+      "{b}",
+      "{b}",
+      "{r}",
+      "{r}"
+    ]
+  },
+  "Sheoldred's Restoration": {
+    "reason": "wording",
+    "note": "Both gain life equal to the card's mana value if kicked and lose that much otherwise.",
+    "missing": [
+      "much",
+      "otherwise"
+    ],
+    "extra": [
+      "instead"
+    ]
+  },
+  "Stronghold Arena": {
+    "reason": "wording",
+    "note": "Both gain 3 life for each of the two kicker costs that was paid.",
+    "missing": [
+      "time"
+    ],
+    "extra": [
+      "0",
+      "0",
+      "3",
+      "kicker",
+      "otherwise",
+      "plu",
+      "{g}",
+      "{w}"
+    ]
+  },
+  "Tear Asunder": {
+    "reason": "wording",
+    "note": "Both exile a target artifact or enchantment, or a target nonland permanent instead if kicked.",
+    "missing": [],
+    "extra": [
+      "chosen"
+    ],
+    "order": "exile, exile -> exile"
   }
 }

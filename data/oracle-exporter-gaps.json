@@ -4832,5 +4832,17 @@
     "card": "Halo Forager",
     "scenario": "generated 11: cast from hand",
     "gap": "XMage leaves the scripted actions unplayed: \"Player PlayerA must have 0 actions but found 89\". XMage's class pays X and casts a card with that mana value as the definition does; the cause in the exported script was not found. Forge passes the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Aggressive Sabotage",
+    "scenario": "generated 13: cast with options 1 from hand",
+    "gap": "The script targets the caster with the kicked spell, and Forge offers only the other player, so the script cannot answer the target choice. The Oracle text says \"target player\", which includes the caster."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Joint Exploration",
+    "scenario": "generated 11: cast with options 1 from hand",
+    "gap": "XMage asks for the land card of the kicked spell's optional put as a target, and the exporter gives no answer to this choice."
   }
 ]
