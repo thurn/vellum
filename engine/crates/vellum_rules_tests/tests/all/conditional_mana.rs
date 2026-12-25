@@ -163,6 +163,29 @@ static MOX: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "{T}: Add {G}." and "{T}: Add {G}{G}{G}{G}. Activate only if you control three or more
+/// artifacts."
+static GROVE: CardDef = CardDef {
+    name: "Test Metal Grove",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::LAND,
+        abilities: &[
+            Ability::tap_for_mana(ManaSet::one(ManaColor::Green)),
+            Ability::tap_for_mana(ManaSet::of(ManaColor::Green, 4)).only_if(&Condition::Compare(
+                Amount::Count(&permanents_controlled_by(
+                    &Players::You,
+                    Filter::Types(Types::ARTIFACT),
+                )),
+                Comparison::AtLeast,
+                Amount::Fixed(3),
+            )),
+        ],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 /// An artifact with no ability.
 static TRINKET: CardDef = CardDef {
     name: "Test Trinket",
@@ -176,7 +199,7 @@ static TRINKET: CardDef = CardDef {
 };
 
 static CARDS: CardTable = CardTable::new(&[
-    &PRAYER, &SHRINE, &HYBRID, &CAVE, &LABYRINTH, &MOX, &TRINKET, &TREASURE,
+    &PRAYER, &SHRINE, &HYBRID, &CAVE, &LABYRINTH, &MOX, &GROVE, &TRINKET, &TREASURE,
 ]);
 
 fn game() -> Game {
@@ -187,6 +210,7 @@ fn game() -> Game {
         (4, CAVE.name),
         (4, LABYRINTH.name),
         (4, MOX.name),
+        (4, GROVE.name),
         (12, TRINKET.name),
         (4, TREASURE.name),
     ];
@@ -323,15 +347,21 @@ fn a_mana_ability_makes_two_while_a_card_is_exiled_with_its_permanent() {
     assert!(paid.object(labyrinth).is_tapped());
 }
 
-/// Puts a Mox, a Treasure and, when `third` is set, an artifact with no ability onto the
-/// battlefield, for a player who taps their own mana, so priority offers their mana abilities.
-fn artifacts(third: bool) -> (Game, Slot, Slot) {
+/// A game whose player `me` taps their own mana, so priority offers their mana abilities.
+fn tapping_game() -> Game {
     let mut g = game();
     g.s.set_profile(Profile {
         taps_mana: crate::facade::PlayerSet::only(g.me),
         full_control: crate::facade::PlayerSet::only(g.me),
         ..Profile::EXACT
     });
+    g
+}
+
+/// Puts a Mox, a Treasure and, when `third` is set, an artifact with no ability onto the
+/// battlefield of a [`tapping_game`].
+fn artifacts(third: bool) -> (Game, Slot, Slot) {
+    let mut g = tapping_game();
     let mox = g.give(g.me, MOX.name, Zone::Battlefield);
     let treasure = g.give(g.me, TREASURE.name, Zone::Battlefield);
     if third {
@@ -385,6 +415,48 @@ fn sacrificing_the_third_artifact_first_leaves_the_condition_unmet() {
         &mut g,
         symbols(&[ManaColor::White, ManaColor::Blue])
     ));
+}
+
+/// A Test Metal Grove beside `artifacts` artifacts.
+fn grove(artifacts: usize) -> (Game, Slot) {
+    let mut g = tapping_game();
+    let grove = g.give(g.me, GROVE.name, Zone::Battlefield);
+    for _ in 0..artifacts {
+        g.give(g.me, TRINKET.name, Zone::Battlefield);
+    }
+    (g, grove)
+}
+
+fn grove_ability(slot: Slot, index: u8) -> Opt {
+    Opt::Activate {
+        slot,
+        ability: ObjectAbility::Own(AbilityIx::new(index)),
+    }
+}
+
+/// The {G} ability once disappeared while the condition of the other one held.
+#[test]
+fn two_amounts_of_one_color_are_offered_apart() {
+    for (artifacts, both) in [(2, false), (3, true)] {
+        let (mut g, slot) = grove(artifacts);
+        assert!(offers(&mut g, grove_ability(slot, 0)), "{artifacts}");
+        assert_eq!(offers(&mut g, grove_ability(slot, 1)), both);
+        let green = |n| ManaCost::new(0, [0, 0, 0, 0, n, 0]);
+        assert!(payable(&mut g, green(1)));
+        assert_eq!(payable(&mut g, green(4)), both);
+        assert!(!payable(&mut g, green(5)));
+    }
+    for (index, made) in [(0, 1), (1, 4)] {
+        let (mut g, slot) = grove(3);
+        g.current();
+        g.pick(grove_ability(slot, index));
+        assert!(g.s.object(slot).is_tapped());
+        assert_eq!(
+            g.s.player(g.me).mana().amounts(),
+            [0, 0, 0, 0, made, 0],
+            "ability {index}"
+        );
+    }
 }
 
 static COLOR_SPELL: CardDef = vellum_card::prelude::card(

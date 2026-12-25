@@ -965,7 +965,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     // XMage writes an ability word in markup, "<i>Fathomless descent</i> &mdash;".
                     String written = ability.toString().replace("<i>", "").replace("</i>", "")
                             .replace("&mdash;", "\u2014");
-                    if (written.replace("{this}", name).startsWith(text.replace("{this}", name))) {
+                    written = written.replace("{this}", name);
+                    String wanted = text.replace("{this}", name);
+                    // `text` may leave out an ability word, which has no rules meaning (CR 207.2c).
+                    if (written.startsWith(wanted)
+                            || written.replaceFirst("^[\\p{L}' ]+ \u2014 ", "").startsWith(wanted)) {
                         return activateAbility(ability.copy(), game);
                     }
                 }

@@ -113,7 +113,7 @@ pub enum Timing {
 }
 
 /// The most mana of one kind [`Ability::tap_for_mana`] makes.
-const MOST_MANA: u8 = 3;
+const MOST_MANA: u8 = 4;
 
 /// "Add [mana]" for every [`ManaSet`] of up to [`MOST_MANA`] mana, by amount less one and
 /// then by its kinds. An ability holds its effect by reference, and a `const fn` cannot

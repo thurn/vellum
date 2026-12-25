@@ -6,6 +6,21 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A permanent's plain mana ability could not be tapped at priority beside one
+  with a condition.** Fanatic of Rhonas has "{T}: Add {G}." and "{T}: Add
+  {G}{G}{G}{G}. Activate only if you control a creature with power 4 or
+  greater." A player who tapped it by hand was offered only the second ability,
+  and nothing at all without such a creature. Automatic payment was right. The
+  plain scan for mana sources skips a permanent with an ability that is planned
+  in sequence (one with a price, a condition or a limit), and
+  `needs_ability_options` in `engine/crates/vellum_rules/src/mana/priority.rs`
+  listed such a permanent's abilities one by one only for a price. It now asks
+  the same question as the scan, `is_planned`. Guard:
+  `two_amounts_of_one_color_are_offered_apart` in
+  `engine/crates/vellum_rules_tests/tests/all/conditional_mana.rs`. A mana
+  ability that makes several mana can also no longer use `if_you_control`, whose
+  options name only a color.
+
 - **An effect on several creatures "for as long as it has a counter on it" could
   outlast the counters.** In a game with a card that forbids a keyword, such as
   Archetype of Courage, a resolving effect starts through `start_allowed` in

@@ -17,7 +17,7 @@ use crate::state::{Derived, Pending, State};
 use crate::table::{
     Capability, FaceFacts, GameTable, has_dynamic_kinds, is_bare_mana_price, is_consumed,
     is_consumed_with_mana_price, is_energy_price, is_instant_mana, is_life_price, is_outlet_mana,
-    is_priced, is_simple, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price,
+    is_planned, is_simple, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price,
     mana_life, removed_counter, reveal_mana,
 };
 use vellum_kernel::chosen::ChosenValue;
@@ -35,13 +35,16 @@ use super::sources::{
     source,
 };
 
-/// A source with a priced ability, a dynamic choice of kinds or restricted mana of several
-/// terms offers its tap abilities individually. The solver's aggregate of plain mana can omit or conflate these abilities.
+/// A source with an ability planned in sequence ([`is_planned`]: one with a price, a condition
+/// or a limit, for example), a dynamic choice of kinds or restricted mana of several terms
+/// offers its tap abilities individually. The plain scan ([`source`]) finds nothing for a
+/// permanent with a planned ability, so its other abilities would be missing without this, as
+/// the {G} of "{T}: Add {G}" beside "{T}: Add {G}{G}{G}{G}. Activate only if ..." was.
 #[cold]
 #[inline(never)]
 fn needs_ability_options<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     s.abilities(t, slot).any(|(ability, a)| {
-        is_priced(a)
+        is_planned(a)
             || has_dynamic_kinds(a)
             || is_restricted_product(a)
             || super::limits::is_limited_loan(s, t, ability, a)

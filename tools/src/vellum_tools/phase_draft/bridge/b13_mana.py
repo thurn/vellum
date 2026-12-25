@@ -1,5 +1,5 @@
-"""Mana abilities and effects that make several mana: a fixed list of mana symbols, two or
-three colorless, or an amount of one color counted from the game.
+"""Mana abilities and effects that make several mana: a fixed list of mana symbols, two to
+four colorless, or an amount of one color counted from the game.
 
 The family readers of `Fixed`, `Colorless`, `AnyOneColor` and the `Mana` effect read the
 simpler shapes. Each reader here takes the shapes they refuse and hands the rest on."""
@@ -16,7 +16,7 @@ from ..registry import EFFECTS, PRODUCED, ProducedReader, Reader
 
 # `Ability::tap_for_mana` makes at most this many mana of one kind, and `Ability::mana_of`
 # at most this many terms.
-MOST_MANA = 3
+MOST_MANA = 4
 MOST_TERMS = 5
 
 
@@ -59,7 +59,7 @@ def fixed_list(node: Node, build: Build, payment: str) -> str:
 
 
 def colorless(reader: ProducedReader) -> ProducedReader:
-    """ "Add {C}{C}" and "Add {C}{C}{C}"."""
+    """ "Add {C}{C}" to "Add {C}{C}{C}{C}"."""
 
     def read(node: Node, build: Build, payment: str) -> str:
         count = node.fields.get("count")

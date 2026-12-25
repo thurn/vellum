@@ -518,12 +518,22 @@ impl Ability {
     }
 
     /// "Activate only if you control a [permanent `filter` accepts]" (CR 602.5), of a mana
-    /// ability.
+    /// ability that makes one mana. One that makes several takes a condition instead
+    /// ([`Ability::only_if`]): its permanent may also make one mana of the same color, and the
+    /// plain mana options, which name only a permanent and a color, can't tell the two apart.
+    ///
+    /// # Panics
+    ///
+    /// If this is not a mana ability, or it makes more than one mana.
     #[must_use]
     pub const fn if_you_control(self, filter: &'static Filter) -> Ability {
         assert!(
             matches!(self.kind, AbilityKind::Mana),
             "only a mana ability is restricted by what you control"
+        );
+        assert!(
+            self.produces().amount <= 1,
+            "a mana ability that makes several mana says what you must control with `only_if`"
         );
         let spend = self.spend();
         Ability {

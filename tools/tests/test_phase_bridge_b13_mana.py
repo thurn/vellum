@@ -32,6 +32,21 @@ def test_two_colorless_is_one_set() -> None:
     )
 
 
+def test_four_mana_of_one_kind_is_one_set() -> None:
+    phase = copy.deepcopy(CARDS["Sol Ring"]["phase"])
+    oracle = "{T}: Add {G}{G}{G}{G}."
+    phase["oracle_text"] = phase["abilities"][0]["description"] = oracle
+    phase["abilities"][0]["effect"]["produced"] = {
+        "colors": ["Green"] * 4,
+        "type": "Fixed",
+    }
+    drafted = proposal("Sol Ring", phase, oracle)
+    assert drafted.complete, drafted.unresolved
+    assert (
+        "Ability::tap_for_mana(ManaSet::of(ManaColor::Green, 4))" in drafted.expression
+    )
+
+
 def test_two_colors_are_two_terms() -> None:
     assert (
         'Ability::mana_of(Cost::of(mana("{1}"), &[CostPart::TAP]), '
