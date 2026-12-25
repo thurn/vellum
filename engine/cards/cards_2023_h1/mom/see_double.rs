@@ -9,6 +9,7 @@
 //! becomes a token.)
 //! • Create a token that's a copy of target creature.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
