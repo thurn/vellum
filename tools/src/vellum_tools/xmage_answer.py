@@ -372,7 +372,10 @@ def queue_answer(
             exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
         elif state != 2:
             exporter.hidden_picks = 2 if state == 0 else 0
-            exporter.emit(f"setChoice({who}, TestPlayer.CHOICE_SKIP);")
+            # XMage stops asking once no card of the hand fits, so the skip may go unasked.
+            exporter.emit(
+                f"setOptionalChoice({who}, {exporter.at(p)}, TestPlayer.CHOICE_SKIP);"
+            )
         return
     if (
         kind == "ChooseUpTo"

@@ -2063,5 +2063,12 @@
     "scenario": "Two creatures with infect give one poison counter",
     "cr": "CR 614.6 (https://yawgatog.com/resources/magic-rules/#R6146): \"If an event is replaced, it never happens. A modified event occurs instead, which may in turn trigger abilities. Note that the modified event may contain instructions that can't be carried out, in which case the impossible instruction is simply ignored.\"",
     "reason": "XMage's Melira starts the effect that stops additional poison counters while the first counter is still being given, and that effect then stops the same counter, so the player gets none. The replaced event still gives one: the card says \"instead you get one poison counter\"."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ent's Fury",
+    "scenario": "generated 3: cast from hand with creatures to fight",
+    "cr": "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The controller of the spell or ability follows its instructions in the order written. However, replacement effects may modify these actions. In some cases, later text on the card may modify the meaning of earlier text (for example, 'Destroy target creature. It can't be regenerated' or 'Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into its owner's graveyard.') Don't just apply effects step by step without thinking in these cases--read the whole text and apply the rules of English to the text.\"",
+    "reason": "Balduvian Bears has power 2 as the first instruction is followed, so it gets no +1/+1 counter and deals only 3 damage to Craw Wurm, which survives; Forge destroys the Wurm."
   }
 ]

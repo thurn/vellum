@@ -486,7 +486,8 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 return false;
             }
             return withOptional(
-                    name -> selectable(name, outcome, target, source, game, null),
+                    name -> name.equals(CHOICE_SKIP) && target.getMinNumberOfTargets() == 0
+                            || selectable(name, outcome, target, source, game, null),
                     () -> super.choose(outcome, target, source, game, options));
         }
 

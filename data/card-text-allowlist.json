@@ -2620,5 +2620,51 @@
       "control",
       "owner"
     ]
+  },
+  "Council's Deliberation": {
+    "reason": "wording",
+    "note": "The exile is in the ability that functions in the graveyard, so the card it exiles is in your graveyard.",
+    "missing": [
+      "graveyard",
+      "your"
+    ],
+    "extra": []
+  },
+  "Fear, Fire, Foes!": {
+    "reason": "wording",
+    "note": "Both deal 1 damage to every other creature that the target's controller controls.",
+    "missing": [
+      "same"
+    ],
+    "extra": [
+      "control"
+    ]
+  },
+  "Foray of Orcs": {
+    "reason": "wording",
+    "note": "The damage equals the power of the amassed Army, which the reflexive ability carries from the amass instruction.",
+    "missing": [
+      "amassed",
+      "army"
+    ],
+    "extra": []
+  },
+  "Glorious Gale": {
+    "reason": "wording",
+    "note": "Both ask whether the countered spell was legendary.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
+  },
+  "Pippin's Bravery": {
+    "reason": "wording",
+    "note": "The target gets +4/+4 if a Food was sacrificed and +2/+2 otherwise.",
+    "missing": [
+      "otherwise"
+    ],
+    "extra": [
+      "instead"
+    ]
   }
 }

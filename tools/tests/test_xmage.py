@@ -3623,6 +3623,39 @@ def test_empty_hidden_pick_after_resolution_declines_if_asked() -> None:
     ]
 
 
+def test_the_stop_after_a_hand_pick_of_any_number_may_go_unasked() -> None:
+    # XMage asks for no more once no card of the hand fits, as after the only creature card.
+    card = "Last March of the Ents"
+    choose = {"kind": "Choose", "hidden": True, "count": 255}
+    ability = {"index": "Own 1", "kind": "Spell", "instructions": [choose]}
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [],
+        "cards": {card: {"faces": [{"name": card, "abilities": [ability]}]}},
+    }
+    export = xmage_java.Export(card=card, scenario="one creature", method="none")
+    writer = xmage.Exporter(entry, fixture_faces(), export)
+    position = xmage.Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": "ChooseUpTo",
+            "purpose": "look",
+            "stack": [{"name": card, "spell": True, "controller": 0}],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+        }
+    )
+    for pick in ({"pick": "Card", "card": "Island"}, {"pick": "Done"}):
+        writer.answer({"player": 0, "kind": "ChooseUpTo", "pick": pick}, position)
+    assert export.body == [
+        'setChoice(playerA, "Island");',
+        "setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, TestPlayer.CHOICE_SKIP);",
+    ]
+
+
 @pytest.mark.parametrize(
     ("card", "oracle_text", "expected_selector"),
     [
