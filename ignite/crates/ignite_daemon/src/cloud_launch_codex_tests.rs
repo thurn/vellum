@@ -145,6 +145,7 @@ impl Rig {
             &config(),
             "launcher",
             LauncherParts {
+                provider: PROVIDER.to_owned(),
                 machine: MachineId::new("m-1").unwrap(),
                 os: Os::Macos,
                 hub: hub.clone(),

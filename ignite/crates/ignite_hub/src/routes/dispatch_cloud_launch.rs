@@ -120,8 +120,8 @@ fn launch(conn: &mut Connection, request: &Request, now: Timestamp) -> Answer {
             &format!("the cloud holds no live reservation of {ticket} with that code"),
         ));
     };
-    if reserved != Some(body.provider) {
-        let reserved = reserved.map_or("an unknown provider", CloudProvider::as_str);
+    if cloud.service(reserved.as_deref()) != Some(body.provider) {
+        let reserved = reserved.unwrap_or_default();
         return Err(failure(
             409,
             &format!(

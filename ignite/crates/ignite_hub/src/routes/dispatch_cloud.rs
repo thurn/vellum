@@ -133,7 +133,7 @@ pub(in crate::routes::dispatch) fn ask(
         justiciar_only: false,
         master_only: free.master_only || hold == Hold::ExceptHoldingMaster,
         explain: free.explain,
-        room: claude_room(free),
+        room: claude_room(free, cloud),
         offers: routing.offers(CLOUD_MACHINE),
         cloud: true,
         refuse_paths: cloud.refuse_paths.clone(),
@@ -527,13 +527,13 @@ fn launcher_providers(free: &MachineFree) -> Vec<CloudProvider> {
     )
 }
 
-/// The ask's room with only the Claude offer, so that ordinary queue dispatch (`dispatch_queue`)
+/// The ask's room with only the offers of Claude accounts, so that ordinary queue dispatch (`dispatch_queue`)
 /// handles Claude sessions only: automatic Codex Cloud dispatch runs separately under
 /// `codex_sessions` before queue dispatch is reached.
-fn claude_room(free: &MachineFree) -> Option<ignite_core::protocol::hub::Room> {
+fn claude_room(free: &MachineFree, cloud: &CloudPool) -> Option<ignite_core::protocol::hub::Room> {
     let mut room = free.room.clone()?;
     room.providers
-        .retain(|offer| offer.name == CloudProvider::Claude.as_str());
+        .retain(|offer| cloud.service(Some(&offer.name)) == Some(CloudProvider::Claude));
     Some(room)
 }
 

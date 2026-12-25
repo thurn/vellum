@@ -41,6 +41,7 @@ fn reserved() -> (Connection, TicketId) {
             delegates: BTreeMap::new(),
             runs: None,
             codex: None,
+            accounts: BTreeMap::new(),
         }),
         ..Routing::default()
     }

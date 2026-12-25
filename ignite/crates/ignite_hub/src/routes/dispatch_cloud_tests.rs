@@ -92,6 +92,7 @@ inputs = ["bench/**"]
             delegates: std::collections::BTreeMap::default(),
             runs: None,
             codex: None,
+            accounts: BTreeMap::new(),
         }),
     }
     .publish(&conn)
@@ -853,6 +854,8 @@ fn ordinary_cloud_dispatch_stays_claudes_when_the_launcher_offers_codex() {
     assert_eq!(codes(&conn), 0);
 }
 
+#[path = "dispatch_cloud_tests/accounts.rs"]
+mod accounts;
 #[path = "dispatch_cloud_tests/codex.rs"]
 mod codex;
 #[path = "dispatch_cloud_tests/freeze.rs"]

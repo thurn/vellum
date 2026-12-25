@@ -469,8 +469,14 @@ fn registrable(
         return Ok(());
     };
     let provider = CloudProvider::of(&body.session);
-    if reserved != Some(provider) {
-        let reserved = reserved.map_or("an unknown provider", CloudProvider::as_str);
+    let routing =
+        super::dispatch::Routing::load(conn).map_err(|error| failure(500, &error.to_string()))?;
+    let service = routing.cloud.map_or_else(
+        || CloudProvider::named(reserved.as_deref()),
+        |cloud| cloud.service(reserved.as_deref()),
+    );
+    if service != Some(provider) {
+        let reserved = reserved.unwrap_or_default();
         return Err(failure(
             409,
             &format!(

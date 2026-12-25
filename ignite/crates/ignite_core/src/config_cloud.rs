@@ -52,6 +52,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
+use crate::protocol::cloud::CloudProvider;
+
 /// `[capabilities]`: the capability names with a one-line description each, and in `paths` the
 /// file patterns whose change makes a ticket need one. Ignite's code names no capability.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -189,6 +191,24 @@ pub struct CloudPool {
     /// launch uses. Without it, a manual launch for Codex is refused as unavailable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codex: Option<CodexDriver>,
+    /// `[pool.cloud.accounts.<provider>]`: further Claude accounts that sessions start in. Each
+    /// is a `[pool.cli.<provider>]` of the Claude dialect whose `env` selects the account. The
+    /// provider `claude` uses `environment` above and is never listed here.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub accounts: BTreeMap<String, CloudAccount>,
+}
+
+/// Where one further Claude account's sessions start. Environments, routines and the number of
+/// containers that run at once belong to an account, so none is shared with another.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CloudAccount {
+    /// The account's own cloud environment.
+    pub environment: String,
+    /// The most sessions the account may have open. Without it only the fleet's cap and the
+    /// containers the account turns out to have limit it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_sessions: Option<u32>,
 }
 
 /// `[pool.cloud.runs]`: a cloud session's `ignite run` whose hang limit is longer than a
@@ -255,6 +275,26 @@ impl CodexDriver {
 }
 
 impl CloudPool {
+    /// The service the provider named `name` starts cloud sessions in: a further account's is
+    /// Claude. `None` for a name that is neither a service nor an account.
+    pub fn service(&self, name: Option<&str>) -> Option<CloudProvider> {
+        CloudProvider::named(name).or_else(|| {
+            name.is_some_and(|name| self.accounts.contains_key(name))
+                .then_some(CloudProvider::Claude)
+        })
+    }
+
+    /// These settings for the sessions of the account `provider`, whose environment replaces the
+    /// default one. `None` when no such account is configured.
+    pub fn for_account(&self, provider: &str) -> Option<CloudPool> {
+        let account = self.accounts.get(provider)?;
+        Some(CloudPool {
+            environment: account.environment.clone(),
+            codex: None,
+            ..self.clone()
+        })
+    }
+
     /// The Codex driver, or why a Codex session cannot start: none is configured, or it names a
     /// client this Ignite cannot drive.
     pub fn codex_driver(&self) -> Result<&CodexDriver, String> {
@@ -484,6 +524,7 @@ impl super::Config {
         if cloud.cores == 0 {
             return fail("pool.cloud.cores".to_owned(), "must be above zero");
         }
+        self.validate_accounts(cloud)?;
         if let Some(codex) = &cloud.codex {
             for (key, value) in [
                 ("environment", &codex.environment),
@@ -517,5 +558,33 @@ impl super::Config {
         }
         super::delegate::validate_runs(cloud, |c| capabilities.declares(c))?;
         super::delegate::validate(&cloud.delegates, |c| capabilities.declares(c))
+    }
+
+    /// Each of `[pool.cloud.accounts]` names a provider that signs in to an account of its own.
+    fn validate_accounts(&self, cloud: &CloudPool) -> Result<(), (String, String)> {
+        let fail = |key: String, message: &str| Err((key, message.to_owned()));
+        for (name, account) in &cloud.accounts {
+            let key = format!("pool.cloud.accounts.{name}");
+            if CloudProvider::named(Some(name)).is_some() {
+                return fail(key, "must not be the name of a cloud service");
+            }
+            // Without its own `env` the provider would start sessions in the default account.
+            if !self
+                .cli_program(name)
+                .is_some_and(|p| p.dialect(name) == "claude" && !p.env.is_empty())
+            {
+                return fail(
+                    key,
+                    "needs a [pool.cli] table with the claude dialect and an env that selects the account",
+                );
+            }
+            if account.environment.trim().is_empty() {
+                return fail(format!("{key}.environment"), "must not be empty");
+            }
+            if account.max_sessions == Some(0) {
+                return fail(format!("{key}.max_sessions"), "must be above zero");
+            }
+        }
+        Ok(())
     }
 }

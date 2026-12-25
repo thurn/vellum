@@ -494,19 +494,25 @@ pub fn lock_held(lock: &Path) -> bool {
     matches!(file.try_lock(), Err(fs::TryLockError::WouldBlock))
 }
 
-/// The first configured CLI provider with a justiciar model.
+/// The first configured CLI provider with a justiciar model. The monitor starts its program with
+/// no variables of its own, so a provider that needs some to select its account is passed over.
 pub fn first_cli_app(
     config: &ignite_core::config::Config,
     checkout: &Path,
 ) -> Option<JusticiarApp> {
-    config.pool.cli.iter().find_map(|(name, program)| {
-        Some(JusticiarApp {
-            name: name.clone(),
-            program: program.clone(),
-            model: config.pool.model_id(name, TIER)?,
-            checkout: checkout.to_path_buf(),
+    config
+        .pool
+        .cli
+        .iter()
+        .filter(|(_, program)| program.env.is_empty())
+        .find_map(|(name, program)| {
+            Some(JusticiarApp {
+                name: name.clone(),
+                program: program.clone(),
+                model: config.pool.model_id(name, TIER)?,
+                checkout: checkout.to_path_buf(),
+            })
         })
-    })
 }
 
 #[cfg(test)]

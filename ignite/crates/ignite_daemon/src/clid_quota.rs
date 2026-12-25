@@ -26,8 +26,8 @@ const REPLY_BYTES: u64 = 1 << 20;
 /// Each plan is shared across the fleet. Only the cloud launcher checks it, even when
 /// cloud sessions are switched off. Each provider has its own timer and daemon loop.
 pub(crate) struct Quota {
-    provider: &'static str,
-    pub(crate) loop_name: &'static str,
+    provider: String,
+    pub(crate) loop_name: String,
     pub(crate) stalls_after: Duration,
     interval_s: f64,
     last_attempt: Option<Timestamp>,
@@ -35,26 +35,23 @@ pub(crate) struct Quota {
 
 impl Quota {
     pub(crate) fn for_launcher(health: &Health, ctx: &Context, name: &str) -> Option<Self> {
-        let (provider, loop_name, interval_s, stalls_after) = match name {
-            "codex" => ("codex", "ignite-codex-quota", 300.0, Duration::from_mins(2)),
-            "claude" => (
-                "claude",
-                "ignite-claude-quota",
-                900.0,
-                Duration::from_secs(PROBE_HANG_S + 60),
-            ),
+        let program = ctx.config.cli_program(name)?;
+        // A further provider of the Claude dialect is a plan of its own when its `env` selects
+        // another account. One without it bills the same program some other way.
+        let (interval_s, stalls_after) = match program.dialect(name) {
+            "codex" if name == "codex" => (300.0, Duration::from_mins(2)),
+            "claude" if name == "claude" || !program.env.is_empty() => {
+                (900.0, Duration::from_secs(PROBE_HANG_S + 60))
+            }
             _ => return None,
         };
-        let program = ctx.config.cli_program(provider)?;
-        (CloudLauncher::launches(&ctx.config, &health.host)
-            && program.dialect(provider) == provider)
-            .then_some(Self {
-                provider,
-                loop_name,
-                stalls_after,
-                interval_s,
-                last_attempt: None,
-            })
+        CloudLauncher::launches(&ctx.config, &health.host).then(|| Self {
+            provider: name.to_owned(),
+            loop_name: format!("ignite-{name}-quota"),
+            stalls_after,
+            interval_s,
+            last_attempt: None,
+        })
     }
 
     pub(crate) fn tick(&mut self, health: &Health, ctx: &Context) -> Result<(), String> {
@@ -70,7 +67,7 @@ impl Quota {
         let started = ctx.clock.now();
         let holds = crate::dispatchd::usage_holds(&health.pool, started);
         if !holds
-            .get(self.provider)
+            .get(&self.provider)
             .is_some_and(|windows| windows.iter().any(|window| !is_monthly(&window.label)))
         {
             self.last_attempt = None;
@@ -82,35 +79,35 @@ impl Quota {
         {
             return Ok(());
         }
-        let Some(program) = ctx.config.cli_program(self.provider) else {
+        let Some(program) = ctx.config.cli_program(&self.provider) else {
             return Ok(());
         };
-        if !requirements_met(ctx, self.provider) {
+        if !requirements_met(ctx, &self.provider) {
             return Ok(());
         }
         self.last_attempt = Some(started);
-        let samples = if self.provider == "claude" {
+        let samples = if self.provider == "codex" {
+            let result = read(&program.program, &health.home.join("probe"))
+                .map_err(|error| format!("Codex quota check failed: {error}"))?;
+            codex_samples(&result, ctx.clock.now())
+        } else {
             // The light tier can name a more expensive model than Haiku.
             let model = ctx
                 .config
                 .pool
                 .models
-                .get(self.provider)
+                .get(&self.provider)
                 .and_then(|models| models.get("haiku").cloned())
-                .or_else(|| probe_model(&ctx.config, self.provider));
+                .or_else(|| probe_model(&ctx.config, &self.provider));
             let turn = health
-                .run_probe(ctx, self.provider, &Claude, model)
-                .map_err(|end| format!("Claude quota check failed: {end:?}"))?;
+                .run_probe(ctx, &self.provider, &Claude, model)
+                .map_err(|end| format!("{} quota check failed: {end:?}", self.provider))?;
             turn.events.usage
-        } else {
-            let result = read(&program.program, &health.home.join("probe"))
-                .map_err(|error| format!("Codex quota check failed: {error}"))?;
-            codex_samples(&result, ctx.clock.now())
         };
         // A worker can publish a newer reading during the request. Use the start time so the
         // hub keeps that worker's reading if it is newer.
         health
-            .record_usage(ctx, self.provider, &samples, started)
+            .record_usage(ctx, &self.provider, &samples, started)
             .map_err(|error| format!("{} quota reading was not published: {error}", self.provider))
     }
 }

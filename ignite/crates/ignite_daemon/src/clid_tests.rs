@@ -269,6 +269,7 @@ impl Rig {
                 CliAppSetup {
                     app: Arc::new(FakeCliApp::default()),
                     program: CliProgram {
+                        env: std::collections::BTreeMap::new(),
                         program: "fake-cli".to_owned(),
                         args: vec!["--yes".to_owned()],
                         dialect: None,

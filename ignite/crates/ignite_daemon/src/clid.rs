@@ -624,13 +624,16 @@ impl CliDaemon {
         let command = CommandSpec {
             args: setup.app.command(&spec),
             cwd: self.setup.checkout.clone(),
-            env: vec![
+            env: [
                 ("IGNITE_SESSION".to_owned(), session.to_string()),
                 (
                     start::TURN_VARIABLE.to_owned(),
                     format!("{session}:{}", slot.turn),
                 ),
-            ],
+            ]
+            .into_iter()
+            .chain(start::program_env(&setup.program))
+            .collect(),
             class: Class::Agent,
             cores: 0,
             resources: Vec::new(),

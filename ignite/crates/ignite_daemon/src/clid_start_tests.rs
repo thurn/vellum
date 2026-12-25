@@ -69,6 +69,9 @@ fn program_role() {
     if let Some(address) = args.next() {
         ChildGate::wait(&address);
     }
+    if let Ok(account) = std::env::var("TEST_ACCOUNT") {
+        println!("\naccount {account}");
+    }
     println!("\n{{\"type\":\"result\"}}");
     std::process::exit(0);
 }
@@ -207,13 +210,13 @@ fn a_crash_after_recording_a_turn_starts_it_once() {
 
     let restarted = f.launcher();
     let command = f.command(None);
-    let (found, started) = restarted.ensure(&f.session, 1, &command).unwrap();
+    let (found, started) = restarted.ensure(&f.session, 1, &command, &[]).unwrap();
     assert_eq!(found, Recovery::NotStarted);
     let result = started.expect("the turn was started").wait();
     assert_eq!(result.exit, Some(0));
     assert_eq!(f.runs(), 1);
 
-    let (found, started) = restarted.ensure(&f.session, 1, &command).unwrap();
+    let (found, started) = restarted.ensure(&f.session, 1, &command, &[]).unwrap();
     assert_eq!(
         found,
         Recovery::Ended {
@@ -231,6 +234,21 @@ fn a_crash_after_recording_a_turn_starts_it_once() {
             .exists(),
         "a turn's log is kept as long as a judged run's"
     );
+}
+
+#[test]
+fn a_turn_runs_with_its_providers_variables() {
+    let f = Fixture::new("account");
+    let mut conn = f.database();
+    cli_slots::record_turn_start(&mut conn, &f.turn(1), &[], &[]).unwrap();
+    let env = [("TEST_ACCOUNT".to_owned(), "second".to_owned())];
+    let (_, started) = f
+        .launcher()
+        .ensure(&f.session, 1, &f.command(None), &env)
+        .unwrap();
+    let result = started.unwrap().wait();
+    let output = fs::read_to_string(&result.output).unwrap();
+    assert!(output.contains("account second"), "{output}");
 }
 
 #[test]
@@ -253,7 +271,7 @@ fn a_crash_after_starting_a_turn_takes_its_run_over() {
 
     let restarted = f.launcher();
     let (found, again) = restarted
-        .ensure(&f.session, 1, &f.command(Some(&gate)))
+        .ensure(&f.session, 1, &f.command(Some(&gate)), &[])
         .unwrap();
     assert_eq!(found, Recovery::Running);
     assert!(again.is_none());
@@ -300,7 +318,7 @@ fn a_second_start_of_a_turn_does_not_run_the_program_twice() {
 
     // A second supervisor started for the same turn runs nothing, whether it tries to take the lock
     // before or after the original turn exits.
-    let duplicate = launcher.launch(&f.session, 1, &command).unwrap();
+    let duplicate = launcher.launch(&f.session, 1, &command, &[]).unwrap();
     gate.release();
     assert_eq!(started.wait().exit, Some(0));
     let duplicate = duplicate.wait();

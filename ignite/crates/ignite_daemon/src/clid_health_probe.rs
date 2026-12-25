@@ -180,7 +180,10 @@ impl Health {
         let result = launcher.run(&CommandSpec {
             args: app.command(&spec),
             cwd,
-            env: crate::clid::browser::no_browser_env(&self.home),
+            env: crate::clid::browser::no_browser_env(&self.home)
+                .into_iter()
+                .chain(crate::clid::start::program_env(program))
+                .collect(),
             class: Class::Agent,
             cores: 0,
             resources: Vec::new(),

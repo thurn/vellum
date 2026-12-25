@@ -43,6 +43,8 @@ struct Cloud {
     families: Vec<String>,
     refuse_paths: Vec<String>,
     offers: Option<Vec<String>>,
+    /// The further Claude accounts sessions start in.
+    accounts: Vec<String>,
 }
 
 /// The fleet as the placement test sees it, loaded once for any number of tickets.
@@ -90,6 +92,7 @@ impl Placement {
                 Some(Cloud {
                     families: pool.families(platforms.iter().map(|(n, p)| (n.as_str(), p))),
                     refuse_paths: pool.refuse_paths.clone(),
+                    accounts: pool.accounts.keys().cloned().collect(),
                     offers: routing.offers(CLOUD_MACHINE),
                 })
             }
@@ -146,6 +149,11 @@ impl Placement {
                 providers: &machine.providers,
             })
             .collect();
+        let accounts = self.cloud.iter().flat_map(|cloud| &cloud.accounts);
+        let cloud_providers: Vec<&str> = CLOUD_PROVIDERS
+            .into_iter()
+            .chain(accounts.map(String::as_str))
+            .collect();
         let fleet = Fleet {
             machines: &machines,
             cloud: self.cloud.as_ref().map(|cloud| CloudCapability {
@@ -153,7 +161,7 @@ impl Placement {
                 families: &cloud.families,
                 refuse_paths: &cloud.refuse_paths,
                 offers: cloud.offers.as_deref(),
-                providers: &CLOUD_PROVIDERS,
+                providers: &cloud_providers,
             }),
         };
         let requirements = &self.snapshot.requirements;

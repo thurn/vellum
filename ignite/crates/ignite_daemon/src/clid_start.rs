@@ -31,6 +31,7 @@ use std::sync::Arc;
 
 use rusqlite::Connection;
 
+use ignite_core::config::CliProgram;
 use ignite_core::ids::SessionId;
 use ignite_core::protocol::Class;
 use ignite_core::traits::{CommandSpec, Error, Result};
@@ -191,6 +192,12 @@ pub(super) fn recover_run(run: &Run) -> Recovery {
     Recovery::Interrupted
 }
 
+/// The variables `program`'s turns run with, which select its account when it names one.
+pub fn program_env(program: &CliProgram) -> Vec<(String, String)> {
+    let home = ignite_core::config::home_dir(|name| std::env::var_os(name));
+    program.environment(home.as_deref())
+}
+
 /// Starts CLI turns as supervised commands.
 pub struct TurnLauncher {
     launcher: Arc<SupervisedLauncher>,
@@ -260,22 +267,23 @@ impl TurnLauncher {
                 "turn {number} of {session} is not recorded again: {e}"
             ))
         })?;
-        self.launch(&session, number, command)
+        self.launch(&session, number, command, &[])
             .map_err(|e| Error::Io(format!("turn {number} of {session} did not start: {e}")))
     }
 
     /// Makes sure turn `turn` of `session`, recorded already, has been started once: starts it
-    /// with `command` when no run names it, and otherwise says what its run shows. Returns what
-    /// [`recover`] found, and the supervisor when this call started it.
+    /// with `command` and the variables `env` when no run names it, and otherwise says what its
+    /// run shows. Returns what [`recover`] found, and the supervisor when this call started it.
     pub fn ensure(
         &self,
         session: &SessionId,
         turn: u32,
         command: &[String],
+        env: &[(String, String)],
     ) -> io::Result<(Recovery, Option<Started>)> {
         match recover(&self.home, session, turn) {
             Recovery::NotStarted => {
-                let started = self.launch(session, turn, command)?;
+                let started = self.launch(session, turn, command, env)?;
                 Ok((Recovery::NotStarted, Some(started)))
             }
             found => Ok((found, None)),
@@ -285,7 +293,13 @@ impl TurnLauncher {
     /// The second phase: starts the supervisor of turn `turn` of `session`, and marks the run's
     /// output to be kept as long as a judged run's (see [`keep`]), so a turn's log stays long
     /// after its slot is free.
-    fn launch(&self, session: &SessionId, turn: u32, command: &[String]) -> io::Result<Started> {
+    fn launch(
+        &self,
+        session: &SessionId,
+        turn: u32,
+        command: &[String],
+        extra: &[(String, String)],
+    ) -> io::Result<Started> {
         if command.is_empty() {
             return Err(io::Error::other("a turn needs a program"));
         }
@@ -310,6 +324,11 @@ impl TurnLauncher {
             (TURN_VARIABLE.to_owned(), turn_value(session, turn)),
         ];
         env.extend(crate::clid::browser::no_browser_env(&self.home));
+        for (name, value) in extra {
+            if !env.iter().any(|(set, _)| set == name) {
+                env.push((name.clone(), value.clone()));
+            }
+        }
         let started = self.launcher.start(&spec, env, 0.0)?;
         keep(&started.run().dir().join("output.log"))?;
         Ok(started)

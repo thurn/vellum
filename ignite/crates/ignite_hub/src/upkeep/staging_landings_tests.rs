@@ -227,6 +227,7 @@ fn a_cloud_session_release_closes_the_ticket_as_landed_when_staging_has_its_comm
             delegates: BTreeMap::new(),
             runs: None,
             codex: None,
+            accounts: BTreeMap::new(),
         }),
         ..Routing::default()
     };

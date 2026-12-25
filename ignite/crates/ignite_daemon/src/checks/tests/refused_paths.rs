@@ -41,6 +41,7 @@ fn cloud() -> CloudPool {
         delegates: BTreeMap::new(),
         runs: None,
         codex: None,
+        accounts: std::collections::BTreeMap::new(),
     }
 }
 

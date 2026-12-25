@@ -68,6 +68,8 @@ const SEND_POLL: Duration = Duration::from_millis(50);
 pub struct ProgramCli {
     pub supervised: Arc<SupervisedLauncher>,
     pub cwd: PathBuf,
+    /// The variables that select the account ([`ignite_core::config::CliProgram::env`]).
+    pub env: Vec<(String, String)>,
 }
 
 impl CloudCli for ProgramCli {
@@ -75,7 +77,7 @@ impl CloudCli for ProgramCli {
         let spec = CommandSpec {
             args: command.to_vec(),
             cwd: self.cwd.clone(),
-            env: Vec::new(),
+            env: self.env.clone(),
             class: Class::Agent,
             cores: 0,
             resources: Vec::new(),
@@ -100,6 +102,7 @@ impl CloudCli for ProgramCli {
             .ok_or_else(|| Error::Invalid("no program to send with".to_owned()))?;
         let mut child = Command::new(program)
             .args(args)
+            .envs(self.env.iter().map(|(name, value)| (name, value)))
             .current_dir(&self.cwd)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

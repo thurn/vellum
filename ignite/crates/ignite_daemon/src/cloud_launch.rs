@@ -67,7 +67,7 @@ use ignite_core::fleet::MAX_CLOUD_SESSIONS;
 use ignite_core::ids::{CloudSessionId, MachineId, TicketId};
 use ignite_core::protocol::cloud::{
     CloudLaunch, CloudLaunchRequest, CloudProvider, CloudRoutine, CloudSessionRegister,
-    CloudSessionRegistered, CloudSessionRelease, CloudSessionReleased, CloudStatus, DEFAULT_TIER,
+    CloudSessionRegistered, CloudSessionRelease, CloudSessionReleased, CloudStatus,
     OpenCloudSession,
 };
 use ignite_core::protocol::hub::{MachineFree, NextReply, Reservation};
@@ -75,6 +75,11 @@ use ignite_core::protocol::tickets::TicketDetail;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Clock, Error, Result};
 
+#[path = "cloud_launch_accounts.rs"]
+mod accounts;
+#[cfg(test)]
+#[path = "cloud_launch_accounts_tests.rs"]
+mod accounts_tests;
 #[path = "cloud_launch_backoff.rs"]
 mod backoff;
 #[path = "cloud_launch_codex.rs"]
@@ -231,6 +236,8 @@ struct State {
 
 /// The launcher of the machine it runs on.
 pub struct CloudLauncher {
+    /// The provider whose account the sessions run in, `claude` or a further account's name.
+    provider: String,
     cloud: CloudPool,
     config: Config,
     machine: MachineId,
@@ -248,6 +255,8 @@ pub struct CloudLauncher {
 
 /// What [`CloudLauncher::new`] is built from, besides the configuration.
 pub struct LauncherParts {
+    /// The provider whose account the launcher starts sessions in ([`CloudLauncher::providers`]).
+    pub provider: String,
     /// The machine the launcher runs on, which asks the hub as itself.
     pub machine: MachineId,
     pub os: Os,
@@ -267,7 +276,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// The name of the provider whose tiers the cloud's sessions run.
+/// The Claude service, which keys this launcher's own state whatever its account.
 const PROVIDER: &str = "claude";
 
 impl CloudLauncher {
@@ -282,20 +291,22 @@ impl CloudLauncher {
             .is_some_and(|cloud| cloud.launcher.eq_ignore_ascii_case(hostname))
     }
 
-    /// The launcher for the machine named `hostname`, or `None` when it launches no cloud
-    /// session ([`CloudLauncher::launches`]). It goes on following the sessions its state file
-    /// names.
+    /// The launcher of one account for the machine named `hostname`, or `None` when that launches
+    /// no session ([`CloudLauncher::launches`]) or the account is not configured. It goes on
+    /// following the sessions its state file names.
     pub fn new(config: &Config, hostname: &str, parts: LauncherParts) -> Option<CloudLauncher> {
         if !Self::launches(config, hostname) {
             return None;
         }
-        let state_file = parts.home.join(STATE_FILE);
+        let cloud = accounts::settings(config, &parts.provider)?;
+        let state_file = parts.home.join(accounts::state_file(&parts.provider));
         let state = fs::read(&state_file)
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
             .unwrap_or_default();
         Some(CloudLauncher {
-            cloud: config.pool.cloud.clone()?,
+            provider: parts.provider,
+            cloud,
             config: config.clone(),
             machine: parts.machine,
             os: parts.os,
@@ -347,7 +358,7 @@ impl CloudLauncher {
             }
             match self.hub.next(&ask)? {
                 NextReply::Reserved(reservation) => {
-                    let provider = CloudProvider::named(reservation.provider.as_deref());
+                    let provider = self.cloud.service(reservation.provider.as_deref());
                     let before = self.launched();
                     self.launch(&reservation);
                     // A launch that failed gave its ticket back, and the hub may give the same
@@ -411,16 +422,6 @@ impl CloudLauncher {
         result
     }
 
-    /// The model a session of `tier` runs: the tier's model, or the provider's default for a
-    /// ticket with no tier.
-    fn session_model(&self, tier: &str) -> Option<String> {
-        self.config.pool.model_id(PROVIDER, tier).or_else(|| {
-            (tier == DEFAULT_TIER)
-                .then(|| crate::clid::health::default_model(&self.config, PROVIDER))
-                .flatten()
-        })
-    }
-
     /// Gives `ticket` back at the hub, with the session started for it, if any. The release
     /// names the ticket's saved-work ref, which the hub records and puts in the note when the
     /// session sent its committed work there before it went silent.
@@ -471,7 +472,7 @@ impl CloudLauncher {
             ignite_core::cli::claude::Claude.classify(&events, None)
             && let Some(on_plan_limit) = &self.on_plan_limit
         {
-            on_plan_limit(PROVIDER, window.as_deref(), &events.usage);
+            on_plan_limit(&self.provider, window.as_deref(), &events.usage);
         }
         output
     }
@@ -484,7 +485,7 @@ impl CloudLauncher {
     /// sessions with the hooks and setup of an old branch, with no sign of it.
     fn routine(&self, ticket: &TicketId, tier: &str, model: &str) -> Result<CloudRoutine> {
         let revision = self.config.repository.staging.as_str();
-        let stored = self.hub.routine(tier)?;
+        let stored = self.hub.routine(&self.routine_key(tier))?;
         if let Some(routine) = &stored {
             let failures = lock(&self.state).failures.get(&routine.id).copied();
             let current = routine.model.as_deref() == Some(model)
@@ -513,15 +514,8 @@ impl CloudLauncher {
             model: Some(model.to_owned()),
             revision: Some(revision.to_owned()),
         };
-        self.hub.set_routine(tier, &routine)?;
+        self.hub.set_routine(&self.routine_key(tier), &routine)?;
         Ok(routine)
-    }
-
-    fn launch_model(&self) -> Result<String> {
-        let tier = &self.cloud.launch_tier;
-        self.config.pool.model_id(PROVIDER, tier).ok_or_else(|| {
-            Error::Invalid(format!("[pool.models.{PROVIDER}] has no model for {tier}"))
-        })
     }
 
     /// Starts a session for the cloud's reservation of a ticket and sends it the ticket
@@ -530,7 +524,7 @@ impl CloudLauncher {
         let ticket = &reservation.ticket;
         let mut times = LaunchTimes::new(self.now());
         self.hold_reservation(reservation, &times);
-        match CloudProvider::named(reservation.provider.as_deref()) {
+        match self.cloud.service(reservation.provider.as_deref()) {
             Some(CloudProvider::Claude) => {}
             Some(CloudProvider::Codex) => return self.launch_codex(reservation),
             None => {
@@ -552,7 +546,10 @@ impl CloudLauncher {
             Err(error) => return self.give_back(ticket, None, &format!("no code: {error}")),
         };
         let Some(model) = self.session_model(&launch.tier) else {
-            let reason = format!("[pool.models.{PROVIDER}] has no model for {}", launch.tier);
+            let reason = format!(
+                "[pool.models.{}] has no model for {}",
+                self.provider, launch.tier
+            );
             return self.give_back(ticket, None, &reason);
         };
         let routine = match self.routine(ticket, &launch.tier, &model) {

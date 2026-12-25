@@ -92,6 +92,9 @@ fn age(session: &Followed, now: Timestamp) -> f64 {
 impl CloudLauncher {
     /// Why no Claude session is started now, or `None` when one may be.
     pub(super) fn no_room(&self, now: Timestamp) -> Option<String> {
+        if let Some(refusal) = self.account_refusal() {
+            return Some(refusal);
+        }
         let state = lock(&self.state);
         let overdue = state.claude().filter(|s| !s.claimed && s.overdue);
         let (count, longest) = overdue.fold((0, 0.0_f64), |(count, longest), session| {

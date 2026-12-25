@@ -148,13 +148,13 @@ fn modified_at(path: &std::path::Path) -> Option<Timestamp> {
 }
 
 impl Turns for SupervisedTurns {
-    /// Starts the turn unless a run of it exists already. The command's working directory and
-    /// variables come from the launcher, which sets the same ones [`CliDaemon`] asks for.
+    /// Starts the turn unless a run of it exists already. The command's working directory comes
+    /// from the launcher, which also sets the session's variables; the rest are the provider's.
     fn start(&self, session: &SessionId, turn: u32, command: &CommandSpec) -> Result<()> {
         let _held = self.starting.lock().unwrap_or_else(PoisonError::into_inner);
         let (_, started) = self
             .launcher
-            .ensure(session, turn, &command.args)
+            .ensure(session, turn, &command.args, &command.env)
             .map_err(|e| Error::Io(format!("turn {turn} of {session} did not start: {e}")))?;
         if let Some(started) = started {
             if has_run_lock(started.run().dir()) {

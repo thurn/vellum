@@ -36,6 +36,10 @@ const CONFIG: &str = r#"
     [pool.cli.claude-api]
     program = "test-api"
     dialect = "claude"
+    [pool.cli.claude-b]
+    program = "test-claude"
+    dialect = "claude"
+    env = { TEST_ACCOUNT = "second" }
     [pool.cloud]
     launcher = "launch-host"
     environment = "test-env"
@@ -262,6 +266,8 @@ fn claude_rechecks_a_held_plan_until_usage_falls_with_the_same_reset() {
     assert!(Quota::for_launcher(&peer, &ctx, "claude").is_none());
     let health = Health::new(pool, home.clone(), "launch-host".to_owned());
     assert!(Quota::for_launcher(&health, &ctx, "claude-api").is_none());
+    let second = Quota::for_launcher(&health, &ctx, "claude-b").unwrap();
+    assert_eq!(second.loop_name, "ignite-claude-b-quota");
     let mut quota = Quota::for_launcher(&health, &ctx, "claude").unwrap();
     let mut db = open_in_memory().unwrap();
     let now = ctx.clock.now();

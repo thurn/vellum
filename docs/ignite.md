@@ -7903,6 +7903,31 @@ the adapter that builds commands and reads CLI events. It defaults to the
 provider's name. A provider with its own executable and models can set
 `dialect = "codex"` to reuse the Codex adapter.
 
+The optional `env` table gives the provider's turns and probes variables of
+their own, with a leading `~/` replaced by the user's home. It lets one machine
+run workers from several accounts of the same service at the same time: each
+account is a provider whose `env` names a separate configuration directory.
+
+```toml
+[pool.cli.claude-b]
+program = "claude"
+dialect = "claude"
+env = { CLAUDE_CONFIG_DIR = "~/.claude-b", CLAUDE_CODE_OAUTH_TOKEN = "" }
+require_file = ".claude-b/.claude.json"
+```
+
+Claude Code keeps the login, transcripts and history of each `CLAUDE_CONFIG_DIR`
+apart, including the macOS Keychain entry. The empty `CLAUDE_CODE_OAUTH_TOKEN`
+matters on a machine whose daemon has that variable set, since the CLI would use
+the token ahead of the directory's own login. Sign in on each machine with
+`CLAUDE_CONFIG_DIR=~/.claude-b claude auth login`. `require_file` keeps the
+provider off a machine where that directory was never made. The provider has its
+own share, stop percentages, usage windows and holds in the fleet settings, and
+a `provider:claude-b` label pins a ticket to it. A `provider:claude` label means
+only the first account. The values of `env` are kept in run records, so never
+put a secret there. The headless justiciar runs only on a provider without
+`env`.
+
 To add a dialect, add a file under `ignite/crates/ignite_core/src/cli/` that
 implements `CliApp::name`, `command`, `read`, and `classify`, and register the
 adapter in that module's `ADAPTERS` list. The adapter can also implement
@@ -8714,6 +8739,37 @@ A launch that was such a try, or that was overdue together with another, has its
 ticket given back 5 minutes after it became overdue. `ignite status` shows why
 no session starts. While other sessions run, a launch that never started does
 not count toward the pre-claim backoff, which is for a broken environment.
+
+**Several Claude accounts.** Cloud sessions can start in more than one Claude
+account. `[pool.cloud] environment` is the environment of the provider `claude`.
+Each further account is a provider with an `env`, as
+[Headless workers](#headless-workers) describes, and a table naming its own
+cloud environment, because a personal environment belongs to one account:
+
+```toml
+[pool.cloud.accounts.claude-b]
+environment = "env_..."
+max_sessions = 1 # Optional: this account's own cap.
+```
+
+The account must be signed in on the launcher with `claude auth login`, needs
+its own connection to the repository on GitHub, and its environment needs the
+same network access and setup script as the first. The launcher's daemon runs
+one loop per account, `ignite-cloud-launch` for `claude` and
+`ignite-cloud-launch-<provider>` for the others. Each loop has its own state
+file (`cloud-launches-<provider>.json`), its own routines on the hub
+(`cloud.routines.<provider>.<tier>`), its own backoff and its own learned number
+of containers, and it sends messages only to the sessions it started. Each asks
+the hub for its own provider's work, so the providers' shares, usage holds and
+`provider:` pins divide cloud tickets between the accounts as they divide local
+ones. A share of 0 leaves an account only the tickets pinned to it. The fleet's
+cloud session limit counts the sessions of all Claude accounts together, so
+raise it when an account is added. The hub reserves cloud tickets one at a time,
+so two loops with free places take turns. `ignite fleet cloud launch` starts its
+session in the first account. Before removing an account's table, set its share
+to 0 and let its sessions end, because only its own loop takes back the ticket
+of a session that goes silent. The Fleet page and the cost reports do not say
+which account a cloud session ran in.
 
 A ticket whose Claude session never traded its code is kept for a local worker
 for two hours after it is given back, and dispatch then offers it to the cloud
@@ -10838,9 +10894,9 @@ report no utilization, a plan-limit end is the source of usage holds.
 
 A hold can stop all the workers that would report an early reset. While a plan
 window holds a provider, the cloud launcher's daemon checks the shared plan. For
-`codex` it reads account usage every 5 minutes. For `claude` it runs a one-word
-probe every 15 minutes on Haiku if configured, otherwise on the usual probe
-model. It publishes the windows Claude reports even when the plan refuses the
+`codex` it reads account usage every 5 minutes. For `claude`, and for each
+provider of its dialect with an `env` of its own, it runs a one-word probe every
+15 minutes on Haiku if configured, otherwise on the usual probe model. It publishes the windows Claude reports even when the plan refuses the
 probe. The quota check never starts a CLI hold or files a ticket. Both checks
 date readings from the start of the request so a newer worker reading wins. A
 lower reading can end the hold even if the reset time stays the same. These

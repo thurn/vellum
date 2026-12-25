@@ -10,6 +10,7 @@ fn claude() -> JusticiarApp {
     JusticiarApp {
         name: "claude".to_owned(),
         program: CliProgram {
+            env: std::collections::BTreeMap::new(),
             program: "claude".to_owned(),
             args: vec!["--dangerously-skip-permissions".to_owned()],
             dialect: None,
@@ -164,6 +165,7 @@ fn a_daemon_that_stays_down_gets_a_turn_then_a_resume_and_recovery_ends_the_inci
     machine.cli_app = Some(JusticiarApp {
         name: "fake".to_owned(),
         program: CliProgram {
+            env: std::collections::BTreeMap::new(),
             dialect: Some("claude".to_owned()),
             ..claude().program
         },

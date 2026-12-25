@@ -70,6 +70,8 @@ fn role_claude() {
     let n = fs::read_to_string(dir.join("count")).map_or(0, |t| t.trim().parse().unwrap()) + 1;
     fs::write(dir.join("count"), n.to_string()).unwrap();
     fs::write(dir.join(format!("args.{n}")), args.join("\0")).unwrap();
+    let account = std::env::var("TEST_ACCOUNT").unwrap_or_default();
+    fs::write(dir.join(format!("account.{n}")), account).unwrap();
     if args.iter().any(|arg| arg == "--cloud") {
         let mut text = String::new();
         std::io::Read::read_to_string(&mut std::io::stdin(), &mut text).unwrap();
@@ -206,7 +208,11 @@ pub(super) const CONFIG: &str = "[repository]\nremote = \"origin\"\nstaging = \"
                       [pool.models.claude]\nlight = \"claude-light-1\"\nhaiku = \"claude-haiku-1\"\n\
                       [pool.cloud]\nlauncher = \"launcher\"\nenvironment = \"env_1\"\n\
                       repository = \"https://example.com/repo\"\nlaunch_tier = \"haiku\"\n\
-                      listener = \"https://hub.example:8444\"\n";
+                      listener = \"https://hub.example:8444\"\n\
+                      [pool.cli.claude-b]\nprogram = \"claude\"\ndialect = \"claude\"\n\
+                      env = { TEST_ACCOUNT = \"second\" }\n\
+                      [pool.models.claude-b]\nlight = \"claude-light-b\"\nhaiku = \"claude-haiku-b\"\n\
+                      [pool.cloud.accounts.claude-b]\nenvironment = \"env_b\"\nmax_sessions = 1\n";
 
 impl Rig {
     pub(super) fn new(name: &str) -> Rig {
@@ -221,12 +227,20 @@ impl Rig {
         fs::create_dir_all(&dir).unwrap();
         let hub = Arc::new(FakeCloudHub::default());
         let clock = Arc::new(FakeClock::new(Timestamp::from_millis(START)));
-        Rig::start(dir, hub, clock, Arc::default(), scheduler)
+        Rig::start(dir, hub, clock, Arc::default(), scheduler, PROVIDER)
+    }
+
+    /// The launcher of another account in the same daemon: the rig's home and clock, with a
+    /// hub of its own to script.
+    pub(super) fn account(&self, provider: &str) -> Rig {
+        let (dir, hub) = (self.dir.clone(), Arc::default());
+        Rig::start(dir, hub, self.clock.clone(), Arc::default(), None, provider)
     }
 
     /// The daemon started again over the rig's home, hub and clock.
     pub(super) fn restart(self) -> Rig {
-        Rig::start(self.dir, self.hub, self.clock, self.costs, None)
+        let provider = self.launcher.provider.clone();
+        Rig::start(self.dir, self.hub, self.clock, self.costs, None, &provider)
     }
 
     fn start(
@@ -235,6 +249,7 @@ impl Rig {
         clock: Arc<FakeClock>,
         costs: Arc<Mutex<Vec<(TicketId, TurnEvents)>>>,
         scheduler: Option<Arc<crate::sched::Scheduler>>,
+        provider: &str,
     ) -> Rig {
         let mut supervised = SupervisedLauncher::with_command(
             vec![
@@ -255,6 +270,7 @@ impl Rig {
             &config,
             "LAUNCHER",
             LauncherParts {
+                provider: provider.to_owned(),
                 machine: MachineId::new("m-1").unwrap(),
                 os: Os::Macos,
                 hub: hub.clone(),
@@ -262,6 +278,9 @@ impl Rig {
                     inner: ProgramCli {
                         supervised: Arc::new(supervised),
                         cwd: dir.clone(),
+                        env: config
+                            .cli_program(provider)
+                            .map_or_else(Vec::new, |program| program.environment(None)),
                     },
                     dir: dir.clone(),
                 }),

@@ -170,6 +170,7 @@ fn the_headless_justiciar_is_told_the_drive_is_stuck() {
     machine.cli_app = Some(crate::monitor::justiciar::JusticiarApp {
         name: "claude".to_owned(),
         program: ignite_core::config::CliProgram {
+            env: std::collections::BTreeMap::new(),
             program: "claude".to_owned(),
             args: Vec::new(),
             dialect: None,

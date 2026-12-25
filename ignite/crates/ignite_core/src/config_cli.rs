@@ -9,6 +9,9 @@
 //! args = ["--dangerously-skip-permissions"]
 //! ```
 
+use std::collections::BTreeMap;
+use std::path::Path;
+
 use serde::{Deserialize, Serialize};
 
 /// `[pool.cli.<app>]`: the program every CLI turn of the app runs and the arguments it always
@@ -25,19 +28,39 @@ pub struct CliProgram {
     /// A file required on this machine, absolute or relative to the user home.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub require_file: Option<String>,
+    /// Variables every turn of the provider runs with, added to the daemon's own. A value that
+    /// starts with `~/` is under the user's home. A provider that signs in to another account of
+    /// the same service names that account's configuration directory here. The values are kept in
+    /// run records, so none is a secret.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub env: BTreeMap<String, String>,
 }
 
 impl CliProgram {
     /// Whether this machine has the required regular file, if one is configured.
-    pub fn requirements_met(&self, home: Option<&std::path::Path>) -> bool {
+    pub fn requirements_met(&self, home: Option<&Path>) -> bool {
         self.require_file.as_ref().is_none_or(|file| {
-            let path = std::path::Path::new(file);
+            let path = Path::new(file);
             if path.is_absolute() {
                 path.is_file()
             } else {
                 home.is_some_and(|home| home.join(path).is_file())
             }
         })
+    }
+
+    /// The variables of [`CliProgram::env`], with `~/` replaced by the user's `home`.
+    pub fn environment(&self, home: Option<&Path>) -> Vec<(String, String)> {
+        self.env
+            .iter()
+            .map(|(name, value)| {
+                let value = match (value.strip_prefix("~/"), home) {
+                    (Some(rest), Some(home)) => home.join(rest).display().to_string(),
+                    _ => value.clone(),
+                };
+                (name.clone(), value)
+            })
+            .collect()
     }
 
     /// The adapter name, defaulting to the provider's own name.
@@ -105,6 +128,16 @@ impl super::Config {
             {
                 return fail(format!("pool.cli.{app}.require_file"), "must not be empty");
             }
+            if program
+                .env
+                .keys()
+                .any(|name| name.is_empty() || name.contains(['=', '\0']))
+            {
+                return fail(
+                    format!("pool.cli.{app}.env"),
+                    "variable names must not be empty or contain =",
+                );
+            }
             let dialect = program.dialect(app);
             if !crate::cli::dialects().any(|name| name == dialect) {
                 return Err((
@@ -122,7 +155,7 @@ impl super::Config {
 
 #[cfg(test)]
 mod tests {
-    use crate::config::Config;
+    use crate::config::{CliProgram, Config};
 
     /// The daemon's probe turns run in a folder of the Ignite home, outside any checkout, so an
     /// argument naming a file by a relative path is missing there: `claude` exited before its
@@ -142,5 +175,23 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_program_runs_with_its_variables_and_the_home_filled_in() {
+        let program: CliProgram = toml::from_str(
+            "program = 'claude'\nenv = { CLAUDE_CONFIG_DIR = '~/.claude-b', OTHER = 'a~/b' }",
+        )
+        .unwrap();
+        assert_eq!(
+            program.environment(Some(std::path::Path::new("/home/me"))),
+            [
+                (
+                    "CLAUDE_CONFIG_DIR".to_owned(),
+                    "/home/me/.claude-b".to_owned()
+                ),
+                ("OTHER".to_owned(), "a~/b".to_owned()),
+            ]
+        );
     }
 }

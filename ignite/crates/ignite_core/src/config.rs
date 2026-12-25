@@ -25,8 +25,8 @@ mod land;
 mod tip;
 pub use cli::CliProgram;
 pub use cloud::{
-    CLOUD_MACHINE_PREFIX, CODEX_CLIENT_VERSION, CODEX_PROTOCOL, Capabilities, CloudPool,
-    CodexDriver, FleetRuns, OutsideCache,
+    CLOUD_MACHINE_PREFIX, CODEX_CLIENT_VERSION, CODEX_PROTOCOL, Capabilities, CloudAccount,
+    CloudPool, CodexDriver, FleetRuns, OutsideCache,
 };
 pub use delegate::Delegate;
 pub use gate::Gate;

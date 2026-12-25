@@ -253,16 +253,16 @@ impl CloudLauncher {
         let pool = &self.config.pool;
         let tiers: Vec<String> = pool
             .models
-            .get(PROVIDER)
+            .get(&self.provider)
             .map_or_else(Vec::new, |models| models.keys().cloned().collect());
         let offer = ProviderOffer {
-            name: PROVIDER.to_owned(),
+            name: self.provider.clone(),
             model_ids: tiers
                 .iter()
-                .filter_map(|tier| Some((tier.clone(), pool.model_id(PROVIDER, tier)?)))
+                .filter_map(|tier| Some((tier.clone(), pool.model_id(&self.provider, tier)?)))
                 .collect(),
             tiers,
-            default_model: crate::clid::health::default_model(&self.config, PROVIDER),
+            default_model: crate::clid::health::default_model(&self.config, &self.provider),
         };
         let now = self.now();
         let mut providers = Vec::new();

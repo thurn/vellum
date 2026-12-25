@@ -13,7 +13,7 @@ use crate::clid::health::{Health, HealthEffects, Quota};
 use crate::clid::start::TurnLauncher;
 use crate::clid::{self, CliDaemon, CliSetup, SupervisedTurns};
 use crate::cloud_launch::{
-    self, CloudLauncher, CodexCloud, LaunchDrain, LauncherParts, ProgramCli, ProgramCodex,
+    CloudLauncher, CodexCloud, LaunchDrain, LauncherParts, ProgramCli, ProgramCodex,
 };
 use crate::dispatchd::HeadlessDispatch;
 use crate::doctor::{Host as _, NativeHost};
@@ -53,17 +53,17 @@ pub struct CliMode {
     providers: Vec<(String, Arc<dyn CliApp>)>,
     headless_dispatch: Arc<HeadlessDispatch>,
     ctx: Context,
-    /// The cloud launcher, on the machine `[pool.cloud] launcher` names.
-    cloud: Option<Arc<CloudLauncher>>,
+    /// The cloud launcher of each account, on the machine `[pool.cloud] launcher` names.
+    cloud: Vec<Arc<CloudLauncher>>,
 }
 
 /// What a restart into a new build waits for: the server's verbs and, on the machine that
-/// launches cloud sessions, the launch in progress.
+/// launches cloud sessions, each account's launch in progress.
 pub fn restart_drain(cli: Option<&CliMode>, server: Arc<dyn Drain>) -> Arc<dyn Drain> {
-    match cli.and_then(|cli| cli.cloud.clone()) {
-        Some(launcher) => Arc::new(LaunchDrain { launcher, server }),
-        None => server,
-    }
+    let launchers = cli.map_or(&[][..], |cli| &cli.cloud);
+    launchers.iter().cloned().fold(server, |server, launcher| {
+        Arc::new(LaunchDrain { launcher, server })
+    })
 }
 
 /// Builds the CLI pool when `ignite.toml` gives any app a CLI program, starts the turns a
@@ -99,7 +99,13 @@ pub fn cli_mode(
             Arc::new(crate::supervise::Unscheduled(machinery.supervised.clone())),
         ),
     );
-    let cloud = cloud_launcher(base, ctx, machinery, pool.clone(), health.clone()).map(Arc::new);
+    let cloud = CloudLauncher::providers(&base.config)
+        .iter()
+        .filter_map(|provider| {
+            cloud_launcher(base, ctx, machinery, pool.clone(), health.clone(), provider)
+        })
+        .map(Arc::new)
+        .collect();
     // Turns start without the scheduler: the CLI program itself uses little CPU, and the
     // builds and checks it asks for take their cores through Ignite's verbs.
     let turns = Arc::new(SupervisedTurns::new(
@@ -137,8 +143,8 @@ pub fn cli_mode(
     })))
 }
 
-/// The cloud launcher when this machine is `[pool.cloud] launcher`. Its launch turns run under
-/// the supervisor without the scheduler, as worker turns and probe turns do ([`ProgramCli`]), and their cost goes to the hub's
+/// `provider`'s cloud launcher when this machine is `[pool.cloud] launcher`. Its launch turns run
+/// under the supervisor without the scheduler, as worker turns and probe turns do ([`ProgramCli`]), and their cost goes to the hub's
 /// metrics as a worker turn's does.
 fn cloud_launcher(
     base: &Base,
@@ -146,7 +152,9 @@ fn cloud_launcher(
     machinery: &Machinery,
     pool: Arc<Pool>,
     health: Arc<Health>,
+    provider: &str,
 ) -> Option<CloudLauncher> {
+    let cost_provider = provider.to_owned();
     let costs_ctx = ctx.clone();
     let limit_ctx = ctx.clone();
     let session = ignite_core::ids::SessionId::new(CLOUD_LAUNCH_SESSION).ok()?;
@@ -155,7 +163,7 @@ fn cloud_launcher(
         let recorded = clid::health::record_turn(
             &pool,
             &costs_ctx,
-            "claude",
+            &cost_provider,
             &session,
             Some(ticket),
             1,
@@ -177,12 +185,17 @@ fn cloud_launcher(
         &base.config,
         &base.options.hostname,
         LauncherParts {
+            provider: provider.to_owned(),
             machine: base.machine.clone(),
             os: base.os,
             hub: base.client.clone(),
             cli: Arc::new(ProgramCli {
                 supervised: machinery.supervised.clone(),
                 cwd: base.options.repo.clone(),
+                env: base
+                    .config
+                    .cli_program(provider)
+                    .map_or_else(Vec::new, clid::start::program_env),
             }),
             codex: base
                 .config
@@ -242,32 +255,42 @@ impl CliMode {
                 continue;
             };
             let (health, ctx) = (self.health.clone(), self.ctx.clone());
-            parts.start_loop(quota.loop_name, quota.stalls_after, move |ticker| {
-                loop {
-                    ticker.round(|| quota.tick(&health, &ctx));
-                    thread::sleep(HEALTH_EVERY);
-                }
-            });
+            parts.start_loop(
+                String::leak(quota.loop_name.clone()),
+                quota.stalls_after,
+                move |ticker| {
+                    loop {
+                        ticker.round(|| quota.tick(&health, &ctx));
+                        thread::sleep(HEALTH_EVERY);
+                    }
+                },
+            );
         }
-        if let Some(launcher) = self.cloud.clone() {
-            parts.start_loop(cloud_launch::LOOP, CLOUD_STALLS_AFTER, move |ticker| {
-                loop {
-                    // The hub's reason for giving no ticket is shown after the round in
-                    // `ignite status`, so an idle cloud slot says why it is idle.
-                    let reason = ticker.round(|| {
-                        launcher.round().map_err(|error| {
-                            eprintln!("ignite: cloud launcher: {error}");
-                            format!("cloud launcher: {error}")
-                        })
-                    });
-                    ticker.note(
-                        reason
-                            .flatten()
-                            .map(|reason| format!("no ticket: {reason}")),
-                    );
-                    thread::sleep(CLOUD_EVERY);
-                }
-            });
+        // A loop's name lasts as long as the process, which starts each loop once.
+        for launcher in &self.cloud {
+            let launcher = launcher.clone();
+            parts.start_loop(
+                String::leak(launcher.loop_name()),
+                CLOUD_STALLS_AFTER,
+                move |ticker| {
+                    loop {
+                        // The hub's reason for giving no ticket is shown after the round in
+                        // `ignite status`, so an idle cloud slot says why it is idle.
+                        let reason = ticker.round(|| {
+                            launcher.round().map_err(|error| {
+                                eprintln!("ignite: cloud launcher: {error}");
+                                format!("cloud launcher: {error}")
+                            })
+                        });
+                        ticker.note(
+                            reason
+                                .flatten()
+                                .map(|reason| format!("no ticket: {reason}")),
+                        );
+                        thread::sleep(CLOUD_EVERY);
+                    }
+                },
+            );
         }
         let (headless_dispatch, ctx) = (self.headless_dispatch.clone(), self.ctx.clone());
         parts.start_loop(DISPATCH_LOOP, DISPATCH_STALLS_AFTER, move |ticker| {

@@ -108,23 +108,22 @@ pub fn waiting(
 
 /// The provider of the cloud machine `machine`'s live reservation of `ticket` that `code` names,
 /// or of any live one when `code` is `None`. The outer `None` when there is no such
-/// reservation; the inner one when its provider is a name this Ignite does not know.
+/// reservation; the inner one when it names no provider, which means Claude.
 pub fn provider_of(
     conn: &Connection,
     ticket: &TicketId,
     machine: &str,
     code: Option<&str>,
     now: Timestamp,
-) -> Result<Option<Option<CloudProvider>>> {
-    let provider: Option<Option<String>> = conn
+) -> Result<Option<Option<String>>> {
+    Ok(conn
         .query_row(
             "SELECT provider FROM reservations
              WHERE ticket = ?1 AND machine = ?2 AND (?3 IS NULL OR code = ?3) AND expires_at > ?4",
             params![ticket.as_str(), machine, code, now.to_string()],
             |row| row.get(0),
         )
-        .optional()?;
-    Ok(provider.map(|name| CloudProvider::named(name.as_deref())))
+        .optional()?)
 }
 
 /// Marks the manual launch of `ticket` as waiting behind the session cap, so that
