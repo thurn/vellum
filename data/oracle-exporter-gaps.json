@@ -3064,5 +3064,17 @@
     "card": "Urgent Necropsy",
     "scenario": "generated 5: cast from hand with regeneration shields",
     "gap": "Vellum collects evidence 0 and exiles nothing. XMage's cost takes at least one card, and the exporter has no answer that takes none. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Smuggler's Surprise",
+    "scenario": "generated 110: act on a group with one member from hand",
+    "gap": "XMage asks for the choice of creature cards from hand in a way the exporter does not answer when the group holds one card: it reports a missing CHOICE definition."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Smuggler's Surprise",
+    "scenario": "generated 75: cast with choices for mode 1 from hand",
+    "gap": "XMage's inner dialog for the up-to-two choice leaves the script's skip unused, so its choice count does not match."
   }
 ]

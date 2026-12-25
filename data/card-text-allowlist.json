@@ -1664,5 +1664,15 @@
     "extra": [
       "otherwise"
     ]
+  },
+  "Smuggler's Surprise": {
+    "reason": "wording",
+    "note": "The renderer says \"choose up to two\" from the milled cards and then returns them to their owner's hand; choosing none is allowed, so it is the same as \"you may put up to two into your hand\".",
+    "missing": [
+      "may"
+    ],
+    "extra": [
+      "owner"
+    ]
   }
 }
