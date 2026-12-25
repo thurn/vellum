@@ -1,0 +1,27 @@
+[package]
+name = "vellum_card_mutants"
+version = "0.1.0"
+description = "Each neighbour of a card definition: one node replaced, for the mutation check"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+# Its tests need real cards, so they are in `vellum_cards`' `mutation::neighbours`, whose
+# library already depends on this one.
+test = false
+doctest = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# The vocabulary whose values it replaces.
+vellum_card = { path = "../vellum_card" }
+# The trigger matcher and the payment rules, which reject neighbours the engine cannot play.
+vellum_kernel = { path = "../vellum_kernel" }
+
+[dev-dependencies]
+# Every shared dependency with the whole workspace's features, so that a build of this
+# package alone builds what the whole workspace's does (vellum_workspace_hack).
+vellum_workspace_hack = { path = "../vellum_workspace_hack" }

@@ -18,6 +18,7 @@ was not found and fixed in the same session. Newest first.
   countered, and the damage read its mana value as 0. The spell was kept as it
   last was only for a trigger that copies it itself, not for one that carries it
   to a reflexive ability. Guard: the same scenarios.
+
 - A player with five or more Powerstone tokens, in a game with a priced mana
   ability such as Standing Stones, was counted as able to pay any cost. Random
   games reported "the cached funds disagree with the sequence reference", and a
@@ -145,6 +146,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/casting/colorless_as_color.rs`. No
   type can guard the class, since the checks of a cast before it is on the stack
   read the permission by hand.
+
 - **A spell cast through Festival of Embers could be paid for with life its
   caster did not have.** With 1 life, a Lightning Bolt in the graveyard and Mana
   Confluence as the only land, the Bolt was offered, though the Festival's 1
@@ -2928,10 +2930,10 @@ was not found and fixed in the same session. Newest first.
   mutation test in `vellum_cards` gave Jace, the Mind Sculptor a fateseal of 2
   cards, and the engine's debug assertion "the engine fateseals one card"
   panicked. That panic ended `every_card_has_scenarios_and_they_pass` before it
-  reported anything else. `mutants` in `vellum_cards/src/mutation/neighbours.rs`
-  now drops every mutant that `CardDef::check` refuses, since no card can be
-  written that way. The guard is the same test, which now builds no ill-formed
-  mutant for any card.
+  reported anything else. `mutants` in `vellum_card_mutants/src/lib.rs` now
+  drops every mutant that `CardDef::check` refuses, since no card can be written
+  that way. The guard is the same test, which now builds no ill-formed mutant
+  for any card.
 
 - **A four-seat Commander game hung on whether a spell could be cast.** With
   Phyrexian Altar and several creatures on the battlefield, the champion's third

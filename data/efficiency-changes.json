@@ -3875,5 +3875,10 @@
     "label": "A ticket that holds switched-off checks runs its gate once, on its own base, and runs only those checks again on the replayed commit. Its whole gate used to run on the newest `staging` commit, again whenever `staging` moved: on December 24, 2026 (Pacific) two finished changes lost 12 passes and 331 minutes that way. Judge it by the passes that the next 10 landings of such tickets lose to a moved `staging`, and by the median and ninth in ten of all landings (17 and 69 minutes in the 6 hours to 5:30 PM that day), which must not rise.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "A compile of the whole card library costs about a third less. Set crates no longer have the compiler interpret the definition check of each card (Clippy and a test of vellum_cards run it) and give each face and name one constant instead of two. vellum_cards is one codegen unit without line tables, and the mutants it plays come from vellum_card_mutants, which is not optimized. After an edit to vellum_card in a cloud container, the 44 card crates and vellum_cards took 245 CPU-seconds of an engine-bins build before and 162 after. Judge it 24 hours after it lands by the CPU-seconds of the cards_* crates (78 on the fleet and 114 in the cloud on December 24, 2026) and of vellum_cards (54 and 92) in engine-bins builds that compile at least 30 card crates.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

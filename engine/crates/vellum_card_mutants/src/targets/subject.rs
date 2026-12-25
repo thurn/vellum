@@ -10,7 +10,7 @@ use super::{Scope, filters_matching};
 /// `trigger` with one part of its subject's filter substituted at a time, keeping only
 /// triggers that [`listens_to`] accepts in `ability`'s zones. Triggers that never test a
 /// subject (`Miracle`, `Room`, `Reflexive`, replicate) produce no subject filter mutant.
-pub(in crate::mutation::neighbours) fn subject_only_flips(
+pub(crate) fn subject_only_flips(
     trigger: &Trigger,
     ability: &Ability,
     node: &str,

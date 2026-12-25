@@ -6,7 +6,7 @@ use super::super::super::Kind;
 use super::super::super::operands::{amounts, amounts_matching, recipients};
 use super::super::super::targets::{Scope, filters_matching};
 use super::super::accepted;
-use crate::mutation::neighbours::leak;
+use crate::leak;
 
 #[allow(
     clippy::too_many_lines,

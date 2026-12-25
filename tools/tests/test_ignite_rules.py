@@ -450,9 +450,7 @@ def test_a_documentation_change_reruns_only_the_markdown_checks() -> None:
     } <= code
     assert not code & {"markdown-conflict-markers", "citations-docs"}
     # A change in vellum_cards triggers `banned`, while an unrelated crate does not.
-    assert "banned" in reading(
-        "engine/crates/vellum_cards/src/mutation/neighbours/targets.rs"
-    )
+    assert "banned" in reading("engine/crates/vellum_card_mutants/src/targets.rs")
     assert "banned" not in reading("engine/crates/vellum_kernel/src/state.rs")
 
 
@@ -633,12 +631,12 @@ def test_banned_engine_types_are_rejected_except_in_allowed_files(
     assert passes("banned", root)
 
     # An allowed use in its scoped exception file passes.
-    targets = "engine/crates/vellum_cards/src/mutation/neighbours/targets.rs"
+    targets = "engine/crates/vellum_card_mutants/src/targets.rs"
     write(root, targets, "thread_local! { static TARGETS: () = (); }\n")
     assert passes("banned", root)
 
     # The same use outside its allowed file fails (including path-suffix lookalikes).
-    other = "engine/crates/vellum_cards/src/mutation/neighbours/other_targets.rs"
+    other = "engine/crates/vellum_card_mutants/src/other_targets.rs"
     write(root, other, "thread_local! { static OTHER: () = (); }\n")
     fails_at("banned", root, f"{other}:1")
     (root / other).unlink()

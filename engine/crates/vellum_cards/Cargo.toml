@@ -21,8 +21,10 @@ vellum_card_names = { path = "../vellum_card_names" }
 # The tokens and props card files share, re-exported here.
 vellum_card_shared = { path = "../vellum_card_shared" }
 vellum_engine = { path = "../vellum_engine" }
-# The mutation runner uses the trigger matcher to reject neighbours the engine cannot play.
+# The scenario generator reads which faces print no abilities as the kernel does.
 vellum_kernel = { path = "../vellum_kernel", optional = true }
+# Makes the mutants that the mutation check plays a card's scenarios with.
+vellum_card_mutants = { path = "../vellum_card_mutants", optional = true }
 # The mutation command reports counts and surviving nodes to card check as JSON.
 serde_json = { version = "1", optional = true }
 # Hashes each card's generated scenarios for `vellum_scenario sources`. It replaces printing
@@ -102,6 +104,7 @@ vellum_exhaust = { path = "../vellum_exhaust" }
 # Tests and tools turn it on; the app never does.
 scenarios = [
     "dep:vellum_card_text",
+    "dep:vellum_card_mutants",
     "dep:vellum_kernel",
     "dep:vellum_scenario",
     "dep:vellum_scenario_types",
