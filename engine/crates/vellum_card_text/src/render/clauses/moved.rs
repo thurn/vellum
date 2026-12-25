@@ -158,7 +158,9 @@ impl Ctx {
             _ => None,
         };
         let named = said.ends_with(" graveyard")
-            || put_there.as_ref().is_some_and(|words| said.ends_with(words));
+            || put_there
+                .as_ref()
+                .is_some_and(|words| said.ends_with(words));
         if first_graveyard_target && !named {
             // "Exile up to X target cards from graveyards": X targets may come from several.
             let several = matches!(objects, Objects::Target(spec)
