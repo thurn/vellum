@@ -518,6 +518,11 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
             "draw a card if the greatest the number of nonbasic lands you control "
             "among each opponent is at least 4 .",
         ),
+        (
+            "draw a card if an opponent has eight or more cards in their graveyard .",
+            "draw a card if the greatest the number of cards in your graveyard "
+            "among each opponent is at least 8 .",
+        ),
     ],
 )
 def test_phrases_that_oracle_text_uses_for_one_another(

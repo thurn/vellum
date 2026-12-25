@@ -58,6 +58,11 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r" least (\w+)\b",
         r"an opponent controls at least \2 \1",
     ),
+    (
+        r"\bthe greatest the number of cards in your graveyard among each opponent is at"
+        r" least (\w+)\b",
+        r"an opponent has at least \1 cards in their graveyard",
+    ),
     # These two come first, so that the rewrites below read the result on both sides.
     # A card that goes back into its owner's library is shuffled there by its owner, or
     # just shuffled into it (Lembas, Dread).
