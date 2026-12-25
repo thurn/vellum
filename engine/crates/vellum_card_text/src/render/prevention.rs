@@ -387,7 +387,9 @@ impl Ctx {
         };
         let clause = self.replaced_put_into(objects, zone, instead, None);
         if duration == Duration::EndOfTurn {
-            return clause.replacen(" from anywhere,", " from anywhere this turn,", 1);
+            return clause
+                .replacen(" from anywhere,", " from anywhere this turn,", 1)
+                .replacen(" would die,", " would die this turn,", 1);
         }
         format!("{prefix}{clause}")
     }

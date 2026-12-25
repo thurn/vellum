@@ -148,8 +148,9 @@ impl Ways {
                 let library_top = permission.is_none()
                     && t.can(Capability::LibraryTop)
                     && s.object(slot).zone() == Zone::Library;
-                let for_life = t.can(Capability::CastsExiled)
-                    && super::super::exiled::asks_life(s, t, player, slot);
+                let exiled = t.can(Capability::CastsExiled)
+                    && (super::super::exiled::asks_life(s, t, player, slot)
+                        || super::super::exiled::asks_face(s, t, player, slot));
                 let (graveyard, printed_graveyard) =
                     if t.can_either(Capability::CastsFromGraveyard, Capability::GraveyardCasts) {
                         graveyard_ways(s, t, player, slot, permission.is_none())
@@ -185,7 +186,7 @@ impl Ways {
                     granted_harmonize,
                     by_objects,
                     printed_graveyard,
-                    graveyard: graveyard || library_top || for_life,
+                    graveyard: graveyard || library_top || exiled,
                     on_adventure: permission.is_some_and(|p| p.terms.on_adventure),
                     only: None,
                 }
@@ -559,10 +560,11 @@ fn graveyard_permits<L: Layout>(
     if s.object(slot).zone() == Zone::Library {
         return library_top::permits(s, t, player, slot, face, false);
     }
-    // Only for life equal to the spell's mana value, as the permanent that exiled the card asks
-    // ([`super::super::exiled::asks_life`]): [`library_top::life_options`] lists those casts.
+    // As the permanent that exiled the card says: some spells for their own costs, or only for
+    // life equal to the spell's mana value ([`super::super::exiled::asks_life`]), casts that
+    // [`library_top::life_options`] lists.
     if s.object(slot).zone() == Zone::Exile {
-        return false;
+        return super::super::exiled::permits(s, t, player, slot, face);
     }
     (t.can(Capability::GraveyardCasts)
         && self_graveyard_permission(s, t, player, slot, face).is_some())

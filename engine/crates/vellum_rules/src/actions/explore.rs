@@ -13,10 +13,9 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::event::Reason;
 use crate::resolution::Resolution;
-use crate::state::{CounterKind, Zone};
+use crate::state::{CounterKind, ObjectRef, Zone};
 use crate::zones;
 use crate::zones::counters::{self, Putter};
-use vellum_kernel::reference::Permanent;
 
 /// A permanent explores ([CR 701.44a](https://yawgatog.com/resources/magic-rules/#R70144a)):
 /// "that permanent's controller reveals the top card of their library. If a land card is
@@ -34,10 +33,10 @@ use vellum_kernel::reference::Permanent;
 pub fn explore<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
-    permanent: Permanent<L>,
+    explorer: ObjectRef<L>,
 ) -> Flow {
-    let player = if game.state.permanent(permanent.into()).is_some() {
-        game.state.controller(permanent.slot())
+    let player = if game.state.permanent(explorer).is_some() {
+        game.state.controller(explorer.slot)
     } else {
         resolution.controller()
     };
@@ -57,7 +56,7 @@ pub fn explore<L: Layout>(
             return Ok(());
         }
     }
-    if let Some(permanent) = game.state().permanent(permanent.into()) {
+    if let Some(permanent) = game.state().permanent(explorer) {
         // Exploring is an effect's instruction, so an effect puts the counter.
         counters::add(
             game,
@@ -82,16 +81,23 @@ pub fn explore<L: Layout>(
 
 /// [`Effect::Explore`](vellum_card::Effect::Explore): "[Permanents] explore" (CR 701.44a),
 /// each in the order they entered the battlefield. The outcome is the permanents that
-/// explored.
+/// explored. The ability's own permanent, or the one it triggered on, explores though it has left
+/// (see CR 701.44c).
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
 ) -> Result<Outcome<L>, Stop> {
     let permanents = run.permanents(objects);
+    if permanents.slots().is_empty()
+        && let Some(object) = run.scene().departed_explorer(objects)
+    {
+        let (game, resolution) = run.resolving();
+        explore(game, resolution, object)?;
+    }
     let mut left = permanents;
     while let Some(object) = run.state().next_permanent(&mut left) {
         let (game, resolution) = run.resolving();
-        explore(game, resolution, object)?;
+        explore(game, resolution, object.into())?;
     }
     Ok(Outcome::acted_on(run.state(), permanents.slots()))
 }

@@ -8,13 +8,21 @@ from vellum_tools.xmage_stack import ward_triggers
 
 
 def queued(
-    effect: str, card: str | None, permanents: list[str], cards: list[str], left: int
+    effect: str,
+    card: str | None,
+    permanents: list[str],
+    cards: list[str],
+    left: int,
+    order: tuple[str, str] = ("Sacrifice", "Discard"),
 ) -> list[str]:
     """What the exporter writes for the pick of `card`, or of nothing, by player B."""
     lines: list[str] = []
+    either = {"action": "OneOf", "one_of": [{"parts": [{"action": a}]} for a in order]}
     exporter = SimpleNamespace(
         emit=lines.append,
-        cards=SimpleNamespace(instructions=lambda _: [{"kind": effect}]),
+        cards=SimpleNamespace(
+            instructions=lambda _: [{"kind": effect, "cost": {"parts": [either]}}]
+        ),
     )
     position = SimpleNamespace(
         purpose="sacrifice-or-discard",
@@ -38,6 +46,21 @@ def test_an_unless_cost_is_paid_then_named_by_kind_and_object() -> None:
     # With only one way to pay, XMage does not ask which.
     assert queued("Unless", "Forest", [], ["Forest"], 1) == ["true", '"Forest"']
     assert queued("Unless", None, *both, 1) == ["false"]
+
+
+def test_a_card_that_offers_the_discard_first_is_answered_in_that_order() -> None:
+    both = (["Island"], ["Forest"])
+    order = ("Discard", "Sacrifice")
+    assert queued("EachMayPay", "Forest", *both, 1, order) == [
+        "true",
+        "true",
+        '"Forest"',
+    ]
+    assert queued("EachMayPay", "Island", *both, 1, order) == [
+        "true",
+        "false",
+        '"Island"',
+    ]
 
 
 def test_a_repeated_choice_is_refused_once_for_each_time_left() -> None:

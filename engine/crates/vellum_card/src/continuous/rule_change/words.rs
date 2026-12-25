@@ -231,6 +231,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::TriggersAgain { .. }
         | Governed::EnteringCausesNoTriggers(_)
         | Governed::CastExiledWithThis { .. }
+        | Governed::CastOwnedExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::PlotFromLibraryTop
@@ -639,7 +640,7 @@ impl RuleChange {
             (Governed::EnteringCausesNoTriggers(_), _) => {
                 "with permanents whose entering causes no abilities to trigger".to_owned()
             }
-            (Governed::CastExiledWithThis { .. }, _) => {
+            (Governed::CastExiledWithThis { .. } | Governed::CastOwnedExiledWithThis { .. }, _) => {
                 "able to cast the cards a permanent exiled".to_owned()
             }
             (Governed::PlayFromExile { .. }, _) => "able to play some exiled cards".to_owned(),

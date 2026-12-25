@@ -676,6 +676,10 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             lands,
             pay_life,
         } => exiled::neighbours(flash, any_mana, lands, pay_life),
+        G::CastOwnedExiledWithThis {
+            spells,
+            enters_with,
+        } => exiled::owned(spells, enters_with),
         G::AbilityCosts(cost) => ability_cost_neighbours(cost),
         G::AbilityCostsBy { cost, less } => ability_costs_by_neighbours(cost, less),
         G::AlternativeCost {

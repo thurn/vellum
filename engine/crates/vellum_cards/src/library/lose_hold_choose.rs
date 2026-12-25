@@ -7,13 +7,14 @@ use vellum_card::{Castings, FaceIx};
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, GameFormat, P0, P1, P2, Permanent, Pick, Scenario};
-use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, wins};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack, wins};
 
 use crate::{names, props};
 
 const WINTER: &str = names::WINTER_MISANTHROPIC_GUIDE;
 const GRIMOIRE: &str = names::MARINA_VENDRELLS_GRIMOIRE;
 const STICKTWISTER: &str = names::OSSEOUS_STICKTWISTER;
+const ZOYOWA: &str = names::ZOYOWA_LAVA_TONGUE;
 const SPRINTER: &str = names::UNDEAD_SPRINTER;
 const NIKO: &str = names::NIKO_LIGHT_OF_HOPE;
 const TALE: &str = names::THE_TALE_OF_TAMIYO;
@@ -194,6 +195,111 @@ const STICKTWISTER_SCENARIOS: &[Scenario] = &[
             Player(P1).life(40),
             Player(P2).life(38),
             Player(P0).life(42),
+        ]),
+];
+
+/// Zoyowa with a creature to kill for its controller to descend this turn.
+const fn zoyowa(name: &'static str) -> Scenario {
+    Scenario::new(name)
+        .interaction(&[SHOCK])
+        .at(1, P0, TurnStep::PostcombatMain)
+        .battlefield(P0, &[ZOYOWA, BEARS, names::MOUNTAIN])
+        .hand(P0, &[SHOCK])
+}
+
+/// "If you descended this turn, each opponent may discard a card or sacrifice a permanent of
+/// their choice. Zoyowa deals 3 damage to each opponent who didn't."
+const ZOYOWA_SCENARIOS: &[Scenario] = &[
+    zoyowa("Zoyowa damages an opponent who gives nothing up")
+        .battlefield(P1, &[names::ISLAND])
+        .hand(P1, &[names::FOREST])
+        .actions(&[
+            ME.casts(SHOCK),
+            ME.targets(BEARS),
+            Resolve,
+            advance_to(1, TurnStep::End),
+            Resolve,
+            THEM.done_picking(),
+            THEM.controls(names::ISLAND, 1),
+            THEM.has(Zone::Hand, names::FOREST, 1),
+            THEM.life(17),
+            ME.life(20),
+        ]),
+    zoyowa("Zoyowa spares an opponent who sacrifices a land")
+        .battlefield(P1, &[names::ISLAND])
+        .hand(P1, &[names::FOREST])
+        .actions(&[
+            ME.casts(SHOCK),
+            ME.targets(BEARS),
+            Resolve,
+            advance_to(1, TurnStep::End),
+            Resolve,
+            THEM.picks_up_to(names::ISLAND),
+            THEM.has(Zone::Graveyard, names::ISLAND, 1),
+            THEM.has(Zone::Hand, names::FOREST, 1),
+            THEM.life(20),
+        ]),
+    zoyowa("Zoyowa spares an opponent who discards a card")
+        .battlefield(P1, &[names::ISLAND])
+        .hand(P1, &[names::FOREST])
+        .actions(&[
+            ME.casts(SHOCK),
+            ME.targets(BEARS),
+            Resolve,
+            advance_to(1, TurnStep::End),
+            Resolve,
+            THEM.picks_up_to(names::FOREST),
+            THEM.has(Zone::Graveyard, names::FOREST, 1),
+            THEM.controls(names::ISLAND, 1),
+            THEM.life(20),
+        ]),
+    zoyowa("Zoyowa damages an opponent who has nothing to give up").actions(&[
+        ME.casts(SHOCK),
+        ME.targets(BEARS),
+        Resolve,
+        advance_to(1, TurnStep::End),
+        Resolve,
+        THEM.life(17),
+    ]),
+    zoyowa("Zoyowa's ability doesn't trigger in a turn without a descent")
+        .battlefield(P1, &[names::ISLAND])
+        .actions(&[
+            // An instant card is no permanent card.
+            ME.casts(SHOCK),
+            ME.targets_player(THEM),
+            Resolve,
+            advance_to(1, TurnStep::End),
+            stack(0),
+            THEM.life(18),
+        ]),
+    zoyowa("Two opponents choose for Zoyowa before either gives anything up")
+        .seats(3)
+        .format(GameFormat::Commander)
+        .interaction(&[
+            SHOCK,
+            names::ADELINE_RESPLENDENT_CATHAR,
+            names::URZA_LORD_HIGH_ARTIFICER,
+            names::REKI_THE_HISTORY_OF_KAMIGAWA,
+        ])
+        .command_zone(P0, &[names::ADELINE_RESPLENDENT_CATHAR])
+        .command_zone(P1, &[names::URZA_LORD_HIGH_ARTIFICER])
+        .command_zone(P2, &[names::REKI_THE_HISTORY_OF_KAMIGAWA])
+        .battlefield(P1, &[names::ISLAND])
+        .battlefield(P2, &[names::FOREST])
+        .actions(&[
+            ME.casts(SHOCK),
+            ME.targets(BEARS),
+            Resolve,
+            advance_to(1, TurnStep::End),
+            Resolve,
+            Player(P1).picks_up_to(names::ISLAND),
+            Player(P1).controls(names::ISLAND, 1),
+            Player(P2).done_picking(),
+            Player(P1).controls(names::ISLAND, 0),
+            Player(P2).controls(names::FOREST, 1),
+            Player(P1).life(40),
+            Player(P2).life(37),
+            Player(P0).life(40),
         ]),
 ];
 
@@ -403,6 +509,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (WINTER, WINTER_SCENARIOS),
     (GRIMOIRE, GRIMOIRE_SCENARIOS),
     (STICKTWISTER, STICKTWISTER_SCENARIOS),
+    (ZOYOWA, ZOYOWA_SCENARIOS),
     (SPRINTER, SPRINTER_SCENARIOS),
     (NIKO, NIKO_SCENARIOS),
     (TALE, TALE_SCENARIOS),

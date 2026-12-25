@@ -2,7 +2,6 @@
 
 use std::cell::Cell;
 
-use crate::continuous::Governed;
 use crate::cost::{CostAction, CostPart};
 use crate::definition::Face;
 use crate::effect::Objects;
@@ -10,7 +9,7 @@ use crate::walk::Node;
 
 impl Face {
     /// Whether an ability of this face, or one it grants, refers to the cards exiled with its
-    /// object ([`Objects::ExiledWithThis`], [`Governed::CastExiledWithThis`]). An ability of it
+    /// object ([`Objects::ExiledWithThis`], [`crate::Governed::CastExiledWithThis`]). An ability of it
     /// that exiles cards by a replacement effect is then linked with that one ([CR 607.2b]): "If
     /// an object has an ability printed on it that generates a replacement effect which causes
     /// one or more cards to be exiled and an ability printed on it that refers either to “the
@@ -24,7 +23,7 @@ impl Face {
         for ability in self.abilities.iter().chain(self.grants) {
             if ability
                 .rule()
-                .is_some_and(|rule| matches!(rule.what, Governed::CastExiledWithThis { .. }))
+                .is_some_and(|rule| rule.what.exiled_casts().is_some())
             {
                 return true;
             }

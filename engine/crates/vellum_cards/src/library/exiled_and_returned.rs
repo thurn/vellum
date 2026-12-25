@@ -9,9 +9,9 @@ use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 use crate::names::{
     ANOTHER_ROUND, AZULA_CUNNING_USURPER, CONTROL_MAGIC, DIABOLIC_EDICT, ELVISH_VISIONARY,
     ENDURING_COURAGE, FEAR_OF_ABDUCTION, FOREST, FRENZIED_BALOTH, FURNACE_OF_RATH, GHOST_VACUUM,
-    GRIZZLY_BEARS, HILL_GIANT, ISLAND, LIGHTNING_BOLT, LLANOWAR_ELVES, MIND_ROT, MIRAGE_MIRROR,
-    MOUNTAIN, MURDER, NATURALIZE, PLAINS, RAISE_THE_ALARM, SOUL_WARDEN, SWAMP, THE_MINDSKINNER,
-    VALGAVOTH_TERROR_EATER, VRASKA_THE_SILENCER,
+    GRIZZLY_BEARS, HILL_GIANT, INTREPID_PALEONTOLOGIST, ISLAND, LIGHTNING_BOLT, LLANOWAR_ELVES,
+    MIND_ROT, MIRAGE_MIRROR, MOUNTAIN, MURDER, NATURALIZE, NEST_ROBBER, PLAINS, RAISE_THE_ALARM,
+    SHOCK, SOUL_WARDEN, SWAMP, THE_MINDSKINNER, VALGAVOTH_TERROR_EATER, VRASKA_THE_SILENCER,
 };
 
 const VALGAVOTH: &str = VALGAVOTH_TERROR_EATER;
@@ -649,6 +649,104 @@ pub const RETURNED_AS_A_TREASURE: &[Scenario] = &[
         ]),
 ];
 
+const PALEONTOLOGIST: &str = INTREPID_PALEONTOLOGIST;
+
+/// "You may cast Dinosaur creature spells from among cards you own exiled with this creature. If
+/// you cast a spell this way, that creature enters with a finality counter on it."
+pub const EXILED_DINOSAURS: &[Scenario] = &[
+    Scenario::new("a Dinosaur it exiled is cast for its cost and exiled again as it dies")
+        .interaction(&[NEST_ROBBER, SHOCK])
+        .battlefield(
+            P0,
+            &[
+                PALEONTOLOGIST,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+            ],
+        )
+        .graveyard(P0, &[NEST_ROBBER])
+        .hand(P0, &[SHOCK])
+        .actions(&[
+            ME.activates(PALEONTOLOGIST, 1),
+            Resolve,
+            ME.has(Zone::Exile, NEST_ROBBER, 1),
+            ME.casts(NEST_ROBBER),
+            Resolve,
+            ME.counters(NEST_ROBBER, CounterKind::Finality, 1),
+            ME.casts(SHOCK),
+            ME.targets(NEST_ROBBER),
+            Resolve,
+            ME.has(Zone::Exile, NEST_ROBBER, 1),
+            ME.has(Zone::Graveyard, NEST_ROBBER, 0),
+        ]),
+    Scenario::new("the Dinosaur has its counter though the Paleontologist left before it resolved")
+        .interaction(&[NEST_ROBBER, SHOCK])
+        .battlefield(
+            P0,
+            &[PALEONTOLOGIST, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN],
+        )
+        .graveyard(P0, &[NEST_ROBBER])
+        .battlefield(P1, &[MOUNTAIN])
+        .hand(P1, &[SHOCK])
+        .actions(&[
+            ME.activates(PALEONTOLOGIST, 1),
+            Resolve,
+            ME.casts(NEST_ROBBER),
+            THEM.casts(SHOCK),
+            THEM.targets(PALEONTOLOGIST),
+            Resolve,
+            ME.has(Zone::Graveyard, PALEONTOLOGIST, 1),
+            ME.counters(NEST_ROBBER, CounterKind::Finality, 1),
+        ]),
+    Scenario::new("a Dinosaur cast from the hand has no counter")
+        .interaction(&[NEST_ROBBER])
+        .battlefield(P0, &[PALEONTOLOGIST, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[NEST_ROBBER])
+        .actions(&[
+            ME.casts(NEST_ROBBER),
+            Resolve,
+            ME.counters(NEST_ROBBER, CounterKind::Finality, 0),
+        ]),
+    Scenario::new("an opponent's Dinosaur that it exiled is not cast")
+        .interaction(&[NEST_ROBBER, SHOCK])
+        .battlefield(
+            P0,
+            &[PALEONTOLOGIST, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN],
+        )
+        .graveyard(P1, &[NEST_ROBBER])
+        .hand(P0, &[SHOCK])
+        .actions(&[
+            ME.activates(PALEONTOLOGIST, 1),
+            Resolve,
+            THEM.has(Zone::Exile, NEST_ROBBER, 1),
+            // Passing and casting Shock.
+            ME.deciding(DecisionKind::Priority, 2),
+        ]),
+    Scenario::new("a creature card it exiled that is no Dinosaur is not cast")
+        .interaction(&[SHOCK])
+        .battlefield(
+            P0,
+            &[PALEONTOLOGIST, FOREST, FOREST, MOUNTAIN, MOUNTAIN, MOUNTAIN],
+        )
+        .graveyard(P0, &[GRIZZLY_BEARS])
+        .hand(P0, &[SHOCK])
+        .actions(&[
+            ME.activates(PALEONTOLOGIST, 1),
+            Resolve,
+            ME.has(Zone::Exile, GRIZZLY_BEARS, 1),
+            ME.deciding(DecisionKind::Priority, 2),
+        ]),
+    Scenario::new("a Dinosaur exiled by something else is not cast")
+        .interaction(&[NEST_ROBBER, SHOCK])
+        .battlefield(P0, &[PALEONTOLOGIST, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[SHOCK])
+        .exile(P0, &[NEST_ROBBER])
+        .actions(&[ME.deciding(DecisionKind::Priority, 2)]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ENDURING_COURAGE, RETURNED_AS_AN_ENCHANTMENT),
     (GHOST_VACUUM, RETURNED_AS_SPIRITS),
@@ -658,4 +756,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (FEAR_OF_ABDUCTION, EXILED_FOR_ITS_COST),
     (ANOTHER_ROUND, RETURNED_AGAIN),
     (VRASKA_THE_SILENCER, RETURNED_AS_A_TREASURE),
+    (PALEONTOLOGIST, EXILED_DINOSAURS),
 ];

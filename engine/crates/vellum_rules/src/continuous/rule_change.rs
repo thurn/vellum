@@ -264,6 +264,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::TriggersAgain { .. }
         | Governed::EnteringCausesNoTriggers(_)
         | Governed::CastExiledWithThis { .. }
+        | Governed::CastOwnedExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::PlotFromLibraryTop

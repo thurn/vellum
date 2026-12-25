@@ -113,9 +113,10 @@ pub(super) fn casts<L: Layout>(
         // A card that may be cast only for life has no other alternative cost (see CR 118.9a).
         && !(t.can(Capability::CastsExiled)
             && super::super::exiled::asks_life(s, t, player, slot))
-        // The permission to cast it from the top of a library must accept the face-down spell,
-        // a 2/2 creature with no name and no mana cost, whatever the card is (see CR 708.4).
-        && (s.object(slot).zone() != Zone::Library
+        // The permission to cast it from the top of a library or from exile must accept the
+        // face-down spell, a 2/2 creature with no name and no mana cost, whatever the card is (see
+        // CR 708.4).
+        && (!matches!(s.object(slot).zone(), Zone::Library | Zone::Exile)
             || down.is_some_and(|down| {
                 ways.permitted(s, t, player, slot, def.face(down), Castings::NONE)
             }));

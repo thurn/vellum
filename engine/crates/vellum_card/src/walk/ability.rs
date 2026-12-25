@@ -395,6 +395,15 @@ impl crate::RuleChange {
                     visit(Node::PlacedCounter(*kind));
                 }
             }
+            Governed::CastOwnedExiledWithThis {
+                spells,
+                enters_with,
+            } => {
+                spells.walk(visit);
+                if let Some((kind, _)) = enters_with {
+                    visit(Node::PlacedCounter(*kind));
+                }
+            }
             Governed::CastOnceFromGraveyard {
                 spells,
                 enters_with,

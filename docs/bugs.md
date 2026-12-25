@@ -17,6 +17,18 @@ was not found and fixed in the same session. Newest first.
   among them. Guard: `creatures_suspected_together_stop_being_suspected_apart`
   in `engine/crates/vellum_rules_tests/tests/all/suspected.rs`.
 
+- **A creature that left the battlefield before its explore ability resolved did
+  not explore.** With Merfolk Branchwalker's enters ability on the stack and the
+  Branchwalker killed in response, nobody revealed a card. The rules say that a
+  permanent which has left still explores, so its controller still takes the
+  land or may put the card into the graveyard. `explore` had code for that case,
+  but `explore::instruction` in
+  `engine/crates/vellum_rules/src/actions/explore.rs` called it only for
+  permanents still on the battlefield. It now also calls it for the ability's
+  source, or the permanent the ability triggered on, once that has left. Guard:
+  the rules-library scenario "It still explores X times after it has left the
+  battlefield" in `engine/crates/vellum_cards/src/library/actions/explore.rs`,
+  which the oracles play too.
 - **A game stopped as combat ended, with "rules read while dirty".** In a game
   whose turns can gain or lose steps, the engine asks before each step whether a
   rule skips it (`skips_step` in

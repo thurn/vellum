@@ -44,7 +44,7 @@ pub(super) fn neighbours(what: Governed) -> Neighbours<Governed> {
 }
 
 /// No counter in place of the one a permanent enters with, and one of another kind.
-fn counters(enters_with: Option<CounterKind>) -> Neighbours<Option<CounterKind>> {
+pub(super) fn counters(enters_with: Option<CounterKind>) -> Neighbours<Option<CounterKind>> {
     let Some(kind) = enters_with else {
         return Vec::new();
     };

@@ -18,6 +18,7 @@ mod assigns;
 mod blocked_by;
 mod cause;
 mod crew_power;
+mod exiled;
 mod hand_size;
 mod named;
 mod record;
@@ -31,6 +32,7 @@ pub use assigns::Assigns;
 pub use blocked_by::BlockedBy;
 pub use cause::{TriggerCause, TriggerSources};
 pub use crew_power::CrewPower;
+pub use exiled::ExiledCasts;
 pub use hand_size::HandSize;
 pub use named::Named;
 pub use record::RuleChange;
@@ -782,26 +784,24 @@ pub enum Governed {
     EnteringCausesNoTriggers(Filter),
     /// "You may cast cards exiled with this creature": a permission to cast each card its linked
     /// abilities exiled ([CR 607.2a]), for as long as the card stays in exile, this permanent
-    /// stays on the battlefield and the static ability's condition holds ([CR 601.3]): "A player
-    /// can begin to cast a spell only if a rule or effect allows that player to cast it". With
-    /// `flash`, "you may cast them as though they had flash", and with `any_mana`, "mana of any
-    /// type can be spent to cast those spells", for their `{C}` symbols too. Made with
-    /// [`When::AsUsual`] for "you", as Azula, Cunning Usurper says it during your turn.
+    /// stays on the battlefield and the static ability's condition holds. Its terms are on
+    /// [`ExiledCasts`]. Made with [`When::AsUsual`] for "you". Azula, Cunning Usurper and
+    /// Valgavoth, Terror Eater.
     ///
-    /// With `lands`, "you may play cards exiled with this creature": their land cards too, each
-    /// as one of the player's land plays (see [CR 305.9]). With `pay_life`, "if you cast a spell
-    /// this way, pay life equal to its mana value rather than pay its mana cost", an alternative
-    /// cost (see [CR 118.9]), so no other may be paid for it. Valgavoth, Terror Eater says both.
-    ///
-    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
-    /// [CR 305.9]: https://yawgatog.com/resources/magic-rules/#R3059
-    /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     CastExiledWithThis {
         flash: bool,
         any_mana: bool,
         lands: bool,
         pay_life: bool,
+    },
+    /// "You may cast [spells] from among cards you own exiled with this creature": as
+    /// [`Governed::CastExiledWithThis`], for the cards its controller owns and the faces that
+    /// `spells` accepts, with the counters each permanent cast this way enters with
+    /// ([`ExiledCasts::enters_with`]). Intrepid Paleontologist.
+    CastOwnedExiledWithThis {
+        spells: Filter,
+        enters_with: Option<(CounterKind, u8)>,
     },
     /// "You may play cards you don't own with stash counters on them from exile": a permission to
     /// play each exiled card that the filter accepts, whoever exiled it, for as long as this

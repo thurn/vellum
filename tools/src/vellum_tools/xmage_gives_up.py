@@ -61,6 +61,17 @@ def queue_gives_up(
     says(card is not None)
     if card is not None:
         if permanents and cards:
-            says(sacrifices)
+            says(sacrifices != discard_first(exporter, resolving))
         names(card)
     return True
+
+
+def discard_first(exporter: Exporter, resolving: str) -> bool:
+    """Whether the card offers the discard before the sacrifice, the order of XMage's costs."""
+    for instruction in exporter.cards.instructions(resolving):
+        cost = cast("Json | None", instruction.get("cost")) or {}
+        for part in cast("list[Json]", cost.get("parts", [])):
+            if part.get("action") == "OneOf":
+                first = cast("list[Json]", part["one_of"])[0]
+                return cast("list[Json]", first["parts"])[0]["action"] == "Discard"
+    return False

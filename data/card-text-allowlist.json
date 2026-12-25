@@ -2019,5 +2019,14 @@
       "1"
     ],
     "extra": []
+  },
+  "Zoyowa Lava-Tongue": {
+    "reason": "wording",
+    "note": "The renderer spells out what each opponent \"didn't\" do, as Osseous Sticktwister's Oracle text does; the players damaged are the same ones.",
+    "missing": [
+      "zoyowa"
+    ],
+    "extra": [],
+    "order": "discard, sacrifice, deal -> discard, sacrifice, deal, discard, sacrifice"
   }
 }

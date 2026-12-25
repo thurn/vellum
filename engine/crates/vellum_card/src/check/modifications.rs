@@ -548,7 +548,8 @@ impl Scope<'_> {
     /// the resolving spell or ability, until an end that no object bounds. Two kinds are carried
     /// out, of objects the filter tells apart by what they are: an exile instead of a graveyard,
     /// and more counters on permanents, as "if you would put one or more +1/+1 counters on a
-    /// creature you control, put that many plus one" says. A multiplier of counters is refused:
+    /// creature you control, put that many plus one" says. The first may also be of permanents that
+    /// an opponent controls ([`about_a_permanent`]). A multiplier of counters is refused:
     /// a game asks the order of replacements (see CR 616.1) only when a static ability among its
     /// cards can need it, which one of these would not say.
     pub(super) const fn lasting_replacement(
@@ -587,13 +588,35 @@ impl Scope<'_> {
                 ));
             }
         };
-        if !about_the_object(filter, counters) {
+        if !about_the_object(filter, counters) && (counters || !about_a_permanent(filter)) {
             return Err(Malformed::NotYet(
                 "a lasting replacement of objects told apart by more than what they are",
             ));
         }
         self.filter(filter)
     }
+}
+
+/// Whether `filter` is of permanents, "a creature an opponent controls would die": every part of it
+/// must hold, one is that the object is on the battlefield, where it has a controller, and the
+/// others ask what it is and whether you or an opponent controls it.
+const fn about_a_permanent(filter: &crate::Filter) -> bool {
+    let Filter::All(each) = filter else {
+        return false;
+    };
+    let mut on_battlefield = false;
+    let mut i = 0;
+    while i < each.len() {
+        if matches!(each[i], Filter::InZone(Zone::Battlefield)) {
+            on_battlefield = true;
+        } else if !matches!(each[i], Filter::Whose(Players::EachOpponent))
+            && !about_the_object(&each[i], true)
+        {
+            return false;
+        }
+        i += 1;
+    }
+    on_battlefield
 }
 
 /// Whether `filter` asks only about what an object is, and whose it is where that is "yours":

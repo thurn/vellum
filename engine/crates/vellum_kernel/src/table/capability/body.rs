@@ -389,7 +389,9 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
     Capabilities::when(
         matches!(
             rule.what,
-            Governed::CastExiledWithThis { .. } | Governed::PlayFromExile { .. }
+            Governed::CastExiledWithThis { .. }
+                | Governed::CastOwnedExiledWithThis { .. }
+                | Governed::PlayFromExile { .. }
         ),
         Capability::CastsExiled,
     ) | Capabilities::when(

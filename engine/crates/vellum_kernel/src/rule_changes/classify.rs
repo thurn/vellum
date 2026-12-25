@@ -286,6 +286,13 @@ impl RuleKind {
             (Governed::CastExiledWithThis { .. }, When::AsUsual) => {
                 for_controller(RuleKind::CastExiledWithThis)
             }
+            // Of the face being cast, so of what a spell is alone.
+            (Governed::CastOwnedExiledWithThis { spells, .. }, When::AsUsual) => {
+                if !of_a_spells_characteristics(spells) {
+                    return Err(Unchecked::Filter);
+                }
+                for_controller(RuleKind::CastExiledWithThis)
+            }
             (Governed::PlayFromExile { cards, .. }, When::AsUsual) => {
                 if !of_a_permanent(cards) {
                     return Err(Unchecked::Filter);
@@ -552,6 +559,7 @@ impl RuleKind {
                 | Governed::TriggersAgain { .. }
                 | Governed::EnteringCausesNoTriggers(_)
                 | Governed::CastExiledWithThis { .. }
+                | Governed::CastOwnedExiledWithThis { .. }
                 | Governed::CastFromLibraryTop { .. }
                 | Governed::CastFromLibraryTopOnceEachTurn { .. }
                 | Governed::PlotFromLibraryTop

@@ -4058,9 +4058,15 @@ public final class VellumForgeHarness {
             return pick;
         }
 
+        /**
+         * Whether the pick is of a permanent rather than a card in hand. A land with the name of a
+         * card in hand is taken to be the card, since most such effects spare lands.
+         */
         private boolean givesPermanent(JsonObject pick) {
             String name = pick.get("card").getAsString();
-            return player.getCardsIn(ZoneType.Battlefield).stream().anyMatch(card -> !card.isLand() && Run.named(card, name));
+            boolean held = player.getCardsIn(ZoneType.Hand).stream().anyMatch(card -> Run.named(card, name));
+            return player.getCardsIn(ZoneType.Battlefield).stream()
+                    .anyMatch(card -> !(card.isLand() && held) && Run.named(card, name));
         }
 
         private boolean payUnless(Cost cost, SpellAbility sa, JsonObject pick) {

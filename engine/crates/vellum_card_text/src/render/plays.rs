@@ -4,13 +4,13 @@
 
 use super::Ctx;
 use super::abilities::sentences;
-use super::filters::Kind;
+use super::filters::{Kind, names_noncreatures};
 use super::words::{list, with_article};
 use crate::CounterKind;
 use crate::ability::Ability;
 use crate::continuous::{Governed, Modification, RuleChange, When};
 use crate::cost::{Cost, CostPart};
-use crate::effect::Players;
+use crate::effect::{Amount, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::ManaCost;
@@ -45,6 +45,39 @@ impl Ctx {
             );
         }
         text
+    }
+
+    /// "You may cast Dinosaur creature spells from among cards you own exiled with this creature. If
+    /// you cast a spell this way, that creature enters with a finality counter on it"
+    /// ([`Governed::CastOwnedExiledWithThis`]).
+    pub(super) fn cast_owned_exiled(
+        &mut self,
+        who: &str,
+        spells: Filter,
+        enters_with: Option<(CounterKind, u8)>,
+    ) -> String {
+        let noun = self.noun(spells, Kind::Spell).every(Kind::Spell, true);
+        let text = format!(
+            "{who} may cast {noun} from among cards {who} own exiled with {}",
+            self.this
+        );
+        let Some((kind, n)) = enters_with else {
+            return text;
+        };
+        let permanent = if names_noncreatures(&spells) == Some(false) {
+            "creature"
+        } else {
+            "permanent"
+        };
+        let one = format!("{} counter", kind.name());
+        let counters = if n == 1 {
+            with_article(&one)
+        } else {
+            self.count_of(Amount::Fixed(n), &one, &format!("{one}s"))
+        };
+        format!(
+            "{text}. If {who} cast a spell this way, that {permanent} enters with {counters} on it"
+        )
     }
 
     /// "You may cast a creature spell from your graveyard this turn. If you do, it enters with a

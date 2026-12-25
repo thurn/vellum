@@ -22,6 +22,7 @@ use crate::table::{Capability, GameTable};
 use super::any_mana::Spends;
 use super::costs::{spent_by_entry, total_cost, x_range_start};
 use super::divide;
+use super::exiled;
 use super::graveyard;
 use super::mana_payment;
 use super::parts;
@@ -130,6 +131,11 @@ pub(crate) fn begin_cast<L: Layout>(
     // change about such spells applies whatever permission lets this one be cast.
     let standing = resolving.is_none() && permission.is_none();
     let spends = Spends::beginning(s, t, player, slot, face, standing);
+    let counters = if standing {
+        exiled::counters_of_cast(s, t, player, slot, face)
+    } else {
+        None
+    };
     // The rule change that lets a player cast the top card of their library for life is about
     // the card there, so what it asks is noted before the card moves (see CR 601.2a).
     let for_life =
@@ -191,6 +197,9 @@ pub(crate) fn begin_cast<L: Layout>(
         offered.begin_on_spell(s, spell)?;
     }
     spends.begin_on_spell(s, spell, card)?;
+    if let Some(counters) = counters {
+        exiled::begin_with_counters(s, spell, card, counters)?;
+    }
     graveyard::begin(s, t, player, spell, card, by_rule)?;
     if for_life {
         super::life_for_mana::begin(s, spell)?;

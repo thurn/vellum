@@ -126,6 +126,7 @@ impl Governed {
             | Governed::TriggersAgain { .. }
             | Governed::EnteringCausesNoTriggers(_)
             | Governed::CastExiledWithThis { .. }
+            | Governed::CastOwnedExiledWithThis { .. }
             | Governed::UntapAtMost { .. }
             | Governed::PlayFromExile { .. }
             | Governed::SpendAnyTypeToCast(_)

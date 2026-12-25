@@ -213,6 +213,10 @@ impl Ctx {
                 let play = if lands { "play" } else { "cast" };
                 return format!("{who} may {play} cards exiled with {}{as_flash}", self.this);
             }
+            Governed::CastOwnedExiledWithThis {
+                spells,
+                enters_with,
+            } => return self.cast_owned_exiled(&who, spells, enters_with),
             Governed::BlockAnyNumber(objects) => {
                 return format!(
                     "{} can block any number of creatures",
@@ -644,6 +648,7 @@ impl Ctx {
             | Governed::TriggersAgain { .. }
             | Governed::EnteringCausesNoTriggers(_)
             | Governed::CastExiledWithThis { .. }
+            | Governed::CastOwnedExiledWithThis { .. }
             | Governed::CastFromLibraryTop { .. }
             | Governed::CastFromLibraryTopOnceEachTurn { .. }
             | Governed::PlotFromLibraryTop

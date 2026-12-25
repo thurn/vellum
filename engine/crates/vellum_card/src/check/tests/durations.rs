@@ -122,3 +122,28 @@ fn a_lasting_replacement_of_counters_adds_to_them() {
     assert!(matches!(checked(PLAYERS), Err(Malformed::NotYet(_))));
     assert_eq!(checked(COMBAT), Err(Malformed::WhileSource));
 }
+
+/// "If a creature an opponent controls would die this turn, exile it instead" is about permanents,
+/// which alone have a controller: a filter that forgets to say so would exile a countered spell.
+#[test]
+fn a_lasting_replacement_asks_who_controls_only_permanents() {
+    const CREATURE: Filter = Filter::Types(Types::CREATURE);
+    const THEIRS: Filter = Filter::Whose(&Players::EachOpponent);
+    const fn dying(objects: &'static Filter) -> Replacement {
+        Replacement::put_into(objects, Zone::Graveyard, Zone::Exile)
+    }
+    const DYING: &[Ability] = &[Ability::spell().effect(&replace_until(
+        &dying(&Filter::All(&[
+            CREATURE,
+            THEIRS,
+            Filter::InZone(Zone::Battlefield),
+        ])),
+        Duration::EndOfTurn,
+    ))];
+    const ANYWHERE: &[Ability] = &[Ability::spell().effect(&replace_until(
+        &dying(&Filter::All(&[CREATURE, THEIRS])),
+        Duration::EndOfTurn,
+    ))];
+    assert_eq!(checked(DYING), Ok(()));
+    assert!(matches!(checked(ANYWHERE), Err(Malformed::NotYet(_))));
+}

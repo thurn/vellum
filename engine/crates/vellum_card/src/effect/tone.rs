@@ -700,6 +700,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::TriggersAgain { .. }
         | Governed::EnteringCausesNoTriggers(_)
         | Governed::CastExiledWithThis { .. }
+        | Governed::CastOwnedExiledWithThis { .. }
         | Governed::AttacksOthersIfAble(_)
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }

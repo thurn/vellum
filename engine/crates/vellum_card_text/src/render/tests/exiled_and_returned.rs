@@ -98,3 +98,58 @@ fn cards_exiled_with_a_creature_are_played_for_life() {
          this way, pay life equal to its mana value rather than pay its mana cost."
     );
 }
+
+#[test]
+fn some_spells_among_the_cards_you_own_exiled_with_a_creature_are_cast() {
+    static CAST: RuleChange = RuleChange {
+        players: Players::You,
+        what: Governed::CastOwnedExiledWithThis {
+            spells: Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Subtype(crate::Subtype::Dinosaur),
+            ]),
+            enters_with: Some((crate::CounterKind::Finality, 1)),
+        },
+        when: When::AsUsual,
+    };
+    static KEEPER: CardDef = one_face(
+        "Test Keeper",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .abilities(&[Ability::rule_change(&CAST)])],
+    );
+    assert_eq!(
+        render(&KEEPER),
+        "You may cast Dinosaur creature spells from among cards you own exiled with this \
+         creature. If you cast a spell this way, that creature enters with a finality counter on \
+         it."
+    );
+}
+
+#[test]
+fn a_dying_creature_is_exiled_instead_for_a_turn() {
+    static DYING: Replacement = Replacement::put_into(
+        &Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::EachOpponent),
+            Filter::InZone(crate::Zone::Battlefield),
+        ]),
+        crate::Zone::Graveyard,
+        crate::Zone::Exile,
+    );
+    static ECLIPSE: CardDef = one_face(
+        "Test Eclipse",
+        &[Face::EMPTY
+            .types(Types::SORCERY)
+            .abilities(&[
+                Ability::spell().effect(&crate::effect::build::replace_until(
+                    &DYING,
+                    crate::Duration::EndOfTurn,
+                )),
+            ])],
+    );
+    assert_eq!(
+        render(&ECLIPSE),
+        "If a creature an opponent controls would die this turn, exile it instead."
+    );
+}

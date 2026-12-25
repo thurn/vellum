@@ -1,0 +1,72 @@
+//! The terms of a permanent's permission to cast the cards it exiled
+//! ([`Governed::CastExiledWithThis`], [`Governed::CastOwnedExiledWithThis`]).
+
+use crate::CounterKind;
+use crate::filter::Filter;
+
+use super::Governed;
+
+/// What a permanent says of casting the cards exiled with it ([CR 601.3]): "A player can begin to
+/// cast a spell only if a rule or effect allows that player to cast it".
+///
+/// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+#[derive(Clone, Copy, Debug)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is one sentence the permission may say"
+)]
+pub struct ExiledCasts {
+    /// "You may cast them as though they had flash."
+    pub flash: bool,
+    /// "Mana of any type can be spent to cast those spells", for their `{C}` symbols too.
+    pub any_mana: bool,
+    /// "You may play cards exiled with this creature": their land cards too, each as one of the
+    /// player's land plays (see CR 305.9).
+    pub lands: bool,
+    /// "If you cast a spell this way, pay life equal to its mana value rather than pay its mana
+    /// cost", an alternative cost (see CR 118.9), so no other may be paid for it.
+    pub pay_life: bool,
+    /// "From among cards you own", and the spells it allows, read of the face being cast. None
+    /// for a permission that allows every card, whoever owns it.
+    pub owned: Option<Filter>,
+    /// "If you cast a spell this way, that creature enters with a finality counter on it": the
+    /// kind of counter and how many.
+    pub enters_with: Option<(CounterKind, u8)>,
+}
+
+impl Governed {
+    /// The terms of a permission to cast the cards exiled with a permanent, if this is one.
+    pub const fn exiled_casts(&self) -> Option<ExiledCasts> {
+        if let Governed::CastExiledWithThis {
+            flash,
+            any_mana,
+            lands,
+            pay_life,
+        } = *self
+        {
+            Some(ExiledCasts {
+                flash,
+                any_mana,
+                lands,
+                pay_life,
+                owned: None,
+                enters_with: None,
+            })
+        } else if let Governed::CastOwnedExiledWithThis {
+            spells,
+            enters_with,
+        } = *self
+        {
+            Some(ExiledCasts {
+                flash: false,
+                any_mana: false,
+                lands: false,
+                pay_life: false,
+                owned: Some(spells),
+                enters_with,
+            })
+        } else {
+            None
+        }
+    }
+}
