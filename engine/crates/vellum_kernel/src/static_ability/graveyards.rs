@@ -209,6 +209,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::HasDisguise
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn

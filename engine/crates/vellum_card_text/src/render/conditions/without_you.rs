@@ -55,6 +55,7 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::HasDisguise
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn

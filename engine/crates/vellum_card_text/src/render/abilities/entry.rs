@@ -67,6 +67,8 @@ impl Ctx {
             | KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Populate { .. }
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::Investigate { .. }

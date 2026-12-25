@@ -3082,5 +3082,29 @@
     "card": "Cursed Wombat",
     "scenario": "Cursed Wombat's once-each-turn limit is kept for each permanent",
     "gap": "XMage's test player stops after it casts Faithful Watchdog and runs none of the commands that follow, so the script cannot resolve the trigger that the Watchdog gets as it enters."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Expose the Culprit",
+    "scenario": "Expose the Culprit with both modes turns a creature up, then cloaks it",
+    "gap": "The first mode turns the creature face up in the same resolution as the second mode chooses it. The exporter names a permanent as it was before the resolution, so it answers the choice with the name XMage gives a face-down creature."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hustle // Bustle",
+    "scenario": "Bustle turns up a creature that keeps the bonus",
+    "gap": "Vellum asks whether to turn the only face-down creature up. XMage asks which face-down creature to choose, up to one, and the exporter gives it the yes instead of the creature."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Etrata, Deadly Fugitive",
+    "scenario": "Etrata's controller casts the creature that Karlov Watchdog keeps face down",
+    "gap": "XMage asks the player whether to cast the card that Etrata's ability exiled. Vellum's answer is the card itself, and the exporter turns it into no answer to that yes or no."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Etrata, Deadly Fugitive",
+    "scenario": "Etrata's controller casts the sorcery card that can't turn face up",
+    "gap": "XMage asks the player whether to cast the card that Etrata's ability exiled. Vellum's answer is the card itself, and the exporter turns it into no answer to that yes or no."
   }
 ]

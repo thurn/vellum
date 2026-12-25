@@ -3,8 +3,11 @@
 //!
 //! Implements: none. The sacrifice module declares sacrifice (see CR 701.21).
 
-use super::{maker_of, object_rules, own_condition_holds};
+use vellum_card::{Governed, Objects};
+
+use super::{maker_of, makers, object_rules, own_condition_holds};
 use crate::bitboard::Bitboard;
+use crate::filter::Evaluate;
 use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
 use crate::table::GameTable;
@@ -56,8 +59,8 @@ pub(crate) fn says_of_itself<L: Layout>(
         })
 }
 
-/// Whether the face-down permanent in `slot` can't be turned face up, as an Aura on it says (see
-/// [CR 101.2]): "When a rule or effect allows or directs something to happen, and another effect
+/// Whether the face-down permanent in `slot` can't be turned face up, as an Aura on it or any
+/// permanent's static ability says (see [CR 101.2]): "When a rule or effect allows or directs something to happen, and another effect
 /// states that it can't happen, the "can't" effect takes precedence." One test while no card of
 /// the game says it.
 ///
@@ -65,5 +68,18 @@ pub(crate) fn says_of_itself<L: Layout>(
 #[inline]
 pub(crate) fn cant_turn_face_up<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let of_kind = t.rules_of(RuleKind::CantTurnFaceUp);
-    !of_kind.is_empty() && crate::continuous::combat_rules::attached_ban(s, t, slot, of_kind)
+    !of_kind.is_empty()
+        && (crate::continuous::combat_rules::attached_ban(s, t, slot, of_kind)
+            || said_to_stay_down(s, t, slot))
+}
+
+/// Whether some permanent says that the permanents its filter accepts, `slot`'s among them, can't
+/// be turned face up. The filter is read for that permanent's controller.
+#[cold]
+#[inline(never)]
+fn said_to_stay_down<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    makers(s, t, RuleKind::CantTurnFaceUp).any(|(maker, id, you)| {
+        matches!(t.rule(id).what, Governed::TurnFaceUp(Objects::All { filter, .. })
+            if filter.matches(s, t, slot, you, &s.words_of(maker)))
+    })
 }

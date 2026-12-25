@@ -409,7 +409,7 @@ pub enum Memo<L: Layout = Small> {
     /// store has no room for a count beside the two.
     AbilityTriggered { card: L::Card, ability: u8 },
     /// An effect turned this permanent face down on the battlefield
-    /// ([`State::turn_face_down`]). It was neither manifested nor cast face down as it is now, so
+    /// ([`State::turn_face_down`]) or returned it to the battlefield face down. It was neither manifested nor cast face down as it is now, so
     /// it can't be turned face up for its mana cost (see CR 701.40a), and how it came to be face
     /// down says nothing of its card. It stays after the permanent is turned face up again,
     /// when nothing reads it.

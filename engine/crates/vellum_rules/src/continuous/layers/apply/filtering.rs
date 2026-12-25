@@ -128,6 +128,7 @@ pub(super) fn passes<L: Layout>(
         Filter::All(filters) => filters.iter().all(|&filter| passes(s, t, filter, i, by)),
         Filter::AnyOf(filters) => filters.iter().any(|&filter| passes(s, t, filter, i, by)),
         Filter::Stat { .. }
+        | Filter::HasDisguise
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::HasWarp
         | Filter::Warped
@@ -270,8 +271,8 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::HasFlashback
         | Filter::Modal
         | Filter::InZone(_) => Characteristics::NONE,
-        // Layer 6 gives and takes keywords.
-        Filter::Keywords(_) => {
+        // Layer 6 gives and takes keywords, and takes disguise with the other abilities.
+        Filter::Keywords(_) | Filter::HasDisguise => {
             Characteristics::ADDS_ABILITIES.union(Characteristics::REMOVES_ABILITIES)
         }
         // A basic land type gives a mana ability too (see CR 305.6).

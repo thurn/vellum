@@ -69,6 +69,7 @@ impl Filter {
             | Filter::DealtDamageByThisThisTurn
             | Filter::Targets { .. }
             | Filter::HasFlashback
+            | Filter::HasDisguise
             | Filter::Modal
             | Filter::Modified
             | Filter::Equipped

@@ -1844,5 +1844,13 @@
       "long",
       "not"
     ]
+  },
+  "Etrata, Deadly Fugitive": {
+    "reason": "wording",
+    "note": "The creature can't be turned face up exactly when it is still face down after the instruction to turn it, which is how the renderer says the condition.",
+    "missing": [
+      "can't"
+    ],
+    "extra": []
   }
 }

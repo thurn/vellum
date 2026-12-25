@@ -267,6 +267,7 @@ impl Evaluate for Filter {
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::HasFlashback
+            | Filter::HasDisguise
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
@@ -445,6 +446,7 @@ fn matches_printed(
                 || back.is_some_and(|f| f.has_mana_cost && f.cost.x > 0)
         }
         Filter::HasFlashback => combined::prints_flashback(front),
+        Filter::HasDisguise => combined::prints_disguise(front),
         Filter::Modal => combined::is_modal(front) || back.is_some_and(combined::is_modal),
         Filter::NoAbilities => no_abilities::prints_none(front) && back.is_none_or(no_abilities::prints_none),
         Filter::Named(name) => front.name == name || back.is_some_and(|f| f.name == name),
@@ -703,6 +705,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::HasDisguise
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn

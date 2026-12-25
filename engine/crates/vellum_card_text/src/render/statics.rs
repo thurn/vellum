@@ -77,6 +77,12 @@ impl Ctx {
         {
             return (None, format!("during your turn, {text}"));
         }
+        // "Permanents your opponents control can't be turned face up during your turn."
+        if condition == Some(Condition::TurnOf(Players::You))
+            && matches!(rule.what, Governed::TurnFaceUp(_))
+        {
+            return (None, format!("{text} during your turn"));
+        }
         if matches!(condition, Some(Condition::TurnOf(Players::You)))
             && rule.players == Players::EachOpponent
             && let Some(what) = text.strip_prefix("each opponent can't ")

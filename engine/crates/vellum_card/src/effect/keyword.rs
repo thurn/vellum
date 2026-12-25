@@ -43,6 +43,23 @@ pub enum KeywordEffect {
     ///
     /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
     ExileFaceDownSeenBy { cards: Objects, viewer: Players },
+    /// "Exile [permanents] in a face-down pile, shuffle that pile, then cloak them"
+    /// ([CR 701.24a]): "To shuffle a library or a face-down pile of cards, randomize the cards
+    /// within it so that no player knows their order." So no opponent can tell which cloaked
+    /// creature is which card. A token exiled this way does not come back ([CR 111.8]). The
+    /// outcome is the permanents cloaked. Expose the Culprit.
+    ///
+    /// [CR 111.8]: https://yawgatog.com/resources/magic-rules/#R1118
+    /// [CR 701.24a]: https://yawgatog.com/resources/magic-rules/#R70124a
+    CloakShuffled(Objects),
+    /// "Return [cards] to the battlefield face down under their owners' control" ([CR 708.3]):
+    /// "Objects that are put onto the battlefield face down are turned face down before they enter
+    /// the battlefield". Each is a 2/2 creature that was neither manifested nor cloaked, so it has
+    /// no ward and can't be turned face up for its mana cost. The outcome is the permanents
+    /// returned. Yarus, Roar of the Old Gods.
+    ///
+    /// [CR 708.3]: https://yawgatog.com/resources/magic-rules/#R7083
+    ReturnFaceDown(Objects),
     /// "[Objects] connives [count]" ([CR 701.50a], [CR 701.50e]): for each permanent, its
     /// controller draws `count` cards, then discards `count` cards, then puts a +1/+1 counter
     /// on it for each nonland card discarded this way. A permanent that has left the
@@ -285,6 +302,8 @@ impl KeywordEffect {
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::InvestigateTimes { .. }
             | KeywordEffect::Incubate { .. }
@@ -329,6 +348,8 @@ impl KeywordEffect {
             },
             KeywordEffect::ExileFaceDown(objects)
             | KeywordEffect::ExileFaceDownLinked(objects)
+            | KeywordEffect::CloakShuffled(objects)
+            | KeywordEffect::ReturnFaceDown(objects)
             | KeywordEffect::BecomeRenowned(objects)
             | KeywordEffect::Pair { with: objects }
             | KeywordEffect::Suspect(objects)
@@ -372,6 +393,8 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
@@ -407,6 +430,8 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Endure { .. }
@@ -469,6 +494,8 @@ impl KeywordEffect {
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Endure { .. }
@@ -496,6 +523,8 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
@@ -540,6 +569,8 @@ impl KeywordEffect {
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Exploit
@@ -577,6 +608,8 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }

@@ -8,10 +8,11 @@ use vellum_card::{
 };
 
 use super::{Evaluate, Filter, is_for};
+use crate::definition::Definition;
 use crate::ids::{Seat, SlotId as _};
 use crate::layout::Layout;
 use crate::memos::LinkKind;
-use crate::object::AttackTarget;
+use crate::object::{AbilityMask as _, AttackTarget};
 use crate::query::zone_characteristics::SoFar;
 use crate::state::State;
 use crate::table::GameTable;
@@ -143,6 +144,7 @@ pub(super) fn combined<L: Layout>(
             .is_some_and(|value| has_chosen(s, t, slot, value)),
         Filter::Targets { what, only } => spell_targets(s, t, slot, what, only, you, words, x),
         Filter::HasFlashback => printed_flashback(s, t, slot),
+        Filter::HasDisguise => has_disguise(s, t, slot),
         // Only a spell is modal, never the permanent it becomes.
         Filter::Modal => s.object(slot).zone == Zone::Stack && is_modal(s.definition(slot).face(t)),
         Filter::Modified => modified(s, t, slot),
@@ -482,6 +484,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::HasDisguise
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
@@ -595,4 +598,29 @@ fn printed_flashback<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> b
 /// Whether `face` prints a flashback cost.
 pub(super) fn prints_flashback(face: &Face) -> bool {
     (face.casting.iter()).any(|option| matches!(option, CastingOption::Flashback { .. }))
+}
+
+/// Whether the object in `slot` has disguise ([`Filter::HasDisguise`]): the face that is up, or
+/// one merged under it, prints it, and no effect took all the permanent's abilities away. A
+/// face-down object has none (see [CR 708.2a]): it is a creature "with no text". Out of line: only
+/// a game with a card that asks comes here.
+///
+/// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
+#[cold]
+#[inline(never)]
+fn has_disguise<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    let object = s.object(slot);
+    if object.face().is_face_down()
+        || (object.on_battlefield() && { s.derived(slot).lost } == L::AbilityMask::ALL)
+    {
+        return false;
+    }
+    prints_disguise(s.definition(slot).face(t))
+        || (s.merged_faces_now(t, slot))
+            .any(|(card, face)| prints_disguise(Definition::<L>::of_face(card, face).face(t)))
+}
+
+/// Whether `face` prints a disguise cost.
+pub(super) fn prints_disguise(face: &Face) -> bool {
+    (face.casting.iter()).any(|option| matches!(option, CastingOption::Disguise(_)))
 }

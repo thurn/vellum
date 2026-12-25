@@ -16,6 +16,34 @@ impl Ctx {
             .or_else(|| self.any_number_of_counters(effects))
             .or_else(|| self.draw_and_put_up_to(effects))
             .or_else(|| self.exiled_together_and_returned(effects))
+            .or_else(|| self.chosen_turned_up(effects))
+    }
+
+    /// "You may turn a creature you control face up": a choice among the face-down ones, which
+    /// the text leaves unsaid, and the instruction that turns up the one chosen.
+    fn chosen_turned_up(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Choose {
+                player: Players::You,
+                among:
+                    Objects::All {
+                        zone: Zone::Battlefield,
+                        filter,
+                    },
+                optional: true,
+                hidden: false,
+                ..
+            },
+            Effect::TurnFaceUp(Objects::Those),
+        ] = effects
+        else {
+            return None;
+        };
+        let mut noun = self.noun(*filter, Kind::Permanent);
+        noun.leave_unsaid("face-down");
+        let chosen = noun.indefinite(Kind::Permanent);
+        self.plural = false;
+        Some(vec![format!("you may turn {chosen} face up")])
     }
 
     /// "Shuffle your library, then mill four cards": a shuffle of your own library names it

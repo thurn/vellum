@@ -755,9 +755,9 @@ class Exporter:
         if text.startswith("Plot"):
             self.plotted.add(card)
         # VellumScenarioTest uses the name before the tab to disambiguate shared prefixes.
-        self.emit(
-            activate_on_stack(self.at(p), who, f"{card}\t{text}", p.spell_on_top())
-        )
+        # A face-down permanent has no name there (CR 708.2a).
+        named = text if card in p.face_down else f"{card}\t{text}"
+        self.emit(activate_on_stack(self.at(p), who, named, p.spell_on_top()))
         xmage_costs.settled_x(self, who)
         if ability := self.cards.ability(written, how, index):
             instructions = cast("list[Json]", ability.get("instructions", []))

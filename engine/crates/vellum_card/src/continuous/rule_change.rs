@@ -702,7 +702,9 @@ pub enum Governed {
     /// face down, it can't be turned face up.", as Unable to Scream says of what it enchants
     /// ([CR 101.2]): "When a rule or effect allows or directs something to happen, and another
     /// effect states that it can't happen, the "can't" effect takes precedence." A permanent that
-    /// is face up can't be turned face up anyway, so the change needs no condition.
+    /// is face up can't be turned face up anyway, so the change needs no condition. Of
+    /// [`Objects::All`], "Permanents your opponents control can't be turned face up", which Karlov
+    /// Watchdog says during your turn.
     ///
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     /// [CR 116.2b]: https://yawgatog.com/resources/magic-rules/#R1162b

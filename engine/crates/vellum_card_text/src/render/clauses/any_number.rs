@@ -41,6 +41,16 @@ impl Ctx {
         else {
             return None;
         };
+        // "Exile any number of face-up creatures you control with disguise in a face-down pile,
+        // shuffle that pile, then cloak them." It says no "may", as "tap any number" says none.
+        if let Effect::Keyword(KeywordEffect::CloakShuffled(Objects::Those)) = *act {
+            let said = self.several(among, false);
+            self.plural = true;
+            return Some(format!(
+                "exile any number of {said} in a face-down pile, shuffle that pile, then cloak \
+                 them"
+            ));
+        }
         #[allow(
             clippy::wildcard_enum_match_arm,
             reason = "every other instruction stands alone"

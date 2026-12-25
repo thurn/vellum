@@ -317,6 +317,20 @@ impl<L: Layout> SpellCosts<L> {
     }
 }
 
+/// Whether a spell that `change` applied to if `before`, and applies to if `after`, now costs less.
+const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
+    match change {
+        SpellCost::Less(_)
+        | SpellCost::LessBy(_)
+        | SpellCost::LessMana(_)
+        | SpellCost::LessManaForEach(_) => !before && after,
+        SpellCost::More(_)
+        | SpellCost::MoreBy(_)
+        | SpellCost::AtLeast(_)
+        | SpellCost::PerExtraTarget(_) => before && !after,
+    }
+}
+
 /// A composed mana-value predicate can change only at one of its leaf thresholds.
 fn last_drop_in_filter(
     filter: Filter,
@@ -343,16 +357,7 @@ fn last_drop_in_filter(
             };
             let drops = |x: &u64| {
                 let (before, after) = (accepts(whole, face, x - 1), accepts(whole, face, *x));
-                match change {
-                    SpellCost::Less(_)
-                    | SpellCost::LessBy(_)
-                    | SpellCost::LessMana(_)
-                    | SpellCost::LessManaForEach(_) => !before && after,
-                    SpellCost::More(_)
-                    | SpellCost::MoreBy(_)
-                    | SpellCost::AtLeast(_)
-                    | SpellCost::PerExtraTarget(_) => before && !after,
-                }
+                is_drop(change, before, after)
             };
             (changes.iter())
                 .filter_map(|value| value.checked_sub(least).filter(|&more| more > 0))
@@ -404,6 +409,7 @@ fn last_drop_in_filter(
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::HasDisguise
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn

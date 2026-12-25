@@ -63,6 +63,7 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
                         vellum_card::KeywordEffect::ExileFaceDown(_)
                             | vellum_card::KeywordEffect::ExileFaceDownLinked(_)
                             | vellum_card::KeywordEffect::ExileFaceDownSeenBy { .. }
+                            | vellum_card::KeywordEffect::CloakShuffled(_)
                     ) | Effect::Dig {
                         take: vellum_card::Taken::FaceDown(_),
                         ..
@@ -115,10 +116,8 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
             }
             // A card cast face down is turned face up as a morph is, and is told apart from
             // other face-down objects the same way; so is a manifested or cloaked one, and one
-            // turned face down on the battlefield.
-            if effect.any(&casts_face_down)
-                || effect.any(&|instruction| matches!(instruction, Effect::TurnFaceDown(_)))
-            {
+            // turned face down on the battlefield or returned to it face down.
+            if effect.any(&puts_face_down) {
                 found |= Capability::Morph.bit();
             }
             if effect
@@ -361,14 +360,16 @@ fn copies_itself(effect: &Effect) -> bool {
     })
 }
 
-/// Whether an instruction casts a card face down ([`vellum_card::CastFace::DownTurnedUpWhenUsed`]).
-fn casts_face_down(instruction: &Effect) -> bool {
+/// Whether an instruction casts a card face down ([`vellum_card::CastFace::DownTurnedUpWhenUsed`]),
+/// puts one onto the battlefield face down or turns a permanent face down.
+fn puts_face_down(instruction: &Effect) -> bool {
     matches!(
         instruction,
         Effect::MayCast {
             face: vellum_card::CastFace::DownTurnedUpWhenUsed,
             ..
-        }
+        } | Effect::TurnFaceDown(_)
+            | Effect::Keyword(vellum_card::KeywordEffect::ReturnFaceDown(_))
     ) || instruction.turns_face_down(|_| true)
 }
 
