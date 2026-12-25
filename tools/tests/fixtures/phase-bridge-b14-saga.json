@@ -1,13 +1,14 @@
 {
- "history of benalia": {
-  "name": "History of Benalia",
+ "rediscover the way": {
+  "name": "Rediscover the Way",
   "mana_cost": {
    "type": "Cost",
    "shards": [
-    "White",
+    "Blue",
+    "Red",
     "White"
    ],
-   "generic": 1
+   "generic": 0
   },
   "card_type": {
    "supertypes": [],
@@ -22,7 +23,7 @@
   "toughness": null,
   "loyalty": null,
   "defense": null,
-  "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II — Create a 2/2 white Knight creature token with vigilance.\nIII — Knights you control get +2/+1 until end of turn.",
+  "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II — Look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.\nIII — Whenever you cast a noncreature spell this turn, target creature you control gains double strike until end of turn.",
   "non_ability_text": null,
   "flavor_name": null,
   "keywords": [],
@@ -33,34 +34,24 @@
     "execute": {
      "kind": "Spell",
      "effect": {
-      "type": "Token",
-      "name": "Knight",
-      "power": {
-       "type": "Fixed",
-       "value": 2
-      },
-      "toughness": {
-       "type": "Fixed",
-       "value": 2
-      },
-      "types": [
-       "Creature",
-       "Knight"
-      ],
-      "colors": [
-       "White"
-      ],
-      "keywords": [
-       "Vigilance"
-      ],
-      "tapped": false,
-      "count": {
-       "type": "Fixed",
-       "value": 1
-      },
-      "owner": {
+      "type": "Dig",
+      "player": {
        "type": "Controller"
       },
+      "count": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "destination": "Hand",
+      "keep_count": 1,
+      "up_to": false,
+      "filter": {
+       "type": "Any"
+      },
+      "rest_destination": "Library",
+      "rest_order": "player_choice",
+      "reveal": false,
+      "enter_tapped": false,
       "enters_attacking": false
      },
      "cost": null,
@@ -102,34 +93,24 @@
     "execute": {
      "kind": "Spell",
      "effect": {
-      "type": "Token",
-      "name": "Knight",
-      "power": {
-       "type": "Fixed",
-       "value": 2
-      },
-      "toughness": {
-       "type": "Fixed",
-       "value": 2
-      },
-      "types": [
-       "Creature",
-       "Knight"
-      ],
-      "colors": [
-       "White"
-      ],
-      "keywords": [
-       "Vigilance"
-      ],
-      "tapped": false,
-      "count": {
-       "type": "Fixed",
-       "value": 1
-      },
-      "owner": {
+      "type": "Dig",
+      "player": {
        "type": "Controller"
       },
+      "count": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "destination": "Hand",
+      "keep_count": 1,
+      "up_to": false,
+      "filter": {
+       "type": "Any"
+      },
+      "rest_destination": "Library",
+      "rest_order": "player_choice",
+      "reveal": false,
+      "enter_tapped": false,
       "enters_attacking": false
      },
      "cost": null,
@@ -171,25 +152,86 @@
     "execute": {
      "kind": "Spell",
      "effect": {
-      "type": "PumpAll",
-      "power": {
-       "type": "Fixed",
-       "value": 2
+      "type": "CreateDelayedTrigger",
+      "condition": {
+       "type": "WheneverEvent",
+       "trigger": {
+        "mode": "SpellCast",
+        "execute": null,
+        "valid_card": {
+         "type": "Typed",
+         "type_filters": [
+          {
+           "Non": "Creature"
+          }
+         ],
+         "controller": null,
+         "properties": []
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+         "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": {
+         "type": "Controller"
+        },
+        "valid_source": null,
+        "description": null,
+        "constraint": null,
+        "condition": null,
+        "batched": false
+       }
       },
-      "toughness": {
-       "type": "Fixed",
-       "value": 1
-      },
-      "target": {
-       "type": "Typed",
-       "type_filters": [
-        {
-         "Subtype": "Knight"
+      "effect": {
+       "kind": "Spell",
+       "effect": {
+        "type": "GenericEffect",
+        "static_abilities": [
+         {
+          "mode": "Continuous",
+          "affected": {
+           "type": "ParentTarget"
+          },
+          "modifications": [
+           {
+            "type": "AddKeyword",
+            "keyword": "DoubleStrike"
+           }
+          ],
+          "condition": null,
+          "affected_zone": null,
+          "effect_zone": null,
+          "active_zones": [],
+          "characteristic_defining": false,
+          "description": "gain double strike"
+         }
+        ],
+        "duration": null,
+        "target": {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": "You",
+         "properties": []
         }
-       ],
-       "controller": "You",
-       "properties": []
-      }
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      "uses_tracked_set": false
      },
      "cost": null,
      "sub_ability": null,
@@ -264,11 +306,17 @@
     "destination_zone": "Battlefield"
    }
   ],
-  "color_override": null,
-  "color_identity": [
+  "color_override": [
+   "Red",
+   "Blue",
    "White"
   ],
-  "scryfall_oracle_id": "c15bb7eb-aaaa-4468-9641-8f706d6137e8"
+  "color_identity": [
+   "Red",
+   "Blue",
+   "White"
+  ],
+  "scryfall_oracle_id": "680a8e14-053f-4cde-a060-e1b36873cf14"
  },
  "the huntsman's redemption": {
   "name": "The Huntsman's Redemption",

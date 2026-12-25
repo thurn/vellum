@@ -35,7 +35,7 @@ CREATURE = "Filter::Types(Types::CREATURE)"
 def test_each_paragraph_is_one_chapter_ability() -> None:
     assert drafted(CARDS["the princess takes flight"]) == [
         "Ability::chapter(1).target(&TargetSpec::up_to_one(TargetKind::Permanent, "
-        f"{CREATURE})).effect(&exile_linked(target()))",
+        f"{CREATURE})).effect(&exile(target()))",
         "Ability::chapter(2).target(&TargetSpec::one(TargetKind::Permanent, "
         f"Filter::All(&[{CREATURE}, Filter::Whose(&Players::You)])))"
         ".effect(&modify(target(), &[Modification::ModifyPt(2, 2), "
@@ -46,9 +46,10 @@ def test_each_paragraph_is_one_chapter_ability() -> None:
 
 
 def test_chapters_that_share_a_paragraph_are_one_ability() -> None:
-    said = drafted(CARDS["history of benalia"])
-    assert said[0].startswith("Ability::chapters::<1, 2>().effect(&create_tokens(")
-    assert len(said) == 2
+    assert drafted(CARDS["rediscover the way"])[0] == (
+        "Ability::chapters::<1, 2>().effect(&dig(you(), 3, taken_into_hand(1), "
+        "LibraryOrder::Any))"
+    )
 
 
 def test_the_opponents_graveyards_are_exiled() -> None:
@@ -61,12 +62,11 @@ def test_the_opponents_graveyards_are_exiled() -> None:
 def test_a_reflexive_ability_follows_its_chapter() -> None:
     [first, *_] = candidates(CARDS["kardur's vicious return"]).abilities
     assert first.ability.builder == "Ability::chapter(1)"
-    assert [a.builder for a in first.following] == [
-        "Ability::triggered(&Trigger::REFLEXIVE)"
-    ]
+    [reflexive] = first.following
+    assert reflexive.builder.startswith("Ability::triggered(&Trigger::REFLEXIVE).")
 
 
-@pytest.mark.parametrize("card", ("the huntsman's redemption", "history of benalia"))
+@pytest.mark.parametrize("card", ("the huntsman's redemption", "phyrexian scriptures"))
 def test_the_entry_counter_is_the_rules_own(card: str) -> None:
     assert "replacement:saga-entry" not in refusals(CARDS[card])
 

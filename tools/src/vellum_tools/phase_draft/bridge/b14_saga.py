@@ -34,32 +34,38 @@ NAMED: re.Pattern[str] = re.compile(r"^[IVX, ]+ — (?P<name>[^—.]+?) — ")
 
 # CR 715.3a: a Saga without read ahead enters with a lore counter. The engine does this,
 # so the card's file says nothing about it.
+LORE_COUNTER: Json = {
+    "type": "PutCounter",
+    "counter_type": "lore",
+    "count": {"type": "Fixed", "value": 1},
+    "target": {"type": "SelfRef"},
+}
+# Each field of the replacement that says it, and of the ability it executes. Any other
+# field must be empty.
 ENTERS_WITH_LORE: Json = {
     "event": "Moved",
-    "execute": {
-        "kind": "Spell",
-        "effect": {
-            "type": "PutCounter",
-            "counter_type": "lore",
-            "count": {"type": "Fixed", "value": 1},
-            "target": {"type": "SelfRef"},
-        },
-        "cost": None,
-        "sub_ability": None,
-        "duration": None,
-        "description": None,
-        "target_prompt": None,
-        "condition": None,
-        "optional_targeting": False,
-        "optional": False,
-        "forward_result": False,
-    },
     "mode": {"type": "Mandatory"},
     "valid_card": {"type": "SelfRef"},
     "description": "Saga ETB lore counter",
-    "condition": None,
     "destination_zone": "Battlefield",
 }
+
+
+def enters_with_lore(raw: object) -> bool:
+    """Whether a replacement is the one that gives a Saga its first lore counter."""
+    if not isinstance(raw, dict):
+        return False
+    fields = dict(cast(Json, raw))
+    execute = fields.pop("execute", None)
+    if not isinstance(execute, dict):
+        return False
+    body = dict(cast(Json, execute))
+    if body.pop("effect", None) != LORE_COUNTER or body.pop("kind", None) != "Spell":
+        return False
+    return not any(body.values()) and all(
+        value == ENTERS_WITH_LORE.get(key) or (not value and key != "description")
+        for key, value in fields.items()
+    ) and fields.get("description") == ENTERS_WITH_LORE["description"]
 
 
 # The one wording with which a later chapter returns what an earlier one exiled, which
@@ -181,7 +187,7 @@ def read(entry: Json, reading: Reading) -> Json:
     result = dict(entry)
     if isinstance(replacements := entry.get("replacements"), list):
         result["replacements"] = [
-            raw for raw in cast(list[object], replacements) if raw != ENTERS_WITH_LORE
+            raw for raw in cast(list[object], replacements) if not enters_with_lore(raw)
         ]
     triggers = entry.get("triggers")
     if not isinstance(triggers, list):
