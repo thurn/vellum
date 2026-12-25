@@ -475,3 +475,34 @@ inputs = ["src/**"]
         assert!(text.contains("headless"), "{text}");
     }
 }
+
+/// `pyre`'s shape: a build check of the always set, narrowed to its Python project, whose
+/// result nothing has cached. A change outside the project neither runs it nor leaves it to a
+/// replay, and a change inside it runs it whatever it costs.
+#[test]
+fn a_narrowed_build_check_runs_only_for_a_change_it_reads() {
+    let manifest = family("types", "", true)
+        .replace(
+            "always = true\n",
+            "always = true\nalways_when = [\"data/**\"]\nbuilds = true\nearly = true\n",
+        )
+        .replace("inputs = [\"src\"]", "inputs = [\"data\"]");
+    for (path, ran) in [("src/a.py", 0), ("data/core.json", 1)] {
+        let world = world(&manifest, &[path], FakeHistory::default());
+        world
+            .git
+            .set_object("data", Oid::new("d".repeat(40)).unwrap());
+        *world.launcher.listing.lock().unwrap() =
+            "{\"check\": \"types:tools\", \"inputs\": [\"data\"]}".to_owned();
+
+        let gated = world.checks.gate(&world.ctx, &tree(), &landing());
+
+        assert!(gated.run.passed(), "{gated:?}");
+        assert_eq!(gated.run.ran, ran, "{path}: {gated:?}");
+        assert_eq!(
+            gated.scoped.iter().any(|f| f == "types"),
+            ran == 1,
+            "{path}: {gated:?}"
+        );
+    }
+}
