@@ -6,14 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- **A cast copy of a card was treated as not cast.** A prototyped Arcane
-  Proxy copies a Thunder Salvo in its graveyard and casts the copy (CR
-  707.12), and the Salvo dealt one damage too much because it counted itself
-  among the other spells cast. The copy is a token, as a copy of a spell is,
-  and every token on the stack was taken to be uncast. A token now remembers
-  that it was cast as it becomes cast (`casting/steps.rs`). No type separates
-  the two kinds of copy, so the guard is the pair of scenarios in Thunder
-  Salvo's card file, one for a cast copy and one for an uncast copy.
+- **A cast copy of a card was treated as not cast.** A prototyped Arcane Proxy
+  copies a Thunder Salvo in its graveyard and casts the copy (CR 707.12), and
+  the Salvo dealt one damage too much because it counted itself among the other
+  spells cast. The copy is a token, as a copy of a spell is, and every token on
+  the stack was taken to be uncast. A token now remembers that it was cast as it
+  becomes cast (`casting/steps.rs`). No type separates the two kinds of copy, so
+  the guard is the pair of scenarios in Thunder Salvo's card file, one for a
+  cast copy and one for an uncast copy.
 
 - **A permanent destroyed together with others forgot which modes it had
   chosen.** "Choose one that hasn't been chosen this turn" is remembered by the
@@ -38,6 +38,7 @@ was not found and fixed in the same session. Newest first.
   `a_stack_of_powerstone_tokens_makes_one_mana_for_each_token` test in
   `engine/crates/vellum_cards/tests/million_tokens.rs`, and the reference check
   that random games run.
+
 - **A mana ability could exile the card being cast from the graveyard.** With a
   source that says "{T}, Exile a card from your graveyard: Add one mana", or one
   that forages, a flashback spell was offered as though that source could exile

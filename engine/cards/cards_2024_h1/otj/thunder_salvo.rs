@@ -55,12 +55,7 @@ pub mod scenarios {
             .interaction(&[Card::Twincast])
             .battlefield(
                 P0,
-                &[
-                    Card::Mountain,
-                    Card::Mountain,
-                    Card::Island,
-                    Card::Island,
-                ],
+                &[Card::Mountain, Card::Mountain, Card::Island, Card::Island],
             )
             .hand(P0, &[SALVO, Card::Twincast])
             .battlefield(P1, &[WURM])
