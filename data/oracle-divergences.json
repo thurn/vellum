@@ -1986,5 +1986,12 @@
     "scenario": "Two Bewitching Leechcrafts each take a counter before the creature untaps",
     "cr": "CR 614.5 (https://yawgatog.com/resources/magic-rules/#R6145): \"A replacement effect doesn't invoke itself repeatedly; it gets only one opportunity to affect an event or any modified events that may replace that event.\"",
     "reason": "Forge applies the ability of only one of the two Auras: it removes one counter and untaps the creature without asking the other ability about that untap. The untap that follows the first removal is a modified event, which the second ability has not had its one opportunity to replace, so it takes a second counter, as in Vellum and XMage."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Leonardo da Vinci",
+    "scenario": "generated 67: activate ability 0 on the battlefield with seven cards in hand",
+    "cr": "CR 613.4b (https://yawgatog.com/resources/magic-rules/#R6134b): \"Layer 7b: Effects that set power and/or toughness to a specific number or value are applied.\"",
+    "reason": "XMage adds X/X to each Thopter (BoostControlledEffect) instead of setting its base power and toughness to X/X, so an Ornithopter with seven cards in hand is 7/9 and not 7/7."
   }
 ]

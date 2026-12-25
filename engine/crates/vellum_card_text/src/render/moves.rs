@@ -765,8 +765,7 @@ impl Ctx {
             };
             let zones = list(&names, "and");
             if either {
-                let shuffle = c.verb("shuffle", "shuffles");
-                return either_search((&whose, &names, &cards), &found, shuffle);
+                return either_search((&whose, &names, &cards), &found, searcher == Players::You);
             }
             if own && library {
                 let shuffle = c.verb("shuffle", "shuffles");

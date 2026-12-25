@@ -19,6 +19,9 @@ impl Ctx {
         if self.may || super::clauses::pairs::draws_kept_on_top(effects) {
             return None;
         }
+        if let Some(clause) = self.you_and_target_draw(effects) {
+            return Some((clause, 2));
+        }
         let (first, rest) = match effects {
             [
                 sacrifice @ Effect::SacrificeChosen {

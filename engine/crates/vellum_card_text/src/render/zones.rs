@@ -623,7 +623,7 @@ fn only_yours(filter: Filter) -> bool {
 pub(super) fn either_search(
     (whose, zones, cards): (&str, &[String], &str),
     found: &str,
-    shuffle: &str,
+    own_search: bool,
 ) -> String {
     let found = if found.contains(", put") {
         format!(", {}", found.replacen(", put", ", and put", 1))
@@ -631,7 +631,16 @@ pub(super) fn either_search(
         format!(" and {found}")
     };
     let zones = super::words::list(zones, "and/or");
-    format!("{whose} {zones} for {cards}{found}. If you search your library this way, {shuffle}")
+    // Another player who searches is "they": "if they search their library this way, they
+    // shuffle".
+    let (who, shuffles) = if own_search {
+        ("you", "shuffle")
+    } else {
+        ("they", "they shuffle")
+    };
+    format!(
+        "{whose} {zones} for {cards}{found}. If {who} search {whose} library this way, {shuffles}"
+    )
 }
 
 /// Whether `filter` leaves out a type or a subtype: "nonartifact", "non-Zombie".

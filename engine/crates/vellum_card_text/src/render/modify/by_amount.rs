@@ -31,6 +31,17 @@ impl Ctx {
             let (power, toughness) = if raised_power { (n, 0) } else { (0, n) };
             return format!("+{power}/+{toughness} for each {each}");
         }
+        // "+1/+0 for each other Assassin you control and each Assassin card in your graveyard".
+        if !self.where_x
+            && !signs.lowers_power()
+            && !signs.lowers_toughness()
+            && let Amount::Sum(Amount::Count(a), Amount::Count(b)) = power
+            && toughness == Amount::Fixed(0)
+        {
+            let first = self.one_of_counted(**a);
+            let second = self.one_of_counted(**b);
+            return format!("+1/+0 for each {first} and each {second}");
+        }
         let mut said = self.raised_pt_by(power, toughness);
         // The raised form starts "+[power]/+[toughness]"; a lowered side swaps its "+".
         if signs.lowers_power() && said.starts_with('+') {

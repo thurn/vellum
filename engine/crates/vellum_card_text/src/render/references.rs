@@ -286,13 +286,13 @@ impl Ctx {
     }
 
     /// Objects but the ones the instruction before acted on: "all other Nightmare tokens you
-    /// control" than the token just created, "... other than those".
+    /// control" than the token just created, "all other nonland permanents" than those chosen,
+    /// and of another zone "... other than those".
     fn except_those(&mut self, objects: Objects) -> String {
         if let Objects::All {
             zone: crate::Zone::Battlefield,
             filter,
         } = objects
-            && filter.requires(Filter::Token)
         {
             let noun = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
             return format!("all other {noun}");

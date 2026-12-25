@@ -51,6 +51,16 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
+    # The controller of a permanent an opponent controls, who may then search, is "its
+    # controller" or "that player" (Assassin's Trophy, Boseiju, Who Endures).
+    (
+        r"\bits controller may search their library\b",
+        "that player may search their library",
+    ),
+    # A card just discarded is "it" or "the discarded card", and is exiled "from your
+    # graveyard" or just exiled.
+    (r"\bif the discarded card was (?=an? )", "if it's "),
+    (r"\bexile it from your graveyard\b", "exile it"),
     # In a free-for-all every other player is an opponent, so choosing "another player" who
     # then gains control of something is "an opponent gains control". The "you" that the
     # next sentence names again after "that player" goes with it.

@@ -34,6 +34,10 @@ impl Ctx {
             (Amount::Life(Players::You), Amount::Life(Players::You)) => {
                 "base power and toughness X/X, where X is your life total".to_owned()
             }
+            // "X/X, where X is ...", of an ability that calls its amount X.
+            (p, t) if p == t && self.where_x && self.says_x(p) => {
+                "base power and toughness X/X".to_owned()
+            }
             (p, t) if p == t => format!(
                 "base power and base toughness each equal to {}",
                 self.amount(p)

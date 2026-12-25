@@ -116,6 +116,16 @@ impl Ctx {
             self.clause(player, ("choose", "chooses"), |c| {
                 let cards = c.count_of(count, "card", "cards");
                 let among_said = c.objects(among);
+                // "Each player chooses three nonland permanents they control".
+                if player != Players::You
+                    && let crate::Amount::Fixed(n @ 2..) = count
+                {
+                    let controls = format!(" {} controls", c.player(player));
+                    if let Some(permanents) = among_said.strip_suffix(&controls) {
+                        let n = super::super::words::number(n);
+                        return format!("{n} {permanents} they control");
+                    }
+                }
                 // "Choose two cards in your hand drawn this turn": the set is a kind of card
                 // in a hand, said without "from among the cards".
                 match among_said.strip_prefix("the cards ") {
