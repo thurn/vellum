@@ -433,6 +433,11 @@ fn recipes(def: &'static CardDef, place: Place) -> Vec<Recipe> {
     if place == Place::Hand {
         named_cost_recipes(face.abilities, &mut recipes);
         recipes.extend(window_recipes(face));
+        // A card with madness is cast that way only if something discards it, which a random
+        // position seldom does.
+        if face.abilities.iter().any(Ability::is_madness) {
+            recipes.push(Recipe::DiscardedByOpponent);
+        }
         if let Some(condition) = face.cast_condition {
             recipes.extend(spells::cast_during_combat(condition));
         }
