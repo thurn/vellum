@@ -54,7 +54,6 @@ pub mod scenarios {
         .titled("See Double takes both modes and can't copy another See Double")
         .actions(&[
             ME.casts(SPELL),
-            mode(1),
             ME.casts(SPELL),
             mode(0),
             mode(1),
