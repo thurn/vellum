@@ -371,7 +371,7 @@ fn shown_by_its_card<L: Layout>(
             }
         }
         Key::Protection => super::protection_shown(s, t, p)?,
-        _ => None,
+        Key::ShieldCounter | Key::Ability(..) => None,
     };
     Ok(Candidate { shown, ..c })
 }
