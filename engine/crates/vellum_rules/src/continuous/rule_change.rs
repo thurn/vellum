@@ -255,6 +255,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::BlockCost(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)
+        | Governed::PayLifeFromLibrary
         | Governed::PlayLandsFrom(_)
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }

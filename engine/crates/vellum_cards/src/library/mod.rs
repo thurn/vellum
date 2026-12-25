@@ -73,6 +73,7 @@ pub mod entering_ways;
 pub mod equip_costs;
 pub mod exempted;
 pub mod exhaust;
+mod exile_for_life;
 pub mod exiled_and_returned;
 mod exiled_as_it_enters;
 pub mod exiled_by_type;
@@ -181,6 +182,7 @@ pub mod turn_history;
 pub mod turn_records;
 pub mod turn_totals;
 pub mod turned_and_cloaked;
+mod used_modes;
 pub mod watched_player;
 pub mod x_costs;
 mod x_counters;
@@ -281,6 +283,8 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     entering_copies::BY_CARD,
     exhaust::BY_CARD,
     exiled_and_returned::BY_CARD,
+    exile_for_life::BY_CARD,
+    used_modes::BY_CARD,
     extended_instructions::BY_CARD,
     copies_of_graveyard_cards::BY_CARD,
     exiled_as_it_enters::BY_CARD,

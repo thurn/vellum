@@ -184,7 +184,7 @@ impl Ctx {
                 unreachable!("worded by `dig_piles`")
             }
             Taken::ChooseThen(&a, &b) | Taken::ChooseThenRevealed(&a, &b) => {
-                return self.dig_twice(player, looks, a, b, rest);
+                return self.dig_twice(player, looks, a, b, rest, look);
             }
             Taken::ChooseElse(&a, &b) => return self.dig_else(player, looks, a, b, rest),
         };

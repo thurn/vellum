@@ -397,6 +397,12 @@ pub enum RuleKind {
     ///
     /// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
     CantActivateOn,
+    /// The players this applies to exile cards from the top of their library instead of paying
+    /// life, a replacement effect (see [CR 614.1a]): "Effects that use the word "instead" are
+    /// replacement effects." Asked as life is paid.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    PayLife,
 }
 
 impl RuleKind {
@@ -404,5 +410,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CantActivateOn as usize + 1;
+    pub(super) const COUNT: usize = Self::PayLife as usize + 1;
 }

@@ -512,6 +512,10 @@ pub enum Governed {
     ///
     /// [CR 116.2a]: https://yawgatog.com/resources/magic-rules/#R1162a
     PlayLandsFrom(Zone),
+    /// "If you would pay life while your library has at least that many cards in it, exile that
+    /// many cards from the top of your library instead." (Ashiok, Wicked Manipulator). No life is
+    /// lost, and a player still can't pay more than they have (see CR 119.4).
+    PayLifeFromLibrary,
     /// Matching spells can't be cast from these zones (see CR 601.3).
     CastFromZone { zones: ZoneSet, spells: Filter },
     /// Matching cards in these zones can't enter the battlefield (see CR 101.2).

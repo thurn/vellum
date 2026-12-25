@@ -720,6 +720,11 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         .into_iter()
         .map(|(name, o)| (name, G::AttacksPlayerIfAble(o)))
         .collect(),
+        // Paying no life at all, where the cards of the library pay for it.
+        G::PayLifeFromLibrary => vec![(
+            "can't pay life".to_owned(),
+            G::Player(vellum_card::PlayerRules::LIFE_CANT_CHANGE),
+        )],
         G::PlayLandsFrom(zone) => lands_from_the_other_zone(zone),
         G::CastFromLibraryTop { spells, pay_life } => {
             library_top::neighbours(filters(spells), spells, pay_life)

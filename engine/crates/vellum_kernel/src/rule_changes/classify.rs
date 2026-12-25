@@ -453,6 +453,7 @@ impl RuleKind {
             (Governed::ExtraLandPlays(n), When::AsUsual) if n > 0 => {
                 for_players(RuleKind::ExtraLandPlays)
             }
+            (Governed::PayLifeFromLibrary, When::AsUsual) => for_players(RuleKind::PayLife),
             (Governed::PlayLandsFrom(Zone::Graveyard | Zone::Library), When::AsUsual) => {
                 for_players(RuleKind::PlayLandsFrom)
             }
@@ -519,6 +520,7 @@ impl RuleKind {
                 | Governed::TakeStep(_)
                 | Governed::MaximumHandSize(_)
                 | Governed::ExtraLandPlays(_)
+                | Governed::PayLifeFromLibrary
                 | Governed::PlayLandsFrom(_)
                 | Governed::UntapDuringUntapStepOf { .. }
                 | Governed::TriggersAgain { .. }

@@ -25,6 +25,15 @@ const _: () = assert!(
         <= TriggeredAbility::GIVEN_REBOUND as usize
 );
 
+/// An activated ability is named as a triggered one is, by the number its face gives it, where a
+/// memo holds which ability it is about ([`crate::memos::Memo::ModeChosen`]).
+impl From<FaceAbility> for TriggeredAbility {
+    #[inline]
+    fn from(ability: FaceAbility) -> TriggeredAbility {
+        TriggeredAbility::of(ability)
+    }
+}
+
 impl TriggeredAbility {
     const CASTING_START: u8 = 64;
     /// Above every casting option's delayed ability (`Castings::MOST` of them) and below the

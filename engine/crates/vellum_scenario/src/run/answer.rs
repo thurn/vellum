@@ -353,7 +353,10 @@ fn modes_gone<L: Layout>(s: &State<L>, t: &GameTable, purpose: Option<Purpose>) 
             vellum_engine::state::StackItem::Triggered { of, .. } => {
                 s.modes_chosen_before(of, choose.this_turn)
             }
-            _ => 0,
+            vellum_engine::state::StackItem::Activated { of, .. } => {
+                s.modes_chosen_before(of, choose.this_turn)
+            }
+            vellum_engine::state::StackItem::Spell { .. } => 0,
         });
     (0..8).filter(|mode| gone & (1 << mode) != 0).collect()
 }

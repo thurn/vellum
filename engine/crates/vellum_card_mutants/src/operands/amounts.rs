@@ -482,6 +482,8 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 // A creature declared twice, and a creature that attacked and dealt no damage.
                 Tally::CreaturesAttacked => Some(Tally::AttackersDeclared),
                 Tally::DamageSources => Some(Tally::CreaturesAttacked),
+                // A card that was exiled from any zone, and a creature that was.
+                Tally::CardsPutIntoExile => Some(Tally::CreaturesExiled),
                 // The damage of sources of another color.
                 Tally::NoncombatDamage(ManaColor::Red) => {
                     Some(Tally::NoncombatDamage(ManaColor::White))

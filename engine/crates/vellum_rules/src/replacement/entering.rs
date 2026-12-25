@@ -490,7 +490,7 @@ pub(crate) fn pay_life_to_enter<L: Layout>(
         //
         // [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
         sink.enter_source(|| s.object_ref(slot));
-        let lost = life::lose(&mut Game::new(s, t, sink), player, L::Life::from(n));
+        let lost = life::pay(&mut Game::new(s, t, sink), player, L::Life::from(n));
         sink.leave();
         lost?;
     }

@@ -233,7 +233,7 @@ pub(super) fn pay_cost_life<L: Layout>(
         crate::game::life::can_pay(s, t, player, life),
         "life to pay for a mana ability"
     );
-    crate::game::life::lose(
+    crate::game::life::pay(
         &mut crate::game::Game::new(s, t, sink),
         player,
         L::Life::from(life),

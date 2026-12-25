@@ -138,5 +138,5 @@ pub(super) fn pay_with_player<L: Layout>(
     };
     // See CR 119.4: "If a player pays life, the payment is subtracted from their life total; in
     // other words, the player loses that much life".
-    life::lose(&mut Game::new(s, t, sink), player, life)
+    life::pay(&mut Game::new(s, t, sink), player, life)
 }

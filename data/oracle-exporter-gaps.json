@@ -3241,5 +3241,23 @@
     "card": "Archangel of Tithes",
     "scenario": "Gold Myr taps to pay for its own block",
     "gap": "The harness pays Forge's costs to block through its AI, which never taps the card a cost is paid for, so Gold Myr can't pay for its own block. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ashiok, Wicked Manipulator",
+    "scenario": "Ashiok's +1 exiles one of two cards and puts the other into the hand",
+    "gap": "Forge asks which card to put into the hand and exiles the other. Vellum asks which card to exile, so the harness gives Forge the wrong one of the two."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ashiok, Wicked Manipulator",
+    "scenario": "Phyrexian mana is paid with two cards of the library",
+    "gap": "The harness's script reports 'Forge did not play Gut Shot': with no land to pay for it and Ashiok in play, Forge never puts the spell on the stack. Forge plays Gut Shot's own scenarios, and XMage plays this one. Why the payment fails was not found."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ashiok, Wicked Manipulator",
+    "scenario": "Any amount of life may be paid with as many cards of the library",
+    "gap": "Forge's script for Necrodominance pays this as a PayLife<X> cost whose X its AI cost decision picks without asking the harness, so the script cannot give the amount Vellum chose. XMage plays it."
   }
 ]

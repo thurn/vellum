@@ -140,7 +140,7 @@ fn put_into_graveyards<L: Layout>(
 }
 
 /// Whether a card of the game reads the creatures that died, were exiled or left, the descents, the
-/// permanents sacrificed, the objects put into graveyards or the kinds of creature that died this
+/// permanents sacrificed, the objects put into graveyards, the cards put into exile or the kinds of creature that died this
 /// turn: one load of the table.
 #[inline]
 pub(super) fn counts_departures(t: &GameTable) -> bool {
@@ -159,11 +159,14 @@ pub(super) fn note_departures<L: Layout>(
     moves: &[PreparedMove<L>],
     reasons: MoveReasons<'_, L::Slot>,
 ) -> Result<(), Full> {
-    let exiled = (counts_creatures(t, Count::CreaturesExiled))
+    let exiled = (reads_this_turn(t, Count::CreaturesExiled))
         .then(|| creatures_leaving(s, t, moves, |dest| dest == Zone::Exile))
         .transpose()?;
-    let gone = (counts_creatures(t, Count::CreaturesLeft))
+    let gone = (reads_this_turn(t, Count::CreaturesLeft))
         .then(|| creatures_leaving(s, t, moves, |dest| dest != Zone::Battlefield))
+        .transpose()?;
+    let put_into_exile = (reads_this_turn(t, Count::CardsPutIntoExile))
+        .then(|| put_into_exile(s, moves))
         .transpose()?;
     let sacrificed =
         (counts_sacrifices(t).then(|| sacrificed(s, t, moves, reasons))).transpose()?;
@@ -195,6 +198,9 @@ pub(super) fn note_departures<L: Layout>(
     }
     if let Some(gone) = gone {
         write_counts(s, t, Count::CreaturesLeft, &gone)?;
+    }
+    if let Some(put) = put_into_exile {
+        write_counts(s, t, Count::CardsPutIntoExile, &put)?;
     }
     if let Some((sacrificed, kinds)) = sacrificed {
         write_counts(s, t, Count::PermanentsSacrificed, &sacrificed)?;
@@ -334,10 +340,10 @@ fn write_counts<L: Layout>(
     Ok(())
 }
 
-/// Whether a card of the game reads `count`, the creatures exiled or those that left the
-/// battlefield this turn: one load of the table.
+/// Whether a card of the game reads `count`, the creatures exiled, those that left the
+/// battlefield or the cards put into exile this turn: one load of the table.
 #[inline]
-fn counts_creatures(t: &GameTable, count: Count) -> bool {
+fn reads_this_turn(t: &GameTable, count: Count) -> bool {
     t.tally_place(count, Span::ThisTurn).is_some()
 }
 
@@ -364,6 +370,41 @@ fn creatures_leaving<L: Layout>(
         }
     }
     Ok(left)
+}
+
+/// Counts each card of the batch that is put into exile from another zone, for its owner (see
+/// [CR 406.1]): "The exile zone is essentially a holding area for objects." The zone is where
+/// replacement effects send it, so a card exiled instead of going to a graveyard counts. A token
+/// and a copy of a spell are none (see [CR 111.6]): "A token isn't a card". The cards merged or
+/// melded into a permanent go with it (see [CR 731.3]): "one permanent leaves the battlefield and
+/// each of the individual components are put into the appropriate zone." Each counts, also under a
+/// token. In the shared-deck format a card of the shared library or graveyard has no owner, and
+/// counts for the active player: a card that says "a card was put into exile" sums every player.
+///
+/// [CR 406.1]: https://yawgatog.com/resources/magic-rules/#R4061
+/// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
+/// [CR 731.3]: https://yawgatog.com/resources/magic-rules/#R7313
+fn put_into_exile<L: Layout>(
+    s: &State<L>,
+    moves: &[PreparedMove<L>],
+) -> Result<L::PerPlayer<L::Count>, Full> {
+    let mut put: L::PerPlayer<L::Count> = Table::filled(L::Count::ZERO);
+    for &(slot, from, dest, _, _) in moves {
+        if from == Zone::Exile || dest != Zone::Exile {
+            continue;
+        }
+        let under = (from == Zone::Battlefield).then(|| s.pile(slot));
+        for card in std::iter::once(slot).chain(under.into_iter().flatten()) {
+            let object = s.object(card);
+            if object.is_token() || L::TOKEN_POOL.contains(card) {
+                continue;
+            }
+            let owner = object.owner().unwrap_or(s.turn().active());
+            let n = &mut put[owner.index()];
+            *n = n.checked_add(L::Count::ONE).ok_or(Full::here())?;
+        }
+    }
+    Ok(put)
 }
 
 /// Whether a card of the game reads the permanents a player sacrificed this turn: one load of

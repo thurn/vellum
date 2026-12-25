@@ -689,6 +689,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::AttackCostWithPlaneswalkers(_)
         | Governed::BlockCost(_)
         | Governed::ExtraLandPlays(_)
+        | Governed::PayLifeFromLibrary
         | Governed::PlayLandsFrom(_)
         | Governed::CastFromZone { .. }
         | Governed::EnterFromZone { .. }

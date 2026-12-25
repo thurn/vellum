@@ -11,8 +11,11 @@ from vellum_tools.card_facts import Cards
 from vellum_tools.mana_symbols import cost_text, split_color_tap, sacrifice_tap_text
 from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_assert import leave_stack_unscripted
+from vellum_tools.xmage_automatic import AutomaticTake
 from vellum_tools.xmage_optional import pays_without_asking
 from vellum_tools.xmage_take import (
+    automatic_take,
+    exiles_one_looked_at,
     queue_discard,
     returns_as_target,
     take_leading_permanent,
@@ -174,6 +177,27 @@ def test_a_bounce_lands_return_comes_from_the_target_queue(
 
     monkeypatch.setattr(xmage_classes, "uses", uses)
     assert returns_as_target("Orzhov Basilica")
+
+
+def test_the_one_pick_of_a_look_xmage_asks_for_comes_from_the_target_queue(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    dig: Json = {"kind": "Dig", "take": {"first": {"to": "Exile"}, "then": 1}}
+    cards = facts("Ashiok", "", [{"instructions": [dig]}])
+    exporter = cast(Exporter, SimpleNamespace(cards=cards))
+
+    def uses(card: str, name: str) -> bool:
+        return name == "LookLibraryAndPickControllerEffect"
+
+    monkeypatch.setattr(xmage_classes, "uses", uses)
+    assert exiles_one_looked_at(cards, "Ashiok")
+    # The second pick has one card left, which Vellum takes silently and XMage doesn't ask for,
+    # so nothing is emitted: this exporter has no `emit`.
+    exporter.index = 1
+    exporter.trace = [cast(Position, SimpleNamespace(purpose="arrange"))]
+    automatic_take(exporter, AutomaticTake("Ashiok", 0, ["Plains"], 0))
+    monkeypatch.setattr(xmage_classes, "uses", lambda _card, _name: False)
+    assert not exiles_one_looked_at(cards, "Ashiok")
 
 
 def test_a_cost_xmage_pays_unasked_takes_an_optional_yes(

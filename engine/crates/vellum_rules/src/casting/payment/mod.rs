@@ -125,7 +125,7 @@ pub(crate) fn may_pay_life<L: Layout>(
     {
         return Ok(false);
     }
-    life::lose(game, player, amount)?;
+    life::pay(game, player, amount)?;
     game.sink.note(Event::ResolutionPayment {
         player,
         item: resolution.entry.clone(),

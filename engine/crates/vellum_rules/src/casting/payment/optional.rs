@@ -472,7 +472,7 @@ pub(crate) fn may_pay_any_life<L: Layout>(
             .ok()
             .and_then(L::Life::try_from_i64)
             .ok_or(Full::here())?;
-        life::lose(game, player, amount)?;
+        life::pay(game, player, amount)?;
         game.sink.note(Event::ResolutionPayment {
             player,
             item: resolution.entry.clone(),
@@ -555,7 +555,7 @@ pub(super) fn may_pay_mana_and_life<L: Layout>(
         return Ok(false);
     }
     pay_owing(game, resolution, player, mana, paying)?;
-    life::lose(game, player, amount)?;
+    life::pay(game, player, amount)?;
     game.sink.note(Event::ResolutionPayment {
         player,
         item: resolution.entry.clone(),

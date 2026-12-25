@@ -1643,5 +1643,19 @@
     "scenario": "The Wolf is still blocked after the creature that attacked beside it has died",
     "cr": "CR 509.1c (https://yawgatog.com/resources/magic-rules/#R5091c): \"If the number of requirements that are being obeyed is fewer than the maximum possible number of requirements that could be obeyed without disobeying any restrictions, the declaration of blockers is illegal.\"",
     "reason": "XMage's effect for this ability answers no when asked whether it makes a creature block, so XMage ignores the attacker it names and lets the target creature not block. Forge makes it block."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ashiok, Wicked Manipulator",
+    "scenario": "A token exiled is no card",
+    "cr": "CR 111.6 (https://yawgatog.com/resources/magic-rules/#R1116): \"A token isn't a card (even if represented by a card that has a Magic back or that came from a Magic booster pack).\"",
+    "reason": "XMage's CardsExiledThisTurnWatcher counts every object that moves to exile, tokens too, so the Nightmare Token left gets a +1/+1 counter for the other token's exile."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Three Bowls of Porridge",
+    "scenario": "A countered ability has used its mode, and no other has a target",
+    "cr": "CR 700.2a (https://yawgatog.com/resources/magic-rules/#R7002a): \"If one of the modes would be illegal (due to an inability to choose legal targets, for example), that mode can't be chosen.\"",
+    "reason": "XMage offers the ability because the sacrifice mode needs no target, without asking whether that mode was chosen before (AbilityImpl.canChooseTargetAbility reads every mode). Activating it then fails."
   }
 ]

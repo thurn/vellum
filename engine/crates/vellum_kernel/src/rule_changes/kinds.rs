@@ -42,6 +42,7 @@ impl RuleKind {
                 | RuleKind::PlayLandsFrom
                 | RuleKind::CastFromLibraryTop
                 | RuleKind::CastFromGraveyard
+                | RuleKind::PayLife
         )
     }
 

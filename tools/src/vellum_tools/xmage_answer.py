@@ -77,6 +77,7 @@ from .xmage_take import (
     decline,
     conditionally_takes,
     discards_together,
+    exiles_one_looked_at,
     queue_discard,
     look_take,
     keep_by_power,
@@ -434,9 +435,13 @@ def queue_answer(
         kind == "ChooseObject"
         and card is not None
         and p.purpose == "arrange"
-        and looks_else(exporter.cards, resolving)
+        and (
+            looks_else(exporter.cards, resolving)
+            or exiles_one_looked_at(exporter.cards, resolving)
+        )
     ):
-        # The pick made when the first took nothing, which XMage asks as a target.
+        # The pick made when the first took nothing, or the only one of a look that exiles a
+        # card, which XMage asks as a target.
         exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
     elif (
         kind == "ChooseObject"

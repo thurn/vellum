@@ -552,6 +552,7 @@ impl crate::RuleChange {
             | Governed::BlockCost(_)
             | Governed::MaximumHandSize(crate::HandSize::Plus(_) | crate::HandSize::Set(_))
             | Governed::ExtraLandPlays(_)
+            | Governed::PayLifeFromLibrary
             | Governed::PlayLandsFrom(_) => {}
         }
     }

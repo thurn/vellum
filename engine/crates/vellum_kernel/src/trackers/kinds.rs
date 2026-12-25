@@ -334,6 +334,14 @@ kinds! {
         ///
         /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
         CreaturesAttacked = "creatures that attacked this turn" => None,
+        /// The cards the player owns that were put into exile this turn from another zone, as a
+        /// cost, by an effect or in place of another zone (see [CR 406.1]): "The exile zone is
+        /// essentially a holding area for objects." A token isn't a card (see [CR 111.6]).
+        /// Ashiok, Wicked Manipulator's "if a card was put into exile this turn" reads it.
+        ///
+        /// [CR 406.1]: https://yawgatog.com/resources/magic-rules/#R4061
+        /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
+        CardsPutIntoExile = "cards of theirs put into exile this turn" => None,
     }
 }
 

@@ -605,7 +605,7 @@ fn pay_other_parts<L: Layout>(
                 parts::pay_player_counters(s, sink, player, kind, amount);
             }
             CostPart::Life(amount) => {
-                life::lose(&mut Game::new(s, t, sink), player, L::Life::from(amount))?;
+                life::pay(&mut Game::new(s, t, sink), player, L::Life::from(amount))?;
             }
             CostPart::Chosen(_, chosen) => {
                 let Measure::Count(count) = chosen.measure else {

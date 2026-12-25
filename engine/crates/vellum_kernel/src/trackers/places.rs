@@ -322,6 +322,7 @@ impl Tallies {
             Count::CreaturesExiled,
             Count::CreaturesLeft,
             Count::PermanentsSacrificed,
+            Count::CardsPutIntoExile,
         ];
         self.departures = !self.sacrifice_filters.is_empty()
             || !self.death_filters.is_empty()

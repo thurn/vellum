@@ -264,5 +264,5 @@ fn lose_life<L: Layout>(
     }
     let player = top(s).controller();
     let amount = L::Life::try_from_u64(2 * u64::from(symbols)).ok_or(Full::here())?;
-    life::lose(&mut Game::new(s, t, sink), player, amount)
+    life::pay(&mut Game::new(s, t, sink), player, amount)
 }
