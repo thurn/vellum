@@ -28,14 +28,15 @@ use vellum_engine::{
 };
 use vellum_exhaust::invariants;
 
-/// A basic Plains so library searches for basic lands find a card. It is an artifact too, so
-/// that an emblem that targets an artifact has one, and one that isn't a creature.
+/// A basic Plains Mountain so library searches for basic lands find a card and emblems that watch
+/// Mountains entering trigger. It is an artifact too, so that an emblem that targets an artifact
+/// has one, and one that isn't a creature.
 static BASIC_LAND: CardDef = vellum_card::definition::card(
     "Sourceless Test Plains",
     &[Face::EMPTY
         .supertypes(Supertypes::BASIC)
         .types(Types::ARTIFACT.union(Types::LAND))
-        .subtypes(Subtypes::of(&[Subtype::Plains]))],
+        .subtypes(Subtypes::of(&[Subtype::Plains, Subtype::Mountain]))],
 );
 
 /// A zero-mana creature with every creature type so combat, creature targets, and
@@ -54,12 +55,13 @@ static CREATURE: CardDef = vellum_card::definition::card(
         })])],
 );
 
-/// A zero-mana instant so either player can cast a spell on demand (exercising cast triggers
-/// and holding priority).
+/// A zero-mana red instant so either player can cast a spell on demand (exercising cast triggers,
+/// including triggers for red instant or sorcery spells, and holding priority).
 static INSTANT: CardDef = vellum_card::definition::card(
     "Sourceless Test Instant",
     &[Face::EMPTY
         .cost(vellum_card::ManaCost::NONE)
+        .colors(vellum_card::Colors::RED)
         .types(Types::INSTANT)
         .abilities(&[Ability::spell().effect(&gain_life(you(), 1))])],
 );
@@ -268,6 +270,22 @@ impl Harness {
         };
         self.pick(&d, wanted, "the ability");
         self.resolve_all(None, context);
+    }
+
+    /// Has P0, who has priority in a main phase with a land in hand, play it and resolve any
+    /// enters triggers.
+    fn play_land_and_resolve(&mut self) {
+        let d = self.decide();
+        let idx = d
+            .candidates
+            .options()
+            .position(|opt| matches!(opt, Opt::PlayLand(_)))
+            .unwrap_or_else(|| {
+                let opts: Vec<_> = d.candidates.options().collect();
+                panic!("no PlayLand option in Priority: {opts:?}")
+            });
+        self.choose(Choice(idx as u16));
+        self.resolve_all(None, BASIC_LAND.name);
     }
 
     /// Advance the game until `active`'s `step` (with an empty stack and priority for `active`),
@@ -557,6 +575,8 @@ fn every_emblem_ability_resolves() {
         harness.cast_and_resolve(Seat::P0, INSTANT.name, None);
         // And an artifact, which enters.
         harness.cast_and_resolve(Seat::P0, ARTIFACT.name, None);
+        // And a land, which enters.
+        harness.play_land_and_resolve();
         // And each activated ability of the emblem, which the artifact may pay for.
         let source = (harness.state.emblem_object(Seat::P0, 0)).expect("P0 has the emblem");
         for i in 0..emblem.front().abilities.len() {
