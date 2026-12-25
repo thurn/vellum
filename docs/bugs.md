@@ -118,6 +118,7 @@ was not found and fixed in the same session. Newest first.
   instruction from leaving the layers stale. Guard:
   `an_instruction_after_an_attach_or_an_unattach_reads_the_new_power` in
   `engine/crates/vellum_rules_tests/tests/all/attach_then_read.rs`.
+
 - **A spell was not given a keyword cost for a type that an effect gives it.**
   With Maskwood Nexus, a creature spell is an Assassin, but "Assassin spells you
   cast have freerunning" passed it by, since `accepts` in
