@@ -1,6 +1,6 @@
 //! Neighbours of the mana and nonmana parts of a cost.
 
-use vellum_card::{Cost, CostAction, CostPart, ManaCost, Measure, Objects, Zone};
+use vellum_card::{Cost, CostAction, CostPart, Filter, ManaCost, Measure, Objects, Zone};
 
 use super::{Kind, Neighbours, leak, leak_slice, noted, operands, targets};
 
@@ -243,6 +243,8 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
                         (n.to_string(), CostPart::Materials(chosen))
                     })
                     .collect(),
+                // "A Dinosaur, a Merfolk, a Pirate, and a Vampire": the kinds are the filter too.
+                Measure::EachOf(kinds) => return materials_of_each(kinds),
                 _ => Vec::new(),
             };
             out.extend(chosen_filters(chosen, CostPart::Materials));
@@ -275,6 +277,30 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
             out
         }
     }
+}
+
+/// The neighbours of materials that are one object of each of `kinds`
+/// ([`vellum_card::Chosen::materials_of_each`]): each kind left out, while two are left, and each
+/// kind with its filter changed.
+fn materials_of_each(kinds: &'static [Filter]) -> Neighbours<CostPart> {
+    let build = |kinds: Vec<Filter>| {
+        CostPart::Materials(vellum_card::Chosen::materials_of_each(leak_slice(kinds)))
+    };
+    let mut out = Vec::new();
+    for (index, &kind) in kinds.iter().enumerate() {
+        if kinds.len() > 2 {
+            let mut rest = kinds.to_vec();
+            rest.remove(index);
+            out.push((format!("without kind {index}"), build(rest)));
+        }
+        let scope = targets::Scope::for_zone(Zone::Graveyard);
+        for (name, changed) in targets::filters_in(kind, scope) {
+            let mut kinds = kinds.to_vec();
+            kinds[index] = changed;
+            out.push((format!("kind {index} {name}"), build(kinds)));
+        }
+    }
+    out
 }
 
 /// The neighbours of what a [`CostPart::Choose`] names.
@@ -321,6 +347,8 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         | Measure::ForMana
         | Measure::UpTo(_)
         | Measure::ExactlyX
+        // Only craft's materials are one of each kind.
+        | Measure::EachOf(_)
         | Measure::TotalManaValueX => None,
         // Fixed evidence instead: none, and one more than none.
         Measure::TargetsManaValue => Some((1, Measure::TotalManaValue)),

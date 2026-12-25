@@ -67,6 +67,13 @@ def empty_hand_pick(exporter: Exporter, answer: Json) -> bool:
     return bool(stack) and exporter.cards.hidden_pick(cast(str, stack[-1]["name"]))
 
 
+def crafting(exporter: Exporter, p: Position) -> str | None:
+    """The topmost object on the stack that has a craft ability. What its cost exiled may have
+    triggered by this position, as Market Gnome does, and then lies above it."""
+    names = (cast(str, item["name"]) for item in reversed(p.stack))
+    return next((name for name in names if exporter.cards.crafts(name)), None)
+
+
 def forced(exporter: Exporter, answer: Json, p: Position) -> None:
     """A question with one answer that Vellum answered silently: queued like a scripted
     answer where XMage asks it too, optional where it may not."""
@@ -86,6 +93,9 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
             answer,
             replace(p, turn=cast(int, answer["turn"]), damage_split=damage_split),
         )
+        return
+    if answer.get("purpose") == "exile-cost" and (source := crafting(exporter, p)):
+        exporter.answer(answer, p, source)
         return
     scrying = exporter.scry is not None and kind == "ChooseObject"
     # Silent combat declarations still determine the attacks, blocks and damage XMage scripts.

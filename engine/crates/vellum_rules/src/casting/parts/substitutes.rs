@@ -39,6 +39,7 @@ pub(in crate::casting) fn substitute(
             | Measure::TotalManaValueX
             | Measure::AtLeast(_)
             | Measure::DifferentNames(_)
+            | Measure::EachOf(_)
             | Measure::UpTo(_)
             | Measure::ExactlyX
             | Measure::TargetsManaValue => None,

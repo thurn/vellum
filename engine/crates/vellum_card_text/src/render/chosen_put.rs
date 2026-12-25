@@ -4,8 +4,9 @@
 use super::Ctx;
 use super::arrival::arrival_counters;
 use super::filters::Kind;
+use super::words::with_article;
 use crate::Zone;
-use crate::effect::{Effect, Objects, Players, PutOnto};
+use crate::effect::{Attacking, Defenders, Effect, Objects, Players, PutOnto};
 
 impl Ctx {
     /// "Put a creature card from among them onto the battlefield with three +1/+1 counters on
@@ -37,7 +38,7 @@ impl Ctx {
                 under,
                 tapped,
                 linked: false,
-                attacking: None,
+                attacking,
                 counters,
                 changed: &[],
                 attacking_if: None,
@@ -46,6 +47,17 @@ impl Ctx {
         else {
             return None;
         };
+        let attacks = match attacking {
+            None => false,
+            // The controller chooses what it attacks, which goes unsaid.
+            Some(Attacking::Players(Defenders::EachOpponent)) => {
+                tapped && *set == Objects::ExiledWithThis
+            }
+            Some(_) => return None,
+        };
+        if attacks != attacking.is_some() {
+            return None;
+        }
         // "Return a creature card put into a graveyard this way to the battlefield under your
         // control" (Zero Point Ballad): a card that was on the battlefield returns there.
         if *set == Objects::DestroyedBySpell && counters.is_empty() {
@@ -69,7 +81,7 @@ impl Ctx {
         let linked_exile = *set == Objects::ExiledWithThis;
         let said = matches!(previous, Some(&(Effect::Reveal(o) | Effect::Exile(o))) if o == *set);
         self.may |= optional;
-        let tapped = if tapped { " tapped" } else { "" };
+        let tapped = if tapped && !attacks { " tapped" } else { "" };
         let counters = if counters.is_empty() {
             String::new()
         } else {
@@ -77,8 +89,16 @@ impl Ctx {
         };
         let kind = Kind::of_matching(*set);
         let clause = self.clause(player, ("put", "puts"), |c| {
-            let noun = c.noun(filter, kind).indefinite(kind);
-            let among = if said {
+            let noun = c.noun(filter, kind);
+            let used = linked_exile && c.crafted;
+            let noun = if used {
+                with_article(&format!("exiled {}", noun.singular(kind)))
+            } else {
+                noun.indefinite(kind)
+            };
+            let among = if used {
+                format!("used to craft {}", c.this_word())
+            } else if said {
                 "them".to_owned()
             } else if linked_exile {
                 format!("exiled with {}", c.this_word())
@@ -90,7 +110,9 @@ impl Ctx {
                 _ => "",
             };
             if linked_exile {
-                format!("{noun} {among} onto the battlefield{tapped}{control}{counters}")
+                // Attacking is said after whose control it is under.
+                let attacks = if attacks { " tapped and attacking" } else { "" };
+                format!("{noun} {among} onto the battlefield{tapped}{control}{attacks}{counters}")
             } else {
                 format!("{noun} from among {among} onto the battlefield{tapped}{control}{counters}")
             }

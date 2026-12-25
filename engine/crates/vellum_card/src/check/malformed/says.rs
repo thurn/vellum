@@ -333,7 +333,7 @@ impl Malformed {
                 "`Ability::equip_quality` targets `creature_you_control()`'s two parts followed by one quality, a `Filter::Subtype` (\"Equip Human\") or a `Filter::Supertypes` (\"Equip legendary creature\"): escalate any other equip quality in `data/card-escalations.json`"
             }
             Malformed::Craft => {
-                "craft is `Ability::craft(Cost::of(mana, &CostPart::craft(Chosen::materials(filter, measure))))` as written, and `CostPart::Materials` belongs only in it"
+                "craft is `Ability::craft(Cost::of(mana, &CostPart::craft(Chosen::materials(filter, measure))))` as written, with two to four filters in `Chosen::materials_of_each(filters)`, and `CostPart::Materials` belongs only in it"
             }
             Malformed::EachExiledColor => {
                 "\"for each color among the exiled cards, add one mana of that color\" is `Ability::mana_of(cost, &Term::EACH_EXILED_COLOR)` as written"

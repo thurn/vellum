@@ -112,6 +112,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::DiesOrExiled
             | TriggerEvent::Leaves
             | TriggerEvent::LeavesWithoutDying
+            | TriggerEvent::ExiledToCraft
             | TriggerEvent::Attacks
             | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::GainsLife
@@ -211,6 +212,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::DiesOrExiled
             | TriggerEvent::Leaves
             | TriggerEvent::LeavesWithoutDying
+            | TriggerEvent::ExiledToCraft
             | TriggerEvent::Attacks
             | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::GainsLife

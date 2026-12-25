@@ -1809,6 +1809,16 @@ public final class VellumForgeHarness {
                 this.picks = picks;
             }
 
+            /** The AI declines to exile a creature it would rather keep, and {@link #payAsDecided} picks. */
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> T accept(ICostVisitor<T> visitor) {
+                if ((ICostVisitor<?>) visitor instanceof AiCostDecision) {
+                    return (T) PaymentDecision.number(0);
+                }
+                return super.accept(visitor);
+            }
+
             @Override
             public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
                 // "One or more other artifacts you control with total mana value X": the total is no

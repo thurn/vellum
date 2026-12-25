@@ -97,6 +97,7 @@ mod counter_replacements;
 mod counters_for_mana;
 mod counters_put;
 mod craft;
+mod craft_kinds;
 mod craft_materials;
 mod crew_triggers;
 mod crimes;

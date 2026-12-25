@@ -171,6 +171,9 @@ pub enum ClassifiedTrigger {
     /// ([`TriggerEvent::LeavesWithoutDying`]). It is indexed under departures, and the rules'
     /// matcher asks where the permanent goes.
     LeavesWithoutDying,
+    /// A permanent is exiled while its controller activates a craft ability
+    /// ([`TriggerEvent::ExiledToCraft`]).
+    ExiledToCraft,
     State(&'static Condition),
     Chapter {
         first: u8,
@@ -281,6 +284,7 @@ impl ClassifiedTrigger {
             TriggerEvent::DiesOrExiled => Self::DiesOrExiled,
             TriggerEvent::Leaves => Self::Leaves,
             TriggerEvent::LeavesWithoutDying => Self::LeavesWithoutDying,
+            TriggerEvent::ExiledToCraft => Self::ExiledToCraft,
             TriggerEvent::Attacks => Self::Attack(AttackTrigger::Attacks),
             TriggerEvent::Blocks { what: None } => Self::Block,
             TriggerEvent::Blocks { what: Some(what) } => {
@@ -427,6 +431,7 @@ impl ClassifiedTrigger {
             Self::CombatDamageBatch => EventKind::CombatDamageBatch,
             Self::Dies => EventKind::Dies,
             Self::Leaves | Self::DiesOrExiled | Self::LeavesWithoutDying => EventKind::Leaves,
+            Self::ExiledToCraft => EventKind::ExiledToCraft,
             Self::State(_) => EventKind::State,
             Self::Chapter { .. } => EventKind::Chapter,
             Self::Blocked(_) => EventKind::Blocked,

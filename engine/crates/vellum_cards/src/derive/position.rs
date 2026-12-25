@@ -502,46 +502,52 @@ pub(super) fn with_graveyard_payment(
             else {
                 continue;
             };
-            let Measure::Count(mut needed) = chosen.measure else {
-                continue;
-            };
             if chosen.zone != Zone::Graveyard {
                 continue;
             }
-            let eligible = |name: &str| {
-                name != def.name
-                    && crate::CARDS.get(name).is_some_and(|card| {
-                        partners::matches(chosen.filter, P0, &|filter| {
-                            printed(
-                                filter,
-                                Permanent::new(card.name),
-                                card.front(),
-                                Zone::Graveyard,
-                            )
-                        }) == Some(true)
-                    })
+            // One card for each kind ([`Measure::EachOf`]), or several of one kind.
+            let (each, one) = match chosen.measure {
+                Measure::EachOf(kinds) => (kinds, 1),
+                Measure::Count(n) => (std::slice::from_ref(&chosen.filter), n),
+                _ => continue,
             };
-            available.retain(|name| {
-                if needed > 0 && eligible(name) {
-                    needed -= 1;
-                    false
-                } else {
-                    true
-                }
-            });
-            let candidates = props::ALL
-                .iter()
-                .map(|prop| prop.card)
-                .chain(LANDS.iter().copied())
-                .chain(crate::CARDS.cards().iter().map(|card| card.name));
-            let mut added = 0;
-            for name in candidates {
-                if added == needed {
-                    break;
-                }
-                if !graveyard.contains(&name) && eligible(name) {
-                    graveyard.push(name);
-                    added += 1;
+            for &filter in each {
+                let mut needed = one;
+                let eligible = |name: &str| {
+                    name != def.name
+                        && crate::CARDS.get(name).is_some_and(|card| {
+                            partners::matches(filter, P0, &|filter| {
+                                printed(
+                                    filter,
+                                    Permanent::new(card.name),
+                                    card.front(),
+                                    Zone::Graveyard,
+                                )
+                            }) == Some(true)
+                        })
+                };
+                available.retain(|name| {
+                    if needed > 0 && eligible(name) {
+                        needed -= 1;
+                        false
+                    } else {
+                        true
+                    }
+                });
+                let candidates = props::ALL
+                    .iter()
+                    .map(|prop| prop.card)
+                    .chain(LANDS.iter().copied())
+                    .chain(crate::CARDS.cards().iter().map(|card| card.name));
+                let mut added = 0;
+                for name in candidates {
+                    if added == needed {
+                        break;
+                    }
+                    if !graveyard.contains(&name) && eligible(name) {
+                        graveyard.push(name);
+                        added += 1;
+                    }
                 }
             }
         }

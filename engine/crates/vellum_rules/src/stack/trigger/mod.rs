@@ -27,6 +27,7 @@ mod blocked;
 mod cast_number;
 mod control;
 mod counters;
+mod craft;
 pub(crate) mod damage;
 mod delayed;
 mod doors;
@@ -61,6 +62,7 @@ pub(crate) use acts::{
 pub(crate) use batches::{dealt_excess, discard_batch};
 pub(crate) use control::match_control_changes;
 pub(crate) use counters::{Placement, match_apart, match_batched_counters};
+pub(crate) use craft::craft_materials;
 pub(crate) use exploits::exploited;
 use fires::fires;
 pub(crate) use look_back::match_look_back;

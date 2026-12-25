@@ -394,6 +394,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::BecomesAttached { .. }
         | TriggerEvent::LeavesGraveyard
         | TriggerEvent::LeavesWithoutDying
+        | TriggerEvent::ExiledToCraft
         | TriggerEvent::PutIntoExile { .. }
         | TriggerEvent::PermanentOrCardPutIntoExile { .. }
         | TriggerEvent::BecomesMonstrous

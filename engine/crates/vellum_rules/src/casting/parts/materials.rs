@@ -17,12 +17,12 @@
 //! permanent onto the battlefield."
 
 use crate::bitboard::Bitboard;
-use crate::card::{Chosen, CostAction, CostPart, Measure, Words};
+use crate::card::{Chosen, CostAction, CostPart, Filter, Measure, Words};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::{Reason, Sink};
+use crate::replacement::event::{EventKind, Reason, Sink};
 use crate::state::{ObjectRef, State, Zone};
 use crate::table::GameTable;
 use vellum_kernel::memos::{LinkKind, Memo};
@@ -83,10 +83,89 @@ pub(crate) fn materials_payable<L: Layout>(
     chosen: &Chosen,
     words: Words,
 ) -> bool {
+    if let Measure::EachOf(kinds) = chosen.measure {
+        let kinds = Kinds::of(s, t, player, itself, chosen, kinds, words);
+        return kinds.completable(s, Bitboard::EMPTY);
+    }
     let (Measure::Count(n) | Measure::AtLeast(n)) = chosen.measure else {
         unreachable!("the card table refuses materials of another measure");
     };
     s.count_objects(candidates(s, t, player, itself, chosen, words)) >= u64::from(n)
+}
+
+/// The objects that may stand for each kind of materials that are one of each of several kinds
+/// ([`Measure::EachOf`]): "a Dinosaur, a Merfolk, a Pirate, and a Vampire".
+pub(super) struct Kinds<L: Layout> {
+    /// The objects that each kind's filter accepts, those already picked among them. The places
+    /// past `count` are empty.
+    accepted: [Bitboard<L::Slot>; Measure::MOST_OF_EACH],
+    count: usize,
+}
+
+impl<L: Layout> Kinds<L> {
+    /// Which of the objects `player` may exile as `chosen` ([`candidates`]) are of each of
+    /// `kinds`.
+    pub(super) fn of(
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+        itself: L::Slot,
+        chosen: &Chosen,
+        kinds: &'static [Filter],
+        words: Words,
+    ) -> Self {
+        let mut accepted = [Bitboard::EMPTY; Measure::MOST_OF_EACH];
+        for (place, &filter) in accepted.iter_mut().zip(kinds) {
+            let chosen = Chosen { filter, ..*chosen };
+            *place = candidates(s, t, player, itself, &chosen, words);
+        }
+        Kinds {
+            accepted,
+            count: kinds.len().min(Measure::MOST_OF_EACH),
+        }
+    }
+
+    /// Whether every kind can have an object of its own, all of `picked` among them (see
+    /// [CR 601.2h]): "Partial payments are not allowed. Unpayable costs can't be paid."
+    ///
+    /// Both halves are Hall's condition, asked of every set of the kinds. As many objects as the
+    /// set has kinds are of one of those kinds, so all the kinds can be filled; and no more
+    /// objects of `picked` than that are of those kinds alone, so all of `picked` have a place.
+    /// Where some choice does the first and some choice the second, one choice does both
+    /// (the Mendelsohn-Dulmage theorem). A stack of tokens counts as all of them for the first,
+    /// and in `picked` each slot is one object, a token taken from its stack.
+    ///
+    /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
+    fn completable(&self, s: &State<L>, picked: Bitboard<L::Slot>) -> bool {
+        (1_u32..1 << self.count).all(|set| {
+            let (mut within, mut outside) = (Bitboard::EMPTY, Bitboard::EMPTY);
+            for (i, &accepted) in self.accepted[..self.count].iter().enumerate() {
+                if set & (1 << i) == 0 {
+                    outside |= accepted;
+                } else {
+                    within |= accepted;
+                }
+            }
+            let kinds = set.count_ones();
+            s.count_objects(within) >= u64::from(kinds)
+                && u64::from((picked & !outside).count()) <= u64::from(kinds)
+        })
+    }
+
+    /// The objects of `able` after which, with `picked`, the rest of the kinds can still be
+    /// filled.
+    pub(super) fn leaving_the_rest(
+        &self,
+        s: &State<L>,
+        picked: Bitboard<L::Slot>,
+        able: Bitboard<L::Slot>,
+    ) -> Bitboard<L::Slot> {
+        able.filter(|slot| {
+            let mut picked = picked;
+            picked.insert(slot);
+            self.completable(s, picked)
+        })
+    }
 }
 
 /// Exiles the materials chosen, all at once, and links each card that is then in exile to
@@ -100,6 +179,9 @@ pub(super) fn pay<L: Layout>(
     source: ObjectRef<L>,
     objects: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
+    if t.listens_anywhere().hears(EventKind::ExiledToCraft) {
+        crate::stack::trigger::craft_materials(s, t, objects)?;
+    }
     let mut game = Game::new(s, t, sink);
     crate::zones::move_all_by(&mut game, player, objects, Zone::Exile, Reason::Exile)?;
     let exiled = objects & s.in_zone(Zone::Exile);

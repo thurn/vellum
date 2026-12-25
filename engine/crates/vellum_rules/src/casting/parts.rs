@@ -535,6 +535,12 @@ pub(super) fn pay<L: Layout>(
                     ask_for_objects(s, c, index, n);
                     return Ok(());
                 }
+                // One of each kind, all chosen before any moves.
+                Measure::EachOf(kinds) => {
+                    let n = u8::try_from(kinds.len()).unwrap_or(u8::MAX);
+                    ask_for_objects(s, c, index, n);
+                    return Ok(());
+                }
                 Measure::Count(n)
                 | Measure::TotalPower(n)
                 | Measure::CardTypes(n)

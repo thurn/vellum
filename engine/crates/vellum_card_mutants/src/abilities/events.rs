@@ -92,6 +92,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Creatures that die together are the nearest to those dealt excess damage together.
         Event::Leaves
         | Event::BecomesTarget
+        | Event::ExiledToCraft
         | Event::Attacks
         | Event::Sacrifices
         // Without the total power of what died.

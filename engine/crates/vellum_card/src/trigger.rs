@@ -397,6 +397,15 @@ pub enum TriggerEvent {
     /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     LeavesWithoutDying,
+    /// "When [subject] is exiled from the battlefield while you're activating a craft ability":
+    /// as one of its materials, as the permanent with the ability, or by a mana ability its
+    /// player activates to pay for it. It looks back in time (see [CR 603.10a]), and goes on the
+    /// stack above the craft ability, the next time a player would receive priority (see
+    /// [CR 603.3]). A card exiled from a graveyard does not trigger it. Market Gnome.
+    ///
+    /// [CR 603.3]: https://yawgatog.com/resources/magic-rules/#R6033
+    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    ExiledToCraft,
     /// "Whenever [subject] becomes blocked", an attacking creature, when `by` is `None`: once
     /// however many creatures block it ([CR 509.3c]): such an ability "generally triggers only
     /// once each combat for that creature, even if it's blocked by multiple creatures". With a

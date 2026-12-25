@@ -221,6 +221,10 @@ impl Trigger {
         .batched()
     }
 
+    /// "When this is exiled from the battlefield while you're activating a craft ability"
+    /// ([`TriggerEvent::ExiledToCraft`]).
+    pub const EXILED_TO_CRAFT: Trigger = Trigger::of(TriggerEvent::ExiledToCraft, Subject::This);
+
     /// Whether this is "whenever one or more ... are put into exile"
     /// ([`TriggerEvent::PutIntoExile`], [`TriggerEvent::PermanentOrCardPutIntoExile`]).
     pub const fn is_batched_exile(&self) -> bool {

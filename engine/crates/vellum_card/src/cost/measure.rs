@@ -47,6 +47,14 @@ pub enum Measure {
     /// and Radiant Lotus's "Sacrifice one or more artifacts". An effect of an activated ability
     /// reads how many its player took as the count of [`Objects::Paid`].
     AtLeast(u8),
+    /// One object for each of these filters, each object standing for one of them, as the craft
+    /// materials "a Dinosaur, a Merfolk, a Pirate, and a Vampire" ([CR 702.167a]): "[materials] is
+    /// a description of one or more objects." An object two of the filters accept, such as a
+    /// creature with changeling, still stands for one. Only [`Chosen::materials_of_each`] has it,
+    /// with two to [`Measure::MOST_OF_EACH`] filters. Throne of the Grim Captain.
+    ///
+    /// [CR 702.167a]: https://yawgatog.com/resources/magic-rules/#R702167a
+    EachOf(&'static [Filter]),
     /// Any number up to this, none included, as harmonize's "tapping up to one untapped
     /// creature you control" (Mammoth Bellow, Channeled Dragonfire).
     UpTo(u8),
@@ -95,6 +103,20 @@ pub enum Measure {
     ///
     /// [CR 201.2b]: https://yawgatog.com/resources/magic-rules/#R2012b
     DifferentNames(u8),
+}
+
+impl Measure {
+    /// The most filters a [`Measure::EachOf`] has. The rules look at every set of them, which is
+    /// fifteen for four.
+    pub const MOST_OF_EACH: usize = 4;
+}
+
+impl Chosen {
+    /// Craft's materials ([`Chosen::materials`]) that are one object for each of `filters`
+    /// ([`Measure::EachOf`]): "a Dinosaur, a Merfolk, a Pirate, and a Vampire".
+    pub const fn materials_of_each(filters: &'static [Filter]) -> Chosen {
+        Chosen::materials(Filter::AnyOf(filters), Measure::EachOf(filters))
+    }
 }
 
 impl CostPart {

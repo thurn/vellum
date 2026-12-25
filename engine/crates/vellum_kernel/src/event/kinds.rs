@@ -213,6 +213,10 @@ vellum_card::bit_kinds! {
         /// A card in exile becoming plotted ([`crate::event::Event::BecomesPlotted`]), raised only
         /// in a game whose cards listen to it.
         BecomesPlotted = 50,
+        /// A permanent exiled while its controller activates a craft ability (`vellum_card`'s
+        /// `TriggerEvent::ExiledToCraft`): matched, as "leaves the battlefield" is, before the
+        /// permanent moves (see CR 603.10a).
+        ExiledToCraft = 51,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;
@@ -232,9 +236,13 @@ impl Listens {
     pub const LEAVING: Listens =
         Listens(EventKind::Dies.bit() | EventKind::Leaves.bit() | EventKind::Sacrificed.bit());
     /// The kinds of event matched before any object of the event moves: those of
-    /// [`Listens::LEAVING`], a card leaving a graveyard and cards put into exile.
+    /// [`Listens::LEAVING`], a card leaving a graveyard, cards put into exile and a permanent
+    /// exiled to craft.
     pub const LOOKING_BACK: Listens = Listens(
-        Listens::LEAVING.0 | EventKind::LeavesGraveyard.bit() | EventKind::PutIntoExile.bit(),
+        Listens::LEAVING.0
+            | EventKind::LeavesGraveyard.bit()
+            | EventKind::PutIntoExile.bit()
+            | EventKind::ExiledToCraft.bit(),
     );
     /// The kinds classified from events that [`Event::matched`] classifies as nothing, by
     /// [`Event::matched_secondary`]: the trigger matcher asks for them only in a game whose

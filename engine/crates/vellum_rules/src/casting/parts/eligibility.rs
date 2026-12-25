@@ -207,6 +207,9 @@ pub(in crate::casting) fn payable_through<L: Layout>(
         | Measure::ForGeneric(_)
         | Measure::ForGenericX
         | Measure::ForMana => true,
+        Measure::EachOf(_) => {
+            unreachable!("only craft's materials are one of each kind")
+        }
     }
 }
 
