@@ -1,17 +1,18 @@
 //! The template of a replacement effect's clauses ([`Replacement`]), such as "this land
 //! enters tapped".
 
+mod as_enters;
 mod others_enter;
+mod put_into;
 mod turned_up;
 
 use super::Ctx;
-use super::filters::{Kind, zone_name};
+use super::filters::Kind;
 use super::words::{number, with_article};
 use crate::ability::Ability;
 use crate::characteristics::{Subtype, Supertypes};
 use crate::continuous::{ChosenKind, Replaced, Replacement, Rewrite};
 use crate::cost::CastingKind;
-use crate::counter::CounterKind;
 use crate::effect::Players;
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -454,108 +455,6 @@ impl Ctx {
         ]
     }
 
-    /// "If [objects] would be put into [zone] from anywhere, [instead]."
-    pub(super) fn replaced_put_into(
-        &mut self,
-        objects: Filter,
-        zone: Zone,
-        instead: Zone,
-        counter: Option<CounterKind>,
-    ) -> String {
-        // A card (not a token) owned by an opponent is put into "an opponent's graveyard", as the Leylines say.
-        let opponents_graveyard = zone == Zone::Graveyard
-            && matches!(
-                objects,
-                Filter::Owned(&Players::EachOpponent)
-                    | Filter::All(
-                        &[
-                            Filter::Owned(&Players::EachOpponent),
-                            Filter::Not(&Filter::Token)
-                        ] | &[
-                            Filter::Not(&Filter::Token),
-                            Filter::Owned(&Players::EachOpponent)
-                        ]
-                    )
-            );
-        // "If a card you didn't control would be put into an opponent's graveyard" (Valgavoth,
-        // Terror Eater).
-        let not_controlled = zone == Zone::Graveyard
-            && matches!(
-                objects,
-                Filter::All(&[
-                    Filter::Owned(&Players::EachOpponent),
-                    Filter::Not(&Filter::Token),
-                    Filter::Not(&Filter::Whose(&Players::You)),
-                ])
-            );
-        // "If a card or token would be put into your graveyard from anywhere": a graveyard holds
-        // what its player owns, so the owner says whose it is (Hades, Sorcerer of Eld).
-        let your_graveyard = zone == Zone::Graveyard && objects == Filter::Owned(&Players::You);
-        // "If a card would be put into your graveyard from anywhere": a card, so not a token.
-        let your_card = zone == Zone::Graveyard
-            && matches!(
-                objects,
-                Filter::All(
-                    &[Filter::Owned(&Players::You), Filter::Not(&Filter::Token)]
-                        | &[Filter::Not(&Filter::Token), Filter::Owned(&Players::You)]
-                )
-            );
-        // "If a permanent would be put into a graveyard, exile it instead": the filter is the
-        // battlefield, so the move is from there and Oracle text does not say "from anywhere"
-        // (Samurai of the Pale Curtain).
-        if counter.is_none()
-            && let Some(clause) = self.battlefield_put_into(objects, zone, instead)
-        {
-            return clause;
-        }
-        let from_battlefield = objects == Filter::InZone(Zone::Battlefield);
-        // The face's own move: "If Luminous Phantom would be put into a graveyard from anywhere,
-        // exile it instead." Its filter is its own name, which Oracle says as the card's name.
-        let this_card = matches!(objects, Filter::Named(name) if name == self.name);
-        let what = if from_battlefield {
-            "a permanent".to_owned()
-        } else if this_card {
-            self.this.clone()
-        } else if objects == Filter::Any || your_graveyard {
-            "a card or token".to_owned()
-        } else if opponents_graveyard || your_card {
-            "a card".to_owned()
-        } else if not_controlled {
-            "a card you didn't control".to_owned()
-        } else {
-            let kind = Kind::Card(None);
-            with_article(&self.noun(objects, kind).singular(kind))
-        };
-        let place = match zone {
-            Zone::Graveyard if opponents_graveyard || not_controlled => {
-                "an opponent's graveyard".to_owned()
-            }
-            Zone::Graveyard if your_graveyard || your_card => "your graveyard".to_owned(),
-            Zone::Exile => "exile".to_owned(),
-            zone @ (Zone::Library
-            | Zone::Hand
-            | Zone::Battlefield
-            | Zone::Graveyard
-            | Zone::Stack
-            | Zone::Nowhere
-            | Zone::Merged
-            | Zone::Command) => with_article(zone_name(zone)),
-        };
-        let instead = match (instead, counter) {
-            (Zone::Exile, Some(kind)) => {
-                let counter = with_article(&format!("{} counter", kind.name()));
-                format!("instead exile it with {counter} on it")
-            }
-            (zone, _) => replacement_destination(zone),
-        };
-        let from = if from_battlefield {
-            ""
-        } else {
-            " from anywhere"
-        };
-        format!("if {what} would be put into {place}{from}, {instead}")
-    }
-
     /// A replacement of how many tokens are created or counters are put.
     pub(super) fn replaced_number(&mut self, replaces: Replaced, count: Count) -> String {
         match replaces {
@@ -625,140 +524,6 @@ impl Ctx {
             "if an effect would create one or more tokens under {under} control, it creates {many} \
              instead"
         )
-    }
-
-    /// "This creature enters with N +1/+1 counters on it", or "with a +1/+1 counter on it for
-    /// each instant and sorcery card exiled with it", where the count follows "on it".
-    /// "This creature enters tapped with a stun counter on it": an "enters tapped" replacement
-    /// and, in the same paragraph after it, an "enters with counters" one
-    /// ([`crate::phrases::enters_tapped_with_counters`]).
-    pub(super) fn enters_tapped_with_counters(
-        &mut self,
-        before: &Ability,
-        ability: &Ability,
-    ) -> Option<String> {
-        let (
-            Some(Replacement {
-                rewrite: Rewrite::EntersTapped,
-                ..
-            }),
-            Some(Replacement {
-                rewrite: Rewrite::EntersWithCounters(kind, n),
-                ..
-            }),
-        ) = (before.replacement(), ability.replacement())
-        else {
-            return None;
-        };
-        let this = self.this.clone();
-        let text = self.enters_with_counters(&this, *kind, **n);
-        let text = text.replacen(" enters with ", " enters tapped with ", 1);
-        Some(super::abilities::sentences(&[text]))
-    }
-
-    /// "If you control five or more untapped lands, this creature enters with two +1/+1
-    /// counters and a lifelink counter on it": two "enters with counters" replacements of one
-    /// paragraph with the same condition.
-    pub(super) fn two_counters_under_one_condition(
-        &mut self,
-        before: &Ability,
-        ability: &Ability,
-    ) -> Option<String> {
-        let counters = |a: &Ability| {
-            matches!(
-                a.replacement(),
-                Some(Replacement {
-                    rewrite: Rewrite::EntersWithCounters(..),
-                    ..
-                })
-            )
-        };
-        if !counters(before)
-            || !counters(ability)
-            || before.condition().is_none()
-            || before.condition() != ability.condition()
-        {
-            return None;
-        }
-        let first = self.paragraph(before);
-        let second = self.paragraph(ability);
-        // "If this creature was kicked, it enters with two +1/+1 counters and a trample
-        // counter on it."
-        if first.starts_with("If ") {
-            let first = first.strip_suffix(" on it.")?;
-            let (_, more) = second.split_once(" enters with ")?;
-            return Some(format!("{first} and {more}"));
-        }
-        let (first, condition) = first.strip_suffix('.')?.split_once(" if ")?;
-        let (second, _) = second.strip_suffix('.')?.split_once(" if ")?;
-        let first = first.strip_suffix(" on it")?;
-        let (_, more) = second.split_once(" enters with ")?;
-        let first = match first.strip_prefix("This ") {
-            Some(rest) => format!("this {rest}"),
-            None => first.to_owned(),
-        };
-        Some(format!("If {condition}, {first} and {more}."))
-    }
-
-    /// "Look at an opponent's hand", of one player of several.
-    fn look_at_hand(&mut self, players: Players) -> String {
-        let whose = if players == Players::EachOpponent {
-            "an opponent's".to_owned()
-        } else {
-            self.possessive(players).clone()
-        };
-        format!("look at {whose} hand")
-    }
-
-    /// "As this creature enters, look at an opponent's hand, then choose a card type other
-    /// than creature": a look at a hand and, in the same paragraph after it, a choice, both as
-    /// the permanent enters.
-    pub(super) fn looks_then_chooses(
-        &mut self,
-        before: &Ability,
-        ability: &Ability,
-    ) -> Option<String> {
-        let (Rewrite::LookAtHand(_), Rewrite::Choose(..)) = (
-            before.replacement()?.rewrite,
-            ability.replacement()?.rewrite,
-        ) else {
-            return None;
-        };
-        let look = self.replacement(before).pop()?;
-        let choose = self.replacement(ability).pop()?;
-        let choose = choose.strip_prefix(&format!("as {} enters, ", self.this))?;
-        // Sorcerous Spyglass says "any card name" after a look.
-        let choose = choose.replace("choose a card name", "choose any card name");
-        Some(super::abilities::sentences(&[format!(
-            "{look}, then {choose}"
-        )]))
-    }
-
-    /// "As this land enters, choose a basic land type. Then you may pay 2 life. If you don't, it
-    /// enters tapped.": a choice as the permanent enters and, in the same paragraph after it, an
-    /// "enters tapped unless you pay life" replacement.
-    pub(super) fn chooses_then_may_pay_life(
-        &mut self,
-        before: &Ability,
-        ability: &Ability,
-    ) -> Option<String> {
-        let (
-            Some(Replacement {
-                rewrite: Rewrite::Choose(..),
-                ..
-            }),
-            Some(Replacement {
-                rewrite: Rewrite::EntersTappedUnlessPayLife(n),
-                ..
-            }),
-        ) = (before.replacement(), ability.replacement())
-        else {
-            return None;
-        };
-        let choose = self.paragraph(before);
-        Some(format!(
-            "{choose} Then you may pay {n} life. If you don't, it enters tapped."
-        ))
     }
 
     /// "Land that entered the battlefield under your control this turn".

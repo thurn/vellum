@@ -3970,5 +3970,10 @@
     "label": "A disk cleanup deletes a build directory's shared `debug` profile after every other profile, and measures the directories again before it stops deleting profiles, so deleting hard-linked artifacts no longer counts as freeing space and leads on to deleting every build directory. Cloud containers ran 13 cold builds of 492 to 557 seconds after such cleanups in the 24 hours to 4:30 AM Pacific on December 25, 2026. Judge it by cloud cold builds of 453 units.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Three engine files within 60 lines of the 860-line landing limit (`render/clauses.rs`, `render/replacements.rs` and `derive/mod.rs`) now keep their stable methods in submodules, so a finished change is no longer refused when its lines join what landed meanwhile. Judge it by landings that `source:file-length` refuses on these files.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]
