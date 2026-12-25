@@ -4880,5 +4880,23 @@
     "card": "Invasion of Arcavios",
     "scenario": "generated 1: cast from hand",
     "gap": "Vellum offers a card from outside the game first and then asks which of the library and graveyard to search. XMage asks in its own way, so the script's skipped target is left over."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cemetery Tampering",
+    "scenario": "generated 28: dig through 5 distinct cards and draw next turn from hand",
+    "gap": "The script gives no answer to the upkeep's \"you may mill three cards\" while it passes turns. Vellum mills and the oracle declines, so the graveyards differ."
+  },
+  {
+    "oracle": "forge",
+    "card": "Cemetery Tampering",
+    "scenario": "generated 28: dig through 5 distinct cards and draw next turn from hand",
+    "gap": "The script gives no answer to the upkeep's \"you may mill three cards\" while it passes turns. Vellum mills and the oracle declines, so the graveyards differ."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Arcane Bombardment",
+    "scenario": "Arcane Bombardment exiles a card and casts a copy of it",
+    "gap": "XMage asks which copies to cast as one card choice, not as a yes or no for each, so the script's \"yes\" is left over."
   }
 ]

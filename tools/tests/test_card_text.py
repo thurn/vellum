@@ -101,6 +101,10 @@ def compared(oracle: str, rendered: str) -> Diff:
         ),
         ("They lose 3 life.", "That player loses 3 life."),
         (
+            "Citizens you control get an additional +1/+1 until end of turn.",
+            "Citizens you control get +1/+1 until end of turn.",
+        ),
+        (
             "Return it with two additional +1/+1 counters on it.",
             "Return it with two +1/+1 counters on it.",
         ),
