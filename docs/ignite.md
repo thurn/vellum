@@ -1933,9 +1933,9 @@ Rules for cores:
   them as a landing does, and its own grant gives none back. The `tip` and
   `batch` floors still hold, so `master` and experiments keep moving. A
   `justiciar` ticket's `ignite test` or `ignite check`, and any `ignite run`,
-  stops being urgent after 15 minutes, as described above. A run's
-  `spec.json` records the urgency of its grant, and is left without the field
-  when the grant had none.
+  stops being urgent after 15 minutes, as described above. A run's `spec.json`
+  records the urgency of its grant, and is left without the field when the grant
+  had none.
 
 - A `train-repair` ticket's commands are urgent only while its train is
   verifying or repairing and still needs the repair. The daemon asks the hub at
