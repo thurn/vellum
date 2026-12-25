@@ -1,0 +1,728 @@
+{
+ "Rukh Egg": {
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "CreateDelayedTrigger",
+      "condition": {
+       "type": "AtNextPhase",
+       "phase": "End"
+      },
+      "effect": {
+       "kind": "Spell",
+       "effect": {
+        "type": "Token",
+        "name": "Bird",
+        "power": {
+         "type": "Fixed",
+         "value": 4
+        },
+        "toughness": {
+         "type": "Fixed",
+         "value": 4
+        },
+        "types": [
+         "Creature",
+         "Bird"
+        ],
+        "colors": [
+         "Red"
+        ],
+        "keywords": [
+         "Flying"
+        ],
+        "tapped": false,
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "owner": {
+         "type": "Controller"
+        },
+        "enters_attacking": false
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      "uses_tracked_set": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": "Battlefield",
+    "destination": "Graveyard",
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ dies, create a 4/4 red Bird creature token with flying at the beginning of the next end step.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "Tribble Cluster": {
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Tribble",
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "types": [
+       "Creature",
+       "Tribble"
+      ],
+      "colors": [
+       "White"
+      ],
+      "keywords": [],
+      "tapped": false,
+      "count": {
+       "type": "Ref",
+       "qty": {
+        "type": "Power",
+        "scope": {
+         "type": "Source"
+        }
+       }
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false,
+      "static_abilities": [
+       {
+        "mode": "CantBlock",
+        "affected": {
+         "type": "SelfRef"
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "~ can't block"
+       }
+      ]
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": "Battlefield",
+    "destination": "Graveyard",
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ dies, create X 1/1 white Tribble creature tokens with \"~ can't block,\" where X is ~'s power.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "Big Apple, 3 a.m.": {
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Token",
+     "name": "Rat",
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "types": [
+      "Creature",
+      "Rat"
+     ],
+     "colors": [
+      "Black"
+     ],
+     "keywords": [],
+     "tapped": false,
+     "count": {
+      "type": "Ref",
+      "qty": {
+       "type": "PlayerCount",
+       "filter": {
+        "type": "Opponent"
+       }
+      }
+     },
+     "owner": {
+      "type": "Controller"
+     },
+     "enters_attacking": false
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 5
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{5}, {T}: Create a 1/1 black Rat creature token for each opponent you have.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "Forbidden Friendship": {
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Token",
+     "name": "Dinosaur",
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "types": [
+      "Creature",
+      "Dinosaur"
+     ],
+     "colors": [
+      "Red"
+     ],
+     "keywords": [
+      "Haste"
+     ],
+     "tapped": false,
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "owner": {
+      "type": "Controller"
+     },
+     "enters_attacking": false,
+     "additional_members": [
+      {
+       "type": "Token",
+       "name": "Human Soldier",
+       "power": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "toughness": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "types": [
+        "Creature",
+        "Human",
+        "Soldier"
+       ],
+       "colors": [
+        "White"
+       ],
+       "keywords": [],
+       "tapped": false,
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "owner": {
+        "type": "Controller"
+       },
+       "enters_attacking": false
+      }
+     ]
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Create a 1/1 red Dinosaur creature token with haste and a 1/1 white Human Soldier creature token.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "Formless Genesis": {
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Token",
+     "name": "Shapeshifter",
+     "power": {
+      "type": "Quantity",
+      "value": {
+       "type": "Ref",
+       "qty": {
+        "type": "ZoneCardCount",
+        "zone": "Graveyard",
+        "card_types": [
+         "Land"
+        ],
+        "scope": "Controller"
+       }
+      }
+     },
+     "toughness": {
+      "type": "Quantity",
+      "value": {
+       "type": "Ref",
+       "qty": {
+        "type": "ZoneCardCount",
+        "zone": "Graveyard",
+        "card_types": [
+         "Land"
+        ],
+        "scope": "Controller"
+       }
+      }
+     },
+     "types": [
+      "Creature",
+      "Shapeshifter"
+     ],
+     "colors": [],
+     "keywords": [
+      "Changeling",
+      "Deathtouch"
+     ],
+     "tapped": false,
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "owner": {
+      "type": "Controller"
+     },
+     "enters_attacking": false
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Create an X/X colorless Shapeshifter creature token with changeling and deathtouch, where X is the number of land cards in your graveyard.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "Spike Breeder": {
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Token",
+     "name": "Spike",
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "types": [
+      "Creature",
+      "Spike"
+     ],
+     "colors": [
+      "Green"
+     ],
+     "keywords": [],
+     "tapped": false,
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "owner": {
+      "type": "Controller"
+     },
+     "enters_attacking": false
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 2
+       }
+      },
+      {
+       "type": "RemoveCounter",
+       "count": 1,
+       "counter_type": {
+        "type": "OfType",
+        "data": "P1P1"
+       },
+       "target": null,
+       "selection": "SingleObject"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{2}, Remove a +1/+1 counter from ~: Create a 1/1 green Spike creature token.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "Liberated Livestock": {
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Cat",
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "types": [
+       "Creature",
+       "Cat"
+      ],
+      "colors": [
+       "White"
+      ],
+      "keywords": [
+       "Lifelink"
+      ],
+      "tapped": false,
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false,
+      "additional_members": [
+       {
+        "type": "Token",
+        "name": "Bird",
+        "power": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "toughness": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "types": [
+         "Creature",
+         "Bird"
+        ],
+        "colors": [
+         "White"
+        ],
+        "keywords": [
+         "Flying"
+        ],
+        "tapped": false,
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "owner": {
+         "type": "Controller"
+        },
+        "enters_attacking": false
+       },
+       {
+        "type": "Token",
+        "name": "Ox",
+        "power": {
+         "type": "Fixed",
+         "value": 2
+        },
+        "toughness": {
+         "type": "Fixed",
+         "value": 4
+        },
+        "types": [
+         "Creature",
+         "Ox"
+        ],
+        "colors": [
+         "White"
+        ],
+        "keywords": [],
+        "tapped": false,
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "owner": {
+         "type": "Controller"
+        },
+        "enters_attacking": false
+       }
+      ]
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "ChangeZone",
+       "origin": null,
+       "destination": "Battlefield",
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         {
+          "Subtype": "Aura"
+         }
+        ],
+        "controller": "You",
+        "properties": [
+         {
+          "type": "InAnyZone",
+          "zones": [
+           "Hand",
+           "Graveyard"
+          ]
+         }
+        ]
+       },
+       "owner_library": false,
+       "enter_transformed": false,
+       "enter_tapped": false,
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": {
+       "kind": "Spell",
+       "effect": {
+        "type": "Attach",
+        "target": {
+         "type": "ParentTarget"
+        },
+        "selection": {
+         "at_resolution": {}
+        }
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": true,
+      "target_choice_timing": "Resolution",
+      "repeat_for": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectCount",
+        "filter": {
+         "type": "TrackedSetFiltered",
+         "id": 0,
+         "filter": {
+          "type": "Typed",
+          "type_filters": [],
+          "controller": null,
+          "properties": [
+           {
+            "type": "InZone",
+            "zone": "Battlefield"
+           }
+          ]
+         }
+        }
+       }
+      },
+      "repeat_timing": "SimultaneousInstances",
+      "forward_result": true,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": "Battlefield",
+    "destination": "Graveyard",
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ dies, create a 1/1 white Cat creature token with lifelink, a 1/1 white Bird creature token with flying, and a 2/4 white Ox creature token. For each of those tokens, you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "Mutable Explorer": {
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Mutavault",
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "types": [
+       "Land"
+      ],
+      "colors": [],
+      "keywords": [],
+      "tapped": true,
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, create a tapped Mutavault token.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ }
+}
