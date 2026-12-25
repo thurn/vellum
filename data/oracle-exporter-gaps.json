@@ -3446,5 +3446,23 @@
     "card": "Plaguebearer",
     "scenario": "generated 9: activate ability 0 on the battlefield with regeneration shields",
     "gap": "Vellum taps Dryad Arbor for the last mana. Its mana ability comes from its land type and not from its text, so the scenario's card facts have no ability to name, and the exporter leaves the tap out."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ezrim, Agency Chief",
+    "scenario": "generated 10: sacrifice exact fodder for ability 1 on the battlefield",
+    "gap": "The script's activation of the sacrifice ability puts nothing on Forge's stack, so the following Resolve finds it empty."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ezrim, Agency Chief",
+    "scenario": "generated 14: sacrifice exact targeted fodder for ability 1 on the battlefield",
+    "gap": "The script's activation of the sacrifice ability puts nothing on Forge's stack, so the following Resolve finds it empty."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ezrim, Agency Chief",
+    "scenario": "generated 15: sacrifice exact targeted fodder for ability 1 on the battlefield",
+    "gap": "The script's activation of the sacrifice ability puts nothing on Forge's stack, so the following Resolve finds it empty."
   }
 ]
