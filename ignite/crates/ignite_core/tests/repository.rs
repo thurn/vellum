@@ -97,6 +97,23 @@ fn every_build_family_is_required_by_the_candidate_and_skipped_only_when_another
     }
 }
 
+/// The Python families read only the Python projects, so a landing that changes neither runs
+/// none of them, and one that changes either still starts `pyre` early.
+#[test]
+fn the_python_families_block_only_changes_to_what_they_read() {
+    let mut manifest = manifests();
+    manifest.apply_gate_policy(true);
+    for name in ["black", "pyre"] {
+        let family = &manifest.families[name].family;
+        let runs = |path: &str| family.always_for(&[path.to_owned()]);
+        assert!(!runs("engine/crates/vellum_kernel/src/lib.rs"), "{name}");
+        assert!(runs("tools/src/vellum_tools/draft.py"), "{name}");
+        assert!(runs("efficiency/tests/test_x.py"), "{name}");
+        assert!(runs("ignite/checks/python.toml"), "{name}");
+    }
+    assert!(manifest.families["pyre"].family.early);
+}
+
 /// `listing_excludes` lets a gate skip a listing without running its filterset, so the two must
 /// name the same packages: a filterset that leaves whole packages out writes them first, as
 /// `!(package(a)|package(b))`.

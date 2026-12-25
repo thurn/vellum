@@ -19,6 +19,8 @@ adapter = "jsonl"
 platforms = "any"
 needs = ["python-env"]
 always = true
+# Only for a change to what it reads, or to this file, which holds its command: see `pyre`.
+always_when = ["tools/**", "efficiency/**", "ignite/checks/python.toml"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.python list black"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.python run black {checks}"
 inputs = [
@@ -50,6 +52,11 @@ adapter = "jsonl"
 platforms = "any"
 needs = ["python-env"]
 always = true
+# Only for a change to what it reads, or to this file, which holds its command. Without this,
+# every landing that rebased over a `tools/` commit missed the cached result and ran it on
+# `staging`'s Python, at the gate and again on the replay: 344 runs in 6 hours to 12:33 AM
+# Pacific on 2026-12-25, with no failure.
+always_when = ["tools/**", "efficiency/**", "ignite/checks/python.toml"]
 # A build check: a failure means the code does not type-check, so the tip round ends after it.
 builds = true
 # A landing's gate starts it beside the listing builds, for the reason beside `clippy` in
