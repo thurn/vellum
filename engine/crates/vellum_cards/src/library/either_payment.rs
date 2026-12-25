@@ -1,12 +1,12 @@
 //! "You may discard a card or pay {2}. When you do, ..." as an ability resolves (see CR 118.12):
 //! one question over the ways its player can pay, and a way to decline. Anthropede destroys a
-//! Room this way.
+//! Room this way. "You may sacrifice an artifact or discard a card" offers each thing to pay with.
 
-use vellum_engine::{DecisionKind, Zone};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
-use crate::names;
+use crate::{names, props};
 
 const ANTHROPEDE: &str = names::ANTHROPEDE;
 const ROOM: &str = names::GRAND_ENTRYWAY_ELEGANT_ROTUNDA;
@@ -124,4 +124,76 @@ pub const PAYMENTS: &[Scenario] = &[
         ]),
 ];
 
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(ANTHROPEDE, PAYMENTS)];
+const RECKLESS: &str = names::RECKLESS_DETECTIVE;
+const SWORDS: &str = names::SWORDS_TO_PLOWSHARES;
+const THOPTER: &str = props::COLORLESS_CREATURE.card;
+
+/// "You may sacrifice an artifact or discard a card. If you do, draw a card and this creature gets
+/// +2/+0 until end of turn." The payment draws whether or not the creature is still there.
+const AS_IT_ATTACKS: &[Scenario] = &[
+    Scenario::new("An attacker's controller sacrifices an artifact, draws and makes it larger")
+        .battlefield(P0, &[RECKLESS, THOPTER])
+        .hand(P0, &[PLAINS])
+        .library(P0, &[ISLAND, ISLAND])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(RECKLESS),
+            ME.done_attacking(),
+            Resolve,
+            ME.chooses(DecisionKind::ChooseUpTo, THOPTER),
+            ME.has(Zone::Graveyard, THOPTER, 1),
+            ME.has_cards(Zone::Hand, 2),
+            ME.pt(RECKLESS, 2, 3),
+            advance_to(2, TurnStep::Upkeep),
+            ME.pt(RECKLESS, 0, 3),
+        ]),
+    Scenario::new("An attacker's controller discards a card, draws and makes it larger")
+        .battlefield(P0, &[RECKLESS])
+        .hand(P0, &[PLAINS])
+        .library(P0, &[ISLAND, ISLAND])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(RECKLESS),
+            Resolve,
+            ME.chooses(DecisionKind::ChooseUpTo, PLAINS),
+            ME.has(Zone::Graveyard, PLAINS, 1),
+            ME.has(Zone::Hand, ISLAND, 1),
+            ME.pt(RECKLESS, 2, 3),
+        ]),
+    Scenario::new("An attacker's controller pays neither cost, and nothing happens")
+        .battlefield(P0, &[RECKLESS])
+        .hand(P0, &[PLAINS])
+        .library(P0, &[ISLAND, ISLAND])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(RECKLESS),
+            Resolve,
+            ME.done_picking(),
+            ME.has(Zone::Hand, PLAINS, 1),
+            ME.has_cards(Zone::Hand, 1),
+            ME.pt(RECKLESS, 0, 3),
+        ]),
+    Scenario::new("The cost of an attacker that has left is still paid, and draws")
+        .interaction(&[SWORDS])
+        .battlefield(P0, &[RECKLESS, PLAINS])
+        .hand(P0, &[SWORDS, ISLAND])
+        .library(P0, &[FOREST, FOREST])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(RECKLESS),
+            ME.casts(SWORDS),
+            Resolve,
+            ME.has(Zone::Exile, RECKLESS, 1),
+            Resolve,
+            ME.chooses(DecisionKind::ChooseUpTo, ISLAND),
+            ME.has(Zone::Graveyard, ISLAND, 1),
+            ME.has(Zone::Hand, FOREST, 1),
+        ]),
+];
+
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
+    &[(ANTHROPEDE, PAYMENTS), (RECKLESS, AS_IT_ATTACKS)];

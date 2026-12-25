@@ -96,12 +96,13 @@ fn number_for(
     let kind = RuleKind::of(rule)?;
     let of_players = kind.of_players();
     let is_static = ability.kind() == AbilityKind::Static;
-    // Only the static ability of the blocker itself keeps its reader on the blocker.
+    // A static ability of the blocker, or of what is attached to it, is still there to read its
+    // controller and words from. An effect that has resolved leaves only the rule's number.
     if let Governed::BlocksOnly {
         blockers,
         attackers,
     } = rule.what
-        && !(is_static && blockers == Objects::This)
+        && !(is_static && matches!(blockers, Objects::This | Objects::AttachedTo))
         && reads_block_rule_source(*attackers)
     {
         return Err(Unchecked::Filter);

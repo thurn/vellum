@@ -185,6 +185,8 @@ PHRASES: list[tuple[str, str]] = [
         r"turn\b",
         "costs {1} less to cast for each 1 life your opponent have lost thi turn",
     ),
+    # Without teams, each other player is an opponent.
+    (r"\bfor each other player\b", "for each opponent"),
     # Every opponent is not the same as one of them ("target opponent", "an opponent"). The two
     # agree only in a game of two players, so XMage and Forge cannot tell them apart in one.
     (r"\b(?:each opponent|(?:your )?opponents)\b", EVERY_OPPONENT),

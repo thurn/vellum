@@ -386,6 +386,10 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
             "Whenever ~ attacks, that player loses half their life, rounded up.",
         ),
         (
+            "For each other player, exile up to one target creature that player controls.",
+            "For each opponent, exile up to one target creature that player controls.",
+        ),
+        (
             "Exile it. You may play that card from exile this turn.",
             "Exile it. You may play that card this turn.",
         ),

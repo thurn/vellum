@@ -40,6 +40,7 @@ from .xmage_optional import (
     offered_card,
     optional_answer,
     pays_without_asking,
+    exiles_chosen_graveyard_card,
     optional_pick,
     pick_hand_put,
     skipped_zones,
@@ -453,7 +454,11 @@ def queue_answer(
     elif (
         kind == "ChooseObject"
         and card is not None
-        and exporter.cards.chooses_exiled_card_with_counter(resolving)
+        and (
+            exporter.cards.chooses_exiled_card_with_counter(resolving)
+            or p.purpose == "choose"
+            and exiles_chosen_graveyard_card(exporter, resolving)
+        )
     ):
         # XMage reads this resolution choice from the choice queue.
         exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")

@@ -142,7 +142,8 @@ pub enum ClassifiedTrigger {
         from: Option<Zone>,
     },
     LeavesGraveyard,
-    /// Cards go to exile from the zones of the set ([`TriggerEvent::PutIntoExile`]).
+    /// Cards, or permanents and cards, go to exile from the zones of the set
+    /// ([`TriggerEvent::PutIntoExile`], [`TriggerEvent::PermanentOrCardPutIntoExile`]).
     PutIntoExile {
         from: ZoneSet,
     },
@@ -313,7 +314,8 @@ impl ClassifiedTrigger {
             TriggerEvent::Discards => Self::Discard,
             TriggerEvent::PutIntoGraveyard { from } => Self::PutIntoGraveyard { from },
             TriggerEvent::LeavesGraveyard => Self::LeavesGraveyard,
-            TriggerEvent::PutIntoExile { from } => Self::PutIntoExile { from },
+            TriggerEvent::PutIntoExile { from }
+            | TriggerEvent::PermanentOrCardPutIntoExile { from } => Self::PutIntoExile { from },
             TriggerEvent::Draws(draws) => Self::Draw(draws),
             TriggerEvent::State(condition) => Self::State(condition),
             TriggerEvent::BecomesTarget => Self::Targeted(TargetedTrigger::BecomesTarget),

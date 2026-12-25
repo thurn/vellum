@@ -236,6 +236,8 @@ impl Ctx {
             None if objects == Objects::This && !self.in_graveyard => {
                 (self.objects(objects), Kind::Permanent)
             }
+            // "As long as it's a Detective you control", of enchanted creature.
+            None if objects == Objects::AttachedTo => (self.objects(objects), Kind::Permanent),
             // "If the discarded card wasn't a land card".
             None if matches!(objects, Objects::Paid(crate::CostAction::Discard)) => {
                 (self.objects(objects), Kind::Card(None))

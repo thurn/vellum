@@ -1,6 +1,6 @@
 //! Wording of an instruction that depends on a permanent being attached, and of the conditions
 //! "if you didn't create a token this way" and "if you lost life this way" after an instruction
-//! that may do so; and of the two halves of an Aura that gains umbra armor "otherwise".
+//! that may do so; and of what an Aura says of its creature under a condition and "otherwise".
 
 use super::Ctx;
 use super::conditions::kind_of;
@@ -10,14 +10,21 @@ use crate::effect::{Condition, Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
+    /// What an Aura says of the creature it is attached to under a condition and "otherwise", and
+    /// how many of `abilities` that text says.
+    pub(super) fn attached_otherwise(
+        &mut self,
+        abilities: &[crate::Ability],
+    ) -> Option<(String, usize)> {
+        self.umbra_armor_otherwise(abilities)
+            .or_else(|| self.attached_or_otherwise(abilities))
+    }
+
     /// "As long as another player controls enchanted creature, it can't attack or block.
     /// Otherwise, this Aura has umbra armor.": two static abilities under opposite conditions,
     /// a ban on the enchanted creature unless you control it and umbra armor while you do. How
     /// many abilities the text says is the second value.
-    pub(super) fn umbra_armor_otherwise(
-        &mut self,
-        abilities: &[crate::Ability],
-    ) -> Option<(String, usize)> {
+    fn umbra_armor_otherwise(&mut self, abilities: &[crate::Ability]) -> Option<(String, usize)> {
         let [ban, armor, ..] = abilities else {
             return None;
         };
@@ -39,6 +46,43 @@ impl Ctx {
                 self.this,
             ),
             2,
+        ))
+    }
+
+    /// "Enchanted creature gets +2/+2 as long as it's a Detective you control. Otherwise, it has
+    /// base power and toughness 1/1 and can't block Detectives.": a static ability under a
+    /// condition on the creature, and one more with a rule change under the opposite condition.
+    /// How many abilities the text says is the second value.
+    fn attached_or_otherwise(&mut self, abilities: &[crate::Ability]) -> Option<(String, usize)> {
+        let [while_it_is, otherwise, rule, ..] = abilities else {
+            return None;
+        };
+        let (first, second) = (while_it_is.layer()?, otherwise.layer()?);
+        let changed = rule.rule()?;
+        let condition = first.condition?;
+        let opposite = |other: Option<&Condition>| matches!(other, Some(Condition::Not(c)) if **c == condition);
+        if !matches!(condition, Condition::Is(Objects::AttachedTo, _))
+            || first.affected != Objects::AttachedTo
+            || second.affected != Objects::AttachedTo
+            || !opposite(second.condition.as_ref())
+            || !opposite(rule.condition())
+        {
+            return None;
+        }
+        let who = self.objects(Objects::AttachedTo);
+        let is = self.condition(condition);
+        let is = is.strip_prefix(&who)?.strip_prefix(" is ")?;
+        let gets = self.layered(first);
+        let has = self.layered(second);
+        let has = has.strip_prefix(&who)?;
+        let ruled = self.rule_change(changed);
+        let ruled = ruled.strip_prefix(&who)?;
+        Some((
+            super::abilities::sentences(&[
+                format!("{gets} as long as it's {is}"),
+                format!("otherwise, it{has} and{ruled}"),
+            ]),
+            3,
         ))
     }
 

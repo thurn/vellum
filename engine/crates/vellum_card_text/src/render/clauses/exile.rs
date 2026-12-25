@@ -73,6 +73,10 @@ impl Ctx {
             return None;
         };
         let unsaid = |ctx: &Ctx, n: crate::SpecIx| ctx.mentioned.get(n.index()) == Some(&false);
+        // "Exile target creature you control. For each other player, exile up to one ..."
+        if !self.per_lead(*other).is_empty() {
+            return None;
+        }
         if a == b || !unsaid(self, a) || !unsaid(self, b) {
             return None;
         }

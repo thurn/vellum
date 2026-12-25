@@ -363,6 +363,17 @@ pub enum TriggerEvent {
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
     PutIntoExile { from: ZoneSet },
+    /// "Whenever one or more [permanents] and/or [cards in a graveyard] are put into exile": as
+    /// [`TriggerEvent::PutIntoExile`], but a token among them triggers it too, since a creature is
+    /// a creature whether or not a card represents it ([CR 111.1]): "Some effects put tokens onto
+    /// the battlefield. A token is a marker used to represent any permanent that isn't
+    /// represented by a card." Kaya, Spirits' Justice.
+    ///
+    /// The effect of either event can name the cards of that batch, in exile, as
+    /// [`Objects::Carried`], and no token is among those.
+    ///
+    /// [CR 111.1]: https://yawgatog.com/resources/magic-rules/#R1111
+    PermanentOrCardPutIntoExile { from: ZoneSet },
     /// "When [subject] dies or is put into exile": it goes from the battlefield to a graveyard
     /// or to exile, and to no other zone. It is a leaves-the-battlefield ability, which looks
     /// back in time ([CR 603.10a]): "Some zone-change triggers look back in time. These are

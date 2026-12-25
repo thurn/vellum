@@ -395,6 +395,32 @@ impl<L: Layout> State<L> {
         Ok(info)
     }
 
+    /// `info`, of a "one or more ... are put into exile" ability that triggers before they move,
+    /// naming the object each card in `arriving` becomes there ([`State::moved_ref`], see
+    /// CR 400.7e), as a group of their own even when there is one. With none, what the ability
+    /// carries is what `info` names, which is gone once it has moved.
+    #[cold]
+    #[inline(never)]
+    pub fn carry_arriving(
+        &mut self,
+        mut info: TriggerInfo<L>,
+        arriving: Bitboard<L::Slot>,
+    ) -> Result<TriggerInfo<L>, Full> {
+        if arriving.is_empty() {
+            return Ok(info);
+        }
+        let group = self.free_group()?;
+        for slot in arriving.iter() {
+            self.carried_objects.push(CarriedObject {
+                group,
+                object: self.moved_ref(slot),
+                ..CarriedObject::default()
+            })?;
+        }
+        info.subject = group;
+        Ok(info)
+    }
+
     /// Whether a "one or more permanents enter" ability carries `object`
     /// ([`State::carry_entrants`]).
     pub(crate) fn carries_entrant(&self, object: ObjectRef<L>) -> bool {

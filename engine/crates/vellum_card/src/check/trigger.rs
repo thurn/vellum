@@ -124,6 +124,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 | TriggerEvent::PutIntoGraveyard { .. }
                 | TriggerEvent::LeavesGraveyard
                 | TriggerEvent::PutIntoExile { .. }
+                | TriggerEvent::PermanentOrCardPutIntoExile { .. }
                 | TriggerEvent::BecomesTapped
                 | TriggerEvent::DealtExcessNoncombatDamage
                 | TriggerEvent::UntapsInUntapStep
@@ -138,8 +139,8 @@ const fn batches(trigger: &crate::Trigger) -> bool {
 
 /// Whether `objects`, [`Objects::Carried`] or [`Objects::CarriedYouControl`], are what the trigger
 /// of `ability` leaves it: what a delayed ability was made to carry, the attackers of "whenever
-/// you attack", the Aura or Equipment that became attached, or every permanent of "whenever one
-/// or more ... enter".
+/// you attack", the Aura or Equipment that became attached, every permanent of "whenever one
+/// or more ... enter", or every card of "whenever one or more ... are put into exile".
 pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
     let Some(trigger) = ability.trigger() else {
         return Err(Malformed::Carried);
@@ -149,7 +150,8 @@ pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
             trigger.event,
             TriggerEvent::PlayerAttacks(_) | TriggerEvent::BecomesAttached { .. }
         )
-        || (trigger.is_batched_entry() && matches!(objects, Objects::Carried))
+        || ((trigger.is_batched_entry() || trigger.is_batched_exile())
+            && matches!(objects, Objects::Carried))
     {
         Ok(())
     } else {
@@ -164,7 +166,9 @@ const fn exiles_looked_back_on(trigger: &crate::Trigger) -> bool {
     const LOOKED_BACK: ZoneSet = ZoneSet::BATTLEFIELD
         .union(ZoneSet::GRAVEYARD)
         .union(ZoneSet::LIBRARY);
-    if let TriggerEvent::PutIntoExile { from } = trigger.event {
+    if let TriggerEvent::PutIntoExile { from }
+    | TriggerEvent::PermanentOrCardPutIntoExile { from } = trigger.event
+    {
         trigger.batched
             && !from.is_empty()
             && LOOKED_BACK.includes(from)
