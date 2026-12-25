@@ -341,6 +341,17 @@ fn said_to_be_silent<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> b
     })
 }
 
+/// Whether the permanent in `slot`, which has just entered, causes a waiting delayed ability of
+/// `source` not to trigger by entering ([`is_silent`], [`is_silent_to`]).
+pub(crate) fn entry_is_silent<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    source: Option<ObjectRef<L>>,
+) -> bool {
+    is_silent(s, t, slot) || is_silent_to(s, t, slot, source)
+}
+
 /// Whether some permanent says that the permanent in `slot`, which has just entered, causes no
 /// ability of the permanent `source` to trigger ([`Governed::EnteringCausesNoTriggersOf`]). Each is
 /// read as it is now, as [`is_silent`] reads them. An ability of anything but a permanent on the

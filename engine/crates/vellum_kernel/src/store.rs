@@ -100,6 +100,11 @@ pub enum Duration {
     /// "can't block" that suspecting it gives: it ends as an effect makes the permanent no longer
     /// suspected ([`State::end_suspected`]), or as the permanent leaves the battlefield.
     WhileSuspected,
+    /// "During its controller's next combat phase", of a rule change on one permanent, before
+    /// that phase has begun: it changes nothing yet ([`State::effect_rules_on`]). As a combat
+    /// phase of the turn of whoever controls the permanent then begins, it becomes "until end of
+    /// combat" ([`State::begin_awaited_combat`]).
+    ControllersNextCombat,
 }
 
 const _: () = assert!(size_of::<Duration>() == 1);
@@ -162,7 +167,8 @@ impl Duration {
             | Duration::WhileCounter
             | Duration::UntilNextEndStep
             | Duration::WhileTapped
-            | Duration::WhileSuspected => false,
+            | Duration::WhileSuspected
+            | Duration::ControllersNextCombat => false,
         }
     }
 
@@ -193,6 +199,7 @@ impl Duration {
             Duration::WhileTapped => 12,
             Duration::WhileSuspected => 13,
             Duration::UntilCastFromExile => 14,
+            Duration::ControllersNextCombat => 15,
         }
     }
 
@@ -229,6 +236,7 @@ impl Duration {
             Duration::UntilNextEndStep => "until the next end step".to_owned(),
             Duration::WhileTapped => "while it stays tapped".to_owned(),
             Duration::WhileSuspected => "while it stays suspected".to_owned(),
+            Duration::ControllersNextCombat => "during its controller's next combat".to_owned(),
         }
     }
 }

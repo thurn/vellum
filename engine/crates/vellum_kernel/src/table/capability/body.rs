@@ -386,6 +386,7 @@ fn duration_capabilities(duration: vellum_card::Duration) -> Capabilities {
                 | Duration::WhileAffectedTapped
                 | Duration::WhileAttachedToIt(_)
                 | Duration::EndOfCombat
+                | Duration::ControllersNextCombat
         ),
         Capability::BoundDurations,
     ) | Capabilities::when(

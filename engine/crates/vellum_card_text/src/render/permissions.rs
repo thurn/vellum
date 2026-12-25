@@ -123,6 +123,9 @@ impl Ctx {
             }
             Duration::WhileAttached => "until it becomes unattached, ".to_owned(),
             Duration::EndOfCombat => "until end of combat, ".to_owned(),
+            Duration::ControllersNextCombat => {
+                "during its controller's next combat phase, ".to_owned()
+            }
             Duration::UntilAnotherExiledWithThis => {
                 format!("until you exile another card with {}, ", self.this)
             }
@@ -281,6 +284,13 @@ impl Ctx {
     /// "Target creature can't attack or block this turn" and "target creature attacks this
     /// turn if able".
     fn combat_this_turn(&mut self, rule: &RuleChange, duration: Duration) -> Option<String> {
+        if let (Governed::MustAttack(objects), Duration::ControllersNextCombat) =
+            (rule.what, duration)
+        {
+            return Some(
+                self.attacks_if_able(objects, "during its controller's next combat phase"),
+            );
+        }
         if duration != Duration::EndOfTurn {
             return None;
         }
@@ -602,6 +612,7 @@ impl Ctx {
             }
             Duration::EndOfCombat
             | Duration::UntilThisCardCastFromExile
+            | Duration::ControllersNextCombat
             | Duration::WhileSource(_)
             | Duration::WhileAffectedHas(_)
             | Duration::WhileAffectedTapped

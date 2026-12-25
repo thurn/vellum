@@ -10,7 +10,9 @@ use crate::table::capability::{Capabilities, Capability};
 pub(super) fn draw_facts(trigger: &Trigger) -> Capabilities {
     if let TriggerEvent::Draws(draws) = trigger.event {
         match draws {
-            Draws::ExceptFirstInDrawStep => return Capability::DrewInDrawStep.bit(),
+            Draws::ExceptFirstInDrawStep | Draws::FirstInDrawStep => {
+                return Capability::DrewInDrawStep.bit();
+            }
             Draws::Nth(_) | Draws::FirstTo(_) => return Capability::CardsDrawn.bit(),
             Draws::Each => {}
         }

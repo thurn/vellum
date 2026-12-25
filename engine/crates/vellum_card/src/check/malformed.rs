@@ -418,6 +418,14 @@ pub enum Malformed {
     /// [`crate::Duration::UntilThisCardCastFromExile`] on an instruction other than an
     /// [`Effect::Modify`] that changes no controller.
     UntilCastFromExile,
+    /// [`crate::Duration::ControllersNextCombat`] on an instruction other than an
+    /// [`Effect::ChangeRule`] with [`crate::Governed::MustAttack`] of a target or of what the
+    /// instruction before acted on.
+    ControllersNextCombat,
+    /// A [`crate::TriggerEvent::ReturnedByThis`] trigger that is not "when an exiled card enters
+    /// under your control this way" ([`crate::Trigger::returned_by_this`]): it is delayed, with no
+    /// duration, and about no card in particular.
+    ReturnedByThis,
     /// [`crate::Duration::WhileAttachedToIt`] on an instruction other than a change of control
     /// ([`Effect::Modify`]) or an [`Effect::BecomeCopy`], or kept by other objects than
     /// [`crate::Objects::This`] and [`crate::Objects::Carried`].

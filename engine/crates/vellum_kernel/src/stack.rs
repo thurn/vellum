@@ -544,6 +544,15 @@ impl<L: Layout> State<L> {
         self.triggers.remove(index)
     }
 
+    /// Discards the waiting triggers of the ability of `trigger`, from the same source, that carry
+    /// the same amount as it: the other events that one delayed ability could have triggered on.
+    #[cold]
+    #[inline(never)]
+    pub fn discard_triggers_like(&mut self, trigger: &PendingTrigger<L>) {
+        self.triggers
+            .retain(|tr| tr.of != trigger.of || tr.info.amount != trigger.info.amount);
+    }
+
     /// Whether `trigger`'s controller has left the game, so that it is never put on the stack
     /// (see [CR 800.4d]): "If a triggered ability that would be controlled by a player who has
     /// left the game would be put onto the stack, it isn't put on the stack." Always false in

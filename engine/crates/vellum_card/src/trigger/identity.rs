@@ -150,6 +150,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::CombatDamageBatch
             | TriggerEvent::CombatDamageBatchOrBattle
             | TriggerEvent::Reflexive
+            | TriggerEvent::ReturnedByThis
             | TriggerEvent::Exploits
             | TriggerEvent::Trains
             | TriggerEvent::BecomesTapped
@@ -267,6 +268,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::BecomesMonstrous
             | TriggerEvent::BecomesPlotted
             | TriggerEvent::Reflexive
+            | TriggerEvent::ReturnedByThis
             | TriggerEvent::Exploits
             | TriggerEvent::Trains
             | TriggerEvent::BecomesTapped

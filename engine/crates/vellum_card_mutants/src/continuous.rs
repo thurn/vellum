@@ -219,7 +219,7 @@ pub(super) fn modify_neighbours(
         // its main phase.
         Duration::EndOfYourNextTurn => &[Duration::EndOfTurn, Duration::UntilYourNextTurn],
         // "Until end of combat" lasting the turn shows in the second main phase.
-        Duration::EndOfCombat => &[Duration::EndOfTurn],
+        Duration::EndOfCombat | Duration::ControllersNextCombat => &[Duration::EndOfTurn],
         // A duration bound to the source lasting for good shows once the source leaves, and
         // one until another card is exiled as that card is. One that a counter or an
         // attachment keeps going shows once the counter is gone or the attachment moves.
@@ -269,7 +269,10 @@ fn replacement_events(
             player,
             match draws {
                 Draws::Each => Draws::ExceptFirstInDrawStep,
-                Draws::ExceptFirstInDrawStep | Draws::Nth(_) | Draws::FirstTo(_) => Draws::Each,
+                Draws::ExceptFirstInDrawStep
+                | Draws::FirstInDrawStep
+                | Draws::Nth(_)
+                | Draws::FirstTo(_) => Draws::Each,
             },
         )),
         Replaced::Enters { objects, not_cast } => Some(Replaced::Enters {

@@ -13,6 +13,7 @@ use crate::effect::{
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::trigger::TriggerEvent;
 
 mod dig;
 mod linked_exile;
@@ -218,6 +219,12 @@ impl Ctx {
             && self.trigger.is_some_and(|trigger| trigger.event.is_cast())
         {
             "that player exiles it".to_owned()
+        } else if objects
+            == Objects::Matching(&Objects::TriggeredOn, Filter::InZone(Zone::Graveyard))
+            && (self.trigger).is_some_and(|t| t.batched && t.event == TriggerEvent::Discards)
+        {
+            // "Whenever you discard one or more cards, exile them from your graveyard."
+            "exile them from your graveyard".to_owned()
         } else {
             self.acts(("exile", "exiles"), objects, "")
         };

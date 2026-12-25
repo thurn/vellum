@@ -242,7 +242,11 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::Step(TurnStep::Upkeep) | Event::Draws(vellum_card::Draws::Each) => {
             Event::Step(TurnStep::Draw)
         }
-        Event::Draws(vellum_card::Draws::ExceptFirstInDrawStep | vellum_card::Draws::Nth(_)) => {
+        Event::Draws(
+            vellum_card::Draws::ExceptFirstInDrawStep
+            | vellum_card::Draws::FirstInDrawStep
+            | vellum_card::Draws::Nth(_),
+        ) => {
             Event::Draws(vellum_card::Draws::Each)
         }
         Event::Draws(vellum_card::Draws::FirstTo(n)) => {
@@ -293,7 +297,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::Reflexive => Event::Step(TurnStep::End),
         // Without the exile.
         Event::DiesOrExiled if !trigger.delayed => Event::Dies,
-        Event::Room(_) | Event::DiesOrExiled => return None,
+        Event::Room(_) | Event::ReturnedByThis | Event::DiesOrExiled => return None,
     })
 }
 

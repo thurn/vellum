@@ -10,6 +10,12 @@ pub enum Draws {
     /// player draws a card." A draw that was replaced was never made, so the first card they
     /// do draw in their draw step is that first one.
     ExceptFirstInDrawStep,
+    /// Only the first card they draw in each of their draw steps, which
+    /// [`Draws::ExceptFirstInDrawStep`] leaves out: "your first card during each of your draw
+    /// steps". A card drawn in the upkeep is not that one, and neither is one drawn in another
+    /// player's draw step. If the step's own draw is skipped or replaced, the next card they
+    /// draw in that step is.
+    FirstInDrawStep,
     /// Only the player's `n`th card drawn this turn, counting from 1: "your third card each
     /// turn". A draw that was replaced was never made (see
     /// [CR 614.6](https://yawgatog.com/resources/magic-rules/#R6146)): "If an event is

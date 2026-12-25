@@ -509,6 +509,7 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // the object or attach it to something else.
         vellum_card::Duration::WhileAttached => Duration::WhileAttached,
         vellum_card::Duration::EndOfCombat => Duration::EndOfCombat,
+        vellum_card::Duration::ControllersNextCombat => Duration::ControllersNextCombat,
         // "For as long as [it] has a [kind] counter on it" (see CR 611.2b): the state-based
         // checks end it once the permanent has none.
         vellum_card::Duration::WhileAffectedHas(_) => Duration::WhileCounter,

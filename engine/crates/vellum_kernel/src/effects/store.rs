@@ -393,6 +393,24 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Has every rule change that waited for this combat phase apply until it ends, as a combat
+    /// phase of the active player's turn begins ([`Duration::ControllersNextCombat`]): those on
+    /// the permanents that player controls now (see CR 611.2a).
+    #[cold]
+    #[inline(never)]
+    pub fn begin_awaited_combat(&mut self) {
+        let active = self.turn.active();
+        for index in 0..self.effects.entries.len() {
+            let entry = self.effects.entries.as_slice()[index];
+            if entry.duration == Duration::ControllersNextCombat
+                && let Affects::Object { slot, .. } = entry.affected
+                && self.controller(slot) == active
+            {
+                self.effects.entries.as_mut_slice()[index].duration = Duration::EndOfCombat;
+            }
+        }
+    }
+
     /// Adds `ModifyPt(p, t)` into an existing `ModifyPt` entry from `source` on `object` with
     /// the same `duration` when both sums fit in [`Layout::Pt`]. Layer 7c additions commute
     /// with one another and timestamps order effects only within a layer (see

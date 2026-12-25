@@ -371,7 +371,7 @@ fn choose_draw_replacement<L: Layout>(
 fn replaces_this_draw<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, draws: Draws) -> bool {
     match draws {
         Draws::Each => true,
-        Draws::ExceptFirstInDrawStep => {
+        Draws::ExceptFirstInDrawStep | Draws::FirstInDrawStep => {
             let turn = s.turn();
             let first = turn.step() == TurnStep::Draw
                 && turn.active() == player
@@ -381,7 +381,7 @@ fn replaces_this_draw<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, draw
                     vellum_card::Span::ThisTurn,
                     player,
                 ));
-            !first
+            first == (draws == Draws::FirstInDrawStep)
         }
         Draws::Nth(n) | Draws::FirstTo(n) => {
             let next = vellum_kernel::Number::to_i64(s.counted(

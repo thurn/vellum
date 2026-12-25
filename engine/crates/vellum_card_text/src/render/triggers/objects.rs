@@ -2,10 +2,20 @@
 
 use super::super::Ctx;
 use crate::ability::Behavior;
-use crate::effect::{Effect, Objects};
+use crate::effect::{Effect, Objects, Players};
 use crate::trigger::{DealtTo, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
+    /// "When an exiled card enters under your control this way" ([`TriggerEvent::ReturnedByThis`]).
+    pub(super) fn returned_by_this_text(&mut self, trigger: &Trigger) -> String {
+        if trigger.whose == Players::You {
+            "when an exiled card enters under your control this way".to_owned()
+        } else {
+            let (who, _) = self.trigger_player(trigger.whose);
+            format!("when an exiled card enters under {who}'s control this way")
+        }
+    }
+
     /// The object a permanent is attached to: "it" for the creature that entered, as in
     /// "whenever a creature you control enters, you may attach this Equipment to it".
     pub(in crate::render) fn attach_host(&mut self, to: Objects) -> String {

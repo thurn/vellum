@@ -612,6 +612,12 @@ pub(in crate::render) fn drawn_card(draws: Draws, whose: Players) -> String {
         (Draws::ExceptFirstInDrawStep, _) => {
             "a card except the first one they draw in each of their draw steps".to_owned()
         }
+        (Draws::FirstInDrawStep, Players::You) => {
+            "your first card during each of your draw steps".to_owned()
+        }
+        (Draws::FirstInDrawStep, _) => {
+            "their first card during each of their draw steps".to_owned()
+        }
         (Draws::Nth(n), Players::You) => format!("your {} card each turn", ordinal(n)),
         (Draws::Nth(n), _) => format!("their {} card each turn", ordinal(n)),
         (Draws::FirstTo(n), whose) => {

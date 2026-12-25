@@ -5555,5 +5555,11 @@
     "card": "Curse of Surveillance",
     "scenario": "a copy of Curse of Surveillance's ability can't target the enchanted player",
     "gap": "XMage asks for the target of the ability and of its copy with choices of its own, and the script has no answer left for one of them in turn 3's upkeep. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rigo, Streetwise Mentor",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge taps four lands to pay {G/W}{W}{W/U} and leaves one mana floating, where three pay for it. The harness lets Forge choose the lands it taps for hybrid mana, so the script cannot make it tap three."
   }
 ]

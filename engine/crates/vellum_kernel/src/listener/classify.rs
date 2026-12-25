@@ -133,6 +133,7 @@ pub enum EventlessTrigger {
     Miracle,
     Reflexive,
     Room,
+    ReturnedByThis,
 }
 
 /// A [`TriggerEvent`] grouped under the single [`EventKind`] that indexes it.
@@ -403,6 +404,7 @@ impl ClassifiedTrigger {
             TriggerEvent::CombatDamageBatchOrBattle => Self::CombatDamageBatch { battles: true },
             TriggerEvent::Miracle => return Err(EventlessTrigger::Miracle),
             TriggerEvent::Reflexive => return Err(EventlessTrigger::Reflexive),
+            TriggerEvent::ReturnedByThis => return Err(EventlessTrigger::ReturnedByThis),
             TriggerEvent::Room(_) => return Err(EventlessTrigger::Room),
             TriggerEvent::BecomesBlocked { by } => {
                 Self::Blocked(BlockedTrigger::BecomesBlocked { by })

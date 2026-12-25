@@ -133,6 +133,9 @@ impl Ctx {
                 "until you lose control of the spell or the permanent it becomes".to_owned()
             }
             (Some(Duration::WhileAttached), _) => "until it becomes unattached".to_owned(),
+            (Some(Duration::ControllersNextCombat), _) => {
+                "during its controller's next combat phase".to_owned()
+            }
             (Some(Duration::EndOfCombat), _) => "until end of combat".to_owned(),
             (Some(Duration::UntilAnotherExiledWithThis), _) => {
                 format!("until you exile another card with {}", self.this)

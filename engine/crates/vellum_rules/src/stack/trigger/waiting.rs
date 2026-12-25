@@ -265,6 +265,9 @@ pub fn put_on_stack<L: Layout>(
     };
     let mut tr = tr;
     let entering = t.can(Capability::AbilityTriggers) && tr.of.controller.take_entering();
+    if !s.triggers().is_empty() {
+        crate::stack::delayed_triggers::returned::discard_others(s, t, &tr);
+    }
     s.put_on_stack_with_words(
         sink,
         StackEntry {

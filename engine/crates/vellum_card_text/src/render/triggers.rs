@@ -369,6 +369,7 @@ impl Ctx {
                 &player_verb("cast"),
             ),
             TriggerEvent::CastsOrCopies => self.cast_or_copy_text(trigger, &who, third),
+            TriggerEvent::ReturnedByThis => self.returned_by_this_text(trigger),
             TriggerEvent::CommitsCrime => format!("whenever {} a crime", player_verb("commit")),
             TriggerEvent::Acts(acts) => self.acts_trigger_text(trigger, acts, &who, third),
             TriggerEvent::Expends(n) => super::acts::expends_trigger_text(n, &who, third),
@@ -594,6 +595,7 @@ impl Ctx {
             | TriggerEvent::GetsCounters(_)
             | TriggerEvent::Miracle
             | TriggerEvent::Room(_)
+            | TriggerEvent::ReturnedByThis
             | TriggerEvent::LastCounterRemoved(_)
             | TriggerEvent::State(_)
             | TriggerEvent::CommitsCrime
@@ -816,6 +818,7 @@ impl Ctx {
             | TriggerEvent::ClassLevel(_)
             | TriggerEvent::Chapter { .. }
             | TriggerEvent::Reflexive
+            | TriggerEvent::ReturnedByThis
             | TriggerEvent::Takes(_)
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
