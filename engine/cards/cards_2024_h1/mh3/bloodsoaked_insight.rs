@@ -13,6 +13,7 @@
 //! This land enters tapped.
 //! {T}: Add {B} or {R}.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
