@@ -8,6 +8,7 @@ mod equip;
 mod joined;
 mod requirements;
 mod spend;
+mod steps;
 
 use super::Ctx;
 use super::filters::Kind;
@@ -218,18 +219,10 @@ impl Ctx {
             }
             Governed::StationsWith { creatures, by } => return self.stationing(creatures, by),
             Governed::CrewsWith { creatures, by } => return self.crewing(creatures, by),
-            // "Untap this artifact during each other player's untap step."
-            Governed::UntapDuringUntapStepOf { objects, players } => {
-                let whose = if players == Players::EachOpponent {
-                    "each other player's".to_owned()
-                } else {
-                    self.possessive(players)
-                };
-                return format!(
-                    "untap {} during {whose} untap step",
-                    self.counted_objects(objects)
-                );
+            Governed::UntapDuringUntapStepOf { .. } | Governed::DrawDuringDrawStepOf(_) => {
+                return self.in_others_steps(rule.what);
             }
+            Governed::TargetGraveyardCards => return steps::no_graveyard_targets(rule.players),
             // "If a triggered ability of an Ally you control triggers, that ability triggers an
             // additional time."
             Governed::TriggersAgain {
@@ -673,6 +666,8 @@ impl Ctx {
             | Governed::ActivateAbilitiesOf(_)
             | Governed::Counter(_)
             | Governed::CounterAny
+            | Governed::DrawDuringDrawStepOf(_)
+            | Governed::TargetGraveyardCards
             | Governed::PreventDamage { .. }
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)

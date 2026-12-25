@@ -164,6 +164,8 @@ impl Governed {
             | Governed::TakeStep(_)
             | Governed::ActivateAbilities { .. }
             | Governed::CounterAny
+            | Governed::DrawDuringDrawStepOf(_)
+            | Governed::TargetGraveyardCards
             | Governed::PreventDamage { .. }
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)

@@ -10,6 +10,7 @@ use crate::replacement::event::{ReplacementKind, Sink};
 use crate::state::{Count, StackEntry, State, TurnStep};
 use crate::table::GameTable;
 use vellum_kernel::Number as _;
+use vellum_kernel::rule_changes::RuleKind;
 
 /// [`super::step_may_ask`] for a card with dredge, which asks whether to dredge it instead of a draw
 /// only from its owner's graveyard, with enough cards in their library
@@ -35,6 +36,7 @@ pub(super) fn dredge_may_ask_in_step<L: Layout>(
         TurnStep::Untap => true,
         TurnStep::Draw => {
             t.replaces_any().replaces(ReplacementKind::DrawCount)
+                || others_draw(t)
                 || crate::chance::replaying(sink)
                 || !super::dredges(s, t, s.turn().active()).is_empty()
         }
@@ -52,6 +54,13 @@ pub(super) fn dredge_may_ask_in_step<L: Layout>(
     }
 }
 
+/// Whether players other than the active one may draw in a draw step, after the active player's
+/// draw, by a rule such as "You draw a card during each opponent's draw step."
+/// ([`RuleKind::DrawsInOthersStep`]): any of them may have a card that asks.
+fn others_draw(t: &GameTable) -> bool {
+    !t.rules_of(RuleKind::DrawsInOthersStep).is_empty()
+}
+
 /// [`super::step_may_ask`] for a card with miracle.
 #[cold]
 #[inline(never)]
@@ -64,6 +73,7 @@ pub(super) fn miracle_may_ask_in_step<L: Layout>(
         TurnStep::Untap => true,
         TurnStep::Draw => {
             t.replaces_any().replaces(ReplacementKind::DrawCount)
+                || others_draw(t)
                 || crate::chance::replaying(sink)
                 || crate::keywords::miracle::may_ask_on_next_draw(s, t, s.turn().active())
         }

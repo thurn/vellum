@@ -522,7 +522,8 @@ impl Ctx {
     /// graveyard from anywhere this turn, exile it instead", or "until end of turn, if you would
     /// put one or more +1/+1 counters on a creature you control, put that many plus one +1/+1
     /// counters on it instead", or "until end of turn, if one or more tokens would be created under
-    /// your control, twice that many of those tokens are created instead".
+    /// your control, twice that many of those tokens are created instead", or "until your next turn,
+    /// each creature you control enters with an additional +1/+1 counter on it".
     pub(super) fn lasting_replacement(
         &mut self,
         replacement: &Replacement,
@@ -547,6 +548,12 @@ impl Ctx {
         if let Replaced::Counters { .. } = replacement.replaces {
             let count = super::replacements::Count::of(replacement.rewrite);
             let clause = self.replaced_number(replacement.replaces, count);
+            return format!("{prefix}{clause}");
+        }
+        if let (Replaced::Enters { objects, .. }, Rewrite::EntersWithCounters(kind, n)) =
+            (replacement.replaces, replacement.rewrite)
+        {
+            let clause = self.each_enters_with_counters(*objects, kind, *n);
             return format!("{prefix}{clause}");
         }
         let (Replaced::PutInto(&objects, zone), Rewrite::ToZone(instead)) =

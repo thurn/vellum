@@ -219,6 +219,8 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::ActivateAbilitiesOf(_)
         | Governed::Counter(_)
         | Governed::CounterAny
+        | Governed::DrawDuringDrawStepOf(_)
+        | Governed::TargetGraveyardCards
         | Governed::PreventDamage { .. }
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
@@ -751,6 +753,12 @@ impl RuleChange {
             }
             (Governed::UntapDuringUntapStepOf { .. }, _) => {
                 "with permanents that untap during other players' untap steps".to_owned()
+            }
+            (Governed::DrawDuringDrawStepOf(_), _) => {
+                "drawing a card during other players' draw steps".to_owned()
+            }
+            (Governed::TargetGraveyardCards, _) => {
+                "unable to target cards in graveyards".to_owned()
             }
             (Governed::TriggersAgain { .. }, _) => {
                 "with triggered abilities that trigger an additional time".to_owned()

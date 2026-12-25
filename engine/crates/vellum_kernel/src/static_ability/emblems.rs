@@ -80,6 +80,12 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
             return Err(Unapplied::Unwatched);
         }
     }
+    check_rules(emblem)
+}
+
+/// The first rule change of a static ability of `emblem` that nothing reads from the command zone
+/// ([`check_emblem`]).
+fn check_rules(emblem: &CardDef) -> Result<(), Unapplied> {
     for ability in emblem
         .faces
         .iter()
@@ -89,6 +95,21 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
         let Some(rule) = ability.rule() else {
             continue;
         };
+        // "Untap all permanents you control during each opponent's untap step" and "You draw a
+        // card during each opponent's draw step", which those steps read from the emblems. Neither
+        // reads a condition there, and an emblem is no permanent that could untap itself.
+        if matches!(
+            rule.what,
+            vellum_card::Governed::UntapDuringUntapStepOf {
+                objects: Objects::All { .. },
+                ..
+            } | vellum_card::Governed::DrawDuringDrawStepOf(_)
+        ) {
+            if ability.condition().is_some() {
+                return Err(Unapplied::EmblemCondition);
+            }
+            continue;
+        }
         // A rule for players, one about the creatures a filter accepts that the combat
         // declarations read from the emblems (the Ring's "Your Ring-bearer ... can't be blocked
         // by creatures with greater power"), or a spell-cost rule with no condition and a fixed

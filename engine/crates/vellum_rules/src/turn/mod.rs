@@ -3,6 +3,7 @@
 //! Implements: CR 103.8, CR 305.2, CR 500.2, CR 500.5, CR 500.6, CR 502.4, CR 504.1, CR 514, CR 508.8, CR 703.4d, CR 703.4f
 
 pub(crate) mod day_night;
+mod draw_step;
 mod end;
 pub(crate) use end::end_the_turn;
 
@@ -241,6 +242,9 @@ pub(crate) fn step_actions<L: Layout>(
                     active,
                     <L::Count as vellum_kernel::Number>::ONE,
                 )?;
+                if !t.rules_of(RuleKind::DrawsInOthersStep).is_empty() {
+                    draw_step::others_draw(s, t, sink)?;
+                }
             }
         }
         // CR 703.4f: "Immediately after a player’s precombat main phase begins, that player

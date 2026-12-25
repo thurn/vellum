@@ -6068,5 +6068,37 @@
       "is a phrase that describes an object and/or player. The target(s) are ",
       "chosen as the ability is put on the stack; see rule 603.3d.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Arlinn, the Pack's Hope",
+    "scenario": "Arlinn, the Moon's Fury attacks as a 5/5 with trample",
+    "reason": [
+      "The effect removes her card types and creature types and leaves her ",
+      "planeswalker types, so XMage keeps the type Arlinn on her while she is ",
+      "only a creature. A subtype goes with the card type it belongs to when ",
+      "that card type is replaced."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/ArlinnThePacksHope.java",
+      "#ArlinnTheMoonsFuryEffect"
+    ],
+    "cr": [
+      "CR 205.1a (https://yawgatog.com/resources/magic-rules/#R2051a): \"Some ",
+      "effects set an object's card type. In most such cases, the new card ",
+      "type(s) replaces any existing card types. However, an object with ",
+      "either the instant or sorcery card type retains that type. Counters, ",
+      "stickers, effects, and damage marked on the object remain with it, ",
+      "even if they are meaningless to the new card type. Similarly, when an ",
+      "effect sets one or more of an object's subtypes, the new subtype(s) ",
+      "replaces any existing subtypes from the appropriate set (creature ",
+      "types, land types, artifact types, enchantment types, planeswalker ",
+      "types, or spell types). If an object's card type is removed, the ",
+      "subtypes correlated with that card type will remain if they are also ",
+      "the subtypes of a card type the object currently has; otherwise, they ",
+      "are also removed for the entire time the object's card type is ",
+      "removed. Removing an object's subtype doesn't affect its card types at ",
+      "all.\""
+    ]
   }
 ]
