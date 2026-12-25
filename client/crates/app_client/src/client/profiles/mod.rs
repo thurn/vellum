@@ -116,12 +116,12 @@ impl super::Client {
         }
         let view = &self.show.latest()?.view;
         let (objects, camera) = (self.show.latest_objects(), table.camera());
-        let (row_top, _) = game_hud::prompts::bar::back_row(table.profile(), self.layout_window());
+        let (row_top, _) = game_hud::prompts::bar::back_row_with(table.profile(), camera);
         view.objects
             .iter()
             .filter(|object| object.zone == ZoneName::Battlefield)
             .filter_map(|object| objects.card_pose(usize::from(object.slot.0)))
-            .map(|pose| corner_bounds(camera.card_box(&pose).0))
+            .map(|pose| corner_bounds(camera.card_corners(pose.transform())))
             // The creatures stand above the row, with what is attached to them.
             .filter(|card| card.bottom() > row_top)
             .map(Rect::right)

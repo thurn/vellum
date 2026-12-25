@@ -4,7 +4,7 @@
 //! window's safe area.
 
 use glam::camera::rh::{proj::directx, view::look_at_mat4};
-use glam::{Affine3A, Mat3, Mat4, Quat, Vec2, Vec3};
+use glam::{Affine3A, Mat3, Mat4, Quat, Vec2, Vec3, Vec4};
 
 use kit_base::data::verbs::StraightSpline;
 use kit_base::geometry::Window;
@@ -93,6 +93,11 @@ impl Camera {
     /// rectangle fills that area at 393 by 759.
     #[must_use]
     pub fn fit_inside(data: CameraData, window: Window, area: Rect) -> Self {
+        let fov = data.fov_degrees.to_radians();
+        let (sin_pitch, cos_pitch) = data.pitch_degrees.to_radians().sin_cos();
+        let offset = Vec3::new(0.0, -sin_pitch, cos_pitch);
+        let aspect = window.size.width / window.size.height;
+        let projection = directx::perspective(fov, aspect, NEAR, FAR);
         let mut camera = Self {
             data,
             window,
@@ -103,19 +108,20 @@ impl Camera {
             view_projection: Mat4::IDENTITY,
             inverse_view: Mat4::IDENTITY,
             inverse_rotation: Quat::IDENTITY,
-            tan_half: (data.fov_degrees.to_radians() / 2.0).tan(),
+            tan_half: (fov / 2.0).tan(),
         };
         let (mut low, mut high) = (NEAREST, FARTHEST);
         for _ in 0..FIT_STEPS {
             let middle = f32::midpoint(low, high);
-            camera.set_distance(middle);
+            camera.set_distance_with(middle, offset, projection);
             if camera.required_fits() {
                 high = middle;
             } else {
                 low = middle;
             }
         }
-        camera.set_distance(high);
+        camera.set_distance_with(high, offset, projection);
+        camera.inverse_view = camera.view.inverse();
         camera.inverse_rotation = Quat::from_mat4(&camera.inverse_view);
         camera
     }
@@ -142,17 +148,12 @@ impl Camera {
         .map(|corner| self.to_screen(corner.extend(0.0)))
     }
 
-    fn set_distance(&mut self, distance: f32) {
-        let pitch = self.data.pitch_degrees.to_radians();
+    fn set_distance_with(&mut self, distance: f32, offset: Vec3, projection: Mat4) {
         let target = self.data.target;
-        let aspect = self.window.size.width / self.window.size.height;
         self.distance = distance;
-        self.eye = target + Vec3::new(0.0, -pitch.sin(), pitch.cos()) * distance;
+        self.eye = target + offset * distance;
         self.view = look_at_mat4(self.eye, target, Vec3::Y);
-        let projection =
-            directx::perspective(self.data.fov_degrees.to_radians(), aspect, NEAR, FAR);
         self.view_projection = projection * self.view;
-        self.inverse_view = self.view.inverse();
     }
 
     /// A point of the table's space in normalized device coordinates: x and y from -1 to 1, y
@@ -231,8 +232,21 @@ impl Camera {
     #[must_use]
     pub fn card_corners(&self, transform: Affine3A) -> [Vec2; 4] {
         let Vec2 { x, y } = self.data.card.half();
-        [(-x, -y), (x, -y), (x, y), (-x, y)]
-            .map(|(x, y)| self.to_screen(transform.transform_point3(Vec3::new(x, y, 0.0))))
+        let dx = transform.matrix3.x_axis * x;
+        let dy = transform.matrix3.y_axis * y;
+        let c = transform.translation;
+        let vp = self.view_projection;
+        let cc = vp * Vec4::new(c.x, c.y, c.z, 1.0);
+        let cx = vp * Vec4::new(dx.x, dx.y, dx.z, 0.0);
+        let cy = vp * Vec4::new(dy.x, dy.y, dy.z, 0.0);
+        let size = self.window.size;
+        [cc - cx - cy, cc + cx - cy, cc + cx + cy, cc - cx + cy].map(|p| {
+            let inv = p.w.recip();
+            Vec2::new(
+                f32::midpoint(p.x * inv, 1.0) * size.width,
+                f32::midpoint(1.0, -p.y * inv) * size.height,
+            )
+        })
     }
 
     /// The corners on screen of a card at `pose`, as `card_corners` gives them, and its depth.

@@ -40,16 +40,19 @@ pub(super) fn write_box_shadows(
     builder: &mut FrameBuilder,
     camera: &ScreenPlane,
 ) {
+    if !shadows.iter().any(|s| s.inset == inset && s.color[3] != 0) {
+        return;
+    }
+    let (rect, radius) = if inset {
+        super::panel::padding_box(cast.rect, cast.radius, cast.border)
+    } else {
+        (cast.rect, cast.radius)
+    };
+    let size = Vec2::new(rect.width, rect.height);
     for shadow in shadows.iter().rev().filter(|s| s.inset == inset) {
         if shadow.color[3] == 0 {
             continue;
         }
-        let (rect, radius) = if inset {
-            super::panel::padding_box(cast.rect, cast.radius, cast.border)
-        } else {
-            (cast.rect, cast.radius)
-        };
-        let size = Vec2::new(rect.width, rect.height);
         let spread = if inset { -shadow.spread } else { shadow.spread };
         let reach = box_shadow_reach(shadow);
         let quad = if inset {

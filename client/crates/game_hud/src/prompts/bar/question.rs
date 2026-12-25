@@ -9,6 +9,7 @@ use glam::{Vec2, Vec3};
 use kit_base::data::profiles::{Piece, SlotName};
 use kit_base::geometry::{Rect, Window};
 use kit_base::tokens::{color, gradient, shadow, size, space, type_style};
+use kit_space::camera::Camera;
 use kit_text::text::TypeStyle;
 use kit_ui::element::{Anchor, Element, Justify, TextAlign, column, row, text};
 use kit_ui::layout::{DOCK_BOTTOM, DOCK_RIGHT};
@@ -192,6 +193,12 @@ pub(super) fn row_gap(controls: f32, gaps: usize, words: &[TypeStyle], input: &H
 #[must_use]
 pub fn back_row(profile: Profile, window: Window) -> (f32, f32) {
     let camera = profile.layout().fit(window);
+    back_row_with(profile, &camera)
+}
+
+/// [`back_row`] using an already fitted `camera`.
+#[must_use]
+pub fn back_row_with(profile: Profile, camera: &Camera) -> (f32, f32) {
     let table = &profile.data().table;
     let half = table.camera.card.height / 2.0;
     let on_screen = |y: f32| camera.to_screen(Vec3::new(0.0, y, 0.0)).y;
@@ -256,7 +263,7 @@ pub(super) fn scale_short_dock_clear(
     let height = (rows as f32 * (size::BUTTON_HEIGHT + space::S) + taller_title) * scale;
     let foot = dock_foot(profile, bounds);
     let camera = profile.layout().fit(input.window);
-    let (row_top, row_bottom) = back_row(profile, input.window);
+    let (row_top, row_bottom) = back_row_with(profile, &camera);
     let lift = if foot > row_top && foot - height < row_bottom {
         foot - (row_top - space::S)
     } else {
