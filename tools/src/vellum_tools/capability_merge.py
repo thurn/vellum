@@ -1,7 +1,8 @@
 """The git merge driver for `engine/crates/vellum_kernel/src/table/capability.rs`.
 
 `Capability` is an enum in which each variant states its number and a new one takes the number
-after the highest. Two changes in flight that each add a capability therefore add different
+after the highest. The file holds the end of the enum's list, as the body of the macro call that
+`capability/kinds.rs` starts it with, and new variants go there. Two changes in flight that each add a capability therefore add different
 lines at the same place, with the same number, and git's text merge conflicts although the two
 have nothing to do with each other. On 2026-12-23 (UTC) 28 of the 86 landings that ended in a
 rebase conflict on three machines had this file among the conflicting ones, more than any other.
@@ -40,9 +41,11 @@ NAME: str = "capability-numbers"
 # This file, from the worktree's top folder, where git runs merge drivers.
 SCRIPT: str = "tools/src/vellum_tools/capability_merge.py"
 
-# The enum's opening line, its variants, and the line that closes it.
+# The line that opens the list, its variants, and the line that closes it. A branch from before
+# the list was split still has the whole enum in this file.
 ENUM: re.Pattern[str] = re.compile(
-    r"(?P<head>.*^ *pub enum Capability \{\n)(?P<body>.*?)(?P<tail>^ *\}\n.*)",
+    r"(?P<head>.*^ *(?:pub enum Capability|with_first_capabilities!) \{\n)"
+    r"(?P<body>.*?)(?P<tail>^ *\}\n.*)",
     re.MULTILINE | re.DOTALL,
 )
 # The line that ends a variant. The comments and attributes above it belong to it.
@@ -57,7 +60,7 @@ def split(text: str) -> tuple[str, str, str]:
     """The file's text up to the enum's first variant, its variants, and the rest."""
     found = ENUM.fullmatch(text)
     if found is None:
-        raise Conflict("a version has no `pub enum Capability`")
+        raise Conflict("a version has no list of capabilities")
     return found["head"], found["body"], found["tail"]
 
 
