@@ -69,8 +69,21 @@ pub fn validate_commander(deck: &Deck<'_>) -> Result<(), Vec<String>> {
         let type_line = type_line(&card);
         let basic = is_basic(type_line);
         // CR 903.5b: "Other than basic lands, each card in a Commander deck must have a
-        // different English name."
-        if !basic && (count > 1 || !seen.insert(name)) {
+        // different English name." A card's own text raises that number (see CR 101.1).
+        let limit = copies_allowed(&card);
+        let repeated = !seen.insert(name);
+        let copies: u32 = deck
+            .list
+            .iter()
+            .filter(|&&(_, other)| other == name)
+            .map(|&(n, _)| u32::from(n))
+            .sum();
+        let too_many = if limit == 1 {
+            count > 1 || repeated
+        } else {
+            copies > limit
+        };
+        if !basic && too_many {
             errors.push(format!("903.5b: {name} appears more than once"));
         }
         // CR 903.5c: "A card can be included in a Commander deck only if every color in its
@@ -96,6 +109,30 @@ pub fn validate_commander(deck: &Deck<'_>) -> Result<(), Vec<String>> {
         Ok(())
     } else {
         Err(errors)
+    }
+}
+
+/// How many cards of this name the deck may hold: one, unless the card says otherwise, as
+/// Nazgûl's "A deck can have up to nine cards named Nazgûl." does ([CR 101.1]): "Whenever a
+/// card’s text directly contradicts these rules, the card takes precedence."
+///
+/// [CR 101.1]: https://yawgatog.com/resources/magic-rules/#R1011
+fn copies_allowed(card: &Record) -> u32 {
+    let says = |words: &str| {
+        card.faces.iter().any(|face| {
+            face.oracle_text
+                .as_deref()
+                .is_some_and(|text| text.lines().any(|line| line.starts_with(words)))
+        })
+    };
+    if says("A deck can have any number of cards named ") {
+        u32::MAX
+    } else if says("A deck can have up to nine cards named ") {
+        9
+    } else if says("A deck can have up to seven cards named ") {
+        7
+    } else {
+        1
     }
 }
 

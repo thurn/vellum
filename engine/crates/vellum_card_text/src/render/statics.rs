@@ -232,6 +232,13 @@ impl Ctx {
                 None,
                 format!("a deck can have any number of cards named {name}"),
             )
+        } else if let Some(copies) = ability.deck_limit() {
+            let name = self.face.map_or(self.this.as_str(), |face| face.name);
+            let copies = super::words::number(copies);
+            (
+                None,
+                format!("a deck can have up to {copies} cards named {name}"),
+            )
         } else if ability.forbids_spending_mana() {
             (None, "you can't spend mana to cast this spell".to_owned())
         } else if ability.self_play_zone() == Some(Zone::Graveyard)

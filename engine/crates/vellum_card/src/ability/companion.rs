@@ -35,6 +35,38 @@ impl Ability {
         matches!(self.of_kind, OfKind::AnyNumberInDeck)
     }
 
+    /// "A deck can have up to [n] cards named [this].", which raises how many copies of the
+    /// card a constructed deck may hold ([CR 100.2a]): "A constructed deck may contain any number
+    /// of basic land cards and no more than four of any card with a particular English name other
+    /// than basic land cards." Like [`Ability::ANY_NUMBER_IN_DECK`], it works in no zone, and
+    /// Vellum does not check how many copies a deck holds. Nazgûl.
+    ///
+    /// [CR 100.2a]: https://yawgatog.com/resources/magic-rules/#R1002a
+    pub const fn up_to_in_deck(copies: u8) -> Ability {
+        Ability {
+            of_kind: OfKind::UpToInDeck(copies),
+            zones: ZoneSet::NONE,
+            ..Ability::of(AbilityKind::Static)
+        }
+    }
+
+    /// The limit of [`Ability::up_to_in_deck`].
+    pub const fn deck_limit(&self) -> Option<u8> {
+        if let OfKind::UpToInDeck(copies) = self.of_kind {
+            Some(copies)
+        } else {
+            None
+        }
+    }
+
+    /// Whether the ability changes only how many copies a deck may hold, which no game reads.
+    pub const fn is_about_deck_copies(&self) -> bool {
+        matches!(
+            self.of_kind,
+            OfKind::AnyNumberInDeck | OfKind::UpToInDeck(_)
+        )
+    }
+
     /// "Companion—Each [card `condition.each` accepts] in your starting deck [passes
     /// `condition.has`]" ([CR 702.139a]): "Companion is a keyword ability that functions
     /// outside the game. It’s written as “Companion—[Condition].” Before the game begins, you
@@ -58,6 +90,7 @@ impl Ability {
             OfKind::OpeningHand
             | OfKind::Commander(_)
             | OfKind::AnyNumberInDeck
+            | OfKind::UpToInDeck(_)
             | OfKind::Reconfigure
             | OfKind::None
             | OfKind::CostLessBy(_)

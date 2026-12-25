@@ -497,6 +497,12 @@ impl Ctx {
             crate::mana::Kinds::ColorsOfThis => {
                 return format!("{} mana of any of {}'s colors", count(self), self.this);
             }
+            crate::mana::Kinds::ColorsOfMatchingInGraveyard(filter) => {
+                let kind = super::filters::Kind::Card(None);
+                let cards = self.noun(*filter, kind).plural(kind);
+                let count = count(self);
+                return format!("{count} mana of any color among {cards} in your graveyard");
+            }
             crate::mana::Kinds::IfExiledWithThis(color) => {
                 return format!("{} if an exiled card is that color", symbol(color));
             }

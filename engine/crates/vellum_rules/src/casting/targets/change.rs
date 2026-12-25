@@ -94,7 +94,7 @@ pub(crate) fn new_targets<L: Layout>(
                 words,
             )
         };
-        super::restricted::narrow_host(s, t, entry, spec_ix, place, candidates, &mut set);
+        super::restricted::narrow_host(s, t, entry, spec_ix, place, decided, candidates, &mut set);
     }
     set
 }

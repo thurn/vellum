@@ -579,6 +579,9 @@ fn eval_activation<L: Layout>(
                 exiled_colors(s, t, s.object_ref(slot)) & (1 << color.index())
             }
             vellum_card::Kinds::CommanderIdentity => t.commander_identity(s.controller(slot)),
+            vellum_card::Kinds::ColorsOfMatchingInGraveyard(filter) => {
+                s.graveyard_colors(t, s.controller(slot), *filter, &words())
+            }
             vellum_card::Kinds::Chosen => {
                 super::super::chosen_color(s, slot).map_or(0, |c| 1 << c.index())
             }

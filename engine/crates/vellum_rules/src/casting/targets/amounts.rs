@@ -5,7 +5,7 @@
 //! Implements: none. The parent module owns the rules of legal targets.
 
 use vellum_card::{Amount, Objects};
-use vellum_kernel::UnsignedNumber as _;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::card::Words;
 use crate::ids::Seat;
@@ -37,15 +37,25 @@ pub(super) fn compared<L: Layout>(
         // "Where X is the amount of mana spent to cast this creature": the trigger carries it as
         // its X ([`crate::stack::trigger`]).
         Some(x)
-    } else if let Amount::ManaValue(Objects::TriggeredOn) = amount {
-        // "With lesser mana value". Jackdaw Savior's ruling: "Use the mana value of that creature
-        // as it last existed on the battlefield".
+    } else if let Amount::ManaValue(Objects::TriggeredOn | Objects::Carried) = amount {
+        // "With lesser mana value" or "than that spell": the one object a reflexive or delayed
+        // ability carries is the one it names as triggered on. Jackdaw Savior's ruling: "Use
+        // the mana value of that creature as it last existed on the battlefield".
+        mana_value_of(s, t, triggered_on?)
+    } else if let Amount::Carried = amount {
+        // A number settled as a reflexive or delayed ability was made (see CR 608.2h), which
+        // its entry carries as its X.
+        Some(x)
+    } else if let Amount::Power(Objects::Carried) = amount {
+        // "The amassed Army's power", as it last existed once it has left (see CR 608.2h).
+        // No power is below zero.
         let that = triggered_on?;
-        if s.is_current(that) {
-            Some(s.mana_value(t, that.slot))
+        let power = if s.is_current(that) {
+            s.power(t, that.slot).to_i64()
         } else {
-            u64::try_from(known_mana_value(t, s.last_known(that)?)).ok()
-        }
+            s.last_known(that)?.derived.power.to_i64()
+        };
+        u64::try_from(power).ok()
     } else if let Amount::Counters(Objects::This, kind) = *amount {
         // "With mana value equal to the number of coin counters on this artifact".
         let this = source?;
@@ -66,6 +76,18 @@ pub(super) fn compared<L: Layout>(
     } else {
         unreachable!("the definition check refuses another amount on a target")
     }
+}
+
+/// The mana value of `that`, or of what it was as it left: a spell from the row kept as it left
+/// the stack, with the X it was cast for, a permanent from its last-known row (see CR 608.2h).
+fn mana_value_of<L: Layout>(s: &State<L>, t: &GameTable, that: ObjectRef<L>) -> Option<u64> {
+    if s.is_current(that) {
+        return Some(s.mana_value(t, that.slot));
+    }
+    if let Some(spell) = s.departed_spell(that) {
+        return u64::try_from(vellum_kernel::query::spell_mana_value(t, &spell.entry)).ok();
+    }
+    u64::try_from(known_mana_value(t, s.last_known(that)?)).ok()
 }
 
 /// Where the object an ability triggered on is, for a target "other than that creature": itself

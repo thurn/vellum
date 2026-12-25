@@ -167,6 +167,15 @@ impl<L: Layout> Itself<L> {
         }
     }
 
+    /// The same, naming what the triggered ability in `entry` triggered on or carries: a copy
+    /// of it compares with that object too (see CR 707.10).
+    pub(crate) fn naming_triggered_on(mut self, entry: &StackEntry<L>) -> Itself<L> {
+        if self.triggered_on.is_none() {
+            self.triggered_on = entry.info().and_then(|info| info.object);
+        }
+        self
+    }
+
     /// A copy of a spell or of an ability before it is on the stack: no candidate itself, and
     /// every entry on the stack is below it. `spell` says which it copies, and `qualities` are
     /// the colors and card types of a copied spell, if they are read.
@@ -340,6 +349,9 @@ pub(super) fn targetable<L: Layout>(
             }) && distinct::linked(specs).is_none_or(|n| {
                 let words = printed_on(s, itself, source);
                 distinct::fillable(s, t, specs, n, you, itself, x, source, words)
+                    && restricted::pairable(s, specs, |spec| {
+                        candidates_through(s, t, spec, you, itself, x, source, words)
+                    })
             })
         }
         Err(modal) => {
@@ -382,8 +394,12 @@ pub(super) fn targetable_through<L: Layout>(
         specs.iter().all(|spec| {
             spec.required_at(x) == 0
                 || enough_candidates(s, t, spec, you, itself, x, source, &words)
-        }) && distinct::linked(specs)
-            .is_none_or(|n| distinct::fillable(s, t, specs, n, you, itself, x, source, words()))
+        }) && distinct::linked(specs).is_none_or(|n| {
+            distinct::fillable(s, t, specs, n, you, itself, x, source, words())
+                && restricted::pairable(s, specs, |spec| {
+                    candidates_through(s, t, spec, you, itself, x, source, words())
+                })
+        })
     })
 }
 
@@ -446,6 +462,10 @@ pub(crate) fn still_legal_for_spec<L: Layout>(
         && spec.attached_to_target.is_none_or(|of| {
             restricted::attached_to_chosen(s, entry, of, r.slot) && host_legal(s, t, entry, of)
         })
+        // "That player controls" (see CR 608.2b).
+        && spec
+            .controlled_by_target
+            .is_none_or(|of| restricted::controlled_as_chosen(s, entry, of, r.slot))
         && (!together::compared(spec) || together::still_legal(s, t, entry, spec, target))
         && spec
             .different
@@ -592,6 +612,10 @@ pub(super) fn target_options<L: Layout>(
     }
     if spec.distinct || later {
         distinct::announce(s, t, entry, c.spec, itself, &mut set);
+        if let Some(Ok(specs)) = entry.ability_in(t).map(Ability::targets_or_modes) {
+            let candidates = |spec: &TargetSpec| entry_candidates(s, t, entry, spec, itself);
+            restricted::narrow_shared(s, specs, c.spec.index(), candidates, &mut set);
+        }
     }
     if together::compared(spec) {
         together::announce(s, t, c, entry, spec, &mut set);

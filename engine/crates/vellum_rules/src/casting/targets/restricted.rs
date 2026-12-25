@@ -30,6 +30,7 @@ pub(in crate::casting) const fn restricts(spec: &TargetSpec) -> bool {
         || !matches!(spec.per, PerPlayer::No)
         || spec.owned_by_target.is_some()
         || spec.attached_to_target.is_some()
+        || spec.controlled_by_target.is_some()
 }
 
 /// The object chosen for the spec `of` of `entry`, while it is still that object.
@@ -52,6 +53,78 @@ pub(super) fn attached_to_chosen<L: Layout>(
     chosen_object(s, entry, of).is_some_and(|host| s.object(object).attached_to() == Some(host))
 }
 
+/// The controller of the object chosen for the spec `of` of `entry`, as it is now, or as it
+/// last existed once it has left (see CR 608.2h).
+fn chosen_controller<L: Layout>(s: &State<L>, entry: &StackEntry<L>, of: u8) -> Option<Seat> {
+    let chosen = placed(entry.targets.as_slice())
+        .filter(|&(_, target)| target.spec().index() == usize::from(of))
+        .find_map(|(_, target)| target.as_object())?;
+    if s.is_current(chosen) {
+        Some(s.controller(chosen.slot))
+    } else {
+        s.last_known(chosen).map(|row| row.derived.controller)
+    }
+}
+
+/// Whether the permanent `object` is controlled by "that player", the controller of the object
+/// chosen for the spec `of` ([`TargetSpec::controlled_by_target`]). True where nothing says
+/// who that was.
+pub(super) fn controlled_as_chosen<L: Layout>(
+    s: &State<L>,
+    entry: &StackEntry<L>,
+    of: u8,
+    object: L::Slot,
+) -> bool {
+    chosen_controller(s, entry, of).is_none_or(|player| s.controller(object) == player)
+}
+
+/// Takes out of `set`, the options of the spec at `ix`, the permanents whose controller has no
+/// other permanent for a later spec of "that player controls"
+/// ([`TargetSpec::controlled_by_target`]), so that the spell is never left with a target it
+/// can't choose.
+#[cold]
+#[inline(never)]
+pub(super) fn narrow_shared<L: Layout>(
+    s: &State<L>,
+    specs: &[TargetSpec],
+    ix: usize,
+    candidates: impl Fn(&TargetSpec) -> TargetSet<L>,
+    set: &mut TargetSet<L>,
+) {
+    for spec in specs {
+        if spec.controlled_by_target.map(usize::from) == Some(ix) {
+            let others = candidates(spec).objects;
+            set.objects = set.objects.filter(|slot| shares(s, others, slot));
+        }
+    }
+}
+
+/// Whether `others` has a permanent other than `slot` with its controller.
+fn shares<L: Layout>(s: &State<L>, others: Bitboard<L::Slot>, slot: L::Slot) -> bool {
+    let mut same = others.filter(|other| s.controller(other) == s.controller(slot));
+    same.remove(slot);
+    !same.is_empty()
+}
+
+/// Whether every spec of "that player controls" among `specs` and the spec it follows can be
+/// chosen together.
+#[cold]
+#[inline(never)]
+pub(super) fn pairable<L: Layout>(
+    s: &State<L>,
+    specs: &[TargetSpec],
+    candidates: impl Fn(&TargetSpec) -> TargetSet<L>,
+) -> bool {
+    specs.iter().all(|spec| {
+        spec.controlled_by_target.is_none_or(|of| {
+            let others = candidates(spec).objects;
+            let mut firsts = candidates(&specs[usize::from(of)]).objects;
+            firsts = firsts.filter(|slot| shares(s, others, slot));
+            !firsts.is_empty()
+        })
+    })
+}
+
 /// Takes out of `set` the permanents that can't replace the target at `place`, for the spec
 /// at `ix`, while something "attached to" it is chosen: all but the current one and those with
 /// a legal permanent of the later spec, one of `candidates`, attached. The later target could
@@ -64,6 +137,7 @@ pub(super) fn narrow_host<L: Layout>(
     entry: &StackEntry<L>,
     ix: SpecIx,
     place: TargetPlace,
+    decided: usize,
     candidates: impl Fn(&TargetSpec) -> TargetSet<L>,
     set: &mut TargetSet<L>,
 ) {
@@ -74,6 +148,25 @@ pub(super) fn narrow_host<L: Layout>(
         return;
     };
     for (i, spec) in specs.iter().enumerate() {
+        // What "that player controls" chose stays theirs, unless it is still to be changed,
+        // when the new first permanent's controller need only have one to offer it.
+        if spec.controlled_by_target.map(usize::from) == Some(ix.index()) {
+            let follower =
+                placed(entry.targets.as_slice()).find(|(_, target)| target.spec().index() == i);
+            match follower {
+                Some((at, target)) if at.index() < decided => {
+                    if let Some(object) = target.as_object().filter(|&o| s.is_current(o)) {
+                        let theirs = s.controller(object.slot);
+                        set.objects = set.objects.filter(|slot| s.controller(slot) == theirs);
+                    }
+                }
+                Some(_) => {
+                    let others = candidates(spec).objects;
+                    set.objects = set.objects.filter(|slot| shares(s, others, slot));
+                }
+                None => {}
+            }
+        }
         if spec.attached_to_target.map(usize::from) != Some(ix.index())
             || !placed(entry.targets.as_slice()).any(|(_, target)| target.spec().index() == i)
         {
@@ -202,6 +295,11 @@ pub(super) fn narrow<L: Layout>(
             .objects
             .filter(|slot| attached_to_chosen(s, entry, of, slot));
     }
+    if let Some(of) = spec.controlled_by_target {
+        set.objects = set
+            .objects
+            .filter(|slot| controlled_as_chosen(s, entry, of, slot));
+    }
     if spec.per != PerPlayer::No {
         // A changed target stays with its player, "that player" (see CR 608.2b).
         let own = except
@@ -264,6 +362,12 @@ pub(crate) fn may_keep<L: Layout>(
             .filter(|&object| s.is_current(object))
             .is_none_or(|object| attached_to_chosen(s, entry, of, object.slot));
     }
+    if let Some(of) = spec.controlled_by_target {
+        return kept
+            .as_object()
+            .filter(|&object| s.is_current(object))
+            .is_none_or(|object| controlled_as_chosen(s, entry, of, object.slot));
+    }
     let Some(own) = owner(kept).filter(|_| spec.same_owner) else {
         return true;
     };
@@ -301,7 +405,10 @@ pub(in crate::casting) fn most<L: Layout>(
     spec: &TargetSpec,
     set: TargetSet<L>,
 ) -> u64 {
-    if spec.owned_by_target.is_some() || spec.attached_to_target.is_some() {
+    if spec.owned_by_target.is_some()
+        || spec.attached_to_target.is_some()
+        || spec.controlled_by_target.is_some()
+    {
         return set.objects.count().into();
     }
     if spec.same_owner {

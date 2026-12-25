@@ -495,6 +495,13 @@ pub enum Kinds {
     /// The color the source permanent chose as it entered ([`crate::ChosenKind::Color`]), as
     /// Heraldic Banner and Coldsteel Heart produce. With no chosen color, produces no mana.
     Chosen,
+    /// Any color among the cards in the controller's graveyard that the filter, one of type
+    /// lines, accepts, as The Grey Havens' "any color among legendary creature cards in your
+    /// graveyard". With none, produces no mana ([CR 106.5]): "If an ability would produce one
+    /// or more mana of an undefined type, it produces no mana instead."
+    ///
+    /// [CR 106.5]: https://yawgatog.com/resources/magic-rules/#R1065
+    ColorsOfMatchingInGraveyard(&'static Filter),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -559,6 +566,16 @@ impl Term {
     pub const fn could_produce(filter: &'static Filter) -> Term {
         Term {
             kinds: Kinds::CouldProduce(filter),
+            amount: Amount::Fixed(1),
+            uniform: false,
+        }
+    }
+
+    /// One mana of any color among the cards in your graveyard that `filter` accepts
+    /// ([`Kinds::ColorsOfMatchingInGraveyard`]).
+    pub const fn colors_in_graveyard(filter: &'static Filter) -> Term {
+        Term {
+            kinds: Kinds::ColorsOfMatchingInGraveyard(filter),
             amount: Amount::Fixed(1),
             uniform: false,
         }

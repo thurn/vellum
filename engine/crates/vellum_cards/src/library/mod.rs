@@ -32,6 +32,7 @@ pub mod cases_and_combats;
 mod cast_from_anywhere;
 pub mod cast_memory;
 pub mod casting;
+pub mod checks_and_targeting;
 pub mod choices;
 pub mod chosen;
 pub mod cloaks_and_exiles;
@@ -326,6 +327,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     devotion::BY_CARD,
     do_once::BY_CARD,
     dungeons::BY_CARD,
+    checks_and_targeting::BY_CARD,
     either_payment::BY_CARD,
     energy::BY_CARD,
     eldrazi_aggro::BY_CARD,
