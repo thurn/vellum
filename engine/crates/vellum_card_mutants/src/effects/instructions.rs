@@ -840,6 +840,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::ChooseValue { .. }
         // Who pays life is the one field, and it is the ability's controller.
         | Effect::MayPayAnyLife { .. }
+        | Effect::MayPayUpTo { .. }
         | Effect::MarkAbilityUsed
         | Effect::ChangeMana { .. }
         | Effect::GetEmblem { .. }

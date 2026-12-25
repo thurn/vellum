@@ -358,6 +358,7 @@ impl RolloutPolicy {
             DecisionKind::Mode if d.prompt.purpose == Purpose::PayAnyLife => {
                 p.pay_any_life(d, pick)
             }
+            DecisionKind::Mode if d.prompt.purpose == Purpose::PayUpTo => p.replicate_mode(d, pick),
             DecisionKind::Mode if d.prompt.purpose == Purpose::PutCounters => {
                 p.put_counters(d, pick)
             }

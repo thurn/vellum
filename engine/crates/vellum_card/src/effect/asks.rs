@@ -54,6 +54,7 @@ impl Effect {
             | Effect::EachMayPay { .. }
             | Effect::LoseLifeUnlessEach { .. }
             | Effect::MayPayAnyLife { .. }
+            | Effect::MayPayUpTo { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::Discard { .. }
@@ -325,6 +326,7 @@ impl Effect {
             | Effect::Unless { .. }
             | Effect::EachMayPay { .. }
             | Effect::MayPayAnyLife { .. }
+            | Effect::MayPayUpTo { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::ForEachPlayer { .. }

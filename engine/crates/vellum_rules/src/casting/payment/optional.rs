@@ -574,3 +574,101 @@ pub(super) fn may_pay_mana_and_life<L: Layout>(
     });
     Ok(true)
 }
+
+/// `cost` repeated `times` times, or `None` if any symbol count would overflow.
+fn repeated_mana_cost(cost: vellum_card::ManaCost, times: u8) -> Option<vellum_card::ManaCost> {
+    if times == 0 {
+        return Some(vellum_card::ManaCost::NONE);
+    }
+    let mut sum = vellum_card::ManaCost::NONE;
+    sum.generic = cost.generic.checked_mul(times)?;
+    for (slot, each) in sum.symbols.iter_mut().zip(cost.symbols) {
+        *slot = each.checked_mul(times)?;
+    }
+    sum.x = cost.x.checked_mul(times)?;
+    for (pair, count) in cost.hybrid.pairs() {
+        let index = vellum_card::Hybrid::pair(pair)?;
+        let total = count.checked_mul(times)?;
+        sum.hybrid = sum.hybrid.with_count(index, total);
+        if sum.hybrid.count(index) != total {
+            return None;
+        }
+    }
+    if cost.hybrid.has_monocolored() {
+        for _ in 0..times {
+            let (mono, more) = sum.hybrid.monocolored().plus(cost.hybrid.monocolored());
+            sum.hybrid = sum.hybrid.with_monocolored(mono);
+            sum.generic = sum.generic.checked_add(more)?;
+        }
+    }
+    if cost.hybrid.takes_colorless() {
+        sum.hybrid = sum.hybrid.with_colorless(true);
+    }
+    Some(sum)
+}
+
+/// A player may pay `cost` up to `most` times as an effect resolves (see CR 118.12 and see CR 608.2g).
+/// A player who cannot pay `cost` even once is not asked ([CR 118.3]): "A player can't pay a
+/// cost without having the necessary resources to pay it fully." Otherwise they choose a count
+/// from 0 to the most they can afford (at most `most`) via [`Purpose::PayUpTo`], pay `cost`
+/// that many times, and the outcome records both the count paid (for [`Amount::ThatMany`]) and
+/// whether they paid one or more times (`did: times > 0`).
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[cold]
+#[inline(never)]
+pub(crate) fn may_pay_up_to<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    who: Players,
+    cost: vellum_card::ManaCost,
+    most: u8,
+) -> Result<Outcome<L>, Stop> {
+    if most == 0 {
+        return Ok(Outcome::NOTHING);
+    }
+    let Some(player) = run.one(who) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (game, resolution) = run.resolving();
+    if has_left(game.state, player) {
+        return Ok(Outcome::NOTHING);
+    }
+    let none = Bitboard::EMPTY;
+    let paying = mana::Paying::NOTHING;
+    let mut max_affordable = 0_u8;
+    for k in 1..=most {
+        let Some(total) = repeated_mana_cost(cost, k) else {
+            break;
+        };
+        if !payable(game.state, game.table, player, total, none, paying)? {
+            break;
+        }
+        max_affordable = k;
+    }
+    if max_affordable == 0 {
+        return Ok(Outcome::NOTHING);
+    }
+    let prompt = Prompt::new(Purpose::PayUpTo)
+        .cost(cost)
+        .count(u16::from(most));
+    let times = choices::number(
+        game,
+        resolution,
+        player,
+        (0..=max_affordable).map(L::Count::from),
+        prompt,
+    )?;
+    if times > L::Count::ZERO {
+        let n = u8::try_from(times.to_u64()).map_err(|_| Full::here())?;
+        let total = repeated_mana_cost(cost, n).ok_or_else(Full::here)?;
+        pay_owing(game, resolution, player, total, paying)?;
+        game.sink.note(Event::ResolutionPayment {
+            player,
+            item: resolution.entry.clone(),
+        });
+    }
+    Ok(Outcome {
+        did: times > L::Count::ZERO,
+        ..Outcome::of_count(none, times)
+    })
+}

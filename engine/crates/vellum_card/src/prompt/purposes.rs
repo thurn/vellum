@@ -677,4 +677,9 @@ purposes! {
     ///
     /// [CR 205.3j]: https://yawgatog.com/resources/magic-rules/#R2053j
     PlaneswalkerType = "planeswalker-type" => Catalog,
+    /// How many times to pay an optional repeated mana cost as an effect resolves
+    /// ([`crate::Effect::MayPayUpTo`], [CR 118.12](https://yawgatog.com/resources/magic-rules/#R11812)).
+    /// [`Prompt::cost`] is one payment's mana cost and [`Prompt::count`] is the cap `most`. An
+    /// answer is a number from 0 to the most the player can afford (at most `most`).
+    PayUpTo = "pay-up-to" => Number,
 }

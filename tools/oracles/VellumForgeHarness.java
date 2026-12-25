@@ -4551,6 +4551,22 @@ public final class VellumForgeHarness {
 
         @Override
         public void playSpellAbilityNoStack(SpellAbility ability, boolean canSetupTargets) {
+            // "You may pay {G} up to three times" as a trigger resolves: Forge's AI
+            // `ComputerUtilMana` overwrites `NumTimes` when `Announce` is set, so set the
+            // scripted count and suppress `Announce` while it pays and resolves.
+            String restoredAnnounce = null;
+            if (ability.hasParam("Announce")) {
+                JsonObject payUpTo = run.takeFor(player, "pay-up-to");
+                if (payUpTo != null) {
+                    restoredAnnounce = ability.getParam("Announce");
+                    String varName = restoredAnnounce.split(",")[0].trim();
+                    String value = "Number$" + payUpTo.get("n").getAsInt();
+                    ability.setSVar(varName, value);
+                    ability.getHostCard().setSVar(varName, value);
+                    ability.getMapParams().remove("Announce");
+                }
+            }
+            try {
             // "You may pay {X}" as a trigger resolves: Vellum's player chooses X as they pay.
             if (ability.getPayCosts() != null && ability.getPayCosts().hasXInAnyCostPart()) {
                 JsonObject x = run.takeFollowing(player, Set.of("X"));
@@ -4631,6 +4647,11 @@ public final class VellumForgeHarness {
                 }
             }
             super.playSpellAbilityNoStack(ability, canSetupTargets);
+            } finally {
+                if (restoredAnnounce != null) {
+                    ability.putParam("Announce", restoredAnnounce);
+                }
+            }
         }
 
         /**
@@ -4787,6 +4808,15 @@ public final class VellumForgeHarness {
         }
 
         @Override
+        public Integer announceRequirements(SpellAbility ability, int min, int max, String announce) {
+            JsonObject payUpTo = run.takeFor(player, "pay-up-to");
+            if (payUpTo != null) {
+                return counters(payUpTo, min, max);
+            }
+            return super.announceRequirements(ability, min, max, announce);
+        }
+
+        @Override
         public int chooseNumber(SpellAbility sa, String title, int min, int max, Map<String, Object> params) {
             if (movesSome(sa)) {
                 int amount = moved((CounterType) params.get("CounterType"));
@@ -4808,8 +4838,12 @@ public final class VellumForgeHarness {
                 // Forge asks for read ahead's chapter as how many lore counters the Saga enters with.
                 chosen = run.takeFollowingFor(player, "read-ahead");
             }
-            return chosen == null ? super.chooseNumber(sa, title, min, max, params)
-                    : counters(chosen, min, max);
+            if (chosen != null) {
+                return counters(chosen, min, max);
+            }
+            JsonObject payUpTo = run.takeFor(player, "pay-up-to");
+            return payUpTo == null ? super.chooseNumber(sa, title, min, max, params)
+                    : counters(payUpTo, min, max);
         }
 
         /** The scripted number of counters, which Forge must allow. */
@@ -4829,6 +4863,10 @@ public final class VellumForgeHarness {
             JsonObject chosen = run.takeFollowingFor(player, "choose-number");
             if (chosen != null) {
                 return counters(chosen, min, max);
+            }
+            JsonObject payUpTo = run.takeFor(player, "pay-up-to");
+            if (payUpTo != null) {
+                return counters(payUpTo, min, max);
             }
             JsonObject pick = run.takeFor(player, "pay-any-counters");
             if (pick == null && min < max) {

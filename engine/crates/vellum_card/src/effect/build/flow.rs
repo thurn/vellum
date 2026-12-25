@@ -540,3 +540,11 @@ pub const fn reflexive_always(ability: u8) -> Effect {
         object: None,
     }
 }
+
+/// [`Effect::MayPayUpTo`]: "[player] may pay [cost] up to [most] times" as it resolves
+/// ([CR 118.12](https://yawgatog.com/resources/magic-rules/#R11812)). Follow it with
+/// [`reflexive_carrying`] on [`Condition::Did`] and [`Amount::ThatMany`] for "When you pay this
+/// cost one or more times, ...".
+pub const fn may_pay_up_to(player: Players, cost: ManaCost, most: u8) -> Effect {
+    Effect::MayPayUpTo { player, cost, most }
+}

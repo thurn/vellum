@@ -767,11 +767,9 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         // "You may pay {1}{C}": the mana, as an "unless" names its cost. "You may pay 2 life"
         // or "you may pay {E}{E}{E}": each part as well.
         Effect::MayPay { cost, .. } if cost.parts().is_empty() => {
-            out.cost = mana_text(cost.mana).map(|mana| CostFacts {
-                mana: Some(mana),
-                parts: Vec::new(),
-            });
+            out.cost = mana_cost_facts(cost.mana);
         }
+        Effect::MayPayUpTo { cost, .. } => out.cost = mana_cost_facts(cost),
         Effect::MayPay { cost, .. } => out.cost = costs::cost_facts(&cost),
         Effect::DealDamage { amount, .. }
         | Effect::DealDamageExcess { amount, .. }
@@ -796,6 +794,14 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         _ => {}
     }
     out
+}
+
+/// Mana-only cost facts for an optional resolution payment.
+fn mana_cost_facts(mana: vellum_card::ManaCost) -> Option<CostFacts> {
+    mana_text(mana).map(|mana| CostFacts {
+        mana: Some(mana),
+        parts: Vec::new(),
+    })
 }
 
 /// The keyword of a special action taken from the hand.

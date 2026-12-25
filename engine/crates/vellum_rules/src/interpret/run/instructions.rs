@@ -476,6 +476,7 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::Proliferate => proliferate::instruction(self)?,
             Effect::MayPayAnyCounters { .. }
             | Effect::MayPayAnyLife { .. }
+            | Effect::MayPayUpTo { .. }
             | Effect::MayPay { .. }
             | Effect::MayCast { .. }
                 if self.optional_action_taken_already() =>
@@ -488,6 +489,10 @@ impl<L: Layout> Run<'_, '_, L> {
             }
             Effect::MayPayAnyLife { player } => {
                 let outcome = payment::may_pay_any_life(self, player)?;
+                self.optional_taken(outcome)?
+            }
+            Effect::MayPayUpTo { player, cost, most } => {
+                let outcome = payment::may_pay_up_to(self, player, cost, most)?;
                 self.optional_taken(outcome)?
             }
             Effect::MayPay { player, cost } => {
@@ -798,6 +803,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
             | Effect::MayPayAnyCounters { .. }
+            | Effect::MayPayUpTo { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }
             | Effect::RemovePlayerCounters { .. }

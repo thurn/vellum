@@ -231,6 +231,8 @@ impl Number {
                     i64::try_from(value.n)
                         .map_or_else(|_| Arg::from(value.n.to_string()), Arg::from),
                 ),
+                Purpose::PayUpTo if value.n == 0 => Msg::prompt_decline(),
+                Purpose::PayUpTo => Msg::prompt_pay_up_to_confirm(count),
                 Purpose::PutCounters => Msg::prompt_put_counters_confirm(count),
                 _ => self.confirm.clone(),
             },
@@ -242,6 +244,7 @@ impl Number {
                 | Purpose::Squad
                 | Purpose::PayAnyCounters
                 | Purpose::PayAnyLife
+                | Purpose::PayUpTo
                 | Purpose::PutCounters => Msg::default(),
                 _ => Msg::prompt_x_value(count),
             },

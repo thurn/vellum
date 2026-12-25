@@ -609,6 +609,7 @@ impl Ctx {
             ],
             Effect::MayPayAnyCounters { player, kind } => self.pay_any_counters(player, kind),
             Effect::MayPayAnyLife { player } => self.pay_any_life(player),
+            Effect::MayPayUpTo { player, cost, most } => self.pay_up_to(player, cost, most),
             Effect::MayPay { player, cost } => self.offered_payment(player, cost),
             Effect::RemoveCounters { .. } | Effect::RemovePlayerCounters { .. } => {
                 self.remove_counters(effect)

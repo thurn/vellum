@@ -164,6 +164,7 @@ impl Effect {
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
             | Effect::MayPayAnyLife { .. }
+            | Effect::MayPayUpTo { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }
@@ -387,6 +388,7 @@ impl Effect {
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
             | Effect::MayPayAnyLife { .. }
+            | Effect::MayPayUpTo { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }
@@ -719,6 +721,7 @@ impl Effect {
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
             | Effect::MayPayAnyLife { .. }
+            | Effect::MayPayUpTo { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }

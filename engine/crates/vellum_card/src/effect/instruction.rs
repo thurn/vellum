@@ -761,6 +761,12 @@ pub enum Effect {
     MayPayAnyCounters { player: Players, kind: CounterKind },
     /// "[Player] may pay any amount of life" ([`super::build::may_pay_any_life`]).
     MayPayAnyLife { player: Players },
+    /// "[Player] may pay [cost] up to [most] times" ([`super::build::may_pay_up_to`]).
+    MayPayUpTo {
+        player: Players,
+        cost: crate::ManaCost,
+        most: u8,
+    },
     /// "[Player] may pay [cost]" as it resolves ([`super::build::may_pay`]).
     MayPay { player: Players, cost: Cost },
     /// "[Player] discards [count] cards at random" (see CR 701.9b).

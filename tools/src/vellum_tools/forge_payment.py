@@ -136,6 +136,7 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
         "one-of",
         "choose-number",
         "read-ahead",
+        "pay-up-to",
     ):
         # Forge asks learn's one card, whether to forage, which token to create, an entering
         # permanent's anchor word, form or starting chapter, the door to unlock or lock, or which of two

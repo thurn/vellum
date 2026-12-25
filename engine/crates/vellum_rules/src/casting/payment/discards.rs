@@ -123,6 +123,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::AddPlayerCounters { .. }
         | Effect::DistributeCounters { .. }
         | Effect::MayPayAnyLife { .. }
+        | Effect::MayPayUpTo { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
         | Effect::RemoveCounters { .. }

@@ -213,6 +213,13 @@ impl Holes<'_> {
                 confirm: Msg::prompt_pay_any_life_confirm(0),
                 ..Said::default()
             },
+            Purpose::PayUpTo => Said {
+                title: self
+                    .cost
+                    .map_or_else(Msg::prompt_pay_up_to_unnamed, Msg::prompt_pay_up_to_title),
+                confirm: Msg::prompt_decline(),
+                ..Said::default()
+            },
             Purpose::ChooseNumber => Said {
                 title: Msg::prompt_choose_number_title(),
                 confirm: Msg::prompt_submit_alone(),

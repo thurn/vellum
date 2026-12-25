@@ -230,6 +230,7 @@ impl Effect {
             Effect::RestartGame { filter } => Operands::NONE.filter(Some(filter)),
             Effect::May { player, .. }
             | Effect::MayPayAnyLife { player }
+            | Effect::MayPayUpTo { player, .. }
             | Effect::MayPayAnyCounters { player, .. }
             | Effect::ForEachPlayer {
                 players: player, ..

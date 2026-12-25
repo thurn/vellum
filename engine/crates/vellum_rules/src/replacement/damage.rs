@@ -627,6 +627,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::AddPlayerCounters { .. }
         | Effect::DistributeCounters { .. }
         | Effect::MayPayAnyLife { .. }
+        | Effect::MayPayUpTo { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
         | Effect::RemoveCounters { .. }

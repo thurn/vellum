@@ -165,6 +165,7 @@ impl Effect {
             | Effect::May { .. }
             | Effect::MayCast { .. }
             | Effect::MayPayAnyLife { .. }
+            | Effect::MayPayUpTo { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::Meld(_)

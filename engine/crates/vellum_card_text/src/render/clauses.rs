@@ -559,6 +559,14 @@ impl Ctx {
                 },
             ) if token.name == *name => self.reflexive(Some(Condition::Did), *ability),
             (
+                Some(Effect::MayPayUpTo { .. }),
+                Effect::Reflexive {
+                    condition: Some(Condition::Did),
+                    ability,
+                    ..
+                },
+            ) => self.reflexive_led("you pay this cost one or more times", *ability, false),
+            (
                 Some(Effect::DealDamage { .. }),
                 Effect::If {
                     condition: Condition::Did,

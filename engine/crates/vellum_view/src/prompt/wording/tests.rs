@@ -230,6 +230,14 @@ fn optional_number_payments_open_at_zero() {
     let replicate = Holes::default().said(&Prompt::new(Purpose::Replicate), None);
     assert_eq!(english(&replicate.title), "Choose options.");
     assert_eq!(english(&replicate.confirm), "Replicate 0");
+
+    let pay_up_to = Holes {
+        cost: Some("{G}"),
+        ..Holes::default()
+    }
+    .said(&Prompt::new(Purpose::PayUpTo), None);
+    assert_eq!(english(&pay_up_to.title), "Choose times to pay {G}.");
+    assert_eq!(english(&pay_up_to.confirm), "Decline");
 }
 
 /// A payment of energy is a question over "Decline" and "Take Action", with one symbol for each

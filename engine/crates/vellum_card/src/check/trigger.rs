@@ -356,6 +356,7 @@ const fn offers_choice(effect: &Effect) -> bool {
         effect,
         Effect::May { .. }
             | Effect::MayPay { .. }
+            | Effect::MayPayUpTo { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayCast { .. }

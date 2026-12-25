@@ -179,6 +179,13 @@ def queue_answer(
             raise Unsupported(f"{n} counters: outside XMage's integer range")
         exporter.emit(f'setChoice({who}, "X={n}");')
         return
+    if asked == "pay-up-to":
+        # XMage loops `cost.pay` up to `most` times without a `chooseUse`; float the mana Vellum
+        # paid when paying one or more times.
+        n = cast(int, pick["n"])
+        if n > 0:
+            exporter.payments.float_for_unless(exporter, who, p)
+        return
     if named_choice(exporter, who, action.get("purpose", p.purpose), pick):
         return
     if action.get("purpose", p.purpose) == "forage":

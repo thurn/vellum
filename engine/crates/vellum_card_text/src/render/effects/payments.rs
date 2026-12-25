@@ -30,6 +30,23 @@ impl Ctx {
         vec![self.clause(player, ("pay", "pays"), |_| "any amount of life".to_owned())]
     }
 
+    /// "You may pay {G} up to three times."
+    pub(super) fn pay_up_to(
+        &mut self,
+        player: Players,
+        cost: crate::ManaCost,
+        most: u8,
+    ) -> Vec<String> {
+        self.may = true;
+        let cost = crate::render::words::mana_text(cost);
+        let times = if most == 1 {
+            "once".to_owned()
+        } else {
+            format!("{} times", crate::render::words::number(most))
+        };
+        vec![self.clause(player, ("pay", "pays"), |_| format!("{cost} up to {times}"))]
+    }
+
     /// "You may pay {E}{E}", and the like.
     pub(super) fn offered_payment(&mut self, player: Players, cost: crate::Cost) -> Vec<String> {
         self.paid_x |= cost.mana.x > 0;

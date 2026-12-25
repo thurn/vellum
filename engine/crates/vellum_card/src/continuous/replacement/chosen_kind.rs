@@ -182,6 +182,7 @@ impl ChosenKind {
             | Purpose::PayCounters
             | Purpose::PayAnyCounters
             | Purpose::PayAnyLife
+            | Purpose::PayUpTo
             | Purpose::PutCounters
             | Purpose::RemoveCounterKind
             | Purpose::AddCounterKind

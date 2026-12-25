@@ -597,6 +597,8 @@ impl Ctx {
         } else if let Some(&amount) = modal.choose.up_to {
             if let Amount::Fixed(n) = amount {
                 format!("Choose up to {} —", super::words::number(n))
+            } else if matches!(amount, Amount::Carried) {
+                "Choose up to that many —".to_owned()
             } else {
                 format!("Choose up to X, where X is {} —", self.amount(amount))
             }
