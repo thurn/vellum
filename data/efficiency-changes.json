@@ -3935,5 +3935,10 @@
     "label": "The pyre and black check families block only landings that change tools/, efficiency/ or their manifest, so a Rust or card landing that rebases over a Python commit no longer type-checks staging's Python at the gate and on the replay. In the 24 hours to 12:33 AM Pacific on December 25, pyre took 7.81 wall-hours of landing gates against a seven-day average of 1.73. Judge it by pyre's time and run count in land and replay passes.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Listing the `script` checks (`vellum_cli specs-check --digests`) runs `Spec::generated()` inside `vellum_scenario::without_engine_checks`, so deriving scenarios, dressing them (`dressed`) and resolving setup targets (`setup_targets`) no longer run the slow reference oracle and debug invariants on every step; `card_check` and `every_scenario` already run those checks on every scenario. On December 25, 2026 at 2:33 AM Pacific, the tip round at `fad0fe5c` on jarvis spent 1,015 s wall, 8,101.8 CPU-s and 90,609 billion instructions listing `script` (834 s lone, 38% of the 36.1-minute round). Over the five heaviest cards (1,528 moments, 550 skipped), instructions fell from 676.9 to 531.7 billion (-21.4%) and CPU from 59.7 to 52.6 s (-11.9%) with identical `ok` and `digest` output. Judge it by the next whole `script` tip listing's instructions and CPU-s per check on jarvis.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
