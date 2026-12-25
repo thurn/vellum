@@ -227,7 +227,7 @@ def test_learn_is_declined_only_for_the_ability_that_learns() -> None:
     learn: Json = {"kind": "Activated", "instructions": [{"kind": "Learn"}]}
     arch: Cards = cards("Arch", "", gain, learn)
     top: Json = {"name": "Arch", "spell": False, "controller": 0}
-    before = cast(Position, SimpleNamespace(stack=[top]))
+    before: Position = cast(Position, SimpleNamespace(stack=[top]))
 
     def declines(own: int) -> list[str]:
         earlier: list[Json] = [
