@@ -48,6 +48,9 @@ impl Ctx {
             Protection::ColorlessOrChosenColor => {
                 "colorless or from the color of your choice".to_owned()
             }
+            Protection::From(Filter::Chosen(ChosenKind::CardType)) if by == SaidBy::Resolving => {
+                "the card type of your choice".to_owned()
+            }
             Protection::From(filter) => self.quality(filter),
             Protection::PermanentsCastThisTurn => "permanents that were cast this turn".to_owned(),
             Protection::ColorsOf(&objects @ Objects::All { .. }) => {

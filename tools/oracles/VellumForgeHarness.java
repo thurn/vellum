@@ -4105,20 +4105,29 @@ public final class VellumForgeHarness {
 
         /**
          * Vellum's answer to a choice of a color (its purpose "color"), a number in the order
-         * white, blue, black, red, green (CR 105.1), as the color of a protection Forge offers
-         * among `choices` by lower-case name.
+         * white, blue, black, red, green (CR 105.1), or a card type (its purpose "card-type"),
+         * as the quality of a protection Forge offers among `choices`.
          */
         @Override
         public String chooseProtectionType(SpellAbility sa, List<String> choices) {
             JsonObject pick = run.takeFollowingFor(player, "color");
-            if (pick == null) {
-                return super.chooseProtectionType(sa, choices);
+            if (pick != null) {
+                String color = COLORS[pick.get("n").getAsInt()];
+                if (!choices.contains(color)) {
+                    throw new StepFailed("protection from " + color + " among " + choices);
+                }
+                return color;
             }
-            String color = COLORS[pick.get("n").getAsInt()];
-            if (!choices.contains(color)) {
-                throw new StepFailed("protection from " + color + " among " + choices);
+            JsonObject type = run.takeFollowingFor(player, "card-type");
+            if (type != null) {
+                String named = type.get("name").getAsString();
+                return choices.stream()
+                        .filter(choice -> choice.equalsIgnoreCase(named))
+                        .findFirst()
+                        .orElseThrow(() -> new StepFailed(
+                                "protection from " + named + " among " + choices));
             }
-            return color;
+            return super.chooseProtectionType(sa, choices);
         }
 
         /**
@@ -5971,6 +5980,19 @@ public final class VellumForgeHarness {
                 }
                 for (Card attacker : combat.getAttackers()) {
                     if (CombatUtil.canBlock(attacker, blocker, combat)) {
+                        combat.addBlocker(attacker, blocker);
+                        break;
+                    }
+                }
+            }
+            for (Card attacker : combat.getAttackers()) {
+                if (!attacker.hasKeyword("CARDNAME must be blocked if able.")
+                        || !combat.getBlockers(attacker).isEmpty()) {
+                    continue;
+                }
+                for (Card blocker : player.getCreaturesInPlay()) {
+                    if (!combat.isBlocking(blocker)
+                            && CombatUtil.canBlock(attacker, blocker, combat)) {
                         combat.addBlocker(attacker, blocker);
                         break;
                     }

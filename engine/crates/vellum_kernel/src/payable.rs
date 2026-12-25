@@ -446,12 +446,12 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     one_choice(cost.parts())?;
     // The sacrifice follows mana payment. A second chosen part could spend the same
     // permanent and needs joint planning before either part can be offered. A card chosen from a
-    // hand or graveyard is never that permanent. With no mana to pay, a permanent the cost also
-    // returns to its owner's hand is only kept from being the one sacrificed.
-    let returns_beside = |part: &CostPart| {
-        *part == CostPart::RETURN_THIS
-            && cost.mana.is_zero()
-            && matches!(cost.measure(), Some(Measure::Count(_)))
+    // hand or graveyard is never that permanent. A permanent the cost also sacrifices, or with
+    // no mana to pay returns to its owner's hand, is only kept from being the one sacrificed.
+    let beside_this = |part: &CostPart| {
+        matches!(cost.measure(), Some(Measure::Count(_)))
+            && (*part == CostPart::SACRIFICE
+                || (*part == CostPart::RETURN_THIS && cost.mana.is_zero()))
     };
     if a.cost().chosen_sacrifice().is_some()
         && let Some(conflict) = a
@@ -468,7 +468,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
                     CostPart::This(
                         CostAction::Sacrifice | CostAction::Exile | CostAction::ReturnToHand
                     )
-                ) && !returns_beside(part)
+                ) && !beside_this(part)
             })
             .or_else(|| {
                 a.cost()

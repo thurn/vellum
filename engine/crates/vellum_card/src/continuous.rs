@@ -689,7 +689,9 @@ impl Modification {
         let mut i = 0;
         while i < modifications.len() {
             if let Modification::AddProtection(
-                Protection::ChosenColor | Protection::ColorlessOrChosenColor,
+                Protection::ChosenColor
+                | Protection::ColorlessOrChosenColor
+                | Protection::From(crate::Filter::Chosen(ChosenKind::CardType)),
             )
             | Modification::HexproofFromChosenColor
             | Modification::Chosen { .. } = modifications[i]

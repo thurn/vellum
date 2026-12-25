@@ -18,18 +18,23 @@ use crate::table::GameTable;
 
 /// The colors and the card types a permanent has protection from, one bit each, as the
 /// effects of layer 6 give them and as losing all abilities takes them away. The colors have
-/// the bits of [`Colors`], and four card types and colorless the bits above them. Any other quality is a row
-/// of the table of grants ([`State::protection_rows`]) or is read from the face that prints it
-/// ([`is_on_the_face`]).
+/// the bits of [`Colors`], and the nine card types and colorless the bits above them. Any other
+/// quality is a row of the table of grants ([`State::protection_rows`]) or is read from the face
+/// that prints it ([`is_on_the_face`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Protections(u16);
 
 /// The card types with a bit in [`Protections`], and each one's bit.
-const TYPES: [(Types, u16); 4] = [
-    (Types::CREATURE, 1 << 5),
-    (Types::INSTANT, 1 << 6),
-    (Types::ARTIFACT, 1 << 7),
-    (Types::SORCERY, 1 << 8),
+const TYPES: [(Types, u16); 9] = [
+    (Types::ARTIFACT, 1 << 5),
+    (Types::BATTLE, 1 << 6),
+    (Types::CREATURE, 1 << 7),
+    (Types::ENCHANTMENT, 1 << 8),
+    (Types::INSTANT, 1 << 9),
+    (Types::KINDRED, 1 << 10),
+    (Types::LAND, 1 << 11),
+    (Types::PLANESWALKER, 1 << 12),
+    (Types::SORCERY, 1 << 13),
 ];
 
 impl Protections {
@@ -39,7 +44,7 @@ impl Protections {
     /// Protection from colorless, as a player chooses it for
     /// [`Protection::ColorlessOrChosenColor`]. It is a bit apart from the five colors, which it
     /// is none of (see CR 105.4).
-    pub const COLORLESS: Protections = Protections(1 << 9);
+    pub const COLORLESS: Protections = Protections(1 << 14);
 
     /// Whether protection from colorless is among them.
     #[inline]
@@ -53,6 +58,18 @@ impl Protections {
     #[must_use]
     pub const fn from_colors(colors: Colors) -> Protections {
         Protections((colors.0 & Colors::ALL.0) as u16)
+    }
+
+    /// Protection from each card type in `types`.
+    #[must_use]
+    pub fn from_types(types: Types) -> Protections {
+        TYPES.iter().fold(Protections::NONE, |acc, &(one, bit)| {
+            if types.contains(one) {
+                Protections(acc.0 | bit)
+            } else {
+                acc
+            }
+        })
     }
 
     /// Protection from each source that `filter` accepts, or `None` where the bits can't say it.
@@ -85,8 +102,13 @@ impl Protections {
     }
 
     /// The card types among them.
+    #[inline]
     #[must_use]
     pub fn types(self) -> Types {
+        const TYPE_BITS: u16 = 0b0011_1111_1110_0000;
+        if self.0 & TYPE_BITS == 0 {
+            return Types::NONE;
+        }
         (TYPES.iter())
             .filter(|(_, bit)| self.0 & bit != 0)
             .fold(Types::NONE, |types, &(one, _)| types.union(one))

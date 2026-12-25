@@ -2,8 +2,8 @@
 //!
 //! Implements: none. The parts of protection are in `crate::replacement::protection`.
 
-use vellum_card::{ChosenKind, Colors, Protection};
-use vellum_kernel::chosen::ChosenValue;
+use vellum_card::{ChosenKind, Colors, Filter, Protection};
+use vellum_kernel::chosen::{CARD_TYPES, ChosenValue};
 use vellum_kernel::protection::Protections;
 use vellum_kernel::reference::Permanents;
 
@@ -11,11 +11,25 @@ use crate::card::Stop;
 use crate::interpret::{Run, choices};
 use crate::layout::Layout;
 
-/// The colors that `from` names for `permanents` as the effect begins, which it then gives
-/// protection from for as long as it lasts: "the color of your choice", which the controller of
-/// what is resolving chooses (see CR 608.2d), colorless where that is offered too, or the colors of objects (see [CR 608.2h]): "If an
-/// effect requires information from the game (such as the number of creatures on the
-/// battlefield), the answer is determined only once, when the effect is applied."
+/// Whether a resolving effect settles `from` before applying it rather than resolving it as a
+/// static protection quality.
+#[inline]
+pub(super) const fn is_settled(from: Protection) -> bool {
+    matches!(
+        from,
+        Protection::ChosenColor
+            | Protection::ColorlessOrChosenColor
+            | Protection::ColorsOf(_)
+            | Protection::From(Filter::Chosen(ChosenKind::CardType))
+    )
+}
+
+/// The colors or card type that `from` names for `permanents` as the effect begins, which it
+/// then gives protection from for as long as it lasts: "the color of your choice", colorless
+/// where that is offered too, or "the card type of your choice", which the controller of what is
+/// resolving chooses (see CR 608.2d), or the colors of objects (see [CR 608.2h]): "If an effect
+/// requires information from the game (such as the number of creatures on the battlefield), the
+/// answer is determined only once, when the effect is applied."
 ///
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 #[cold]
@@ -30,6 +44,19 @@ pub(super) fn colors<L: Layout>(
     }
     let you = run.resolution().entry.controller();
     let (game, resolution) = run.resolving();
+    if matches!(from, Protection::From(Filter::Chosen(ChosenKind::CardType))) {
+        let ChosenValue::CardType(n) = choices::catalog(
+            game,
+            resolution,
+            you,
+            ChosenKind::CardType,
+            permanents.slots(),
+        )?
+        else {
+            unreachable!("a card type is chosen as a card type")
+        };
+        return Ok(Protections::from_types(CARD_TYPES[usize::from(n)].0));
+    }
     let kind = if from == Protection::ColorlessOrChosenColor {
         ChosenKind::ColorOrColorless
     } else {

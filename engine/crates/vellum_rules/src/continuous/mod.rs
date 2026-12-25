@@ -8,7 +8,7 @@ use std::cmp::Ordering::{Equal, Greater, Less};
 
 use vellum_card::{
     Amount, ExceptIx, Governed, MODIFY_PARTS, Modification, Objects, PermanentRule, Players,
-    Protection, RuleChange, Types,
+    RuleChange, Types,
 };
 use vellum_kernel::reference::{Permanent, Permanents};
 
@@ -288,11 +288,9 @@ pub(crate) fn instruction<L: Layout>(
                 toughness,
                 signs,
             } => settle_pt_by(run, power, toughness, signs)?,
-            Modification::AddProtection(
-                from @ (Protection::ChosenColor
-                | Protection::ColorlessOrChosenColor
-                | Protection::ColorsOf(_)),
-            ) => LayerChange::AddProtection(settled_protection::colors(run, from, permanents)?),
+            Modification::AddProtection(from) if settled_protection::is_settled(from) => {
+                LayerChange::AddProtection(settled_protection::colors(run, from, permanents)?)
+            }
             Modification::Chosen { .. } | Modification::HexproofFromChosenColor => {
                 let kind = if let Modification::Chosen { kind, .. } = modification {
                     kind
@@ -469,13 +467,11 @@ fn on_spells<L: Layout>(
                     | Modification::SetBaseToughness(_)
                     | Modification::ModifyPtBy { .. }
                     | Modification::MultiplyPt { .. }
-                    | Modification::AddProtection(
-                        Protection::ChosenColor
-                            | Protection::ColorlessOrChosenColor
-                            | Protection::ColorsOf(_)
-                    )
                     | Modification::Chosen { .. }
                     | Modification::HexproofFromChosenColor
+            ) && !matches!(
+                modification,
+                Modification::AddProtection(from) if settled_protection::is_settled(from)
             );
             if !simple {
                 continue;

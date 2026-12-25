@@ -116,21 +116,9 @@ pub(super) fn check_modes(
     let mut counts = [0; ModePicks::MAX_MODES];
     for (mode, count) in modal.modes.iter().zip(&mut counts) {
         // A target spec must have room for its choices. Forbidding empty specs also
-        // bounds the number of specs by the number of targets.
-        // A mode that starts a rule change starts the ability's own, which only the one such
-        // mode of an ability can be (`Ability::modal`, `Ability::activated_modal`,
-        // `Ability::choosing`).
-        let foreign_rule = mode.effect.starts().is_some_and(|rule| {
-            !ability.rule().is_some_and(|own| std::ptr::eq(own, rule))
-                || modal
-                    .modes
-                    .iter()
-                    .filter(|m| m.effect.starts().is_some())
-                    .count()
-                    > 1
-        });
+        // bounds the number of specs by the number of targets. Every rule change a mode
+        // starts is numbered by `Ability::try_for_each_rule`.
         if mode.targets.iter().any(|spec| spec.count == 0)
-            || foreign_rule
             || mode.cost.x != 0
             || mode.cost.phyrexian() != 0
         {

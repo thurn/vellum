@@ -110,7 +110,9 @@ fn this_colors<L: Layout>(s: &State<L>, t: &GameTable, itself: L::Slot, chosen: 
 pub(crate) fn beside_source(action: CostAction, chosen: &Chosen, parts: &[CostPart]) -> Chosen {
     let source_pays = match action {
         CostAction::Tap => parts.contains(&CostPart::TAP),
-        CostAction::Sacrifice => parts.contains(&CostPart::RETURN_THIS),
+        CostAction::Sacrifice => {
+            parts.contains(&CostPart::RETURN_THIS) || parts.contains(&CostPart::SACRIFICE)
+        }
         CostAction::Untap
         | CostAction::Discard
         | CostAction::Exile

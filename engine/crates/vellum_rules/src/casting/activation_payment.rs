@@ -81,6 +81,7 @@ pub(super) struct ActivationPayment<L: Layout> {
     pub player: Seat,
     pub exclude: Bitboard<L::Slot>,
     needs_source: bool,
+    excludes_source: bool,
     removal: Option<(ChosenRemoval, Words)>,
     /// The part that exiles cards from the player's graveyard, in a game where a mana ability
     /// may exile them first ([`Capability::CardOutlet`]).
@@ -203,8 +204,11 @@ impl<L: Layout> ActivationPayment<L> {
             player,
             exclude,
             needs_source: needs_source(cost)
-                || (removal.is_some() && cost.does(CostAction::Tap))
+                || (removal.is_some()
+                    && (cost.does(CostAction::Tap) || cost.does(CostAction::Sacrifice)))
                 || materials.is_some(),
+            excludes_source: cost.does(CostAction::Sacrifice)
+                || cost.does(CostAction::ReturnToHand),
             removal,
             graveyard: cost.parts().iter().find_map(|part| {
                 if let CostPart::Chosen(CostAction::Exile, chosen) = part
@@ -418,15 +422,21 @@ impl<L: Layout> ActivationPayment<L> {
     fn other_costs_available(&self, s: &State<L>, t: &GameTable) -> bool {
         (!self.needs_source || s.permanent(self.source).is_some())
             && self.removal.is_none_or(|(part, words)| match part {
-                ChosenRemoval::Sacrifice(chosen) => parts::payable_through(
-                    s,
-                    t,
-                    self.player,
-                    self.source.slot,
-                    CostAction::Sacrifice,
-                    chosen,
-                    words,
-                ),
+                ChosenRemoval::Sacrifice(chosen) => {
+                    let chosen = Chosen {
+                        other: chosen.other || self.excludes_source,
+                        ..*chosen
+                    };
+                    parts::payable_through(
+                        s,
+                        t,
+                        self.player,
+                        self.source.slot,
+                        CostAction::Sacrifice,
+                        &chosen,
+                        words,
+                    )
+                }
                 ChosenRemoval::Exile(chosen) if chosen.measure == Measure::TotalManaValueX => {
                     let (player, source) = (self.player, self.source.slot);
                     let exile = CostAction::Exile;

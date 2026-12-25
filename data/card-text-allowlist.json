@@ -4016,5 +4016,34 @@
     "extra": [
       "up"
     ]
+  },
+  "Glorfindel, Dauntless Rescuer": {
+    "reason": "wording",
+    "note": "The renderer says \"can't be blocked this turn by more than one creature\" where Oracle says \"each combat this turn\", and adds \"you\" before the shared buff.",
+    "missing": [
+      "combat"
+    ],
+    "extra": []
+  },
+  "Mount Doom": {
+    "reason": "wording",
+    "note": "The renderer prints \"Sacrifice ~, Sacrifice a legendary artifact\" and \"Choose up to two from among creatures. Destroy all other creatures.\" instead of \"Sacrifice ~ and a legendary artifact\" and \"Choose up to two creatures, then destroy the rest.\".",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "among",
+      "other"
+    ],
+    "order": "sacrifice, destroy, activate -> sacrifice, sacrifice, destroy, activate"
+  },
+  "Sting, the Glinting Dagger": {
+    "reason": "wording",
+    "note": "The renderer phrases \"it's blocking or blocked by a Goblin or Orc\" as \"one or more Goblins and/or Orcs are blocking or blocked by equipped creature\".",
+    "missing": [],
+    "extra": [
+      "1",
+      "least"
+    ]
   }
 }

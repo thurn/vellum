@@ -599,7 +599,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // permanent with the ability.
         | Filter::AttachedTo(Objects::AttachedTo | Objects::This)
         // A creature that becomes a blocker marks the results stale as an attacker does.
-        | Filter::InCombatWith(_, Objects::This)
+        | Filter::InCombatWith(_, Objects::This | Objects::AttachedTo)
         // A Ring-bearer's memo is a layer input, and its controller is layer 2's.
         | Filter::RingBearer(_)
         // A creature that becomes an attacking creature or stops being one marks the results

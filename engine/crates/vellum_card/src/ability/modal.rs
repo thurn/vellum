@@ -220,9 +220,8 @@ const fn started(modal: &Modal) -> Option<&'static crate::RuleChange> {
 }
 
 impl Ability {
-    /// A spell ability that chooses which instructions it will follow as it is cast. As for
-    /// [`Ability::activated_modal`], at most one mode may start a rule change: Jailbreak Scheme's
-    /// "It can't be blocked this turn."
+    /// A spell ability that chooses which instructions it will follow as it is cast. Each mode
+    /// may start a rule change, which `Ability::try_for_each_rule` numbers.
     pub const fn modal(modal: &'static Modal) -> Ability {
         Ability {
             interface: Interface::Modal(modal),
@@ -239,9 +238,8 @@ impl Ability {
     ///
     /// [CR 700.2a]: https://yawgatog.com/resources/magic-rules/#R7002a
     ///
-    /// A mode may start a rule change, as goad does: the ability's own rule
-    /// ([`Ability::rule`]) is that mode's, so the game numbers it. At most one mode may start
-    /// one (`vellum_kernel`'s payable check).
+    /// A mode may start a rule change, as goad does, and `Ability::try_for_each_rule` numbers
+    /// every rule change started by any mode.
     pub const fn activated_modal(cost: crate::Cost, modal: &'static Modal) -> Ability {
         Ability {
             interface: Interface::Modal(modal),
@@ -259,8 +257,7 @@ impl Ability {
     ///
     /// An effect given before ([`Ability::effect`]) is what the ability does whichever mode was
     /// chosen, before that mode's instructions: Zuko, Conflicted's "choose one that hasn't been
-    /// chosen and you lose 2 life —". As for [`Ability::activated_modal`], at most one mode may
-    /// start a rule change.
+    /// chosen and you lose 2 life —". Any mode may start a rule change.
     ///
     /// [CR 700.2b]: https://yawgatog.com/resources/magic-rules/#R7002b
     #[must_use]

@@ -146,11 +146,15 @@ pub(super) fn passes<L: Layout>(
         // Admitted only where a keyword is, for the same reason.
         Filter::NoAbilities => s.row_has_no_abilities(t, s.battlefield()[i], d),
         Filter::AttachedTo(objects) => shares_host(s, *objects, i, by),
-        // The permanent with the ability and the one asked about are both on the battlefield,
-        // so no last known information is needed.
+        // The permanent with the ability (or what it is attached to) and the one asked about
+        // are both on the battlefield, so no last known information is needed.
         Filter::InCombatWith(side, vellum_card::Objects::This) => by
             .at
             .is_some_and(|at| s.is_in_block_with(s.battlefield()[i], side, s.battlefield()[at])),
+        Filter::InCombatWith(side, vellum_card::Objects::AttachedTo) => by
+            .at
+            .and_then(|at| s.object(s.battlefield()[at]).attached_to())
+            .is_some_and(|host| s.is_in_block_with(s.battlefield()[i], side, host)),
         // "Yuna and enchantment creatures you control": the permanent with the ability.
         Filter::OneOf(vellum_card::Objects::This) => by.at == Some(i),
         Filter::Not(filter) => !passes(s, t, *filter, i, by),

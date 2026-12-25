@@ -59,13 +59,14 @@ pub(super) fn choices<L: Layout>(
         chosen,
         s.entry_words(entry),
     ) & !picked;
-    // A permanent that the same cost returns to a hand can't be sacrificed for it
-    // ([`super::beside_source`]).
+    // A permanent that the same cost sacrifices or returns to a hand can't also be sacrificed
+    // for a chosen part of it ([`super::beside_source`]).
     if action == CostAction::Sacrifice
         && c.kind == CastKind::Activation
-        && entry
-            .ability_in(t)
-            .is_some_and(|ability| ability.cost().does(CostAction::ReturnToHand))
+        && entry.ability_in(t).is_some_and(|ability| {
+            ability.cost().does(CostAction::ReturnToHand)
+                || ability.cost().does(CostAction::Sacrifice)
+        })
     {
         able.remove(itself(entry));
     }

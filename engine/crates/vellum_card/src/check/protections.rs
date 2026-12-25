@@ -37,12 +37,14 @@ impl Scope<'_> {
     }
 
     /// Protection that a resolving spell or ability gives. It has no permanent of its
-    /// own that chose a value, and no Aura that it could spare.
+    /// own that chose a value (except when the controller chooses a color or card type as
+    /// the effect resolves), and no Aura that it could spare.
     pub(super) const fn resolved_protection(self, protection: &Protection) -> Checked {
         match protection {
             Protection::ColorWords(_)
             | Protection::ChosenColor
             | Protection::ColorlessOrChosenColor
+            | Protection::From(Filter::Chosen(crate::ChosenKind::CardType))
             | Protection::PermanentsCastThisTurn => Ok(()),
             Protection::From(filter) if filter.reads_chosen() => Err(Malformed::NotYet(
                 "a resolving effect that gives protection from what a permanent chose",
