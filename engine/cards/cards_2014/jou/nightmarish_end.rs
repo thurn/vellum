@@ -1,0 +1,23 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Nightmarish End {2}{B}
+//! Instant
+//!
+//! Target creature gets -X/-X until end of turn, where X is the number of cards in your hand.
+// End of the generated card header.
+// Provisional (unread fee66fe5ca64, proof, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::NightmarishEnd
+    .abilities(&[Ability::spell()
+        .where_x()
+        .target(&TargetSpec::creature())
+        .effect(&modify(
+            target(),
+            &[Modification::minus_pt_by(
+                &Amount::Count(&hand_of(&Players::You)),
+                &Amount::Count(&hand_of(&Players::You)),
+            )],
+            Duration::EndOfTurn,
+        ))])
+    .card();
