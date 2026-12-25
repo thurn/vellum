@@ -112,7 +112,7 @@ impl Table {
         let on = Subject::Object {
             slot: ObjectId(u16::try_from(slot).expect("slots are u16")),
         };
-        let earlier_face = || earlier.map_or(face, |record| face_of(faces, record));
+        let earlier_face = || earlier.and_then(|record| face_of(faces, record));
         // A card shown in a box (`held_at`) is drawn there, and its effects at the place
         // the table holds it.
         let effects_on_card = held_at.map_or(dress.effects, |_| &[]);

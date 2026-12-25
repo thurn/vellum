@@ -254,7 +254,8 @@ impl<L: Layout> Affects<L> {
     }
 }
 
-/// What a continuous effect does, as an entry keeps it beside its [`Affects`].
+/// What a continuous effect does, as an entry keeps it beside its [`Affects`]. New variants go at
+/// the end so the derived `Hash` discriminants of existing variants stay stable.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Payload<L: Layout = Small> {
     /// Changes the affected permanent in a layer (architecture §9).
@@ -267,9 +268,6 @@ pub enum Payload<L: Layout = Small> {
     /// own data, which a game numbers ([`crate::GameTable::rule`]): the number is what is
     /// kept, and the affected side is who it applies to.
     Rule(RuleId),
-    /// Changes a rule of the game for what it affects, by an amount that was read as the effect
-    /// began ([`Continuous::RuleBy`]).
-    RuleBy(RuleId, u32),
     /// Lets a player cast the affected card from the zone it is in.
     Cast(Permission),
     /// Changes what the affected spell costs.
@@ -308,6 +306,9 @@ pub enum Payload<L: Layout = Small> {
     /// Gives the affected card an activated ability its source card grants
     /// ([`Continuous::CardAbility`]), by its place across that card's faces ([`crate::object::GrantRef`]).
     CardAbility(GrantIx),
+    /// Changes a rule of the game for what it affects, by an amount that was read as the effect
+    /// began ([`Continuous::RuleBy`]).
+    RuleBy(RuleId, u32),
 }
 
 /// A continuous effect from a resolved spell or ability
