@@ -471,7 +471,10 @@ impl<L: Layout> Scene<'_, L> {
             // See CR 607.2a: cards exiled with or put onto the battlefield with this object,
             // whether or not this object is still current (see CR 400.7).
             Objects::ExiledWithThis => {
-                (self.subject.of.source).map_or(Bitboard::EMPTY, |s0| s.exiled_with(s0))
+                let of = &self.subject.of;
+                (of.source).map_or(Bitboard::EMPTY, |s0| {
+                    s.exiled_with_read_by(self.t, of.card, s0)
+                })
             }
             Objects::PutOntoBattlefieldWithThis => (self.subject.of.source)
                 .map_or(Bitboard::EMPTY, |s0| {

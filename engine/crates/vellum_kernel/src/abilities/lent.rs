@@ -259,7 +259,7 @@ impl<L: Layout> State<L> {
                 if matches!(spec.from, LentFrom::Battlefield(_)) {
                     return None;
                 }
-                let (pool, filter) = self.lent_pool(lender, spec.from);
+                let (pool, filter) = self.lent_pool(t, lender, spec.from);
                 let matching = if matches!(filter, Filter::Any) {
                     pool
                 } else if let Filter::Types(types) = filter
@@ -356,7 +356,7 @@ impl<L: Layout> State<L> {
 
     /// The objects a lending effect of `lender` takes abilities from now.
     fn donors(&self, t: &GameTable, lender: L::Slot, from: LentFrom) -> Bitboard<L::Slot> {
-        let (pool, filter) = self.lent_pool(lender, from);
+        let (pool, filter) = self.lent_pool(t, lender, from);
         let words = self.words_of(lender);
         if let LentFrom::Battlefield(_) = from {
             return pool.filter(|donor| lends(self, t, &filter, donor, lender, &words));
@@ -365,12 +365,19 @@ impl<L: Layout> State<L> {
         pool.filter(|slot| filter.matches(self, t, slot, you, &words))
     }
 
-    fn lent_pool(&self, lender: L::Slot, from: LentFrom) -> (Bitboard<L::Slot>, Filter) {
+    fn lent_pool(
+        &self,
+        t: &GameTable,
+        lender: L::Slot,
+        from: LentFrom,
+    ) -> (Bitboard<L::Slot>, Filter) {
         match from {
-            LentFrom::ExiledWithThis(filter) => (
-                self.linked(LinkKind::ExiledWith, self.object_ref(lender)),
-                filter,
-            ),
+            LentFrom::ExiledWithThis(filter) => {
+                let source = self.object_ref(lender);
+                let linked = self.linked(LinkKind::ExiledWith, source);
+                let (card, _) = self.definition(lender).record(t);
+                (self.referred_to(t, card, linked), filter)
+            }
             LentFrom::Graveyards(filter) => (self.in_zone(Zone::Graveyard), filter),
             // The phased-out permanents are "treated as though they don't exist" (see CR 702.26b).
             LentFrom::Battlefield(filter) => (self.battlefield().iter().copied().collect(), filter),

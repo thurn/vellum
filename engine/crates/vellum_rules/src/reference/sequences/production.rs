@@ -14,8 +14,11 @@ use crate::table::GameTable;
 /// Reads the colors of the cards in exile that remember this permanent as their source
 /// (see CR 607.2a), independently of the solver's linked-exile query.
 pub(super) fn reference_exiled_colors<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u8 {
-    s.in_zone(Zone::Exile)
-        .filter(|card| s.memos(card).exiled_with() == Some(slot))
+    let linked = s
+        .in_zone(Zone::Exile)
+        .filter(|card| s.memos(card).exiled_with() == Some(slot));
+    let (card, _) = s.definition(slot).record(t);
+    s.referred_to(t, card, linked)
         .fold(0, |mask, card| mask | s.colors(t, card).0)
 }
 

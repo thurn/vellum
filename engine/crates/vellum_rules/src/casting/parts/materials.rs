@@ -102,7 +102,12 @@ pub(super) fn pay<L: Layout>(
 ) -> Result<(), Full> {
     let mut game = Game::new(s, t, sink);
     crate::zones::move_all_by(&mut game, player, objects, Zone::Exile, Reason::Exile)?;
-    link(s, t, source, objects & s.in_zone(Zone::Exile))
+    let exiled = objects & s.in_zone(Zone::Exile);
+    link(s, t, source, exiled)?;
+    for &slot in s.in_game_order(t, exiled)?.iter() {
+        s.remember(slot, Memo::CraftMaterial)?;
+    }
+    Ok(())
 }
 
 /// Links `cards`, which the cost of the activated ability on top of the stack has just exiled, to

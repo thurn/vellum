@@ -643,6 +643,13 @@ fn place_permanent<L: Layout>(
             .set_counters(slot, kind, L::Count::from(n))
             .map_err(full)?;
     }
+    let crafts = s.card_def(t, slot).is_some_and(|def| {
+        (def.faces.iter()).any(|face| {
+            face.abilities
+                .iter()
+                .any(vellum_engine::card::Ability::is_craft)
+        })
+    });
     for &name in b.exiled_with {
         let card = library_slot(s, t, p, name);
         if shared {
@@ -651,6 +658,12 @@ fn place_permanent<L: Layout>(
         s.board().place(card, Zone::Exile).map_err(full)?;
         let with = Memo::linked(LinkKind::ExiledWith, s.object_ref(slot));
         s.board().remember(card, with).map_err(full)?;
+        // A card with craft refers to the cards used to craft it (see CR 702.167c).
+        if crafts {
+            s.board()
+                .remember(card, Memo::CraftMaterial)
+                .map_err(full)?;
+        }
     }
     Ok(())
 }
