@@ -25,5 +25,4 @@ pub static CARD: CardDef = Printed::FeedTheInfection
         ),
     ]))])
     .wordings(&[Wording::of(0).says_you().joined(&[Join::And])])
-    .flavor_words(&[FlavorWord::new(0, "Corrupted")])
     .card();

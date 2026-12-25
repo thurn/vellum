@@ -3639,5 +3639,23 @@
       "power",
       "toughness"
     ]
+  },
+  "Feed the Infection": {
+    "reason": "wording",
+    "note": "The corrupted ability word only labels the second sentence; the condition is checked for each opponent, who loses 3 life if they have three or more poison counters.",
+    "missing": [
+      "corrupted"
+    ],
+    "extra": []
+  },
+  "Karumonix, the Rat King": {
+    "reason": "wording",
+    "note": "The choice is of any number of Rat cards, including none, which is what \"you may\" allows; the cards revealed are the ones put into the hand.",
+    "missing": [
+      "may",
+      "revealed",
+      "you"
+    ],
+    "extra": []
   }
 }

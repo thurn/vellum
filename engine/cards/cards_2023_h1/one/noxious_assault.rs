@@ -30,3 +30,26 @@ pub static CARD: CardDef = Printed::NoxiousAssault
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "The controller of a blocking creature gets a poison counter",
+    )
+    .hand(P0, &[Card::NoxiousAssault])
+    .battlefield(P0, &[Card::Forest; 5])
+    .battlefield(P0, &[Prop::Vanilla])
+    .battlefield(P1, &[Prop::Vanilla])
+    .actions(&[
+        ME.casts(Card::NoxiousAssault),
+        Resolve,
+        ME.attacks_with(Prop::Vanilla),
+        ME.done_attacking(),
+        THEM.chooses(DecisionKind::Blocker, Prop::Vanilla),
+        Resolve,
+        THEM.player_counters(CounterKind::Poison, 1),
+        ME.player_counters(CounterKind::Poison, 0),
+    ])];
+}
