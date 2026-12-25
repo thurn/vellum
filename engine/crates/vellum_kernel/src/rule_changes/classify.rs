@@ -59,6 +59,10 @@ impl RuleKind {
                 if spells == Filter::Any
                     || matches!(spells, Filter::Not(&Filter::Types(types))
                         if types == vellum_card::Types::CREATURE && limit <= 1)
+                    || matches!(
+                        spells,
+                        Filter::SubtypeWord(_) | Filter::Not(&Filter::SubtypeWord(_))
+                    )
                 {
                     for_players(RuleKind::SpellCap)
                 } else {
@@ -571,7 +575,11 @@ impl RuleKind {
                 for_players(RuleKind::CastFromGraveyard)
             }
             // For the card's own costs, and one cast, which a resolved effect's entry counts.
-            (Governed::CastOnceFromGraveyard { spells, .. }, When::AsUsual) => {
+            (
+                Governed::CastOnceFromGraveyard { spells, .. }
+                | Governed::CastFromAnyGraveyard { spells, .. },
+                When::AsUsual,
+            ) => {
                 if !of_a_spells_characteristics(spells) {
                     return Err(Unchecked::Filter);
                 }
@@ -631,6 +639,7 @@ impl RuleKind {
                 | Governed::PlotFromLibraryTop
                 | Governed::CastFromGraveyard { .. }
                 | Governed::CastOnceFromGraveyard { .. }
+                | Governed::CastFromAnyGraveyard { .. }
                 | Governed::SpendAsAnyColor(_)
                 | Governed::SpendAnyTypeToCast(_)
                 | Governed::SpendAnyTypeToActivate(_)

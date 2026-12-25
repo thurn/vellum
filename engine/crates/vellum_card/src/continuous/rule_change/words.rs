@@ -250,6 +250,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::PlotFromLibraryTop
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. }
+        | Governed::CastFromAnyGraveyard { .. }
         | Governed::PlayFromExile { .. }
         | Governed::SpendAnyTypeToCast(_)
         | Governed::SpendAnyTypeToActivate(_)
@@ -689,6 +690,9 @@ impl RuleChange {
                     "able to cast one of {} from their graveyard",
                     spells(filter)
                 )
+            }
+            (Governed::CastFromAnyGraveyard { spells: filter, .. }, _) => {
+                format!("able to cast {} from any graveyard", spells(filter))
             }
             (Governed::UntapDuringUntapStepOf { .. }, _) => {
                 "with permanents that untap during other players' untap steps".to_owned()

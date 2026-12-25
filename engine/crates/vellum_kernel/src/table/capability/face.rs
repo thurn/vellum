@@ -289,6 +289,8 @@ impl Capability {
                     if let Modification::Lend(lent) = modification {
                         found |=
                             Capabilities::when(lent.which.triggered(), Capability::LendsTriggers);
+                        found |=
+                            Capabilities::when(lent.which.any_color(), Capability::LentAnyColor);
                         // A mana ability with such a limit is planned in sequence, as one that
                         // prints its limit is ([`crate::table::is_planned`]).
                         if lent.which.once_each_turn() {

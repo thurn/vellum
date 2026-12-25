@@ -20,6 +20,7 @@ mod draws;
 mod entry_choice;
 mod numbers;
 mod of_ability;
+mod this_dies;
 mod turned_up;
 mod untapping;
 pub use chosen_kind::ChosenKind;
@@ -524,6 +525,13 @@ pub enum Replaced {
     /// It applies to that object only, in each zone its ability works in
     /// ([`crate::Ability::zones`]), and a copy of it applies to the copy alone.
     ThisPutInto(Zone),
+    /// The permanent with the ability dying: "If this creature would die, exile it instead"
+    /// ([`Replacement::this_dies_to`], see [CR 614.1a]). Milling or discarding it is not replaced
+    /// ([CR 700.4]: "The term dies means 'is put into a graveyard from the battlefield.'").
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
+    ThisDies,
     /// "As this creature transforms into [name]" ([CR 701.27i]): this permanent transforms and the
     /// face turned up is the one that has the ability, which applies "while that permanent is
     /// transforming", so nothing uses the stack. A permanent that enters with the face up does not

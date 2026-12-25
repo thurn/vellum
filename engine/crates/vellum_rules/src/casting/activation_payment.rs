@@ -97,6 +97,9 @@ pub(super) struct ActivationPayment<L: Layout> {
     /// Whether the ability's cost has {X} in it ([`Paying::with_x`]).
     contains_x: bool,
     equip: bool,
+    /// Whether the ability was lent with [`vellum_card::Lends::ActivatedAnyColor`], letting mana
+    /// be spent as though it were mana of any color to activate it (see CR 609.4b).
+    lent_any_color: bool,
     /// The X announced for the ability, or the one asked about, which a part paid with objects
     /// of total mana value X ([`Measure::TotalManaValueX`]) must come to.
     x: u64,
@@ -122,7 +125,15 @@ impl<L: Layout> ActivationPayment<L> {
         if !needs_planner(t) || c.pays_nothing() {
             return None;
         }
-        Self::for_entry(s, t, entry, of.source?, cost, c.cost_choice())
+        Self::for_entry(
+            s,
+            t,
+            entry,
+            of.source?,
+            cost,
+            c.cost_choice(),
+            c.lent_any_color(),
+        )
     }
 
     #[cold]
@@ -134,10 +145,12 @@ impl<L: Layout> ActivationPayment<L> {
         source: ObjectRef<L>,
         cost: PaymentCost<L>,
         choice: Option<u8>,
+        lent_any_color: bool,
     ) -> Option<Self> {
         let ability = entry.ability_in(t)?;
         let has_removal = takes_objects(t, ability.cost());
-        if !has_removal && (!has_rule(t) || !has_symbols(cost)) {
+        let any_color_applies = lent_any_color || !t.rules_of(RuleKind::SpendAsAnyColor).is_empty();
+        if !has_removal && (!any_color_applies || !has_symbols(cost)) {
             return None;
         }
         let mut payment = Self::new(
@@ -146,7 +159,8 @@ impl<L: Layout> ActivationPayment<L> {
             spent_by_entry(s, t, entry),
             ability,
             s.entry_words(entry),
-        );
+        )
+        .with_lent_any_color(lent_any_color);
         if let Some((ChosenRemoval::OneOf(_, chosen), _)) = &mut payment.removal {
             *chosen = choice;
         }
@@ -213,8 +227,15 @@ impl<L: Layout> ActivationPayment<L> {
             moved: None,
             contains_x: cost.mana.x > 0,
             equip: ability.is_equip(),
+            lent_any_color: false,
             x: 0,
         }
+    }
+
+    /// This payment for an ability lent with [`vellum_card::Lends::ActivatedAnyColor`].
+    pub(super) const fn with_lent_any_color(mut self, lent_any_color: bool) -> Self {
+        self.lent_any_color = lent_any_color;
+        self
     }
 
     /// This payment with `x` as the ability's X.
@@ -261,7 +282,12 @@ impl<L: Layout> ActivationPayment<L> {
         if s.permanent(self.source).is_none() {
             return SpendsToActivate::AsPrinted;
         }
-        rule_change::spends_to_activate(s, t, self.player, self.source.slot)
+        let spends = rule_change::spends_to_activate(s, t, self.player, self.source.slot);
+        if self.lent_any_color && spends == SpendsToActivate::AsPrinted {
+            SpendsToActivate::AnyColor
+        } else {
+            spends
+        }
     }
 
     fn matching_cost(
@@ -636,7 +662,7 @@ impl<L: Layout> ActivationPayment<L> {
 
 #[inline]
 pub(super) fn has_rule(t: &GameTable) -> bool {
-    !t.rules_of(RuleKind::SpendAsAnyColor).is_empty()
+    !t.rules_of(RuleKind::SpendAsAnyColor).is_empty() || t.can(Capability::LentAnyColor)
 }
 
 /// Whether `cost` has a symbol that a rule change may let mana of another kind pay: a colored or

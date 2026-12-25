@@ -63,14 +63,18 @@ pub(super) fn later_costs<L: Layout>(
             }
         }
     }
-    for (slot, a, taps) in activations(s, t, player) {
+    for (slot, ability, a, taps) in activations(s, t, player) {
         // {0} may be paid instead.
         if rule_change::first_equip_is_free(s, t, player, a) {
             continue;
         }
         let mut cost =
             crate::continuous::ability_cost::reduced_mana(s, t, player, slot, a).with_x(0);
-        cost = rule_change::spends_to_activate(s, t, player, slot).matched(cost);
+        let mut spends = rule_change::spends_to_activate(s, t, player, slot);
+        if spends == rule_change::SpendsToActivate::AsPrinted && s.lent_any_color(t, ability) {
+            spends = rule_change::SpendsToActivate::AnyColor;
+        }
+        cost = spends.matched(cost);
         add(Later { cost, taps });
     }
     later
@@ -88,7 +92,14 @@ fn activations<'s, L: Layout>(
     s: &'s State<L>,
     t: &'s GameTable,
     player: Seat,
-) -> impl Iterator<Item = (L::Slot, &'static Ability, Option<L::Slot>)> + 's {
+) -> impl Iterator<
+    Item = (
+        L::Slot,
+        crate::card::ObjectAbility,
+        &'static Ability,
+        Option<L::Slot>,
+    ),
+> + 's {
     let other_faces = t.can(Capability::OtherFaceAbilities);
     let grants = t.can(Capability::Grants);
     let may_activate = move |slot: L::Slot| {
@@ -100,7 +111,7 @@ fn activations<'s, L: Layout>(
         .filter(move |&(slot, _)| may_activate(slot))
         .flat_map(move |(slot, d)| {
             let tappable = can_tap(s, t, player, slot, d);
-            s.abilities(t, slot).filter_map(move |(_, a)| {
+            s.abilities(t, slot).filter_map(move |(ability, a)| {
                 let taps = a.cost().does(CostAction::Tap);
                 // An ability with {Q} only while its source is tapped (see CR 107.6).
                 let untaps = a.cost().untaps() && !s.object(slot).is_tapped();
@@ -108,7 +119,7 @@ fn activations<'s, L: Layout>(
                     && !a.is_loyalty()
                     && (tappable || !taps)
                     && !untaps)
-                    .then_some((slot, a, taps.then_some(slot)))
+                    .then_some((slot, ability, a, taps.then_some(slot)))
             })
         })
 }
@@ -446,10 +457,15 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
         ahead
     });
     let free = |a: &Ability| rule_change::first_equip_is_free(s, t, player, a);
-    for (slot, a, taps) in activations(s, t, player).filter(|&(_, a, _)| activatable(a) && !free(a))
+    for (slot, ability, a, taps) in
+        activations(s, t, player).filter(|&(_, _, a, _)| activatable(a) && !free(a))
     {
         let mut cost = crate::continuous::ability_cost::reduced_mana(s, t, player, slot, a);
-        cost = rule_change::spends_to_activate(s, t, player, slot).matched(cost);
+        let mut spends = rule_change::spends_to_activate(s, t, player, slot);
+        if spends == rule_change::SpendsToActivate::AsPrinted && s.lent_any_color(t, ability) {
+            spends = rule_change::SpendsToActivate::AnyColor;
+        }
+        cost = spends.matched(cost);
         ahead.add(cost, taps);
     }
     ahead

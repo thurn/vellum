@@ -205,6 +205,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::PlotFromLibraryTop
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. }
+        | Governed::CastFromAnyGraveyard { .. }
         | Governed::SpendAsAnyColor(_)
         | Governed::SpendAnyTypeToCast(_)
         | Governed::SpendAnyTypeToActivate(_)

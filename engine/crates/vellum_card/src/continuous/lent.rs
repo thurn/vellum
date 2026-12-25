@@ -71,6 +71,14 @@ pub enum Lends {
     ///
     /// [CR 602.5b]: https://yawgatog.com/resources/magic-rules/#R6025b
     ActivatedOnceEachTurn,
+    /// Every activated ability, as [`Lends::Activated`] says, and mana may be spent as though it
+    /// were mana of any color to activate those abilities (see [CR 613.1f], [CR 609.4b]): "this
+    /// affects only how the player may pay a cost. It doesn't change that cost, and it doesn't
+    /// change what mana was actually spent to pay that cost." Drana and Linvala.
+    ///
+    /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+    ActivatedAnyColor,
 }
 
 impl Lends {
@@ -87,5 +95,11 @@ impl Lends {
     /// Whether each ability lent can be activated only once each turn.
     pub const fn once_each_turn(self) -> bool {
         matches!(self, Lends::ActivatedOnceEachTurn)
+    }
+
+    /// Whether mana may be spent as though it were mana of any color to activate each ability
+    /// lent.
+    pub const fn any_color(self) -> bool {
+        matches!(self, Lends::ActivatedAnyColor)
     }
 }

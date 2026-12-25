@@ -185,6 +185,7 @@ impl Governed {
             | Governed::PlotFromLibraryTop
             | Governed::CastFromGraveyard { .. }
             | Governed::CastOnceFromGraveyard { .. }
+            | Governed::CastFromAnyGraveyard { .. }
             | Governed::TriggersAgain { .. }
             | Governed::EnteringCausesNoTriggers(_)
             | Governed::EnteringCausesNoTriggersOf { .. }

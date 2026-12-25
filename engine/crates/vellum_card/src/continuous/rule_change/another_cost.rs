@@ -12,7 +12,8 @@ use crate::mana::ManaCost;
 use super::{Governed, RuleChange, When};
 
 /// What a permission to cast spells from a graveyard says of them
-/// ([`Governed::CastFromGraveyard`], [`Governed::CastOnceFromGraveyard`]).
+/// ([`Governed::CastFromGraveyard`], [`Governed::CastOnceFromGraveyard`],
+/// [`Governed::CastFromAnyGraveyard`]).
 #[derive(Clone, Copy, Debug)]
 pub struct GraveyardCasts {
     /// The spells it allows.
@@ -25,6 +26,10 @@ pub struct GraveyardCasts {
     pub changed: &'static [crate::Modification],
     /// Whether it is for one spell, which uses it up.
     pub once: bool,
+    /// Whether it allows casting from any player's graveyard rather than only the caster's.
+    pub any_graveyard: bool,
+    /// Whether a spell cast this way is exiled instead of going to a graveyard.
+    pub exiled_instead: bool,
 }
 
 impl Governed {
@@ -42,6 +47,8 @@ impl Governed {
                 enters_with,
                 changed: &[],
                 once: false,
+                any_graveyard: false,
+                exiled_instead: false,
             })
         } else if let Governed::CastOnceFromGraveyard {
             spells,
@@ -55,6 +62,22 @@ impl Governed {
                 enters_with,
                 changed,
                 once: true,
+                any_graveyard: false,
+                exiled_instead: false,
+            })
+        } else if let Governed::CastFromAnyGraveyard {
+            spells,
+            exiled_instead,
+        } = *self
+        {
+            Some(GraveyardCasts {
+                spells,
+                parts: &[],
+                enters_with: None,
+                changed: &[],
+                once: false,
+                any_graveyard: true,
+                exiled_instead,
             })
         } else {
             None

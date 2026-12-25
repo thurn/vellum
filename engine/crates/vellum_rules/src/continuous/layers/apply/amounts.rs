@@ -12,6 +12,7 @@ use super::Reader;
 use super::filtering::{count_permanents, devotion, greatest_mana_value, passes};
 use crate::card::{Colors, Objects};
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::ObjectRef;
 use crate::table::GameTable;
@@ -180,14 +181,14 @@ pub(super) fn defined<L: Layout>(
         Amount::Count(objects) => {
             let (scope, filter) = static_ability::graveyard_cards(objects)
                 .expect("card table checks graveyard amounts");
-            s.graveyard_cards_passing(t, scope, Some(by.you), filter, &by.words)
+            let (scope, you) = graveyard_scope(s, scope, by);
+            s.graveyard_cards_passing(t, scope, you, filter, &by.words)
         }
-        Amount::Distinct(vellum_card::Quality::CardType, objects) => s
-            .card_types_in_graveyard_scope(
-                t,
-                GraveyardScope::of(objects).expect("card table checks graveyard amounts"),
-                Some(by.you),
-            ),
+        Amount::Distinct(vellum_card::Quality::CardType, objects) => {
+            let scope = GraveyardScope::of(objects).expect("card table checks graveyard amounts");
+            let (scope, you) = graveyard_scope(s, scope, by);
+            s.card_types_in_graveyard_scope(t, scope, you)
+        }
         Amount::Devotion {
             players: crate::card::Players::You,
             colors,
@@ -281,6 +282,29 @@ pub(super) fn defined<L: Layout>(
             unreachable!("the card table refuses an amount the layers cannot read")
         }
     })
+}
+
+/// Resolves [`GraveyardScope::AttachedController`] to the controller (as layer 2 left it) of the
+/// permanent the ability's source is attached to, or `None` if it is attached to nothing on the
+/// battlefield.
+fn graveyard_scope<L: Layout>(
+    s: &Rederive<'_, L>,
+    scope: GraveyardScope,
+    by: Reader,
+) -> (GraveyardScope, Option<Seat>) {
+    match scope {
+        GraveyardScope::AttachedController => {
+            let controller = by
+                .at
+                .and_then(|at| s.object(s.battlefield()[at]).attached_to())
+                .and_then(|host| s.battlefield_position(host))
+                .map(|host_at| s.rows()[host_at].controller);
+            (GraveyardScope::Controller, controller)
+        }
+        GraveyardScope::All | GraveyardScope::Controller | GraveyardScope::Opponents => {
+            (scope, Some(by.you))
+        }
+    }
 }
 
 /// The object whose exiled cards an amount reads: the permanent whose ability `by` reads, or the

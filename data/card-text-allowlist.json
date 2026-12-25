@@ -2687,5 +2687,14 @@
     "extra": [
       "much"
     ]
+  },
+  "Urabrask // The Great Work": {
+    "reason": "wording",
+    "note": "The renderer says \"the number of instant and/or sorcery spells you've cast this turn is at least 3\" for \"you've cast three or more\", names the creatures before \"that player\" in Chapter I, and makes \"under your control\" explicit in Chapter III, which CR 110.2a implies.",
+    "missing": [],
+    "extra": [
+      "player",
+      "your"
+    ]
   }
 }

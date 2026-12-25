@@ -105,6 +105,7 @@ impl Ctx {
                 rule.what,
                 Governed::SpellCosts { nth: None, .. }
                     | Governed::CastFromGraveyard { .. }
+                    | Governed::CastFromAnyGraveyard { .. }
                     | Governed::Equip(_)
             )
             && rule.players == Players::You

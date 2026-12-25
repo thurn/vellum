@@ -402,8 +402,18 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
     }
 
     fn graveyard_types(&self, scope: GraveyardScope) -> usize {
-        self.s
-            .card_types_in_graveyard_scope(self.t, scope, Some(self.by.you))
+        let (scope, player) = if scope == GraveyardScope::AttachedController {
+            let controller = self
+                .s
+                .object(self.s.battlefield()[self.at])
+                .attached_to()
+                .and_then(|host| self.s.battlefield_position(host))
+                .map(|host_at| self.s.rows()[host_at].controller);
+            (GraveyardScope::Controller, controller)
+        } else {
+            (scope, Some(self.by.you))
+        };
+        self.s.card_types_in_graveyard_scope(self.t, scope, player)
     }
 
     fn exiled_card_types(&self) -> u32 {

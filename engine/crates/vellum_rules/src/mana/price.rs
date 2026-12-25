@@ -70,7 +70,7 @@ pub(super) fn begin_priced<L: Layout>(
     let slot = permanent.slot();
     let player = s.controller(slot);
     let x = super::announced::ask(s, t, sink, player, slot, (ability, printed))?;
-    let price = mana_price(s, t, player, slot, printed, x);
+    let price = mana_price(s, t, player, slot, ability, printed, x);
     // Activating it is the acknowledgment that {0} takes (see CR 118.5).
     if price.is_zero() {
         return activate_paid(s, t, sink, permanent, ability, printed, x);

@@ -46,6 +46,7 @@ fn every_event_has_a_recipe() {
             not_cast: true,
         },
         Replaced::BeginTurn,
+        Replaced::ThisDies,
         Replaced::ThisUntapsInUntapStep,
         Replaced::Damage(&vellum_card::DamageMatch::ANY),
         Replaced::DamageTo(Players::You),

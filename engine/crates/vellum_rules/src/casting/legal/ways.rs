@@ -167,6 +167,7 @@ impl Ways {
                         (false, false)
                     };
                 let by_objects = graveyard
+                    && s.holds(player, slot)
                     && t.can(Capability::CastsFromGraveyard)
                     && graveyard::paid_with_objects(s, t, player);
                 let foretold = permission.is_some_and(|p| p.terms.status == PermitStatus::Foretold);
@@ -567,8 +568,9 @@ pub(in crate::casting) fn uses_self_cast_permission(face: &Face, kind: OptionKin
     permission.is_some()
 }
 
-/// Which graveyard permissions this card may use: a permanent's permission, a printed
-/// alternative cost, or its own static ability. Each requires the caster's graveyard.
+/// Which graveyard permissions this card may use: a permanent's or rule change's permission, a
+/// printed alternative cost, or its own static ability. Printed costs and self-cast abilities
+/// require the caster's graveyard.
 #[cold]
 #[inline(never)]
 fn graveyard_ways<L: Layout>(
@@ -578,11 +580,11 @@ fn graveyard_ways<L: Layout>(
     slot: L::Slot,
     needs_permission: bool,
 ) -> (bool, bool) {
-    if s.object(slot).zone() != Zone::Graveyard || !s.holds(player, slot) {
+    if s.object(slot).zone() != Zone::Graveyard {
         return (false, false);
     }
     let permanent = needs_permission && t.can(Capability::CastsFromGraveyard);
-    if !t.can(Capability::GraveyardCasts) {
+    if !s.holds(player, slot) || !t.can(Capability::GraveyardCasts) {
         return (permanent, false);
     }
     let (cost, self_cast) = printed_graveyard_ways(s, t, slot);
@@ -609,6 +611,7 @@ fn graveyard_permits<L: Layout>(
         return super::super::exiled::permits(s, t, player, slot, face);
     }
     (t.can(Capability::GraveyardCasts)
+        && s.holds(player, slot)
         && self_graveyard_permission(s, t, player, slot, face).is_some())
         || (t.can(Capability::CastsFromGraveyard)
             && graveyard::permits(
@@ -767,7 +770,7 @@ pub fn castable_from_graveyard<L: Layout>(
             copies::castable_def(s, t, slot, From::Priority).is_some_and(|def| {
                 def.face_ixs().any(|f| {
                     let face = def.face(f);
-                    face.playable() && graveyard::allows(s, t, player, face, 0)
+                    face.playable() && graveyard::allows(s, t, player, slot, face, 0)
                 })
             })
         });
@@ -815,7 +818,7 @@ pub(in crate::casting) fn only_for_mayhem<'t, L: Layout>(
         || flashback::granted_cost(s, t, player, slot).is_some()
         || t.can(Capability::CastsFromGraveyard)
             && graveyard::sources(s, t, player).contains(slot)
-            && graveyard::allows(s, t, player, face, 0);
+            && graveyard::allows(s, t, player, slot, face, 0);
     (!otherwise && castable_from_graveyard(s, t, player).contains(slot))
         .then_some((player, face, cost))
 }

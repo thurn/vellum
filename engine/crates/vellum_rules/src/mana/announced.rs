@@ -88,7 +88,7 @@ fn ask_x<L: Layout>(
         let Ok(x) = u8::try_from(x) else {
             return Ok(false);
         };
-        let price = mana_price(s, t, player, slot, a, x);
+        let price = mana_price(s, t, player, slot, ability, a, x);
         Ok(super::price::pays(s, t, &funds, player, price, kept, a))
     })?;
     let d = Decision::options(player, DecisionKind::X, options, Prompt::new(Purpose::X))

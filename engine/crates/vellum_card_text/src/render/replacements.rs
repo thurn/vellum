@@ -221,6 +221,12 @@ impl Ctx {
             (Replaced::Dies(&objects), Rewrite::ExileLinked) => {
                 vec![self.exiled_dying(objects, ability)]
             }
+            (Replaced::ThisDies, Rewrite::ToZone(instead)) => {
+                vec![format!(
+                    "if {this} would die, {}",
+                    replacement_destination(instead)
+                )]
+            }
             (Replaced::ThisPutInto(zone), Rewrite::RevealAndShuffleIntoLibrary) => {
                 vec![shuffled_instead(&this, zone)]
             }
@@ -312,6 +318,7 @@ impl Ctx {
                 | Replaced::Discarded
                 | Replaced::DiscardedByOpponent
                 | Replaced::ThisPutInto(_)
+                | Replaced::ThisDies
                 | Replaced::BeginTurn
                 | Replaced::ThisUntapsInUntapStep
                 | Replaced::Damage(_)
@@ -489,6 +496,7 @@ impl Ctx {
             | Replaced::Discarded
             | Replaced::DiscardedByOpponent
             | Replaced::ThisPutInto(_)
+            | Replaced::ThisDies
             | Replaced::BeginTurn
             | Replaced::ThisUntapsInUntapStep
             | Replaced::Damage(_)

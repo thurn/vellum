@@ -13,11 +13,14 @@ pub enum GraveyardScope {
     /// Those of every opponent of the ability's controller together: "the number of cards in your
     /// opponents' graveyards".
     Opponents,
+    /// The graveyard of the controller of the permanent the source is attached to: "its
+    /// controller's graveyard" on an Aura or Equipment.
+    AttachedController,
 }
 
 impl GraveyardScope {
-    /// Whether the amount names all graveyards, the ability's controller's graveyard or those of
-    /// that player's opponents.
+    /// Whether the amount names all graveyards, the ability's controller's graveyard, those of
+    /// that player's opponents, or the graveyard of the attached permanent's controller.
     pub fn of(objects: &Objects) -> Option<Self> {
         match objects {
             Objects::All {
@@ -34,6 +37,11 @@ impl GraveyardScope {
                 players: Players::EachOpponent,
                 filter: Filter::Any,
             } => Some(Self::Opponents),
+            Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                players: Players::ControllerOf(Objects::AttachedTo),
+                filter: Filter::Any,
+            } => Some(Self::AttachedController),
             Objects::This
             | Objects::Target(_)
             | Objects::AttachedTo
@@ -74,8 +82,9 @@ impl GraveyardScope {
 }
 
 /// The graveyards and the filter of "the number of [cards] in your graveyard", "in your
-/// opponents' graveyards" or "in all graveyards", if the layers can count those cards: a
-/// filter built only from what is printed on a card ([`reads_printed`]).
+/// opponents' graveyards", "in its controller's graveyard" (for an attached permanent) or "in all
+/// graveyards", if the layers can count those cards: a filter built only from what is printed on a
+/// card ([`reads_printed`]).
 pub fn graveyard_cards(objects: &Objects) -> Option<(GraveyardScope, Filter)> {
     let (scope, filter) = if let Objects::All {
         zone: Zone::Graveyard,
@@ -97,6 +106,13 @@ pub fn graveyard_cards(objects: &Objects) -> Option<(GraveyardScope, Filter)> {
     } = objects
     {
         (GraveyardScope::Opponents, *filter)
+    } else if let Objects::InZoneOf {
+        zone: Zone::Graveyard,
+        players: Players::ControllerOf(Objects::AttachedTo),
+        filter,
+    } = objects
+    {
+        (GraveyardScope::AttachedController, *filter)
     } else {
         return None;
     };

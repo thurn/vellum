@@ -6,7 +6,6 @@
 use crate::static_ability::Inputs;
 #[cfg(doc)]
 use vellum_card::{Amount, Condition, Draws, Effect, Modification, Objects};
-
 mod body;
 mod face;
 mod facts;
@@ -23,9 +22,7 @@ pub(in crate::table) use game::{
 mod set;
 mod targets;
 mod turn_facts;
-
 pub use set::Capabilities;
-
 vellum_card::bit_kinds! {
     /// Something a game's cards may make the stores keep (architecture §6.4, the crate's
     /// contract, "Stores"), found once per game from every face of every card it can contain.
@@ -855,6 +852,8 @@ vellum_card::bit_kinds! {
         ReadsActivated = 219,
         /// A face, token or ability can give a Saga read ahead (see CR 702.155a).
         ReadAhead = 220,
+        /// [`vellum_card::Lends::ActivatedAnyColor`]: mana of any color pays for lent abilities.
+        LentAnyColor = 221,
     }
     numbers below Capabilities::BITS;
 }

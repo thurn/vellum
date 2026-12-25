@@ -150,7 +150,8 @@ pub(crate) fn begin_cast<L: Layout>(
         && resolving.is_none()
         && permission.is_none()
         && !own_cost
-        && !super::legal::use_self_graveyard_permission(s, t, player, slot, face)
+        && !(s.holds(player, slot)
+            && super::legal::use_self_graveyard_permission(s, t, player, slot, face))
         && t.can(Capability::CastsFromGraveyard);
     // The rule change that lets the player cast it from there, if one does, says what more it
     // costs and how its permanent enters, so it is noted on the spell.

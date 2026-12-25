@@ -294,6 +294,11 @@ fn kinds(
                 }
                 mask = mask | ReplacementKind::DrawCount;
             }
+            // "If this creature would die, exile it instead": replaces moving this permanent from
+            // the battlefield to a graveyard.
+            (Replaced::ThisDies, Rewrite::ToZone(instead)) if instead != Zone::Graveyard => {
+                mask = mask | ReplacementKind::Move;
+            }
             // "If this card would be put into a graveyard from anywhere, reveal it and shuffle it
             // into its owner's library instead": a move of the card's own, read from its face
             // wherever it is, which the card's face says may replace a move.
@@ -515,6 +520,7 @@ fn kinds(
                 | Replaced::Discarded
                 | Replaced::DiscardedByOpponent
                 | Replaced::ThisPutInto(_)
+                | Replaced::ThisDies
                 | Replaced::BeginTurn
                 | Replaced::ThisUntapsInUntapStep
                 | Replaced::Damage(_)

@@ -32,7 +32,8 @@ impl Ctx {
         let which = match lent.which {
             crate::Lends::Activated
             | crate::Lends::ActivatedNonMana
-            | crate::Lends::ActivatedOnceEachTurn => "all activated abilities",
+            | crate::Lends::ActivatedOnceEachTurn
+            | crate::Lends::ActivatedAnyColor => "all activated abilities",
             crate::Lends::ActivatedAndTriggered => "all activated and triggered abilities",
         };
         let kind = Kind::Card(None);
@@ -52,7 +53,11 @@ impl Ctx {
             }
             crate::LentFrom::LastChosen => format!("{which} of the last chosen card"),
         };
-        if lent.which.mana() {
+        if lent.which.any_color() {
+            format!(
+                "{from}. You may spend mana as though it were mana of any color to activate those abilities"
+            )
+        } else if lent.which.mana() {
             from
         } else {
             format!("{from} except mana abilities")

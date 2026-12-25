@@ -38,8 +38,8 @@ use crate::ids::Seat;
 use crate::layout::{Layout, UnsignedNumber as _};
 use crate::replacement::event::Sink;
 use crate::state::{
-    Continuous, CostChange, Duration, Memo, ObjectRef, RuleId, RuleKind, StackEntry, StackItem,
-    State, Zone,
+    Continuous, CostChange, Duration, Memo, MoveReplacement, ObjectRef, RuleId, RuleKind,
+    StackEntry, StackItem, State, Zone,
 };
 use crate::table::{Capability, GameTable};
 
@@ -73,10 +73,11 @@ pub(super) fn permitter<L: Layout>(
     })
 }
 
-/// The rule change in force for `player` that lets them cast `face` from their graveyard with `x`
-/// as the value of X ([`vellum_card::Governed::graveyard_casts`]), if one does: the one that asks for the
-/// least life beside the spell's other costs, which it is returned with, and among those one that
-/// the cast doesn't use up.
+/// The rule change in force for `player` that lets them cast `face` from a graveyard with `x`
+/// as the value of X ([`vellum_card::Governed::graveyard_casts`]), if one does: the one that asks
+/// for the least life beside the spell's other costs, which it is returned with, and among those
+/// one that the cast doesn't use up. When `own_graveyard` is false, only rules that allow casting
+/// from any graveyard qualify.
 #[cold]
 #[inline(never)]
 pub(super) fn rule<L: Layout>(
@@ -85,15 +86,23 @@ pub(super) fn rule<L: Layout>(
     player: Seat,
     face: &Face,
     x: u8,
+    own_graveyard: bool,
 ) -> Option<(RuleId, u8)> {
     if t.rules_of(RuleKind::CastFromGraveyard).is_empty() {
         return None;
     }
     rule_change::permissions(s, t, player, RuleKind::CastFromGraveyard)
         .iter()
-        .filter(|&id| t.rule(id).what.graveyard_grant().is_none() && accepts(t, id, face, x))
+        .filter(|&id| {
+            (own_graveyard || terms(t, id).any_graveyard)
+                && t.rule(id).what.graveyard_grant().is_none()
+                && accepts(t, id, face, x)
+        })
         .map(|id| (id, life_of(t, id)))
-        .min_by_key(|&(id, life)| (life, terms(t, id).once))
+        .min_by_key(|&(id, life)| {
+            let t = terms(t, id);
+            (life, t.once, t.exiled_instead)
+        })
 }
 
 /// Whether a rule change in force lets `player` cast spells from their graveyard for a cost paid
@@ -140,44 +149,53 @@ fn by_permanent<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &Fac
         || !each_type::open_types(s, t, player, face).is_empty()
 }
 
-/// Whether some permission of a permanent, used up or not by other casts, lets `player` cast
-/// `face` from their graveyard with `x` as the value of X, whatever it costs.
+/// Whether some permission of a permanent or rule change, used up or not by other casts, lets
+/// `player` cast `face` of the card in `slot` from its graveyard with `x` as the value of X,
+/// whatever it costs.
 pub(super) fn allows<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    slot: L::Slot,
     face: &Face,
     x: u8,
 ) -> bool {
+    let own = s.holds(player, slot);
+    if !own {
+        return rule(s, t, player, face, x, false).is_some();
+    }
     by_permanent(s, t, player, face, x)
-        || rule(s, t, player, face, x).is_some()
+        || rule(s, t, player, face, x, true).is_some()
         || (t.keyed_grants().graveyard())
             .is_some_and(|grant| rule_change::accepts(grant.spells, face, x.into()))
             && paid_with_objects(s, t, player)
 }
 
-/// The rule change that casting `face` from `player`'s graveyard relies on, if one does: one that
-/// asks for no life and isn't used up, or any other where no permanent's permission for each turn
-/// ([`by_permanent`]) accepts the spell. The player would choose which permission they use (see
-/// [CR 601.3]), and this takes the one that costs the least.
+/// The rule change that casting `face` of the card in `slot` from its graveyard relies on, if one
+/// does: one that asks for no life and isn't used up, or any other where no permanent's permission
+/// for each turn ([`by_permanent`]) accepts the spell. For a card in an opponent's graveyard, only
+/// rules that allow casting from any graveyard qualify. The player would choose which permission
+/// they use (see [CR 601.3]), and this takes the one that costs the least.
 ///
 /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
 pub(super) fn relied_on<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    slot: L::Slot,
     face: &Face,
     x: u8,
 ) -> Option<(RuleId, u8)> {
-    rule(s, t, player, face, x).filter(|&(id, life)| {
-        (life == 0 && !terms(t, id).once) || !by_permanent(s, t, player, face, x)
+    let own = s.holds(player, slot);
+    rule(s, t, player, face, x, own).filter(|&(id, life)| {
+        !own || (life == 0 && !terms(t, id).once) || !by_permanent(s, t, player, face, x)
     })
 }
 
-/// Whether a permission of a permanent lets `player` cast `face` of the card in `slot` from
-/// their graveyard for `costs`, with `x` as the least value of X, and they have the life it asks
-/// for beside the life the spell's other costs take (see [CR 119.4]): "the player may do so only
-/// if their life total is greater than or equal to the amount of the payment."
+/// Whether a permission of a permanent or rule change lets `player` cast `face` of the card in
+/// `slot` from its graveyard for `costs`, with `x` as the least value of X, and they have the life
+/// it asks for beside the life the spell's other costs take (see [CR 119.4]): "the player may do
+/// so only if their life total is greater than or equal to the amount of the payment."
 ///
 /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
 #[allow(
@@ -193,8 +211,8 @@ pub(super) fn permits<L: Layout>(
     costs: Castings,
     x: u8,
 ) -> bool {
-    let Some((_, asked)) = relied_on(s, t, player, face, x) else {
-        return by_permanent(s, t, player, face, x);
+    let Some((_, asked)) = relied_on(s, t, player, slot, face, x) else {
+        return s.holds(player, slot) && by_permanent(s, t, player, face, x);
     };
     asked == 0 || {
         let parts = life_in(face.cost_parts(costs, t.keyed_grants()));
@@ -253,11 +271,11 @@ fn rule_of_cast<L: Layout>(
     };
     let face = s.copiable(slot).turned(t, face).face(t);
     let x = super::costs::x_range_start(face, costs, t.keyed_grants(), false).unwrap_or(0);
-    relied_on(s, t, player, face, x).map(|(rule, _)| rule)
+    relied_on(s, t, player, slot, face, x).map(|(rule, _)| rule)
 }
 
-/// Notes on `spell`, just put on the stack from `player`'s graveyard, the rule change it is cast
-/// under, if it is cast under one, and starts what that says of it.
+/// Notes on `spell`, just put on the stack from a graveyard, the rule change it is cast under,
+/// if it is cast under one, and starts what that says of it.
 #[inline]
 pub(super) fn begin<L: Layout>(
     s: &mut State<L>,
@@ -270,11 +288,15 @@ pub(super) fn begin<L: Layout>(
     let Some(rule) = rule else { return Ok(()) };
     let by = Continuous::Cost(spell, CostChange::FromGraveyard(rule));
     s.start_effect(card, by, Duration::Indefinite)?;
-    let changed = terms(t, rule).changed;
-    if changed.is_empty() {
+    let rule_terms = terms(t, rule);
+    if rule_terms.exiled_instead {
+        let goes = Continuous::Move(spell.into(), MoveReplacement::ExileInsteadOfGraveyard);
+        s.start_effect(card, goes, Duration::Indefinite)?;
+    }
+    if rule_terms.changed.is_empty() {
         return Ok(());
     }
-    change_spell(s, t, player, spell, rule, changed)
+    change_spell(s, t, player, spell, rule, rule_terms.changed)
 }
 
 /// Starts each of `changed` on `spell`, as "it ... is a Vampire in addition to its other types"
@@ -422,12 +444,13 @@ fn permission_to_begin<L: Layout>(
     });
     if own_cost
         || super::start::permission(s, t, player, slot, at).is_some()
-        || super::legal::use_self_graveyard_permission(s, t, player, slot, at)
+        || (s.holds(player, slot)
+            && super::legal::use_self_graveyard_permission(s, t, player, slot, at))
     {
         return None;
     }
     let x = u8::try_from(x).unwrap_or(u8::MAX);
-    relied_on(s, t, player, face, x)
+    relied_on(s, t, player, slot, face, x)
 }
 
 /// The counter that the permanent the spell in `slot` becomes enters with, as the rule change it
@@ -466,14 +489,14 @@ pub fn graveyard_life_cost<L: Layout>(
         return None;
     }
     let face = s.copiable(slot).face(t);
-    let (_, life) = relied_on(s, t, player, face, 0)?;
+    let (_, life) = relied_on(s, t, player, slot, face, 0)?;
     (face.playable() && life > 0).then_some(life)
 }
 
-/// The cards in `player`'s graveyard while they have a rule change's permission to cast from it,
-/// or while it is their turn and they control a permanent
-/// whose permission is unused: the cards a priority decision looks at for casts under such a
-/// permission. Which faces of them a permission accepts is checked as each is offered.
+/// The cards in graveyards `player` may cast from while they have a rule change's permission to
+/// cast from a graveyard, or while it is their turn and they control a permanent whose permission
+/// is unused: the cards a priority decision looks at for casts under such a permission. Which
+/// faces of them a permission accepts is checked as each is offered.
 #[cold]
 #[inline(never)]
 pub(super) fn sources<L: Layout>(
@@ -481,6 +504,14 @@ pub(super) fn sources<L: Layout>(
     t: &GameTable,
     player: Seat,
 ) -> crate::bitboard::Bitboard<L::Slot> {
+    let rules = rule_change::permissions(s, t, player, RuleKind::CastFromGraveyard);
+    if rules.iter().any(|id| terms(t, id).any_graveyard) {
+        let mut cards = crate::bitboard::Bitboard::EMPTY;
+        for seat in s.zone_owners(Zone::Graveyard).in_seat_order() {
+            cards |= s.zone(crate::state::ZoneKey::Of(seat, Zone::Graveyard));
+        }
+        return cards;
+    }
     let any_unused = s.turn().active() == player
         && s.battlefield().iter().any(|&slot| {
             s.controller(slot) == player
@@ -488,10 +519,7 @@ pub(super) fn sources<L: Layout>(
                 && s.abilities(t, slot)
                     .any(|(_, ability)| ability.graveyard_cast().is_some())
         });
-    if any_unused
-        || each_type::any_open(s, t, player)
-        || !rule_change::permissions(s, t, player, RuleKind::CastFromGraveyard).is_empty()
-    {
+    if any_unused || each_type::any_open(s, t, player) || !rules.is_empty() {
         s.zone(crate::state::ZoneKey::Of(player, Zone::Graveyard))
     } else {
         crate::bitboard::Bitboard::EMPTY

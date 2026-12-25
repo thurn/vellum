@@ -256,7 +256,7 @@ fn collect_lent<L: Layout>(
 fn is_lent(which: Lends, a: &crate::card::Ability) -> bool {
     match which {
         Lends::ActivatedNonMana => a.kind() == AbilityKind::Activated,
-        Lends::Activated | Lends::ActivatedOnceEachTurn => {
+        Lends::Activated | Lends::ActivatedOnceEachTurn | Lends::ActivatedAnyColor => {
             matches!(a.kind(), AbilityKind::Activated | AbilityKind::Mana)
         }
         Lends::ActivatedAndTriggered => matches!(

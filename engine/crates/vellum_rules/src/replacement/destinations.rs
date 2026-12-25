@@ -49,6 +49,16 @@ pub(super) fn static_destinations<'a, L: Layout>(
             Some((objects, Zone::Exile.into()))
         }
         Replacement {
+            replaces: Replaced::ThisDies,
+            rewrite: Rewrite::ToZone(instead),
+        } if p == slot
+            && a.kind() == AbilityKind::Replacement
+            && from == Zone::Battlefield
+            && to == Zone::Graveyard =>
+        {
+            Some((&Filter::Any, instead.into()))
+        }
+        Replacement {
             replaces: Replaced::ThisPutInto(zone),
             rewrite: Rewrite::RevealAndShuffleIntoLibrary,
         } if p == slot && a.kind() == AbilityKind::Replacement && zone == to => {

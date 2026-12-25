@@ -18,9 +18,13 @@ pub(super) fn accepts_composed(
     let inner = |filter| accepts_composed(filter, face, spelled, x);
     let types = spelled.map_or(face.types, |c| c.types);
     let supertypes = spelled.map_or(face.supertypes, |c| c.supertypes);
-    let has = |subtype| match spelled {
+    let has = |subtype: Subtype| match spelled {
         Some(c) => c.subtypes.contains(c.t.subtypes(), subtype),
-        None => face.subtypes.read(&Words::NONE).contains(subtype),
+        None => {
+            face.subtypes.read(&Words::NONE).contains(subtype)
+                || (subtype.card_type() == vellum_card::Types::CREATURE
+                    && face.keywords.contains(vellum_card::Keywords::CHANGELING))
+        }
     };
     match filter {
         // The zone a spell is cast from is no characteristic of it: `spell_cost` reads it

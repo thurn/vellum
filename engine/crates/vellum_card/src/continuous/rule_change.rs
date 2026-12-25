@@ -506,6 +506,14 @@ pub enum Governed {
         enters_with: Option<CounterKind>,
         changed: &'static [super::Modification],
     },
+    /// "You may cast [filter spells] from any graveyard": as [`Governed::CastFromGraveyard`],
+    /// for the card's own costs and at its normal timing, from any player's graveyard ([CR 601.3]).
+    /// With `exiled_instead`, a spell cast this way is exiled instead of going to a graveyard.
+    /// Made with [`When::AsUsual`]. The Great Work (Urabrask).
+    CastFromAnyGraveyard {
+        spells: Filter,
+        exiled_instead: bool,
+    },
     /// Blocking these attacking creatures, as "This creature can't be blocked." and Kappa
     /// Cannoneer's "It can't be blocked this turn." say. [Rules](combat_docs#beblocked).
     BeBlocked(Objects),

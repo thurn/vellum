@@ -509,9 +509,8 @@ impl<L: Layout> State<L> {
         match scope {
             GraveyardScope::All => self.zone_owners(Zone::Graveyard),
             GraveyardScope::Controller => you.map_or(PlayerSet::NOBODY, PlayerSet::only),
-            GraveyardScope::Opponents => {
-                you.map_or(PlayerSet::NOBODY, |you| self.opponents_of(you))
-            }
+            GraveyardScope::Opponents => you.map_or(PlayerSet::NOBODY, |u| self.opponents_of(u)),
+            GraveyardScope::AttachedController => PlayerSet::NOBODY,
         }
     }
 

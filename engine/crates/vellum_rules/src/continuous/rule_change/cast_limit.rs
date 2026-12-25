@@ -82,13 +82,21 @@ pub(crate) fn prohibits_cast_at_x<L: Layout>(
         let rule = t.rule(id);
         if let Governed::SpellCap { spells, limit } = rule.what {
             // See CR 601.3: a rule can prohibit beginning to cast the spell.
+            // See CR 601.2i: spells already cast this turn count even if countered or cast
+            // before the cap entered.
             accepts(spells, face, 0)
                 && if spells == Filter::Any {
                     s.counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, player)
                         .to_u32_saturating()
                         >= u32::from(limit)
-                } else {
+                } else if matches!(
+                    spells,
+                    Filter::Not(&Filter::Types(types)) if types == Types::CREATURE
+                ) && limit <= 1
+                {
                     limit == 0 || s.turn_flagged(TurnFlag::NoncreatureSpellCast, player)
+                } else {
+                    s.casts_matching(t, &spells, player).to_u32_saturating() >= u32::from(limit)
                 }
         } else {
             prohibits_face(spells_of(rule), face, x, &lands)

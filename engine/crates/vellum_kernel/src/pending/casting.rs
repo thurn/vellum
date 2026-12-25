@@ -82,7 +82,7 @@ pub struct Casting<L: Layout = Small> {
     /// ([`vellum_card::Measure::ForMana`]), three bits a color in W, U, B, R, G order: the
     /// count of color `c` is `(paid_colors >> (3 * c)) & 7`. Generic mana they paid is in
     /// `substituted`. The steps after that part read it ([`Casting::paid`]). An activation, which
-    /// nothing convokes, keeps [`Casting::pays_nothing`] in the bit left.
+    /// nothing convokes, keeps [`Casting::pays_nothing`] and [`Casting::lent_any_color`] here.
     pub paid_colors: u16,
     /// Which hybrid symbols were paid by tapping creatures for convoke (see CR 702.51a).
     pub paid_hybrid: vellum_card::Hybrid,
@@ -224,6 +224,7 @@ impl<L: Layout> Casting<L> {
     }
 
     const PAYS_NOTHING: u16 = 1 << 15;
+    const LENT_ANY_COLOR: u16 = 1 << 14;
 
     /// Whether {0} is paid rather than the whole cost of the ability being activated, as
     /// [`vellum_card::EquipRule::FirstIsFree`] says. Determined as the activation begins, and only
@@ -237,6 +238,20 @@ impl<L: Layout> Casting<L> {
     pub fn pay_nothing(&mut self) {
         debug_assert!(matches!(self.kind, CastKind::Activation));
         self.paid_colors |= Self::PAYS_NOTHING;
+    }
+
+    /// Whether the ability being activated was lent with [`vellum_card::Lends::ActivatedAnyColor`],
+    /// so mana may be spent as though it were mana of any color to activate it (see CR 609.4b).
+    #[inline]
+    pub fn lent_any_color(&self) -> bool {
+        self.paid_colors & Self::LENT_ANY_COLOR != 0 && matches!(self.kind, CastKind::Activation)
+    }
+
+    /// Keeps that the activation was lent with [`vellum_card::Lends::ActivatedAnyColor`]
+    /// ([`Casting::lent_any_color`]).
+    pub fn set_lent_any_color(&mut self) {
+        debug_assert!(matches!(self.kind, CastKind::Activation));
+        self.paid_colors |= Self::LENT_ANY_COLOR;
     }
 
     /// The spell is cast under a permanent's permission to cast from a graveyard:
@@ -329,6 +344,9 @@ impl<L: Layout> Casting<L> {
     /// How many symbols of the color with [`vellum_card::ManaColor`] index `color` (0 to 4)
     /// creatures paid for convoke ([`Casting::paid_colors`]).
     pub fn paid(&self, color: usize) -> u8 {
+        if matches!(self.kind, CastKind::Activation) {
+            return 0;
+        }
         u8::try_from((self.paid_colors >> (3 * color)) & 7).expect("three bits")
     }
 
@@ -337,6 +355,7 @@ impl<L: Layout> Casting<L> {
     /// has more than seven colored symbols of one color, so that is `Full`, and the game goes
     /// on in a larger layout, which keeps the same field.
     pub fn pay_color(&mut self, color: usize) -> Result<(), crate::fixed::Full> {
+        debug_assert!(!matches!(self.kind, CastKind::Activation));
         if self.paid(color) == 7 {
             return Err(crate::fixed::Full::here());
         }

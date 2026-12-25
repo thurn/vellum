@@ -141,7 +141,7 @@ impl Malformed {
                 "`Duration::UntilAnotherExiledWithThis` (\"until you exile another card with this creature\") works only with `Effect::PermitCast`"
             }
             Malformed::SpellCap => {
-                "`Governed::SpellCap` caps either `Filter::Any` at any limit or noncreature spells (`Filter::Not(&Filter::Types(Types::CREATURE))`) at one: escalate any other cap in `data/card-escalations.json`"
+                "`Governed::SpellCap` caps `Filter::Any` at any limit, noncreature spells (`Filter::Not(&Filter::Types(Types::CREATURE))`) at one, or a subtype / negated-subtype filter at any limit: escalate any other cap in `data/card-escalations.json`"
             }
             Malformed::BlockedBy => {
                 "`BlockedBy::AtLeast` needs two or more blockers and `BlockedBy::AtMost` one or more: for \"can't be blocked\", use `Governed::BeBlocked`"

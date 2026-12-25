@@ -16,6 +16,34 @@ use crate::ids::Zone;
 use crate::mana::ManaCost;
 
 impl Ctx {
+    /// Renders any graveyard-casting rule change (`CastFromGraveyard`, `CastOnceFromGraveyard`, or
+    /// `CastFromAnyGraveyard`).
+    pub(super) fn cast_from_graveyard_rule(&mut self, players: Players, what: Governed) -> String {
+        if let Governed::CastFromGraveyard {
+            spells,
+            parts,
+            enters_with,
+        } = what
+        {
+            self.cast_from_graveyard(players, spells, parts, enters_with)
+        } else if let Governed::CastOnceFromGraveyard {
+            spells,
+            enters_with,
+            changed,
+        } = what
+        {
+            self.cast_once_from_graveyard(players, spells, enters_with, changed)
+        } else if let Governed::CastFromAnyGraveyard {
+            spells,
+            exiled_instead,
+        } = what
+        {
+            self.cast_from_any_graveyard(players, spells, exiled_instead)
+        } else {
+            unreachable!("a graveyard-casting rule change")
+        }
+    }
+
     /// "You may cast artifact spells from your graveyard", with what a cast this way costs beside
     /// the spell's other costs and the counter its permanent enters with.
     pub(super) fn cast_from_graveyard(
@@ -114,6 +142,26 @@ impl Ctx {
             format!(". If {who} do, it {}", said.join(" and "))
         };
         format!("{who} may cast {spell} from {whose} graveyard this turn{then}")
+    }
+
+    /// "You may cast instant and sorcery spells from any graveyard. If a spell cast this way would
+    /// be put into a graveyard, exile it instead" ([`Governed::CastFromAnyGraveyard`]).
+    pub(super) fn cast_from_any_graveyard(
+        &mut self,
+        players: Players,
+        spells: Filter,
+        exiled_instead: bool,
+    ) -> String {
+        let who = self.player(players);
+        let noun = self.noun(spells, Kind::Spell).every(Kind::Spell, true);
+        let text = format!("{who} may cast {noun} from any graveyard");
+        if exiled_instead {
+            format!(
+                "{text}. If a spell cast this way would be put into a graveyard, exile it instead"
+            )
+        } else {
+            text
+        }
     }
 
     /// "Once each turn, you may cast a creature spell with power 2 or less from the top of your

@@ -590,7 +590,8 @@ fn eval_activation<L: Layout>(
     if count == 0 {
         return Ok(());
     }
-    let price = super::super::priority::mana_price(s, t, s.controller(slot), slot, a, x);
+    let price =
+        super::super::priority::mana_price(s, t, s.controller(slot), slot, obj_ability, a, x);
     let (spare, fewer) = counted::among_numbers(s, slot, a, changes, number);
     let act = RichActivation {
         ability: Some(obj_ability),

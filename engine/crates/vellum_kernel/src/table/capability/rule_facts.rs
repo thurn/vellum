@@ -2,20 +2,60 @@
 //!
 //! Implements: none. Reads the facts that rule changes name.
 
-use vellum_card::{EquipRule, Filter, Governed, PlayerRules, RuleChange};
+use std::cell::RefCell;
+
+use vellum_card::{
+    Behavior, Effect, EquipRule, Face, Filter, Governed, PlayerRules, RuleChange, Types,
+};
 
 use super::body::exile_facts;
 use super::{Capabilities, Capability};
+
+/// Whether a [`Governed::SpellCap`] is counted by `TurnFlag::NoncreatureSpellCast`.
+fn is_one_noncreature_cap(spells: Filter, limit: u8) -> bool {
+    matches!(spells, Filter::Not(&Filter::Types(types)) if types == Types::CREATURE) && limit <= 1
+}
+
+/// Adds the filter of each [`Governed::SpellCap`] on `face` (in a static ability or a resolved
+/// effect) that is counted via `Tallies::counted_casts` (neither `Filter::Any` nor one
+/// noncreature spell) to `filters`.
+pub(super) fn push_spell_cap_filters(face: &Face, filters: &mut Vec<Filter>) {
+    let push = |rule: &RuleChange, out: &mut Vec<Filter>| {
+        if let Governed::SpellCap { spells, limit } = rule.what
+            && spells != Filter::Any
+            && !is_one_noncreature_cap(spells, limit)
+            && !out.contains(&spells)
+        {
+            out.push(spells);
+        }
+    };
+    let out = RefCell::new(filters);
+    for ability in face.abilities.iter().chain(face.grants) {
+        if let Some(rule) = ability.rule() {
+            push(rule, &mut out.borrow_mut());
+        }
+        if let Behavior::Data(effect) = ability.body() {
+            effect.any(&|instruction| {
+                if let Effect::ChangeRule { rule, .. } = instruction {
+                    push(rule, &mut out.borrow_mut());
+                }
+                false
+            });
+        }
+    }
+}
 
 /// The facts a rule change reads: a limit of one card drawn each turn reads how many cards each
 /// player it applies to drew this turn.
 pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
     let mut found = Capabilities::when(rule.limits_cast_mana_value(), Capability::DynamicCastLimit);
-    if let Governed::SpellCap { spells, .. } = rule.what {
+    if let Governed::SpellCap { spells, limit } = rule.what {
         found |= if spells == Filter::Any {
             Capability::SpellsCast.bit()
-        } else {
+        } else if is_one_noncreature_cap(spells, limit) {
             Capability::NoncreatureSpellsCast.bit()
+        } else {
+            Capability::TracksSpellCasts.bit()
         };
     }
     // "Spells you cast from your graveyard cost {2} less": the spell remembers its zone, as it

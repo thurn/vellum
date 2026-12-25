@@ -169,6 +169,22 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Whether `ability` is a lent ability whose lending effect lets mana be spent as though it
+    /// were mana of any color to activate it ([`Lends::ActivatedAnyColor`]).
+    #[inline]
+    pub fn lent_any_color(&self, t: &GameTable, ability: ObjectAbility) -> bool {
+        if let ObjectAbility::Lent(row, _) = ability
+            && t.can(Capability::LentAnyColor)
+        {
+            self.grant_rows()
+                .get(usize::from(row))
+                .and_then(|&row| lent_spec(t, row))
+                .is_some_and(|spec| spec.which.any_color())
+        } else {
+            false
+        }
+    }
+
     /// The key of `ability` of the object in `slot` for the memos that count its uses this turn
     /// or since the object came to be. A lent ability is named by its donor and by which of the
     /// donor's abilities it is, and not by its place among the abilities lent now, since donors

@@ -99,3 +99,41 @@ pub(super) fn once(
     }
     out
 }
+
+/// The permission to cast from any graveyard: for other spells, from only your own graveyard, and
+/// toggling exile-instead-of-graveyard.
+pub(super) fn any_graveyard(spells: Filter, exiled_instead: bool) -> Neighbours<Governed> {
+    let mut out: Neighbours<Governed> = filters(spells)
+        .into_iter()
+        .map(|(name, spells)| {
+            (
+                name,
+                Governed::CastFromAnyGraveyard {
+                    spells,
+                    exiled_instead,
+                },
+            )
+        })
+        .collect();
+    out.push((
+        "only from your graveyard".to_owned(),
+        Governed::CastFromGraveyard {
+            spells,
+            parts: &[],
+            enters_with: None,
+        },
+    ));
+    out.push((
+        if exiled_instead {
+            "without exiling cast spells"
+        } else {
+            "exiling cast spells"
+        }
+        .to_owned(),
+        Governed::CastFromAnyGraveyard {
+            spells,
+            exiled_instead: !exiled_instead,
+        },
+    ));
+    out
+}

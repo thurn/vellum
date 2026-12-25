@@ -748,6 +748,10 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             enters_with,
             changed,
         } => graveyard::once(spells, enters_with, changed),
+        G::CastFromAnyGraveyard {
+            spells,
+            exiled_instead,
+        } => graveyard::any_graveyard(spells, exiled_instead),
         G::Player(changes) => player_rule_neighbours(changes),
         G::MaximumHandSize(vellum_card::HandSize::Plus(n)) => costs::signed(n)
             .map(|n| {

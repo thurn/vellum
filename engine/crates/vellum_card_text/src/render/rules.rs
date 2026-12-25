@@ -471,19 +471,10 @@ impl Ctx {
                     super::words::capitalized(&who)
                 );
             }
-            Governed::CastFromGraveyard {
-                spells,
-                parts,
-                enters_with,
-            } => {
-                return self.cast_from_graveyard(rule.players, spells, parts, enters_with);
-            }
-            Governed::CastOnceFromGraveyard {
-                spells,
-                enters_with,
-                changed,
-            } => {
-                return self.cast_once_from_graveyard(rule.players, spells, enters_with, changed);
+            Governed::CastFromGraveyard { .. }
+            | Governed::CastOnceFromGraveyard { .. }
+            | Governed::CastFromAnyGraveyard { .. } => {
+                return self.cast_from_graveyard_rule(rule.players, rule.what);
             }
             Governed::AlternativeCost { .. } => return self.alternative_cost(rule, &who),
             Governed::KeyedCost {
@@ -726,6 +717,7 @@ impl Ctx {
             | Governed::PlotFromLibraryTop
             | Governed::CastFromGraveyard { .. }
             | Governed::CastOnceFromGraveyard { .. }
+            | Governed::CastFromAnyGraveyard { .. }
             | Governed::SpendAsAnyColor(_)
             | Governed::SpendAnyTypeToCast(_)
             | Governed::SpendAnyTypeToActivate(_)

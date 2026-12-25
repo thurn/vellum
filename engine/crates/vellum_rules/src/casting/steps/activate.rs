@@ -71,6 +71,7 @@ pub(crate) fn begin_activate<L: Layout>(
         parts::reveal_activation_source(s, sink, player, slot);
     }
     let pays_nothing = rule_change::first_equip_is_free(s, t, player, a);
+    let lent_any_color = s.lent_any_color(t, ability);
     rule_change::equip_begun(s, t, player, a)?;
     let words = s.ability_words(t, slot, ability);
     let captured = s.capture_ability_words(words)?;
@@ -107,6 +108,9 @@ pub(crate) fn begin_activate<L: Layout>(
     let mut c = Casting::new(player, CastKind::Activation, step);
     if pays_nothing {
         c.pay_nothing();
+    }
+    if lent_any_color {
+        c.set_lent_any_color();
     }
     if t.can(Capability::AbilityCostReduction) {
         lock_activation_changes(s, t, slot, a, &mut c)?;

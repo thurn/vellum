@@ -30,7 +30,7 @@ pub(super) fn of<L: Layout>(
             .and_then(|(card, face, index)| rules_text::ability_word(t, card, face, index));
         let counted = match amount {
             Amount::Distinct(vellum_card::Quality::CardType, objects) => {
-                graveyard_types(t, obs, controller, objects)
+                graveyard_types(t, obs, slot, controller, objects)
             }
             Amount::Counters(Objects::This, kind) => Some(Counted {
                 count: obs.shown().counters_of(slot, *kind).to_u32_saturating(),
@@ -154,6 +154,7 @@ impl Graveyards {
 fn graveyard_types<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
+    slot: L::Slot,
     controller: Seat,
     objects: &Objects,
 ) -> Option<Counted> {
@@ -184,6 +185,23 @@ fn graveyard_types<L: Layout>(
                 Graveyards::Theirs
             },
         ),
+        GraveyardScope::AttachedController => {
+            let host = obs.object(slot).attached_to()?;
+            if obs.object(host).zone() != Zone::Battlefield {
+                return None;
+            }
+            let host_controller = obs.controller(host);
+            (
+                PlayerSet::only(host_controller),
+                if obs.shares_zones() {
+                    Graveyards::Shared
+                } else if obs.viewer() == host_controller {
+                    Graveyards::Yours
+                } else {
+                    Graveyards::Theirs
+                },
+            )
+        }
     };
     let types = obs.shown().graveyard_card_types(t, owners);
     let items = vellum_engine::card::Types::NAMED

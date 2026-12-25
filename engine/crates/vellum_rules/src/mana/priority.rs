@@ -133,11 +133,18 @@ pub(super) fn mana_price<L: Layout>(
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
+    ability: ObjectAbility,
     a: &Ability,
     x: u8,
 ) -> ManaCost {
     let price = crate::continuous::ability_cost::reduced_mana_at(s, t, player, slot, a, x);
-    crate::continuous::rule_change::spends_to_activate(s, t, player, slot).matched(price)
+    let mut spends = crate::continuous::rule_change::spends_to_activate(s, t, player, slot);
+    if spends == crate::continuous::rule_change::SpendsToActivate::AsPrinted
+        && s.lent_any_color(t, ability)
+    {
+        spends = crate::continuous::rule_change::SpendsToActivate::AnyColor;
+    }
+    spends.matched(price)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -146,6 +153,7 @@ fn is_mana_priced_now<L: Layout>(
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
+    ability: ObjectAbility,
     a: &Ability,
     words: &crate::card::Words,
     funds: &std::cell::OnceCell<Option<Funds<L>>>,
@@ -158,7 +166,7 @@ fn is_mana_priced_now<L: Layout>(
         return false;
     }
     // An X may be 0.
-    let price = mana_price(s, t, player, slot, a, 0);
+    let price = mana_price(s, t, player, slot, ability, a, 0);
     funds
         .get_or_init(|| Funds::of(s, t, player).ok())
         .as_ref()
@@ -190,6 +198,7 @@ fn has_mana_priced<L: Layout>(
                 t,
                 player,
                 slot,
+                ability,
                 a,
                 &s.ability_words(t, slot, ability),
                 funds,
@@ -656,7 +665,7 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
                         && !raised
                         && is_tap_with_mana_price(a)
                         && !super::limits::used_up(s, t, slot, ability, a)
-                        && is_mana_priced_now(s, t, player, slot, a, &words, &funds))
+                        && is_mana_priced_now(s, t, player, slot, ability, a, &words, &funds))
                 {
                     out.push(Opt::Activate { slot, ability })?;
                 }
@@ -679,6 +688,7 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
                             t,
                             player,
                             slot,
+                            ability,
                             a,
                             &s.ability_words(t, slot, ability),
                             &funds,

@@ -14,13 +14,16 @@ use crate::filter::{Filter, Stat, StatValue};
 use crate::ids::Zone;
 
 /// Whether the engine can count the spells a [`Governed::SpellCap`] caps: every spell, which
-/// `Count::SpellsCast` counts, or noncreature spells at one, which
-/// `TurnFlag::NoncreatureSpellCast` notes.
+/// `Count::SpellsCast` counts, noncreature spells at one, which `TurnFlag::NoncreatureSpellCast`
+/// notes, or a subtype / negated-subtype filter, which `Tallies::counted_casts` counts.
 const fn spell_cap_counted(spells: &Filter, limit: u8) -> bool {
     if let Filter::Not(Filter::Types(types)) = spells {
         return types.0 == crate::Types::CREATURE.0 && limit <= 1;
     }
-    matches!(spells, Filter::Any)
+    matches!(
+        spells,
+        Filter::Any | Filter::SubtypeWord(_) | Filter::Not(Filter::SubtypeWord(_))
+    )
 }
 
 impl Scope<'_> {
@@ -459,7 +462,8 @@ impl Scope<'_> {
                 crate::LentFrom::Battlefield(filter) => match lent.which {
                     crate::Lends::Activated
                     | crate::Lends::ActivatedNonMana
-                    | crate::Lends::ActivatedOnceEachTurn => self.filter(filter),
+                    | crate::Lends::ActivatedOnceEachTurn
+                    | crate::Lends::ActivatedAnyColor => self.filter(filter),
                     crate::Lends::ActivatedAndTriggered => Err(Malformed::NotYet(
                         "triggered abilities lent from permanents on the battlefield",
                     )),

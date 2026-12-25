@@ -626,10 +626,10 @@ fn read_this_turn(reads: &mut Vec<(Count, Span)>, count: Count) {
     }
 }
 
-/// The filter of each trigger of the cards of `defs` on the nth spell it accepts that a player
-/// casts each turn ([`CastNumber::ByCasterMatching`]) and of each tally of the spells it accepts
-/// ([`Tally::SpellsCastMatching`]), each once. No game is played with more
-/// than there are places for ([`crate::trackers::CAST_FILTER_PLACES`]).
+/// The filter of each trigger on the nth matching spell ([`CastNumber::ByCasterMatching`]),
+/// each tally of matching spells ([`Tally::SpellsCastMatching`]), and each filtered
+/// [`Governed::SpellCap`] counted by filter, each once (at most
+/// [`crate::trackers::CAST_FILTER_PLACES`]).
 pub(in crate::table) fn counted_casts(defs: &[&CardDef]) -> Result<Vec<Filter>, TableError> {
     let mut filters = Vec::new();
     for def in defs {
@@ -642,6 +642,7 @@ pub(in crate::table) fn counted_casts(defs: &[&CardDef]) -> Result<Vec<Filter>, 
                     filters.push(filter);
                 }
             }
+            super::rule_facts::push_spell_cap_filters(face, &mut filters);
         }
         def.walk(&mut |node| {
             if let Node::Amount(&Amount::Tally(_, Tally::SpellsCastMatching(filter), _)) = node
