@@ -38,7 +38,6 @@ pub mod scenarios {
             .actions(&[
                 ME.casts(TIDE),
                 ME.target_count(1),
-                ME.targets(SPIRIT),
                 Resolve,
                 ME.deciding(DecisionKind::ChooseObject, 3),
                 ME.picks(Card::Mountain),
