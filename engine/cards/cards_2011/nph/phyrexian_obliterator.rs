@@ -12,15 +12,17 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PhyrexianObliterator
     .keywords(Keywords::TRAMPLE)
-    .abilities(&[Ability::triggered(&Trigger::is_dealt_damage_by_each_source(
-        vellum_card::Subject::This,
-        false,
-    ))
-    .effect(&Effect::SacrificeChosen {
-        player: Players::ControllerOf(Objects::TriggeredOn),
-        filter: Filter::Any,
-        count: Amount::Carried,
-        distinct_types: Types::NONE,
-        other: false,
-    })])
+    .abilities(
+        &[Ability::triggered(&Trigger::is_dealt_damage_by_each_source(
+            vellum_card::Subject::This,
+            false,
+        ))
+        .effect(&Effect::SacrificeChosen {
+            player: Players::ControllerOf(Objects::TriggeredOn),
+            filter: Filter::Any,
+            count: Amount::Carried,
+            distinct_types: Types::NONE,
+            other: false,
+        })],
+    )
     .card();
