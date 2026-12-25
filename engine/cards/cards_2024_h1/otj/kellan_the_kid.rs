@@ -18,8 +18,8 @@ pub static CARD: CardDef = Printed::KellanTheKid
             &sequence(&[
                 Effect::MayCast {
                     player: you(),
-                    card: cards_in(Zone::Hand, &you(), Filter::Types(Types::PERMANENT)),
-                    terms: &CastTerms::FREE,
+                    card: cards_in(Zone::Hand, &you(), Filter::Any),
+                    terms: &CastTerms::FREE.spells(&Filter::Types(Types::PERMANENT)),
                     // Below one more than its mana value: equal or lesser.
                     free_below: Some(Amount::Plus(1, &Amount::ManaValue(Objects::TriggeredOn))),
                     copy: false,

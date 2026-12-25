@@ -27,11 +27,8 @@ pub static CARD: CardDef = Printed::BoilingRockRioter
         .effect(&exile_linked(target())),
         Ability::triggered(&Trigger::ATTACKS).effect(&Effect::MayCast {
             player: you(),
-            card: matching(
-                &Objects::ExiledWithThis,
-                Filter::All(&[Filter::Subtype(Subtype::Ally), Filter::Owned(&Players::You)]),
-            ),
-            terms: &CastTerms::PLAIN,
+            card: matching(&Objects::ExiledWithThis, Filter::Owned(&Players::You)),
+            terms: &CastTerms::PLAIN.spells(&Filter::Subtype(Subtype::Ally)),
             free_below: None,
             copy: false,
             face: CastFace::Up,

@@ -489,6 +489,11 @@ impl Effect {
                 {
                     condition.walk(visit);
                 }
+                if let Effect::MayCast { terms, .. } = self
+                    && let Some(spell) = terms.spell
+                {
+                    spell.walk(visit);
+                }
                 if let Effect::ReplaceDamage {
                     rewrite: crate::Rewrite::PlusAmount(amount),
                     ..

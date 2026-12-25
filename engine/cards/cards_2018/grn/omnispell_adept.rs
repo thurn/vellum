@@ -11,13 +11,13 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::OmnispellAdept
     .abilities(&[
-        Ability::activated(Cost::of(mana("{2}{U}"), &[CostPart::TAP])).effect(&may_cast_free(
+        Ability::activated(Cost::of(mana("{2}{U}"), &[CostPart::TAP])).effect(&may_cast_on(
             you(),
-            cards_in(
-                Zone::Hand,
-                &you(),
-                Filter::AnyOf(&[Filter::Types(Types::INSTANT), Filter::Types(Types::SORCERY)]),
-            ),
+            cards_in(Zone::Hand, &you(), Filter::Any),
+            &CastTerms::FREE.spells(&Filter::AnyOf(&[
+                Filter::Types(Types::INSTANT),
+                Filter::Types(Types::SORCERY),
+            ])),
         )),
     ])
     .card();

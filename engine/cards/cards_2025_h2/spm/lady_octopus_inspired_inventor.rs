@@ -10,18 +10,15 @@
 
 use crate::prelude::*;
 
-/// The artifact cards in your hand that the ingenuity counters are enough for.
-const CHEAP_ARTIFACTS: Objects = Objects::InZoneOf {
+/// The cards in your hand that the ingenuity counters are enough for.
+const CHEAP: Objects = Objects::InZoneOf {
     zone: Zone::Hand,
     players: &Players::You,
-    filter: Filter::All(&[
-        Filter::Types(Types::ARTIFACT),
-        Filter::stat(
-            Stat::ManaValue,
-            Comparison::AtMost,
-            StatValue::Amount(&Amount::Counters(Objects::This, CounterKind::Ingenuity)),
-        ),
-    ]),
+    filter: Filter::stat(
+        Stat::ManaValue,
+        Comparison::AtMost,
+        StatValue::Amount(&Amount::Counters(Objects::This, CounterKind::Ingenuity)),
+    ),
 };
 
 pub static CARD: CardDef = Printed::LadyOctopusInspiredInventor
@@ -31,6 +28,10 @@ pub static CARD: CardDef = Printed::LadyOctopusInspiredInventor
             CounterKind::Ingenuity,
             1,
         )),
-        Ability::activated(Cost::TAP).effect(&may_cast_free(you(), CHEAP_ARTIFACTS)),
+        Ability::activated(Cost::TAP).effect(&may_cast_on(
+            you(),
+            CHEAP,
+            &CastTerms::FREE.spells(&Filter::Types(Types::ARTIFACT)),
+        )),
     ])
     .card();

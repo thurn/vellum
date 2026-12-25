@@ -209,6 +209,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         only_if,
         status,
         worded_this_turn,
+        spell,
     } = *terms;
     if costs_more > 0
         || colorless_any_color
@@ -222,10 +223,37 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         || worded_this_turn
         || (exiled_instead && bottomed_instead)
         || !matches!(status, PermitStatus::None)
+        || matches!(spell, Some(kind) if !of_a_face(kind))
     {
         return Err(Malformed::OfferTerms);
     }
     Ok(())
+}
+
+/// Whether `kind` reads only what a face says of the spell it would be, so that it can be read
+/// of a face before it is cast ([`CastTerms::spell`]).
+const fn of_a_face(kind: &Filter) -> bool {
+    match kind {
+        Filter::Types(_)
+        | Filter::Supertypes(_)
+        | Filter::SubtypeWord(_)
+        | Filter::ColorWords(_)
+        | Filter::Colorless
+        | Filter::Colored
+        | Filter::Multicolored => true,
+        Filter::Not(inner) => of_a_face(inner),
+        Filter::All(kinds) | Filter::AnyOf(kinds) => {
+            let mut i = 0;
+            while i < kinds.len() {
+                if !of_a_face(&kinds[i]) {
+                    return false;
+                }
+                i += 1;
+            }
+            true
+        }
+        _ => false,
+    }
 }
 
 /// Whether the engine can find the objects a [`CostPart::Choose`] names before anything
