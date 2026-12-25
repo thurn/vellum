@@ -104,12 +104,15 @@ was not found and fixed in the same session. Newest first.
   (`end_effects_of_departed`). A ban on a set of creatures now stays. Guard: the
   scenario `A_BAN_OUTLASTS_ITS_MAKER` in
   `engine/crates/vellum_cards/src/library/multiplayer/leaving.rs`.
-- **A cost change for a chosen card name stopped the engine.** While cost changes
-  learned to read a chosen creature type, their test for "reads a chosen value"
-  asked `Capability::ReadsChosen`, which a game that reads only a chosen card
-  name doesn't have. Casting any spell in such a game reached an `unreachable!`.
-  Guard: the test `two_permanents_naming_a_spell_each_increase_its_cost` in
+
+- **A cost change for a chosen card name stopped the engine.** While cost
+  changes learned to read a chosen creature type, their test for "reads a chosen
+  value" asked `Capability::ReadsChosen`, which a game that reads only a chosen
+  card name doesn't have. Casting any spell in such a game reached an
+  `unreachable!`. Guard: the test
+  `two_permanents_naming_a_spell_each_increase_its_cost` in
   `engine/crates/vellum_rules_tests/tests/all/spell_costs.rs`.
+
 - **A permanent destroyed together with others forgot which modes it had
   chosen.** "Choose one that hasn't been chosen this turn" is remembered by the
   permanent that has the ability, so once Genku, Future Shaper had died with two
