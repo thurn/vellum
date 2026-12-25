@@ -2792,6 +2792,18 @@ def test_forge_taps_every_source_of_a_waterbend_payment() -> None:
     assert paying[1]["mana"] == [red]
 
 
+def test_forge_taps_a_land_whose_mana_is_only_its_chosen_type() -> None:
+    passage: Json = {"faces": [{"name": "Passage", "abilities": []}]}
+    cards = Cards({"Passage": passage}, {"Passage": "This land is the chosen type."})
+    spell: Json = {"action": "Cast", "player": 0, "card": "Elk", "costs": 0}
+    green: Json = {"source": "Passage", "color": "Green", "amount": 1}
+    green["restricted"] = False
+    trace: list[Json] = [{"taps": []}, {"taps": ["Passage"], "mana": [green]}]
+    assert taps(
+        spell, [spell, {"action": "Resolve"}], trace, 0, cards, {"Passage"}
+    ) == [{"card": "Passage", "color": "G", "restricted": False}]
+
+
 def test_forge_replays_a_sacrifice_that_made_mana_of_any_color() -> None:
     # A land like Archaeological Dig has {T}: Add {C} and {T}, Sacrifice: any color, so
     # white mana from it says it was sacrificed.
@@ -3049,6 +3061,8 @@ def test_forge_replays_a_sacrifice_that_made_two_colors_at_once() -> None:
         "Spectacle Mage",
         # Unkicked, yet Forge wants a target for what only a kicked Probe does.
         "Probe",
+        # Vellum's "done" with nothing to tap, where Forge asks no convoke question.
+        "Siege Wurm",
     ],
 )
 def test_forge_replays_what_vellum_played(
