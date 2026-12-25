@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A Cavern of Souls that chose no creature type paid for a changeling.** A
+  land that becomes a copy of Cavern of Souls chooses nothing, yet its colored
+  mana could be spent on Shapesharer. "No type chosen" shared its number with
+  "another creature type", which a changeling is. `NONE_CHOSEN` in
+  `engine/crates/vellum_kernel/src/chosen.rs` is now its own number, from which
+  no creature type is read. Guard:
+  `a_cavern_that_chose_no_type_pays_for_no_creature_spell` in
+  `engine/crates/vellum_cards/tests/land_types.rs`. No type yet separates an
+  unmade choice from a made one in the byte that remembered mana stores.
+
 - **Tribute to Hunger gained the toughness of the card in the graveyard.** An
   opponent who sacrificed a 2/2 that Giant Growth had made a 5/5 gave its caster
   2 life, not 5. The definition read `Amount::Toughness(those())`, and `those()`

@@ -3595,7 +3595,10 @@ public final class VellumForgeHarness {
             String modeMana = run.modeMana(player, paying);
             // A sacrificed source can provide another land's reflected color before it leaves.
             if (!ordered && made.values().stream().noneMatch(tap -> tap.has("ability") || tap.has("sacrifice"))) {
-                sources.sort(java.util.Comparator.comparingInt(card -> manaOptions(card).size()));
+                // A tap with a recorded color goes first: a source without one takes any color the
+                // cost still needs, which could be the one a recorded source was to leave it.
+                sources.sort(java.util.Comparator.comparingInt(
+                        card -> made.containsKey(card) ? 0 : manaOptions(card).size()));
             }
             for (Card card : sources) {
                 JsonObject recorded = made.get(card);
