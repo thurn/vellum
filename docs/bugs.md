@@ -67,6 +67,7 @@ was not found and fixed in the same session. Newest first.
   (`XTargets` in `engine/crates/vellum_rules/src/casting/targets/x.rs`), and
   activated abilities now use the same search. Guard: the scenario "Rydia
   returns a Saga when only a larger X has a target".
+
 - **A card whose power is the number of cards in a hand stopped the game** as
   soon as anything read that power outside the battlefield, such as Psychosis
   Crawler in a hand or on the stack. The layers read the amount on a permanent
