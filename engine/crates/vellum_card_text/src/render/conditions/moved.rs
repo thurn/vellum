@@ -8,6 +8,51 @@ use crate::target::TargetKind;
 use crate::{Amount, Comparison, Condition, Effect, Filter, Objects, Zone};
 
 impl Ctx {
+    /// A comparison that cards word in their own way: of a turn tally, of what an
+    /// instruction did "this way", or of a creature that died.
+    pub(super) fn compared_in_their_words(
+        &mut self,
+        left: Amount,
+        comparison: Comparison,
+        right: Amount,
+    ) -> Option<String> {
+        let tally = self.tally_condition(left, comparison, right);
+        tally
+            .or_else(|| self.put_on_this_way(left, comparison, right))
+            .or_else(|| self.what_the_dead_had(left, comparison, right))
+    }
+
+    /// "If its toughness was less than 1": what a creature that died was like as it last
+    /// existed on the battlefield is said in the past tense
+    /// ([CR 603.10a](https://yawgatog.com/resources/magic-rules/#R60310a)).
+    pub(super) fn what_the_dead_had(
+        &mut self,
+        left: Amount,
+        comparison: Comparison,
+        right: Amount,
+    ) -> Option<String> {
+        let (stat, n) = match (left, right) {
+            (Amount::Power(Objects::TriggeredOn), Amount::Fixed(n)) => ("power", n),
+            (Amount::Toughness(Objects::TriggeredOn), Amount::Fixed(n)) => ("toughness", n),
+            _ => return None,
+        };
+        if !self
+            .trigger
+            .is_some_and(|trigger| trigger.event == crate::TriggerEvent::Dies)
+        {
+            return None;
+        }
+        let compared = match comparison {
+            Comparison::AtLeast => format!("{n} or greater"),
+            Comparison::AtMost => format!("{n} or less"),
+            Comparison::LessThan => format!("less than {n}"),
+            Comparison::MoreThan => format!("greater than {n}"),
+            Comparison::Equal => n.to_string(),
+            Comparison::Prime => return None,
+        };
+        Some(format!("its {stat} was {compared}"))
+    }
+
     /// "If that creature had power 2 or less": the instruction before moved the target, so
     /// its power is the one it last had ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h):
     /// "the effect uses the object's last known information").

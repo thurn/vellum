@@ -125,6 +125,35 @@ impl Ctx {
         Some(clauses)
     }
 
+    /// "Sacrifice any number of other creatures, then exile the top X cards of your library,
+    /// where X is their total power": choosing none is a choice of its own, so the text offers
+    /// no "may" before an instruction that follows either way.
+    pub(super) fn any_number_sacrificed_then_exiled(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            choose @ Effect::ChooseCards { .. },
+            sacrifice @ Effect::Sacrifice(Objects::Those),
+            exile @ Effect::Exile(Objects::LibraryTop {
+                count: Amount::Power(Objects::Sacrificed),
+                ..
+            }),
+            rest @ ..,
+        ] = effects
+        else {
+            return None;
+        };
+        let mut clauses = vec![self.any_number_of(choose, sacrifice, false)?];
+        self.may = false;
+        self.plural = true;
+        clauses.extend(self.effect(exile));
+        for effect in rest {
+            clauses.extend(self.effect(effect));
+        }
+        Some(clauses)
+    }
+
     /// "Discard any number of cards, then investigate twice for each card discarded this
     /// way."
     pub(super) fn discard_any_number_then_investigate(

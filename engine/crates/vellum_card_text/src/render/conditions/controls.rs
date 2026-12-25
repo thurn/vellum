@@ -139,10 +139,7 @@ impl Ctx {
             return format!("you put {card} into your hand this way");
         }
         // Another player declined: "If they don't, ...".
-        if condition == Condition::Not(&Condition::Did)
-            && let Some(Effect::May { player, .. }) = previous
-            && *player != Players::You
-        {
+        if another_declined(condition, previous) {
             return "they don't".to_owned();
         }
         // Another player paid what "unless" asked: "If they do, ...".
@@ -215,4 +212,13 @@ fn asks_subtype_alone(filter: Filter) -> bool {
     };
     (parts.iter()).all(|part| matches!(part, Filter::SubtypeWord(_) | Filter::Whose(_)))
         && (parts.iter()).any(|part| matches!(part, Filter::SubtypeWord(_)))
+}
+
+/// Whether `condition` asks that another player did not do what the instruction before offered
+/// them, so that "they don't" is said, and then "you" of what you do.
+pub(in crate::render) fn another_declined(condition: Condition, previous: Option<&Effect>) -> bool {
+    condition == Condition::Not(&Condition::Did)
+        && matches!(previous,
+            Some(Effect::May { player, .. } | Effect::MayPay { player, .. })
+                if *player != Players::You)
 }

@@ -102,13 +102,34 @@ impl Ctx {
                 Some(below) => format!(" with mana value less than {}", c.amount(below)),
                 None => String::new(),
             };
-            let cards = c.objects(cards);
+            // "Any number of instant and/or sorcery spells from among the exiled cards".
+            let exiled = c.ability.is_some_and(|ability| {
+                matches!(ability.body(), crate::ability::Behavior::Data(
+                    crate::Effect::Sequence(steps)
+                ) if steps.iter().any(|step| matches!(
+                    step,
+                    crate::Effect::Exile(Objects::LibraryTop { .. })
+                )))
+            });
+            let exiled_spells = match cards {
+                Objects::Matching(&Objects::Those, Filter::Types(types)) if exiled => {
+                    Some(super::words::types(types))
+                }
+                _ => None,
+            };
+            let (spells, cards) = match exiled_spells {
+                Some(kinds) => (
+                    format!("{} spells", super::words::list(&kinds, "and/or")),
+                    "the exiled cards".to_owned(),
+                ),
+                None => ("spells".to_owned(), c.objects(cards)),
+            };
             let free = if terms.free {
                 " without paying their mana costs"
             } else {
                 ""
             };
-            format!("any number of spells{limit} from among {cards}{free}")
+            format!("any number of {spells}{limit} from among {cards}{free}")
         })
     }
 

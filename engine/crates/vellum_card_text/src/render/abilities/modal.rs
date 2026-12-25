@@ -2,9 +2,30 @@
 
 use super::{Ability, AbilityKind, Ctx};
 use crate::effect::{Amount, Effect};
-use crate::render::words::{capitalized, uncapitalized};
+use crate::render::words::{capitalized, keywords, list, uncapitalized};
 
 impl Ctx {
+    /// "That spell gains deathtouch and lifelink.": a mode of a cast trigger that gives the
+    /// triggering spell keywords names the spell, since no sentence before it does.
+    pub(in crate::render) fn mode_gives_the_spell(
+        trigger: Option<&crate::Trigger>,
+        mode: &crate::Mode,
+    ) -> Option<String> {
+        if trigger?.event != crate::TriggerEvent::Casts {
+            return None;
+        }
+        let &Effect::Modify {
+            objects: crate::Objects::TriggeredOn,
+            modifications: &[crate::Modification::AddKeywords(set)],
+            duration: crate::Duration::Indefinite,
+        } = mode.effect
+        else {
+            return None;
+        };
+        let gained = list(&keywords(set), "and");
+        Some(format!("That spell gains {gained}."))
+    }
+
     /// A modal ability's paragraph: "Choose one —" and its modes, after the cost of an
     /// activated one ("{2}, Sacrifice this artifact: Choose one —").
     pub(super) fn modal_paragraph(&mut self, ability: &Ability, modal: &crate::Modal) -> String {

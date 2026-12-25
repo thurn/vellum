@@ -16,7 +16,7 @@ pub(super) use turn_history::from_where;
 const ECHO_DUE: &str =
     "this permanent came under your control since the beginning of your last upkeep";
 
-mod controls;
+pub(in crate::render) mod controls;
 mod counters;
 mod designations;
 mod fewest;
@@ -520,8 +520,7 @@ impl Ctx {
             let whose = self.speed_owner(player);
             return format!("{whose} speed is greater than each other player's speed");
         }
-        let phrase = self.tally_condition(left, comparison, right);
-        if let Some(phrase) = phrase.or_else(|| self.put_on_this_way(left, comparison, right)) {
+        if let Some(phrase) = self.compared_in_their_words(left, comparison, right) {
             return phrase;
         }
         // "An opponent controls more lands than you": the most any of them has against

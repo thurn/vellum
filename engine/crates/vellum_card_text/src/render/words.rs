@@ -368,6 +368,8 @@ pub(super) fn colors_in_pair_order(set: Colors) -> Vec<String> {
 pub(super) fn color_words(set: Colors) -> String {
     if set == Colors::NONE {
         "colorless".to_owned()
+    } else if set == Colors::ALL {
+        "all colors".to_owned()
     } else {
         list(&colors_in_pair_order(set), "and")
     }

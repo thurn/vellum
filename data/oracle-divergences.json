@@ -1720,5 +1720,12 @@
     "scenario": "The Foundry can't be exiled for its own ability",
     "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can’t pay a cost without having the necessary resources to pay it fully.\"",
     "reason": "Forge's CostExile.canPay lets any cost with a total mana value of X pass while X is not announced yet, so Forge offers the ability to a player with no other artifact to exile."
+  },
+  {
+    "oracle": "xmage",
+    "card": "No Witnesses",
+    "scenario": "No Witnesses: with no creatures, each player investigates",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied.\"",
+    "reason": "With no creature on the battlefield XMage has nobody investigate. Each player then controls zero creatures, which is the most any player controls, so every player is one who controls the most creatures."
   }
 ]

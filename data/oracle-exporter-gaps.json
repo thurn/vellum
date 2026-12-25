@@ -3307,5 +3307,23 @@
     "card": "Asinine Antics",
     "scenario": "Asinine Antics curses the creatures of every opponent",
     "gap": "XMage creates the Cursed Roles of several creatures in another order than Vellum, and the exporter matches tokens of one name by their order, so it compares each Role with another creature's."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Polygraph Orb",
+    "scenario": "generated 37: activate ability 1 on the battlefield with exactly the evidence it collects",
+    "gap": "XMage does not take the choice command the script gives for collecting exactly the evidence the cost asks for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rakdos, Patron of Chaos",
+    "scenario": "generated 121: reach P1's upkeep before drawing on the battlefield",
+    "gap": "Forge never asks the opponent the may-sacrifice question that Vellum answers, so the harness has no place for the answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rakdos, Patron of Chaos",
+    "scenario": "generated 91: wait for a step twice on the battlefield",
+    "gap": "Forge never asks the opponent the may-sacrifice question that Vellum answers, so the harness has no place for the answer."
   }
 ]

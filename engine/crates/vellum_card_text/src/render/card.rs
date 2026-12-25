@@ -551,6 +551,12 @@ pub fn render_mode(
     ctx.of_card(def);
     let text = mode_of_shared(mode, modal.shared.is_some())
         .or_else(|| ctx.mode_draw_and_lose_life(mode))
+        .or_else(|| {
+            let trigger = (def.face(face).abilities.iter())
+                .find(|ability| ability.modes().is_some_and(|m| std::ptr::eq(m, modal)))
+                .and_then(crate::Ability::trigger);
+            Ctx::mode_gives_the_spell(trigger, mode)
+        })
         .unwrap_or_else(|| ctx.paragraph(&mode.ability()));
     mode_line(mode, modal.tiered, text)
 }
@@ -709,10 +715,12 @@ impl Ctx {
         } else {
             "\n• "
         };
+        let trigger = self.trigger;
         for mode in modes {
             text.push_str(bullet);
             let paragraph = mode_of_shared(mode, modal.shared.is_some())
                 .or_else(|| self.mode_draw_and_lose_life(mode))
+                .or_else(|| Self::mode_gives_the_spell(trigger, mode))
                 .unwrap_or_else(|| self.paragraph_here(&mode.ability()));
             text.push_str(&mode_line(mode, modal.tiered, paragraph));
         }

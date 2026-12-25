@@ -591,6 +591,10 @@ impl Ctx {
             }
             Amount::Plus(n, amount) => format!("{} plus {n}", self.amount(*amount)),
             // The "if" before it has said both numbers.
+            // "The number of cards you've drawn this turn minus one".
+            Amount::Difference(tally @ Amount::Tally(..), &Amount::Fixed(n)) => {
+                format!("{} minus {}", self.amount(*tally), super::words::number(n))
+            }
             Amount::Difference(..) => "the difference".to_owned(),
             Amount::Sum(a, b) if a == b => format!("twice {}", self.amount(*a)),
             Amount::Sum(a, b) => format!("{} plus {}", self.amount(*a), self.amount(*b)),

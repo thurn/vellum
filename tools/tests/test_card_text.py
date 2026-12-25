@@ -446,6 +446,16 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
             "If excess damage was dealt to that creature this way, investigate.",
             "If that creature is dealt excess damage this way, investigate.",
         ),
+        (
+            "Each opponent loses 3 life unless they sacrifice a creature.",
+            "Each opponent loses 3 life unless they sacrifice a creature of their choice.",
+        ),
+        (
+            "When ~ enters, until end of turn, whenever a creature you control attacks,"
+            " draw a card.",
+            "When ~ enters, whenever a creature you control attacks this turn, draw a"
+            " card.",
+        ),
     ],
 )
 def test_phrases_that_oracle_text_uses_for_one_another(

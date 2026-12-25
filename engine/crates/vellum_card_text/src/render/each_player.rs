@@ -31,6 +31,9 @@ impl Ctx {
         if let Some(clause) = self.wheel_for_counters_paid(players, effect) {
             return vec![clause];
         }
+        if let Some(clauses) = self.each_who_controls_the_most(players, effect) {
+            return clauses;
+        }
         let mut clauses = match all_but_bottom(players, effect) {
             Some(clause) => vec![clause],
             None => self.for_each_player(players, effect),
@@ -39,6 +42,49 @@ impl Ctx {
             super::clauses::prefix(&mut clauses, "starting with you, ");
         }
         clauses
+    }
+
+    /// "Each player who controls the most creatures investigates": a step for each player,
+    /// taken by one who has as many as the most any of them has, so that every player who
+    /// is tied takes it.
+    fn each_who_controls_the_most(
+        &mut self,
+        players: Players,
+        effect: &Effect,
+    ) -> Option<Vec<String>> {
+        let &Effect::If {
+            condition:
+                Condition::Compare(
+                    Amount::Count(&Objects::InZoneOf {
+                        zone: Zone::Battlefield,
+                        players: &Players::ThatPlayer,
+                        filter: theirs,
+                    }),
+                    Comparison::AtLeast,
+                    Amount::Most(
+                        Players::EachPlayer,
+                        &Amount::Count(&Objects::InZoneOf {
+                            zone: Zone::Battlefield,
+                            players: &Players::You,
+                            filter: yours,
+                        }),
+                    ),
+                ),
+            then,
+            otherwise: None,
+        } = effect
+        else {
+            return None;
+        };
+        if players != Players::EachPlayer || theirs != yours {
+            return None;
+        }
+        let kind = Kind::Permanent;
+        let things = self.noun(theirs, kind).plural(kind);
+        let mut clauses = self.effect(then);
+        let rest = clauses.first()?.strip_prefix("that player ")?.to_owned();
+        clauses[0] = format!("each player who controls the most {things} {rest}");
+        Some(clauses)
     }
 
     /// "You may cast a spell from each opponent's graveyard without paying its mana cost. If a
