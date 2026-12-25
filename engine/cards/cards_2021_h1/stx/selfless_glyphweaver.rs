@@ -42,7 +42,7 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    const WEAVER: &str = Card::SelflessGlyphweaver;
+    const WEAVER: &str = Card::SelflessGlyphweaverDeadlyVanity;
     const BEAR: &str = Card::GrizzlyBears;
     const DJINN: &str = Card::MahamotiDjinn;
 
