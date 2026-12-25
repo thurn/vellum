@@ -218,6 +218,8 @@ pub enum ClassifiedTrigger {
     CountersGotten(CounterKind),
     /// The Ring tempts a player ([`TriggerEvent::RingTempts`]).
     RingTempted,
+    /// A player chooses a creature as their Ring-bearer ([`TriggerEvent::ChoosesRingBearer`]).
+    RingBearerChosen,
     /// A player loses life ([`TriggerEvent::LosesLife`]).
     LifeLost,
     /// A player loses the game ([`TriggerEvent::PlayerLoses`]).
@@ -357,6 +359,7 @@ impl ClassifiedTrigger {
             TriggerEvent::Sacrifices => Self::Sacrificed,
             TriggerEvent::CommitsCrime => Self::Crime,
             TriggerEvent::RingTempts => Self::RingTempted,
+            TriggerEvent::ChoosesRingBearer => Self::RingBearerChosen,
             TriggerEvent::CastsOrCopies => Self::CastOrCopy,
             TriggerEvent::GainsLife => Self::LifeGained,
             TriggerEvent::GetsCounters(kind) => Self::CountersGotten(kind),
@@ -435,7 +438,7 @@ impl ClassifiedTrigger {
             Self::Untapped => EventKind::Untapped,
             Self::UntappedInStep => EventKind::UntappedInStep,
             Self::Crime => EventKind::Crime,
-            Self::RingTempted => EventKind::RingTempted,
+            Self::RingTempted | Self::RingBearerChosen => EventKind::RingTempted,
             Self::CastOrCopy => EventKind::SpellCopied,
             Self::PlaysFrom(_) => EventKind::Played,
             Self::LifeGained => EventKind::LifeGained,

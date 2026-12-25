@@ -62,3 +62,29 @@ fn places_count_the_targets_in_the_order_chosen() {
     set.insert(places[2]);
     assert!(set.contains(places[2]) && !set.contains(places[0]) && !set.is_empty());
 }
+
+/// An ability carries each kind of counter its event put once, through a change of layout too, and
+/// the kinds of an ability that is gone are forgotten.
+#[test]
+fn an_ability_carries_each_kind_of_counter_once() {
+    use crate::relayout::Relayout as _;
+    use vellum_card::CounterKind::{Lifelink, PlusOne, Stun};
+    let mut s: State<Small> = State::empty(crate::profile::Profile::EXACT);
+    let info = TriggerInfo::new(None, Seat::P0, 3);
+    let info = s.carry_counter_kind(info, PlusOne).unwrap();
+    let info = s.carry_counter_kind(info, Lifelink).unwrap();
+    assert_eq!(s.carry_counter_kind(info, PlusOne), Ok(info));
+    assert_eq!(s.carried_objects.len(), 2);
+    assert_eq!(info.amount, 3);
+    let other = s
+        .carry_counter_kind(TriggerInfo::new(None, Seat::P1, 1), Stun)
+        .unwrap();
+    assert_ne!(info.subject, other.subject);
+    assert!(s.carries_counter_kind(info, Lifelink) && !s.carries_counter_kind(info, Stun));
+    assert!(s.carried_group(info).is_empty(), "a kind is no object");
+    let large: State<crate::layout::Large> = s.widen();
+    assert!(large.carries_counter_kind(info.relayout(), PlusOne));
+    assert!(!large.carries_counter_kind(other.relayout(), PlusOne));
+    s.forget_unnamed_carried_objects();
+    assert!(s.carried_objects.is_empty());
+}

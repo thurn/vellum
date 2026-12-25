@@ -575,6 +575,7 @@ impl Scope<'_> {
                 trigger::entered_or_cast(self.ability),
                 self.objects(&Objects::TriggeredOn),
             ),
+            Condition::ChoseOtherRingBearer => trigger::chose_other_ring_bearer(self.ability),
             Condition::FirstCountersThisTurn(o) => {
                 both(trigger::first_counters(self.ability, o), self.objects(o))
             }

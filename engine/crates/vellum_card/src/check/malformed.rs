@@ -155,6 +155,12 @@ pub enum Malformed {
     /// [`Condition::EnteredOrCastFromYour`] anywhere but as the whole intervening "if" of an
     /// enters trigger ([`crate::TriggerEvent::Enters`]) that is not about "one or more".
     EnteredOrCast,
+    /// [`Condition::ChoseOtherRingBearer`] anywhere but as the whole intervening "if" of a
+    /// "whenever the Ring tempts you" trigger ([`crate::TriggerEvent::RingTempts`]).
+    OtherRingBearer,
+    /// [`Effect::PutOneOfEachTriggeredCounterKind`] in any ability but one that triggers on "one
+    /// or more" counters put on a permanent ([`crate::TriggerEvent::CountersPut`], batched).
+    TriggeredCounterKinds,
     /// [`Condition::PutCounterThisTurn`] of counters other than lore counters, or of anything
     /// but [`Objects::This`]: who put any other counter is not kept.
     PutCounter,

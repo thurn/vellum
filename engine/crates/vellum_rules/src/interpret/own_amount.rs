@@ -129,6 +129,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::Cast(_)
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
+        | Condition::ChoseOtherRingBearer
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::Renowned(_)

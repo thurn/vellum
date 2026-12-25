@@ -234,6 +234,41 @@ pub(super) const fn first_counters(ability: &Ability, objects: &Objects) -> Chec
     }
 }
 
+/// "If you chose a creature other than [this] as your Ring-bearer" is about the choice of the
+/// temptation that made the ability trigger: it is the whole intervening "if" of a "whenever the
+/// Ring tempts you" trigger.
+pub(super) const fn chose_other_ring_bearer(ability: &Ability) -> Checked {
+    let whole = match ability.condition() {
+        Some(condition) => condition.settled_by_event(),
+        None => false,
+    };
+    let tempts = match ability.trigger() {
+        Some(trigger) => {
+            matches!(trigger.event, TriggerEvent::RingTempts)
+                && matches!(trigger.whose, crate::Players::You)
+        }
+        None => false,
+    };
+    if whole && tempts {
+        Ok(())
+    } else {
+        Err(Malformed::OtherRingBearer)
+    }
+}
+
+/// "Those kinds of counters" are the kinds that a "one or more counters are put on" trigger's
+/// event put, which only such a trigger carries.
+pub(super) const fn triggered_counter_kinds(ability: &Ability) -> Checked {
+    match ability.trigger() {
+        Some(trigger)
+            if trigger.batched && matches!(trigger.event, TriggerEvent::CountersPut(_)) =>
+        {
+            Ok(())
+        }
+        _ => Err(Malformed::TriggeredCounterKinds),
+    }
+}
+
 impl super::Scope<'_> {
     /// "During any turn you put a lore counter on this Saga"
     /// ([`crate::Condition::PutCounterThisTurn`]): the engine keeps who put lore counters on a

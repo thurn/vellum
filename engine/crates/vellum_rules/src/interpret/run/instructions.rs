@@ -477,6 +477,9 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::DoubleCounters { objects, kind } => counters::double(self, objects, kind)?,
             Effect::MoveCounter { kind, from, to } => counters::move_one(self, kind, from, to)?,
             Effect::PutCountersOf { from, to } => counters::put_all_of(self, from, to)?,
+            Effect::PutOneOfEachTriggeredCounterKind(to) => {
+                counters::put_triggered_kinds(self, to)?
+            }
             Effect::AddCountersUpTo {
                 objects,
                 kind,
@@ -738,6 +741,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::MoveCounter { .. }
             | Effect::PutCountersOf { .. }
             | Effect::AddCountersToBoth { .. }
+            | Effect::PutOneOfEachTriggeredCounterKind(_)
             | Effect::AddCountersUpTo { .. }
             | Effect::MarkAbilityUsed
             | Effect::ItBecomes(_)

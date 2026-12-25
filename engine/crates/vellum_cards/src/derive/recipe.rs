@@ -326,7 +326,9 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
             recipes
         }
         TriggerEvent::CommitsCrime => on(event, Recipe::Crimes),
-        TriggerEvent::RingTempts => on(event, Recipe::RingTempts),
+        TriggerEvent::RingTempts | TriggerEvent::ChoosesRingBearer => {
+            on(event, Recipe::RingTempts)
+        }
         // Each act of the set: a player's, a permanent's, or day and night changing.
         TriggerEvent::Acts(acts) => acts::ALL
             .into_iter()

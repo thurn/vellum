@@ -101,6 +101,12 @@ impl Ability {
         self.runs_effect(&|effect| matches!(effect, Effect::Keyword(KeywordEffect::Connive { .. })))
     }
 
+    /// Whether its effect puts counters of the kinds that made it trigger
+    /// ([`Effect::PutOneOfEachTriggeredCounterKind`]), so that it carries them.
+    pub fn puts_triggered_counter_kinds(&self) -> bool {
+        self.runs_effect(&|effect| matches!(effect, Effect::PutOneOfEachTriggeredCounterKind(_)))
+    }
+
     /// The objects this ability has a player choose any number of ([`Effect::ChooseCards`] with
     /// [`PickLimit::UpTo`]), as "you may sacrifice any number of other creatures" does.
     pub fn any_number_of(&self) -> Option<Objects> {

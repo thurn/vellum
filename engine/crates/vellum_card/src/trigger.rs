@@ -640,6 +640,10 @@ pub enum TriggerEvent {
     /// "Whenever the Ring tempts [whose]" (see CR 701.54a), with no creature to choose too (see
     /// CR 701.54d). The player is the one tempted. Sméagol, Helpful Guide's and Nazgûl's.
     RingTempts,
+    /// "Whenever [whose] choose a creature as your Ring-bearer" (see CR 701.54a): as the Ring
+    /// tempts them, the same creature again too, and never with no creature to choose. The object
+    /// is the creature and the player the chooser. Call of the Ring's.
+    ChoosesRingBearer,
     /// "When you cycle [subject]" and "whenever [whose] cycles [subject]" ([CR 702.29c]):
     /// "'When you cycle this card' means 'When you discard this card to pay an activation cost
     /// of a cycling ability.' These abilities trigger from whatever zone the card winds up in

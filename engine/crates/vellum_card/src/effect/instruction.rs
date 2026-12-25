@@ -536,6 +536,9 @@ pub enum Effect {
     },
     /// "Put [from]'s counters on [to]" ([`super::build::put_counters_of`]).
     PutCountersOf { from: Objects, to: Objects },
+    /// "Put one of each of those kinds of counters on [objects]": one counter of each kind that
+    /// the event put ([`super::build::put_one_of_each_triggered_kind`]).
+    PutOneOfEachTriggeredCounterKind(Objects),
     /// Put +1/+1 counters on a source that isn't monstrous and make it monstrous (CR 701.37a).
     Monstrosity(Amount),
     /// "[Player] adds [mana]" ([CR 106.3](https://yawgatog.com/resources/magic-rules/#R1063)): "A

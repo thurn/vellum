@@ -64,6 +64,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::Cast(_)
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
+        | Condition::ChoseOtherRingBearer
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::Renowned(_)
@@ -136,6 +137,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::Cast(_)
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
+        | Condition::ChoseOtherRingBearer
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::Renowned(_)
@@ -201,6 +203,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::Cast(_)
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
+        | Condition::ChoseOtherRingBearer
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::Renowned(_)
@@ -409,6 +412,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::Cast(_)
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
+        | Condition::ChoseOtherRingBearer
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::Renowned(_)
@@ -658,6 +662,7 @@ pub fn holds<L: Layout>(
         | Condition::Cast(_)
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
+        | Condition::ChoseOtherRingBearer
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::Renowned(_)

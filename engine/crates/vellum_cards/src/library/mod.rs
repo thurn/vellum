@@ -160,6 +160,7 @@ pub mod replicate_counters;
 pub mod resolving_choices;
 pub mod retarget;
 mod returned_as_creatures;
+pub mod ring_triggers;
 pub mod roles;
 pub mod rooms;
 pub mod rulings;
@@ -306,6 +307,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     elves::BY_CARD,
     equip_costs::BY_CARD,
     emblems::BY_CARD,
+    ring_triggers::BY_CARD,
     entering_copies::BY_CARD,
     exhaust::BY_CARD,
     exiled_and_returned::BY_CARD,

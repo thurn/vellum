@@ -355,6 +355,16 @@ pub enum Condition {
         players: Players,
         at_least: u8,
     },
+    /// "If you chose a creature other than [this] as your Ring-bearer", the intervening "if" of
+    /// a "whenever the Ring tempts you" trigger ([`crate::TriggerEvent::RingTempts`]): the player
+    /// chose a creature ([CR 701.54a]), and it was not the ability's source. A player with no
+    /// creature chose none ([CR 701.54d]). The creature already their Ring-bearer may be chosen
+    /// again, and counts. The choice does not change, so the ability need not ask again as it
+    /// resolves ([`Condition::settled_by_event`]). Faramir, Field Commander.
+    ///
+    /// [CR 701.54a]: https://yawgatog.com/resources/magic-rules/#R70154a
+    /// [CR 701.54d]: https://yawgatog.com/resources/magic-rules/#R70154d
+    ChoseOtherRingBearer,
     /// "During your first, second, or third turns of the game" is `TurnsBegun(You, AtMost, 3)`
     /// with [`Condition::TurnOf`]: the number of turns of the game each of the players has
     /// begun, compared with a number. An extra turn is a turn that player takes and counts
@@ -474,6 +484,7 @@ impl Condition {
             | Condition::AbilityNotUsedThisTurn
             | Condition::EchoDue
             | Condition::TributeNotPaid
+            | Condition::ChoseOtherRingBearer
             | Condition::FirstOfTurn(_)
             | Condition::EnteredOrCastFromYour(_)
             | Condition::ItIs(_) => false,
@@ -552,8 +563,11 @@ impl Condition {
             self,
             Condition::FirstCountersThisTurn(_)
                 | Condition::EnteredOrCastFromYour(_)
+                | Condition::ChoseOtherRingBearer
                 | Condition::Not(
-                    Condition::FirstCountersThisTurn(_) | Condition::EnteredOrCastFromYour(_)
+                    Condition::FirstCountersThisTurn(_)
+                        | Condition::EnteredOrCastFromYour(_)
+                        | Condition::ChoseOtherRingBearer
                 )
         )
     }
@@ -575,6 +589,7 @@ impl Condition {
                 | Condition::AbilityNotUsedThisTurn
                 | Condition::EchoDue
                 | Condition::TributeNotPaid
+                | Condition::ChoseOtherRingBearer
                 | Condition::ItIs(_)
                 | Condition::Compare(..)
                 | Condition::Is(..)

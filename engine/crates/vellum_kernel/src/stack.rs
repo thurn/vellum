@@ -259,7 +259,8 @@ impl<L: Layout> State<L> {
         let mut named: Bitboard<L::Slot> = self
             .carried_objects
             .iter()
-            .map(|row| row.object.slot)
+            .filter_map(CarriedObject::object)
+            .map(|object| object.slot)
             .collect();
         for entry in self.stack.iter() {
             named |= entry.names();

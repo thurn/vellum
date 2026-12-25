@@ -1,9 +1,12 @@
 //! The objects a delayed triggered ability carries across resolutions, and those a "one or more
-//! permanents enter" ability triggered on.
+//! permanents enter" ability triggered on, and the kinds of counters a "one or more counters are
+//! put on" ability triggered on.
 //! Implements: none. Stores the objects that triggered abilities carry.
 
 use std::hash::{Hash, Hasher};
 use std::num::NonZeroU16;
+
+use vellum_card::CounterKind;
 
 use crate::bitboard::Bitboard;
 use crate::event::Sink;
@@ -222,6 +225,20 @@ impl<L: Layout> Relayout for TriggerInfo<L> {
     }
 }
 
+/// What one row of a carried group is: an object, or a kind of counter that the event of a "one or
+/// more counters are put on" ability put ([`State::carry_counter_kind`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Cargo<L: Layout> {
+    Object(ObjectRef<L>),
+    CounterKind(CounterKind),
+}
+
+impl<L: Layout> Default for Cargo<L> {
+    fn default() -> Self {
+        Self::Object(ObjectRef::default())
+    }
+}
+
 /// One member of a carried group. The same group follows the trigger from the delayed
 /// queue to the waiting queue to the stack. Copies of the ability refer to the same group.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -235,10 +252,21 @@ pub(crate) struct CarriedObject<L: Layout> {
     /// How many tokens an entrant that was a stack of them was as it left or phased out whole.
     /// Tokens that leave the stack by themselves get a row of their own ([`State::carry_split`]).
     pub(crate) left: L::Multiplicity,
-    pub(crate) object: ObjectRef<L>,
+    pub(crate) what: Cargo<L>,
 }
 
+// A state holds a queue of them, so a kind of counter is kept in the room of an object.
+const _: () = assert!(size_of::<CarriedObject<crate::layout::Small>>() == 6);
+
 impl<L: Layout> CarriedObject<L> {
+    /// The object carried, or `None` for a kind of counter.
+    pub(crate) fn object(&self) -> Option<ObjectRef<L>> {
+        match self.what {
+            Cargo::Object(object) => Some(object),
+            Cargo::CounterKind(_) => None,
+        }
+    }
+
     /// The X of an entrant, or `None` for an object that no enters ability carries.
     fn entrant_x(&self) -> Option<L::Count> {
         self.entrant.checked_sub(L::Count::ONE)
@@ -248,7 +276,11 @@ impl<L: Layout> CarriedObject<L> {
 impl<L: Layout> Hash for CarriedObject<L> {
     fn hash<H: Hasher>(&self, h: &mut H) {
         self.group.hash(h);
-        self.object.hash(h);
+        match self.what {
+            // Hashed as it was before a group could hold anything else.
+            Cargo::Object(object) => object.hash(h),
+            Cargo::CounterKind(kind) => kind.hash(h),
+        }
         // Hashed only for an entrant, so any other group hashes as it did before.
         if !self.entrant.is_zero() {
             self.entrant.hash(h);
@@ -267,7 +299,10 @@ impl<L: Layout> Relayout for CarriedObject<L> {
             group: index::<M>(subject_in::<L, M>(self.group.into())),
             entrant: number(self.entrant),
             left: M::Multiplicity::of(self.left.get()).expect("checked by `carried_objects_fit`"),
-            object: self.object.relayout(),
+            what: match self.what {
+                Cargo::Object(object) => Cargo::Object(object.relayout()),
+                Cargo::CounterKind(kind) => Cargo::CounterKind(kind),
+            },
         }
     }
 }
@@ -356,7 +391,7 @@ impl<L: Layout> State<L> {
         let added = objects.iter().try_for_each(|slot| {
             self.carried_objects.push(CarriedObject {
                 group,
-                object: self.object_ref(slot),
+                what: Cargo::Object(self.object_ref(slot)),
                 ..CarriedObject::default()
             })
         });
@@ -387,7 +422,7 @@ impl<L: Layout> State<L> {
             self.carried_objects.push(CarriedObject {
                 group,
                 entrant: x.checked_add(L::Count::ONE).ok_or(Full::here())?,
-                object: self.object_ref(slot),
+                what: Cargo::Object(self.object_ref(slot)),
                 ..CarriedObject::default()
             })?;
         }
@@ -413,7 +448,7 @@ impl<L: Layout> State<L> {
         for slot in arriving.iter() {
             self.carried_objects.push(CarriedObject {
                 group,
-                object: self.moved_ref(slot),
+                what: Cargo::Object(self.moved_ref(slot)),
                 ..CarriedObject::default()
             })?;
         }
@@ -424,7 +459,8 @@ impl<L: Layout> State<L> {
     /// Whether a "one or more permanents enter" ability carries `object`
     /// ([`State::carry_entrants`]).
     pub(crate) fn carries_entrant(&self, object: ObjectRef<L>) -> bool {
-        (self.carried_objects.iter()).any(|row| row.object == object && !row.entrant.is_zero())
+        (self.carried_objects.iter())
+            .any(|row| row.object() == Some(object) && !row.entrant.is_zero())
     }
 
     /// Notes how many tokens `object`, an entrant about to leave or phase out, is.
@@ -432,7 +468,7 @@ impl<L: Layout> State<L> {
         if L::Multiplicity::SUPPORTED {
             let left = self.object(object.slot).multiplicity;
             for row in self.carried_objects.as_mut_slice() {
-                if row.object == object {
+                if row.object() == Some(object) {
                     row.left = left;
                 }
             }
@@ -452,9 +488,13 @@ impl<L: Layout> State<L> {
     ) -> impl Iterator<Item = (&LastKnown<L>, L::Count, u64)> {
         self.carried_objects
             .iter()
-            .filter(move |row| row.group == info.subject && self.permanent(row.object).is_none())
+            .filter(move |row| row.group == info.subject)
             .filter_map(|row| {
-                let known = self.last_known(row.object)?;
+                let object = row.object()?;
+                if self.permanent(object).is_some() {
+                    return None;
+                }
+                let known = self.last_known(object)?;
                 Some((known, row.entrant_x()?, row.left.get()))
             })
     }
@@ -473,10 +513,39 @@ impl<L: Layout> State<L> {
         info.subject = group;
         self.carried_objects.push(CarriedObject {
             group,
-            object: beside,
+            what: Cargo::Object(beside),
             ..CarriedObject::default()
         })?;
         Ok(info)
+    }
+
+    /// `info`, of a "one or more counters are put on" ability, naming `kind` too, a kind of counter
+    /// its event put. The first makes a group of its own, and a kind the group has already is not
+    /// added again, so "one of each of those kinds" is one counter for each row.
+    #[cold]
+    #[inline(never)]
+    pub fn carry_counter_kind(
+        &mut self,
+        mut info: TriggerInfo<L>,
+        kind: CounterKind,
+    ) -> Result<TriggerInfo<L>, Full> {
+        if !info.carries_group() {
+            info.subject = self.free_group()?;
+        } else if self.carries_counter_kind(info, kind) {
+            return Ok(info);
+        }
+        self.carried_objects.push(CarriedObject {
+            group: info.subject,
+            what: Cargo::CounterKind(kind),
+            ..CarriedObject::default()
+        })?;
+        Ok(info)
+    }
+
+    /// Whether the ability with `info` carries `kind` ([`State::carry_counter_kind`]).
+    pub fn carries_counter_kind(&self, info: TriggerInfo<L>, kind: CounterKind) -> bool {
+        (self.carried_objects.iter())
+            .any(|row| row.group == info.subject && row.what == Cargo::CounterKind(kind))
     }
 
     /// The handle of a group that no row uses.
@@ -495,9 +564,11 @@ impl<L: Layout> State<L> {
         let (from, to) = (self.object_ref(from), self.object_ref(to));
         for i in 0..self.carried_objects.len() {
             let row = self.carried_objects.as_slice()[i];
-            if row.object == from {
-                self.carried_objects
-                    .push(CarriedObject { object: to, ..row })?;
+            if row.object() == Some(from) {
+                self.carried_objects.push(CarriedObject {
+                    what: Cargo::Object(to),
+                    ..row
+                })?;
             }
         }
         Ok(())
@@ -511,7 +582,7 @@ impl<L: Layout> State<L> {
             .carried_objects
             .iter()
             .filter(|row| row.group == info.subject)
-            .map(|row| row.object);
+            .filter_map(CarriedObject::object);
         self.current_slots(group)
             .fold(Bitboard::EMPTY, |all, slot| {
                 all | self.exiled_together(slot)
@@ -577,7 +648,9 @@ impl<L: Layout> State<L> {
             if group >= stack_ref::<M>() {
                 return Err(Misfit::IndexTooWide { index: group });
             }
-            if row.object.slot.to::<M::Slot>().is_none() {
+            if let Some(object) = row.object()
+                && object.slot.to::<M::Slot>().is_none()
+            {
                 return Err(Misfit::PoolTooSmall {
                     slots: M::Slot::COUNT - M::Slot::POOL,
                 });

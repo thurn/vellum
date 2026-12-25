@@ -212,6 +212,12 @@ impl Malformed {
             Malformed::FirstCounters => {
                 "`Condition::FirstCountersThisTurn` is only the whole `only_if` of a `Trigger::counters_put` ability, or its negation, and asks of `Objects::TriggeredOn`"
             }
+            Malformed::OtherRingBearer => {
+                "`Condition::ChoseOtherRingBearer` is only the whole `only_if` of a \"whenever the Ring tempts you\" ability, or its negation"
+            }
+            Malformed::TriggeredCounterKinds => {
+                "`Effect::PutOneOfEachTriggeredCounterKind` needs an ability with a batched `Trigger::counters_put` trigger"
+            }
             Malformed::DoOnceWithoutChoice => {
                 "\"do this only once each turn\" needs an effect that offers a choice: put the action in `may(...)`, `Effect::MayPay`, `Effect::MayPayAnyCounters` or `Effect::MayCast`"
             }

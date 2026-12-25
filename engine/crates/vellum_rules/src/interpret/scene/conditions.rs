@@ -126,6 +126,10 @@ impl<L: Layout> Scene<'_, L> {
                     && objects.all(|slot| self.s.discarded_this_turn_by(slot) == Some(you))
             }
             Condition::EchoDue => self.echo_due(),
+            // See CR 701.54a. The trigger's object is the creature chosen, if there was one. One
+            // that came back since it left is a new object (see CR 400.7).
+            Condition::ChoseOtherRingBearer => (self.subject.info.object)
+                .is_some_and(|bearer| self.subject.of.source != Some(bearer)),
             // See CR 702.104b: true unless the source entered with its tribute counters. A
             // source that has left the battlefield remembers nothing, and its trigger still
             // resolves.

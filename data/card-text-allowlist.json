@@ -2054,5 +2054,22 @@
       "end",
       "until"
     ]
+  },
+  "Aragorn, Company Leader": {
+    "reason": "wording",
+    "note": "\"Put your choice of a counter from among first strike, vigilance, deathtouch, and lifelink\" and \"put a first strike, vigilance, deathtouch, or lifelink counter\" both have the controller choose one of the four kinds as the ability resolves.",
+    "missing": [
+      "among",
+      "choice"
+    ],
+    "extra": []
+  },
+  "Galadriel of Lothlórien": {
+    "reason": "wording",
+    "note": "\"If a land card is revealed this way\" asks about the one card the ability revealed, which the renderer calls \"it\". With no card revealed, neither text does anything.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": []
   }
 }

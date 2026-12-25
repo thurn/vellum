@@ -6,12 +6,12 @@
 
 use super::subject::MatchSubject;
 use super::{fire_through, fires, visit_kind, zone_batch};
-use crate::card::{Trigger, TriggerEvent, Words};
+use crate::card::{Ability, Trigger, TriggerEvent, Words};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
 use crate::replacement::event::{Event, EventKind, MatchedEvent};
-use crate::state::{CounterKind, ObjectRef, State, TriggerInfo};
+use crate::state::{CounterKind, ObjectRef, PendingTrigger, State, TriggerInfo};
 use crate::table::GameTable;
 
 /// One placement of counters: the permanent, the kind, how many were put and who put them
@@ -58,6 +58,25 @@ pub(super) fn put<L: Layout>(
     .then(|| TriggerInfo::new(Some(object), s.controller(object.slot), count))
 }
 
+/// Has `pending`, an ability that triggered as `e` put counters of one kind on a permanent, carry
+/// that kind if its effect names it: "put one of each of those kinds of counters on up to one
+/// other target creature" ([`State::carry_counter_kind`]).
+#[cold]
+#[inline(never)]
+pub(super) fn carry_kind<L: Layout>(
+    s: &mut State<L>,
+    ability: &Ability,
+    pending: &mut PendingTrigger<L>,
+    e: &MatchedEvent<L>,
+) -> Result<(), Full> {
+    if let &MatchedEvent::CountersPut { kind, .. } = e
+        && ability.puts_triggered_counter_kinds()
+    {
+        pending.info = s.carry_counter_kind(pending.info, kind)?;
+    }
+    Ok(())
+}
+
 /// Matches the counters-put event `e` of one placement among several an instruction makes at
 /// once, against every listener but the "one or more" ones, which [`match_batched_counters`]
 /// matches once the instruction is done. Out of line: only a game
@@ -92,7 +111,8 @@ pub(crate) fn match_apart<L: Layout>(
 /// occurrence of the event (see [CR 603.2c]): "An ability triggers only once each time its
 /// trigger event occurs. However, it can trigger repeatedly if one event contains multiple
 /// occurrences." The amount is all of the counters put on that permanent that it is about. A
-/// trigger that says "on one or more" permanents ([`on_any`]) triggers once for all of them.
+/// trigger that says "on one or more" permanents ([`on_any`]) triggers once for all of them. An
+/// ability whose effect names the kinds carries each kind once ([`State::carry_counter_kind`]).
 ///
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 #[cold]
@@ -114,6 +134,7 @@ pub(crate) fn match_batched_counters<L: Layout>(
                 return Ok(());
             }
             let on_any = on_any(trigger);
+            let names_kinds = super::ability(t, &of).puts_triggered_counter_kinds();
             for (i, &(object, ..)) in placed.iter().flatten().enumerate() {
                 let same = |&&(other, ..): &&Placement<L>| on_any || other == object;
                 if placed.iter().flatten().take(i).any(|p| same(&p)) {
@@ -130,12 +151,17 @@ pub(crate) fn match_batched_counters<L: Layout>(
                     let Some(info) = fires(s, t, trigger, &mut of, &e, words)? else {
                         continue;
                     };
-                    all = Some(match all {
+                    let sum = match all {
                         Some(sum) => TriggerInfo {
                             amount: sum.amount.checked_add(info.amount).ok_or(Full::here())?,
                             ..sum
                         },
                         None => info,
+                    };
+                    all = Some(if names_kinds {
+                        s.carry_counter_kind(sum, kind)?
+                    } else {
+                        sum
                     });
                 }
                 if let Some(info) = all {

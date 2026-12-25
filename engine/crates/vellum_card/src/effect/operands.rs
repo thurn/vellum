@@ -329,6 +329,7 @@ impl Effect {
             | Effect::Untap(objects)
             | Effect::SkipNextUntap(objects)
             | Effect::Unattach(objects)
+            | Effect::PutOneOfEachTriggeredCounterKind(objects)
             | Effect::ExiledInstead { objects, .. }
             | Effect::PhaseOut(objects)
             | Effect::Goad(objects)

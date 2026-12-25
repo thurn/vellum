@@ -56,6 +56,7 @@ impl Ctx {
             Condition::DealtDamageToPlayer => "a player is dealt damage this way".to_owned(),
             Condition::EchoDue => ECHO_DUE.to_owned(),
             Condition::TributeNotPaid => "tribute wasn't paid".to_owned(),
+            Condition::ChoseOtherRingBearer => self.chose_other_ring_bearer(true),
             Condition::ItIs(time) => format!("it's {}", time_of_day(time)),
             Condition::Paid(kind) => self.paid_condition(kind, true),
             Condition::WasCastWith(objects, kind) => self.was_cast_with(objects, kind, true),
@@ -334,6 +335,7 @@ impl Ctx {
             }
             Condition::EchoDue => format!("it's not the case that {ECHO_DUE}"),
             Condition::TributeNotPaid => "tribute was paid".to_owned(),
+            Condition::ChoseOtherRingBearer => self.chose_other_ring_bearer(false),
             Condition::ItIs(crate::TimeOfDay::Neither) => "it's day or night".to_owned(),
             Condition::ItIs(time) => format!("it isn't {}", time_of_day(time)),
             Condition::Paid(kind) => self.paid_condition(kind, false),

@@ -690,6 +690,7 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::MoveCounter { .. }
         | Effect::PutCountersOf { .. }
         | Effect::AddCountersToBoth { .. }
+        | Effect::PutOneOfEachTriggeredCounterKind(_)
         | Effect::AddCountersUpTo { .. }
         | Effect::EntersWithAdditional { .. }
         | Effect::Monstrosity(_)

@@ -389,6 +389,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Airbend(_)
         | Effect::PutCountersOf { .. }
         | Effect::AddCountersToBoth { .. }
+        | Effect::PutOneOfEachTriggeredCounterKind(_)
         | Effect::AddCountersUpTo { .. }
         | Effect::EntersWithAdditional { .. }
         | Effect::Earthbend { .. }

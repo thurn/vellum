@@ -75,6 +75,19 @@ impl Trigger {
         Trigger::of(TriggerEvent::CombatDamageBatch, Subject::A(creatures)).whose(whose)
     }
 
+    /// "Whenever the Ring tempts [whose]" ([`TriggerEvent::RingTempts`]), as on Faramir, Field
+    /// Commander, whose "if you chose a creature other than Faramir as your Ring-bearer" is
+    /// [`crate::Condition::ChoseOtherRingBearer`].
+    pub const fn ring_tempts(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::RingTempts, Subject::A(Filter::Any)).whose(whose)
+    }
+
+    /// "Whenever [whose] choose a creature as your Ring-bearer"
+    /// ([`TriggerEvent::ChoosesRingBearer`]), as on Call of the Ring.
+    pub const fn chooses_ring_bearer(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::ChoosesRingBearer, Subject::A(Filter::Any)).whose(whose)
+    }
+
     /// "Whenever [whose] gain life" ([`TriggerEvent::GainsLife`]), as on Heliod, Sun-Crowned
     /// and Ajani's Pridemate.
     pub const fn gains_life(whose: Players) -> Trigger {

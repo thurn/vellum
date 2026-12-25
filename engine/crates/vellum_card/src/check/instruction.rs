@@ -80,6 +80,9 @@ impl Scope<'_> {
                 super::created::sized_token(token)
             }
             Effect::Keyword(keyword) => keyword.check(),
+            Effect::PutOneOfEachTriggeredCounterKind(_) => {
+                super::trigger::triggered_counter_kinds(self.ability)
+            }
             Effect::CreateSizedTokens(sized) => super::created::sized_token(sized.token),
             Effect::OnStack(crate::StackEffect::Ward) => {
                 if ward_cost_ok(self.ability) {

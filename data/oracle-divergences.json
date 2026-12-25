@@ -1783,5 +1783,12 @@
     "scenario": "Counters put on two other Heroes at once create one Wall",
     "cr": "CR 603.2c (https://yawgatog.com/resources/magic-rules/#R6032c): \"An ability triggers only once each time its trigger event occurs. However, it can trigger repeatedly if one event contains multiple occurrences.\"",
     "reason": "XMage's ability checks each permanent's counters-added event separately, so counters put on two Heroes at once trigger it twice. The card says \"on one or more other Heroes\", which is one event however many Heroes get counters."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aragorn, Company Leader",
+    "scenario": "Aragorn triggers once for two kinds of counters proliferated",
+    "cr": "CR 603.2c (https://yawgatog.com/resources/magic-rules/#R6032c): \"An ability triggers only once each time its trigger event occurs. However, it can trigger repeatedly if one event contains multiple occurrences.\"",
+    "reason": "XMage triggers Aragorn once for each kind of counter that proliferating puts on Aragorn, so it asks for a second target, instead of triggering once and giving the target one counter of each of those kinds."
   }
 ]
