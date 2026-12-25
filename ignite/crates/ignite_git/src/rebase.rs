@@ -8,6 +8,13 @@
 //! 74 crates downstream of the card's crate, which `ignite check` had built minutes before.
 //! [`onto`] therefore gives each file that git wrote back with its old content the
 //! modification time it had before the rebase.
+//!
+//! Git's index also holds each file's modification time, and `git checkout --force` writes a
+//! file again when the two times differ, without comparing its content. The first recheck of a
+//! landing checks out the replayed commit that way, so it once gave every file of the change
+//! that [`onto`] had restored a new time: on December 24, 2026 a container compiled
+//! `rust-tests` from its lowest crate up at 3:56 PM Pacific, although only a crate that few others use
+//! had changed on the integration branch. So [`onto`] also has git read the times again.
 
 use std::collections::HashSet;
 use std::fs::{self, File};
@@ -81,6 +88,7 @@ fn times_of(tree: &Path, paths: &[String]) -> Vec<(String, SystemTime)> {
 /// that landed, and keeps the time git gave it, so the crates that read it are rebuilt.
 fn restore_times(tree: &Path, before: &Commit, times: &[(String, SystemTime)]) -> Result<()> {
     let after = refs::head(tree)?;
+    let mut restored = false;
     let differing: HashSet<String> = changed::between(tree, before, &after)?
         .into_iter()
         .collect();
@@ -98,7 +106,12 @@ fn restore_times(tree: &Path, before: &Commit, times: &[(String, SystemTime)]) -
                 .open(&full)
                 .and_then(|file| file.set_modified(*time))
                 .map_err(|error| Error::Io(format!("{}: {error}", full.display())))?;
+            restored = true;
         }
+    }
+    if restored {
+        // Git exits with 1 when a file has uncommitted edits, which it leaves as they are.
+        cmd::output(&mut cmd::git(tree, ["update-index", "-q", "--refresh"]))?;
     }
     Ok(())
 }

@@ -1278,7 +1278,9 @@ Ignite manages two kinds of trees:
   landing tree. That holds because a rebase writes the branch's own files again
   even where their content ends up as it was, and Ignite gives each such file
   back the modification time it had, so Cargo rebuilds only what reads the files
-  that the landed commits changed.
+  that the landed commits changed. Git's index is refreshed with those times,
+  because a later forced checkout writes again every file whose time differs from
+  the index.
 - Idle work (exploration, cache audits and rebuild counts) also borrows a
   landing tree, but only while another landing tree stays free. Nothing stops
   idle work for a tree, and a rebuild count can hold one for a long build, so a
