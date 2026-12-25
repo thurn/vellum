@@ -214,6 +214,7 @@ impl Ctx {
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::ManaSpentOnEntrants
+            | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)) => {
                 format!("an amount of {} equal to {}", symbol(kind), c.amount(other))
             }
@@ -289,6 +290,7 @@ impl Ctx {
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::ManaSpentOnEntrants
+            | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)) => format!("X mana {colors}, where X is {}", c.amount(other)),
         })]
     }
@@ -341,6 +343,7 @@ impl Ctx {
 
     /// "Add {W}{U}", "add {B} for each Swamp you control" or "add {W}{W}, {W}{U}, or {U}{U}":
     /// the terms of the mana ability being written ([`crate::Ability::product`]).
+    #[allow(clippy::too_many_lines, reason = "one pattern per amount")]
     pub(super) fn add_product(&mut self, player: Players) -> Vec<String> {
         let terms = self.ability.map_or(&[][..], |a| a.product());
         // A product whose amounts say "instead" ([`Amount::If`]): what it makes without the
@@ -415,6 +418,7 @@ impl Ctx {
                         | Amount::ManaSpentFrom { .. }
                         | Amount::ManaSpentFromType { .. }
                         | Amount::ManaSpentOnEntrants
+                        | Amount::ColorSpent(..)
                         | Amount::ManaSpent(_)
                         | Amount::PlayerCounters(..)
                         | Amount::PlayersWho(..)
@@ -691,6 +695,7 @@ impl Ctx {
                 | Amount::ManaSpentFrom { .. }
                 | Amount::ManaSpentFromType { .. }
                 | Amount::ManaSpentOnEntrants
+                | Amount::ColorSpent(..)
                 | Amount::ManaSpent(_)) => c.amount(other),
             };
             format!("up to {many} {}", c.counted_objects(permanents))
@@ -769,6 +774,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::ManaSpentOnEntrants
+            | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)
             | Amount::PlayerCounters(..)
             | Amount::PlayersWho(..)

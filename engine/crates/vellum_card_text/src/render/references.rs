@@ -634,6 +634,11 @@ impl Ctx {
             Amount::ManaSpent(objects) => {
                 format!("the amount of mana spent to cast {}", self.objects(objects))
             }
+            Amount::ColorSpent(objects, color) => format!(
+                "the amount of {} mana spent to cast {}",
+                super::words::symbol(color),
+                self.objects(objects)
+            ),
             Amount::ManaSpentFrom { objects, from } => {
                 let source = super::words::with_article(from.name());
                 format!(

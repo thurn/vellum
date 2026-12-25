@@ -238,15 +238,24 @@ fn copy_to_enter<L: Layout>(
 /// have it on the battlefield.
 #[cold]
 #[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the permanent enters with (see CR 614.12)"
+)]
 pub(crate) fn copy_question<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
     entry: Entry<L>,
 ) -> Result<Option<Decision<L>>, Full> {
-    (Offer::of(s, t, slot, entry)?)
-        .map(|offer| offer.decision(s, t, slot, entry))
-        .transpose()
+    if let Some(offer) = Offer::of(s, t, slot, entry)? {
+        return offer.decision(s, t, slot, entry).map(Some);
+    }
+    // A land that may be shown a card asks here too, and the card shown takes the place of
+    // the card copied.
+    let face = entering_values(s, t, slot, entry, None).face(t);
+    let player = entering_player(s, slot, entry.controller);
+    crate::replacement::reveal_question(s, t, slot, player, face)
 }
 
 /// The copiable values the land in `slot` enters with once its controller chose to have it

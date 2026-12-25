@@ -250,7 +250,7 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
         (CostAction::Tap | CostAction::PutCounters(..) | CostAction::Choose, Measure::Count(_)) => {
             Purpose::Choose
         }
-        (CostAction::Discard, Measure::Count(_)) => Purpose::Discard,
+        (CostAction::Discard, Measure::Count(_) | Measure::ExactlyX) => Purpose::Discard,
         _ => unreachable!("the card table refuses a cost the engine cannot pay"),
     }
 }

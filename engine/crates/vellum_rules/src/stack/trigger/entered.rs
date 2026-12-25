@@ -3,8 +3,8 @@
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (see CR 603.2).
 
-use vellum_card::FaceIx;
 use vellum_card::definition::Shape;
+use vellum_card::{Amount, FaceIx, Node};
 use vellum_kernel::Number as _;
 use vellum_kernel::mana_memory::marks::ManaMark;
 
@@ -31,6 +31,10 @@ pub(super) fn entered_amount<L: Layout>(
         && let Some(mark) = mark_read(t, of)
     {
         s.mana_spent_from(object.slot, mark)
+    } else if t.can(Capability::ManaSpent)
+        && let Some(color) = color_read(t, of)
+    {
+        L::Count::try_from_u64(s.color_spent(object.slot, color).into()).expect("kept as a count")
     } else if t.can(Capability::Replicate) {
         squad_amount(s, t, of, object)
     } else {
@@ -105,6 +109,24 @@ pub(super) fn cast_amount<L: Layout>(
     } else {
         None
     }
+}
+
+/// The color the ability counts the mana spent of, as "for each {U}{U} spent to cast it" does
+/// ([`Amount::ColorSpent`]). What was spent never changes, so the number read as the permanent
+/// enters is its last known one should it leave before the ability resolves (see CR 608.2h).
+#[cold]
+#[inline(never)]
+fn color_read<L: Layout>(
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+) -> Option<vellum_card::ManaColor> {
+    let mut read = None;
+    super::ability(t, of).walk(&mut |node| {
+        if let Node::Amount(Amount::ColorSpent(_, color)) = node {
+            read = Some(*color);
+        }
+    });
+    read
 }
 
 /// The number of the mark that the ability counts mana by, as "for each mana from a Cave spent to

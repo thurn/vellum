@@ -207,6 +207,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentFromType { .. }
         | Amount::ManaSpentOnEntrants
+        | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)
         | Amount::Distinct(..)

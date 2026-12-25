@@ -49,6 +49,7 @@ impl<L: Layout> Copiable<L> {
             .fold(None, |name, change| match *change {
                 CopyChange::Name(set) => Some(set),
                 CopyChange::PowerToughness(..)
+                | CopyChange::SourcePowerToughness
                 | CopyChange::Colors(_)
                 | CopyChange::AddColors(_)
                 | CopyChange::AddSubtype(_)

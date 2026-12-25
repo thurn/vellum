@@ -9,6 +9,13 @@ use crate::words::ColorWords;
 pub enum CopyChange {
     /// "Except it's [power]/[toughness]" (CR 707.9b).
     PowerToughness(i8, i8),
+    /// "Except ... its power and toughness are equal to this creature's power and toughness"
+    /// ([CR 707.9b]): the copy has the power and toughness printed on the face that enters as
+    /// the copy, 3/3 for a spell cast prototyped and 7/7 otherwise (Hulking Metamorph). The face
+    /// is kept with the exception, so a copy of the copy has them too.
+    ///
+    /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
+    SourcePowerToughness,
     /// "Except that the copy is [colors]", as Fork's copy is red (CR 707.9b): the copy's
     /// colors are these, whatever its mana cost says. They are color words of the copier's
     /// text, which a text-changing effect on the spell or ability that makes the copy

@@ -43,6 +43,18 @@ impl Ctx {
                 }
                 noun.indefinite(Kind::Spell)
             }
+            // "If it targets a creature card", one in a graveyard.
+            Recipients::Permanents(Objects::All {
+                zone: Zone::Graveyard,
+                filter,
+            }) => {
+                let kind = Kind::Card(None);
+                let noun = self.noun(filter, kind);
+                if only {
+                    return format!("only a single {}", noun.singular(kind));
+                }
+                noun.indefinite(kind)
+            }
             Recipients::Players(Players::You) => "you".to_owned(),
             Recipients::Players(Players::EachOpponent) => "an opponent".to_owned(),
             // "An ability that targets a creature or player".

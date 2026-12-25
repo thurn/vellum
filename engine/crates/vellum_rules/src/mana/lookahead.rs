@@ -7,7 +7,7 @@ use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small, Table};
-use crate::replacement::{controls_at_least, few_other_lands};
+use crate::replacement::{controls_at_least, few_other_lands, holds_to_reveal};
 use crate::state::{AbilityMask as _, State, TurnStep};
 use crate::table::{Capability, GameTable, ManaFace};
 use vellum_card::mana::SymbolCount;
@@ -294,6 +294,10 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             Rewrite::EntersTappedUnlessFewLands(n) => few_other_lands(s, player, n),
             Rewrite::EntersTappedUnlessYouControl(n, filter) => {
                 controls_at_least(s, t, player, n, filter)
+            }
+            // Revealing is the player's to choose.
+            Rewrite::EntersTappedUnlessRevealOrControl(filter) => {
+                controls_at_least(s, t, player, 1, filter) || holds_to_reveal(s, t, player, filter)
             }
             Rewrite::None
             | Rewrite::ToZone(_)

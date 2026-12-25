@@ -645,6 +645,20 @@ impl CostPart {
         )
     }
 
+    /// "Discard X cards", X announced as the ability is activated ([`Measure::ExactlyX`];
+    /// see CR 107.3a). X may be 0.
+    pub const fn discard_x() -> CostPart {
+        CostPart::Chosen(
+            CostAction::Discard,
+            Chosen {
+                zone: Zone::Hand,
+                filter: Filter::Any,
+                other: false,
+                measure: Measure::ExactlyX,
+            },
+        )
+    }
+
     /// "Blight N" (CR 701.68a): N -1/-1 counters on one creature the payer controls, which
     /// need not survive them, as Wild Unraveling and Auntie Ool, Cursewretch have.
     pub const fn blight(n: u8) -> CostPart {

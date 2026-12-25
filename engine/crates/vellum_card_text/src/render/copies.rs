@@ -93,7 +93,8 @@ impl Ctx {
             // values for that characteristic becomes part of the copiable values".
             let pt = changes.iter().rev().find_map(|change| match *change {
                 CopyChange::PowerToughness(p, t) => Some((p, t)),
-                CopyChange::Colors(_)
+                CopyChange::SourcePowerToughness
+                | CopyChange::Colors(_)
                 | CopyChange::AddColors(_)
                 | CopyChange::AddSubtype(_)
                 | CopyChange::AddCardTypes(_)
@@ -366,6 +367,7 @@ impl Ctx {
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::ManaSpentOnEntrants
+            | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)) => format!(" for each of {}", self.amount(other)),
         }
     }
@@ -388,6 +390,7 @@ impl Ctx {
             CopyChange::Colors(colors) => Some(colors.read(&self.words)),
             CopyChange::AddColors(_)
             | CopyChange::PowerToughness(..)
+            | CopyChange::SourcePowerToughness
             | CopyChange::AddSubtype(_)
             | CopyChange::AddCardTypes(_)
             | CopyChange::SetCardTypes(_)
@@ -408,6 +411,7 @@ impl Ctx {
                 | CopyChange::StartingLoyaltyOfSacrificed
                 | CopyChange::CreatureType(_)
                 | CopyChange::PowerToughness(..)
+                | CopyChange::SourcePowerToughness
                 | CopyChange::Colors(_)
                 | CopyChange::AddColors(_)
                 | CopyChange::AddSubtype(_)
@@ -473,6 +477,10 @@ impl Ctx {
         let possessive = if plural { "their" } else { "its" };
         match change {
             CopyChange::PowerToughness(p, t) => format!("{is} {p}/{t}"),
+            CopyChange::SourcePowerToughness => format!(
+                "{possessive} power and toughness are equal to {}'s power and toughness",
+                self.this
+            ),
             CopyChange::AddSubtype(subtype) => format!(
                 "{is} {} in addition to {possessive} other types",
                 with_article(subtype.name())
@@ -599,6 +607,7 @@ impl Ctx {
                 .map_while(|change| match *change {
                     CopyChange::AddSubtype(subtype) => Some(subtype.name()),
                     CopyChange::PowerToughness(..)
+                    | CopyChange::SourcePowerToughness
                     | CopyChange::AddCardTypes(_)
                     | CopyChange::SetCardTypes(_)
                     | CopyChange::Colors(_)
@@ -678,7 +687,12 @@ impl Ctx {
         if excepted.is_empty() {
             clause
         } else {
-            format!("{clause}, except {}", excepted.join(" and "))
+            // A second exception about the copy's size is set off by a comma, as Oracle sets it.
+            let excepted = (excepted.join(" and ")).replace(
+                " and its power and toughness",
+                ", and its power and toughness",
+            );
+            format!("{clause}, except {excepted}")
         }
     }
 

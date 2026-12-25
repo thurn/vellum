@@ -137,7 +137,10 @@ fn record_read<L: Layout>(
             }
             s.add_mana_spent(spell.slot, total)?;
         }
-        if t.can(Capability::ManaSpent) && t.facts(card, face).reads_color_spent() {
+        if t.can(Capability::ManaSpent)
+            && (t.can(Capability::EntersReadingManaSpent)
+                || t.facts(card, face).reads_color_spent())
+        {
             for (&color, &amount) in ManaColor::ALL.iter().zip(spent.iter()) {
                 if amount != L::Mana::default() {
                     let count = u32::try_from(vellum_kernel::Number::to_i64(amount))
@@ -235,7 +238,8 @@ pub(crate) fn carry_mana_spent<L: Layout>(
         return;
     }
     how.mana_spent = total;
-    if t.facts(card, face).reads_color_spent() {
+    // A spell that enters as a copy carries the colors for the card it copies to count.
+    if t.can(Capability::EntersReadingManaSpent) || t.facts(card, face).reads_color_spent() {
         how.color_spent = ManaColor::ALL.map(|color| {
             let count = s.color_spent(spell_slot, color);
             L::Count::try_from_u64(u64::from(count)).expect("a memo count fits its layout")

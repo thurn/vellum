@@ -4754,5 +4754,53 @@
     "card": "Falco Spara, Pactweaver",
     "scenario": "Falco Spara asks no more of X than the spell does beside another permission",
     "gap": "The spell on top of the library may be cast under Glarb's permission or under Falco Spara's. Forge has a cast for each, and the harness has no way to say which one the script means. In one run of two Forge took Glarb's before X was chosen, so no counter was removed."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fortified Beachhead",
+    "scenario": "a Soldier on the battlefield has it enter untapped, and pumps",
+    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fortified Beachhead",
+    "scenario": "a player who declines to reveal has it enter tapped",
+    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fortified Beachhead",
+    "scenario": "generated 20: activate ability 2 and on to the next upkeep on the battlefield with filter partners",
+    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fortified Beachhead",
+    "scenario": "generated 31: spend White mana on the battlefield",
+    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fortified Beachhead",
+    "scenario": "revealing a Soldier card has it enter untapped",
+    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fortified Beachhead",
+    "scenario": "with no Soldier to show or control it enters tapped",
+    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bladecoil Serpent",
+    "scenario": "a single mana of a color buys nothing",
+    "gap": "Forge puts Bladecoil Serpent's three enters triggers on the stack without asking their controller to order them, so the script's trigger-order answer is never used and the game ends before it. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bladecoil Serpent",
+    "scenario": "the draw and the discard happen after the Serpent has left",
+    "gap": "Forge puts Bladecoil Serpent's three enters triggers on the stack without asking their controller to order them, so the script's trigger-order answer is never used and the game ends before it. XMage plays the scenario."
   }
 ]

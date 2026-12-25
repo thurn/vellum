@@ -83,7 +83,9 @@ pub(crate) use entering::{
     entering_values, few_other_lands, pay_life_to_enter, told_to_enter_untapped, values_copied,
 };
 use entering::{entering, entering_copy, entering_destinations, selected_copy};
-pub(crate) use entry_choice::{adding_counter, for_each, tribute};
+pub(crate) use entry_choice::{
+    adding_counter, for_each, holds_to_reveal, reveal_question, tribute,
+};
 pub use paid_entry::entering_cost;
 pub(crate) use paid_entry::{
     cost_to_enter, enough as enough_to_enter, pay as pay_to_enter, payable_with, paying_to_enter,

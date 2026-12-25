@@ -480,7 +480,8 @@ pub enum Filter {
     /// A spell with several targets, one of them what `what` names, passes. It is one spell,
     /// so it passes once however many of its targets that is.
     ///
-    /// `what` is [`crate::Objects::This`] or [`crate::Objects::All`] on the battlefield among
+    /// `what` is [`crate::Objects::This`] or [`crate::Objects::All`] on the battlefield, the
+    /// stack or a graveyard among
     /// [`Recipients::Permanents`], or [`crate::Players::You`] or
     /// [`crate::Players::EachOpponent`] among [`Recipients::Players`], or
     /// [`Recipients::Both`] of them, with [`crate::Players::EachPlayer`] for "a creature or player".

@@ -167,6 +167,15 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
+        // "Discard X cards", with the X announced for the ability (see CR 107.3a).
+        | CostPart::Chosen(
+            CostAction::Discard,
+            Chosen {
+                zone: Zone::Hand,
+                measure: Measure::ExactlyX,
+                ..
+            },
+        )
         // "Sacrifice one or more artifacts", as many as the player likes.
         | CostPart::Chosen(
             CostAction::Sacrifice,

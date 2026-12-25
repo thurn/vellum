@@ -363,8 +363,9 @@ const fn what_read(what: &Recipients) -> Checked {
 /// [`what_read`] of the permanents a filter accepts.
 const fn objects_read(objects: &Objects) -> Checked {
     if let Objects::All {
-        // Permanents, or the spells on the stack, "if it targets a creature spell".
-        zone: Zone::Battlefield | Zone::Stack,
+        // Permanents, the spells on the stack ("if it targets a creature spell") or the cards
+        // in a graveyard ("if it targets a creature card").
+        zone: Zone::Battlefield | Zone::Stack | Zone::Graveyard,
         filter,
     } = objects
         && !filter.reads_spell_targets()

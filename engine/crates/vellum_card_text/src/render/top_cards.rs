@@ -210,6 +210,7 @@ impl Ctx {
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::ManaSpentOnEntrants
+            | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)) => format!("{} cards", self.amount(other)),
         };
         let whose = self.possessive(player);

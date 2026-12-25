@@ -319,6 +319,7 @@ impl<L: Layout> Copiable<L> {
             | CopyChange::StartingLoyaltyOfSacrificed
             | CopyChange::AddKeywords(_) => true,
             CopyChange::PowerToughness(..)
+            | CopyChange::SourcePowerToughness
             | CopyChange::Name(_)
             | CopyChange::CreatureType(_)
             | CopyChange::SetCardTypes(_) => last,
@@ -430,6 +431,7 @@ impl<L: Layout> Copiable<L> {
                                 Some((addition.card(), addition.face(), grant))
                             }
                             CopyChange::PowerToughness(..)
+                            | CopyChange::SourcePowerToughness
                             | CopyChange::Colors(_)
                             | CopyChange::AddColors(_)
                             | CopyChange::WithoutSupertypes(_)
@@ -676,9 +678,19 @@ impl<L: Layout> Copiable<L> {
         self.additions
             .iter()
             .enumerate()
-            .flat_map(|(place, addition)| addition.changes(t).iter().map(move |c| (place, c)))
-            .fold(None, |pt, (place, change)| match *change {
+            .flat_map(|(place, addition)| {
+                (addition.changes(t).iter()).map(move |c| (place, addition, c))
+            })
+            .fold(None, |pt, (place, addition, change)| match *change {
                 CopyChange::PowerToughness(power, toughness) => Some((place, (power, toughness))),
+                // The face that entered as the copy, whose printed values these are.
+                CopyChange::SourcePowerToughness => {
+                    let face = t.def(addition.card()).face(addition.face());
+                    Some((
+                        place,
+                        (face.power.unwrap_or(0), face.toughness.unwrap_or(0)),
+                    ))
+                }
                 CopyChange::Colors(_)
                 | CopyChange::AddColors(_)
                 | CopyChange::AddSubtype(_)

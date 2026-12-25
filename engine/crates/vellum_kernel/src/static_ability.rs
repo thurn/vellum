@@ -536,7 +536,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentFromType { .. }
         | Amount::ManaSpentOnEntrants
-        | Amount::ManaSpent(_)
+        | Amount::ColorSpent(..) | Amount::ManaSpent(_)
         | Amount::Greatest(..)
         | Amount::Distinct(..)
         | Amount::Party(_) => Err(Unapplied::Amount),

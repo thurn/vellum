@@ -296,6 +296,11 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     ),
     # A step of every player's turn is "each player's end step" or "each end step".
     (r"\beach player's end step\b", "each end step"),
+    # "For each {U}{U} spent to cast it, draw a card" is "draw a card for each ...".
+    (
+        r"\bfor each (\{[wubrg]\} ?\{[wubrg]\}) spent to cast (?:~|it), ([^.\n]+)",
+        r"\2 for each \1 spent to cast it",
+    ),
     # Without teams, each other player is an opponent.
     (r"\bfor each other player\b", "for each opponent"),
     # Several targets of several opponents are controlled by "an opponent" or by "your
