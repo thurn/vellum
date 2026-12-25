@@ -3283,5 +3283,11 @@
     "card": "Worldsoul's Rage",
     "scenario": "generated 65: cast with X = 1 at a creature from hand",
     "gap": "XMage chooses the lands as a target that is not a target in the rules, and the exporter sends no answer to it ('Missing TARGET def')."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Irencrag",
+    "scenario": "The Irencrag becomes Everflame and equips the legendary creature",
+    "gap": "XMage renames the permanent Everflame, Heroes' Legacy, and the script activates its equip by the card's name, The Irencrag, which XMage then does not find. Forge plays the scenario."
   }
 ]

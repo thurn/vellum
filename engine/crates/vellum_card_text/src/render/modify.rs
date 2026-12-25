@@ -96,7 +96,17 @@ impl Ctx {
         let varies = (modifications.iter()).any(|m| matches!(m, Modification::ModifyPtBy { .. }));
         let lasts = (duration == Duration::EndOfTurn).then_some(varies);
         let was = std::mem::replace(&mut self.lasts_turn, lasts);
+        // What an effect makes an Equipment is attached to an "equipped creature" (CR 301.5),
+        // in the abilities it grants too.
+        let attached = self.attached;
+        if modifications.iter().any(|m| {
+            matches!(m, Modification::SetSubtypeWord(word)
+                if word.read(&self.words) == crate::Subtype::Equipment)
+        }) {
+            self.attached = super::Attached::Equipment;
+        }
         let mut text = self.modify(objects, modifications);
+        self.attached = attached;
         self.lasts_turn = was;
         // "Gets +2/+2 and has trample for as long as ... remains tapped".
         if matches!(duration, Duration::WhileSource(bound) if bound.tapped)

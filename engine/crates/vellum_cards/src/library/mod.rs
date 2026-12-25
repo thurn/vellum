@@ -125,6 +125,7 @@ pub mod multiplayer;
 pub mod names_and_origins;
 mod no_abilities;
 pub mod odd_costs;
+mod once_names_and_searches;
 pub mod one_event;
 pub mod one_object;
 pub mod own_costs;
@@ -201,6 +202,7 @@ pub mod zones;
 /// `dead_code` lint.
 static MODULES: &[&[(&str, &[Scenario])]] = &[
     ability_costs::BY_CARD,
+    once_names_and_searches::BY_CARD,
     again::BY_CARD,
     actions::airbend::BY_CARD,
     actions::blight::BY_CARD,
