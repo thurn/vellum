@@ -5,6 +5,8 @@
 //!
 //! Implements: none. Creates tokens under the rules its parent module declares.
 
+use std::iter::once;
+
 use vellum_card::{Arrival, Subtype};
 use vellum_kernel::event::OwnEntry;
 use vellum_kernel::{Attachment, Number as _, UnsignedNumber as _};
@@ -127,10 +129,7 @@ pub(super) fn create_for<L: Layout>(
                 let may_stack = may_stack && x.is_zero();
                 create_batch(game, player, what, count, entry, may_stack)
             }
-            _ => {
-                let by = std::iter::once(player);
-                create_together(game, by, kinds, entry, may_stack, Hosts::None)
-            }
+            _ => create_together(game, once(player), kinds, entry, may_stack, Hosts::None),
         };
         created |= arrival::arrive(
             game,
@@ -194,9 +193,9 @@ fn create_together<L: Layout>(
             let what = what.as_entering(t);
             let hosts = if player.instead { Hosts::None } else { hosts };
             let stacks = may_stack && x.is_zero() && matches!(hosts, Hosts::None);
-            let taken = tokens | kept;
+            let used = tokens | kept;
             let by = player.controller;
-            let (made, face) = make_kind(s, t, game.sink, by, what, count.to_u64(), stacks, taken)?;
+            let (made, face) = make_kind(s, t, game.sink, by, what, count.to_u64(), stacks, used)?;
             let attach = match (hosts, made.min(|slot| slot)) {
                 (Hosts::IfMayBe(host), Some(token)) => {
                     attached(s, t, token, Entry { face, x, ..entry }, host)?
@@ -213,8 +212,8 @@ fn create_together<L: Layout>(
             tokens |= made;
         }
         if !player.added.is_empty() {
-            let taken = tokens | kept;
-            let beside = make_added(s, t, game.sink, player.controller, &player.added, taken)?;
+            let used = tokens | kept;
+            let beside = make_added(s, t, game.sink, player.controller, &player.added, used)?;
             added |= beside;
             tokens |= beside;
         }
