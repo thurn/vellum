@@ -1727,5 +1727,12 @@
     "scenario": "No Witnesses: with no creatures, each player investigates",
     "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied.\"",
     "reason": "With no creature on the battlefield XMage has nobody investigate. Each player then controls zero creatures, which is the most any player controls, so every player is one who controls the most creatures."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Restless Spire",
+    "scenario": "generated 38: become a creature type after having another on the battlefield",
+    "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
+    "reason": "Restless Spire says it is still a land, so a creature type it already had stays beside Elemental. XMage replaces it with Elemental."
   }
 ]

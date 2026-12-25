@@ -17,11 +17,19 @@ impl Ctx {
         {
             return said;
         }
-        if let Some((text, still_land)) = self.animate(objects, modifications) {
-            let still = if still_land {
-                ". It's still a land"
-            } else {
-                ""
+        let lasting = duration == Duration::Indefinite;
+        if let Some((text, still_land)) = self.animate(objects, modifications, lasting) {
+            // After a quoted ability, a duration would read as part of the quotation.
+            if duration == Duration::EndOfTurn && still_land && text.ends_with('"') {
+                return vec![
+                    format!("until end of turn, {text}"),
+                    "it's still a land".to_owned(),
+                ];
+            }
+            let still = match (still_land, objects) {
+                (false, _) => "",
+                (true, Objects::Target(_)) => " that's still a land",
+                (true, _) => ". It's still a land",
             };
             return vec![format!(
                 "{text}{}{still}",

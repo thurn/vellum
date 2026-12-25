@@ -7,9 +7,13 @@
 use std::fmt::Write as _;
 
 use super::super::Ctx;
+use super::super::filters::Kind;
+use super::super::words::number;
 use crate::continuous::Modification;
 use crate::cost::CastingKind;
-use crate::effect::{Amount, Condition, Effect, KeywordEffect, Objects, Players};
+use crate::effect::{
+    Amount, Condition, Effect, KeywordEffect, LibraryRest, Objects, Players, PutTo, Taken,
+};
 use crate::{Found, Zone};
 
 impl Ctx {
@@ -94,6 +98,8 @@ impl Ctx {
             .twice_that_damage_instead(condition, then, otherwise)
             .or_else(|| self.chosen_instead(condition, then, otherwise))
             .or_else(|| self.sacrificed_tokens_instead(condition, then, otherwise))
+            .or_else(|| self.longer_look_instead(condition, then, otherwise))
+            .or_else(|| self.revealed_elsewhere(condition, then, otherwise))
         {
             return Some(clauses);
         }
@@ -104,7 +110,8 @@ impl Ctx {
                 | CastingKind::Mayhem
                 | CastingKind::Additional
                 | CastingKind::Gift
-                | CastingKind::Evidence,
+                | CastingKind::Evidence
+                | CastingKind::Bargain,
             ),
             Some(instruction),
         ) = (condition, otherwise)
@@ -193,6 +200,125 @@ impl Ctx {
         }
         clauses.extend(alternative);
         Some(clauses)
+    }
+
+    /// "Look at the top four cards of your library. If this spell was bargained, look at the top
+    /// eight cards of your library instead. Put two of them into your hand and ..." (Farsight
+    /// Ritual): two looks that differ only in how many cards they see are one instruction, so
+    /// what is done with the cards is said once, after both numbers.
+    fn longer_look_instead(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let (
+            &Effect::Dig {
+                player,
+                library,
+                look,
+                take: Taken::Choose(choose),
+                top,
+                top_optional,
+                rest,
+            },
+            Some(
+                instruction @ &Effect::Dig {
+                    player: same_player,
+                    library: same_library,
+                    look: fewer,
+                    take: Taken::Choose(same_choose),
+                    top: same_top,
+                    top_optional: same_optional,
+                    rest: same_rest,
+                },
+            ),
+        ) = (then, otherwise)
+        else {
+            return None;
+        };
+        if look == fewer
+            || (player, library) != (same_player, same_library)
+            || (choose.count, choose.up_to, choose.filter, choose.to)
+                != (
+                    same_choose.count,
+                    same_choose.up_to,
+                    same_choose.filter,
+                    same_choose.to,
+                )
+            || choose.different.is_some()
+            || same_choose.different.is_some()
+            || (top, top_optional, rest) != (same_top, same_optional, same_rest)
+        {
+            return None;
+        }
+        let mut clauses = self.effect(instruction);
+        let longer = self.effect(then);
+        let condition = self.condition(condition);
+        let looks = longer.first()?;
+        clauses.insert(1, format!("if {condition}, {looks} instead"));
+        Some(clauses)
+    }
+
+    /// "Look at the top twenty cards of your library. You may reveal up to two creature cards
+    /// from among them. If this spell was bargained, put the revealed cards onto the
+    /// battlefield. Otherwise, put the revealed cards into your hand. Then shuffle" (Thunderous
+    /// Debut): two looks that differ only in where the chosen cards go share the look, the
+    /// reveal and the shuffle.
+    fn revealed_elsewhere(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let (
+            &Effect::Dig {
+                player: Players::You,
+                library: None,
+                look,
+                take: Taken::Choose(onto),
+                top: 0,
+                top_optional: false,
+                rest: LibraryRest::Shuffled,
+            },
+            Some(
+                instruction @ &Effect::Dig {
+                    player: Players::You,
+                    library: None,
+                    look: same_look,
+                    take: Taken::Choose(into),
+                    top: 0,
+                    top_optional: false,
+                    rest: LibraryRest::Shuffled,
+                },
+            ),
+        ) = (then, otherwise)
+        else {
+            return None;
+        };
+        if look != same_look
+            || onto.to != (PutTo::Battlefield { tapped: false })
+            || into.to != (PutTo::Hand { reveal: true })
+            || !onto.up_to
+            || onto.count < 2
+            || (onto.count, onto.up_to, onto.filter) != (into.count, into.up_to, into.filter)
+            || onto.different.is_some()
+            || into.different.is_some()
+        {
+            return None;
+        }
+        let looks = self.effect(instruction).into_iter().next()?;
+        let kind = Kind::Card(None);
+        let cards = self.noun(onto.filter, kind).plural(kind);
+        let count = number(onto.count);
+        let condition = self.condition(condition);
+        Some(vec![
+            looks,
+            format!("you may reveal up to {count} {cards} from among them"),
+            format!("if {condition}, put the revealed cards onto the battlefield"),
+            "otherwise, put the revealed cards into your hand".to_owned(),
+            "then shuffle".to_owned(),
+        ])
     }
 
     /// "If [condition], it has base power and toughness 1/1 until end of turn instead": the

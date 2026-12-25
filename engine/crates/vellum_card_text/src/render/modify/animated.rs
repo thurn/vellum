@@ -62,19 +62,23 @@ impl Ctx {
     /// Elemental creature. It's still a land" keeps every subtype it had, because CR 205.1b
     /// covers effects that say "that something is 'still a [type, supertype, or subtype]'", so
     /// there the creature type is added, and a set one has no such sentence. Without a creature
-    /// type, only this land is said this way. The flag asks the caller to add "It's still a
-    /// land".
+    /// type, only this land is said this way, or a target land that becomes a creature for good
+    /// (`lasting`): "target land you control becomes a 3/3 Elemental creature with haste that's
+    /// still a land". The flag asks the caller to say that it is still a land.
     /// `None` for any other effect.
     #[allow(clippy::too_many_lines)] // One exhaustive match, then one sentence.
     pub(in crate::render) fn animate(
         &mut self,
         objects: Objects,
         modifications: &[Modification],
+        lasting: bool,
     ) -> Option<(String, bool)> {
         let is_land = objects == Objects::This
             && self
                 .face
-                .is_some_and(|face| face.types.contains(Types::LAND));
+                .is_some_and(|face| face.types.contains(Types::LAND))
+            || lasting && self.targets_a_land(objects);
+        let mut granted = None;
         let mut creature = None;
         let mut base = None;
         let mut colors = None;
@@ -100,6 +104,7 @@ impl Ctx {
                 }
                 Modification::AddKeywords(set) if gained.is_none() => gained = Some(set),
                 Modification::AddEveryCreatureType if !all_types => all_types = true,
+                Modification::Grant(ix) if is_land && granted.is_none() => granted = Some(ix),
                 Modification::Control
                 | Modification::AddTypes(_)
                 | Modification::AddSupertypes(_)
@@ -141,7 +146,7 @@ impl Ctx {
             }
         }
         let (creature, (power, toughness)) = creature.zip(base)?;
-        let plain = colors.is_none() && gained.is_none();
+        let plain = colors.is_none() && gained.is_none() && granted.is_none();
         // "This land becomes a 3/3 creature with vigilance and all creature types."
         let only_has = colors.is_none() && all_types;
         if !creature.contains(Types::CREATURE)
@@ -167,6 +172,9 @@ impl Ctx {
         if all_types {
             has.push("all creature types".into());
         }
+        if let Some(ix) = granted {
+            has.push(self.granted(ix));
+        }
         if !has.is_empty() {
             text.push_str(" with ");
             text.push_str(&list(&has, "and"));
@@ -175,5 +183,16 @@ impl Ctx {
             text.push_str(" in addition to its other types");
         }
         Some((text, is_land))
+    }
+
+    /// Whether `objects` is a target that the text calls a land.
+    fn targets_a_land(&mut self, objects: Objects) -> bool {
+        let Objects::Target(spec) = objects else {
+            return false;
+        };
+        let Some(&spec) = self.targets.get(spec.index()) else {
+            return false;
+        };
+        self.target_phrase(spec).starts_with("target land")
     }
 }

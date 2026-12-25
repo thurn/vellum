@@ -89,6 +89,25 @@ impl Ctx {
     /// them ([CR 205.1b](https://yawgatog.com/resources/magic-rules/#R2051b)): "Some effects
     /// state that an object becomes an 'artifact creature'; these effects also allow the object
     /// to retain all of its prior card types and subtypes."
+    /// [`Ctx::becomes_artifact_creature_with`] of what an effect changes. A target that is no
+    /// creature is said in the short form, "becomes a 4/4 artifact creature": Oracle text says
+    /// "with base power and toughness" of what may have been a creature already.
+    pub(super) fn becomes_artifact_creature_of(
+        &mut self,
+        objects: Objects,
+        (power, toughness): (Amount, Amount),
+        several: bool,
+    ) -> String {
+        if let (Objects::Target(spec), Amount::Fixed(p), Amount::Fixed(t), false) =
+            (objects, power, toughness, several)
+            && let Some(&spec) = self.targets.get(spec.index())
+            && self.target_phrase(spec).starts_with("target noncreature ")
+        {
+            return format!("becomes a {p}/{t} artifact creature");
+        }
+        self.becomes_artifact_creature_with((power, toughness), several)
+    }
+
     pub(super) fn becomes_artifact_creature_with(
         &mut self,
         (power, toughness): (Amount, Amount),
