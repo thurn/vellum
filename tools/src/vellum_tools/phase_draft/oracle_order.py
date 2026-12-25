@@ -11,9 +11,13 @@ from __future__ import annotations
 
 import re
 
-KEYWORDS = re.compile(r"Modification::AddKeywords\((Keywords::[\w.():]+)\)")
-FLAG = re.compile(r"Keywords::([A-Z_]+)")
-SUBTYPE = re.compile(r"Modification::AddSubtype(?:Word)?\(.*?Subtype::(\w+)\)+")
+KEYWORDS: re.Pattern[str] = re.compile(
+    r"Modification::AddKeywords\((Keywords::[\w.():]+)\)"
+)
+FLAG: re.Pattern[str] = re.compile(r"Keywords::([A-Z_]+)")
+SUBTYPE: re.Pattern[str] = re.compile(
+    r"Modification::AddSubtype(?:Word)?\(.*?Subtype::(\w+)\)+"
+)
 # Every `Keywords` flag in the order `characteristics.rs` writes them, which the renderer
 # lists them in. A test holds this to the source.
 DECLARED: tuple[str, ...] = tuple("""
