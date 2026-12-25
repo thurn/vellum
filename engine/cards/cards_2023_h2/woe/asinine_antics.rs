@@ -18,9 +18,9 @@ pub static CARD: CardDef = Printed::AsinineAntics
         cost: mana("{2}"),
         parts: &[],
     }])
-    .abilities(&[Ability::spell().effect(&for_each_object(
+    .abilities(&[Ability::spell().effect(&Effect::Keyword(&create_role(
+        &CURSED_ROLE,
         THEIR_CREATURES,
-        &Effect::Keyword(&create_role(&CURSED_ROLE, Objects::Each)),
-    ))])
+    )))])
     .card()
     .creating(&[&CURSED_ROLE]);

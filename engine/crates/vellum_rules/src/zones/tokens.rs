@@ -7,6 +7,7 @@
 pub(crate) mod stack;
 mod together;
 
+pub(crate) use together::create_on_each;
 pub(crate) use together::enter_as_its_kind;
 use together::{Kinds, add_kind, create_for, host_left, make_kind};
 
@@ -76,10 +77,8 @@ pub fn create<L: Layout>(
 }
 
 /// Creates `count` tokens with the copiable values `what` under `controller`'s control, each
-/// in its own slot, entering as `entry` says: with counters on them (as incubate's Incubator
-/// enters, see CR 122.6) or attached to an object (as a Role is created, see CR 303.4f).
-/// Returns the tokens, which are fewer than `count` where an Aura could not enter
-/// (see CR 303.4i).
+/// in its own slot, entering as `entry` says: with counters on them, as incubate's Incubator
+/// enters (see CR 122.6). Returns the tokens.
 pub(crate) fn create_entering<L: Layout>(
     game: &mut Game<'_, L>,
     controller: Seat,
@@ -101,19 +100,26 @@ impl TokenEntry {
     }
 }
 
-/// Reclaims duplicate battlefield token slots in `Large` when the shared token pool is full.
+/// Reclaims duplicate battlefield token slots in `Large` when the shared token pool is full, but
+/// merges no token in `keep`: one that the instruction under way still names by its slot.
 #[cold]
 #[inline(never)]
 pub(super) fn reclaim_token_slots<L: Layout>(
     s: &mut crate::state::State<L>,
     t: &GameTable,
     sink: &mut crate::replacement::event::Sink<L>,
+    keep: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
     if !L::Multiplicity::SUPPORTED || !t.batches() {
         return Ok(());
     }
     crate::continuous::layers::refresh(s, t, sink)?;
-    s.coalesce_tokens(|state, slot| stack::merge_policy(t, &state.copiable(slot)));
+    s.coalesce_tokens(|state, slot| {
+        if keep.contains(slot) {
+            return vellum_kernel::stacks::TokenMerge::None;
+        }
+        stack::merge_policy(t, &state.copiable(slot))
+    });
     Ok(())
 }
 
@@ -170,7 +176,7 @@ fn create_batch<L: Layout>(
         {
             slot
         } else {
-            reclaim_token_slots(s, t, game.sink)?;
+            reclaim_token_slots(s, t, game.sink, Bitboard::EMPTY)?;
             L::Slot::pool()
                 .find(|&slot| s.object(slot).zone() == Zone::Nowhere)
                 .ok_or(Full::here())?
@@ -188,7 +194,7 @@ fn create_batch<L: Layout>(
                 .count()
                 < needed
         {
-            reclaim_token_slots(s, t, game.sink)?;
+            reclaim_token_slots(s, t, game.sink, Bitboard::EMPTY)?;
         }
         let mut free = L::Slot::pool().filter(|&slot| s.object(slot).zone() == Zone::Nowhere);
         for _ in 0..needed {

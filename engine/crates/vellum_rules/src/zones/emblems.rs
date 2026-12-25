@@ -4,6 +4,7 @@
 
 use vellum_card::{CardDef, Players};
 
+use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::{Seat, SlotId as _};
@@ -21,7 +22,7 @@ use super::tokens::reclaim_token_slots;
 pub fn create<L: Layout>(game: &mut Game<'_, L>, player: Seat, card: L::Card) -> Result<(), Full> {
     if !L::Slot::pool().any(|slot| game.state.object(slot).zone() == Zone::Nowhere) {
         // The emblem's object takes a slot of the pool the tokens share.
-        reclaim_token_slots(game.state, game.table, game.sink)?;
+        reclaim_token_slots(game.state, game.table, game.sink, Bitboard::EMPTY)?;
     }
     game.state.add_emblem(player, card)
 }

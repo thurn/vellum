@@ -20,10 +20,7 @@ pub static CARD: CardDef = Printed::BecomeBrutes
                 &[Modification::AddKeywords(Keywords::HASTE)],
                 Duration::EndOfTurn,
             ),
-            for_each_object(
-                target(),
-                &Effect::Keyword(&create_role(&MONSTER_ROLE, Objects::Each)),
-            ),
+            Effect::Keyword(&create_role(&MONSTER_ROLE, target())),
         ]))])
     .card()
     .creating(&[&MONSTER_ROLE]);

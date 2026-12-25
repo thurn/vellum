@@ -325,7 +325,8 @@ impl Ctx {
     /// "Create a Monster Role token attached to it. (If you control another Role on it, put
     /// that one into the graveyard. Enchanted creature gets +1/+1 and has trample.)": a Role
     /// is named by its name and subtype, and its reminder is the Role rule (see CR 303.7a)
-    /// and the token's own abilities other than enchant creature.
+    /// and the token's own abilities other than enchant creature. On several objects it is "for
+    /// each creature your opponents control, create a Cursed Role token attached to it".
     fn create_attached(&mut self, player: Players, token: &'static CardDef, to: Objects) -> String {
         let role = token
             .faces
@@ -337,10 +338,16 @@ impl Ctx {
             token.name.to_owned()
         };
         let article = super::words::with_article(&named);
-        let host = self.objects(to);
+        let (each, host) = if self.is_plural(to) {
+            let (each, one) = self.for_each_named(to);
+            (format!("for each {each}, "), one.to_owned())
+        } else {
+            (String::new(), self.objects(to))
+        };
         let clause = self.clause(player, ("create", "creates"), |_| {
             format!("{article} attached to {host}")
         });
+        let clause = format!("{each}{clause}");
         if !role {
             return clause;
         }

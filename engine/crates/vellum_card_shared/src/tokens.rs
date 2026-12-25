@@ -486,7 +486,9 @@ pub const fn incubate(count: Amount) -> KeywordEffect {
 
 /// "Create a [Role] token attached to [object]" ([`KeywordEffect::CreateAttached`]), as "Create
 /// a Monster Role token attached to it." (Monstrous Rage) or "create a Cursed Role token attached
-/// to target creature" (Cursed Courtier, Charmed Clothier) say. The card's definition takes a
+/// to target creature" (Cursed Courtier, Charmed Clothier) say, and with several objects "for each
+/// creature your opponents control, create a Cursed Role token attached to that creature" (Asinine
+/// Antics), which creates them all in one event. The card's definition takes a
 /// reference to what this returns: `Effect::Keyword(&create_role(&MONSTER_ROLE, target()))`.
 pub const fn create_role(role: &'static CardDef, to: Objects) -> KeywordEffect {
     KeywordEffect::CreateAttached {

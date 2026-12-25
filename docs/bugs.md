@@ -64,6 +64,18 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/copies.rs` and
   `DAMAGED_BY_YOUR_SPIDER` in
   `engine/crates/vellum_cards/src/library/met_this_turn.rs`.
+- **An instruction that creates a Role on each of several creatures created them
+  one at a time.** With Marneus Calgar, whose ability draws a card whenever one
+  or more tokens enter, Asinine Antics against three creatures drew three cards
+  instead of one, and Become Brutes had the same fault. Both cards ran
+  `KeywordEffect::CreateAttached` once for each creature, and each run was its
+  own event, but an action taken on several objects is one event (CR 608.2f).
+  `CreateAttached` now takes all the creatures and creates every token in one
+  event (`create_on_each` in
+  `engine/crates/vellum_rules/src/zones/tokens/together.rs`). Guard: the
+  scenario "Asinine Antics curses three creatures in one event" in
+  `engine/crates/vellum_cards/src/library/roles.rs`. No type stops a card from
+  putting `CreateAttached` inside `for_each_object` again.
 
 - **A face-down permanent offered to turn face up at X = 0 could not be paid for
   with mana kept for costs that contain {X}.** The engine panicked with "a cost

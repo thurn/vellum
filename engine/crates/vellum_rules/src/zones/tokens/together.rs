@@ -1,6 +1,7 @@
 //! Tokens of several kinds, or created by several players, that one instruction creates: they
 //! enter as one event, so "whenever one or more tokens enter" triggers once for all of them.
-//! Copies that enter attached to a permanent, each as it may be, enter so too.
+//! Copies that enter attached to a permanent, each as it may be, enter so too, and so do the
+//! tokens that an instruction creates attached to each of several objects.
 //!
 //! Implements: none. Creates tokens under the rules its parent module declares.
 
@@ -62,6 +63,31 @@ pub(super) fn host_left<L: Layout>(run: &Run<'_, '_, L>, arrival: Arrival) -> bo
     arrival.attached_to.is_some() && host(run, arrival).is_none()
 }
 
+/// What the tokens that [`create_together`] creates enter attached to.
+#[derive(Clone, Copy)]
+enum Hosts<'a, L: Layout> {
+    /// Nothing.
+    None,
+    /// This permanent, each that may be ([`attached`]).
+    IfMayBe(L::Slot),
+    /// Those of each kind, an Aura, the permanent in the same place of this list.
+    Each(&'a [L::Slot]),
+}
+
+/// Has each of `players` create one `what`, an Aura, attached to each of the permanents in
+/// `hosts`, all in one event (see CR 608.2f). An Aura that can't enchant its host isn't created
+/// (see CR 303.4i). Returns the tokens.
+pub(crate) fn create_on_each<L: Layout>(
+    game: &mut Game<'_, L>,
+    players: impl Iterator<Item = Seat>,
+    what: Copiable<L>,
+    hosts: &[L::Slot],
+) -> Result<Bitboard<L::Slot>, Full> {
+    let kinds = vec![(what, L::Count::ONE, L::Count::ZERO); hosts.len()];
+    let hosts = Hosts::Each(hosts);
+    create_together(game, players, &kinds, Entry::default(), false, hosts)
+}
+
 /// Has each of `players` create the tokens `kinds` says, arriving as `arrival` says, all in one
 /// event, as an instruction that several players follow is (see CR 608.2f). Tokens that several players create attacking are created a player at
 /// a time, because only one of them can be the attacking player (see CR 506.3b). Returns the
@@ -88,7 +114,7 @@ pub(super) fn create_for<L: Layout>(
             kinds,
             entry,
             may_stack,
-            host,
+            host.map_or(Hosts::None, Hosts::IfMayBe),
         )?);
     }
     let defending = attacked_players(run, arrival);
@@ -101,7 +127,10 @@ pub(super) fn create_for<L: Layout>(
                 let may_stack = may_stack && x.is_zero();
                 create_batch(game, player, what, count, entry, may_stack)
             }
-            _ => create_together(game, std::iter::once(player), kinds, entry, may_stack, None),
+            _ => {
+                let by = std::iter::once(player);
+                create_together(game, by, kinds, entry, may_stack, Hosts::None)
+            }
         };
         created |= arrival::arrive(
             game,
@@ -127,8 +156,8 @@ struct Created<L: Layout> {
 
 /// Creates the tokens `kinds` says for each of `players`, entering together as `entry` says but
 /// each with the face up and the X of its own kind, then has one `TokensCreated` event follow for
-/// each player. `may_stack` says whether several tokens of a kind may be one stack. With a `host`,
-/// each enters attached to that permanent if it may be ([`attached`]).
+/// each player. `may_stack` says whether several tokens of a kind may be one stack. Each enters
+/// attached as `hosts` says.
 #[cold]
 #[inline(never)]
 fn create_together<L: Layout>(
@@ -137,7 +166,7 @@ fn create_together<L: Layout>(
     kinds: &[(Copiable<L>, L::Count, L::Count)],
     entry: Entry<L>,
     may_stack: bool,
-    host: Option<L::Slot>,
+    hosts: Hosts<'_, L>,
 ) -> Result<Bitboard<L::Slot>, Full> {
     // Every player's replacement effects are asked about before any token is made.
     let mut each = Vec::new();
@@ -153,19 +182,26 @@ fn create_together<L: Layout>(
     let (mut tokens, mut added) = (Bitboard::EMPTY, Bitboard::EMPTY);
     let mut own = Vec::new();
     let mut theirs = Vec::new();
+    // Making a token never takes or merges the slot of a permanent that one is to be attached to.
+    let kept: Bitboard<L::Slot> = match hosts {
+        Hosts::None => Bitboard::EMPTY,
+        Hosts::IfMayBe(host) => Bitboard::single(host),
+        Hosts::Each(hosts) => hosts.iter().copied().collect(),
+    };
     for player in &each {
         let before = tokens;
-        for &(what, count, x) in &player.kinds {
+        for (place, &(what, count, x)) in player.kinds.iter().enumerate() {
             let what = what.as_entering(t);
-            let host = host.filter(|_| !player.instead);
-            let stacks = may_stack && x.is_zero() && host.is_none();
+            let hosts = if player.instead { Hosts::None } else { hosts };
+            let stacks = may_stack && x.is_zero() && matches!(hosts, Hosts::None);
+            let taken = tokens | kept;
             let by = player.controller;
-            let (made, face) =
-                make_kind(s, t, game.sink, by, what, count.to_u64(), stacks, tokens)?;
-            let attach = match (host, made.min(|slot| slot)) {
-                (Some(host), Some(token)) => {
+            let (made, face) = make_kind(s, t, game.sink, by, what, count.to_u64(), stacks, taken)?;
+            let attach = match (hosts, made.min(|slot| slot)) {
+                (Hosts::IfMayBe(host), Some(token)) => {
                     attached(s, t, token, Entry { face, x, ..entry }, host)?
                 }
+                (Hosts::Each(hosts), _) => Some(Attachment::Object(hosts[place])),
                 _ => None,
             };
             own.extend(made.sorted(|slot| slot).into_iter().map(|token| OwnEntry {
@@ -177,7 +213,8 @@ fn create_together<L: Layout>(
             tokens |= made;
         }
         if !player.added.is_empty() {
-            let beside = make_added(s, t, game.sink, player.controller, &player.added, tokens)?;
+            let taken = tokens | kept;
+            let beside = make_added(s, t, game.sink, player.controller, &player.added, taken)?;
             added |= beside;
             tokens |= beside;
         }
@@ -194,7 +231,7 @@ fn create_together<L: Layout>(
     game.sink.kinds.clear();
     moved?;
     // An Aura token that could not enter attached was never created (see CR 303.4i).
-    if host.is_some() {
+    if !matches!(hosts, Hosts::None) {
         tokens = tokens.filter(|slot| s.object(slot).zone() == Zone::Battlefield);
     }
     for (controller, theirs) in theirs {
@@ -274,7 +311,7 @@ pub(super) fn make_kind<L: Layout>(
         let slot = if let Some(slot) = free(s) {
             slot
         } else {
-            reclaim_token_slots(s, t, sink)?;
+            reclaim_token_slots(s, t, sink, taken)?;
             free(s).ok_or(Full::here())?
         };
         if stacked {
