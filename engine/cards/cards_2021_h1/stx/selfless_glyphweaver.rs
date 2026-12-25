@@ -17,7 +17,7 @@ const CREATURE_OR_PLANESWALKER: Filter = Filter::Types(Types::CREATURE.union(Typ
 
 pub static CARD: CardDef = card_with_shape(
     Card::SelflessGlyphweaverDeadlyVanity,
-    PrintedShape::SelflessGlyphweaverDeadlyVanity,
+    PrintedShape::SelflessGlyphweaver,
     &[
         Printed::SelflessGlyphweaver.abilities(&[Ability::activated(Cost::of_parts(&[
             CostPart::EXILE,
@@ -42,9 +42,9 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    const WEAVER: &str = names::SELFLESS_GLYPHWEAVER;
-    const BEAR: &str = props::VANILLA.card;
-    const DJINN: &str = names::MAHAMOTI_DJINN;
+    const WEAVER: &str = Card::SelflessGlyphweaver;
+    const BEAR: &str = Card::GrizzlyBears;
+    const DJINN: &str = Card::MahamotiDjinn;
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Deadly Vanity destroys every creature but the one chosen")
@@ -54,14 +54,14 @@ pub mod scenarios {
                 P0,
                 &[
                     BEAR,
-                    names::SWAMP,
-                    names::SWAMP,
-                    names::SWAMP,
-                    names::SWAMP,
-                    names::SWAMP,
-                    names::SWAMP,
-                    names::SWAMP,
-                    names::SWAMP,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
                 ],
             )
             .battlefield(P1, &[DJINN])
@@ -74,12 +74,12 @@ pub mod scenarios {
             ]),
         Scenario::new("Selfless Glyphweaver exiles itself to make your creatures indestructible")
             .interaction(&[WEAVER])
-            .hand(P0, &[names::DOOM_BLADE])
-            .battlefield(P0, &[WEAVER, BEAR, names::SWAMP, names::SWAMP])
+            .hand(P0, &[Card::DoomBlade])
+            .battlefield(P0, &[WEAVER, BEAR, Card::Swamp, Card::Swamp])
             .actions(&[
                 ME.activates(WEAVER, 0),
                 Resolve,
-                ME.casts(names::DOOM_BLADE),
+                ME.casts(Card::DoomBlade),
                 ME.targets(BEAR),
                 Resolve,
                 ME.has(Zone::Exile, WEAVER, 1),
