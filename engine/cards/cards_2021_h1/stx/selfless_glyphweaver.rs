@@ -43,8 +43,8 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const WEAVER: &str = Card::SelflessGlyphweaver;
-    const BEAR: &str = Card::GrizzlyBears;
-    const DJINN: &str = Card::MahamotiDjinn;
+    const BEAR: &str = Prop::Vanilla;
+    const DJINN: &str = Prop::Flier;
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Deadly Vanity destroys every creature but the one chosen")
@@ -72,6 +72,7 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, BEAR, 1),
             ]),
         Scenario::new("Selfless Glyphweaver exiles itself to make your creatures indestructible")
+            .interaction(&[Card::DoomBlade])
             .hand(P0, &[Card::DoomBlade])
             .battlefield(P0, &[WEAVER, BEAR, Card::Swamp, Card::Swamp])
             .actions(&[
