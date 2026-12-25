@@ -191,8 +191,9 @@ def test_an_effect_that_stops_a_target_from_blocking() -> None:
 def test_a_subtype_in_addition_is_added_and_a_becoming_sets_it() -> None:
     assert static("Angelic Destiny") == layer(
         "Objects::AttachedTo",
-        "Modification::ModifyPt(4, 4), Modification::AddSubtype(Subtype::Angel), "
-        "Modification::AddKeywords(Keywords::FLYING.union(Keywords::FIRST_STRIKE))",
+        "Modification::ModifyPt(4, 4), "
+        "Modification::AddKeywords(Keywords::FLYING.union(Keywords::FIRST_STRIKE)), "
+        "Modification::AddSubtype(Subtype::Angel)",
     )
     # A neighbouring shape: the text says neither, so the reader refuses.
     assert (
