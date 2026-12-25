@@ -833,6 +833,10 @@ vellum_card::bit_kinds! {
         /// ([`vellum_card::Filter::AttackedThisCombat`]), so each attacker declared is marked until
         /// the combat phase ends ([`crate::memos::ObjectMarks::ATTACKED_THIS_COMBAT`]).
         AttackedThisCombat = 203,
+        /// A card asks whether a permanent is suspected ([`vellum_card::Filter::Suspected`]), so a
+        /// suspected source of an ability waiting or on the stack keeps its last-known
+        /// information as it leaves ([`crate::state::LastKnown::was_suspected`]).
+        ReadsSuspected = 205,
     }
     numbers below Capabilities::BITS;
 }

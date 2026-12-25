@@ -477,6 +477,7 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         KeywordEffect::Connive { objects, .. }
         | KeywordEffect::Endure { objects, .. }
         | KeywordEffect::ReturnFaceDown(objects)
+        | KeywordEffect::Unsuspect(objects)
         | KeywordEffect::BecomeRenowned(objects) => {
             if is_target_obj(objects, target) {
                 ToneAcc::One(TargetTone::Beneficial)
@@ -646,6 +647,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)
+        | Governed::BecomeSuspected(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
         | Governed::TurnFaceUp(_)

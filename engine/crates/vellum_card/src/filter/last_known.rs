@@ -72,6 +72,7 @@ impl Filter {
             | Filter::Owned(_)
             | Filter::OwnedByController
             | Filter::Renowned
+            | Filter::Suspected
             | Filter::RingBearer(_)
             | Filter::Saddled
             | Filter::CrewedByThisThisTurn

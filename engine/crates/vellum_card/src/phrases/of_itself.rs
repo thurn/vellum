@@ -28,6 +28,14 @@ pub const CANT_BE_SACRIFICED: RuleChange = RuleChange {
     when: When::Never,
 };
 
+/// "Enchanted creature ... can't become suspected." ([`Governed::BecomeSuspected`]): Airtight
+/// Alibi's, a static ability of the Aura.
+pub const ATTACHED_CANT_BECOME_SUSPECTED: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::BecomeSuspected(Objects::AttachedTo),
+    when: When::Never,
+};
+
 /// "As long as enchanted creature is face down, it can't be turned face up."
 /// ([`Governed::TurnFaceUp`]): Unable to Scream's.
 pub const ATTACHED_CANT_BE_TURNED_FACE_UP: RuleChange = RuleChange {

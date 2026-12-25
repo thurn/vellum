@@ -4,7 +4,7 @@
 //!
 //! Implements: none. Exercises what no scenario of a card shows: an effect that takes a
 //! suspected creature's abilities away later, a second suspecting, the end of the status as
-//! the creature leaves, and one trigger for each attacker the filter accepts.
+//! the creature leaves or an effect ends it, a creature that can't become suspected, and one trigger for each attacker the filter accepts.
 
 use vellum_card::prelude::*;
 use vellum_kernel::memos::ObjectMarks;
@@ -54,7 +54,56 @@ static DEVICE: CardDef = card(
                 ])),
             ))
             .effect(&gain_life(Players::You, 1)),
+            Ability::activated(Cost::NONE)
+                .target(&TargetSpec::creature())
+                .effect(&sequence(&[
+                    Effect::Keyword(&KeywordEffect::Unsuspect(target())),
+                    if_then(if_you_do(), &gain_life(Players::You, 7)),
+                ])),
+            Ability::activated(Cost::NONE)
+                .target(&TargetSpec::creature())
+                .effect(&sequence(&[
+                    Effect::Keyword(&KeywordEffect::Suspect(target())),
+                    if_then(if_you_do(), &gain_life(Players::You, 11)),
+                ])),
+            Ability::activated(Cost::NONE)
+                .target(&TargetSpec::creature())
+                .effect(&may(
+                    Players::You,
+                    &Effect::Keyword(&KeywordEffect::Suspect(target())),
+                )),
         ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A 3/3 with menace that can't become suspected.
+static ELK: CardDef = card(
+    "Test Elk",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(3),
+        toughness: Some(3),
+        keywords: Keywords::MENACE,
+        abilities: &[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::BecomeSuspected(Objects::This),
+            when: When::Never,
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A 1/1 with menace.
+static IMP: CardDef = card(
+    "Test Imp",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        keywords: Keywords::MENACE,
         has_mana_cost: true,
         ..Face::EMPTY
     }],
@@ -85,12 +134,14 @@ static BIRD: CardDef = card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &DEVICE, &CALF, &BIRD]);
+static CARDS: CardTable = CardTable::new(&[&LAND, &DEVICE, &CALF, &BIRD, &ELK, &IMP]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (1, "Test Device"),
     (4, "Test Calf"),
     (4, "Test Bird"),
+    (4, "Test Elk"),
+    (4, "Test Imp"),
 ];
 
 fn game() -> (Game, Slot) {
@@ -165,6 +216,113 @@ fn a_suspected_creature_loses_both_abilities_to_a_later_effect() {
     use_on(&mut g, device, 1, bird);
     use_on(&mut g, device, 0, bird);
     assert!(has(&g, bird, GIVEN) && !has(&g, bird, Keywords::FLYING));
+}
+
+/// See CR 701.60a: an effect ends the status, and what came with it, for the creature it names
+/// alone. Menace from anything else stays, and the creature can become suspected again.
+#[test]
+fn a_creature_that_is_no_longer_suspected_keeps_only_its_own_menace() {
+    let (mut g, device) = game();
+    let me = g.me;
+    let life = |g: &Game| g.s.player(me).life();
+    let imp = g.give(me, IMP.name, Zone::Battlefield);
+    let calf = g.give(me, CALF.name, Zone::Battlefield);
+    use_on(&mut g, device, 0, imp);
+    use_on(&mut g, device, 0, calf);
+    let before = life(&g);
+
+    use_on(&mut g, device, 6, imp);
+    assert!(!suspected(&g, imp) && has(&g, imp, Keywords::MENACE));
+    assert!(!has(&g, imp, Keywords::CANT_BLOCK));
+    assert!(suspected(&g, calf) && has(&g, calf, GIVEN));
+    assert_eq!(life(&g), before + 7, "it stopped being suspected");
+
+    // It isn't suspected now, so nothing happens and "if you do" fails.
+    use_on(&mut g, device, 6, imp);
+    assert_eq!(life(&g), before + 7);
+
+    use_on(&mut g, device, 0, imp);
+    assert!(suspected(&g, imp) && has(&g, imp, GIVEN));
+    use_on(&mut g, device, 6, imp);
+    assert!(!has(&g, imp, Keywords::CANT_BLOCK));
+}
+
+/// See CR 101.2: suspecting it does nothing, "if you do" fails, and "you may suspect it" asks
+/// nothing (see CR 608.2d). It may still be the target.
+#[test]
+fn a_creature_that_cant_become_suspected_stays_as_it_is() {
+    let (mut g, device) = game();
+    let me = g.me;
+    let elk = g.give(me, ELK.name, Zone::Battlefield);
+    let calf = g.give(me, CALF.name, Zone::Battlefield);
+    let before = g.s.player(me).life();
+    use_on(&mut g, device, 7, elk);
+    assert!(!suspected(&g, elk) && !has(&g, elk, Keywords::CANT_BLOCK));
+    assert_eq!(g.s.player(me).life(), before);
+
+    use_on(&mut g, device, 8, elk);
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+
+    // Without its ability it can.
+    use_on(&mut g, device, 1, elk);
+    use_on(&mut g, device, 7, elk);
+    assert!(suspected(&g, elk));
+    assert_eq!(g.s.player(me).life(), before + 11);
+
+    // One that already is suspected is asked about no more than one that can't become so.
+    use_on(&mut g, device, 7, calf);
+    use_on(&mut g, device, 8, calf);
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+}
+
+/// "Creatures can't have flying." and "{0}: Suspect each creature.", which gives keywords in a game
+/// that forbids one.
+static WARDEN: CardDef = card(
+    "Test Warden",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[
+            Ability::static_ability(&LayerSpec {
+                affected: permanents(Filter::Types(Types::CREATURE)),
+                condition: None,
+                modifications: &[
+                    Modification::LoseKeywords(Keywords::FLYING),
+                    Modification::CantHaveKeywords(Keywords::FLYING),
+                ],
+            }),
+            Ability::activated(Cost::NONE).effect(&Effect::Keyword(&KeywordEffect::Suspect(
+                permanents(Filter::Types(Types::CREATURE)),
+            ))),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static WARDEN_CARDS: CardTable = CardTable::new(&[&LAND, &DEVICE, &CALF, &WARDEN]);
+
+/// See CR 701.60a: of two creatures one instruction suspected, only the one an effect names stops
+/// being suspected, also where the game's cards forbid a keyword.
+#[test]
+fn creatures_suspected_together_stop_being_suspected_apart() {
+    let deck: &Decklist = &[
+        (30, "Test Land"),
+        (1, "Test Device"),
+        (4, "Test Calf"),
+        (1, "Test Warden"),
+    ];
+    let mut g = Game::with(&WARDEN_CARDS, deck, Profile::EXACT);
+    let me = g.me;
+    let device = g.give(me, DEVICE.name, Zone::Battlefield);
+    let warden = g.give(me, WARDEN.name, Zone::Battlefield);
+    let [a, b] = [(); 2].map(|()| g.give(me, CALF.name, Zone::Battlefield));
+    g.pick(ability(warden, 1));
+    g.pass_both();
+    assert!(has(&g, a, GIVEN) && has(&g, b, GIVEN));
+
+    use_on(&mut g, device, 6, a);
+    assert!(!suspected(&g, a) && !g.s.derived(a).keywords.intersects(GIVEN));
+    assert!(suspected(&g, b) && has(&g, b, GIVEN));
 }
 
 fn offers(g: &mut Game, opt: Opt) -> bool {

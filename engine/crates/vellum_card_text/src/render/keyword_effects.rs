@@ -95,6 +95,12 @@ impl Ctx {
                 "suspect {}. (A suspected creature has menace and can't block.)",
                 self.objects(objects)
             )],
+            // "All suspected creatures are no longer suspected", "it's no longer suspected".
+            KeywordEffect::Unsuspect(objects) => {
+                let what = self.objects(objects);
+                let verb = if self.is_plural(objects) { "are" } else { "is" };
+                vec![format!("{what} {verb} no longer suspected")]
+            }
             KeywordEffect::Harness => vec![format!(
                 "harness {}. (Once harnessed, its ∞ ability is active.)",
                 self.this_word()

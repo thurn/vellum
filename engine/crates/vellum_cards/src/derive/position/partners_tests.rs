@@ -99,6 +99,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::WithCounter(_)
         | Filter::Warped
         | Filter::Renowned
+        | Filter::Suspected
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Nameless

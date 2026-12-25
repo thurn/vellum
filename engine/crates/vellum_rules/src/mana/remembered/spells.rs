@@ -62,6 +62,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face) -> bool {
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
+        | Filter::Suspected
         | Filter::GreatestOfController(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired
@@ -157,6 +158,7 @@ pub(super) fn spell_has_chosen(
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
+        | Filter::Suspected
         | Filter::GreatestOfController(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired

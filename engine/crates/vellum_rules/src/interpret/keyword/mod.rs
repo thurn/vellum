@@ -27,6 +27,7 @@ mod suspect;
 
 pub(super) use behold::candidates as beholdable;
 pub(crate) use next_spell::protect as protect_next_spell;
+pub(super) use suspect::changing as changing_suspicion;
 use vellum_card::{KeywordEffect, Objects, Players};
 use vellum_kernel::memos::LinkKind;
 
@@ -95,6 +96,7 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::Pair { with } => pair::instruction(run, with),
         KeywordEffect::BecomeSaddled(objects) => Ok(saddle::instruction(run, objects)?),
         KeywordEffect::Suspect(objects) => suspect::instruction(run, objects),
+        KeywordEffect::Unsuspect(objects) => Ok(suspect::end(run, objects)?),
         KeywordEffect::GainSuspend(objects) => gain_suspend::instruction(run, objects),
         KeywordEffect::NextSpellCantBeCountered(players) => next_spell::instruction(run, players),
         KeywordEffect::NextSpellHas(players, keyword) => next_spell::give(run, players, keyword),

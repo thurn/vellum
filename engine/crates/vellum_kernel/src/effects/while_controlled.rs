@@ -36,6 +36,10 @@
 //! of [`Duration::WhileTapped`] ends at a state-based check once that permanent is untapped
 //! ([`State::end_untapped`]), and as it phases out.
 //!
+//! What a suspected creature has "for as long as it’s suspected" (see CR 701.60c) is an effect of
+//! [`Duration::WhileSuspected`] on that creature alone, which ends as an effect makes it no longer
+//! suspected ([`State::end_suspected`]).
+//!
 //! [CR 702.62a]: https://yawgatog.com/resources/magic-rules/#R70262a
 //! [CR 400.7a]: https://yawgatog.com/resources/magic-rules/#R4007a
 //! [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
@@ -45,6 +49,7 @@
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::{Layout, Number as _, Queue};
+use crate::memos::ObjectMarks;
 use crate::object::ObjectRef;
 use crate::reference::{Permanent, Permanents, Spell};
 use crate::state::State;
@@ -248,6 +253,26 @@ impl<L: Layout> State<L> {
         done.any
     }
 
+    /// Makes the permanents of `slots` no longer suspected (see CR 701.60a), and ends each effect of
+    /// [`Duration::WhileSuspected`] on one of them. Says which of them were suspected.
+    #[cold]
+    #[inline(never)]
+    pub fn end_suspected(&mut self, slots: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
+        let suspected = slots.filter(|slot| self.marks(slot).contains(ObjectMarks::SUSPECTED));
+        if suspected.is_empty() {
+            return suspected;
+        }
+        for slot in suspected.iter() {
+            self.unmark(slot, ObjectMarks::SUSPECTED);
+        }
+        let done = self.effects.end(|e| {
+            !(e.duration == Duration::WhileSuspected
+                && (e.affected.as_object()).is_some_and(|o| suspected.contains(o.slot)))
+        });
+        self.settle_ended(done);
+        suspected
+    }
+
     /// Starts `effect` of the card `card`, with a duration bound to `source` (see CR 611.2b
     /// in the module's comment), with the next timestamp: never merged into another entry,
     /// since each source holds its own. `source` holds it from here. The rules have checked
@@ -325,6 +350,7 @@ impl<L: Layout> State<L> {
                             | Duration::UntilNextEndStep
                             | Duration::WhileCounter
                             | Duration::WhileTapped
+                            | Duration::WhileSuspected
                             | Duration::WhileHolderAttached => false,
                         }
                 })

@@ -409,6 +409,12 @@ pub enum RuleKind {
     ///
     /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
     PayLife,
+    /// The creature this is about can't become suspected (see [CR 101.2]): "the "can't" effect
+    /// takes precedence." Asked of each creature an instruction would suspect, of its own
+    /// abilities and those of what is attached to it.
+    ///
+    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+    CantBecomeSuspected,
 }
 
 impl RuleKind {
@@ -416,5 +422,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::PayLife as usize + 1;
+    pub(super) const COUNT: usize = Self::CantBecomeSuspected as usize + 1;
 }

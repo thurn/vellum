@@ -48,6 +48,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::HasWarp
             | Filter::Warped
             | Filter::Renowned
+            | Filter::Suspected
             | Filter::GreatestOfController(..)
             | Filter::SharesNameWithAnother(_)
             | Filter::Unpaired

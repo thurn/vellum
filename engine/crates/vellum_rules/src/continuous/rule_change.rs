@@ -43,6 +43,7 @@ mod player_targets;
 mod sacrifice;
 mod spend;
 mod stations;
+mod suspicion;
 mod umbra;
 mod zone;
 
@@ -71,6 +72,7 @@ pub(crate) use player_targets::{filter_player_targets, player_targeting_blocked}
 pub(crate) use sacrifice::{cant_be_sacrificed, cant_turn_face_up, sacrificable, says_of_itself};
 pub use spend::spends_as_any_color;
 pub use stations::stations_with_toughness;
+pub(crate) use suspicion::cant_become_suspected;
 pub(crate) use umbra::{has_umbra_armor, umbra_armors};
 pub(crate) use zone::{prohibits_cast_from_zone, prohibits_enter_from_zone, prohibits_entry_move};
 
@@ -201,6 +203,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)
+        | Governed::BecomeSuspected(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
         | Governed::TurnFaceUp(_)
@@ -313,6 +316,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
+        | Filter::Suspected
         | Filter::GreatestOfController(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired

@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **An effect on several creatures "for as long as it has a counter on it" could
+  outlast the counters.** In a game with a card that forbids a keyword, such as
+  Archetype of Courage, a resolving effect starts through `start_allowed` in
+  `engine/crates/vellum_rules/src/continuous/layers/forbidden.rs`. That function
+  started one effect on the whole set, but a duration that each permanent's own
+  counters keep going needs an effect for each permanent, and the check that
+  ends such effects skips one on a set. Both paths now use `start_on_each` for
+  the durations that `ends_by_permanent` names, "for as long as it's suspected"
+  among them. Guard: `creatures_suspected_together_stop_being_suspected_apart`
+  in `engine/crates/vellum_rules_tests/tests/all/suspected.rs`.
+
 - **A game stopped as combat ended, with "rules read while dirty".** In a game
   whose turns can gain or lose steps, the engine asks before each step whether a
   rule skips it (`skips_step` in

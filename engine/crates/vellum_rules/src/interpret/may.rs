@@ -287,6 +287,17 @@ pub(super) fn instruction<L: Layout>(
             described = *filter;
             (MAY, Bitboard::EMPTY)
         }
+        // Nor about a creature that can't become suspected, or that isn't: the question is about
+        // those whose status would change.
+        Effect::Keyword(&(KeywordEffect::Suspect(objects) | KeywordEffect::Unsuspect(objects))) => {
+            let permanents = run.permanents(objects).slots();
+            let suspecting = matches!(effect, Effect::Keyword(KeywordEffect::Suspect(_)));
+            let changing = super::keyword::changing_suspicion(run, permanents, suspecting);
+            if changing.is_empty() {
+                return run.carry_out_or_nothing(None);
+            }
+            (MAY, changing)
+        }
         Effect::Sequence(_)
         | Effect::RollDie(vellum_card::Roll { .. })
         | Effect::If { .. }

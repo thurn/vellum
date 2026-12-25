@@ -343,6 +343,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Objects(Objects::Tapped | Objects::Milled) => Capability::ReadsKeptObjects.bit(),
         Node::Objects(Objects::Granter) => Capability::ReadsGranter.bit(),
         Node::Filter(Filter::Saddled) => Capability::ReadsSaddled.bit(),
+        Node::Filter(Filter::Suspected) => Capability::ReadsSuspected.bit(),
         Node::Filter(Filter::Modified) => Capability::ReadsModified.bit(),
         Node::Filter(Filter::CrewedByThisThisTurn) | Node::Amount(Amount::CrewersThisTurn) => {
             Capability::ReadsCrewedBy.bit()

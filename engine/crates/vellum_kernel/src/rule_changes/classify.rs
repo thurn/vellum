@@ -142,6 +142,11 @@ impl RuleKind {
             (Governed::BeSacrificed(Objects::This), When::Never) => {
                 for_controller(RuleKind::CantBeSacrificed)
             }
+            // "Enchanted creature ... can't become suspected": asked of the creature, or of the
+            // Aura on it, as an instruction would suspect it, and is for "you" or for nobody.
+            (Governed::BecomeSuspected(Objects::This | Objects::AttachedTo), When::Never) => {
+                for_controller(RuleKind::CantBecomeSuspected)
+            }
             // "Umbra armor": asked of the Aura itself as what it enchants would be destroyed.
             (Governed::UmbraArmor(Objects::This), When::AsUsual) => {
                 for_controller(RuleKind::UmbraArmor)
@@ -538,6 +543,7 @@ impl RuleKind {
                 | Governed::LegendRule(_)
                 | Governed::RemoveDamageInCleanup(_)
                 | Governed::BeSacrificed(_)
+                | Governed::BecomeSuspected(_)
                 | Governed::UmbraArmor(_)
                 | Governed::UntapAtMost { .. }
                 | Governed::TurnFaceUp(_)

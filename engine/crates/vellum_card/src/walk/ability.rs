@@ -448,6 +448,7 @@ impl crate::RuleChange {
             | Governed::LegendRule(objects)
             | Governed::RemoveDamageInCleanup(objects)
             | Governed::BeSacrificed(objects)
+            | Governed::BecomeSuspected(objects)
             | Governed::UmbraArmor(objects)
             | Governed::TurnFaceUp(objects)
             | Governed::IgnoreHexproof(objects)

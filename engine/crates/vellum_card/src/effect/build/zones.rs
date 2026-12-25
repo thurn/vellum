@@ -567,6 +567,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::Warped
         | Filter::ManaCostHasX
         | Filter::Renowned
+        | Filter::Suspected
         | Filter::GreatestOfController(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired

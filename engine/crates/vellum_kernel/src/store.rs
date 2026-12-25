@@ -92,6 +92,10 @@ pub enum Duration {
     /// ends once that permanent is untapped ([`State::end_untapped`]) or phases out, whatever
     /// became of the effect's source.
     WhileTapped,
+    /// For as long as the one permanent it is on is suspected (see CR 701.60c), of the menace and
+    /// "can't block" that suspecting it gives: it ends as an effect makes the permanent no longer
+    /// suspected ([`State::end_suspected`]), or as the permanent leaves the battlefield.
+    WhileSuspected,
 }
 
 const _: () = assert!(size_of::<Duration>() == 1);
@@ -152,7 +156,8 @@ impl Duration {
             | Duration::UntilAnotherExiled
             | Duration::WhileCounter
             | Duration::UntilNextEndStep
-            | Duration::WhileTapped => false,
+            | Duration::WhileTapped
+            | Duration::WhileSuspected => false,
         }
     }
 
@@ -181,6 +186,7 @@ impl Duration {
             Duration::WhileHolderAttached => 10,
             Duration::UntilNextEndStep => 11,
             Duration::WhileTapped => 12,
+            Duration::WhileSuspected => 13,
         }
     }
 
@@ -215,6 +221,7 @@ impl Duration {
             Duration::WhileHolderAttached => "while its holder stays attached to it".to_owned(),
             Duration::UntilNextEndStep => "until the next end step".to_owned(),
             Duration::WhileTapped => "while it stays tapped".to_owned(),
+            Duration::WhileSuspected => "while it stays suspected".to_owned(),
         }
     }
 }

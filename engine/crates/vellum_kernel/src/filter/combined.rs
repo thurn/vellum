@@ -99,6 +99,9 @@ pub(super) fn combined<L: Layout>(
         Filter::Warped => s.is_warped(slot),
         Filter::HasWarp => s.has_warp(t, slot),
         Filter::Renowned => s.marks(slot).contains(crate::memos::ObjectMarks::RENOWNED),
+        // See CR 701.60b: "Only permanents can have the suspected designation." The mark
+        // ends with its permanent, so a card elsewhere has none.
+        Filter::Suspected => s.marks(slot).contains(crate::memos::ObjectMarks::SUSPECTED),
         // See CR 702.95e: a creature that is no longer paired is unpaired, and a card off the
         // battlefield is never paired.
         Filter::Unpaired => s.paired_with(slot).is_none(),
@@ -498,6 +501,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Warped
         | Filter::ManaCostHasX
         | Filter::Renowned
+        | Filter::Suspected
         | Filter::GreatestOfController(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired

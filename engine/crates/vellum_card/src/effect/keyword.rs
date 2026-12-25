@@ -216,6 +216,14 @@ pub enum KeywordEffect {
     /// [CR 701.60a]: https://yawgatog.com/resources/magic-rules/#R70160a
     /// [CR 701.60d]: https://yawgatog.com/resources/magic-rules/#R70160d
     Suspect(Objects),
+    /// "[Creatures] are no longer suspected" ([CR 701.60a]): "That creature becomes suspected until
+    /// it leaves the battlefield or until a spell or ability causes it to no longer be suspected."
+    /// It loses what being suspected gave it, and keeps menace or "can’t block" from anything else.
+    /// One that isn't suspected is not affected. "If you do" after it asks whether any creature
+    /// stopped being suspected. Absolving Lammasu, Eliminate the Impossible.
+    ///
+    /// [CR 701.60a]: https://yawgatog.com/resources/magic-rules/#R70160a
+    Unsuspect(Objects),
     /// "Harness [this permanent]" ([CR 701.64a]): "If this permanent isn’t harnessed, it becomes
     /// harnessed." It then has its ∞ abilities ([`crate::Ability::infinity`]). The Soul Stone.
     ///
@@ -309,6 +317,7 @@ impl KeywordEffect {
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Suspect(_)
+            | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
@@ -353,6 +362,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeRenowned(objects)
             | KeywordEffect::Pair { with: objects }
             | KeywordEffect::Suspect(objects)
+            | KeywordEffect::Unsuspect(objects)
             | KeywordEffect::GainSuspend(objects)
             | KeywordEffect::BecomeSaddled(objects)
             | KeywordEffect::ExileAndCollectEvidence { card: objects, .. } => Operands {
@@ -410,6 +420,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
+            | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
@@ -445,6 +456,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
+            | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
@@ -504,6 +516,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
+            | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
@@ -540,6 +553,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
+            | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
@@ -582,6 +596,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
+            | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
@@ -619,6 +634,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
+            | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
