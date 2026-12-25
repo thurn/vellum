@@ -18,7 +18,7 @@
 use crate::prelude::*;
 
 // Token printings as made by: Invasion of Tolvada // The Broken Sky
-static SPIRIT: CardDef = Token::SpiritToken.keywords(Keywords::FLYING).card();
+static SPIRIT: CardDef = Token::SpiritTokenWb.keywords(Keywords::FLYING).card();
 
 pub static CARD: CardDef =
     card_with_shape(

@@ -16,6 +16,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::SpecIx;
 
 const DRAGON_ATTACKS: Trigger = Trigger::of(
     vellum_card::TriggerEvent::Attacks,

@@ -2666,5 +2666,14 @@
     "extra": [
       "instead"
     ]
+  },
+  "Invasion of Kaldheim // Pyre of the World Tree": {
+    "reason": "wording",
+    "note": "The permission to play the exiled cards is made before the draw so that it names them and not the drawn cards, and no player can act between the two, so the outcome is the same.",
+    "missing": [
+      "exiled"
+    ],
+    "extra": [],
+    "order": "exile, draw, play, discard, exile, play -> exile, play, draw, discard, exile, play"
   }
 }

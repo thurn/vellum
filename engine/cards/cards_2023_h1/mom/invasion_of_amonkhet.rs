@@ -16,6 +16,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::ColorWords;
 
 pub static CARD: CardDef = card_with_shape(
     Card::InvasionOfAmonkhet,
