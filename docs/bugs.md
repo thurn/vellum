@@ -19,6 +19,15 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/payment/any_color.rs`. No type
   says which parts of a cost are paid already, but the random games that shrink
   found this and still look for its class.
+- A player whose only mana was a tapped or newly arrived Morgue Toad ("Sacrifice
+  this creature: Add {U}{R}.") was not offered a spell that costs {2}.
+  `Funds::gather` in `engine/crates/vellum_rules/src/mana/pool.rs` looked for
+  mana abilities that make several kinds of mana only on permanents that can
+  tap, though this one has no {T}. It now looks at every permanent in a game
+  where a card has a mana ability that sacrifices its source without tapping it.
+  Guard: `a_tapped_toad_is_sacrificed_for_two_kinds_of_mana` in
+  `engine/crates/vellum_search/tests/all/payment_references.rs`, and the check
+  of the cached funds against the reference that every fuzzed game makes.
 
 - When a cost with Phyrexian symbols gained a symbol of another color, such as a
   {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A

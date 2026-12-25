@@ -247,7 +247,11 @@ impl<L: Layout> Funds<L> {
                 if other || !classes.iter().any(|&c| c == class) {
                     classes.push(class)?;
                 }
-            } else if mana_changes && !may_have_rich && can_tap(s, t, player, slot, d) {
+            } else if mana_changes
+                && !may_have_rich
+                // One that can't tap may still sacrifice itself, for several kinds of mana.
+                && (alternatives || can_tap(s, t, player, slot, d))
+            {
                 may_have_rich = may_have_rich_mana(s, t, slot);
             }
         }
