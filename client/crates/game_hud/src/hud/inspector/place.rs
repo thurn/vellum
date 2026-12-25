@@ -184,9 +184,10 @@ pub(super) fn uncovered_corner(
 ) -> Option<Vec2> {
     let centre = |b: &Rect| Vec2::new(b.x + b.width / 2.0, b.y + b.height / 2.0);
     let free = |at: Vec2| {
-        buttons.iter().map(centre).all(|c| {
-            c.x < at.x || c.x > at.x + size.x || c.y < at.y || c.y > at.y + size.y
-        })
+        buttons
+            .iter()
+            .map(centre)
+            .all(|c| c.x < at.x || c.x > at.x + size.x || c.y < at.y || c.y > at.y + size.y)
     };
     if free(corner) {
         return Some(corner);

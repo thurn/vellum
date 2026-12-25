@@ -602,14 +602,14 @@ fn gather_controls(
                 && element.interactive
         });
         let rect = pressed.map_or(rest, |element| {
-                let drawn = kit_scene::hit::visible_bounds(element)
-                    .unwrap_or_else(|| kit_scene::hit::bounds(element));
-                if (drawn.x - rest.x).abs() > 0.5 || (drawn.y - rest.y).abs() > 0.5 {
-                    rest
-                } else {
-                    drawn
-                }
-            });
+            let drawn = kit_scene::hit::visible_bounds(element)
+                .unwrap_or_else(|| kit_scene::hit::bounds(element));
+            if (drawn.x - rest.x).abs() > 0.5 || (drawn.y - rest.y).abs() > 0.5 {
+                rest
+            } else {
+                drawn
+            }
+        });
         boxes.push(rect);
         if pressed.is_some() {
             buttons.push(rect);
