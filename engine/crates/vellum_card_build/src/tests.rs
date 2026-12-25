@@ -390,7 +390,7 @@ fn a_new_file_is_listed_with_no_other_edit() {
     );
     let after = crate_source(&dir, &store).unwrap();
     for line in [
-        "#[path = \"../crate/apc\"]\npub mod apc {",
+        "#[allow(clippy::doc_markdown)]\n#[path = \"../crate/apc\"]\npub mod apc {",
         "    pub mod island;",
         "    &apc::fire_ice::CARD,\n    &lea::island::CARD,\n    &lea::plains::CARD,",
         "#[cfg(clippy)]\nconst _: () = lea::island::CARD.assert_well_formed();",

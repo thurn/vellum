@@ -388,6 +388,9 @@ fn set_crate_source_for_files(
             if open.is_some() {
                 tree.push_str("}\n");
             }
+            // A card file's header is the card as printed, so a name such as `MacCready` or a
+            // word of its text cannot be put in backticks, which `doc_markdown` asks for.
+            writeln!(tree, "#[allow(clippy::doc_markdown)]").unwrap();
             // An inline module's path is the directory its file modules are read from.
             writeln!(tree, "#[path = {:?}]", format!("{from_out}/{}", file.set)).unwrap();
             writeln!(tree, "pub mod {} {{", file.set).unwrap();
