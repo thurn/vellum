@@ -139,3 +139,25 @@ fn blood_moon_and_life_and_limb_loop_applies_in_timestamp_order() {
     ]);
     vellum_scenario::run(&CARDS, &SCENARIO).unwrap();
 }
+
+#[test]
+fn a_cavern_that_chose_no_type_pays_for_no_creature_spell() {
+    // The setup puts the Cavern onto the battlefield, so it chose no creature type, as a
+    // land that became a copy of one has none. Shapesharer is a changeling.
+    use vellum_cards::{CARDS, names};
+    use vellum_scenario::{Action, Live, P0, Scenario};
+    let offered = |other: &'static str| {
+        let scenario = Scenario::new("A changeling and a Cavern with no chosen type")
+            .battlefield(P0, &[names::CAVERN_OF_SOULS, other])
+            .hand(P0, &[names::SHAPESHARER]);
+        let mut live = Live::new(&CARDS, &scenario).unwrap();
+        let Ok(vellum_engine::Step::Decide(d)) = live.position(Action::pass(P0)) else {
+            panic!("P0 has priority");
+        };
+        live.picks(&d)
+            .iter()
+            .any(|(_, a)| matches!(a, Action::Cast { .. }))
+    };
+    assert!(offered(names::ISLAND), "the Island pays the blue");
+    assert!(!offered(names::MOUNTAIN), "only the Cavern could pay it");
+}

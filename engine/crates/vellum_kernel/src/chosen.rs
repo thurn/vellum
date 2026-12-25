@@ -32,6 +32,15 @@ use crate::table::GameTable;
 /// ([`ChosenValue::candidates`]).
 pub const ANOTHER: u8 = u8::MAX;
 
+/// The number that stands for no creature type chosen, as for a permanent that became a copy of
+/// Cavern of Souls and so chose nothing as it entered. It is no candidate, so
+/// [`ChosenValue::of_number`] reads no creature type from it and nothing is of that type, not
+/// even a changeling (see [CR 607.2d]): "The second ability refers only to a choice made as a
+/// result of the first ability."
+///
+/// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+pub const NONE_CHOSEN: u8 = ANOTHER - 1;
+
 /// The basic land types in the order a choice of one offers them, the order of the mana each
 /// one's intrinsic ability makes ([`vellum_card::BasicLandTypes`]), by name (see
 /// [CR 205.3i]): "Of that list, Forest, Island, Mountain, Plains, and Swamp are the basic land
@@ -233,8 +242,12 @@ impl<L: Layout> ChosenValue<L> {
                 TextWord::of_number(n)?;
                 ChosenValue::Word(n)
             }
-            ChosenKind::CreatureType => ChosenValue::CreatureType(named),
-            ChosenKind::PlaneswalkerType => ChosenValue::PlaneswalkerType(named),
+            ChosenKind::CreatureType => {
+                (n != NONE_CHOSEN).then_some(ChosenValue::CreatureType(named))?
+            }
+            ChosenKind::PlaneswalkerType => {
+                (n != NONE_CHOSEN).then_some(ChosenValue::PlaneswalkerType(named))?
+            }
             ChosenKind::Player | ChosenKind::Opponent => ChosenValue::Player(Seat::try_new(n)?),
             ChosenKind::BasicLandType => {
                 BASIC_LAND_TYPES.get(usize::from(n))?;

@@ -21,7 +21,7 @@ pub mod marks;
 
 use vellum_card::{AlsoPays, CardDef, Duration, ManaColor, ManaRestriction};
 
-use crate::chosen::ANOTHER;
+use crate::chosen::NONE_CHOSEN;
 use crate::event::Event;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -140,7 +140,7 @@ pub struct RememberedMana<L: Layout = Small> {
     /// What it may be spent on, and what it does to the spell it pays for.
     pub restriction: RestrictionId,
     /// The creature type its source had chosen as it made the mana, by the game's number of
-    /// it ([`crate::chosen::ChosenValue::number`]), or [`ANOTHER`] for a type no card of the
+    /// it ([`crate::chosen::ChosenValue::number`]), or [`crate::chosen::ANOTHER`] for a type no card of the
     /// game names or a source that had chosen none: read only by a restriction to spells of
     /// the chosen type. A marker of kept mana has no restriction to read it, and holds here
     /// how much mana of its color it marks ([`State::add_kept_mana`]).
@@ -194,7 +194,7 @@ impl<L: Layout> Default for RememberedMana<L> {
         RememberedMana {
             color: ManaColor::Colorless,
             restriction: RestrictionId::default(),
-            chosen_type: ANOTHER,
+            chosen_type: NONE_CHOSEN,
             marks: 0,
             source: L::Card::default(),
             maker: None,
@@ -204,8 +204,8 @@ impl<L: Layout> Default for RememberedMana<L> {
 
 impl<L: Layout> RememberedMana<L> {
     /// The value a restriction to "the chosen type" reads when the source chose no creature
-    /// type: one no spell has but by having every creature type.
-    pub const NO_TYPE: u8 = ANOTHER;
+    /// type: no spell has it.
+    pub const NO_TYPE: u8 = NONE_CHOSEN;
 }
 
 /// The mana restrictions the cards of one game name, numbered in order of first appearance. A
