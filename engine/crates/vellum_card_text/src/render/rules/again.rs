@@ -3,7 +3,7 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use crate::continuous::{Governed, PermanentRule, TriggerCause, TriggerSources};
+use crate::continuous::{Governed, PermanentRule, RuleChange, TriggerCause, TriggerSources};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -108,9 +108,27 @@ impl Ctx {
                 )
             }
             PermanentRule::ActivateLoyaltyTwice => format!(
-                "{who} may activate loyalty abilities of {} twice this turn rather than only once",
+                "{who} may activate the loyalty abilities of {} twice each turn rather than only \
+                 once",
                 self.objects(permanents)
             ),
         }
+    }
+
+    /// The same rule as an effect starts it, which says "this turn" where a static ability says
+    /// "each turn".
+    pub(in super::super) fn loyalty_twice_this_turn(&mut self, rule: &RuleChange) -> Option<String> {
+        let Governed::OfPermanents {
+            permanents,
+            rule: PermanentRule::ActivateLoyaltyTwice,
+        } = rule.what
+        else {
+            return None;
+        };
+        let who = self.player(rule.players);
+        Some(format!(
+            "{who} may activate loyalty abilities of {} twice this turn rather than only once",
+            self.objects(permanents)
+        ))
     }
 }

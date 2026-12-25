@@ -147,7 +147,10 @@ pub(super) fn entering<L: Layout>(
     mut entry: Entry<L>,
     taken: Option<copying::Taken<L>>,
 ) -> Result<Entry<L>, Full> {
-    let copied = taken.map(|(values, _)| values);
+    // A meld card enters as the combined back face the meld instruction gave it, which is no
+    // choice of its own (see CR 713.6: "those cards enter the battlefield as a single permanent
+    // with their back faces up"), so it gets that face's loyalty counters and replacements.
+    let copied = (taken.map(|(values, _)| values)).or_else(|| selected_copy(sink, slot));
     let controller = entering_player(s, slot, entry.controller);
     if let Some(types) = entry.counters_if {
         entry = counters_if(s, t, slot, entry, copied, controller, types)?;
