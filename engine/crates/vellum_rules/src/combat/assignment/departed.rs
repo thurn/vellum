@@ -75,7 +75,8 @@ pub(crate) fn settle_exact<L: Layout>(
         let among = recipients(s, source);
         let mut given = 0;
         for share in shares.iter().filter(|share| share.source == source) {
-            if share.target.is_some_and(|target| !among.contains(target)) {
+            // An attacker assigning as though it weren't blocked names itself.
+            if (share.target).is_some_and(|to| to != source && !among.contains(to)) {
                 return false;
             }
             given += share.amount.to_u64();

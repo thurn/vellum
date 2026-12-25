@@ -10,6 +10,7 @@ use super::{class_of, declare_attacker, eligible_attackers};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
+use crate::replacement::event::Sink;
 use crate::state::{Pending, State};
 use crate::table::GameTable;
 
@@ -44,6 +45,7 @@ pub(super) fn offers_attack_all<L: Layout>(
 pub(super) fn attack_all<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     slot: L::Slot,
 ) -> Result<(), Full> {
     let single_target = declared_targets(s, t)?.len() == 1;
@@ -57,12 +59,22 @@ pub(super) fn attack_all<L: Layout>(
         for i in 0..s.battlefield().len() {
             let member = s.battlefield()[i];
             if class.contains(member) {
-                declare_attacker(s, t, s.permanent_at(member).expect("an eligible attacker"))?;
+                declare_attacker(
+                    s,
+                    t,
+                    sink,
+                    s.permanent_at(member).expect("an eligible attacker"),
+                )?;
             }
         }
         s.ask(Pending::DeclareAttackers { attacker: None });
     } else {
-        declare_attacker(s, t, s.permanent_at(slot).expect("an eligible attacker"))?;
+        declare_attacker(
+            s,
+            t,
+            sink,
+            s.permanent_at(slot).expect("an eligible attacker"),
+        )?;
         let next = if single_target { None } else { Some(slot) };
         s.ask(Pending::DeclareAttackers { attacker: next });
     }

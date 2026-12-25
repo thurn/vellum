@@ -63,6 +63,35 @@ pub const HERO_SCENARIOS: &[Scenario] = &[
             THEM.has(Zone::Graveyard, GROUND, 1),
             THEM.life(20),
         ]),
+    // Rhox assigns its damage to the player as though it weren't blocked, which leaves its own
+    // blocker without lethal damage. Only an attacker with trample has to assign that first
+    // (CR 702.19b), but the division counted Rhox as one, and then the creature with two
+    // blockers had no legal way to divide its damage.
+    Scenario::new("Rhox assigned as though unblocked doesn't restrict another attacker's damage")
+        .interaction(&[names::RHOX])
+        .battlefield(P0, &[HERO, names::RHOX, GROUND])
+        .battlefield(P1, &[FLIER, names::GRIZZLY_BEARS, names::SAVANNAH_LIONS])
+        .actions(&[
+            START,
+            ME.passes(),
+            ME.attacks_with(names::RHOX),
+            ME.attacks_with(GROUND),
+            ME.attacks_with(HERO),
+            block(FLIER),
+            block_target(names::RHOX),
+            block(names::GRIZZLY_BEARS),
+            block_target(GROUND),
+            block(names::SAVANNAH_LIONS),
+            block_target(GROUND),
+            ME.yes(),
+            ME.answers(DecisionKind::DamageDivision, Pick::Number { n: 2 }),
+            END,
+            // 5 from Rhox and 1 from the Hero, which nothing blocked.
+            THEM.life(14),
+            THEM.controls(FLIER, 1),
+            THEM.has(Zone::Graveyard, names::GRIZZLY_BEARS, 1),
+            THEM.controls(names::SAVANNAH_LIONS, 1),
+        ]),
     Scenario::new("a band accepts no second creature without banding")
         .battlefield(P0, &[HERO, GROUND, FLIER])
         .actions(&[

@@ -9,8 +9,8 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{
-    Ability, AbilityIx, Chosen, ChosenKind, CostAction, CostPart, ManaColor, ObjectAbility, Prompt,
-    Purpose,
+    Ability, AbilityIx, AbilityKind, Chosen, ChosenKind, CostAction, CostPart, ManaColor,
+    ObjectAbility, Prompt, Purpose,
 };
 use crate::decision::{Candidates, Decision, DecisionKind, Opt};
 use crate::fixed::Full;
@@ -41,7 +41,9 @@ use super::solver::lowest_kind;
 /// Whether the permanent in `slot` may have to make its mana before an outlet is activated in
 /// the same payment: an outlet could sacrifice it (it is in `fodder`), or the amount it makes
 /// is counted from the game, so sacrificing another permanent could lower it, as sacrificing a
-/// creature lowers "Add {G} for each creature you control". See [CR 605.3a]: "A player may
+/// creature lowers "Add {G} for each creature you control". So may the mana that an effect gives
+/// it be gone once the outlet has sacrificed what the effect is from: a nonbasic land makes {R}
+/// only while a creature with "Nonbasic lands are Mountains" is there. See [CR 605.3a]: "A player may
 /// activate an activated mana ability whenever they have priority, whenever they are casting a
 /// spell or activating an ability that requires a mana payment, or whenever a rule or effect
 /// asks for a mana payment".
@@ -58,6 +60,24 @@ pub(crate) fn floats_first<L: Layout>(
             let mut terms = printed.product().iter();
             terms.any(|term| !matches!(term.amount, Amount::Fixed(_)))
         })
+        || mana_from_effect(s, t, slot) && gives_effects(s, t, fodder)
+}
+
+/// Whether an effect changed the mana that the permanent in `slot` makes: its land types, or a
+/// mana ability it was given.
+fn mana_from_effect<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    s.definition(slot).facts(t).land_mana != s.intrinsic_mana(t, slot)
+        || s.abilities(t, slot).any(|(ability, printed)| {
+            let own = matches!(ability, ObjectAbility::Own(_) | ObjectAbility::Merged(..));
+            !own && printed.kind() == AbilityKind::Mana
+        })
+}
+
+/// Whether one of `permanents` has a static ability, which stops as it leaves the battlefield.
+fn gives_effects<L: Layout>(s: &State<L>, t: &GameTable, permanents: Bitboard<L::Slot>) -> bool {
+    !permanents
+        .filter(|slot| (s.abilities(t, slot)).any(|(_, a)| a.kind() == AbilityKind::Static))
+        .is_empty()
 }
 
 /// The permanents `player` may choose to pay `a`'s outlet cost part: those

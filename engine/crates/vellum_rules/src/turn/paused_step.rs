@@ -17,6 +17,7 @@
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 
 use crate::bitboard::Bitboard;
+use crate::continuous::layers;
 use crate::decision::{Answers, Decision};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
@@ -154,6 +155,9 @@ pub fn replay_to_question<'a, L: Layout>(
     let _ = sink.asking.take_hidden();
     let _ = sink.asking.take_enter_as_copy();
     ran?;
+    // The question may be asked before the engine's loop refreshes the layers, and a viewer reads
+    // characteristics and rules from this position.
+    layers::refresh(spare, t, sink)?;
     match seen {
         Some(seen) => seen.extend(sink.take_from(mark)),
         None => sink.truncate(mark),

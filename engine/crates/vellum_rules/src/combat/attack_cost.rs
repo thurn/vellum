@@ -303,7 +303,8 @@ pub(super) fn attacking_at_a_cost<L: Layout>(
 ) -> u64 {
     let walkers = planeswalkers_may_cost(t);
     let paying = attackers.filter(|slot| match s.object(slot).attack_target() {
-        Some(AttackTarget::Player(_)) => true,
+        // A player who left as attackers were declared costs nothing to attack.
+        Some(AttackTarget::Player(player)) => s.players().contains(player),
         Some(AttackTarget::Planeswalker(_)) => walkers,
         Some(AttackTarget::Battle(_) | AttackTarget::Removed) | None => false,
     });
@@ -513,16 +514,14 @@ fn total_with<L: Layout>(
         x: 0,
         hybrid: Hybrid::NONE,
     };
-    let several = s.defending_players().count() > 1;
     let walkers = planeswalkers_may_cost(t);
     let target = |slot| match moved {
         Some((chosen, to)) if chosen == slot => Some(to),
         _ => s.object(slot).attack_target(),
     };
     for player in s.players_in_turn_order(s.defending_players()) {
-        let facing = attackers.filter(
-            |slot| matches!(target(slot), Some(AttackTarget::Player(p)) if !several || p == player),
-        );
+        let facing = attackers
+            .filter(|slot| matches!(target(slot), Some(AttackTarget::Player(p)) if p == player));
         let n = s.count_objects(facing);
         if n > 0 {
             sum = plus(sum, times(attack_cost(s, t, player)?, n)?)?;

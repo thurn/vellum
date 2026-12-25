@@ -308,7 +308,7 @@ fn advance<L: Layout>(
             stall_full(s, x, Full::here());
             continue;
         }
-        debug_assert!(!d.is_empty());
+        debug_assert!(!d.is_empty(), "a decision with no candidates: {d:?}");
         let priority = d.kind == DecisionKind::Priority;
         let forced = (d.len() == 1 || only_idle(s, t, &d))
             && (priority || s.profile().stops != Stops::Forced)

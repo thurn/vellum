@@ -23,7 +23,7 @@ use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Reason, Sink};
 use crate::state::{AbilityTarget, CastKind, CastStep, Casting, StackEntry, State, Target};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// Keeps the open question of `c`, or takes the casting back, once another player has left.
 /// `before` is the question as it was before they left, and `kept` says that everything the
@@ -144,6 +144,10 @@ fn take_back<L: Layout>(
         CastKind::Spell(_) => {
             let spell = top(s).spell().and_then(|spell| s.spell(spell));
             let spell = spell.expect("the spell being cast");
+            // What was chosen to reduce its cost stays on the battlefield, no longer chosen.
+            if t.can(Capability::UsesPermanentToCast) {
+                s.forget_reduced(spell.into());
+            }
             super::unstack(s, t, sink, spell, c.from)?;
             event::move_one(s, t, sink, spell.slot(), c.from, Reason::Effect)?;
             s.settle_question();

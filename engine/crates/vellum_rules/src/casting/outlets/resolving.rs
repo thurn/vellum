@@ -8,7 +8,7 @@ use crate::decision::Opt;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
-use crate::mana::{self, Made};
+use crate::mana::{self, Made, Paying};
 use crate::profile::Payment;
 use crate::resolution::Resolution;
 use crate::state::FirstColors;
@@ -22,13 +22,16 @@ use super::{
 };
 
 /// Asks `player` for the objects and the colors of the outlet that ability `outlet.1` of the
-/// permanent in `outlet.0` is, each leaving `remaining` payable, and activates it.
+/// permanent in `outlet.0` is, each leaving `remaining` payable, and activates it. `paying` is
+/// what the resolving payment is for. It isn't read from the stack, which the resolving entry
+/// has left and which may hold nothing.
 pub(super) fn activate_resolving<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     player: Seat,
     (slot, ability): (L::Slot, ObjectAbility),
     remaining: PaymentCost<L>,
+    paying: Paying<L>,
     keeps: Keeps<'_, L>,
 ) -> crate::card::Flow {
     let t = game.table;
@@ -36,7 +39,8 @@ pub(super) fn activate_resolving<L: Layout>(
     let greedy = payment == Payment::Greedy;
     let mut paid = Bitboard::EMPTY;
     let o = loop {
-        let ways = ways(game.state, t, player, slot, ability, paid, Bitboard::EMPTY);
+        let none = Bitboard::EMPTY;
+        let ways = ways(game.state, t, player, slot, ability, paid, none, paying);
         if let Some((o, n)) = evidence::collecting(&ways) {
             let options = evidence::options(game.state, t, player, o, n, paid, remaining, keeps)?;
             let option = if let Some(option) = evidence::forced(options.as_slice(), greedy) {

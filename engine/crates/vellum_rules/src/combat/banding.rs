@@ -9,6 +9,7 @@ use crate::decision::{OPTIONS, Opt};
 use crate::filter::{Evaluate, Filter};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
+use crate::replacement::event::Sink;
 use crate::state::{Memo, Pending, State};
 use crate::table::GameTable;
 use vellum_kernel::reference::Permanent;
@@ -139,11 +140,12 @@ fn has_quality<L: Layout>(
 pub(super) fn attack<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     attacker: Permanent<L>,
     first: L::Slot,
 ) -> Result<(), Full> {
     s.remember(attacker.slot(), Memo::CombatBand(first))?;
-    declare_attacker(s, t, attacker)?;
+    declare_attacker(s, t, sink, attacker)?;
     let aiming = if first == attacker.slot() {
         Some(first)
     } else {

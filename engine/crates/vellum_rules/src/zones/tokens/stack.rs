@@ -2,7 +2,9 @@
 //!
 //! Implements: none. Layout optimization for identical battlefield tokens in `State<Large>`.
 
-use vellum_card::{AbilityKind, Effect, Objects, Subtype, Supertypes, Types};
+use vellum_card::{
+    AbilityKind, Effect, Governed, Objects, RuleChange, Subtype, Supertypes, Types, When,
+};
 use vellum_kernel::event::Sink;
 use vellum_kernel::reference::Permanent;
 use vellum_kernel::stacks::{TokenMerge, TokenMultiplicity as _};
@@ -13,14 +15,20 @@ use crate::query::Copiable;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 
+/// Whether `rule`, a rule change of a token's own, says the same of a stack of such tokens as of
+/// each of them: that the creature itself can't block, which no count or choice enters into.
+const fn holds_of_each(rule: &RuleChange) -> bool {
+    matches!(rule.what, Governed::Block(Objects::This)) && matches!(rule.when, When::Never)
+}
+
 /// Whether a batch of identical tokens with copiable values `what` may be represented as one
 /// stacked pool slot in layout `L`.
 ///
 /// Always `false` in `Small`, and in a `Large` game whose table has token stacks switched off
-/// ([`GameTable::without_batches`]). Otherwise, in `Large`, plain, keyword, activated, triggered, and self-only
-/// static (`Objects::This`) tokens stack; tokens with non-self layer static abilities,
-/// replacement effects, rule changes, or `Capability::ChoosesAsEnters` (such as Auras) allocate
-/// individual slots.
+/// ([`GameTable::without_batches`]). Otherwise, in `Large`, plain, keyword, activated, triggered,
+/// and self-only static (`Objects::This`) tokens stack, and so do those that can't block. Tokens
+/// with non-self layer static abilities, replacement effects, other rule changes, or
+/// `Capability::ChoosesAsEnters` (such as Auras) allocate individual slots.
 #[allow(
     clippy::disallowed_methods,
     reason = "inspecting a token's definition before creation to check stackability"
@@ -33,7 +41,8 @@ pub(crate) fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
     if t.can(Capability::GrantsEntryChoice) {
         return false;
     }
-    if !what.may_replace(t).is_empty() || !what.rules(t).is_empty() {
+    if !what.may_replace(t).is_empty() || !what.rules(t).iter().all(|id| holds_of_each(t.rule(id)))
+    {
         return false;
     }
     // Auras set `Capability::ChoosesAsEnters` because each entering Aura chooses a host.
@@ -52,7 +61,7 @@ pub(crate) fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
         a.layer()
             .is_some_and(|spec| !matches!(spec.affected, Objects::This))
             || a.replacement().is_some()
-            || a.rule().is_some()
+            || a.rule().is_some_and(|rule| !holds_of_each(rule))
             || a.kind() == AbilityKind::ManaChange
     };
     if what.face(t).abilities.iter().any(blocks_stack) {

@@ -56,7 +56,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _, Queue as _};
-use crate::replacement::event::Sink;
+use crate::replacement::event::{self, Reason, Sink};
 use crate::state::{
     CastKind, CastStep, Casting, Memo, Pending, StackEntry, StackItem, State, Zone,
 };
@@ -64,6 +64,7 @@ use crate::table::{Capability, GameTable, OutletCost, outlet_part};
 use vellum_kernel::memos::Link;
 
 use super::costs::{Payability, total_cost};
+use super::outlets::simulate;
 use super::parts;
 use super::steps::top;
 use super::targets::costs as target_costs;
@@ -503,9 +504,27 @@ pub(super) fn refusal<L: Layout>(
     if keyword.up_to() {
         refused = tries(0, Bitboard::EMPTY)?;
     }
-    for candidate in candidates(s, t, player, slot, reduced).sorted(|slot| slot) {
+    let candidates = candidates(s, t, player, slot, reduced);
+    if candidates.is_empty() {
+        return Some(refused);
+    }
+    // The reduction is read with the spell on the stack (see CR 601.2a and see CR 601.2f). A
+    // creature whose power counts the cards of graveyards can be smaller then than while the
+    // card is still in one. A mana value doesn't change so.
+    let announced = match keyword.measure() {
+        ReducedBy::ManaValue => None,
+        ReducedBy::Power => {
+            let moved = simulate(s, t, |after, sink| {
+                event::move_one_by(after, t, sink, player, slot, Zone::Stack, Reason::Cast)
+            });
+            // Without room for the copy, the cast itself finds the layout full.
+            moved.ok()
+        }
+    };
+    let announced = announced.as_ref().unwrap_or(s);
+    for candidate in candidates.sorted(|slot| slot) {
         // A candidate whose reduction pays leaves nothing refused.
-        let by = amount(s, t, keyword, candidate);
+        let by = amount(announced, t, keyword, candidate);
         refused = tries(by, kept_slot(s, t, player, keyword, candidate))?;
     }
     Some(refused)

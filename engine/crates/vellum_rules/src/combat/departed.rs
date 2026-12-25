@@ -14,6 +14,7 @@ use super::{attack_choices, attack_decision, block_cost, block_decision, blocks_
 use super::{blocking_player, can_declare_attackers, defenders};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
+use crate::decision::{Opt, interchangeable};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -22,8 +23,8 @@ use crate::state::{AttackTarget, Pending, State};
 use crate::table::GameTable;
 
 /// Goes on with the attack declaration, `attacker` being the creature whose defender is still
-/// to choose. An active player who left declares no more attackers. A creature that left is no
-/// longer asked about.
+/// to choose. An active player who left declares no more attackers. A creature that left, or that
+/// can't be part of a legal attack any more, is no longer asked about.
 pub(crate) fn settle_attack<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -33,7 +34,13 @@ pub(crate) fn settle_attack<L: Layout>(
         s.settle_question();
         return Ok(());
     }
-    let attacker = attacker.filter(|&slot| s.object(slot).is_attacking());
+    let mut attacker = attacker.filter(|&slot| s.object(slot).is_attacking());
+    if let Some(slot) = attacker
+        && !may_still_attack(s, t, slot)?
+    {
+        withdraw(s, Bitboard::single(slot));
+        attacker = None;
+    }
     // Until its defender is chosen, a creature attacks the first defending player, who may be
     // the one who left. With one defending player remaining, nothing else sets it.
     if let Some(slot) = attacker
@@ -54,6 +61,22 @@ pub(crate) fn settle_attack<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// Whether the creature in `slot`, just chosen to attack, could be chosen now that a player has
+/// left. One that can't attack alone was perhaps chosen only because another creature could
+/// attack the player who left beside it, and what it costs to attack the others may leave it
+/// alone (see CR 508.1c).
+fn may_still_attack<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Result<bool, Full> {
+    let mut before = s.clone();
+    withdraw(&mut before, Bitboard::single(slot));
+    before.ask(Pending::DeclareAttackers { attacker: None });
+    let offered = attack_decision(&before, t, None)?;
+    Ok(offered.candidates.options().any(|option| match option {
+        // One creature stands for those like it.
+        Opt::Attack { slot: other, .. } => other == slot || interchangeable(&before, other, slot),
+        _ => false,
+    }))
 }
 
 /// Goes on with the block declaration, `blocker` being the creature whose attacker is still to

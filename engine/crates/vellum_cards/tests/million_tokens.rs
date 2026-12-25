@@ -765,3 +765,30 @@ fn a_graveyard_replacement_leaves_scute_swarm_triggers_batched() {
 
     assert_eq!(total_by_name(&t, &s, names::SCUTE_SWARM), 2_000);
 }
+
+/// Each Troubling Tribbles makes a copy of itself at its controller's upkeep, so they double each
+/// turn. "This creature can't block" holds of a whole stack of them, so they share slots. Each had
+/// a slot of its own before, and in a seeded game they filled the 2,048 of `Large` and stalled it.
+#[test]
+fn troubling_tribbles_double_past_the_slots_of_a_large_game() {
+    let (t, mut s) = large_game(
+        &[(1, names::TROUBLING_TRIBBLES), (80, names::FOREST)],
+        &[(80, names::PLAINS)],
+    );
+    let p0 = Seat::P0;
+    put_card(&t, &mut s, p0, names::TROUBLING_TRIBBLES, Zone::Battlefield);
+    let mut x = Scratch::new();
+    for upkeep in 1..=16u32 {
+        let turn = s.turn().number();
+        while s.turn().number() < turn + 2 || s.turn().step() != TurnStep::PrecombatMain {
+            match next(&mut s, &t, &mut x, &mut Replay) {
+                Step::Decide(_) => apply(&mut s, &t, &mut x, &mut Replay, Choice(0)),
+                Step::Over(o) => panic!("upkeep {upkeep}: {o:?} {:?}", x.capacity_stall()),
+            }
+        }
+        assert_eq!(
+            total_by_name(&t, &s, names::TROUBLING_TRIBBLES),
+            1 << upkeep
+        );
+    }
+}

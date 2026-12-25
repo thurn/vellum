@@ -10,8 +10,9 @@ mod tests;
 use crate::bitboard::Bitboard;
 use crate::filter::{Evaluate, Filter};
 use crate::ids::{CardId, Seat, Slot, SlotId};
-use crate::layout::{Layout, Queue, Small};
+use crate::layout::{Layout, Queue, Seating as _, Small};
 use crate::player_set::PlayerSet;
+use crate::profile::Limits;
 use crate::rng::SplitMix64;
 use crate::state::{
     Derived, Flag, Object, Pending, PendingTrigger, Player, StackEntry, State, Turn, Zone, ZoneKey,
@@ -166,6 +167,13 @@ impl<'a, L: Layout> Observation<'a, L> {
 
     pub fn turn(&self) -> &'a Turn {
         self.state.turn()
+    }
+
+    /// Whether this turn has used up at least half of the decisions that search and random games
+    /// allow it ([`Limits::DEFAULT`]), for the seats dealt into the game.
+    pub fn is_long_turn(&self) -> bool {
+        let seats = self.state.seating.seated().count();
+        self.state.budgets().decisions >= Limits::DEFAULT.decisions_for(seats) / 2
     }
 
     /// The player chosen to take the first turn; none while the coin flip's winner chooses.

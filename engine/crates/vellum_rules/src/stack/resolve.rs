@@ -20,6 +20,7 @@ use crate::PlayerSet;
 use crate::card::{Ability, CastingKind, CastingOption, Face, FaceIx, Stop};
 use crate::casting;
 use crate::chance;
+use crate::continuous::layers;
 use crate::decision::{Answers, Choice, Decision, Outcome, StallReason};
 use crate::fixed::Full;
 use crate::game::Game;
@@ -407,7 +408,9 @@ pub(crate) fn replay_to_question<'a, L: Layout>(
     // next `next` call sharing this scratch.
     let _ = sink.asking.take_hidden();
     let _ = sink.asking.take_enter_as_copy();
-    if let Err(full) = paused {
+    // The question may be asked before the engine's loop refreshes the layers, and a viewer reads
+    // characteristics and rules from this position.
+    if let Err(full) = paused.and_then(|_| layers::refresh(spare, t, sink)) {
         sink.truncate(mark);
         return Err(full);
     }

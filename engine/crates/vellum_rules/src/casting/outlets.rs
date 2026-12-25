@@ -300,7 +300,9 @@ fn outcome_keeping<L: Layout>(
 
 /// The ways to pay the cost of the outlet that ability `ability` of the permanent in `slot` is,
 /// taking none of `exclude`: once an object is in `paid`, the one way that takes objects of its
-/// zone ([`crate::table::OutletCost::Forage`]).
+/// zone ([`crate::table::OutletCost::Forage`]). `paying` is what the mana pays for: what its
+/// cost still has to move is no object of an outlet's either.
+#[allow(clippy::too_many_arguments)]
 fn ways<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -309,10 +311,9 @@ fn ways<L: Layout>(
     ability: ObjectAbility,
     paid: Bitboard<L::Slot>,
     exclude: Bitboard<L::Slot>,
+    paying: Paying<L>,
 ) -> Vec<Outlet<L>> {
     let zone = paid.min(|slot| slot).map(|one| s.object(one).zone());
-    // What the cost still has to move is no object of an outlet's either.
-    let paying = Paying::entry(s, t, top(s), false);
     let mut ways = mana::outlets_for(s, t, player, exclude, paying);
     ways.retain(|o| {
         (o.slot, o.ability) == (slot, ability) && zone.is_none_or(|zone| zone == o.chosen.zone)
@@ -477,7 +478,9 @@ fn choose_color<L: Layout>(
     payment: OutletPayment<L>,
     greedy: bool,
 ) -> Result<(), Full> {
-    let ways = ways(s, t, c.player, slot, ability, paid, paid_with_itself(s, t));
+    let paying = Paying::entry(s, t, top(s), false);
+    let exclude = paid_with_itself(s, t);
+    let ways = ways(s, t, c.player, slot, ability, paid, exclude, paying);
     let o = paid_whole(&ways, paid, true).expect("every object chosen");
     loop {
         let cost = payment.remaining();
@@ -547,7 +550,9 @@ pub(super) fn outlet_decision<L: Layout>(
 ) -> Result<Decision<L>, Full> {
     let cost = payment.remaining();
     let (paid, first, ended) = (paid.slots(), paid.first, paid.ended);
-    let ways = ways(s, t, c.player, slot, ability, paid, paid_with_itself(s, t));
+    let paying = Paying::entry(s, t, top(s), false);
+    let exclude = paid_with_itself(s, t);
+    let ways = ways(s, t, c.player, slot, ability, paid, exclude, paying);
     let keeps = casting_keeps(t, c);
     let Some(o) = paid_whole(&ways, paid, ended) else {
         if let Some((o, n)) = evidence::collecting(&ways) {
@@ -613,7 +618,9 @@ pub(super) fn perform_outlet<L: Layout>(
     object: Option<L::Slot>,
 ) -> Result<(), Full> {
     let (paid, first, ended) = (paid.slots(), paid.first, paid.ended);
-    let ways = ways(s, t, c.player, slot, ability, paid, paid_with_itself(s, t));
+    let paying = Paying::entry(s, t, top(s), false);
+    let exclude = paid_with_itself(s, t);
+    let ways = ways(s, t, c.player, slot, ability, paid, exclude, paying);
     let Some(o) = paid_whole(&ways, paid, ended) else {
         if evidence::collecting(&ways).is_some() && option == Some(Opt::Done) {
             return choose_color(
@@ -769,7 +776,8 @@ pub(super) fn pay_resolving<L: Layout>(
             && is_outlet(s, t, slot, ability)
         {
             let game = &mut *game;
-            activate_resolving(game, resolution, player, (slot, ability), remaining, &keeps)?;
+            let outlet = (slot, ability);
+            activate_resolving(game, resolution, player, outlet, remaining, paying, &keeps)?;
         } else {
             let owed = if payment == Payment::Manual {
                 remaining

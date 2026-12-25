@@ -6,6 +6,66 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Fuzzed games stopped at a question or a payment with no legal answer.** The
+  random Commander and two-player games found ten causes:
+
+  - Mammoth Bellow and other cards with harmonize were offered for a reduction
+    that shrank once they were cast. Tarmogoyf's power counts the card while it
+    is still in the graveyard. `reduced::refusal` now reads the power with the
+    card on the stack (CR 601.2f).
+
+  - Phyrexian Altar and other mana abilities that sacrifice a permanent stopped
+    the game when they paid for something that was resolving with the stack
+    empty. The payment read what the mana was for from the top of the stack.
+    `outlets::ways` is now told.
+
+  - A spell was offered because a nonbasic land makes {R} under Magus of the
+    Moon, but the payment never offered to tap the land before Phyrexian Altar
+    sacrificed the Magus. `floats_first` now counts mana that an effect gives.
+
+  - With a card with banding in the game, no division of combat damage was legal
+    once Rhox had assigned its damage as though it weren't blocked. Rhox was
+    held to the rule for trample, that its blockers are assigned lethal damage
+    first. Its share now names Rhox itself, which sets it apart.
+
+  - Mogg Flunkies was still declared as an attacker after the player its company
+    could attack for free had left, and Propaganda made two attackers too
+    expensive. `settle_attack` now asks whether it could still be chosen.
+
+  - Attackers of a player who had left were charged Propaganda's cost for the
+    one defending player who remained.
+
+  - A creature chosen to reduce a spell's cost stayed marked for that spell
+    after the casting was taken back.
+
+  - The position shown while a question is open could have out-of-date
+    continuous effects. When a card with miracle was drawn in the draw step, the
+    app's view read them and stopped the game ("rules read while dirty"). The
+    three replays behind that position, such as `resolve::replay_to_question`,
+    now recompute them.
+
+  - Troubling Tribbles copies itself each upkeep, and each token took a slot of
+    its own until the 2,048 of the `Large` layout ran out. A token with any rule
+    change was refused a shared slot. `can_stack` now allows "This creature
+    can't block", which holds of every token in a stack.
+
+  - Declaring an attacker noted what kind of creature attacked before the
+    effects on attacking creatures were computed. Fearless Swashbuckler
+    attacking beside Orcish Oriflamme stopped the game. `declare_attacker` now
+    computes them first.
+
+  Guards: scenarios in
+  `engine/crates/vellum_cards/src/library/casting/harmonize.rs`,
+  `engine/crates/vellum_cards/src/library/keywords/banding.rs`,
+  `engine/cards/cards_2000/inv/phyrexian_altar.rs` and
+  `engine/cards/cards_2025_h1/dft/fearless_swashbuckler.rs`, the tests in
+  `engine/crates/vellum_rules_tests/tests/all/multiplayer/leave_questions/attack_costs.rs`,
+  `the_position_shown_at_the_question_counts_the_card_drawn` in
+  `engine/crates/vellum_rules_tests/tests/all/miracle.rs`, and
+  `troubling_tribbles_double_past_the_slots_of_a_large_game` in
+  `engine/crates/vellum_cards/tests/million_tokens.rs`. The mark left by a
+  casting taken back has no small case. The Commander fuzzer checks for it.
+
 - **A face-down permanent offered to turn face up at X = 0 could not be paid for
   with mana kept for costs that contain {X}.** The engine panicked with "a cost
   offered is payable". The offer saw the {X} in the cost, but `with_x` in

@@ -166,7 +166,9 @@ pub struct LethalAssignment<L: Layout = Small> {
 }
 
 /// An exact amount assigned in the current combat damage step. A missing target denotes
-/// the player or planeswalker attacked by the source.
+/// the player or planeswalker attacked by the source. So does the source itself, which says
+/// that the source assigns its damage as though it weren't blocked: no blocker of it has to be
+/// assigned lethal damage first, as one of an attacker with trample does.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct DamageShare<L: Layout = Small> {
     pub source: L::Slot,
