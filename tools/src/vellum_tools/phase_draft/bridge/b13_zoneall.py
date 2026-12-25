@@ -18,7 +18,7 @@ from ..build import Build
 from ..library_shuffle import MERGED
 from ..node import Node, Unsupported, items, tag
 from ..registry import EFFECTS, Reader
-from ..targets import typed_filters
+from ..targets import all_of, typed_filters
 from . import b12_graveyard_moves as graveyards
 
 # Whose graveyard a sentence names, with the target it adds and the players it means.
@@ -93,7 +93,9 @@ def graveyard_to_exile(value: object, code: Node, build: Build) -> str:
             if not (isinstance(p, dict) and p.get("type") == "Owned")
         ]
         every = rest.get("type_filters") == ["Card"]
-        filter_ = "Filter::Any" if every else graveyards.typed_cards(rest, build)[1]
+        filter_ = (
+            "Filter::Any" if every else all_of(graveyards.typed_cards(rest, build)[1])
+        )
         players = named_players(code, build, not every)
         if (owner == "Opponent") != (players == "Players::EachOpponent"):
             raise reject("target.properties", "the owner differs from the text")
