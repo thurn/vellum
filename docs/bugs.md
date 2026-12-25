@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- When a cost with Phyrexian symbols gained a symbol of another color, such as a
+  {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A
+  cost kept only how many of its symbols were Phyrexian, and took the first
+  color it had as theirs. It now keeps their color where it has another color
+  too. Guard: `adding_symbols_of_another_color_keeps_the_color` in
+  `vellum_card/src/mana/phyrexian.rs`, and both ways to add two costs take their
+  hybrid symbols from `ManaCost::hybrid_plus`.
+
 - After a player was told they may activate Kaito, Dancing Shadow's loyalty
   abilities twice this turn, an opponent who gained control of Kaito and could
   activate at instant speed was offered the second activation. The effect was

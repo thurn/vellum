@@ -25,6 +25,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Omnath, Locus of All",
+    "scenario": "a revealed card gives mana of its colors, which then turns black",
+    "gap": "XMage asks once how much mana of each color to add. The exporter answers that for mana in any combination of all colors, and not for mana in any combination of a card's own colors, so XMage's test player makes other colors than the scenario chooses."
+  },
+  {
+    "oracle": "xmage",
     "card": "Omnivorous Flytrap",
     "scenario": "generated 12: go to combat with enough card types in the graveyard on the battlefield",
     "gap": "XMage is still waiting for the amounts of the distributed counters when the script gives its next answer ('Must be target amount, but found unknown target'), so the script's answers do not line up."
@@ -4694,12 +4700,6 @@
   },
   {
     "oracle": "forge",
-    "card": "Angelic Intervention",
-    "scenario": "a creature may gain protection from colorless",
-    "gap": "Vellum asks once for colorless or a color. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
-  },
-  {
-    "oracle": "forge",
     "card": "Phantom Carriage",
     "scenario": "generated 7: search for a matching card as the source enters from hand",
     "gap": "Forge asks once for the card of an optional search, where Vellum asks whether to search and then for the card. The harness takes the yes as a pick of the only matching card, so the answer that finds no card is left over and the game ends before the script does."
@@ -4850,5 +4850,11 @@
     "card": "Satoru Umezawa",
     "scenario": "generated 12: activate an ability given to a card in hand after blockers on the battlefield",
     "gap": "XMage asks for a target when Satoru's trigger looks at the top three cards, and the script gives it none, so XMage stops with \"Missing TARGET def\". Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Angelic Intervention",
+    "scenario": "a creature may gain protection from colorless",
+    "gap": "Vellum asks once for colorless or a color. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
   }
 ]

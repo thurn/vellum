@@ -7,6 +7,7 @@ mod hybrid;
 mod life;
 mod monocolored;
 mod payment;
+mod phyrexian;
 mod reduce;
 mod restriction;
 mod terms;
@@ -24,8 +25,8 @@ use crate::filter::Filter;
 /// A mana cost: generic mana plus colored and colorless symbols, hybrid symbols, and any {X}.
 ///
 /// A Phyrexian symbol, such as {B/P}, is held as an ordinary symbol of its color in
-/// `symbols`, and [`ManaCost::phyrexian`] counts how many of the symbols of that color are
-/// Phyrexian ([CR 107.4f]): "Phyrexian mana symbols are colored mana symbols ... A Phyrexian
+/// `symbols`. [`ManaCost::phyrexian`] counts how many of the symbols of one color,
+/// [`ManaCost::phyrexian_color`], are Phyrexian ([CR 107.4f]): "Phyrexian mana symbols are colored mana symbols ... A Phyrexian
 /// mana symbol represents a cost that can be paid either with one mana of its color or by
 /// paying 2 life."
 /// So the mana value and the colors read `symbols` as they would of {B}.
@@ -107,6 +108,7 @@ impl ManaCost {
     #[must_use]
     pub const fn plus(self, other: ManaCost) -> ManaCost {
         let mut sum = self;
+        let (hybrid, generic) = self.hybrid_plus(&other);
         sum.generic = sum.generic.saturating_add(other.generic);
         let mut index = 0;
         while index < sum.symbols.len() {
@@ -114,7 +116,6 @@ impl ManaCost {
             index += 1;
         }
         sum.x = sum.x.saturating_add(other.x);
-        let (hybrid, generic) = sum.hybrid.plus(other.hybrid);
         sum.hybrid = hybrid;
         sum.generic = sum.generic.saturating_add(generic);
         sum
@@ -268,11 +269,14 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
         self.hybrid.phyrexian()
     }
 
-    /// The color of its Phyrexian symbols, by [`ManaColor`] index: the one color among its
-    /// colored symbols. None when it has no Phyrexian symbol, or a hybrid one, which has two.
+    /// The color of its Phyrexian symbols, by [`ManaColor`] index: the one that `hybrid` names,
+    /// or else the one color among its colored symbols. None when it has no Phyrexian symbol, or a hybrid one, which has two.
     pub fn phyrexian_color(&self) -> Option<usize> {
         if self.phyrexian() == 0 || self.hybrid.phyrexian_pair().is_some() {
             return None;
+        }
+        if let Some(named) = self.hybrid.named_phyrexian_color() {
+            return Some(usize::from(named));
         }
         let mut c = 0;
         while c < 5 {

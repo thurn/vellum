@@ -128,11 +128,7 @@ fn take_symbols<S: SymbolCount>(cost: &mut ManaCost<u64, S>, mut left: [u64; 6])
         *left -= taken;
     }
     // A Phyrexian symbol is also one of its color's symbols, so no more are left than those.
-    if let Some(color) = phyrexian {
-        let symbols: u64 = cost.symbols[color].into();
-        let kept = u64::from(cost.phyrexian()).min(symbols);
-        cost.hybrid = (cost.hybrid).with_phyrexian(u8::try_from(kept).unwrap_or(u8::MAX));
-    }
+    *cost = cost.with_phyrexian_among(phyrexian);
     while let Some((color, pair)) = next_hybrid(cost, &left) {
         cost.hybrid = cost.hybrid.without_one(pair);
         left[color] -= 1;
@@ -260,9 +256,16 @@ mod tests {
 
     #[test]
     fn a_phyrexian_symbol_is_reduced_as_its_color() {
+        static WHITE: ManaCost = mana("{W}");
+        static BLACK: ManaCost = mana("{B}");
         assert_eq!(reduced("{B/P}", &FIVE).total(0), 0);
         assert_eq!(reduced("{B/P}", &FIVE).phyrexian(), 0);
         assert_eq!(reduced("{1}{B/P}{B/P}", &FIVE).phyrexian(), 1);
+        let omnath = "{W}{U}{B/P}{R}{G}";
+        let left = |notation| mana(notation).map_generic(u64::from);
+        assert_eq!(reduced(omnath, &WHITE), left("{U}{B/P}{R}{G}"));
+        assert_eq!(reduced(omnath, &BLACK), left("{W}{U}{R}{G}"));
+        assert_eq!(reduced(omnath, &FIVE), left("{0}"));
     }
 
     #[test]

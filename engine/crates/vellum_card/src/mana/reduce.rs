@@ -23,6 +23,7 @@ impl ManaCost {
     #[must_use]
     pub fn reduced_by(self, by: &ManaCost) -> ManaCost {
         let mut cost = self;
+        let phyrexian = self.phyrexian_color();
         let mut excess = u32::from(by.generic);
         for (have, &less) in cost.symbols.iter_mut().zip(&by.symbols) {
             let taken = (*have).min(less);
@@ -43,16 +44,10 @@ impl ManaCost {
             }
         }
         if by.hybrid.has_monocolored() || cost.hybrid.has_monocolored() {
-            return cost.reduced_by_monocolored(by, excess);
+            return (cost.reduced_by_monocolored(by, excess)).with_phyrexian_among(phyrexian);
         }
         cost.generic = u8::try_from(u32::from(cost.generic).saturating_sub(excess)).unwrap_or(0);
-        let colored: u32 = cost.symbols[..5].iter().map(|&n| u32::from(n)).sum();
-        if u32::from(cost.hybrid.phyrexian()) > colored {
-            cost.hybrid = cost
-                .hybrid
-                .with_phyrexian(u8::try_from(colored).unwrap_or(u8::MAX));
-        }
-        cost
+        cost.with_phyrexian_among(phyrexian)
     }
 
     /// The rest of [`ManaCost::reduced_by`] where either cost has monocolored hybrid symbols:

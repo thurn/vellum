@@ -3935,5 +3935,16 @@
     "extra": [
       "card"
     ]
+  },
+  "Omnath, Locus of All": {
+    "reason": "wording",
+    "note": "The card goes into your hand whether or not it is revealed, so one last instruction does what the Oracle text says once for each case. A card in your library is one you own, so its owner's hand is yours.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "owner"
+    ],
+    "order": "look, reveal, add, reveal -> look, reveal, add"
   }
 }

@@ -13,7 +13,8 @@ pub struct Notation {
     pub x: u8,
     /// The word `crate::Hybrid` holds. Its two top bits say what the thirty below count: 0 for
     /// two-color hybrid symbols, three bits a pair in the order of [`HYBRID_PAIRS`],
-    /// [`PHYREXIAN_MODE`] for how many of the symbols are Phyrexian, or with
+    /// [`PHYREXIAN_MODE`] for how many of the symbols are Phyrexian, with their color
+    /// ([`PHYREXIAN_COLOR`]) where the symbols don't settle it, or with
     /// [`HYBRID_PHYREXIAN`] for the pair of the one hybrid Phyrexian symbol, and
     /// [`MONOCOLORED_MODE`] for monocolored hybrid symbols, three bits a color in the order W, U,
     /// B, R, G.
@@ -37,6 +38,12 @@ pub const MOST_MONOCOLORED: u8 = 7;
 pub const MODE_SHIFT: u32 = 30;
 /// The word counts Phyrexian symbols.
 pub const PHYREXIAN_MODE: u32 = 1;
+/// Where the bits of [`PHYREXIAN_COLOR`] begin.
+pub const PHYREXIAN_COLOR_SHIFT: u32 = 4;
+/// Beside [`PHYREXIAN_MODE`] and a count, the color of the Phyrexian symbols, as one more than its
+/// place in the order W, U, B, R, G, in a cost that has a colored symbol of another color, such as
+/// {W}{U}{B/P}{R}{G}. It is 0 where they have the one color among the cost's symbols.
+pub const PHYREXIAN_COLOR: u32 = 0b111 << PHYREXIAN_COLOR_SHIFT;
 /// Beside [`PHYREXIAN_MODE`], that the cost's one Phyrexian symbol is a hybrid one, such as
 /// {R/G/P}: the low four bits are then the place of its pair in [`HYBRID_PAIRS`].
 pub const HYBRID_PHYREXIAN: u32 = 1 << 28;
@@ -80,13 +87,12 @@ const fn pair_of(colors: u8) -> Option<u32> {
 /// their halves in either order, the monocolored hybrid symbols such as `{2/W}`, and the
 /// Phyrexian symbols such as `{B/P}`
 /// ([CR 107.4f](https://yawgatog.com/resources/magic-rules/#R1074f)), up to three of one color
-/// in a cost whose other colored symbols are of that color too, as every printed cost with
-/// them is, or one hybrid Phyrexian symbol such as `{R/G/P}` beside symbols of any color.
+/// in a cost, beside ordinary symbols of any color, as in `{W}{U}{B/P}{R}{G}`, or one hybrid Phyrexian symbol such as `{R/G/P}` beside symbols of any color.
 ///
 /// # Errors
 ///
 /// What is wrong, on anything else: colorless hybrid such as `{C/W}` and snow symbols included,
-/// Phyrexian symbols beside a symbol of another color, a second hybrid Phyrexian symbol or one
+/// Phyrexian symbols of two colors or beside hybrid symbols, a second hybrid Phyrexian symbol or one
 /// beside a hybrid or Phyrexian symbol of another kind, and monocolored hybrid symbols beside
 /// two-color or Phyrexian ones, which no printed cost has.
 pub const fn read(notation: &str) -> Result<Notation, &'static str> {
@@ -247,8 +253,19 @@ impl Halved {
     /// `read`, which has the cost's other symbols, with these.
     const fn into_cost(self, mut read: Notation) -> Result<Notation, &'static str> {
         let mut phyrexian = 0;
+        // The color of the Phyrexian symbols, a place in the order W, U, B, R, G, and what
+        // `PHYREXIAN_COLOR` says for it.
+        let mut color = None;
+        let mut named = 0;
         let mut c = 0;
         while c < 5 {
+            named += 1 << PHYREXIAN_COLOR_SHIFT;
+            if self.phyrexian[c] > 0 {
+                if color.is_some() {
+                    return Err("Phyrexian symbols of two colors");
+                }
+                color = Some((c, named));
+            }
             read.symbols[c] += self.phyrexian[c];
             phyrexian += self.phyrexian[c] as u32;
             c += 1;
@@ -257,11 +274,14 @@ impl Halved {
         if phyrexian > MOST_PHYREXIAN {
             return Err("more Phyrexian symbols than a cost holds");
         }
-        if phyrexian > 0 {
-            if !phyrexian_of_one_color(&read) {
-                return Err("Phyrexian symbols of one color, with no symbol of another");
+        if let Some((color, named)) = color {
+            if read.hybrid != 0 {
+                return Err("hybrid symbols of one kind");
             }
             read.hybrid = (PHYREXIAN_MODE << MODE_SHIFT) | phyrexian;
+            if has_another_color(read.symbols, color) {
+                read.hybrid |= PHYREXIAN_COLOR & named;
+            }
         }
         if let Some(pair) = self.hybrid_phyrexian {
             if read.hybrid != 0 {
@@ -279,16 +299,16 @@ impl Halved {
     }
 }
 
-/// Whether the colored symbols of a cost with Phyrexian symbols are all of one color, with no
-/// hybrid symbol: the color of the Phyrexian symbols is then the one color the cost has.
-const fn phyrexian_of_one_color(read: &Notation) -> bool {
-    let mut colors = 0;
+/// Whether `symbols`, in the order W, U, B, R, G, C, have a colored symbol of a color other than
+/// the one at `color`: the color of a cost's Phyrexian symbols is then written down
+/// ([`PHYREXIAN_COLOR`]).
+pub const fn has_another_color(symbols: [u8; 6], color: usize) -> bool {
     let mut c = 0;
     while c < 5 {
-        if read.symbols[c] > 0 {
-            colors += 1;
+        if c != color && symbols[c] > 0 {
+            return true;
         }
         c += 1;
     }
-    colors == 1 && read.hybrid == 0
+    false
 }
