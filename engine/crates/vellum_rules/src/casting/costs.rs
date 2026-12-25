@@ -615,8 +615,14 @@ pub fn cast_payable<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     let Ok(cost) = total_cost(s, t, entry, c) else {
         return true;
     };
+    // What is still to be given up for a lower cost reduces it too.
     Payability::of(s, t, entry)
         .covers(s, t, c, entry, cost)
+        .and_then(|pays| {
+            Ok(pays
+                || (t.can(Capability::UsesPermanentToCast)
+                    && super::reduced::pays(s, t, c, entry, 0)?))
+        })
         .unwrap_or(true)
 }
 

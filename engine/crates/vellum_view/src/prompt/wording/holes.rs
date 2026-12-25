@@ -45,7 +45,8 @@ pub enum Does {
     Discover,
     /// A Siege's intrinsic ability, which offers to cast the card transformed.
     Siege,
-    /// The choice of the permanent sacrificed for the spell's emerge cost.
+    /// The choice of the permanent sacrificed for the spell's emerge cost, or of the objects its
+    /// caster gives up for a lower cost.
     Emerge,
     /// The chooser can pick only an opponent.
     ChooseOpponent,

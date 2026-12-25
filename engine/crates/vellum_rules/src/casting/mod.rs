@@ -15,6 +15,7 @@
 mod activation_payment;
 mod adventure;
 mod any_mana;
+mod any_number;
 pub(crate) mod color_for_life;
 mod commander;
 mod convoke;
@@ -69,6 +70,7 @@ mod x_from_cost;
 mod x_options;
 pub(crate) use x_options::affordable_x_options;
 
+pub use any_number::giving_up_any_number;
 pub use convoke::card_pays as pays_with_objects;
 pub use cost_choice::cost_alternatives;
 pub(crate) use costs::x_range_start;

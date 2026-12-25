@@ -102,7 +102,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             | CastingOption::Buyback(_)
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)
-            | CastingOption::ReducingSacrifice { .. }
+            | CastingOption::ReducingSacrifice { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingTap { .. }
             | CastingOption::Aftermath => None,
         })
         .collect();

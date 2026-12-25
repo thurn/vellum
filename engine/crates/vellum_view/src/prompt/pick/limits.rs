@@ -54,6 +54,9 @@ pub(super) fn exact<L: Layout>(table: &Table<'_, L>) -> Option<Vec<ObjectId>> {
 #[derive(Clone, Debug)]
 pub(super) enum Limit {
     None,
+    /// As many creatures as the player likes, tapped for a lower cost, where other picks to tap
+    /// are all taken or none.
+    AnyNumber,
     Power(i64, Vec<(Subject, i64)>),
     Names(Vec<(ObjectId, [Option<&'static str>; 2])>),
     /// Each card's owner or each permanent's controller, and whether the picks must all have
@@ -95,6 +98,9 @@ impl Limit {
         });
         let s = table.shown;
         match d.prompt.purpose {
+            Purpose::TapCost if vellum_engine::giving_up_any_number(s, table.t).is_some() => {
+                Self::AnyNumber
+            }
             Purpose::ExileCost
                 if let Some((_, chosen, words)) =
                     vellum_engine::chosen_cost_being_paid(s, table.t)
@@ -205,7 +211,9 @@ impl Limit {
     pub(super) fn picks(&self, eligible: &[Subject]) -> usize {
         match self {
             Self::Counters(has) => has.iter().map(|&(_, n)| n).sum(),
-            Self::None | Self::Power(..) | Self::Names(_) | Self::Seats(..) => eligible.len(),
+            Self::None | Self::AnyNumber | Self::Power(..) | Self::Names(_) | Self::Seats(..) => {
+                eligible.len()
+            }
             Self::Kinds(kinds) => {
                 (kinds.iter()).fold(0, |all, &(_, _, count)| all.saturating_add(count))
             }

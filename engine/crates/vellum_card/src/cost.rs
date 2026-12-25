@@ -18,8 +18,8 @@ mod parts;
 mod x;
 pub use action::{CostAction, Removed};
 pub use casting::{
-    BARGAIN_PARTS, CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, CastWindow, CastingKind,
-    CastingKinds, CastingOption, Castings, CostKeyword, ESCAPE_EXILES, GrantedKeyword,
+    AnyNumber, BARGAIN_PARTS, CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, CastWindow,
+    CastingKind, CastingKinds, CastingOption, Castings, CostKeyword, ESCAPE_EXILES, GrantedKeyword,
     GraveyardGrant, KeyedGrant, KeyedGrants, OptionKind, OptionTrigger, RETRACE_PARTS, ReducedBy,
     ReducingKeyword, RewritingKeyword,
 };

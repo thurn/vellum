@@ -168,7 +168,8 @@ fn tappers<L: Layout>(
     index: u8,
 ) -> (Bitboard<L::Slot>, Bitboard<L::Slot>) {
     if index == CONVOKE_PART {
-        return (objects(s, c.player, index), Bitboard::EMPTY);
+        let kept = super::reduced::tapped(s, t);
+        return (objects(s, c.player, index) & !kept, kept);
     }
     let (action, chosen) = super::parts::part_being_paid(t, entry, c);
     let source = entry.object().expect("an ability's source").slot;
@@ -195,7 +196,9 @@ pub(super) fn creatures_pay<L: Layout>(
 
 /// Whether `player` can pay `cost` for the cast `paying`, a spell with convoke or improvise
 /// whose part is at `index`, tapping the objects that part may tap
-/// for some of it and paying the rest with mana ([`Funds::pays_with_objects`]).
+/// for some of it and paying the rest with mana ([`Funds::pays_with_objects`]). Those in `kept`,
+/// which another part of the cost taps, pay for none of it, nor do any chosen already
+/// ([`super::reduced::tapped`]).
 #[allow(clippy::too_many_arguments)]
 pub(super) fn convoke_pays<L: Layout>(
     s: &State<L>,
@@ -205,15 +208,18 @@ pub(super) fn convoke_pays<L: Layout>(
     index: u8,
     cost: ForObjects<L>,
     paying: mana::Paying<L>,
+    kept: Bitboard<L::Slot>,
 ) -> bool {
-    let objects = objects(s, player, index);
+    let kept = kept | super::reduced::tapped(s, t);
+    let objects = objects(s, player, index) & !kept;
     let kinds = |o| kinds(s, index, o);
-    if !cost.differs()
+    if kept.is_empty()
+        && !cost.differs()
         && let Some(supply) = funds.with_free_substitutes(t, objects, kinds)
     {
         return supply.pays(cost.cost);
     }
-    cost.pays_with_objects(s, t, funds, Bitboard::EMPTY, paying, objects, &kinds)
+    cost.pays_with_objects(s, t, funds, kept, paying, objects, &kinds)
 }
 
 /// Whether these creatures or artifacts can pay the rest without mana.
@@ -230,7 +236,7 @@ pub(super) fn objects_pay<L: Layout>(
 /// Whether the spell being cast can pay `cost` with its object-payment keywords or by
 /// waterbending, or the ability being activated by waterbending (`entry`, which may announce an
 /// X that is only tried), using mana for any remainder its abilities allow. `cost` and `symbols` are
-/// as [`ForObjects::of_entry`] takes them.
+/// as [`ForObjects::of_entry`] takes them, and `kept` as [`convoke_pays`] does.
 #[allow(clippy::disallowed_methods, reason = "the face being cast")]
 pub(super) fn entry_pays<L: Layout>(
     s: &State<L>,
@@ -239,6 +245,7 @@ pub(super) fn entry_pays<L: Layout>(
     entry: &StackEntry<L>,
     cost: PaymentCost<L>,
     symbols: Option<PaymentCost<L>>,
+    kept: Bitboard<L::Slot>,
 ) -> Result<bool, Full> {
     let cost = ForObjects::of_entry(s, t, entry, c, cost, symbols)?;
     if super::waterbend::entry_pays(s, t, c, entry, cost)? {
@@ -261,7 +268,9 @@ pub(super) fn entry_pays<L: Layout>(
     };
     let funds = Funds::of(s, t, c.player)?;
     let paying = mana::Paying::entry(s, t, entry, c.free());
-    Ok(convoke_pays(s, t, &funds, c.player, index, cost, paying))
+    Ok(convoke_pays(
+        s, t, &funds, c.player, index, cost, paying, kept,
+    ))
 }
 
 /// For each artifact already offered for improvise, also offer a mana ability whose
@@ -637,5 +646,6 @@ pub fn card_pays<L: Layout>(
         index,
         ForObjects::as_printed(cost),
         mana::Paying::casting(s, t, slot, face),
+        Bitboard::EMPTY,
     )))
 }

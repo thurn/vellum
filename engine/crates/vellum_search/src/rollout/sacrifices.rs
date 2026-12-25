@@ -23,8 +23,9 @@ const WORTH_SAVING: u16 = 3;
 pub(super) const FIRST: i32 = 1_000_000;
 
 impl<L: Layout> Policy<'_, L> {
-    /// Sacrifices for a lower cost: none once the cost can be paid, and until then the cheapest
-    /// permanent, a token before a card and one that makes no mana before one that does.
+    /// What is given up for a lower cost: nothing once the cost can be paid, and until then the
+    /// cheapest object, a token before a card and one that makes no mana before one that does. A
+    /// card in hand is worth what it is worth to hold.
     pub(super) fn reducing_sacrifice(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
         let s = self.obs.shown();
         let done = d.candidates.options().any(|option| option == Opt::Done);
@@ -37,7 +38,12 @@ impl<L: Layout> Policy<'_, L> {
                     .abilities(self.t, slot)
                     .any(|(_, a)| a.kind() == AbilityKind::Mana);
                 let class = i32::from(token) * 2 + i32::from(!mana);
-                Some(class * FIRST + (FIRST - 1 - self.value(slot).clamp(0, FIRST - 1)))
+                let worth = if self.obs.object(slot).zone() == Zone::Hand {
+                    self.in_hand(slot)
+                } else {
+                    self.value(slot)
+                };
+                Some(class * FIRST + (FIRST - 1 - worth.clamp(0, FIRST - 1)))
             }
         })
     }

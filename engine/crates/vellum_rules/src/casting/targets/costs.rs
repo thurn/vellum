@@ -455,7 +455,7 @@ impl<'a, L: Layout> RaiseCheck<'a, L> {
             }
             // The permanent that reduces the cost is chosen after the targets.
             return Ok(t.can(Capability::UsesPermanentToCast)
-                && reduced::may_pay(s, t, &c, entry, raise.mana)?);
+                && reduced::pays(s, t, &c, entry, raise.mana)?);
         }
         let itself = entry.object().expect("a spell's card").slot;
         let words = s.entry_words(entry);

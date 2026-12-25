@@ -389,6 +389,8 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::Offspring(_) => " with offspring",
         CastingOption::Replicate { .. } => " replicated",
         CastingOption::ReducingSacrifice { .. } => " with sacrifices",
+        CastingOption::ReducingExileFromHand { .. } => " exiling cards",
+        CastingOption::ReducingTap { .. } => " tapping creatures",
         CastingOption::Impending { .. } => " for impending",
         CastingOption::Rewritten { keyword, .. } => match keyword {
             RewritingKeyword::Overload => " overloaded",

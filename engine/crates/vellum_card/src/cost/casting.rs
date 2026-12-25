@@ -17,8 +17,8 @@ pub use granted::{GrantedKeyword, GraveyardGrant, KeyedGrant, KeyedGrants};
 pub use keyed::{CastWindow, CostKeyword, ReducedBy, ReducingKeyword, RewritingKeyword};
 pub use kinds::{CastingKind, CastingKinds};
 pub use option::{
-    BARGAIN_PARTS, CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, CastingOption, ESCAPE_EXILES,
-    OptionKind, OptionTrigger, RETRACE_PARTS,
+    AnyNumber, BARGAIN_PARTS, CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, CastingOption,
+    ESCAPE_EXILES, OptionKind, OptionTrigger, RETRACE_PARTS,
 };
 
 /// What a granted emerge sacrifices.

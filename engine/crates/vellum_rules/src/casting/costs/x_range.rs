@@ -54,6 +54,8 @@ fn x_range_with_costs(
                 CastingOption::Offspring(_)
                 | CastingOption::Replicate { .. }
                 | CastingOption::ReducingSacrifice { .. }
+                | CastingOption::ReducingExileFromHand { .. }
+                | CastingOption::ReducingTap { .. }
                 | CastingOption::Impending { .. }
                 | CastingOption::Rewritten { .. }
                 | CastingOption::Evoke { .. }

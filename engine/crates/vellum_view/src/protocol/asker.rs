@@ -106,13 +106,17 @@ fn asker_does<L: Layout>(t: &GameTable, resolving: Option<&StackEntry<L>>) -> Do
 }
 
 /// What "any number of" the resolving ability asks for, in the plural: "other creatures",
-/// "Equipment", "Sagas".
+/// "Equipment", "Sagas". Or what a spell's caster gives up any number of for a lower cost, but for
+/// a sacrifice, whose words come from its count: "white cards from your hand".
 pub(super) fn any_number_what<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     d: &Decision<L>,
     resolving: Option<&StackEntry<L>>,
 ) -> Option<String> {
+    if let Some((given, words)) = vellum_engine::giving_up_any_number(obs.shown(), t) {
+        return vellum_card_text::render_given_up(given, &words);
+    }
     let any_number = d.kind == DecisionKind::ChooseUpTo
         && matches!(
             d.prompt.purpose,

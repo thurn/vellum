@@ -377,18 +377,17 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     };
     // An emerge or harmonize cost is paid with some permanent's reduction (see CR 702.119a
     // and see CR 702.180a).
-    // So is a spell that may sacrifice permanents for a lower cost.
+    // So is a spell whose caster may give up any number of objects for a lower cost.
     if t.can(Capability::UsesPermanentToCast)
         && let Some(reduces) = super::reduced::reduced(face, costs)
             .map(reduced_cost::Reduction::Object)
             .or_else(|| {
-                super::reduced::sacrifices(face)
-                    .map(|(filter, less)| reduced_cost::Reduction::Sacrifices(filter, less))
+                super::any_number::gives(s, t, player, slot, face)
+                    .map(reduced_cost::Reduction::AnyNumber)
             })
     {
-        let x = u64::from(least.unwrap_or(0));
         let at = (slot, face_index, face, costs);
-        return reduced_cost::refused(s, t, now, at, base(x), increase, free, x, reduces);
+        return reduced_cost::refused(s, t, now, at, &base, increase, free, least, reduces);
     }
     if t.can(Capability::CostedModes)
         && let Some(modal) = face

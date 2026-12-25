@@ -4187,5 +4187,83 @@
     "card": "Doomskar Warrior",
     "scenario": "generated 110: cast and on to the next upkeep from hand with three creatures among the top six cards",
     "gap": "XMage asks which card to reveal as a target when the combat damage ability resolves, and the exporter writes no target for that look at the library in this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Explosive Singularity",
+    "scenario": "generated 15: cast from hand with filter partners",
+    "gap": "XMage asks for the number of creatures to tap before it asks which ones. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Explosive Singularity",
+    "scenario": "generated 21: observable 10 damage on Indomitable Ancients",
+    "gap": "XMage asks for the number of creatures to tap before it asks which ones. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give. It writes the end of the choice as a No that XMage never reads."
+  },
+  {
+    "oracle": "forge",
+    "card": "Explosive Singularity",
+    "scenario": "generated 15: cast from hand with filter partners",
+    "gap": "Forge's AI chooses the creatures tapped for the spell's cost itself, so the harness never reads the creatures that Vellum's player tapped."
+  },
+  {
+    "oracle": "xmage",
+    "card": "March of Burgeoning Life",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage asks for the number of cards to exile from hand before it asks which ones. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "March of Burgeoning Life",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks for the number of cards to exile from hand before it asks which ones. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "March of Otherworldly Light",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage asks for the number of cards to exile from hand before it asks which ones. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
+  },
+  {
+    "oracle": "forge",
+    "card": "March of Otherworldly Light",
+    "scenario": "generated 10: cast from hand",
+    "gap": "X is 10 with ten lands, so one white card must be exiled from hand. Vellum exiles the only one without asking, so the script does not tell Forge to exile it, and Forge can't pay for the spell."
+  },
+  {
+    "oracle": "xmage",
+    "card": "March of Swirling Mist",
+    "scenario": "generated 14: cast from hand",
+    "gap": "XMage asks for the number of cards to exile from hand before it asks which ones. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "March of Wretched Sorrow",
+    "scenario": "generated 61: cast from hand with exclusive partners",
+    "gap": "XMage asks for the number of cards to exile from hand before it asks which ones. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "March of Otherworldly Light",
+    "scenario": "March of Otherworldly Light with X at 2 exiles a creature of mana value 2",
+    "gap": "XMage asks for the number of cards to exile from hand before it asks which ones, even when none can be exiled. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "March of Swirling Mist",
+    "scenario": "March of Swirling Mist with X at 2 phases out two of three creatures",
+    "gap": "XMage asks for the number of cards to exile from hand before it asks which ones, even when none can be exiled. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "March of Swirling Mist",
+    "scenario": "generated 43: cast from hand with no targets",
+    "gap": "XMage asks for the number of cards to exile from hand before it asks which ones, even when none can be exiled. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
+  },
+  {
+    "oracle": "forge",
+    "card": "March of Swirling Mist",
+    "scenario": "generated 43: cast from hand with no targets",
+    "gap": "X is 10 with ten lands, so one blue card must be exiled from hand. Vellum exiles the only one without asking, so the script does not tell Forge to exile it, and Forge can't pay for the spell."
   }
 ]

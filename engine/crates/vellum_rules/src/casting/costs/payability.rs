@@ -23,6 +23,8 @@ use super::spent_by_entry;
 /// costs a question tries.
 pub(in crate::casting) struct Payability<L: Layout> {
     exclude: Bitboard<L::Slot>,
+    /// Those of `exclude` that the cost taps, which convoke and improvise can't tap too.
+    tapped: Bitboard<L::Slot>,
     paying: mana::Paying<L>,
     other: Option<PermanentCost<L>>,
     /// The total cost by its own symbols, where the entry does not say it yet
@@ -38,6 +40,7 @@ impl<L: Layout> Payability<L> {
     ) -> Payability<L> {
         Payability {
             exclude: spent_by_entry(s, t, entry),
+            tapped: Bitboard::EMPTY,
             paying: mana::Paying::entry(s, t, entry, false),
             other: PermanentCost::of_entry(t, entry, None),
             symbols: None,
@@ -48,6 +51,12 @@ impl<L: Layout> Payability<L> {
     pub(in crate::casting) fn excluding(mut self, slots: Bitboard<L::Slot>) -> Payability<L> {
         self.exclude |= slots;
         self
+    }
+
+    /// The same, never spending any of `slots`, which the cost taps.
+    pub(in crate::casting) fn tapping(mut self, slots: Bitboard<L::Slot>) -> Payability<L> {
+        self.tapped |= slots;
+        self.excluding(slots)
     }
 
     /// Tries a choice the entry does not say yet, with which it costs `symbols`.
@@ -80,7 +89,7 @@ impl<L: Layout> Payability<L> {
             return Ok(false);
         }
         if super::super::parts::forbids_mana(t, entry) {
-            return convoke::entry_pays(s, t, c, entry, cost, self.symbols);
+            return convoke::entry_pays(s, t, c, entry, cost, self.symbols, self.tapped);
         }
         let mut paying = owed::before(s, t, entry, c, self.paying);
         // Whether the cast is free of its mana cost is known of `c` alone.
@@ -100,7 +109,7 @@ impl<L: Layout> Payability<L> {
         };
         Ok(available
             || (t.can(Capability::PaysWithObjects)
-                && convoke::entry_pays(s, t, c, entry, cost, self.symbols)?))
+                && convoke::entry_pays(s, t, c, entry, cost, self.symbols, self.tapped)?))
     }
 
     /// [`Payability::covers`] for a cost whose Phyrexian symbols are not yet chosen, as X is

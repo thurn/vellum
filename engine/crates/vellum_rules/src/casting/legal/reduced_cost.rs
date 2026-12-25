@@ -8,24 +8,26 @@
 //! unchanged.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Castings, Face, FaceIx, Filter, ManaCost};
+use crate::card::{Castings, CostAction, Face, FaceIx, ManaCost};
+use crate::continuous::spell_cost::Raise;
 use crate::decision::Refusal;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 use vellum_kernel::layout::PaymentCost;
 
+use super::super::any_number::Gives;
 use super::super::costs::{From, fit_cost};
 use super::super::for_objects::ForObjects;
 use super::super::mana_payment;
 use super::super::reduced::{self, Reduced};
-use super::super::targets::{Itself, costs as target_costs, targetable};
-use super::super::{any_mana, color_for_life, owed, target_life};
+use super::super::targets::{Itself, costs as target_costs, targetable, x::XTargets};
+use super::super::{any_mana, color_for_life, owed};
 use super::payment::{pays_without_spending_mana, permitted};
 use super::{Funds, OBJECT_PAYMENT_KEYWORDS, Situation, convoke, delve, mana};
 
 /// Whether the caster can pay `cost` (with `base` before spell cost changes and `less` off it)
-/// without spending any permanent in `kept`: via plain, restricted, or rich/priced mana
+/// without spending any permanent in `kept`, of which the cost taps those in `tapped`: via plain, restricted, or rich/priced mana
 /// (`Funds::pays_for`), object-paying keywords, or Phyrexian life.
 #[cold]
 #[inline(never)]
@@ -41,6 +43,7 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
     x: u64,
     kept: Bitboard<L::Slot>,
     paying: mana::Paying<L>,
+    tapped: Bitboard<L::Slot>,
 ) -> bool {
     let pays_as_is = |cost: ForObjects<L>| {
         funds.pays_for(s, t, cost.by_mana(), kept, paying)
@@ -53,7 +56,7 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
                         s, t, funds, now.player, slot, face_index, costs, cost, paying,
                     ))
                     || convoke::part_of(s, t, now.player, slot, face).is_some_and(|index| {
-                        convoke::convoke_pays(s, t, funds, now.player, index, cost, paying)
+                        convoke::convoke_pays(s, t, funds, now.player, index, cost, paying, tapped)
                     })
                     || super::super::waterbend::card_pays(
                         s, t, funds, now.player, slot, face_index, face, costs, 0, cost, x, kept,
@@ -82,12 +85,23 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
     false
 }
 
-/// What reduces the cost checked: the object emerge or harmonize takes, or the permanents of
-/// a filter that may be sacrificed, each taking off the generic mana given.
+/// What reduces the cost checked: the object emerge or harmonize takes, or the objects its
+/// caster may give up any number of.
 #[derive(Clone, Copy)]
 pub(super) enum Reduction {
     Object(Reduced),
-    Sacrifices(Filter, u8),
+    AnyNumber(Gives),
+}
+
+impl Reduction {
+    /// Whether the cost taps what reduces it.
+    fn taps(self) -> bool {
+        let action = match self {
+            Reduction::Object((keyword, _)) => keyword.action(),
+            Reduction::AnyNumber(gives) => gives.what.action,
+        };
+        matches!(action, CostAction::Tap)
+    }
 }
 
 /// Why the card in `slot` can't be cast as `face` for its emerge or harmonize cost `chosen`,
@@ -95,26 +109,36 @@ pub(super) enum Reduction {
 /// permanent's reduction (see CR 702.119a): "its total cost is reduced by an amount of generic
 /// mana equal to the sacrificed creature's mana value." An emerge permanent's own mana counts,
 /// since it may tap for mana before it is sacrificed (see CR 601.2g), except where a mana
-/// ability would move it. A creature tapped for harmonize pays no mana. A spell that may
-/// sacrifice permanents is checked the same way, however it is cast.
+/// ability would move it. A creature tapped for harmonize pays no mana. A spell whose
+/// caster may give up any number of objects is checked the same way, however it is cast. `base` says the
+/// cost with an X, of which `least` is the least that may be announced: X is announced first, so
+/// each X that its targets allow is tried.
 #[cold]
 #[inline(never)]
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    reason = "each check of the cost reads the closures before it"
+)]
 pub(super) fn refused<L: Layout, const TARGETS: bool>(
     s: &State<L>,
     t: &GameTable,
     now: &Situation<L, TARGETS>,
     (slot, face_index, face, costs): (L::Slot, FaceIx, &'static Face, Castings),
-    base: ManaCost<u64>,
+    base: &dyn Fn(u64) -> ManaCost<u64>,
     increase: u8,
     free: bool,
-    x: u64,
+    least: Option<u8>,
     reduces: Reduction,
 ) -> Option<Refusal<L>> {
     let player = now.player;
     let paying = mana::Paying::casting(s, t, slot, face_index).for_costs(t, face, costs, free);
     let no_mana = t.can(Capability::CantSpendMana) && face.cant_spend_mana();
-    let pays_left = |by: u64, mut kept: Bitboard<L::Slot>, cost: PaymentCost<L>, life: u16| {
+    let pays_left = |(x, base): (u64, ManaCost<u64>),
+                     by: u64,
+                     mut kept: Bitboard<L::Slot>,
+                     cost: PaymentCost<L>,
+                     life: u16| {
         let paying = paying.owing(paying.owes().saturating_add(life));
         let cost = any_mana::left_as_paid(s, t, player, slot, face, cost);
         let pays = if no_mana {
@@ -139,6 +163,11 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
                 x,
                 kept,
                 paying,
+                if reduces.taps() {
+                    kept
+                } else {
+                    Bitboard::EMPTY
+                },
             )
         };
         if !pays {
@@ -166,44 +195,67 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
             }
         }
     };
-    let tries = |by: u64, kept: Bitboard<L::Slot>| {
+    let tries = |(x, base): (u64, ManaCost<u64>), by: u64, kept: Bitboard<L::Slot>| {
         let cost = now.reduce_spell_cost(s, t, slot, face, costs, x, base, by);
         let Ok(cost) = cost.and_then(fit_cost::<L>) else {
             now.probe.mark_incomplete();
             return Some(Refusal::Mana);
         };
-        let refusal = pays_left(by, kept, cost, 0);
+        let refusal = pays_left((x, base), by, kept, cost, 0);
         if refusal.is_none() || !color_for_life::possible(t) {
             return refusal;
         }
         let beside = owed::beside_cast(s, t, player, slot, face, costs, now.target_life.get());
         let cost = cost.paying_life(0);
-        let pays = |cost, life| Ok(pays_left(by, kept, cost, life).is_none());
+        let pays = |cost, life| Ok(pays_left((x, base), by, kept, cost, life).is_none());
         match color_for_life::payable_so(s, t, player, cost, beside, pays) {
             Ok(true) => None,
             Ok(false) | Err(_) => refusal,
         }
     };
-    let refusal = match reduces {
-        Reduction::Object(chosen) => reduced::refusal(s, t, player, slot, chosen, tries),
-        Reduction::Sacrifices(filter, less) => {
-            reduced::sacrificing_refusal(s, t, player, slot, (filter, less), tries)
-        }
+    // Why the cost with this X can't be paid, with what the targets being tried add to it.
+    let refusal_at = |x: u64, raise: Raise| {
+        let at = (x, target_costs::raised(base(x), raise.mana));
+        now.target_life.set(raise.life);
+        let refusal = match reduces {
+            Reduction::Object(chosen) => {
+                reduced::refusal(s, t, player, slot, chosen, |by, kept| tries(at, by, kept))
+            }
+            Reduction::AnyNumber(gives) => {
+                reduced::giving_refusal(s, t, player, slot, gives, |by, kept| tries(at, by, kept))
+            }
+        };
+        now.target_life.set(0);
+        refusal
     };
-    if let Some(refusal) = refusal {
-        return Some(refusal);
-    }
     let ability = face.spell_ability_with(costs);
     let itself = Itself::casting(slot, face_index, costs);
+    if TARGETS
+        && let Some(least) = least
+        && t.can(Capability::XTargets)
+        && let Some(targets) = XTargets::of(s, t, face, costs, player, itself)
+    {
+        return targets.refusal(least, &now.probe, &mut { refusal_at });
+    }
+    let x = u64::from(least.unwrap_or(0));
+    if let Some(refusal) = refusal_at(x, Raise::NONE) {
+        return Some(refusal);
+    }
     (TARGETS
         && (!targetable(s, t, ability, player, itself, 0, None)
-            // Of what the targets add, only the life is asked here: the mana has the reduction of
-            // a permanent not yet chosen.
             || (target_costs::priced(t)
-                && !target_costs::some_payable(s, t, ability, face, player, itself, x, &mut |raise| {
-                    Ok(raise.life == 0
-                        || target_life::castable(s, t, player, slot, face, costs, raise.life, 0))
-                })
+                && !target_costs::some_payable(
+                    s,
+                    t,
+                    ability,
+                    face,
+                    player,
+                    itself,
+                    x,
+                    &mut |raise| {
+                        Ok((raise.mana == 0 && raise.life == 0) || refusal_at(x, raise).is_none())
+                    },
+                )
                 .unwrap_or(true))))
     .then_some(Refusal::Target)
 }
