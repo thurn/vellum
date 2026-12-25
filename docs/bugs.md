@@ -100,13 +100,16 @@ was not found and fixed in the same session. Newest first.
 - **A land that is a type chosen as it entered erased the types that other
   cards add to lands.** Multiversal Passage says "This land is the chosen type."
   With Urborg, Tomb of Yawgmoth or Yavimaya, Cradle of Growth already on the
+- **A land that is a type chosen as it entered erased the types that other cards
+  add to lands.** Multiversal Passage says "This land is the chosen type." With
+  Urborg, Tomb of Yawgmoth or Yavimaya, Cradle of Growth already on the
   battlefield, a Passage chosen as Plains was only a Plains, not also a Swamp or
   a Forest. The ability is characteristic-defining, so it applies first in layer
   4 (CR 604.3, CR 613.3), and the engine applied it in timestamp order.
-  `list_static` in
-  `engine/crates/vellum_rules/src/continuous/layers/listing.rs` now lists such a
-  type ability in its own `Layer::TypeDefining`, as color and power already
-  have one. Guard: that layer, and Multiversal Passage's scenario with Urborg.
+  `list_static` in `engine/crates/vellum_rules/src/continuous/layers/listing.rs`
+  now lists such a type ability in its own `Layer::TypeDefining`, as color and
+  power already have one. Guard: that layer, and Multiversal Passage's scenario
+  with Urborg.
 
 - **A permanent's plain mana ability could not be tapped at priority beside one
   with a condition.** Fanatic of Rhonas has "{T}: Add {G}." and "{T}: Add
