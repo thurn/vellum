@@ -474,12 +474,10 @@ Children of the Playable epic, directly under it, in the order they can start:
   its vocabulary, and files a ticket for a card it drops. In Edge of Eternities the
   leftovers waited 11 hours after the last batch for such tickets, with 14 cards ready to
   write.
-- **Keep card tickets eligible for the cloud.** A card ticket may name
-  `ignite ticket list --ancestor <epic>` and `ignite ticket dep add <id> <on>`
-  for a regular blocking dependency within its epic without needing `fleet`.
-  Bare `ignite ticket list`, `ignite ticket dep remove`, `ignite ticket close`,
-  `ignite ticket update` and `ignite ticket batch` still keep ordinary card
-  tickets off the cloud.
+- **Keep card tickets eligible for the cloud.** A card ticket may name any
+  `ignite ticket` command, which a cloud session runs as a fleet machine does.
+  Naming `ignite ledger`, `ignite fleet`, `ignite queue`, `ignite status` or
+  `ignite flaky` keeps a ticket off the cloud.
 - **Set epics may depend on each other.** The user has approved a blocking
   dependency on a ticket of an earlier set's epic, for every epic filed with this
   skill. Add it with `"external": true` on the batch's `dep_add` wherever a ticket
