@@ -312,10 +312,19 @@ pub(crate) fn instruction<L: Layout>(
     let Some(host) = run.permanents(to).slots().min(|slot| slot) else {
         return Ok(Outcome::NOTHING);
     };
-    let Some(attached) = attachments.sole() else {
-        return several(run, attachments, host);
+    let outcome = match attachments.sole() {
+        Some(attached) => attach_one(run, attached, host)?,
+        None => several(run, attachments, host)?,
     };
-    attach_one(run, attached, host)
+    refresh(run)?;
+    Ok(outcome)
+}
+
+/// Brings the layers up to date after an attachment changed, since the instruction after may
+/// read them: "amass Orcs X, where X is the number of Equipment attached to" the creature.
+fn refresh<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<(), Full> {
+    let game = run.game();
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)
 }
 
 /// Attaches `attachments`, several Equipment or none, to the permanent in `host`, one after another
@@ -334,8 +343,7 @@ fn several<L: Layout>(
     let mut moved = Bitboard::EMPTY;
     for attached in run.in_picked_order(attachments)? {
         // Whether the next one may be attached is read from the layers the last one changed.
-        let game = run.game();
-        crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+        refresh(run)?;
         moved |= attach_one(run, attached, host)?.objects;
     }
     Ok(Outcome::acted_on(run.state(), moved))
@@ -398,7 +406,7 @@ fn attach_one<L: Layout>(
 pub(crate) fn unattach_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
-) -> Outcome<L> {
+) -> Result<Outcome<L>, Full> {
     let mut left = run.permanents(objects);
     let mut moved = crate::bitboard::Bitboard::EMPTY;
     while let Some(permanent) = run.state().next_permanent(&mut left) {
@@ -408,5 +416,6 @@ pub(crate) fn unattach_instruction<L: Layout>(
         unattach(run.game().state, permanent);
         moved.insert(permanent.slot());
     }
-    Outcome::acted_on(run.state(), moved)
+    refresh(run)?;
+    Ok(Outcome::acted_on(run.state(), moved))
 }

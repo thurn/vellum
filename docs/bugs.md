@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Shagrat, Loot Bearer panicked as it attacked.** It attaches an Equipment to
+  itself and then amasses Orcs X, where X is the number of Equipment attached to
+  it. Attaching left the layer results stale, and counting the Equipment read
+  them ("derived read while dirty"; a release build could read a stale count).
+  `Effect::Attach` and `Effect::Unattach` in
+  `engine/crates/vellum_rules/src/actions/attach.rs` now bring the layers up to
+  date when they finish. Guard: the rules-library scenario "an Equipment attached
+  as it attacks is counted for the amass that follows"; the kernel's debug
+  assertion catches any other stale read a scenario reaches.
+
 - **Tribute to Hunger gained the toughness of the card in the graveyard.** An
   opponent who sacrificed a 2/2 that Giant Growth had made a 5/5 gave its caster
   2 life, not 5. The definition read `Amount::Toughness(those())`, and `those()`
