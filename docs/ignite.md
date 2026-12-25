@@ -905,19 +905,19 @@ How the executable is installed and kept current:
   against each commit's own parent and `git commit-tree`, keeping each commit's
   author, author date and message, dropping a commit whose change the tip
   already has and leaving out merge commits, as `git rebase` does. Every `git`
-  command of Ignite runs with `merge.directoryRenames=true`, and Ignite sets that
-  in the configuration of the build trees too, so a file that one side added to a
-  folder moves with the folder when the other side renamed it. With Git's
-  default each such file is a conflict. `Git::revert`
-  makes one commit on the tip, written as `ignite <ignite@localhost>`, that
-  undoes a list of commits, newest first. A conflict in either returns the
-  conflicting files. Neither changes any working tree, index or ref, so a ticket
-  tree keeps the build `ignite check` made. Both need git 2.40
-  (`merge-tree --merge-base`) and fail naming the version found on an older one.
-  `git merge-tree` runs the merge drivers that `.gitattributes` names, so a file
-  that a driver can merge is no conflict in a landing. That matters because a
-  worker resolves a conflict by rebasing its tree, which then builds everything
-  below the moved base again. This repository's drivers are listed in
+  command of Ignite runs with `merge.directoryRenames=true`, and Ignite sets
+  that in the configuration of the build trees too, so a file that one side
+  added to a folder moves with the folder when the other side renamed it. With
+  Git's default each such file is a conflict. `Git::revert` makes one commit on
+  the tip, written as `ignite <ignite@localhost>`, that undoes a list of
+  commits, newest first. A conflict in either returns the conflicting files.
+  Neither changes any working tree, index or ref, so a ticket tree keeps the
+  build `ignite check` made. Both need git 2.40 (`merge-tree --merge-base`) and
+  fail naming the version found on an older one. `git merge-tree` runs the merge
+  drivers that `.gitattributes` names, so a file that a driver can merge is no
+  conflict in a landing. That matters because a worker resolves a conflict by
+  rebasing its tree, which then builds everything below the moved base again.
+  This repository's drivers are listed in
   `tools/src/vellum_tools/merge_drivers.py`. The one for the Rust files under
   `engine/crates/` keeps both of two additions at one place. In four landings
   read on December 24, 2026, 23 of the 31 moves of the base followed a conflict,
@@ -2058,22 +2058,22 @@ Rules for cores:
   waiting. The causes are `resource:<name>` (a shared resource of the machine,
   such as `resource:bench-vm`), `cores`, `tree-copy`, `tree-cleanup`,
   `lease-build`, `build-slot`, `disk-space`, `shared-build`, `build-outputs`,
-  `landing-tree`, `landing-turn`, `protected-landing`, `verification`, `build-pack`,
-  `outputs-in-use`, `lock` and `other` (`steps::waited::cause`). A record of
-  `other` keeps the texts of its longest waits in `waiting_for`. `build-pack` is
-  a cloud build's wait for its own verb's commands to leave the tree, so that it
-  can unpack a nearer build pack. `outputs-in-use` is a build's or a Cargo
-  command's wait for commands that read the outputs it replaces. Commands that
-  run copied `programs` hold up only a raw Cargo command. When a command of the
-  same session holds them, the wait's text names it with its handle, family and
-  age, says when its results are for files since edited and prints the
-  `ignite stop` command; nothing is stopped. Each holder writes a record beside
-  the tree for this (`build/holders.rs`). The host records actual waits while
-  managing a build. The verb process's mirrored “building” status is excluded
-  from wait totals so that time spent compiling does not appear under `other`.
-  `landing-tree` includes a wait for the `staging` lease while another landing
-  pushes, and `landing-turn` is a wait for it during another landing's turn.
-  `protected-landing` is a wait for a landing that is
+  `landing-tree`, `landing-turn`, `protected-landing`, `verification`,
+  `build-pack`, `outputs-in-use`, `lock` and `other` (`steps::waited::cause`). A
+  record of `other` keeps the texts of its longest waits in `waiting_for`.
+  `build-pack` is a cloud build's wait for its own verb's commands to leave the
+  tree, so that it can unpack a nearer build pack. `outputs-in-use` is a build's
+  or a Cargo command's wait for commands that read the outputs it replaces.
+  Commands that run copied `programs` hold up only a raw Cargo command. When a
+  command of the same session holds them, the wait's text names it with its
+  handle, family and age, says when its results are for files since edited and
+  prints the `ignite stop` command; nothing is stopped. Each holder writes a
+  record beside the tree for this (`build/holders.rs`). The host records actual
+  waits while managing a build. The verb process's mirrored “building” status is
+  excluded from wait totals so that time spent compiling does not appear under
+  `other`. `landing-tree` includes a wait for the `staging` lease while another
+  landing pushes, and `landing-turn` is a wait for it during another landing's
+  turn. `protected-landing` is a wait for a landing that is
   [protected from conflicts](#a-landing-protected-from-conflicts).
   `verification` is a cloud landing's wait for the fleet to run a check that
   fails on `staging` too. `shared-build` is time spent waiting for the result of

@@ -625,13 +625,7 @@ impl Landing {
                 }
             }
             let Some(lease) = self
-                .push_lease(
-                    ctx,
-                    &holder,
-                    &ticket,
-                    (&held.path, &replayed),
-                    &mut turns,
-                )
+                .push_lease(ctx, &holder, &ticket, (&held.path, &replayed), &mut turns)
                 .map_err(io)?
             else {
                 last_cause = format!("the {staging} lease was lost to another landing");

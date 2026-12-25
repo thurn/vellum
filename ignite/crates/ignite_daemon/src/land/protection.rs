@@ -284,8 +284,7 @@ impl Landing {
         turns: &mut Turns,
         seen: &mut Seen,
     ) -> Result<()> {
-        let look =
-            |seen: &mut Seen| Self::conflicts_with_protected(ctx, ticket, repo, head, seen);
+        let look = |seen: &mut Seen| Self::conflicts_with_protected(ctx, ticket, repo, head, seen);
         let Ok(Some(mut other)) = look(seen) else {
             return Ok(());
         };

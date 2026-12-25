@@ -605,7 +605,12 @@ impl LandTrees for MachineTrees {
     }
 
     fn publish_protected(&self, path: &Path, ticket: &TicketId, commit: &Commit) -> Result<()> {
-        push::overwrite(path, &self.trees.config().remote, commit, &protected(ticket))
+        push::overwrite(
+            path,
+            &self.trees.config().remote,
+            commit,
+            &protected(ticket),
+        )
     }
 
     fn withdraw_protected(&self, ticket: &TicketId) -> Result<()> {

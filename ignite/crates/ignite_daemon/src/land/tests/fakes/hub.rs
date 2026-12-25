@@ -10,9 +10,10 @@ use ignite_core::ids::{Commit, Seq, TicketId};
 use ignite_core::protocol::hub::{
     BaselineFailure, BaselineResolution, CachedResult, Claim, ComparisonReply, ComparisonRequest,
     FlakyReport, Landed, LandedCommit, LandedReply, LandingAttribution, LandingRegression,
-    MachineFree, MetricsImport, NewResult, OpenRegression, OpenRegressions, ProtectionReply, ProtectionRequest, Record,
-    RegressionAttribution, RegressionFiled, RegressionReport, Reservation, ResultKey, TicketBrief,
-    TipClaim, TipClaimReply, TipUnclaimed, TipUnclaimedReply, TipVerified, Verdict, VerdictKey,
+    MachineFree, MetricsImport, NewResult, OpenRegression, OpenRegressions, ProtectionReply,
+    ProtectionRequest, Record, RegressionAttribution, RegressionFiled, RegressionReport,
+    Reservation, ResultKey, TicketBrief, TipClaim, TipClaimReply, TipUnclaimed, TipUnclaimedReply,
+    TipVerified, Verdict, VerdictKey,
 };
 use ignite_core::protocol::tickets::{
     BatchReply, BatchRequest, FeedBatch, Lease, LeaseBusy, LeaseOp, LeaseReply, TicketDetail,

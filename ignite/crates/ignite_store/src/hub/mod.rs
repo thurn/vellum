@@ -33,9 +33,9 @@ pub mod fleet;
 pub mod fleet_settings;
 pub mod incidents;
 mod landed;
+pub mod landing_protection;
 #[cfg(test)]
 mod landing_recovery_tests;
-pub mod landing_protection;
 pub mod leases;
 pub mod listings;
 pub mod machine_asks;

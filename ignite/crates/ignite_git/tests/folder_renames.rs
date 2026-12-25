@@ -16,7 +16,11 @@ fn a_rebase_and_a_replay_move_a_new_file_with_its_renamed_folder() {
     fs::create_dir_all(&repo).unwrap();
     init(&repo);
     for name in ["one", "two", "three"] {
-        write(&repo, &format!("old/{name}"), &format!("the text of {name}\n"));
+        write(
+            &repo,
+            &format!("old/{name}"),
+            &format!("the text of {name}\n"),
+        );
     }
     let base = commit_all(&repo, "base");
     git(&repo, &["mv", "old", "new"]);

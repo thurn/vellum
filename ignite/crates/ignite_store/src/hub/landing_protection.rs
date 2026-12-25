@@ -77,7 +77,12 @@ pub fn answer(
                      VALUES (?1, ?2, ?3, ?4, ?4)
                      ON CONFLICT(ticket) DO UPDATE
                      SET commit_sha = excluded.commit_sha, seen_at = excluded.seen_at",
-                    params![ticket, landing.to_string(), commit.as_str(), now.to_string()],
+                    params![
+                        ticket,
+                        landing.to_string(),
+                        commit.as_str(),
+                        now.to_string()
+                    ],
                 )?;
                 settle(&tx, now)?;
             }
@@ -170,8 +175,11 @@ fn never_waits(conn: &Connection, ticket: &str, now: Timestamp) -> Result<bool> 
         INCIDENT_LABEL,
         JUSTICIAR_LABEL,
     ];
-    Ok(tickets::load(conn, ticket)?
-        .is_some_and(|t| t.labels.iter().any(|label| labels.contains(&label.as_str()))))
+    Ok(tickets::load(conn, ticket)?.is_some_and(|t| {
+        t.labels
+            .iter()
+            .any(|label| labels.contains(&label.as_str()))
+    }))
 }
 
 #[cfg(test)]
