@@ -7549,6 +7549,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/mana_riders.rs`, and the scenarios
   of Chromatic Lantern and Urborg in
   `engine/crates/vellum_cards/src/library/mana_riders.rs`.
+
 - In a shared-library game, "that player" after "the owner of target creature
   shuffles it into their library" was the caster, because a card in a shared
   library has no owner and the engine then named the player who performs the
