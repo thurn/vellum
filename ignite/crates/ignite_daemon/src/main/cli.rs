@@ -255,12 +255,14 @@ impl CliMode {
                 continue;
             };
             let (health, ctx) = (self.health.clone(), self.ctx.clone());
+            let (cloud, name) = (self.cloud.clone(), name.clone());
             parts.start_loop(
                 String::leak(quota.loop_name.clone()),
                 quota.stalls_after,
                 move |ticker| {
                     loop {
-                        ticker.round(|| quota.tick(&health, &ctx));
+                        let in_cloud = cloud.iter().any(|c| c.follows_sessions_of(&name));
+                        ticker.round(|| quota.tick(&health, &ctx, in_cloud));
                         thread::sleep(HEALTH_EVERY);
                     }
                 },

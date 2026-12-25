@@ -10918,8 +10918,10 @@ a future reset from the turn or the last stored sample for that window. If
 neither supplies one, it sets the reset one hour ahead. For providers that
 report no utilization, a plan-limit end is the source of usage holds.
 
-A hold can stop all the workers that would report an early reset. While a plan
-window holds a provider, the cloud launcher's daemon checks the shared plan. For
+A hold can stop all the workers that would report an early reset, and a cloud
+session reports no usage at all. So while a plan window holds a provider, or
+while a Claude account has cloud sessions open, the cloud launcher's daemon
+checks the shared plan. For
 `codex` it reads account usage every 5 minutes. For `claude`, and for each
 provider of its dialect with an `env` of its own, it runs a one-word probe every
 15 minutes on Haiku if configured, otherwise on the usual probe model. It

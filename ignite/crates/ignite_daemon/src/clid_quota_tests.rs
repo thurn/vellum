@@ -130,12 +130,12 @@ fn a_codex_hold_is_rechecked_and_clears_before_its_recorded_reset() {
     seed_hold(&db, "codex", now);
 
     quota
-        .poll(&health, &ctx, |_, _| panic!("no hold yet"))
+        .poll(&health, &ctx, false, |_, _| panic!("no hold yet"))
         .unwrap();
     notice(&db, &health, now);
     assert!(
         quota
-            .poll(&health, &ctx, |program, _| {
+            .poll(&health, &ctx, false, |program, _| {
                 assert_eq!(program, "test-codex");
                 Err(io::Error::other("account unavailable"))
             })
@@ -144,7 +144,7 @@ fn a_codex_hold_is_rechecked_and_clears_before_its_recorded_reset() {
     assert!(hub.metrics_imports().is_empty());
     clock.advance(299.0);
     quota
-        .poll(&health, &ctx, |_, _| {
+        .poll(&health, &ctx, false, |_, _| {
             panic!("only recheck after five minutes")
         })
         .unwrap();
@@ -152,7 +152,7 @@ fn a_codex_hold_is_rechecked_and_clears_before_its_recorded_reset() {
     clock.advance(1.0);
     let reset = now.plus_seconds(7.0 * 86_400.0);
     quota
-        .poll(&health, &ctx, |_, _| {
+        .poll(&health, &ctx, false, |_, _| {
             Ok(json!({
                 "rateLimits": {"limitId": "codex", "primary": {
                     "usedPercent": 100, "windowDurationMins": 10080,
@@ -165,7 +165,7 @@ fn a_codex_hold_is_rechecked_and_clears_before_its_recorded_reset() {
 
     clock.advance(300.0);
     quota
-        .poll(&health, &ctx, |_, _| {
+        .poll(&health, &ctx, false, |_, _| {
             Ok(json!({
                 "ordinaryUsageAllowed": true,
                 "rateLimitsByLimitId": {
@@ -190,7 +190,7 @@ fn a_codex_hold_is_rechecked_and_clears_before_its_recorded_reset() {
     assert!(crate::dispatchd::usage_holds(&health.pool, ctx.clock.now()).is_empty());
     clock.advance(300.0);
     quota
-        .poll(&health, &ctx, |_, _| panic!("hold cleared"))
+        .poll(&health, &ctx, false, |_, _| panic!("hold cleared"))
         .unwrap();
 }
 
@@ -251,6 +251,42 @@ fn claude_turn(reset: &str, used: f64, refused: bool) -> ScriptedTurn {
     }
 }
 
+/// A cloud session reports no usage, so an account with one open is read although nothing holds it.
+#[test]
+fn an_account_with_open_cloud_sessions_is_read_every_fifteen_minutes() {
+    let (mut ctx, clock, hub) = context();
+    let launcher = Arc::new(ProbeLauncher {
+        scripted: ScriptedLauncher::default(),
+        clock: clock.clone(),
+    });
+    ctx.launcher = launcher.clone();
+    let pool = Arc::new(Pool::new(ignite_store::local::open_in_memory().unwrap()));
+    let home = ignite_core::test_files::temp_dir()
+        .join(format!("ignite-quota-cloud-{}", std::process::id()));
+    let health = Health::new(pool, home.clone(), "launch-host".to_owned());
+    let mut quota = Quota::for_launcher(&health, &ctx, "claude-b").unwrap();
+    let now = ctx.clock.now();
+    let reset = now.plus_seconds(86_400.0).to_string();
+
+    quota.tick(&health, &ctx, false).unwrap();
+    assert!(launcher.scripted.runs().is_empty());
+    launcher.scripted.push(claude_turn(&reset, 0.5, false));
+    quota.tick(&health, &ctx, true).unwrap();
+    clock.set(now.plus_seconds(899.0));
+    quota.tick(&health, &ctx, true).unwrap();
+    let runs = launcher.scripted.runs();
+    assert_eq!(runs.len(), 1);
+    let account = ("TEST_ACCOUNT".to_owned(), "second".to_owned());
+    assert!(runs[0].env.contains(&account), "{:?}", runs[0].env);
+    let imports = hub.metrics_imports();
+    assert_eq!(imports[0].rows[0]["provider"], "claude-b");
+    clock.set(now.plus_seconds(900.0));
+    launcher.scripted.push(claude_turn(&reset, 0.6, false));
+    quota.tick(&health, &ctx, true).unwrap();
+    assert_eq!(launcher.scripted.runs().len(), 2);
+    std::fs::remove_dir_all(home).unwrap();
+}
+
 #[test]
 fn claude_rechecks_a_held_plan_until_usage_falls_with_the_same_reset() {
     let (mut ctx, clock, hub) = context();
@@ -273,13 +309,13 @@ fn claude_rechecks_a_held_plan_until_usage_falls_with_the_same_reset() {
     let now = ctx.clock.now();
     let reset = seed_hold(&db, "claude", now);
 
-    quota.tick(&health, &ctx).unwrap();
+    quota.tick(&health, &ctx, false).unwrap();
     assert!(launcher.scripted.runs().is_empty());
     notice(&db, &health, now);
 
     // A refusal still reports both windows. It must not add a synthetic limit or a CLI hold.
     launcher.scripted.push(claude_turn(&reset, 1.0, true));
-    quota.tick(&health, &ctx).unwrap();
+    quota.tick(&health, &ctx, false).unwrap();
     let runs = launcher.scripted.runs();
     assert_eq!(runs.len(), 1);
     assert_eq!(runs[0].args[0], "test-claude");
@@ -302,11 +338,11 @@ fn claude_rechecks_a_held_plan_until_usage_falls_with_the_same_reset() {
     notice(&db, &health, ctx.clock.now());
 
     clock.set(now.plus_seconds(899.0));
-    quota.tick(&health, &ctx).unwrap();
+    quota.tick(&health, &ctx, false).unwrap();
     assert_eq!(launcher.scripted.runs().len(), 1);
     clock.advance(1.0);
     launcher.scripted.push(claude_turn(&reset, 0.995, false));
-    quota.tick(&health, &ctx).unwrap();
+    quota.tick(&health, &ctx, false).unwrap();
     import_usage(&mut db, &ctx, &hub.metrics_imports()[1]);
     notice(&db, &health, ctx.clock.now());
     let holds = crate::dispatchd::usage_holds(&health.pool, ctx.clock.now());
@@ -318,12 +354,12 @@ fn claude_rechecks_a_held_plan_until_usage_falls_with_the_same_reset() {
 
     clock.set(now.plus_seconds(1800.0));
     launcher.scripted.push(claude_turn(&reset, 0.01, false));
-    quota.tick(&health, &ctx).unwrap();
+    quota.tick(&health, &ctx, false).unwrap();
     import_usage(&mut db, &ctx, &hub.metrics_imports()[2]);
     notice(&db, &health, ctx.clock.now());
     assert!(crate::dispatchd::usage_holds(&health.pool, ctx.clock.now()).is_empty());
     clock.advance(900.0);
-    quota.tick(&health, &ctx).unwrap();
+    quota.tick(&health, &ctx, false).unwrap();
     assert_eq!(launcher.scripted.runs().len(), 3);
     std::fs::remove_dir_all(home).unwrap();
 }

@@ -1,5 +1,7 @@
-//! Refreshes fleet plan usage holds using the signed-in account on the cloud launcher.
-//! A hold can suppress every worker turn that would otherwise report an early reset.
+//! Refreshes the fleet's plan usage from the signed-in account on the cloud launcher when no
+//! worker's turn would. A hold can suppress every turn that would otherwise report an early
+//! reset. A cloud session reports no usage, so an account whose workers all run in the cloud
+//! would reach its limit unseen.
 
 use std::io::{self, BufRead, BufReader, Read as _, Write};
 use std::path::Path;
@@ -54,22 +56,30 @@ impl Quota {
         })
     }
 
-    pub(crate) fn tick(&mut self, health: &Health, ctx: &Context) -> Result<(), String> {
-        self.poll(health, ctx, read_limits)
+    /// Reads the plan's usage when it is due: while a hold is in force, or while the account's
+    /// launcher follows open cloud sessions (`in_cloud`).
+    pub(crate) fn tick(
+        &mut self,
+        health: &Health,
+        ctx: &Context,
+        in_cloud: bool,
+    ) -> Result<(), String> {
+        self.poll(health, ctx, in_cloud, read_limits)
     }
 
     fn poll(
         &mut self,
         health: &Health,
         ctx: &Context,
+        in_cloud: bool,
         read: impl FnOnce(&str, &Path) -> io::Result<Value>,
     ) -> Result<(), String> {
         let started = ctx.clock.now();
         let holds = crate::dispatchd::usage_holds(&health.pool, started);
-        if !holds
+        let held = holds
             .get(&self.provider)
-            .is_some_and(|windows| windows.iter().any(|window| !is_monthly(&window.label)))
-        {
+            .is_some_and(|windows| windows.iter().any(|window| !is_monthly(&window.label)));
+        if !held && !in_cloud {
             self.last_attempt = None;
             return Ok(());
         }

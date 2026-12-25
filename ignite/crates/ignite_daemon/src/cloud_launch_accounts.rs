@@ -39,6 +39,11 @@ impl CloudLauncher {
             .collect()
     }
 
+    /// Whether this launcher starts sessions in `provider`'s account and follows an open one.
+    pub fn follows_sessions_of(&self, provider: &str) -> bool {
+        self.provider == provider && !lock(&self.state).sessions.is_empty()
+    }
+
     /// The name this launcher's loop registers under.
     pub fn loop_name(&self) -> String {
         if self.provider == PROVIDER {
