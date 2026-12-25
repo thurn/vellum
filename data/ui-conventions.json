@@ -4238,6 +4238,20 @@
     },
     {
       "kind": "settled",
+      "name": "Words: discovering a card",
+      "rule": "The card a player discovers is offered under \"Select Card to Cast\" over \"Cast that card without paying its mana cost?\", and the button that does not cast it says \"Hand\", because the card goes to the hand. A cascade's says \"Decline\".",
+      "arena": {
+        "does": "Arena shows the heading and the question over the card, with only Hand. The question starts with the name of the card that discovers, as \"(Hidden Volcano)\".",
+        "evidence": [
+          {
+            "recording": "92KeSu_ByBg",
+            "time": "23:32.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Words: landcycling's search",
       "rule": "Landcycling searches under \"Choose Up To One\" over \"(Generous Ent) Search for a Forest card.\", with Decline.",
       "arena": {

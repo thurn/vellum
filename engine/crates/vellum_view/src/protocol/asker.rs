@@ -81,6 +81,8 @@ fn asker_does<L: Layout>(t: &GameTable, resolving: Option<&StackEntry<L>>) -> Do
         Does::Modular
     } else if ability.plays_a_card() {
         Does::PlayCard
+    } else if ability.discovers() {
+        Does::Discover
     } else if ability.is_siege() {
         Does::Siege
     } else if ability.exiles_several_face_down() {

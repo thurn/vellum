@@ -1,7 +1,10 @@
 //! Asking an effect whether it can run an instruction of some kind, so that what a prompt
 //! says can follow what the ability that asks does.
 
-use super::{Branches, CastFace, Condition, Effect, KeywordEffect, Objects, PickLimit};
+use super::{
+    Amount, Branches, CastFace, Condition, Effect, ExileMatch, KeywordEffect, Objects, PickLimit,
+    Players,
+};
 use crate::ability::{Ability, Behavior};
 
 impl Effect {
@@ -29,6 +32,41 @@ impl Effect {
                 .any(|row| row.effect.iter().any(|effect| effect.runs(is))),
             Branches::Single => false,
         }
+    }
+
+    /// N, where this instruction is the exiling and the offer of "discover N"
+    /// ([`crate::discover`]): exile until a card of mana value N or less, which its player may
+    /// cast and otherwise puts into their hand.
+    pub fn discovers(&self) -> Option<&'static Amount> {
+        let Effect::ExileUntil {
+            player: Players::You,
+            matching:
+                ExileMatch::Card {
+                    below: Some(Amount::Plus(1, n)),
+                    ..
+                },
+            when_found:
+                Effect::ForEachObject {
+                    effect:
+                        Effect::Sequence(
+                            [
+                                Effect::MayCast {
+                                    free_below: Some(_),
+                                    ..
+                                },
+                                Effect::If {
+                                    then: Effect::ReturnToHand(Objects::Each),
+                                    ..
+                                },
+                            ],
+                        ),
+                    ..
+                },
+        } = *self
+        else {
+            return None;
+        };
+        Some(n)
     }
 
     /// The condition of the first permission to cast in this effect that has one
@@ -115,6 +153,12 @@ impl Ability {
                 }
             )
         })
+    }
+
+    /// Whether the ability's effect can discover ([`Effect::discovers`]), as Monstrous Vortex's
+    /// does.
+    pub fn discovers(&self) -> bool {
+        self.runs_effect(&|effect| effect.discovers().is_some())
     }
 
     /// Whether the ability's effect can exile several of the cards a player looks at face down

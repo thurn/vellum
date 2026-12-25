@@ -129,7 +129,7 @@ pub(super) fn decision_view<L: Layout>(
     // An offer to cast asks in the words of the sentence that makes it, as "Cast the exiled
     // card without paying its mana cost?" (`_R14oAqrau4 30:05.0`).
     if d.prompt.purpose == Purpose::CastOffer
-        && !matches!(does, Does::PlayCard | Does::Siege)
+        && !matches!(does, Does::PlayCard | Does::Discover | Does::Siege)
         && let Some(question) = asker.and_then(super::rules_text::cast_offer_question)
     {
         prompt.subtitle = Msg::prompt_cast_offer_question(question);

@@ -1949,6 +1949,12 @@ restore the old behavior.
   conniving creature.)", with Submit 0 until a card is picked. Arena words the
   discard with the reminder of connive, over Submit (\_IBqPx0gcag 7:59.5,
   \_IBqPx0gcag 8:40.5, \_IBqPx0gcag 9:31.5).
+- **Words: discovering a card.** The card a player discovers is offered under
+  "Select Card to Cast" over "Cast that card without paying its mana cost?", and
+  the button that does not cast it says "Hand", because the card goes to the
+  hand. A cascade's says "Decline". Arena shows the heading and the question
+  over the card, with only Hand. The question starts with the name of the card
+  that discovers, as "(Hidden Volcano)" (92KeSu_ByBg 23:32.5).
 - **Words: landcycling's search.** Landcycling searches under "Choose Up To One"
   over "(Generous Ent) Search for a Forest card.", with Decline. Arena names the
   land type of the cycling card, in the opponent's turn too (krskVfn2v5Q

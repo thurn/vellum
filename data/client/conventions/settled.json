@@ -642,6 +642,11 @@
       "at": "prompt:1",
       "shows": "The prompt reads \"(Arcbound Ravager) Put +1/+1 counters on target creature?\" with Decline and Take Action."
     },
+    "Words: discovering a card": {
+      "recording": "monstrous-vortex/casts-the-card-it-discovers-ask-1",
+      "at": "prompt:1",
+      "shows": "\"Select Card to Cast\" appears above \"Cast that card without paying its mana cost?\" The discovered card is shown with Hand and Cast."
+    },
     "Words: playing a hidden card": {
       "recording": "shelldock-isle/the-hidden-land-is-played-during-its-controllers-turn-3",
       "at": "prompt:1",
