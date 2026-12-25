@@ -66,6 +66,12 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             let build = |chooser| with_take(Taken::FaceDownPile { chooser });
             pile_choosers(*chooser, &build, add);
         }
+        // The roles the other way round: you separate and they choose.
+        Taken::SeparatedBy { separator } => add(
+            Kind::EffectPlayers,
+            "you separate and they choose".to_owned(),
+            with_take(Taken::FaceDownPile { chooser: separator }),
+        ),
         Taken::RevealedPiles { chooser } => {
             let build = |chooser| with_take(Taken::RevealedPiles { chooser });
             pile_choosers(*chooser, &build, add);

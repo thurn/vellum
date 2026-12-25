@@ -387,6 +387,30 @@ pub fn put_onto_battlefield_tapped<L: Layout>(
     event::move_batch_by(s, t, sink, player, cards, to, reason, entry)
 }
 
+/// Puts `cards` onto the battlefield under `player`'s control, whoever owns them, tapped where
+/// `tapped` says so (see [CR 110.2a]): "that object enters the battlefield under that player's
+/// control unless the effect states otherwise."
+///
+/// [CR 110.2a]: https://yawgatog.com/resources/magic-rules/#R1102a
+pub(crate) fn put_onto_battlefield_under<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+    tapped: bool,
+) -> Result<(), Full> {
+    if cards.is_empty() {
+        return Ok(());
+    }
+    let entry = Entry {
+        tapped,
+        controller: Some(player),
+        ..Entry::default()
+    };
+    let (to, reason) = (Zone::Battlefield, Reason::Effect);
+    let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
+    event::move_batch_by(s, t, sink, player, cards, to, reason, entry)
+}
+
 /// Puts `cards` onto the battlefield under `player`'s control, tapped and with `count`
 /// counters of `kind`, there as they enter (see [CR 122.6]): "This refers to putting counters
 /// on that object while it's on the battlefield and also to an object that's given counters as

@@ -341,7 +341,8 @@ pub fn dig<L: Layout>(
         | Taken::IntoHand(_)
         | Taken::Alternate { .. }
         | Taken::FaceDownPile { .. }
-        | Taken::RevealedPiles { .. } => {
+        | Taken::RevealedPiles { .. }
+        | Taken::SeparatedBy { .. } => {
             unreachable!("dig_instruction resolves the count, or asks another player too")
         }
     }
@@ -766,6 +767,9 @@ pub(crate) fn dig_instruction<L: Layout>(
     }
     if let Taken::FaceDownPile { chooser } = take {
         return separate::instruction(run, players, look, *chooser);
+    }
+    if let Taken::SeparatedBy { separator } = take {
+        return separate::instruction_separated_by(run, players, look, *separator);
     }
     if let Taken::RevealedPiles { chooser } = take {
         return separate::instruction_revealed(run, players, look, *chooser);

@@ -10,6 +10,7 @@ const fn needs_source(effect: &Effect) -> bool {
     matches!(
         effect,
         Effect::DealDamage { .. }
+            | Effect::DealDamageExcess { .. }
             | Effect::DealDamageSplit {
                 from: Objects::This,
                 ..
@@ -51,7 +52,9 @@ impl Source {
                 Self::None => true,
                 Self::Emblem => !matches!(
                     effect,
-                    Effect::DealDamage { .. } | Effect::DealDamageSplit { .. }
+                    Effect::DealDamage { .. }
+                        | Effect::DealDamageExcess { .. }
+                        | Effect::DealDamageSplit { .. }
                 ),
                 Self::Object | Self::ProposedSpell => false,
             }

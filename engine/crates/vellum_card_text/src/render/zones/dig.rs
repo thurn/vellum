@@ -62,6 +62,14 @@ impl Ctx {
         if let Taken::RevealedPiles { chooser } = take {
             return self.dig_piles(player, look, *chooser, true);
         }
+        if let Taken::SeparatedBy { separator } = take {
+            return self.dig_separated_by(look, *separator);
+        }
+        if let Taken::ChooseRevealed(&choose) = take
+            && choose.to == PutTo::BattlefieldLandsTapped
+        {
+            return self.dig_lands_tapped(player, look, choose, rest);
+        }
         if let Taken::ChooseLooked(choose) = take {
             // The look is said by the instruction that showed the cards.
             let choose = Taken::Choose(choose);
@@ -204,6 +212,7 @@ impl Ctx {
             }
             Taken::ChooseLooked(_) => unreachable!("worded as a `Taken::Choose` is"),
             Taken::Alternate { .. } => unreachable!("worded by `dig_alternate`"),
+            Taken::SeparatedBy { .. } => unreachable!("worded by `dig_separated_by`"),
             Taken::FaceDownPile { .. } | Taken::RevealedPiles { .. } => {
                 unreachable!("worded by `dig_piles`")
             }
@@ -301,6 +310,56 @@ impl Ctx {
             picks.to_owned(),
             "put that pile into your hand and the other into your graveyard".to_owned(),
         ]
+    }
+
+    /// "Choose an opponent. They look at the top four cards of your library and separate them
+    /// into a face-down pile and a face-up pile. Put one pile into your hand and the other into
+    /// your graveyard."
+    fn dig_separated_by(&mut self, look: Amount, separator: Players) -> Vec<String> {
+        let chosen = if separator == Players::EachOpponent {
+            "choose an opponent"
+        } else {
+            "choose a player"
+        };
+        let cards = self.top_cards(Players::You, look);
+        vec![
+            chosen.to_owned(),
+            format!(
+                "they look at {cards} and separate them into a face-down pile and a face-up pile"
+            ),
+            "put one pile into your hand and the other into your graveyard".to_owned(),
+        ]
+    }
+
+    /// "Choose any number of artifact and/or land cards revealed this way. Put all nonland cards
+    /// chosen this way onto the battlefield, then put all land cards chosen this way onto the
+    /// battlefield tapped, then put the rest on the bottom of your library in a random order."
+    fn dig_lands_tapped(
+        &mut self,
+        player: Players,
+        look: Amount,
+        choose: Choose,
+        rest: LibraryRest,
+    ) -> Vec<String> {
+        let looks = self.clause(player, ("reveal", "reveals"), |c| c.top_cards(player, look));
+        let chooses = self.clause(player, ("choose", "chooses"), |c| {
+            let kind = Kind::Card(None);
+            // "Artifact and/or land cards".
+            let cards = if let Filter::AnyOf(&[first, second]) = choose.filter {
+                let [first, second] = [first, second].map(|one| c.noun(one, kind).plural(kind));
+                let first = first.strip_suffix(" cards").unwrap_or(&first);
+                format!("{first} and/or {second}")
+            } else {
+                c.noun(choose.filter, kind).plural(kind)
+            };
+            format!("any number of {cards} revealed this way")
+        });
+        let rest = dig_rest_place(rest, &self.possessive(player));
+        let puts = format!(
+            "put all nonland cards chosen this way onto the battlefield, then put all land \
+             cards chosen this way onto the battlefield tapped, then put the rest {rest}"
+        );
+        vec![looks, chooses, puts]
     }
 
     /// The piles of a dig that takes no card into the hand.

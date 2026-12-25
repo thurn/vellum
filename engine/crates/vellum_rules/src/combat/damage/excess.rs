@@ -77,7 +77,7 @@ impl<L: Layout> Excess<L> {
 #[derive(Clone, Copy)]
 pub(crate) struct Lethal<L: Layout> {
     permanent: ObjectRef<L>,
-    amount: u64,
+    pub(super) amount: u64,
 }
 
 /// What is lethal to `to` from `source` before noncombat damage is dealt to it, in a game with an
@@ -257,7 +257,7 @@ fn marked_past<L: Layout>(s: &State<L>, t: &GameTable, permanent: ObjectRef<L>) 
 /// [CR 120.4a]: https://yawgatog.com/resources/magic-rules/#R1204a
 #[cold]
 #[inline(never)]
-fn lethal<L: Layout>(
+pub(super) fn lethal<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     source: ObjectRef<L>,

@@ -773,7 +773,9 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
             });
         }
         Effect::MayPay { cost, .. } => out.cost = costs::cost_facts(&cost),
-        Effect::DealDamage { amount, .. } | Effect::AddCounters { count: amount, .. } => {
+        Effect::DealDamage { amount, .. }
+        | Effect::DealDamageExcess { amount, .. }
+        | Effect::AddCounters { count: amount, .. } => {
             if let Amount::Divided { total, .. } = amount {
                 out.divided = Some(match total {
                     vellum_card::DividedTotal::Fixed(total) => Value::from(total),

@@ -258,13 +258,27 @@ impl Ctx {
     /// "Target player reveals cards from the top of their library until they reveal a land
     /// card". What it revealed is "those cards" next.
     pub(super) fn reveal_until(&mut self, player: Players, filter: Filter, matches: u8) -> String {
+        self.reveal_until_counted(player, filter, matches, None)
+    }
+
+    /// [`Ctx::reveal_until`], with "until they reveal X land cards, where X is ..." for an
+    /// `amount`.
+    pub(super) fn reveal_until_counted(
+        &mut self,
+        player: Players,
+        filter: Filter,
+        matches: u8,
+        amount: Option<Amount>,
+    ) -> String {
         self.discarded = None;
         self.those_named = None;
         let clause = self.clause(player, ("reveal", "reveals"), |c| {
             let library = c.possessive(player);
             let kind = Kind::Card(None);
             let noun = c.noun(filter, kind);
-            let until = if matches > 1 {
+            let until = if let Some(amount) = amount {
+                format!("X {}, where X is {}", noun.plural(kind), c.amount(amount))
+            } else if matches > 1 {
                 format!("{} {}", number(matches), noun.plural(kind))
             } else {
                 with_article(&noun.singular(kind))

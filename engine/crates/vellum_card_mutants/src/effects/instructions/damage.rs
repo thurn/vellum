@@ -378,3 +378,16 @@ pub(super) fn lasting(
         }
     }
 }
+
+/// The neighbours of an [`Effect::DealDamageExcess`]: the excess left on the permanent, and
+/// another amount.
+pub(super) fn excess(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind, String, Effect)) {
+    add(
+        Kind::DamageRecipients,
+        "the excess stays on the permanent".to_owned(),
+        Effect::DealDamage { to, amount },
+    );
+    for (name, amount) in amounts(amount) {
+        add(Kind::Amount, name, Effect::DealDamageExcess { to, amount });
+    }
+}

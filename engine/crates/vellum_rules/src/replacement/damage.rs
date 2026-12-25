@@ -589,6 +589,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::Dig { .. }
         | Effect::ExileUntil { .. }
         | Effect::RevealUntil { .. }
+        | Effect::RevealUntilCounted { .. }
         | Effect::Fateseal { .. }
         | Effect::Wish { .. }
         | Effect::Search { .. }
@@ -609,6 +610,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::Subgame
         | Effect::FlipCoin(_)
         | Effect::DealDamage { .. }
+        | Effect::DealDamageExcess { .. }
         | Effect::GainLife { .. }
         | Effect::LoseLife { .. }
         | Effect::LoseLifeUnlessEach { .. }

@@ -5,11 +5,11 @@
 //! of every entry. [`Effect::operands`] is the one place that says which expressions an
 //! entry holds, so a new entry is listed once and each such walk reads it.
 
+use super::taken_filters::{first_taken_of, taken_of};
 use crate::PutOnto;
 use crate::cost::{Chosen, Cost, CostPart};
 use crate::effect::{
-    Amount, Arrival, Attacking, Branches, Choose, Condition, Effect, Objects, Players, Recipients,
-    Taken,
+    Amount, Arrival, Attacking, Branches, Condition, Effect, Objects, Players, Recipients, Taken,
 };
 use crate::filter::Filter;
 
@@ -169,54 +169,6 @@ const fn chosen_among(costs: &[Cost]) -> Option<&Filter> {
         i += 1;
     }
     None
-}
-
-/// The filter of the cards an [`Effect::Dig`] may take, where it has one.
-const fn taken_of(take: &Taken) -> Option<&Filter> {
-    match take {
-        // Any card has no filter to read, as a plain "put two of them into your hand".
-        Taken::None
-        | Taken::PutIf { .. }
-        | Taken::OneOfEachType
-        | Taken::ExiledOneOfEachType
-        | Taken::IntoHand(_)
-        | Taken::Alternate { .. }
-        | Taken::FaceDownPile { .. }
-        | Taken::RevealedPiles { .. }
-        | Taken::FaceDown(_)
-        | Taken::Choose(Choose {
-            filter: Filter::Any,
-            ..
-        })
-        | Taken::ChooseLooked(Choose {
-            filter: Filter::Any,
-            ..
-        })
-        | Taken::ChooseRevealed(Choose {
-            filter: Filter::Any,
-            ..
-        }) => None,
-        // The first pick of two is of any card ([`Effect::Dig`]'s check).
-        Taken::Choose(Choose { filter, .. })
-        | Taken::ChooseLooked(Choose { filter, .. })
-        | Taken::ChooseRevealed(Choose { filter, .. })
-        | Taken::ChooseThen(_, Choose { filter, .. })
-        | Taken::ChooseThenRevealed(_, Choose { filter, .. })
-        | Taken::ChooseElse(Choose { filter, .. }, _)
-        | Taken::MayTakeRevealed(filter) => Some(filter),
-        Taken::OneOfEach(filter, _) => Some(filter),
-    }
-}
-
-/// The filter of the first of an [`Effect::Dig`]'s two picks, where it names a kind of card.
-const fn first_taken_of(take: &Taken) -> Option<&Filter> {
-    if let Taken::ChooseThen(first, _) | Taken::ChooseThenRevealed(first, _) = take
-        && !matches!(first.filter, Filter::Any)
-    {
-        Some(&first.filter)
-    } else {
-        None
-    }
 }
 
 impl Effect {
@@ -604,6 +556,12 @@ impl Effect {
                 filter,
                 count,
                 ..
+            }
+            | Effect::RevealUntilCounted {
+                player,
+                filter,
+                count,
+                ..
             } => Operands::of_players(player)
                 .filter(Some(filter))
                 .amount(count),
@@ -654,6 +612,7 @@ impl Effect {
                     | Taken::Alternate { .. }
                     | Taken::FaceDownPile { .. }
                     | Taken::RevealedPiles { .. }
+                    | Taken::SeparatedBy { .. }
                     | Taken::FaceDown(_) => None,
                 },
                 size: if let Taken::IntoHand(amount) = take {
@@ -695,7 +654,9 @@ impl Effect {
                     .amount(count)
                     .filter(Some(filter))
             },
-            Effect::DealDamage { to, amount } => to.operands().amount(amount),
+            Effect::DealDamage { to, amount } | Effect::DealDamageExcess { to, amount } => {
+                to.operands().amount(amount)
+            }
             Effect::PreventDamage { to, from, .. } => to.operands().filter(*from),
             Effect::CreateCopies {
                 player,

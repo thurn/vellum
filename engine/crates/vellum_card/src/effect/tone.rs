@@ -112,7 +112,7 @@ impl Effect {
                     ToneAcc::None
                 }
             }
-            Effect::DealDamage { to, .. } => {
+            Effect::DealDamage { to, .. } | Effect::DealDamageExcess { to, .. } => {
                 if is_target_recipient(to, target) {
                     ToneAcc::One(TargetTone::Harmful)
                 } else {
@@ -434,6 +434,7 @@ impl Effect {
             | Effect::Doors { .. }
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
+            | Effect::RevealUntilCounted { .. }
             | Effect::PermitCast { .. }
             | Effect::PermitCastFreeFor { .. }
             | Effect::Subgame

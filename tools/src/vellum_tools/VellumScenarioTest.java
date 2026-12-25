@@ -428,6 +428,17 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     () -> super.getAmount(min, max, message, source, game));
         }
 
+        /**
+         * XMage's check at the end of a test asks this of each player just before it counts the
+         * player's unused choices. An optional choice whose question never came is dropped here
+         * too, since a game that stops at the step Vellum answered it gives no later priority.
+         */
+        @Override
+        public boolean isSkipAllNextChooseCommands() {
+            getChoices().removeIf(choice -> choice.startsWith(OPTIONAL));
+            return super.isSkipAllNextChooseCommands();
+        }
+
         /** Whether an optional choice's question would have come by now. */
         private static boolean overdue(String choice, Game game) {
             if (!choice.startsWith(OPTIONAL)) {

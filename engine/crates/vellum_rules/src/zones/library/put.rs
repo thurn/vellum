@@ -54,6 +54,25 @@ pub(crate) fn put_to<L: Layout>(
         PutTo::Battlefield { tapped: true } => {
             zones::put_onto_battlefield_tapped(game, player, cards)
         }
+        PutTo::BattlefieldUnderYours { tapped } => {
+            zones::put_onto_battlefield_under(game, player, cards, tapped)
+        }
+        PutTo::BattlefieldLandsTapped => {
+            let mut lands = Bitboard::EMPTY;
+            for &slot in game.state.in_game_order(game.table, cards)?.iter() {
+                if game.state.types(game.table, slot).contains(Types::LAND) {
+                    lands.insert(slot);
+                }
+            }
+            let others = cards & !lands;
+            if !others.is_empty() {
+                zones::put_onto_battlefield_by(game, player, others)?;
+            }
+            if lands.is_empty() {
+                return Ok(());
+            }
+            zones::put_onto_battlefield_tapped(game, player, lands)
+        }
         PutTo::BattlefieldFaceDown(way) => {
             manifest::manifest_each(game, cards, player, way)?;
             Ok(())
@@ -75,7 +94,10 @@ pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
         PutTo::Hand { .. }
         | PutTo::BattlefieldOrHand { .. }
         | PutTo::BattlefieldOrHandIf { .. } => prompt::Place::Hand,
-        PutTo::Battlefield { .. } | PutTo::BattlefieldFaceDown(_) => prompt::Place::Battlefield,
+        PutTo::Battlefield { .. }
+        | PutTo::BattlefieldLandsTapped
+        | PutTo::BattlefieldUnderYours { .. }
+        | PutTo::BattlefieldFaceDown(_) => prompt::Place::Battlefield,
         PutTo::Graveyard => prompt::Place::Graveyard,
         PutTo::Exile => prompt::Place::Exile,
     }

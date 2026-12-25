@@ -285,7 +285,19 @@ impl<L: Layout> Run<'_, '_, L> {
                 player,
                 filter,
                 then,
-            } => crate::actions::reveal::until_instruction(self, player, filter, then)?,
+            } => crate::actions::reveal::until_instruction(self, player, filter, then, None)?,
+            Effect::RevealUntilCounted {
+                player,
+                filter,
+                count,
+                then,
+            } => crate::actions::reveal::until_instruction(
+                self,
+                player,
+                filter,
+                Some(then),
+                Some(count),
+            )?,
             Effect::Transform(objects) => transform::instruction(self, objects)?,
             Effect::Meld(partner) => meld::instruction(self, partner)?,
             Effect::Flip(objects) => crate::actions::flip::instruction(self, objects)?,
@@ -391,6 +403,9 @@ impl<L: Layout> Run<'_, '_, L> {
                 results,
             }) => dice::instruction(self, *player, sides, results)?,
             Effect::DealDamage { to, amount } => damage::instruction(self, to, amount)?,
+            Effect::DealDamageExcess { to, amount } => {
+                damage::split::excess_to_controller(self, to, amount)?
+            }
             Effect::GainLife { player, amount } => life::gain_instruction(self, player, amount)?,
             Effect::LoseLife { player, amount } => life::lose_instruction(self, player, amount)?,
             Effect::LoseLifeUnlessEach {
@@ -748,6 +763,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::DiscardAtRandom { .. }
             | Effect::Mill { .. }
             | Effect::DealDamage { .. }
+            | Effect::DealDamageExcess { .. }
             | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)

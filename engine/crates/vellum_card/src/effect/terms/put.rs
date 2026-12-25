@@ -51,6 +51,17 @@ pub enum PutTo {
     /// ([CR 702.10b](https://yawgatog.com/resources/magic-rules/#R70210b): "If a creature
     /// has haste, it can attack"). Break Out.
     BattlefieldOrHandIf { mana_value_at_most: i8, haste: bool },
+    /// "Put all nonland cards chosen this way onto the battlefield, then put all land cards
+    /// chosen this way onto the battlefield tapped": two moves in that order
+    /// ([CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The controller of the
+    /// spell or ability follows its instructions in the order written." Only a look's [`Choose`]
+    /// names it. Hew the Entwood.
+    BattlefieldLandsTapped,
+    /// "Onto the battlefield under your control", of cards another player revealed
+    /// ([CR 110.2a](https://yawgatog.com/resources/magic-rules/#R1102a)): "that object enters
+    /// the battlefield under that player's control unless the effect states otherwise." Only the
+    /// card found by an [`crate::Effect::RevealUntil`] has it. Sméagol, Helpful Guide.
+    BattlefieldUnderYours { tapped: bool },
 }
 
 /// "Put [up to] [count] [filter] cards from among them [to]", of the cards an

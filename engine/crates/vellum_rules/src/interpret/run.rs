@@ -692,6 +692,15 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     pub(crate) fn remember(&mut self, leaving: Bitboard<L::Slot>) -> Result<(), Full> {
         let game = &mut *self.game;
         layers::refresh(game.state, game.table, game.sink)?;
+        // The resolving ability is off the stack, so nothing else keeps a row for its source,
+        // whose power and toughness a later instruction may still read (see CR 608.2h).
+        if game.table.can(Capability::ReadsSourceStats)
+            && let Some(source) = self.resolving.entry.source()
+            && leaving.contains(source.slot)
+            && let Some(permanent) = game.state.permanent(source)
+        {
+            game.state.record_last_known(permanent)?;
+        }
         let s = &*self.game.state;
         let taker = self.taker();
         self.registers.controlled = Table::from_fn(|player| {

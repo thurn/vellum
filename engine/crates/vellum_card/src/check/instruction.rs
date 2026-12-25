@@ -327,6 +327,10 @@ impl Scope<'_> {
                 player: Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
                 ..
             }
+            | Effect::RevealUntilCounted {
+                player: Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
+                ..
+            }
             | Effect::Discover {
                 player: Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
                 ..
@@ -373,6 +377,9 @@ impl Scope<'_> {
             }
             Effect::PutOntoAttached { .. } => Err(Malformed::PutOntoAttached),
             Effect::Dig { .. } => super::movement::dig(effect),
+            Effect::DealDamageExcess { to, .. } if !matches!(to, Recipients::Permanents(_)) => Err(
+                Malformed::NotYet("excess damage dealt on to the controller of a player"),
+            ),
             Effect::Fateseal {
                 count: Amount::Fixed(1),
                 ..
@@ -537,6 +544,7 @@ impl Scope<'_> {
             | Effect::Doors { .. }
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
+            | Effect::RevealUntilCounted { .. }
             | Effect::PutIntoLibrary { .. }
             | Effect::PutBack { .. }
             | Effect::PutAnyOnBottom { .. }
@@ -563,6 +571,7 @@ impl Scope<'_> {
             | Effect::Subgame
             | Effect::FlipCoin(_)
             | Effect::DealDamage { .. }
+            | Effect::DealDamageExcess { .. }
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }

@@ -387,7 +387,13 @@ impl Ctx {
                 player,
                 filter,
                 then: Some(then),
-            } => self.reveal_until_then(player, filter, *then),
+            } => self.reveal_until_then(player, filter, *then, None),
+            Effect::RevealUntilCounted {
+                player,
+                filter,
+                count,
+                then,
+            } => self.reveal_until_then(player, filter, *then, Some(count)),
             Effect::Dig {
                 player,
                 library,
@@ -669,6 +675,7 @@ impl Ctx {
             } => self.untap_up_to(player, count, permanents),
             // Damage and its prevention.
             Effect::DealDamage { to, amount } => self.deal_damage(to, amount),
+            Effect::DealDamageExcess { to, amount } => self.deal_excess_damage(to, amount),
             Effect::PreventDamage {
                 to,
                 prevention,

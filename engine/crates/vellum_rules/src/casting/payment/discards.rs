@@ -83,6 +83,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::Dig { .. }
         | Effect::ExileUntil { .. }
         | Effect::RevealUntil { .. }
+        | Effect::RevealUntilCounted { .. }
         | Effect::Fateseal { .. }
         | Effect::Wish { .. }
         | Effect::Search { .. }
@@ -104,6 +105,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::Subgame
         | Effect::FlipCoin(_)
         | Effect::DealDamage { .. }
+        | Effect::DealDamageExcess { .. }
         | Effect::PreventDamage { .. }
         | Effect::GainLife { .. }
         | Effect::LoseLife { .. }

@@ -40,7 +40,7 @@ pub(super) fn instruction<L: Layout>(
         let looked = super::top(run.state(), player, look);
         zones::look_at(run.game(), player, looked);
         let purposes = (Purpose::Separate, Purpose::ChoosePile);
-        if let Some((chosen, _)) = piles(run, player, looked, chooser, purposes)? {
+        if let Some((chosen, _)) = piles(run, player, player, looked, Some(chooser), purposes)? {
             taken |= chosen;
         }
     }
@@ -67,18 +67,46 @@ pub(super) fn instruction_revealed<L: Layout>(
         let shown = super::top(run.state(), player, look);
         revealed::reveal_dig(run.game(), player, shown)?;
         let purposes = (Purpose::SeparateRevealed, Purpose::ChooseRevealedPile);
-        if let Some((_, other)) = piles(run, player, shown, chooser, purposes)? {
+        let chooser = Some(chooser);
+        if let Some((_, other)) = piles(run, player, player, shown, chooser, purposes)? {
             buried |= other.filter(|slot| run.state().object(slot).zone() == Zone::Graveyard);
         }
     }
     Ok(Outcome::acted_on(run.state(), buried))
 }
 
-/// Has `player` separate `cards`, on top of their library, into two piles and `chooser` choose
-/// one, puts that pile into the player's hand and the other into their graveyard, and returns
+/// "Choose an opponent. They look at the top [look] cards of your library and separate them into
+/// a face-down pile and a face-up pile. Put one pile into your hand and the other into your
+/// graveyard." The player who separates is chosen before anything is looked at, and only they
+/// learn the cards of the face-down pile. The outcome is the cards of the pile chosen.
+#[cold]
+#[inline(never)]
+pub(super) fn instruction_separated_by<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    look: u32,
+    separator: Players,
+) -> Result<Outcome<L>, Stop> {
+    let mut taken = Bitboard::EMPTY;
+    for player in run.in_turn_order(players) {
+        let Some(separator) = choices::choose_a_player(run, player, separator)? else {
+            continue;
+        };
+        let looked = super::top(run.state(), player, look);
+        zones::look_at(run.game(), separator, looked);
+        let purposes = (Purpose::Separate, Purpose::ChoosePile);
+        if let Some((chosen, _)) = piles(run, player, separator, looked, None, purposes)? {
+            taken |= chosen;
+        }
+    }
+    Ok(Outcome::acted_on(run.state(), taken))
+}
+
+/// Has `separator` separate `cards`, on top of `player`'s library, into two piles and `chooser`
+/// (`player` where there is none) choose one, puts that pile into the player's hand and the other into their graveyard, and returns
 /// the pile chosen and the other.
 ///
-/// The player picks the cards of the first pile, and the rest are the second
+/// The separator picks the cards of the first pile, and the rest are the second
 /// ([CR 700.3a]): "Each of the affected objects must be put into exactly one of those piles,
 /// unless the effect specifies otherwise." Either pile may be empty ([CR 700.3d]): "A pile can
 /// contain zero or more objects." The cards stay in the library until a pile is chosen (see
@@ -92,8 +120,9 @@ pub(super) fn instruction_revealed<L: Layout>(
 fn piles<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Seat,
+    separator: Seat,
     cards: Bitboard<L::Slot>,
-    chooser: Players,
+    chooser: Option<Players>,
     (separate, choose): (Purpose, Purpose),
 ) -> Result<Option<Piles<L>>, Stop> {
     if cards.is_empty() {
@@ -106,7 +135,7 @@ fn piles<L: Layout>(
     while !(cards & !first).is_empty() {
         let left = cards & !first;
         let prompt = prompt.most(count(left));
-        let Some(slot) = choices::hidden_pick(game, resolution, player, left, prompt)? else {
+        let Some(slot) = choices::hidden_pick(game, resolution, separator, left, prompt)? else {
             break;
         };
         first.insert(slot);
@@ -115,7 +144,11 @@ fn piles<L: Layout>(
     if separate == Purpose::Separate {
         revealed::reveal_dig(game, player, second)?;
     }
-    let Some(chooser) = choices::choose_a_player(run, player, chooser)? else {
+    let chooser = match chooser {
+        Some(chooser) => choices::choose_a_player(run, player, chooser)?,
+        None => Some(player),
+    };
+    let Some(chooser) = chooser else {
         return Ok(None);
     };
     let (game, resolution) = run.resolving();

@@ -4,6 +4,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
+use crate::continuous::layers;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -12,8 +13,9 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::state::Zone;
 use crate::table::Capability;
+use crate::zones;
 use crate::zones::library;
-use vellum_card::{Filter, Objects, Players, Revealed, prompt};
+use vellum_card::{Amount, Filter, Objects, Players, PutTo, Revealed, prompt};
 
 /// Reveals a card to every player
 /// (see [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a card,
@@ -83,7 +85,7 @@ fn note_revealed<L: Layout>(
 /// attempts to do something impossible, it does only as much as possible." Without `then` the
 /// cards stay in the library. With it, revealing stops at the [`Revealed::matches`]th card
 /// accepted, the cards that matched go where [`Revealed::found`]
-/// names and the other cards revealed where [`Revealed::rest`] names, or every card revealed
+/// names ([`PutTo::BattlefieldUnderYours`] giving them to the ability's controller) and the other cards revealed where [`Revealed::rest`] names, or every card revealed
 /// there when none matched, as Hermit Druid's "Put that card into your hand and all other
 /// cards revealed this way into your graveyard" does. The outcome is every revealed card, and
 /// its `last` is the one that matched.
@@ -96,7 +98,17 @@ pub(crate) fn until_instruction<L: Layout>(
     player: Players,
     filter: Filter,
     then: Option<&Revealed>,
+    count: Option<Amount>,
 ) -> Result<Outcome<L>, Stop> {
+    // Read before anything is revealed (see CR 608.2h).
+    let wanted = match count {
+        Some(amount) => {
+            let (game, _) = run.resolving();
+            layers::refresh(game.state, game.table, game.sink)?;
+            run.scene().count_amount(amount)?
+        }
+        None => u32::from(then.map_or(1, |then| then.matches)),
+    };
     let Some(revealer) = run.one(player) else {
         return Ok(Outcome::NOTHING);
     };
@@ -107,9 +119,9 @@ pub(crate) fn until_instruction<L: Layout>(
     let mut shown = Bitboard::EMPTY;
     let mut last = None;
     let mut matched = Bitboard::EMPTY;
-    let mut wanted = then.map_or(1, |then| then.matches);
+    let mut wanted = wanted;
     // Read the library anew for each card: revealing a card may fix which card it is.
-    loop {
+    while wanted > 0 {
         let next =
             (game.state.library_cards_from_top(revealer)).find(|&slot| !shown.contains(slot));
         let Some(slot) = next else { break };
@@ -118,14 +130,15 @@ pub(crate) fn until_instruction<L: Layout>(
         if filter.matches_x(game.state, game.table, slot, you, &words, x) {
             last = Some(slot);
             matched.insert(slot);
-            wanted = wanted.saturating_sub(1);
-            if wanted == 0 {
-                break;
-            }
+            wanted -= 1;
         }
     }
     if let Some(&Revealed { found, rest, .. }) = then {
-        library::put_to(game, revealer, matched, found)?;
+        if let PutTo::BattlefieldUnderYours { tapped } = found {
+            zones::put_onto_battlefield_under(game, you, matched, tapped)?;
+        } else {
+            library::put_to(game, revealer, matched, found)?;
+        }
         let others = shown & !matched;
         let bottom =
             Prompt::new(Purpose::Arrange).places(prompt::Place::Bottom, prompt::Place::Bottom);

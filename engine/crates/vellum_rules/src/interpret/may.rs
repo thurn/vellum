@@ -365,6 +365,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Dig { .. }
         | Effect::ExileUntil { .. }
         | Effect::RevealUntil { .. }
+        | Effect::RevealUntilCounted { .. }
         | Effect::Fateseal { .. }
         | Effect::Discard { .. }
         | Effect::DiscardCards(_)
@@ -383,6 +384,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::DealDamageSplit { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::DealDamage { .. }
+        | Effect::DealDamageExcess { .. }
         | Effect::PreventDamage { .. }
         | Effect::GainLife { .. }
         | Effect::LoseLife { .. }

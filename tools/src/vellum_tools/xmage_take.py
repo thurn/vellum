@@ -126,7 +126,7 @@ def look_take(
         dig = exporter.cards.instruction(source or "", "Dig")
         shuffled = dig is not None and dig.get("rest") == "Shuffled"
         taken = None if dig is None else dig.get("take")
-        shown = taken in ("FaceDownPile", "RevealedPiles") or (
+        shown = taken in ("FaceDownPile", "RevealedPiles", "SeparatedBy") or (
             isinstance(taken, dict)
             and bool(taken.get("revealed") or taken.get("looked"))
         )

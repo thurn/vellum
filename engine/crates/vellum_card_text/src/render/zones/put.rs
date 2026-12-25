@@ -105,6 +105,8 @@ impl Ctx {
             PutTo::BattlefieldFaceDown(way) => way.verbs(),
             PutTo::Hand { reveal: false }
             | PutTo::Battlefield { .. }
+            | PutTo::BattlefieldLandsTapped
+            | PutTo::BattlefieldUnderYours { .. }
             | PutTo::BattlefieldOrHand { .. }
             | PutTo::BattlefieldOrHandIf { .. }
             | PutTo::Graveyard => ("put", "puts"),
@@ -145,6 +147,8 @@ impl Ctx {
                 PutTo::Exile | PutTo::BattlefieldFaceDown(_) => cards,
                 to @ (PutTo::Hand { reveal: false }
                 | PutTo::Battlefield { .. }
+                | PutTo::BattlefieldLandsTapped
+                | PutTo::BattlefieldUnderYours { .. }
                 | PutTo::BattlefieldOrHand { .. }
                 | PutTo::BattlefieldOrHandIf { .. }
                 | PutTo::Graveyard) => format!("{cards} {}", c.put_to(player, to)),
@@ -250,6 +254,14 @@ impl Ctx {
             PutTo::Hand { .. } => format!("into {} hand", self.possessive(player)),
             PutTo::Battlefield { tapped: false } => "onto the battlefield".to_owned(),
             PutTo::Battlefield { tapped: true } => "onto the battlefield tapped".to_owned(),
+            // A look words the two moves itself (`dig_lands_tapped`).
+            PutTo::BattlefieldLandsTapped => "onto the battlefield, lands tapped".to_owned(),
+            PutTo::BattlefieldUnderYours { tapped: false } => {
+                "onto the battlefield under your control".to_owned()
+            }
+            PutTo::BattlefieldUnderYours { tapped: true } => {
+                "onto the battlefield tapped under your control".to_owned()
+            }
             PutTo::BattlefieldFaceDown(_) => "onto the battlefield face down".to_owned(),
             PutTo::Graveyard => format!("into {} graveyard", self.possessive(player)),
             PutTo::Exile => "into exile".to_owned(),
@@ -268,8 +280,25 @@ impl Ctx {
         player: Players,
         filter: Filter,
         then: Revealed,
+        amount: Option<Amount>,
     ) -> Vec<String> {
-        let reveal = self.reveal_until(player, filter, then.matches);
+        let reveal = self.reveal_until_counted(player, filter, then.matches, amount);
+        // "Put that card onto the battlefield tapped under your control and the rest into their
+        // graveyard": you put it, and the rest stay the revealing player's.
+        if let PutTo::BattlefieldUnderYours { .. } = then.found {
+            let found = self.put_to(Players::You, then.found);
+            let library = if player == Players::You {
+                "your"
+            } else {
+                "their"
+            };
+            let rest = match then.rest {
+                LibraryRest::Graveyard => format!("into {library} graveyard"),
+                rest => dig_rest_place(rest, library),
+            };
+            let put = format!("put that card {found} and the rest {rest}");
+            return vec![reveal, put];
+        }
         let put = self.clause(player, ("put", "puts"), |c| {
             let found = c.put_to(player, then.found);
             let library = c.possessive(player);
@@ -284,7 +313,7 @@ impl Ctx {
                     format!("the rest {}", dig_rest_place(rest, &library))
                 }
             };
-            let that = if then.matches > 1 {
+            let that = if then.matches > 1 || amount.is_some() {
                 let kind = Kind::Card(None);
                 format!("those {}", c.noun(filter, kind).plural(kind))
             } else {
