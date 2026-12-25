@@ -295,7 +295,7 @@ fn land_guess<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
     };
     reveal(run.game(), you, card);
     let lands = (run.scene()).passing(Bitboard::single(card), Filter::Types(Types::LAND));
-    let of_kind = !lands.is_empty() == land;
+    let of_kind = lands.is_empty() != land;
     if yes == of_kind {
         Ok(Outcome::of(Bitboard::EMPTY, 1)?)
     } else {
