@@ -648,6 +648,14 @@ light = "claude-sonnet-5-6"
 opus = "claude-opus-5-6"
 sonnet = "claude-sonnet-5-6"
 
+# The second Claude account, with the same models. `haiku` starts its cloud sessions.
+[pool.models.claude-b]
+high = "claude-opus-5-6"
+light = "claude-sonnet-5-6"
+opus = "claude-opus-5-6"
+sonnet = "claude-sonnet-5-6"
+haiku = "claude-haiku-5-5"
+
 # `light` runs Sol because the operator does not trust Terra's results, and Codex usage is far
 # below its weekly limit. `tier:terra` still names Terra. The newest Terra that Codex runs with a
 # ChatGPT account is 6.1: `gpt-6.2-terra` is refused.
@@ -702,6 +710,18 @@ program = "claude"
 dialect = "claude"
 # It carries the same configuration as `claude` above, with `apiKeyHelper` in the one `--settings`.
 args = ["--dangerously-skip-permissions", "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", '{"mcpServers": {"playwright": {"command": "npx", "args": ["@playwright/mcp@latest"]}}}', "--settings", '{"apiKeyHelper": "cat ~/.config/ignite/anthropic-api-key", "effortLevel": "medium", "thinkingBudget": "high", "modelSettings": {"opus": {"autoCompactWindow": "auto"}, "sonnet": {"autoCompactWindow": "auto"}}}']
+
+# A second Claude account, signed in under its own configuration directory so that it runs beside
+# `claude` on one machine. A machine signs in with
+# `CLAUDE_CONFIG_DIR=~/.claude-b claude auth login`, and one without the directory skips the
+# provider. The empty token stops a `CLAUDE_CODE_OAUTH_TOKEN` in the daemon's environment from
+# replacing that login. It carries the same `args` as `claude` above.
+[pool.cli.claude-b]
+require_file = ".claude-b/.claude.json"
+program = "claude"
+dialect = "claude"
+env = { CLAUDE_CONFIG_DIR = "~/.claude-b", CLAUDE_CODE_OAUTH_TOKEN = "" }
+args = ["--dangerously-skip-permissions", "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", '{"mcpServers": {"playwright": {"command": "npx", "args": ["@playwright/mcp@latest"]}}}', "--settings", '{"effortLevel": "medium", "thinkingBudget": "high", "modelSettings": {"opus": {"autoCompactWindow": "auto"}, "sonnet": {"autoCompactWindow": "auto"}}}']
 
 [pool.cli.codex]
 program = "codex"
@@ -849,6 +869,12 @@ launch_tier = "haiku"
 # `/cloud/v1` routes on 443 beside the public dashboard (docs/ignite.md, "Capabilities and cloud
 # workers").
 listener = "https://jarvis.tail4b0774.ts.net"
+
+# The second Claude account's own environment, a copy of the one above.
+[pool.cloud.accounts.claude-b]
+environment = "env_01Dnm8s3xcKzerXoqkqrZaZH"
+# One session until a trial shows what the account's plan and container ceiling allow.
+max_sessions = 1
 
 # Install the signed-in native launcher adapter with tools/cloud/codex/install.
 # The launcher service must have the install directory on PATH.
