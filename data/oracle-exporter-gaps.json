@@ -3939,5 +3939,17 @@
     "card": "Eriette's Tempting Apple",
     "scenario": "generated 52: pay exact targeted cost for ability 2 on the battlefield",
     "gap": "XMage's test player stops with \"Can't find ability to activate command\" for the Apple's \"{2}, {T}, Sacrifice\" abilities, so the script cannot activate them."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reckless Handling",
+    "scenario": "generated 10: cast with matching cards in library from hand",
+    "gap": "The card searches for an artifact card and then discards a card at random. Vellum and XMage use independent random number generators, so Vellum discarded the artifact card (dealing 2 damage to PlayerB, life 18) while XMage discarded a non-artifact card (PlayerB life 20)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Reckless Handling",
+    "scenario": "generated 10: cast with matching cards in library from hand",
+    "gap": "The card searches for an artifact card and then discards a card at random. Vellum and Forge use independent random number generators, so Vellum discarded the artifact card (dealing 2 damage to PlayerB, life 18) while Forge discarded a non-artifact card (PlayerB life 20)."
   }
 ]

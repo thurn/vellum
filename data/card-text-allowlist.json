@@ -2423,5 +2423,57 @@
     "extra": [
       "card"
     ]
+  },
+  "Death-Rattle Oni": {
+    "reason": "wording",
+    "note": "The renderer repeats the 'less to cast for each' template and truncates 'this' and 'were', while the definition uses SpellCost::LessManaForEach with {2} per creature that died this turn and destroys all other creatures dealt damage this turn.",
+    "missing": [
+      "were"
+    ],
+    "extra": [
+      "thi",
+      "was",
+      "{1}"
+    ]
+  },
+  "Jolrael, Voice of Zhalfir": {
+    "reason": "wording",
+    "note": "Saying the targeted land has base power and toughness X/X, becomes green and blue, gains flying and haste, and becomes a creature and a Bird in addition to its other types states the same effect as the Oracle text.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Rebuild the City": {
+    "reason": "wording",
+    "note": "The definition creates three 3/3 token copies of the target land that are creatures in addition to their other types with vigilance and menace; the renderer writes 'a 3/3 token copy' and orders menace before vigilance.",
+    "missing": [
+      "3"
+    ],
+    "extra": []
+  },
+  "Reckless Handling": {
+    "reason": "wording",
+    "note": "Adding 'then' before shuffle and writing 'if it's an artifact card' expresses the same sequence and condition as the Oracle text.",
+    "missing": [
+      "discarded",
+      "was"
+    ],
+    "extra": []
+  },
+  "Sarkhan, Soul Aflame": {
+    "reason": "wording",
+    "note": "CopyChange::WithSupertypes adds legendary while retaining existing supertypes and types, matching the Oracle text's 'in addition to its other types'.",
+    "missing": [
+      "addition",
+      "other",
+      "type"
+    ],
+    "extra": []
   }
 }
