@@ -373,8 +373,7 @@ const COUNTED_AFTER_ATTACHING: &[Scenario] = &[Scenario::new(
 .battlefield(P0, &[SHAGRAT, EQUIPMENT])
 .actions(&[
     ME.attacks_with(SHAGRAT),
-    ME.done_attacking(),
-    ME.targets(EQUIPMENT),
+    ME.target_count(1),
     Resolve,
     ME.pt(SHAGRAT, 5, 5),
     ME.token_pt("Orc Army Token", 1, 1),
