@@ -1751,5 +1751,13 @@
     ],
     "extra": [],
     "order": "create -> create, create, create"
+  },
+  "Sheriff of Safe Passage": {
+    "reason": "wording",
+    "note": "The one counter and the one for each other creature are two replacements of the same entering, so the counters arrive together; the renderer writes them as two sentences.",
+    "missing": [
+      "plu"
+    ],
+    "extra": []
   }
 }

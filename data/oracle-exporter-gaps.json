@@ -3064,5 +3064,11 @@
     "card": "Smuggler's Surprise",
     "scenario": "generated 75: cast with choices for mode 1 from hand",
     "gap": "XMage's inner dialog for the up-to-two choice leaves the script's skip unused, so its choice count does not match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Step Between Worlds",
+    "scenario": "generated 5: take its special action, then cast it later from hand",
+    "gap": "Forge's script ends the game before it answers yes to the may of the plotted spell, so the scenario cannot be driven to its end."
   }
 ]
