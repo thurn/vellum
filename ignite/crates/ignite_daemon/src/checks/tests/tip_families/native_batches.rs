@@ -425,6 +425,9 @@ fn a_sweep_whose_command_was_ended_from_outside_keeps_its_commit() {
     }
 }
 
+/// What a case sets up to go wrong before the sweep's turn.
+type Arrange<'a> = &'a dyn Fn(&World);
+
 #[test]
 fn a_sweep_stuck_on_its_own_commit_still_moves_to_master() {
     use ignite_core::tipround::native::Request;
@@ -441,7 +444,7 @@ fn a_sweep_stuck_on_its_own_commit_still_moves_to_master() {
         world.builds.script(&tree(), "binary", failed);
     };
     let unlisted = |world: &World| *world.launcher.list_exit.lock().unwrap() = 1;
-    let cases: [(&str, &dyn Fn(&World)); 3] = [
+    let cases: [(&str, Arrange); 3] = [
         ("hung command", &hung),
         ("failed build", &unbuilt),
         ("failed listing", &unlisted),
