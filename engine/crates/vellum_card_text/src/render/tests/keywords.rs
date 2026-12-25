@@ -98,6 +98,7 @@ fn ninjutsu_renders_as_its_keyword_with_its_reminder() {
         counters: &[],
         changed: &[],
         attacking_if: None,
+        counters_if: None,
     };
     static RETURN: CardDef = one_face(
         "Test Return",

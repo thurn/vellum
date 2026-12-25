@@ -33,6 +33,7 @@ pub static CARD: CardDef = Printed::FirebrandRanger
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
         ])),
     ])

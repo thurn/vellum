@@ -20,6 +20,7 @@ static BEGIN_ON_BATTLEFIELD: PutOnto = PutOnto {
     counters: &[],
     changed: &[],
     attacking_if: None,
+    counters_if: None,
 };
 
 pub static CARD: CardDef = Printed::LeylineOfHope

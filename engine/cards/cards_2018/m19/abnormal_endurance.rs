@@ -5,7 +5,7 @@
 //! Until end of turn, target creature gets +2/+0 and gains "When this creature dies, return it to
 //! the battlefield tapped under its owner's control."
 // End of the generated card header.
-// Provisional (unread debc0e91287f, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread cab9ee1ce558, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -28,6 +28,7 @@ pub static CARD: CardDef = Printed::AbnormalEndurance
             counters: &[],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         })),
     ])
     .card();

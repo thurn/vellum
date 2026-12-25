@@ -10,7 +10,7 @@
 //!
 //! Target creature gets -3/-3 until end of turn. You gain 2 life.
 // End of the generated card header.
-// Provisional (unread 76767d31b018, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 338f9bb5d6b6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -36,6 +36,7 @@ pub static CARD: CardDef = card_with_shape(
             counters: &[],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         }))]),
         Printed::LocthwainScorn.abilities(&[Ability::spell()
             .target(&TargetSpec::creature())

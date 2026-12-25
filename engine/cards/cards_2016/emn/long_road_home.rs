@@ -5,7 +5,7 @@
 //! Exile target creature. At the beginning of the next end step, return that card to the
 //! battlefield under its owner's control with a +1/+1 counter on it.
 // End of the generated card header.
-// Provisional (unread 048d2e886ad2, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread da0851cb60ad, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -25,6 +25,7 @@ pub static CARD: CardDef = Printed::LongRoadHome
                 counters: &[(CounterKind::PlusOne, Amount::Fixed(1))],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
         ),
     ])

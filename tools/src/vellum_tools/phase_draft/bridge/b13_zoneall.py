@@ -201,7 +201,7 @@ def return_exiled(code: Node, build: Build) -> str:
         return (
             f"put_onto_battlefield(&PutOnto {{ objects: {objects}, under: Some(you()), "
             "tapped: false, linked: false, attacking: None, counters: &[], "
-            "changed: &[], attacking_if: None })"
+            "changed: &[], attacking_if: None, counters_if: None })"
         )
     raise reject("enters_under", "differs from the text")
 

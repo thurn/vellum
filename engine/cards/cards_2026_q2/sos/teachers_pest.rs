@@ -6,7 +6,7 @@
 //! Whenever this creature attacks, you gain 1 life.
 //! {B}{G}: Return this card from your graveyard to the battlefield tapped.
 // End of the generated card header.
-// Provisional (unread d87fba5e6b3d, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 5f4a20103cfd, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -26,6 +26,7 @@ pub static CARD: CardDef = Printed::TeachersPest
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
     ])
     .card();

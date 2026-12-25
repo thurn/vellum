@@ -148,6 +148,9 @@ pub(super) fn entering<L: Layout>(
 ) -> Result<Entry<L>, Full> {
     let copied = taken.map(|(values, _)| values);
     let controller = entering_player(s, slot, entry.controller);
+    if let Some(types) = entry.counters_if {
+        entry = counters_if(s, t, slot, entry, copied, controller, types)?;
+    }
     let face = entering_values(s, t, slot, entry, copied).face(t);
     // Found at the first replacement of entering: most permanents have none.
     let mut lost = None;
@@ -370,6 +373,49 @@ pub(super) fn entering<L: Layout>(
         crate::turn::day_night::entering(s, t, slot, &mut entry, copied.is_some());
     }
     Ok(entry)
+}
+
+/// `entry` without the counters an effect gives the permanent only if it is one of `types`
+/// ([`Entry::counters_if`]), unless it would be one. See [CR 614.12]: "check the
+/// characteristics of the permanent as it would exist on the battlefield, taking into account
+/// replacement effects that have already modified how it enters the battlefield (see rule
+/// 616.1), continuous effects from the permanent’s own static abilities that would apply to it
+/// once it’s on the battlefield". So a card that is a creature card only outside the
+/// battlefield gets none, and neither does a God whose controller's devotion is too low.
+///
+/// It runs before any other counter is added to `entry`, so it takes away only that effect's.
+///
+/// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
+#[cold]
+#[inline(never)]
+fn counters_if<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: Entry<L>,
+    copied: Option<Copiable<L>>,
+    controller: Seat,
+    types: Types,
+) -> Result<Entry<L>, Full> {
+    let without = Entry {
+        counters: None,
+        additional: Default::default(),
+        counters_if: None,
+        ..entry
+    };
+    let as_it_enters = Entry {
+        controller: Some(controller),
+        ..without
+    };
+    let would_be = layers::entering::as_it_would_exist(s, t, slot, as_it_enters, copied)?;
+    Ok(if would_be.types.intersects(types) {
+        Entry {
+            counters_if: None,
+            ..entry
+        }
+    } else {
+        without
+    })
 }
 
 /// The value of `amount`, a count of the cards exiled with the object in `slot`, as it enters

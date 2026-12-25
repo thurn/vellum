@@ -30,6 +30,7 @@ pub static CARD: CardDef = Printed::RandomEncounter
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
             modify(
                 those(),

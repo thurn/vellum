@@ -7,7 +7,7 @@
 //! Flashback {6}{G}{G} (You may cast this card from your graveyard for its flashback cost. Then
 //! exile it.)
 // End of the generated card header.
-// Provisional (unread 397a0a4c7d20, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 0bbe34152d66, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Vengeful Regrowth
@@ -31,6 +31,7 @@ pub static CARD: CardDef = Printed::VengefulRegrowth
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
             create_tokens_arriving(you(), &PLANT_WARRIOR, Amount::ThatMany, Arrival::NONE),
         ]))])

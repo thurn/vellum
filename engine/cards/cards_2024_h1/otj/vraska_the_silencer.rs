@@ -27,6 +27,7 @@ static AS_A_TREASURE: PutOnto = PutOnto {
         Modification::grant(0),
     ],
     attacking_if: None,
+    counters_if: None,
 };
 
 pub static CARD: CardDef = Printed::VraskaTheSilencer

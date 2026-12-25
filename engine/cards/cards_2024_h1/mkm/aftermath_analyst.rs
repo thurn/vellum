@@ -24,6 +24,7 @@ pub static CARD: CardDef = Printed::AftermathAnalyst
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
         ),
     ])

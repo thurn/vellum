@@ -285,7 +285,7 @@ def may_move(chain: list[Json], player: str, build: Build) -> str | None:
         action = (
             f"put_onto_battlefield(&PutOnto {{ objects: {card}, under: None, "
             f"tapped: {str(tapped).lower()}, linked: false, attacking: None, "
-            "counters: &[], changed: &[], attacking_if: None })"
+            "counters: &[], changed: &[], attacking_if: None, counters_if: None })"
         )
     else:
         return None
@@ -432,7 +432,7 @@ def among_milled(chain: list[Json], build: Build) -> str:
         then = (
             "put_onto_battlefield(&PutOnto { objects: those(), under: None, "
             f"tapped: {str(tapped is True).lower()}, linked: false, attacking: None, "
-            "counters: &[], changed: &[], attacking_if: None })"
+            "counters: &[], changed: &[], attacking_if: None, counters_if: None })"
         )
     else:
         raise reject(

@@ -22,6 +22,7 @@ static RETURNS: [Ability; 1] = [Ability::triggered(&Trigger::DIES).effect(&seque
         counters: &[],
         changed: &[],
         attacking_if: None,
+        counters_if: None,
     }),
     Effect::Keyword(&create_role(&WICKED_ROLE, those())),
 ]))];

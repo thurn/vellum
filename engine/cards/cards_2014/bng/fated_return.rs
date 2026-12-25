@@ -5,7 +5,7 @@
 //! Put target creature card from a graveyard onto the battlefield under your control. It gains
 //! indestructible. If it's your turn, scry 2.
 // End of the generated card header.
-// Provisional (unread 083a4064a0f0, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 5729aecd2691, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -26,6 +26,7 @@ pub static CARD: CardDef = Printed::FatedReturn
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
             modify(
                 those(),

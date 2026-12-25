@@ -43,5 +43,6 @@ pub static CARD: CardDef = Printed::ReliveThePast
             counters: &[],
             changed: ELEMENTALS,
             attacking_if: None,
+            counters_if: None,
         }))])
     .card();

@@ -40,6 +40,7 @@ pub static CARD: CardDef = Printed::AltanakTheThriceCalled
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
     ])
     .card();

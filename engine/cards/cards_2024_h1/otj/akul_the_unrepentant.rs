@@ -40,6 +40,7 @@ pub static CARD: CardDef = Printed::AkulTheUnrepentant
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
         ]))
         .as_a_sorcery()

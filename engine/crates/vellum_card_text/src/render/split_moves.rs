@@ -1,13 +1,13 @@
-//! A move that a condition splits in two: the definition writes one instruction per outcome,
-//! and Oracle text says the move once and then what the condition changes.
+//! A move that a condition changes: Oracle text says the move once and then what the condition
+//! changes.
 
 use super::Ctx;
 use super::arrival::arrival_counters;
 use super::filters::Kind;
 use super::words::with_article;
-use crate::effect::{Amount, Condition, Effect, Objects, Players, PutOnto};
+use crate::Found;
+use crate::effect::{Amount, Effect, Objects, Players, PutOnto};
 use crate::filter::Filter;
-use crate::{Found, Types};
 
 impl Ctx {
     /// "You may search your library for an artifact card, reveal it, then shuffle. Put that
@@ -49,43 +49,30 @@ impl Ctx {
 
     /// "Return target historic permanent card from your graveyard to the battlefield. It
     /// enters with two additional +1/+1 counters on it if it's a creature.": one target put
-    /// onto the battlefield, with counters only if it is a creature card.
-    pub(super) fn counters_if_creature(
-        &mut self,
-        condition: Condition,
-        then: &Effect,
-        otherwise: Option<&Effect>,
-    ) -> Option<Vec<String>> {
-        let Condition::Is(objects, Filter::Types(Types::CREATURE)) = condition else {
-            return None;
-        };
-        let (&Effect::PutOntoBattlefield(grown), Some(plain @ &Effect::PutOntoBattlefield(put))) =
-            (then, otherwise)
-        else {
-            return None;
-        };
-        let without = PutOnto {
-            counters: &[],
-            ..*grown
-        };
+    /// onto the battlefield, with counters only if it enters as a creature
+    /// ([`PutOnto::counters_if`]).
+    pub(super) fn additional_counters_if(&mut self, onto: &PutOnto) -> Option<Vec<String>> {
+        let types = onto.counters_if?;
         // "It" is one target.
-        let Objects::Target(spec) = objects else {
+        let Objects::Target(spec) = onto.objects else {
             return None;
         };
-        if self.target_is_plural(spec)
-            || put.objects != objects
-            || *put != without
-            || grown.counters.is_empty()
-        {
+        if self.target_is_plural(spec) {
             return None;
         }
-        let counters = arrival_counters(grown.counters);
+        let counters = arrival_counters(onto.counters);
         let (number, kind) = counters.split_once(' ')?;
         let number = if number == "a" { "an" } else { number };
-        let mut clauses = self.effect(plain);
-        clauses.push(format!(
-            "it enters with {number} additional {kind} on it if it's a creature"
-        ));
-        Some(clauses)
+        let returned = self.put_onto(&PutOnto {
+            counters: &[],
+            counters_if: None,
+            ..*onto
+        });
+        let noun = self.noun(Filter::Types(types), Kind::Permanent);
+        let noun = noun.indefinite(Kind::Permanent);
+        Some(vec![
+            returned,
+            format!("it enters with {number} additional {kind} on it if it's {noun}"),
+        ])
     }
 }

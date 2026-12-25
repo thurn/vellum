@@ -4,7 +4,7 @@
 //!
 //! Put target creature card from an opponent's graveyard onto the battlefield under your control.
 // End of the generated card header.
-// Provisional (unread 7f0ff3b5a4d6, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread d5989ca874f8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -27,5 +27,6 @@ pub static CARD: CardDef = Printed::AshenPowder
             counters: &[],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         }))])
     .card();

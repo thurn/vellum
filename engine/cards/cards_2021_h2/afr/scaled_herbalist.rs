@@ -25,6 +25,7 @@ pub static CARD: CardDef = Printed::ScaledHerbalist
             counters: &[],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         }),
     ]))])
     .card();

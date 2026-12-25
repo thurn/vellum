@@ -270,6 +270,7 @@ pub const fn onto_battlefield_under(objects: Objects, player: Players) -> PutOnt
         counters: &[],
         changed: &[],
         attacking_if: None,
+        counters_if: None,
     }
 }
 
@@ -285,6 +286,7 @@ pub const fn onto_battlefield(objects: Objects) -> PutOnto {
         counters: &[],
         changed: &[],
         attacking_if: None,
+        counters_if: None,
     }
 }
 

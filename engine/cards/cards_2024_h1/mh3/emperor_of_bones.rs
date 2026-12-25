@@ -48,6 +48,7 @@ pub static CARD: CardDef = Printed::EmperorOfBones
                 counters: &[(CounterKind::Finality, Amount::Fixed(1))],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
             modify(
                 those(),

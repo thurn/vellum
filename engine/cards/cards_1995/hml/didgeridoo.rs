@@ -33,6 +33,7 @@ pub static CARD: CardDef = Printed::Didgeridoo
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
         ])),
     ])

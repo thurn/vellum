@@ -45,6 +45,7 @@ pub static CARD: CardDef = Printed::OviyaAutomechArtisan
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
             // Read once the card is a permanent, which another effect may make an artifact.
             if_then(

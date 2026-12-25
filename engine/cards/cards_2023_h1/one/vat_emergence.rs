@@ -6,7 +6,7 @@
 //! (Choose any number of permanents and/or players, then give each another counter of each kind
 //! already there.)
 // End of the generated card header.
-// Provisional (unread 1903c0c0be37, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread ec282f1cafff, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -27,6 +27,7 @@ pub static CARD: CardDef = Printed::VatEmergence
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
             Effect::Proliferate,
         ]))])

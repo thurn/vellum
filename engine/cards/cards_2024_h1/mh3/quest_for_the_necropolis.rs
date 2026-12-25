@@ -35,6 +35,7 @@ pub static CARD: CardDef = Printed::QuestForTheNecropolis
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
     ])
     .card();

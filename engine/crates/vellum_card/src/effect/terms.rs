@@ -703,6 +703,16 @@ pub struct PutOnto {
     /// must pass, read before any moves, for `tapped` and `attacking` to apply; otherwise
     /// they enter untapped and attack nothing. `None` always applies them.
     pub attacking_if: Option<&'static Filter>,
+    /// "It enters with two additional +1/+1 counters on it if it's a creature": what each
+    /// permanent must be for it to be given `counters`, at least one of these card types.
+    /// `None` always gives them.
+    ///
+    /// It asks about the permanent as it enters and not about the card it was
+    /// ([CR 614.12](https://yawgatog.com/resources/magic-rules/#R61412)): "check the
+    /// characteristics of the permanent as it would exist on the battlefield". Grist, the Hunger
+    /// Tide is a creature card in a graveyard but enters as a planeswalker only, and a God
+    /// enters as no creature while its controller's devotion is too low.
+    pub counters_if: Option<Types>,
 }
 
 /// The most kinds of counter one effect gives a permanent as it arrives

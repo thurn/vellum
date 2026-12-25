@@ -30,6 +30,7 @@ static RETURN: PutOnto = PutOnto {
     )],
     changed: &[],
     attacking_if: None,
+    counters_if: None,
 };
 
 pub static CARD: CardDef = Printed::NineLivesFamiliar

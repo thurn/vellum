@@ -310,6 +310,7 @@ static STUNNED_ARRIVAL: CardDef = CardDef {
             counters: &[(CounterKind::Stun, Amount::Fixed(1))],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         }))],
         has_mana_cost: true,
         ..Face::EMPTY
@@ -345,6 +346,7 @@ static DEATHTOUCH_ARRIVAL: CardDef = CardDef {
             counters: &[(CounterKind::Deathtouch, Amount::Fixed(1))],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         }))],
         has_mana_cost: true,
         ..Face::EMPTY

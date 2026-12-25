@@ -3879,5 +3879,18 @@
     "card": "What Must Be Done",
     "scenario": "generated 6: cast from hand with exclusive partners",
     "gap": "XMage asks for one more choice when the returned card is Summon: Choco/Mog, a Saga creature that enters with a lore counter and two +1/+1 counters, most likely the order of the two counter effects (CR 616.1), which does not change the result and Vellum does not ask. The exporter has no answer to it. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "What Must Be Done",
+    "scenario": "Grist returns as a planeswalker without +1/+1 counters",
+    "failure": "+1/+1 counters on Grist, the Hunger Tide expected:<0> but was:<2>",
+    "gap": "XMage gives Grist two +1/+1 counters, because it still finds it a creature as it enters. CR 614.12 asks about \"the permanent as it would exist on the battlefield\", and the ruling of 2021-06-18 says that \"once it enters the battlefield, it is no longer a creature\". data/oracle-divergences.json can't record it, since it needs the other oracle to pass and both fail here."
+  },
+  {
+    "oracle": "forge",
+    "card": "What Must Be Done",
+    "scenario": "Grist returns as a planeswalker without +1/+1 counters",
+    "gap": "Forge gives Grist two +1/+1 counters, because it still finds it a creature as it enters. CR 614.12 asks about \"the permanent as it would exist on the battlefield\", and the ruling of 2021-06-18 says that \"once it enters the battlefield, it is no longer a creature\". data/oracle-divergences.json can't record it, since it needs the other oracle to pass and both fail here."
   }
 ]

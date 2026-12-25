@@ -25,5 +25,6 @@ pub static CARD: CardDef = Printed::UnbreakableBond
             counters: &[(CounterKind::Lifelink, Amount::Fixed(1))],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         }))])
     .card();

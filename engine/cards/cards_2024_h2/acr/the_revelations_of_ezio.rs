@@ -8,7 +8,7 @@
 //! III — Return target Assassin creature card from your graveyard to the battlefield with an
 //! additional +1/+1 counter on it.
 // End of the generated card header.
-// Provisional (unread 1f9718b12c07, proof, ui): `just set debt` says what is left to settle.
+// Provisional (unread 6141bd9b21d6, proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -51,6 +51,7 @@ pub static CARD: CardDef = Printed::TheRevelationsOfEzio
                 counters: &[(CounterKind::PlusOne, Amount::Fixed(1))],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
         Ability::triggered(&TRIGGER_0.until(Duration::EndOfTurn)).effect(&add_counters(
             that_card(),

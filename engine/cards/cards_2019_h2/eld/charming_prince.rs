@@ -34,6 +34,7 @@ pub static CARD: CardDef = Printed::CharmingPrince
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
         ),
     ])

@@ -4,7 +4,7 @@
 //!
 //! {2}{B}: Return this card from your graveyard to the battlefield tapped.
 // End of the generated card header.
-// Provisional (unread 3609ea6453d1, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread db8ad3dbd32c, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -21,5 +21,6 @@ pub static CARD: CardDef = Printed::PersistentSpecimen
             counters: &[],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         }))])
     .card();

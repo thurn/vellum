@@ -6,7 +6,7 @@
 //! Curse of the Walking Pox — Whenever you cast a spell from anywhere other than your hand, return
 //! this card from your graveyard to the battlefield tapped.
 // End of the generated card header.
-// Provisional (unread 51edbeea10b0, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 480beb64cd08, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -25,6 +25,7 @@ pub static CARD: CardDef = Printed::Poxwalkers
         counters: &[],
         changed: &[],
         attacking_if: None,
+        counters_if: None,
     }))])
     .flavor_words(&[FlavorWord::new(0, "Curse of the Walking Pox")])
     .card();

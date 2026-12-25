@@ -20,7 +20,7 @@ use vellum_kernel::stacks::TokenMultiplicity;
 use vellum_kernel::{Attachment, mutate::Arrival, reference::Permanent};
 
 use crate::bitboard::Bitboard;
-use crate::card::{CastingKinds, FaceIx, Keywords, Subtype};
+use crate::card::{CastingKinds, FaceIx, Keywords, Subtype, Types};
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
@@ -82,6 +82,10 @@ pub struct Entry<L: Layout = Small> {
     /// are added to [`Entry::counters`] instead. The other kinds an effect gives are here too.
     /// They fill from the front ([`Entry::enters_with`]).
     pub additional: [Option<(CounterKind, L::Count)>; entry_counters::ADDITIONAL],
+    /// The card types of which the permanent must have one, as it would exist on the battlefield,
+    /// to keep the counters above ([`vellum_card::PutOnto`]'s `counters_if`). `None` once that is
+    /// decided, or when they are given whatever it is.
+    pub counters_if: Option<Types>,
     /// The lore counters of a Saga's intrinsic entering replacement (one, unless a replacement
     /// of counters changed the number), which can be placed alongside other entry counters.
     pub saga_lore: L::Count,

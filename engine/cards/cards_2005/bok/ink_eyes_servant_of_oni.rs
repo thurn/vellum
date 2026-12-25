@@ -8,7 +8,7 @@
 //! player's graveyard onto the battlefield under your control.
 //! {1}{B}: Regenerate Ink-Eyes.
 // End of the generated card header.
-// Provisional (unread 6529e1f4cb65, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 2046b4d1bd74, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -32,6 +32,7 @@ pub static CARD: CardDef = Printed::InkEyesServantOfOni
                     counters: &[],
                     changed: &[],
                     attacking_if: None,
+                    counters_if: None,
                 }),
             )),
         Ability::activated(Cost::mana(mana("{1}{B}"))).effect(&regenerate(this())),

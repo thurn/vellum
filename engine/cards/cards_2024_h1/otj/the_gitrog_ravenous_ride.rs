@@ -49,6 +49,7 @@ pub static CARD: CardDef = Printed::TheGitrogRavenousRide
                         linked: false,
                         attacking: None,
                         attacking_if: None,
+                        counters_if: None,
                         counters: &[],
                         changed: &[],
                     }),

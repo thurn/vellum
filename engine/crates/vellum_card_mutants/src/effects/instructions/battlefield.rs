@@ -58,6 +58,16 @@ pub(super) fn put_onto(onto: &'static PutOnto, add: &mut impl FnMut(Kind, String
             },
         );
     }
+    if onto.counters_if.is_some() {
+        put(
+            Kind::PlacedCounter,
+            "with its counters whatever it is".to_owned(),
+            PutOnto {
+                counters_if: None,
+                ..*onto
+            },
+        );
+    }
     arrival_counters(onto, &mut put);
 }
 

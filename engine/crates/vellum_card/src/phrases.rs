@@ -736,6 +736,7 @@ static AS_AN_ENCHANTMENT: Effect = Effect::PutOntoBattlefield(&PutOnto {
     counters: &[],
     changed: &[Modification::SetTypes(Types::ENCHANTMENT)],
     attacking_if: None,
+    counters_if: None,
 });
 
 /// "When this dies, if it was a creature, return it to the battlefield under its owner's control.

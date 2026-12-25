@@ -93,7 +93,7 @@ def test_a_return_from_the_graveyard_tapped() -> None:
     assert effects == (
         "put_onto_battlefield(&PutOnto { objects: this(), under: None, tapped: true, "
         "linked: false, attacking: None, counters: &[], changed: &[], "
-        "attacking_if: None })",
+        "attacking_if: None, counters_if: None })",
     )
 
 

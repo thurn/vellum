@@ -29,5 +29,6 @@ pub static CARD: CardDef = Printed::HelpingHand
             counters: &[],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         }))])
     .card();

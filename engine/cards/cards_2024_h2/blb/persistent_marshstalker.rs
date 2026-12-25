@@ -55,6 +55,7 @@ pub static CARD: CardDef = Printed::PersistentMarshstalker
                     counters: &[],
                     changed: &[],
                     attacking_if: None,
+                    counters_if: None,
                 }),
             ),
         ])),

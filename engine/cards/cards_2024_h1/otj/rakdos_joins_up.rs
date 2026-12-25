@@ -36,6 +36,7 @@ pub static CARD: CardDef = Printed::RakdosJoinsUp
                 counters: &[(CounterKind::PlusOne, Amount::Fixed(2))],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
         Ability::triggered(&TRIGGER_0)
             .target(&TargetSpec::opponent())

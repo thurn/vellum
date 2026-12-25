@@ -38,6 +38,7 @@ pub static CARD: CardDef = Printed::FungalFortitude
             counters: &[],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         })),
     ])
     .card();

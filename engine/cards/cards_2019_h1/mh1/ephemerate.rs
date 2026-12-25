@@ -24,6 +24,7 @@ pub static CARD: CardDef = Printed::Ephemerate
                     counters: &[],
                     changed: &[],
                     attacking_if: None,
+                    counters_if: None,
                 }),
             ])),
         Ability::rebound(),

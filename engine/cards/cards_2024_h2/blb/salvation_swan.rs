@@ -40,6 +40,7 @@ pub static CARD: CardDef = Printed::SalvationSwan
                 counters: &[(CounterKind::Flying, Amount::Fixed(1))],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             }),
         ),
     ])

@@ -26,6 +26,7 @@ pub static CARD: CardDef = Printed::UndergrowthRecon
                 counters: &[],
                 changed: &[],
                 attacking_if: None,
+                counters_if: None,
             })),
     ])
     .card();

@@ -6,7 +6,7 @@
 //! Whenever Teneb deals combat damage to a player, you may pay {2}{B}. If you do, put target
 //! creature card from a graveyard onto the battlefield under your control.
 // End of the generated card header.
-// Provisional (unread bf544d60413a, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread a7aca2af238e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -32,6 +32,7 @@ pub static CARD: CardDef = Printed::TenebTheHarvester
                         counters: &[],
                         changed: &[],
                         attacking_if: None,
+                        counters_if: None,
                     }),
                 ),
             ])),

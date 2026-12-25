@@ -56,6 +56,7 @@ fn a_walk_meets_every_counter_kind_placed_by_effects_and_replacements() {
         counters: &[(CounterKind::Stun, Amount::Fixed(1))],
         changed: &[],
         attacking_if: None,
+        counters_if: None,
     };
     static BODY: Effect = Effect::Sequence(&[
         add_counters(Objects::This, CounterKind::Flying, 1),

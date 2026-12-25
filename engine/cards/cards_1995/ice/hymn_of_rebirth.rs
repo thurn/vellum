@@ -4,7 +4,7 @@
 //!
 //! Put target creature card from a graveyard onto the battlefield under your control.
 // End of the generated card header.
-// Provisional (unread b6f6e77ff052, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 49ca3145ec96, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -24,5 +24,6 @@ pub static CARD: CardDef = Printed::HymnOfRebirth
             counters: &[],
             changed: &[],
             attacking_if: None,
+            counters_if: None,
         }))])
     .card();

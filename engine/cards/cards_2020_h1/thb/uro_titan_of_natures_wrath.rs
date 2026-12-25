@@ -30,6 +30,7 @@ const EFFECT: Effect = sequence(&[
         counters: &[],
         changed: &[],
         attacking_if: None,
+        counters_if: None,
     }),
 ]);
 

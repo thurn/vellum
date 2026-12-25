@@ -187,7 +187,7 @@ def moved_back(code: Node, build: Build) -> str:
         "put_onto_battlefield(&PutOnto { objects: carried_object(), "
         f"under: {'Some(you())' if under else 'None'}, tapped: false, linked: false, "
         f"attacking: None, counters: &[{', '.join(counters)}], changed: &[], "
-        "attacking_if: None })"
+        "attacking_if: None, counters_if: None })"
     )
 
 

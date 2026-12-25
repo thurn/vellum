@@ -25,6 +25,7 @@ pub static CARD: CardDef = Printed::YshtolaRhul
                     counters: &[],
                     changed: &[],
                     attacking_if: None,
+                    counters_if: None,
                 }),
                 if_then(
                     Condition::FirstOfTurn(TurnStep::End),
