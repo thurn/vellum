@@ -82,6 +82,20 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             );
             exile_face_down(objects, KeywordEffect::CloakShuffled, Effect::Exile, add);
         }
+        KeywordEffect::CloakShuffledTapped(objects) => {
+            add(
+                Kind::Keyword,
+                "enter untapped".to_owned(),
+                Effect::Keyword(leak(KeywordEffect::CloakShuffled(objects))),
+            );
+            exile_face_down(
+                objects,
+                KeywordEffect::CloakShuffledTapped,
+                Effect::Exile,
+                add,
+            );
+        }
+        KeywordEffect::Detain(objects) => status(objects, KeywordEffect::Detain, add),
         KeywordEffect::ReturnFaceDown(objects) => {
             add(
                 Kind::Keyword,

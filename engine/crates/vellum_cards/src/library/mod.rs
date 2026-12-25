@@ -67,6 +67,7 @@ pub mod damage_and_life;
 pub mod delayed_triggers;
 pub mod departed_values;
 pub mod designations;
+mod detain_and_piles;
 pub mod devotion;
 pub mod do_once;
 pub mod door_costs;
@@ -446,6 +447,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     turn_history::BY_CARD,
     turn_records::BY_CARD,
     turned_and_cloaked::BY_CARD,
+    detain_and_piles::BY_CARD,
     turned_up::BY_CARD,
     odd_costs::BY_CARD,
     remembered_turn::BY_CARD,

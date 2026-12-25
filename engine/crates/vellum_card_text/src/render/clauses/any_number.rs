@@ -438,6 +438,44 @@ impl Ctx {
         Some(clauses)
     }
 
+    /// "A Saga card and/or a land card": one card of each of `kinds`.
+    pub(in crate::render) fn one_of_each_kind(&mut self, kinds: &[Filter]) -> String {
+        let each: Vec<String> = (kinds.iter())
+            .map(|&kind| {
+                let card = Kind::Card(None);
+                self.noun(kind, card).indefinite(card)
+            })
+            .collect();
+        words::list(&each, "and/or")
+    }
+
+    /// "Mill that many cards. You may put a Saga card and/or a land card from among them onto
+    /// the battlefield."
+    pub(super) fn one_of_each_from_milled(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            mill @ Effect::Mill {
+                player: Players::You,
+                ..
+            },
+            Effect::ChooseCards {
+                player: Players::You,
+                among: Objects::Matching(&Objects::Those, Filter::AnyOf(kinds)),
+                limit: PickLimit::OneOfEach,
+                ..
+            },
+            Effect::ReturnToBattlefield(Objects::Those),
+        ] = effects
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(&mill);
+        let cards = self.one_of_each_kind(kinds);
+        clauses.push(format!(
+            "you may put {cards} from among them onto the battlefield"
+        ));
+        Some(clauses)
+    }
+
     /// "Return up to two creature cards with total mana value 4 or less from your graveyard to the
     /// battlefield": cards of your own graveyard chosen as the instruction is followed.
     pub(super) fn up_to_total_returned(&mut self, choose: &Effect, act: &Effect) -> Option<String> {

@@ -4,9 +4,9 @@
 //!
 //! Implements: none. The search module declares the rules of searching (CR 701.23).
 
-use vellum_card::{Amount, Objects, PickLimit, Players};
+use vellum_card::{Amount, Filter, Objects, PickLimit, Players};
 
-use crate::actions::search::searched;
+use crate::actions::search::{each_fills_a_place, searched};
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Stop};
 use crate::ids::Seat;
@@ -61,7 +61,11 @@ pub(crate) fn cards_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     if limit.is_up_to() {
-        return any_number(run, player, candidates, count, (limit, prompt));
+        let kinds = match (limit, among) {
+            (PickLimit::OneOfEach, Objects::Matching(_, Filter::AnyOf(kinds))) => kinds,
+            _ => &[],
+        };
+        return any_number(run, player, (candidates, kinds), count, (limit, prompt));
     }
     if count >= candidates.count() {
         return Ok(Outcome::acted_on(run.state(), candidates));
@@ -80,16 +84,22 @@ pub(crate) fn cards_instruction<L: Layout>(
 /// an instruction that acts on one after another ([`Run::picked`]).
 ///
 /// With a total ([`PickLimit::UpToTotal`]), each pick offers only the candidates whose number still
-/// fits beside those picked, and with none left the player is asked no more.
+/// fits beside those picked, and with none left the player is asked no more. With one of each
+/// kind ([`PickLimit::OneOfEach`]), each pick offers only the candidates that leave every card
+/// picked a kind of its own.
 ///
 /// [CR 107.1c]: https://yawgatog.com/resources/magic-rules/#R1071c
 fn any_number<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Seat,
-    candidates: Bitboard<L::Slot>,
+    (candidates, kinds): (Bitboard<L::Slot>, &[Filter]),
     count: u32,
     (limit, prompt): (PickLimit, Prompt),
 ) -> Result<Outcome<L>, Stop> {
+    // The cards of each kind, of which one card of each is taken.
+    let groups: Vec<Bitboard<L::Slot>> = (kinds.iter())
+        .map(|&kind| run.scene().passing(candidates, kind))
+        .collect();
     let (game, resolution) = run.resolving();
     // Identical tokens may share a place, and each pick takes one of them.
     let held = u32::try_from(game.state.count_objects(candidates)).unwrap_or(u32::MAX);
@@ -105,6 +115,13 @@ fn any_number<L: Layout>(
             left = left.filter(|slot| {
                 spent.saturating_add(s.filter_stat(t, slot, stat)) <= i64::from(total)
             });
+            if left.is_empty() {
+                break;
+            }
+        }
+        if !groups.is_empty() {
+            let chosen: Bitboard<L::Slot> = picked.iter().copied().collect();
+            left = left.filter(|more| each_fills_a_place(&groups, chosen, more));
             if left.is_empty() {
                 break;
             }

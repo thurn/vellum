@@ -26,6 +26,14 @@ pub enum PickLimit {
     ///
     /// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
     UpToTotal(Stat, u8),
+    /// Up to one object for each kind of the [`crate::Filter::AnyOf`] that the set chosen from is
+    /// narrowed by ([`crate::Objects::Matching`]), none included: "a Saga card and/or a land card
+    /// from among them". Only an object that leaves each one picked a kind of its own is offered,
+    /// as the player makes the choices while the effect applies (see [CR 608.2d]), so one that is
+    /// of two kinds fills either place.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    OneOfEach,
 }
 
 impl PickLimit {

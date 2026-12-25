@@ -83,9 +83,15 @@ impl Ctx {
         if limit.is_up_to() {
             self.plural = true;
             return vec![self.clause(player, ("choose", "chooses"), |c| {
+                let named = among;
                 let among = c.objects(among);
                 let among = among.strip_prefix("all ").unwrap_or(&among);
-                if count == crate::Amount::Fixed(u8::MAX) {
+                if let (PickLimit::OneOfEach, Objects::Matching(&from, Filter::AnyOf(kinds))) =
+                    (limit, named)
+                {
+                    let from = c.objects(from);
+                    format!("{} from among {from}", c.one_of_each_kind(kinds))
+                } else if count == crate::Amount::Fixed(u8::MAX) {
                     format!("any number of {among}")
                 } else if count == crate::Amount::CountersPaid {
                     // "Choose up to that many creatures tapped this way".

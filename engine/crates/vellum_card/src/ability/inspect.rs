@@ -13,13 +13,13 @@ impl Ability {
         &self,
         mut visit: impl FnMut(&'static RuleChange) -> Result<(), E>,
     ) -> Result<(), E> {
-        let Some(first) = self.rule() else {
-            return Ok(());
-        };
-        visit(first)?;
+        let first = self.rule();
+        if let Some(first) = first {
+            visit(first)?;
+        }
         for effect in self.data_effects() {
             effect.try_for_each_started_rule(|rule| {
-                if core::ptr::eq(rule, first) {
+                if first.is_some_and(|first| core::ptr::eq(rule, first)) {
                     Ok(())
                 } else {
                     visit(rule)

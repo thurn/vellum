@@ -272,7 +272,11 @@ fn search_one_at_a_time<L: Layout>(
 
 /// Whether each card of `chosen` and `more` can fill a place of its own: a different one of
 /// `groups`, each the cards that pass one of the search's descriptions.
-fn each_fills_a_place<S: SlotId>(groups: &[Bitboard<S>], chosen: Bitboard<S>, more: S) -> bool {
+pub(crate) fn each_fills_a_place<S: SlotId>(
+    groups: &[Bitboard<S>],
+    chosen: Bitboard<S>,
+    more: S,
+) -> bool {
     fn place<S: SlotId>(groups: &[Bitboard<S>], cards: &[S], taken: u32) -> bool {
         let Some((&card, rest)) = cards.split_first() else {
             return true;

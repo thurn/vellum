@@ -11,7 +11,7 @@ use vellum_card::prelude::{
     Ability, CardDef, CastingOption, Condition, Cost, Duration, Effect, Face, Filter, Governed,
     KeywordEffect, LayerSpec, ManaCost, Modification, Objects, PlayerRules, Players, RuleChange,
     Subtype, Subtypes, TargetSpec, Trigger, Types, When, card, change_rule, gain_life, if_then,
-    target, turn_face_down, turn_face_up, you,
+    target, top_of_library, turn_face_down, turn_face_up, you,
 };
 use vellum_card::{Subject, TriggerEvent, TurnStep, card_with_shape};
 
@@ -181,6 +181,27 @@ static PILE: CardDef = card(
     }],
 );
 
+/// "Exile each creature you control with disguise and the top two cards of your library in a
+/// face-down pile, shuffle that pile, then cloak those cards. They enter tapped."
+static TAPPED_PILE: CardDef = card(
+    "Test Tapped Pile",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell().effect(&Effect::Keyword(
+            &KeywordEffect::CloakShuffledTapped(Objects::And(&DISGUISED_PERMANENTS, &TOP_TWO)),
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static DISGUISED_PERMANENTS: Objects = Objects::All {
+    zone: vellum_card::Zone::Battlefield,
+    filter: Filter::All(&[Filter::Whose(&Players::You), Filter::HasDisguise]),
+};
+
+static TOP_TWO: Objects = top_of_library(&Players::You, 2);
+
 /// "Return each creature card in your graveyard to the battlefield face down under its owner's
 /// control."
 static RETURN: CardDef =
@@ -276,8 +297,25 @@ static LID: CardDef = card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &GLANCE, &MOURNER, &SWEEP, &RETURN, &PILE, &HIDDEN, &MASKED, &GUARD, &LAND, &CAMERA, &BURIAL,
-    &MORPH, &LIGHT, &ASKER, &LID, &DUSK, &PLAIN, &TWO_FACED,
+    &GLANCE,
+    &MOURNER,
+    &SWEEP,
+    &RETURN,
+    &PILE,
+    &HIDDEN,
+    &MASKED,
+    &GUARD,
+    &LAND,
+    &CAMERA,
+    &BURIAL,
+    &MORPH,
+    &LIGHT,
+    &ASKER,
+    &LID,
+    &DUSK,
+    &PLAIN,
+    &TWO_FACED,
+    &TAPPED_PILE,
 ]);
 
 fn game() -> Game {
@@ -294,6 +332,7 @@ fn game() -> Game {
         (1, TWO_FACED.name),
         (2, GLANCE.name),
         (1, PILE.name),
+        (1, TAPPED_PILE.name),
         (1, MOURNER.name),
         (1, SWEEP.name),
         (1, RETURN.name),
@@ -582,6 +621,25 @@ fn a_shuffled_pile_hides_which_creature_is_which() {
         assert!(cards.contains(&name_of(&g, slot)));
     }
     assert_ne!(name_of(&g, pile[0]), name_of(&g, pile[1]));
+}
+
+/// The two cards from the library join the pile, enter tapped with the creature, and no opponent
+/// learns which permanent is which card, while their controller may look at each.
+#[test]
+fn a_tapped_pile_takes_library_cards_and_hides_each_from_the_opponent() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let creature = g.give(me, HIDDEN.name, Zone::Battlefield);
+    let mut pile: Vec<Slot> = (g.s.library(me).iter().rev().take(2)).copied().collect();
+    play(&mut g, me, TAPPED_PILE.name, None);
+    pile.push(creature);
+    for slot in pile {
+        assert_eq!(g.s.object(slot).zone(), Zone::Battlefield);
+        assert_eq!(g.s.object(slot).face(), FaceIx::DOWN_WARD);
+        assert!(g.s.object(slot).is_tapped());
+        assert!(g.s.knows(me, slot));
+        assert!(!g.s.knows(them, slot));
+    }
 }
 
 /// A pile of one card has no order, so the opponent still knows which card it is.

@@ -493,6 +493,8 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::ExileFaceDownLinked(objects)
         | KeywordEffect::ExileFaceDownSeenBy { cards: objects, .. }
         | KeywordEffect::CloakShuffled(objects)
+        | KeywordEffect::CloakShuffledTapped(objects)
+        | KeywordEffect::Detain(objects)
         | KeywordEffect::Suspect(objects) => {
             if is_target_obj(objects, target) {
                 ToneAcc::One(TargetTone::Harmful)
