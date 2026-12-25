@@ -27,6 +27,7 @@ from ..costs import mana_cost
 from ..node import Json, Node, Unsupported, number
 from ..registry import EFFECTS, FOLDS, TRIGGER_LISTS
 from ..triggers import abilities
+from . import b13_twin_events
 
 MANA_TEXT: re.Pattern[str] = re.compile(r'\Amana\("(.*)"\)\Z')
 
@@ -195,6 +196,9 @@ def payment_triggers(
 ) -> tuple[set[int], list[Ability]] | None:
     """The first trigger whose ability begins with a `PayCost` that Phase marks optional
     twice, read with both flags taken off: the payment is the "may"."""
+    # Two such triggers that one sentence names are read together.
+    if b13_twin_events.joins_payments(nodes, build):
+        return None
     for index, node in enumerate(nodes):
         execute = node.fields.get("execute")
         if not isinstance(execute, dict):

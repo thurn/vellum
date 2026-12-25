@@ -10,7 +10,7 @@ itself proves what the card says.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from typing import cast
 
 from . import card_store
@@ -23,9 +23,10 @@ AS_INSTANT = " Activate only as an instant."
 EXCLUDES_SELF: re.Pattern[str] = re.compile(r"\b(?:other|another|except)\b", re.I)
 
 
-def description(raw: object, text: str) -> str:
-    """`text` without the sentence Phase adds for the node's `AsInstant` restriction."""
-    if isinstance(raw, dict):
+def description(raw: object, text: str, said: Sequence[str] = ()) -> str:
+    """`text` without the sentence Phase adds for the node's `AsInstant` restriction,
+    unless a line `said` by the card has it."""
+    if isinstance(raw, dict) and not any(AS_INSTANT.strip() in line for line in said):
         restrictions = cast(Json, raw).get("activation_restrictions")
         if restrictions == [{"type": "AsInstant"}]:
             return text.removesuffix(AS_INSTANT)
@@ -56,9 +57,10 @@ def _spelling(part: str) -> str:
     # Phase writes "{E}{E} ." with a space before the punctuation.
     part = re.sub(r"(\}) +(?=[.,])", r"\1", part)
     part = re.sub(r"\bthe Ring\b", "the ring", part)
-    # A quoted ability's "this token" is the token that has the ability (CR 201.5a).
+    # A quoted ability's "this token" or "this emblem" is what has the ability
+    # (CR 201.5a).
     return re.sub(
-        r'"[^"]*"', lambda quoted: re.sub(r"(?i)\bthis token\b", "~", quoted[0]), part
+        r'"[^"]*"', lambda quoted: re.sub(r"(?i)\bthis (?:token|emblem)\b", "~", quoted[0]), part
     )
 
 

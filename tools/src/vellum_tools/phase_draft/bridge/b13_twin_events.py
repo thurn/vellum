@@ -11,11 +11,12 @@ import itertools
 import json
 from collections.abc import Iterator
 from dataclasses import replace
+from typing import cast
 
 from ... import clause_text, render_diff
 from .. import triggers
 from ..build import Ability, Build
-from ..node import Node, Unsupported, tag
+from ..node import Json, Node, Unsupported, tag
 from ..registry import TRIGGER_LISTS
 from .b13_words import PRINTED
 from . import b14_words
@@ -34,6 +35,7 @@ EVENT: frozenset[str] = frozenset(
         "origin",
         "phase",
         "secondary",
+        "spell_cast_origin",
         "trigger_zones",
         "valid_card",
         "valid_source",
@@ -134,8 +136,46 @@ def ungated(node: Node) -> None:
         )
 
 
+def offers_payment(node: Node) -> bool:
+    """Whether the trigger and the payment that begins its effect are both optional."""
+    execute = node.fields.get("execute")
+    return (
+        node.fields.get("optional") is True
+        and isinstance(execute, dict)
+        and cast(Json, execute).get("optional") is True
+        and tag(cast(Json, execute).get("effect")) == "PayCost"
+    )
+
+
+def unpay(nodes: list[Node]) -> None:
+    """Takes both "may" flags off two or more triggers that offer a payment, so that they
+    can be joined: the payment is the "may", as `b5_may_pay.payment_triggers` reads one."""
+    offering = [node for node in nodes if offers_payment(node)]
+    if len(offering) < 2:
+        return
+    for node in offering:
+        execute = cast(Json, node.fields["execute"])
+        node.fields["optional"] = False
+        node.fields["execute"] = {**execute, "optional": False}
+
+
+def joins_payments(nodes: list[Node], build: Build) -> bool:
+    """Whether `joined` reads two or more triggers of `nodes` that offer a payment, leaving
+    `nodes` and `build` as they were."""
+    if sum(map(offers_payment, nodes)) < 2:
+        return False
+    mark, uses = build.mark(), set(build.uses)
+    try:
+        return joined([Node(node.fields, node.path) for node in nodes], build) is not None
+    except Unsupported:
+        return False
+    finally:
+        build.rollback(mark, uses)
+
+
 def joined(nodes: list[Node], build: Build) -> tuple[set[int], list[Ability]] | None:
     """The first printed trigger of the face that names two or more of its triggers."""
+    unpay(nodes)
     for group in groups(nodes):
         for size in range(len(group), 1, -1):
             for order in itertools.permutations(group, size):
