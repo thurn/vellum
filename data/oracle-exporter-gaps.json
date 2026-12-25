@@ -4265,5 +4265,35 @@
     "card": "March of Swirling Mist",
     "scenario": "generated 43: cast from hand with no targets",
     "gap": "X is 10 with ten lands, so one blue card must be exiled from hand. Vellum exiles the only one without asking, so the script does not tell Forge to exile it, and Forge can't pay for the spell."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Liliana of the Veil",
+    "scenario": "Liliana of the Veil's target sacrifices the first pile",
+    "gap": "XMage's test player asks which of two piles to sacrifice as a yes or no (`choosePile`) and needs a CHOICE command for it, and the exporter writes none for Vellum's choice of a pile of permanents (`Purpose::ChooseRevealedPile`)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Liliana of the Veil",
+    "scenario": "Liliana of the Veil's target sacrifices nothing by choosing an empty pile",
+    "gap": "XMage's test player asks which of two piles to sacrifice as a yes or no (`choosePile`) and needs a CHOICE command for it, and the exporter writes none for Vellum's choice of a pile of permanents (`Purpose::ChooseRevealedPile`)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Liliana of the Veil",
+    "scenario": "Liliana of the Veil's controller may separate their own permanents",
+    "gap": "XMage's test player asks which of two piles to sacrifice as a yes or no (`choosePile`) and needs a CHOICE command for it, and the exporter writes none for Vellum's choice of a pile of permanents (`Purpose::ChooseRevealedPile`)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tyrannical Pitlord",
+    "scenario": "Tyrannical Pitlord with no other creature chooses none",
+    "gap": "XMage's game reaches the same state, with Unsummon resolved on Tyrannical Pitlord, but its test player reports the target the script queued for Unsummon as never used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tyrannical Pitlord",
+    "scenario": "generated 10: destroy a creature on the battlefield",
+    "gap": "XMage asks for the creature Tyrannical Pitlord chooses as it enters while the setup puts it onto the battlefield beside another creature, before the first turn, and the exporter writes no target for a choice made then."
   }
 ]

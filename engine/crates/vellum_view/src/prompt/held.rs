@@ -357,6 +357,14 @@ impl<L: Layout> Table<'_, L> {
         }
     }
 
+    /// The permanents on the battlefield, in the view's order.
+    pub fn permanents(&self) -> Vec<ObjectId> {
+        (self.view.objects.iter())
+            .filter(|o| o.zone == ZoneName::Battlefield)
+            .map(|o| o.slot)
+            .collect()
+    }
+
     /// The bottom `count` cards of the library that `lies` names, those the viewer knows,
     /// listed from the top down as [`Table::laid_out`] lists the top: the cards a player
     /// arranges after an effect put them on the bottom

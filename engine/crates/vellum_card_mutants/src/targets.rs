@@ -327,9 +327,8 @@ pub(super) fn filters_matching(
     found
 }
 
-/// One-at-a-time substitutions for `filter`, recording a site for each inner part (not for
-/// `filter` itself). Only candidates whose rebuilt outer filter satisfies `valid` are returned
-/// and counted.
+/// One-at-a-time substitutions for `filter` whose rebuilt outer filter satisfies `valid`, with a
+/// site recorded for each inner part but not for `filter` itself.
 fn parts_with(
     filter: Filter,
     scope: Scope,
@@ -536,6 +535,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::HasWarp
         | Filter::HasAdventure
         | Filter::DoubleFaced
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected
@@ -810,8 +810,7 @@ fn not_parts(
         .filter(|(_, changed)| !matches!(changed, Filter::Not(n) if *n == inner))
         .collect();
     let inner_count = if inner_found.is_empty() && !out.is_empty() {
-        // Dropping "not" directly exercises a simple negated boolean leaf such as "nontoken"
-        // (`Not(Token)`), whose only opposite is its unnegated form.
+        // Dropping "not" tests a negated leaf such as "nontoken", with no other opposite.
         usize::from(matches!(
             *inner,
             Filter::Tapped
@@ -831,6 +830,7 @@ fn not_parts(
                 | Filter::HasWarp
                 | Filter::HasAdventure
                 | Filter::DoubleFaced
+                | Filter::WasKicked
                 | Filter::Warped
                 | Filter::Renowned
                 | Filter::Suspected

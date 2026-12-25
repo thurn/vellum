@@ -73,6 +73,8 @@ pub(super) fn accepts_composed(
         }
         // "Face-down spells you cast": the face the spell is cast with says it (see CR 708.4).
         Filter::FaceDown => vellum_card::is_face_down_face(face),
+        // What was paid says it, not the face: a spell that was not kicked has no [`Spelled`] for it.
+        Filter::WasKicked => spelled.is_some_and(|c| c.kicked),
         Filter::DoubleFaced
         | Filter::Transformed
         | Filter::Whose(_)

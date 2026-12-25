@@ -199,6 +199,7 @@ impl Change {
             | Rewrite::Compleated
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
+            | Rewrite::ChoosePermanent(_)
             | Rewrite::LookAtHand(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)

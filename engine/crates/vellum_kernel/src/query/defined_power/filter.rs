@@ -57,6 +57,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected

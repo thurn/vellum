@@ -202,6 +202,7 @@ impl Scope<'_> {
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
+            | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::And(..)
             | Objects::LibraryTop { .. }
@@ -394,11 +395,16 @@ impl Scope<'_> {
         }
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one exhaustive match, a line per reference"
+    )]
     pub(super) const fn objects(self, objects: &Objects) -> Checked {
         match objects {
             Objects::This
             | Objects::ThisIn(_)
             | Objects::AttachedTo
+            | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::ExiledWithThis
             | Objects::PutOntoBattlefieldWithThis
@@ -432,6 +438,7 @@ impl Scope<'_> {
             | Objects::Milled
             | Objects::Paid(_)
             | Objects::ExiledWithThis
+            | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked

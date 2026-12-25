@@ -264,6 +264,7 @@ impl Moved {
             | Objects::Tapped
             | Objects::Milled
             | Objects::ExiledWithThis
+            | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::LibraryTop { .. }
             | Objects::Matching(..)
@@ -304,6 +305,7 @@ impl Moved {
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
+            | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::LibraryTop { .. }
             | Objects::Matching(..)
@@ -368,6 +370,7 @@ impl super::Scope<'_> {
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
+            | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::And(..)
             | Objects::LibraryTop { .. }

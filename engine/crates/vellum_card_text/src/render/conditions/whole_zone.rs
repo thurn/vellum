@@ -32,6 +32,7 @@ pub(super) fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::ThisIn(_)
         | Objects::Granter
         | Objects::ExiledWithThis
+        | Objects::ChosenPermanent
         | Objects::Pair
         | Objects::And(..)
         | Objects::LibraryTop { .. }

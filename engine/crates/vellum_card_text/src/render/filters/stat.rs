@@ -18,6 +18,7 @@ impl Ctx {
             Stat::ManaValue => "mana value",
             Stat::Power => "power",
             Stat::Toughness => "toughness",
+            Stat::PowerPlusToughness => "total power and toughness",
         };
         let phrase = match value {
             StatValue::Number(n) => number_phrase(cmp, &n.to_string()),

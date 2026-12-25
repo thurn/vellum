@@ -132,6 +132,7 @@ fn matches_spell<L: Layout>(
         | Filter::ChosenNumberIs(_)
         | Filter::Stat { .. }
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected

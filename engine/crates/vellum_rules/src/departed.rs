@@ -132,6 +132,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::DoubleFaced
         | Filter::Modal
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Equipped
         | Filter::EquippedWith(_)

@@ -58,6 +58,7 @@ impl GraveyardScope {
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
+            | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::And(..)
             | Objects::LibraryTop { .. }
@@ -259,6 +260,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected

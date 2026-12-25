@@ -215,7 +215,7 @@ impl Ability {
                 Rewrite::LookAtHand(players) | Rewrite::PreventAndMill(players) => {
                     players.walk(visit);
                 }
-                Rewrite::EnterAsCopy { of, .. } => of.walk(visit),
+                Rewrite::EnterAsCopy { of, .. } | Rewrite::ChoosePermanent(of) => of.walk(visit),
                 Rewrite::MayCreateCopiesOf(of) => of.walk(visit),
                 Rewrite::ForEach { filter, .. } => {
                     visit(Node::PlacedCounter(CounterKind::PlusOne));

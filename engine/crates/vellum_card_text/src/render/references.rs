@@ -109,6 +109,7 @@ impl Ctx {
             Objects::ExiledWithThis => self.exiled_with_this("it"),
             // Soulbond's "each of those creatures": the creature and the one it is paired with.
             Objects::Pair => "each of those creatures".to_owned(),
+            Objects::ChosenPermanent => self.chosen_permanent(),
             // "This card and target land card".
             Objects::And(one, other) => {
                 format!("{} and {}", self.objects(*one), self.objects(*other))
@@ -267,6 +268,7 @@ impl Ctx {
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
+            | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::And(..)
             | Objects::RevealedBy(_)
@@ -391,6 +393,7 @@ impl Ctx {
             | Objects::Tapped
             | Objects::Milled
             | Objects::ExiledWithThis
+            | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::And(..)
             | Objects::LibraryTop { .. }
@@ -445,6 +448,7 @@ impl Ctx {
             Objects::Everywhere(filter) => zone_of(filter).is_none(),
             // "Each other creature is" and "each of those creatures gets": one at a time.
             Objects::PutOntoBattlefieldWithThis
+            | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)

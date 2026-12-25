@@ -107,6 +107,7 @@ impl Scope<'_> {
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
+                | Rewrite::ChoosePermanent(_)
                 | Rewrite::LookAtHand(_)
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::RevealAndShuffleIntoLibrary

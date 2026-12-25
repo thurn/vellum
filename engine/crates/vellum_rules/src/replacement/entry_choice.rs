@@ -353,6 +353,7 @@ fn apart<L: Layout>(
     let values = std::mem::take(&mut sink.chosen);
     let copies = std::mem::take(&mut sink.copies);
     let exiled = std::mem::take(&mut sink.exiled);
+    let permanents = std::mem::take(&mut sink.chosen_permanents);
     let taker = sink.taker.take();
     sink.enter_source(|| s.object_ref(slot));
     let acted = act(&mut Game::new(s, t, sink));
@@ -360,6 +361,7 @@ fn apart<L: Layout>(
     sink.chosen = values;
     sink.copies = copies;
     sink.exiled = exiled;
+    sink.chosen_permanents = permanents;
     sink.taker = taker;
     acted
 }

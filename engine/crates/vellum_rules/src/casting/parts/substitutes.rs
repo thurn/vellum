@@ -196,7 +196,7 @@ fn object_options<L: Layout>(
             }
             None => able,
         };
-        let paying = mana::Paying::entry(s, t, entry, c.free());
+        let paying = mana::Paying::of_cast(s, t, entry, c);
         let keeps = if delving {
             let most = (left - 1).min(u8::try_from(later.count()).unwrap_or(u8::MAX));
             delve::after_delve_pays(
@@ -255,7 +255,7 @@ fn substitute_mana_payable<L: Layout>(
         entry.controller(),
         cost,
         Bitboard::EMPTY,
-        mana::Paying::entry(s, t, entry, c.free()),
+        mana::Paying::of_cast(s, t, entry, c),
     )
 }
 
@@ -271,7 +271,7 @@ fn waterbent_rest_pays<L: Layout>(
     (cost, most, used): (ForObjects<L>, u8, Bitboard<L::Slot>),
 ) -> bool {
     let face = t.def(entry.card()).face(entry.face());
-    let paying = mana::Paying::entry(s, t, entry, c.free());
+    let paying = mana::Paying::of_cast(s, t, entry, c);
     let player = entry.controller();
     let spell = entry.object().expect("a spell's card").slot;
     waterbend::pays(s, t, funds, player, spell, face, cost, most, used, paying)

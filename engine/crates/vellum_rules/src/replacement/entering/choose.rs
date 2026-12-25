@@ -5,16 +5,20 @@
 //! CR 614.12a). In a two-player game an opponent is the one player offered, so nobody is asked.
 //! Looking at an opponent's hand as the permanent enters ([`vellum_card::Rewrite::LookAtHand`])
 //! chooses the opponent the same way.
+//! A permanent another chooses as it enters ([`vellum_card::Rewrite::ChoosePermanent`]) is one pick
+//! among those on the battlefield, and remembers which chose it.
 //! An anchor word of the entering face ([`ChosenKind::Anchor`]) is one option of a mode.
 //!
 //! Implements: none. Asks the choice the parent module's rule makes.
 
-use vellum_card::{ChosenKind, Face, Prompt, Purpose};
+use vellum_card::{ChosenKind, Face, Filter, Prompt, Purpose, Words};
 use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::memos::{LinkKind, Memo};
 
 use super::super::answer;
 use crate::bitboard::Bitboard;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::catalog;
@@ -66,6 +70,63 @@ pub(super) fn anchor<L: Layout>(
         .about(Bitboard::single(slot));
     let chosen = d.candidates.option(answer(s, sink, &d)?);
     Ok(catalog::value(ChosenKind::Anchor, chosen))
+}
+
+/// Has `player`, who will control the permanent in `slot`, choose one of the permanents `among`
+/// accepts as it enters ([`vellum_card::Rewrite::ChoosePermanent`]), and keeps it until the
+/// permanent has entered ([`remember_permanents`]). The choice comes before any permanent of the
+/// batch moves, so none that enters at the same time is offered. It is no target, so hexproof and
+/// protection do not stop it. With nothing to choose nothing is asked. A choice made again, as
+/// when the move paused to ask, takes the earlier one's place.
+#[cold]
+#[inline(never)]
+pub(super) fn permanent<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+    among: &Filter,
+) -> Result<(), Full> {
+    sink.chosen_permanents.retain(|&(by, _)| by != slot);
+    // The battlefield's list has no phased-out permanent (see CR 702.26b).
+    let here = (s.battlefield().iter().copied())
+        .filter(|&p| p != slot)
+        .collect();
+    let offered = crate::engine::collapse(s, among.select(s, t, here, player, &Words::NONE));
+    if offered.is_empty() {
+        return Ok(());
+    }
+    let prompt = Prompt::new(Purpose::Choose).most(1);
+    let d = Decision::objects(player, DecisionKind::ChooseObject, offered, prompt)
+        .about(Bitboard::single(slot));
+    let choice = answer(s, sink, &d)?;
+    if let Some(chosen) = d.candidates.object(choice) {
+        let chosen = crate::zones::tokens::stack::split_one(s, sink, chosen)?;
+        sink.chosen_permanents.push((slot, chosen));
+    }
+    Ok(())
+}
+
+/// Has each permanent chosen by one of the batch that has just moved remember which chose it, for
+/// that one's other abilities (see [CR 607.2d]): "The second ability refers only to a choice made as a
+/// result of the first ability." One that has left the battlefield since is no longer there to
+/// choose, as one the entering permanent devoured.
+///
+/// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+#[cold]
+#[inline(never)]
+pub(in crate::replacement) fn remember_permanents<L: Layout>(
+    s: &mut State<L>,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    for (chooser, chosen) in std::mem::take(&mut sink.chosen_permanents) {
+        if s.permanent_at(chooser).is_some() && s.permanent_at(chosen).is_some() {
+            let memo = Memo::linked(LinkKind::ChosenAsEntered, s.object_ref(chooser));
+            s.remember(chosen, memo)?;
+        }
+    }
+    Ok(())
 }
 
 /// Has `player`, who will control the permanent in `slot`, look at the hand of an opponent they

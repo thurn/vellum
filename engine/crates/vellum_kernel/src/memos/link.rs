@@ -125,6 +125,8 @@ pub enum LinkKind {
     /// A permanent was attached to the source as it left the battlefield
     /// ([`Memo::WasAttachedTo`]).
     WasAttachedTo,
+    /// A permanent the source chose as it entered ([`Memo::ChosenAsEntered`]).
+    ChosenAsEntered,
     /// A Vehicle the source was tapped to crew this turn ([`Memo::CrewedBy`]).
     Crewed,
     /// The card one manifest dread put into the graveyard with the source
@@ -152,6 +154,7 @@ impl LinkKind {
             | LinkKind::Damaged
             | LinkKind::SoleTarget
             | LinkKind::WasAttachedTo
+            | LinkKind::ChosenAsEntered
             | LinkKind::Buried => Kinds::CONVOKED,
         }
     }
@@ -174,6 +177,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::SoleTarget => Memo::SoleTarget(link),
             LinkKind::LastChosen => Memo::LastChosenBy(link),
             LinkKind::WasAttachedTo => Memo::WasAttachedTo(link),
+            LinkKind::ChosenAsEntered => Memo::ChosenAsEntered(link),
         }
     }
 }
@@ -421,6 +425,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::ExiledFromPileOf(link)
             | Memo::Convoked(link)
             | Memo::WasAttachedTo(link)
+            | Memo::ChosenAsEntered(link)
             | Memo::CrewedBy(link)
             | Memo::BuriedWith(link)
             | Memo::Mounted(link)

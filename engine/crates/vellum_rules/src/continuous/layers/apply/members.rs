@@ -4,6 +4,7 @@
 //! Implements: none. Finds the members for the layer effects in the parent module.
 
 use vellum_kernel::derive::Rederive;
+use vellum_kernel::memos::LinkKind;
 use vellum_kernel::static_ability::{self, GraveyardScope, LayerResults, NoResults};
 
 use vellum_card::Words;
@@ -77,6 +78,10 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
                 pair.insert(other);
             }
             pair
+        }
+        // The creature it chose as it entered, whoever controls that now (see CR 607.2d).
+        Objects::ChosenPermanent => {
+            s.linked(LinkKind::ChosenAsEntered, s.object_ref(slot)) & s.permanents().slots()
         }
         Objects::All { filter, .. } | Objects::Everywhere(filter) => so_far.select(filter),
         // "Each other": never the permanent with the ability, whatever it has become.
@@ -274,6 +279,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::HasWarp
+            | Filter::WasKicked
             | Filter::Warped
             | Filter::ManaCostHasX
             | Filter::Renowned

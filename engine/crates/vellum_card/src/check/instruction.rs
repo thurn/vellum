@@ -412,6 +412,7 @@ impl Scope<'_> {
                                 | Objects::InZoneOf { .. }
                                 | Objects::CardsIn { .. }
                                 | Objects::ExiledWithThis
+                                | Objects::ChosenPermanent
                                 | Objects::Pair
                                 | Objects::And(..)
                                 | Objects::LibraryTop { .. }

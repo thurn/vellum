@@ -6,7 +6,7 @@
 
 use vellum_card::{
     Amount, Arrival, CardDef, ChoiceEffect, ChosenKind, CostAction, CounterKind, Filter, Objects,
-    Players, Prompt, Purpose, Subtype,
+    Part, Players, Prompt, Purpose, Subtype,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
@@ -46,6 +46,12 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::CreateOneOf { tokens } => create_one_of(run, tokens),
         ChoiceEffect::NoteUnnotedCreatureType => note_type(run),
         ChoiceEffect::PutOrRemoveCounter { on, kind } => put_or_remove(run, on, kind),
+        ChoiceEffect::SeparatePermanents {
+            separator,
+            whose,
+            among,
+            chooser,
+        } => separate_permanents(run, (separator, chooser), whose, among),
     }
 }
 
@@ -137,6 +143,72 @@ fn for_each_player<L: Layout>(
         if let Some(slot) = picked {
             chosen.insert(slot);
         }
+    }
+    Ok(Outcome::acted_on(run.state(), chosen))
+}
+
+/// "Separate all permanents target player controls into two piles", and the choice of one, for each
+/// of `whose` in turn order. The first of `roles` separates and the second chooses: the player whose
+/// permanents they are where it names the same players as `whose`.
+///
+/// The separator picks the permanents of the first pile, and the rest are the second (see
+/// CR 700.3a). Either pile may be empty (see CR 700.3d), and the choice is asked even then. With no
+/// permanent nothing is asked. A permanent that is attached to another may be in the other pile.
+/// The outcome is every permanent of the piles chosen, for the next instruction to act on at once.
+fn separate_permanents<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    roles: (Players, Players),
+    whose: Players,
+    among: Filter,
+) -> Result<Outcome<L>, Stop> {
+    let theirs = |run: &Run<'_, '_, L>, player| {
+        let permanents = run.state().permanents().slots();
+        let passing = run.scene().passing(permanents, among);
+        passing.filter(|slot| run.state().controller(slot) == player)
+    };
+    let count = |slots: Bitboard<L::Slot>| u16::try_from(slots.count()).unwrap_or(u16::MAX);
+    let mut chosen = Bitboard::EMPTY;
+    for player in run.in_turn_order(whose) {
+        let all = theirs(run, player);
+        let role = |run: &Run<'_, '_, L>, who| {
+            if who == whose {
+                Some(player)
+            } else {
+                run.chooser(who)
+            }
+        };
+        let (Some(separator), Some(chooser)) = (role(run, roles.0), role(run, roles.1)) else {
+            continue;
+        };
+        if all.is_empty() {
+            continue;
+        }
+        let prompt = Prompt::new(Purpose::SeparateRevealed)
+            .part(Part::First)
+            .count(count(all));
+        let mut first = Bitboard::EMPTY;
+        // Read again after each pick, which takes one token of a stack out of it.
+        loop {
+            let left = theirs(run, player) & !first;
+            if left.is_empty() {
+                break;
+            }
+            let (game, resolution) = run.resolving();
+            let picked = resolution.described_by(among, |resolution| {
+                choices::pick_or_end(game, resolution, separator, left, prompt.most(count(left)))
+            })?;
+            let Some(slot) = picked else {
+                break;
+            };
+            first.insert(slot);
+        }
+        let second = theirs(run, player) & !first;
+        let prompt = Prompt::pile_of_permanents(player, count(first | second));
+        let (game, resolution) = run.resolving();
+        let takes_first = resolution.described_by(among, |resolution| {
+            choices::choose_pile(game, resolution, chooser, first, prompt)
+        })?;
+        chosen |= if takes_first { first } else { second };
     }
     Ok(Outcome::acted_on(run.state(), chosen))
 }

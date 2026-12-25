@@ -165,6 +165,7 @@ pub mod permanent_rules;
 mod permanent_statics;
 mod phasing_in;
 pub mod piles;
+pub mod piles_and_chosen_permanents;
 pub mod pilots;
 mod played_from_elsewhere;
 pub mod player_counter_triggers;
@@ -415,6 +416,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     paid_instead::BY_CARD,
     pawprints::BY_CARD,
     piles::BY_CARD,
+    piles_and_chosen_permanents::BY_CARD,
     effects_and_piles::BY_CARD,
     plotting::BY_CARD,
     pilots::BY_CARD,

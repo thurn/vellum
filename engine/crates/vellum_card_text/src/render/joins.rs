@@ -492,6 +492,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                         | Objects::ThisIn(_)
                         | Objects::Granter
                         | Objects::ExiledWithThis
+                        | Objects::ChosenPermanent
                         | Objects::Pair
                         | Objects::And(..)
                         | Objects::LibraryTop { .. }

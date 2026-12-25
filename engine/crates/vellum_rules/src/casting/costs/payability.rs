@@ -9,7 +9,7 @@ use crate::layout::Layout;
 use crate::mana;
 use crate::state::{Casting, StackEntry, State};
 use crate::table::{Capability, GameTable};
-use vellum_kernel::layout::PaymentCost;
+use vellum_kernel::layout::{Number as _, PaymentCost};
 
 use super::super::activation_payment::ActivationPayment;
 use super::super::color_for_life;
@@ -95,6 +95,10 @@ impl<L: Layout> Payability<L> {
         // Whether the cast is free of its mana cost is known of `c` alone.
         if t.can(Capability::RemembersMana) && c.free() {
             paying = paying.for_entry(t, entry, true);
+        }
+        // So are the multikicker payments that `c` tries.
+        if !c.replicates.is_zero() {
+            paying = paying.repeating(true);
         }
         // A choice of costs made for `c` is read here: `self` was found before it was.
         let chosen = c

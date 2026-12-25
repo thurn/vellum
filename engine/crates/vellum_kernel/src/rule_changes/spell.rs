@@ -205,6 +205,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected
@@ -288,6 +289,7 @@ pub(super) fn of_library_casts(filter: Filter) -> bool {
     }
 }
 
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
     match filter {
         Filter::Any
@@ -348,6 +350,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::Commander
         | Filter::Stat { .. }
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected

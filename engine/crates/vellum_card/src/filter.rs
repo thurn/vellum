@@ -301,6 +301,11 @@ pub enum Filter {
     ///
     /// [CR 702.185b]: https://yawgatog.com/resources/magic-rules/#R702185b
     Warped,
+    /// Is a kicked spell ([CR 702.33d]): "If a spell's controller declares the intention to pay any
+    /// of that spell's kicker costs, that spell has been “kicked.”" A permanent is no spell.
+    ///
+    /// [CR 702.33d]: https://yawgatog.com/resources/magic-rules/#R70233d
+    WasKicked,
     /// Is a creature paired with no other by soulbond (see CR 702.95d), as soulbond's "another
     /// unpaired creature you control" says. A card in any other zone is never paired.
     Unpaired,

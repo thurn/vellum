@@ -474,6 +474,7 @@ impl Ctx {
                     crate::Stat::ManaValue => "mana value",
                     crate::Stat::Power => "power",
                     crate::Stat::Toughness => "toughness",
+                    crate::Stat::PowerPlusToughness => "total power and toughness",
                 };
                 let types: Vec<String> = super::words::types(types)
                     .iter()
@@ -495,6 +496,7 @@ impl Ctx {
                         crate::Stat::ManaValue => "mana value".to_owned(),
                         crate::Stat::Power => "power".to_owned(),
                         crate::Stat::Toughness => "toughness".to_owned(),
+                        crate::Stat::PowerPlusToughness => "total power and toughness".to_owned(),
                     })
                     .collect();
                 noun.suffix(format!(
@@ -506,6 +508,7 @@ impl Ctx {
             Filter::Renowned => noun.adjectives.push("renowned".to_owned()),
             Filter::Suspected => noun.adjectives.push("suspected".to_owned()),
             Filter::Warped => noun.adjectives.push("warped".to_owned()),
+            Filter::WasKicked => noun.adjectives.push("kicked".to_owned()),
             Filter::HasWarp => noun.suffix("with warp".to_owned()),
             Filter::Unpaired => noun.adjectives.push("unpaired".to_owned()),
             // "A Ring-bearer you control": the designation is its controller's (CR 701.54e).

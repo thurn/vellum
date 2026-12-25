@@ -168,7 +168,7 @@ impl Settled {
 fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
     match affected {
         // Soulbond's "each of those creatures": the permanent and the one it is paired with.
-        Objects::This | Objects::AttachedTo | Objects::Pair => true,
+        Objects::This | Objects::AttachedTo | Objects::Pair | Objects::ChosenPermanent => true,
         // Everywhere: every permanent the filter accepts. The objects off the battlefield
         // it reaches are the kernel's to read (`crate::query::zone_characteristics`).
         Objects::Everywhere(filter) => read_when(filter, settled),
@@ -631,6 +631,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected

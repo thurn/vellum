@@ -268,6 +268,15 @@ pub enum Objects {
     /// (see CR 702.95d), or the object alone while it is unpaired. Wolfir Silverheart,
     /// Silverblade Paladin and Deadeye Navigator.
     Pair,
+    /// "The chosen creature": the permanent the ability's object chose as it entered
+    /// ([`crate::Rewrite::ChoosePermanent`]), whoever controls it now, for as long as that is the
+    /// same object, and also once the object that chose has left the battlefield. The two
+    /// abilities are linked ([CR 607.2d]): "The second ability refers only to a choice made as a
+    /// result of the first ability." A player sacrifices it only while they control it.
+    /// Tyrannical Pitlord.
+    ///
+    /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+    ChosenPermanent,
     /// The objects of both sets, acted on together: "return this card and target land card from
     /// your graveyard to the battlefield tapped" (Sandman, Shifting Scoundrel). One instruction
     /// moves them at the same time. With its only target illegal, the ability doesn't resolve
@@ -319,6 +328,7 @@ impl Objects {
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
+            | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
@@ -518,6 +528,7 @@ impl Objects {
             Objects::This
             | Objects::AttachedTo
             | Objects::ExiledWithThis
+            | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked

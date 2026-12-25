@@ -630,11 +630,13 @@ purposes! {
     MayPayEither = "may-pay-either" => Mode,
     /// Which of the cards revealed go into the first of two face-up piles, as "reveal the top five
     /// cards of your library and separate them into two piles" (see CR 700.3a), answered as
-    /// [`Purpose::Separate`] is.
+    /// [`Purpose::Separate`] is, or which permanents do
+    /// ([`crate::ChoiceEffect::SeparatePermanents`]).
     SeparateRevealed = "separate-revealed" => Split,
     /// Which of two face-up piles, answered as [`Purpose::ChoosePile`] is: 0 is the first pile,
     /// whose cards the question is about, and 1 the second, the other cards of the prompt's count
-    /// at the top of the library.
+    /// at the top of the library, or the player's other permanents that were separated
+    /// ([`crate::prompt::Prompt::pile_of_permanents`]).
     ChooseRevealedPile = "choose-revealed-pile" => Mode,
     /// The form a permanent becomes as it enters ([`crate::Rewrite::EntersAsForm`]): Corrupted
     /// Shapeshifter's "it becomes your choice of a 3/3 creature with flying, a 2/5 creature with

@@ -313,6 +313,7 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::Carried
             | Objects::CarriedYouControl
             | Objects::ExiledWithThis
+            | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::And(..)
             | Objects::LibraryTop { .. }
@@ -403,6 +404,11 @@ impl<L: Layout> Scene<'_, L> {
                 }
                 pair
             }),
+            // The source may have left the battlefield since it chose (see CR 113.7a).
+            Objects::ChosenPermanent => (self.subject.of.source)
+                .map_or(Bitboard::EMPTY, |chooser| {
+                    s.linked(LinkKind::ChosenAsEntered, chooser) & s.permanents().slots()
+                }),
             Objects::Target(spec) => self
                 .targets(spec)
                 .filter_map(|(_, target)| s.current(target.as_object()?))

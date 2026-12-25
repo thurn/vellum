@@ -828,6 +828,7 @@ const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::Everywhere(_)
         | Objects::Paid(_)
         | Objects::Other(_)
+        | Objects::ChosenPermanent
         | Objects::Pair => false,
         Objects::And(one, other) => is_target_obj(*one, target) || is_target_obj(*other, target),
     }

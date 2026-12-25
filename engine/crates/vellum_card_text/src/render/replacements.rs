@@ -178,6 +178,11 @@ impl Ctx {
                 super::clauses::prefix(&mut clauses, &format!("as {this} enters, "));
                 clauses
             }
+            (_, Rewrite::ChoosePermanent(among)) => {
+                let kind = Kind::Permanent;
+                let what = self.noun(*among, kind).singular(kind);
+                vec![format!("as {this} enters, choose another {what}")]
+            }
             (_, Rewrite::LookAtHand(players)) => {
                 vec![format!("as {this} enters, {}", self.look_at_hand(players))]
             }
@@ -621,6 +626,7 @@ impl Count {
             | Rewrite::EntersUnless { .. }
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
+            | Rewrite::ChoosePermanent(_)
             | Rewrite::LookAtHand(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersAsForm(_)

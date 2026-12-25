@@ -130,6 +130,7 @@ impl Ctx {
             | Objects::Granter
             | Objects::Carried
             | Objects::CarriedYouControl
+            | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::And(..)
             | Objects::Paid(_) => self.objects(objects),

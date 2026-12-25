@@ -182,7 +182,7 @@ impl Scope<'_> {
                 ..
             } => self.stat_amount(*cmp, *value, amount),
             Filter::Stat {
-                stat: Stat::ManaValue | Stat::Toughness,
+                stat: Stat::ManaValue | Stat::Toughness | Stat::PowerPlusToughness,
                 value: value @ StatValue::BasePower,
                 ..
             } => Err(Malformed::StatValue(*value)),
@@ -251,6 +251,7 @@ impl Scope<'_> {
             | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::HasWarp
+            | Filter::WasKicked
             | Filter::Warped
             | Filter::Renowned
             | Filter::Suspected

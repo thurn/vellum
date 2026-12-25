@@ -4,7 +4,7 @@
 use super::Ctx;
 use crate::ability::Ability;
 use crate::continuous::Rewrite;
-use crate::{ChosenKind, TriggerEvent};
+use crate::{ChosenKind, Filter, TriggerEvent, Types};
 
 /// The player a permanent chose as it entered, or a resolution chose
 /// ([`crate::Players::Chosen`]).
@@ -16,6 +16,26 @@ pub(super) fn as_enters(this: &str, kind: ChosenKind) -> String {
 }
 
 impl Ctx {
+    /// "The chosen creature": the permanent the face's object chose as it entered
+    /// ([`Rewrite::ChoosePermanent`]), by the card type it was chosen for.
+    pub(super) fn chosen_permanent(&self) -> String {
+        let creature = self.face.is_some_and(|face| {
+            face.abilities.iter().any(|ability| {
+                let Some(&Rewrite::ChoosePermanent(among)) = ability
+                    .replacement()
+                    .map(|replacement| &replacement.rewrite)
+                else {
+                    return false;
+                };
+                let creature = Filter::Types(Types::CREATURE);
+                *among == creature
+                    || (among.conjunction()).is_some_and(|all| all.contains(&creature))
+            })
+        });
+        let noun = if creature { "creature" } else { "permanent" };
+        format!("the chosen {noun}")
+    }
+
     /// "As this creature transforms into [name], choose an opponent", or what the body of a
     /// [`Rewrite::Also`] does: "you get an emblem with ...".
     pub(super) fn as_transforms(

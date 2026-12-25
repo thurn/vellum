@@ -18,6 +18,7 @@ use crate::replacement::event::Sink;
 use crate::state::{CastStep, Casting, FirstColors, OutletPaid, OutletPayment, Pending, State};
 use crate::table::GameTable;
 use crate::zones::tokens::stack::split_one;
+use vellum_kernel::Number as _;
 use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
@@ -212,7 +213,8 @@ fn pick<L: Layout>(
     greedy: bool,
 ) -> Result<(), Full> {
     loop {
-        let paying = crate::mana::Paying::entry(s, t, super::top(s), false);
+        let paying = crate::mana::Paying::entry(s, t, super::top(s), false)
+            .repeating(!c.replicates.is_zero());
         let exclude = paid_with_itself(s, t);
         let ways = ways(s, t, c.player, slot, ability, paid, exclude, paying);
         if let Some((o, n)) = evidence::collecting(&ways) {

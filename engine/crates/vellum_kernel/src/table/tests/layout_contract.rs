@@ -192,6 +192,7 @@ fn numbers() {
         ),
         (Memo::LastChosenBy(link), 49),
         (Memo::WasAttachedTo(link), 50),
+        (Memo::ChosenAsEntered(link), 80),
         (Memo::CrewedBy(link), 51),
         (
             Memo::ModeChosenThisTurn {

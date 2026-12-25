@@ -560,6 +560,15 @@ impl Effect {
             Effect::Choice(crate::ChoiceEffect::PutOrRemoveCounter { on, .. }) => {
                 Operands::of_objects(on)
             }
+            Effect::Choice(crate::ChoiceEffect::SeparatePermanents {
+                whose,
+                among,
+                chooser,
+                ..
+            }) => Operands {
+                others: Some(chooser),
+                ..Operands::of_players(whose).filter(Some(among))
+            },
             Effect::SacrificeChosen {
                 player,
                 filter,

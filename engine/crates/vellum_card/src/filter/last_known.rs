@@ -18,7 +18,7 @@ impl Filter {
             | Filter::Token
             | Filter::Whose(Players::You | Players::EachOpponent | Players::EachPlayer)
             | Filter::Stat {
-                stat: Stat::Power | Stat::Toughness,
+                stat: Stat::Power | Stat::Toughness | Stat::PowerPlusToughness,
                 value: StatValue::Number(_) | StatValue::OwnPower,
                 ..
             } => true,
@@ -111,6 +111,7 @@ impl Filter {
             | Filter::Targets { .. }
             | Filter::Unblocked
             | Filter::Unpaired
+            | Filter::WasKicked
             | Filter::Warped
             | Filter::Whose(_)
             | Filter::WithCounter(_) => false,
