@@ -6,6 +6,19 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A player with five or more Powerstone tokens, in a game with a priced mana
+  ability such as Standing Stones, was counted as able to pay any cost. Random
+  games reported "the cached funds disagree with the sequence reference", and a
+  convoke spell could be offered for mana that may not be spent on it. A small
+  layout lists four sources of restricted mana. With a fifth, `Funds` assumed
+  yes and relied on the payment's own scan to find the layout full, but beside a
+  priced ability that scan merges the sources of one card, so it was not full
+  and answered no. `Funds::pays_restricted` and `Funds::pays_with_objects` now
+  leave the answer to that scan. Guard:
+  `the_funds_count_a_fifth_source_beside_a_priced_ability` and
+  `a_convoke_spell_is_not_offered_for_five_sources_it_cannot_spend` in
+  `engine/crates/vellum_rules_tests/tests/all/spent_on_anything_else.rs`.
+
 - A discard cost could take the only card that made its mana: a Blood token
   offered to discard Simian Spirit Guide, which then had to be exiled from hand
   to pay the {1}, and the engine stopped. A spell with a discard cost was

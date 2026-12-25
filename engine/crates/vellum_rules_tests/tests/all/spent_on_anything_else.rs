@@ -11,7 +11,9 @@ use vellum_card::{AbilityIx, AlsoPays, ManaCost, ManaRestriction, ObjectAbility}
 
 use super::cast::{Game, cast};
 use super::outlet_payment::PRICED_CREATURE;
-use crate::facade::card::{Ability, CardDef, Cost, Face, FaceIx, ManaColor, ManaSet, Types};
+use crate::facade::card::{
+    Ability, CardDef, Cost, Face, FaceIx, Keywords, ManaColor, ManaSet, Types,
+};
 use crate::facade::decision::DecisionKind;
 use crate::facade::filter::Filter;
 use crate::facade::fixed::Full;
@@ -229,4 +231,62 @@ fn a_restricted_source_is_counted_once_in_sequence_payments() {
         .unwrap();
         assert_eq!(!plans.is_empty(), payable);
     }
+}
+
+/// A nonartifact creature costing {3} with convoke.
+static CONVOKER: CardDef = vellum_card::card(
+    "Test Convoker",
+    &[Face {
+        types: Types::CREATURE,
+        cost: vellum_card::mana("{3}"),
+        keywords: Keywords::CONVOKE,
+        power: Some(3),
+        toughness: Some(3),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A player with five sources of restricted mana, one more than the list of a small layout
+/// holds, in a game with a priced mana ability, whose payments merge the five.
+fn five_stones() -> Game {
+    static CARDS: CardTable = CardTable::new(&[&STONE, &PRICED_CREATURE, &CONVOKER]);
+    let deck: &Decklist = &[
+        (8, STONE.name),
+        (8, PRICED_CREATURE.name),
+        (8, CONVOKER.name),
+    ];
+    let mut g = Game::with(&CARDS, deck, Profile::EXACT);
+    for _ in 0..5 {
+        g.give(g.me, STONE.name, Zone::Battlefield);
+    }
+    g.current();
+    g
+}
+
+/// The funds say what the five sources pay, and never assume that they pay a cost that the
+/// payment itself finds unpayable.
+#[test]
+fn the_funds_count_a_fifth_source_beside_a_priced_ability() {
+    let g = five_stones();
+    let funds = mana::Funds::of(&g.s, &g.t, g.me).unwrap();
+    for (cost, payable) in [("{9}{C}", true), ("{9}{C}{C}", false), ("{W}", false)] {
+        let cost = vellum_card::mana(cost);
+        assert_eq!(
+            funds.pays_for(&g.s, &g.t, cost, Bitboard::EMPTY, Paying::NOTHING),
+            payable,
+            "{cost:?}"
+        );
+    }
+    crate::facade::reference::check_references(&g.s, &g.t).unwrap();
+}
+
+/// A convoke spell that no creature helps pay for is not offered for mana it cannot spend.
+#[test]
+fn a_convoke_spell_is_not_offered_for_five_sources_it_cannot_spend() {
+    let mut g = five_stones();
+    let spell = g.give(g.me, CONVOKER.name, Zone::Hand);
+    let d = g.current();
+    assert!(super::cast::index_of(&d, cast(spell)).is_none());
+    crate::facade::reference::check_references(&g.s, &g.t).unwrap();
 }
