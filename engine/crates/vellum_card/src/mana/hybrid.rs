@@ -2,7 +2,10 @@
 
 use super::Monocolored;
 use crate::iterate::OneAtATime;
-use crate::mana_notation::{HYBRID_PHYREXIAN, MODE_SHIFT, MONOCOLORED_MODE, PHYREXIAN_MODE};
+use crate::mana_notation::{
+    HYBRID_PHYREXIAN, MODE_SHIFT, MONOCOLORED_MODE, PHYREXIAN_COLOR, PHYREXIAN_COLOR_SHIFT,
+    PHYREXIAN_MODE,
+};
 
 /// The hybrid symbols of a cost ([CR 107.4e]): "Each one represents a cost that can be paid in
 /// one of two ways, as represented by the two halves of the symbol. A hybrid symbol such as
@@ -15,7 +18,8 @@ use crate::mana_notation::{HYBRID_PHYREXIAN, MODE_SHIFT, MONOCOLORED_MODE, PHYRE
 /// - Two-color symbols: three bits for each of the ten pairs of [`Hybrid::PAIRS`], up to seven
 ///   symbols of a pair. Figure of Destiny's six {R/W} are the most a printed cost has.
 /// - Phyrexian symbols: how many there are, from 0 to 3 ([`Hybrid::phyrexian`]). The cost's
-///   `symbols` hold them too, as symbols of their color. Or the one hybrid Phyrexian symbol of a
+///   `symbols` hold them too, as symbols of their color, which is kept beside the count where
+///   `symbols` have another color too ([`Hybrid::named_phyrexian_color`]). Or the one hybrid Phyrexian symbol of a
 ///   cost, such as {R/G/P} ([`Hybrid::phyrexian_pair`]), which `symbols` do not hold: it counts as
 ///   one two-color symbol of its pair until its payment is settled, so whatever pays a hybrid
 ///   symbol with mana pays it too.
@@ -53,6 +57,18 @@ impl std::fmt::Debug for Hybrid {
     }
 }
 
+// The color of the Phyrexian symbols shares no bit with what else the word may say beside
+// `PHYREXIAN_MODE`.
+const _: () = assert!(
+    PHYREXIAN_COLOR
+        & (Hybrid::PHYREXIAN_COUNT
+            | Hybrid::PHYREXIAN_PAIR
+            | HYBRID_PHYREXIAN
+            | Hybrid::COLORLESS_MONOCOLORED
+            | !Hybrid::COUNTS)
+        == 0
+);
+
 impl Hybrid {
     pub const NONE: Hybrid = Hybrid([0; 4]);
 
@@ -65,7 +81,7 @@ impl Hybrid {
     pub const MOST: u8 = 7;
 
     /// The most Phyrexian symbols it counts.
-    const MOST_PHYREXIAN: u8 = 3;
+    pub(super) const MOST_PHYREXIAN: u8 = 3;
 
     /// The bits below the two that say which kind of symbol it counts.
     const COUNTS: u32 = (1 << MODE_SHIFT) - 1;
@@ -79,6 +95,12 @@ impl Hybrid {
     /// It takes the highest bit of [`Monocolored`]'s least mana, which only a rule that makes
     /// spells cost at least 128 mana would need.
     const COLORLESS_MONOCOLORED: u32 = 1 << (MODE_SHIFT - 1);
+
+    /// The bits that say how many symbols are Phyrexian.
+    const PHYREXIAN_COUNT: u32 = 0b11;
+
+    /// The bits that say the pair of a hybrid Phyrexian symbol.
+    const PHYREXIAN_PAIR: u32 = 0b1111;
 
     /// The pairs' counts, or 0 where it counts symbols of another kind.
     const fn word(self) -> u32 {
@@ -106,7 +128,7 @@ impl Hybrid {
             && raw & Hybrid::COLORLESS_MONOCOLORED == 0
             && raw & HYBRID_PHYREXIAN != 0
         {
-            Some((raw & 0b1111) as u8)
+            Some((raw & Hybrid::PHYREXIAN_PAIR) as u8)
         } else {
             None
         }
@@ -167,13 +189,43 @@ impl Hybrid {
             if raw & HYBRID_PHYREXIAN != 0 {
                 return 1;
             }
-            (raw & 0b11) as u8
+            (raw & Hybrid::PHYREXIAN_COUNT) as u8
         } else {
             0
         }
     }
 
-    /// The same with `n` Phyrexian symbols, at most three. A cost with hybrid symbols keeps
+    /// The color of its Phyrexian symbols, by [`super::ManaColor`] index, where the cost has a
+    /// colored symbol of another color too, as {W}{U}{B/P}{R}{G} has. None where they have the
+    /// one color among the cost's symbols, and for a hybrid Phyrexian symbol:
+    /// [`super::ManaCost::phyrexian_color`] answers for any cost.
+    #[inline]
+    pub const fn named_phyrexian_color(self) -> Option<u8> {
+        if self.phyrexian() == 0 || self.phyrexian_pair().is_some() {
+            return None;
+        }
+        // One more than the color, or 0 for none.
+        match (self.raw() & PHYREXIAN_COLOR) >> PHYREXIAN_COLOR_SHIFT {
+            0 => None,
+            named => Some(named as u8 - 1),
+        }
+    }
+
+    /// The same with `color` as its [`Hybrid::named_phyrexian_color`], if it counts Phyrexian
+    /// symbols.
+    #[must_use]
+    pub const fn naming_phyrexian_color(self, color: Option<u8>) -> Hybrid {
+        if self.phyrexian() == 0 || self.phyrexian_pair().is_some() {
+            return self;
+        }
+        let named = match color {
+            Some(color) => (color as u32 + 1) << PHYREXIAN_COLOR_SHIFT,
+            None => 0,
+        };
+        Hybrid::of_word((self.raw() & !PHYREXIAN_COLOR) | named)
+    }
+
+    /// The same with `n` Phyrexian symbols, at most three, of the same color. A cost with hybrid symbols keeps
     /// those instead: its Phyrexian symbols are then ordinary symbols of their color. With none, a
     /// hybrid Phyrexian symbol is an ordinary hybrid one.
     #[must_use]
@@ -196,7 +248,9 @@ impl Hybrid {
         } else {
             n
         };
-        Hybrid::of_word((PHYREXIAN_MODE << MODE_SHIFT) | n as u32)
+        // The word is 0 or counts Phyrexian symbols.
+        let named = self.raw() & PHYREXIAN_COLOR;
+        Hybrid::of_word((PHYREXIAN_MODE << MODE_SHIFT) | named | n as u32)
     }
 
     /// Whether it counts monocolored hybrid symbols.
@@ -332,7 +386,9 @@ impl Hybrid {
         self.total()
     }
 
-    /// Both costs' symbols, each pair's count at most [`Hybrid::MOST`] and their Phyrexian
+    /// Both costs' hybrid symbols without the colors of the others, which
+    /// [`super::ManaCost::hybrid_plus`] reads too, since only they may tell the color of the
+    /// Phyrexian ones: each pair's count at most [`Hybrid::MOST`] and their Phyrexian
     /// symbols at most three, with the generic mana of those it can't hold beside the others.
     ///
     /// No printed cost has symbols of two kinds, but two costs added together may. Then a

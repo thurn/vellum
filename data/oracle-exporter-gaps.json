@@ -25,6 +25,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Omnath, Locus of All",
+    "scenario": "a revealed card gives mana of its colors, which then turns black",
+    "gap": "XMage asks once how much mana of each color to add. The exporter answers that for mana in any combination of all colors, and not for mana in any combination of a card's own colors, so XMage's test player makes other colors than the scenario chooses."
+  },
+  {
+    "oracle": "xmage",
     "card": "Omnivorous Flytrap",
     "scenario": "generated 12: go to combat with enough card types in the graveyard on the battlefield",
     "gap": "XMage is still waiting for the amounts of the distributed counters when the script gives its next answer ('Must be target amount, but found unknown target'), so the script's answers do not line up."

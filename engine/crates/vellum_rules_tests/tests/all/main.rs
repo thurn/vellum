@@ -273,6 +273,7 @@ mod paid_targets;
 mod payment;
 mod phasing;
 mod phyrexian;
+mod phyrexian_beside_colors;
 mod player_counter_triggers;
 mod player_counters;
 mod plotting;

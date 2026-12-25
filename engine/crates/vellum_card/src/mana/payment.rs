@@ -66,6 +66,12 @@ pub trait HybridCounts: Copy + Debug + Eq + Default + Hash + Send + Sync + 'stat
     fn phyrexian(self) -> u8;
     #[must_use]
     fn with_phyrexian(self, count: u8) -> Self;
+    /// The color of its Phyrexian symbols where the cost has another color too
+    /// ([`Hybrid::named_phyrexian_color`]).
+    fn named_phyrexian_color(self) -> Option<u8>;
+    /// The same with `color` as its [`HybridCounts::named_phyrexian_color`].
+    #[must_use]
+    fn naming_phyrexian_color(self, color: Option<u8>) -> Self;
     /// The pair of its hybrid Phyrexian symbol ([`Hybrid::phyrexian_pair`]).
     fn phyrexian_pair(self) -> Option<u8>;
     /// One hybrid Phyrexian symbol of the pair at `pair`.
@@ -135,6 +141,14 @@ impl HybridCounts for Hybrid {
         self.with_phyrexian(count)
     }
     #[inline]
+    fn named_phyrexian_color(self) -> Option<u8> {
+        self.named_phyrexian_color()
+    }
+    #[inline]
+    fn naming_phyrexian_color(self, color: Option<u8>) -> Self {
+        self.naming_phyrexian_color(color)
+    }
+    #[inline]
     fn phyrexian_pair(self) -> Option<u8> {
         self.phyrexian_pair()
     }
@@ -191,6 +205,8 @@ impl HybridCounts for Hybrid {
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Hash)]
 pub struct WideHybrid {
     counts: [u64; 10],
+    /// How many symbols are Phyrexian, from 0 to 3, in the low four bits. The high four are one
+    /// more than their color where the cost has another color too, else 0.
     phyrexian: u8,
     /// The pair of its hybrid Phyrexian symbol, which `counts` count too, in bytes the struct
     /// would otherwise leave unused.
@@ -202,6 +218,13 @@ pub struct WideHybrid {
 }
 
 const _: () = assert!(size_of::<WideHybrid>() == 11 * size_of::<u64>());
+
+impl WideHybrid {
+    /// Where the color begins in `phyrexian`.
+    const COLOR_SHIFT: u32 = 4;
+    /// The bits of `phyrexian` that count.
+    const COUNT: u8 = (1 << Self::COLOR_SHIFT) - 1;
+}
 
 impl HybridCounts for WideHybrid {
     const MAX_PER_PAIR: u64 = u64::MAX;
@@ -218,14 +241,26 @@ impl HybridCounts for WideHybrid {
         self.counts.iter().fold(0, |any, &n| any | n) != 0
     }
     fn phyrexian(self) -> u8 {
-        self.phyrexian
+        self.phyrexian & Self::COUNT
     }
     fn with_phyrexian(mut self, count: u8) -> Self {
         if self.phyrexian_pair.is_some() {
             self.phyrexian = count.min(1);
             self.phyrexian_pair = self.phyrexian_pair.filter(|_| count > 0);
+        } else if count == 0 {
+            self.phyrexian = 0;
         } else {
-            self.phyrexian = count;
+            self.phyrexian = (self.phyrexian & !Self::COUNT) | count.min(Hybrid::MOST_PHYREXIAN);
+        }
+        self
+    }
+    fn named_phyrexian_color(self) -> Option<u8> {
+        (self.phyrexian >> Self::COLOR_SHIFT).checked_sub(1)
+    }
+    fn naming_phyrexian_color(mut self, color: Option<u8>) -> Self {
+        if self.phyrexian() > 0 && self.phyrexian_pair.is_none() {
+            let named = color.map_or(0, |color| color + 1);
+            self.phyrexian = self.phyrexian() | (named << Self::COLOR_SHIFT);
         }
         self
     }
@@ -286,7 +321,9 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
         for (dest, from) in symbols.iter_mut().zip(self.symbols) {
             *dest = T::try_from(from.into()).ok()?;
         }
-        let mut hybrid = T::Hybrid::default().with_phyrexian(self.phyrexian());
+        let mut hybrid = T::Hybrid::default()
+            .with_phyrexian(self.phyrexian())
+            .naming_phyrexian_color(self.hybrid.named_phyrexian_color());
         if let Some(pair) = self.hybrid.phyrexian_pair() {
             hybrid = T::Hybrid::of_phyrexian_pair(pair);
         } else if self.hybrid.has_pairs() {
@@ -314,7 +351,9 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
         N: Into<u64>,
     {
         let clamp = |n| u8::try_from(n).unwrap_or(u8::MAX);
-        let mut hybrid = Hybrid::NONE.with_phyrexian(self.phyrexian());
+        let mut hybrid = Hybrid::NONE
+            .with_phyrexian(self.phyrexian())
+            .naming_phyrexian_color(self.hybrid.named_phyrexian_color());
         if let Some(pair) = self.hybrid.phyrexian_pair() {
             hybrid = Hybrid::of_phyrexian_pair(pair);
         } else if self.hybrid.has_pairs() {

@@ -1941,6 +1941,17 @@
       "controlled"
     ]
   },
+  "Omnath, Locus of All": {
+    "reason": "wording",
+    "note": "The card goes into your hand whether or not it is revealed, so one last instruction does what the Oracle text says once for each case. A card in your library is one you own, so its owner's hand is yours.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "owner"
+    ],
+    "order": "look, reveal, add, reveal -> look, reveal, add"
+  },
   "Unstable Glyphbridge // Sandswirl Wanderglyph": {
     "reason": "wording",
     "note": "\"All creatures except creatures chosen this way\" and \"all other creatures\" leave out the same creatures, and \"during their turn\" and \"while it's that player's turn\" are the same time.",

@@ -556,7 +556,7 @@ fn plus<N: vellum_kernel::UnsignedNumber>(
     a: ManaCost<N>,
     b: ManaCost<N>,
 ) -> Result<ManaCost<N>, Full> {
-    let (hybrid, more) = a.hybrid.plus(b.hybrid);
+    let (hybrid, more) = a.hybrid_plus(&b);
     let generic = a
         .generic
         .to_u64()

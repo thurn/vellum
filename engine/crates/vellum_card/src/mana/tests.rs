@@ -144,15 +144,15 @@ fn a_cost_of_no_phyrexian_symbol_hashes_as_before() {
 }
 
 #[test]
-#[should_panic(expected = "Phyrexian symbols of one color")]
+#[should_panic(expected = "Phyrexian symbols of two colors")]
 fn mana_refuses_phyrexian_symbols_of_two_colors() {
     mana("{W/P}{U/P}");
 }
 
 #[test]
-#[should_panic(expected = "Phyrexian symbols of one color")]
-fn mana_refuses_phyrexian_with_another_color() {
-    mana("{1}{G}{U/P}");
+#[should_panic(expected = "hybrid symbols of one kind")]
+fn mana_refuses_phyrexian_beside_hybrid() {
+    mana("{B/P}{W/U}");
 }
 
 #[test]
