@@ -656,7 +656,10 @@ fn a_replay_leaves_packages_neither_side_edits_to_the_tip() {
 /// verification, matching the gate.
 #[test]
 fn a_replay_lints_only_the_changes_edited_packages() {
-    assert_eq!(lint_replayed(&[MENU], &[INSPECT], &[]), Vec::<String>::new());
+    assert_eq!(
+        lint_replayed(&[MENU], &[INSPECT], &[]),
+        Vec::<String>::new()
+    );
     assert_eq!(lint_replayed(&[INSPECT], &[MENU], &[]), ["inspect"]);
 }
 
