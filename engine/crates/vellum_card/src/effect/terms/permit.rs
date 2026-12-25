@@ -1,6 +1,5 @@
 //! What a permission to cast makes the card it is about ([`super::CastTerms`]).
 
-#[cfg(doc)]
 use crate::effect::CastTerms;
 
 /// What a permission to cast makes the exiled card it is about: nothing more, plotted, foretold
@@ -32,4 +31,24 @@ pub enum PermitStatus {
     /// ([`crate::Effect::GainGraveyardCast`]). The permission lets its player cast the card for
     /// that cost and in no other way, so nothing else that reads permissions to cast finds it.
     Harmonized,
+}
+
+impl CastTerms {
+    /// The most spells [`CastTerms::max_casts`] can say.
+    pub const MOST_CASTS: u8 = 15;
+
+    /// These terms, for one spell from among all the cards, as Chandra, Hope's Beacon says "you
+    /// may cast an instant or sorcery spell from among those exiled cards". Once a spell is cast
+    /// under one of the permissions, the others that the same instruction gave end (see
+    /// [CR 601.3]): "A player can begin to cast a spell only if a rule or effect allows that
+    /// player to cast it".
+    ///
+    /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+    #[must_use]
+    pub const fn once(self) -> CastTerms {
+        CastTerms {
+            max_casts: Some(1),
+            ..self
+        }
+    }
 }

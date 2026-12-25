@@ -79,7 +79,7 @@ pub use found::ByType;
 pub use graveyard_keyword::GraveyardKeyword;
 pub use instruction::Effect;
 pub use keyword::KeywordEffect;
-pub use one_color::{ColorChooser, OneColorTerms};
+pub use one_color::{ColorChooser, ManaInColorsOf, OneColorTerms};
 pub use operands::Operands;
 pub use pick_limit::PickLimit;
 pub use reference::{Objects, Players, Recipients};

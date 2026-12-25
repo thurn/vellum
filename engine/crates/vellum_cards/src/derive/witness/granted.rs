@@ -108,6 +108,7 @@ fn blockers(def: &'static CardDef, from: Protection) -> Vec<&'static str> {
         Protection::From(filter) => return member(def, filter).into_iter().collect(),
         Protection::ColorWords(_)
         | Protection::ChosenColor
+        | Protection::ColorlessOrChosenColor
         | Protection::PermanentsCastThisTurn
         | Protection::Sparing(..) => Vec::new(),
     };
@@ -213,6 +214,7 @@ fn quality(from: Protection) -> Option<&'static Filter> {
         Protection::From(filter) => Some(filter),
         Protection::ColorWords(_)
         | Protection::ChosenColor
+        | Protection::ColorlessOrChosenColor
         | Protection::PermanentsCastThisTurn
         | Protection::ColorsOf(_)
         | Protection::Sparing(..) => None,

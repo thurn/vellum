@@ -288,7 +288,9 @@ pub(crate) fn instruction<L: Layout>(
                 signs,
             } => settle_pt_by(run, power, toughness, signs)?,
             Modification::AddProtection(
-                from @ (Protection::ChosenColor | Protection::ColorsOf(_)),
+                from @ (Protection::ChosenColor
+                | Protection::ColorlessOrChosenColor
+                | Protection::ColorsOf(_)),
             ) => LayerChange::AddProtection(settled_protection::colors(run, from, permanents)?),
             Modification::Chosen { .. } | Modification::HexproofFromChosenColor => {
                 let kind = if let Modification::Chosen { kind, .. } = modification {
@@ -464,7 +466,9 @@ fn on_spells<L: Layout>(
                     | Modification::ModifyPtBy { .. }
                     | Modification::MultiplyPt { .. }
                     | Modification::AddProtection(
-                        Protection::ChosenColor | Protection::ColorsOf(_)
+                        Protection::ChosenColor
+                            | Protection::ColorlessOrChosenColor
+                            | Protection::ColorsOf(_)
                     )
                     | Modification::Chosen { .. }
                     | Modification::HexproofFromChosenColor

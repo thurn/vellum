@@ -15,17 +15,26 @@ use crate::replacement::event::{Event, EventKind};
 use crate::resolution::Resolution;
 use crate::stack::trigger;
 use crate::state::{
-    Continuous, Duration, FacesPermitted, Free, Instead, ObjectRef, Permission, SpendAs, State,
-    Zone,
+    CastLimit, Continuous, Duration, FacesPermitted, Free, Instead, ObjectRef, Permission, Plays,
+    SpendAs, State, Zone,
 };
 use crate::table::GameTable;
+
+/// What a permission has beyond its [`CastTerms`].
+#[derive(Clone, Copy, Default)]
+pub(super) struct Beyond {
+    /// The player may cast some spells under it without paying their mana costs
+    /// ([`Permission::free`]).
+    pub(super) free_matching: bool,
+    /// The limit it shares with the permissions given with it ([`Permission::limit`]).
+    pub(super) limit: Option<CastLimit>,
+}
 
 /// Lets the player cast this incarnation of the card under the effect's terms
 /// (see [CR 601.3]): "A player can begin to cast a spell only if a rule or effect allows
 /// that player to cast it". Warp uses a window that opens on a later turn (see [CR 702.185a]):
 /// "Its owner may cast this card after the current turn has ended for as long as it
-/// remains exiled." With `free_matching`, the player may cast some spells under it without paying
-/// their mana costs ([`Permission::free`]).
+/// remains exiled."
 ///
 /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
 /// [CR 702.185a]: https://yawgatog.com/resources/magic-rules/#R702185a
@@ -36,12 +45,15 @@ pub(super) fn grant<L: Layout>(
     player: Seat,
     duration: Duration,
     terms: CastTerms,
-    free_matching: bool,
+    beyond: Beyond,
 ) -> Result<(), Full> {
     let plotted = terms.status == PermitStatus::Plotted;
     let mut terms = permission_on(game, object, player, terms);
-    if free_matching {
+    if beyond.free_matching {
         terms.free = Free::Some;
+    }
+    if beyond.limit.is_some() {
+        terms.plays = Plays::Spells(beyond.limit);
     }
     if plotted && !in_exile(game, object) {
         return Ok(());
@@ -76,8 +88,13 @@ fn permission_on<L: Layout>(
             terms.instead.map(|cost| Instead::pay(cost.generic))
         },
         during_your_turn: terms.during_your_turn,
-        plays_land: terms.played,
-        lands_tapped: terms.lands_tapped,
+        plays: if terms.played {
+            Plays::Lands {
+                tapped: terms.lands_tapped,
+            }
+        } else {
+            Plays::Spells(None)
+        },
         spends: SpendAs::of(terms),
         status: if terms.only_if.is_some() {
             PermitStatus::Conditional

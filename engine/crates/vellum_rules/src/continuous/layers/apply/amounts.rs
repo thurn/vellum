@@ -277,6 +277,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::Difference(..)
         | Amount::ColorsSpent
         | Amount::ManaSpentFrom { .. }
+        | Amount::ManaSpentFromType { .. }
         | Amount::ManaSpentOnEntrants
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)

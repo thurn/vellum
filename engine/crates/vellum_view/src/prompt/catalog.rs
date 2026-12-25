@@ -43,7 +43,10 @@ impl Catalog {
         self.mana.is_some()
             || matches!(
                 self.purpose,
-                Purpose::Color | Purpose::BasicLandType | Purpose::CardType
+                Purpose::Color
+                    | Purpose::ColorOrColorless
+                    | Purpose::BasicLandType
+                    | Purpose::CardType
             )
     }
 

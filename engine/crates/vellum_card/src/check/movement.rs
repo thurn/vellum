@@ -162,6 +162,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::AddManaKept { .. }
         | Effect::AddManaKeptRestricted { .. }
         | Effect::AddManaInAnyCombination { .. }
+        | Effect::AddManaInAnyCombinationOf(_)
         | Effect::AddManaOfOneColor { .. }
         | Effect::AddProduct { .. }
         | Effect::Modify { .. }

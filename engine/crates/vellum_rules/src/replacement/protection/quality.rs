@@ -103,6 +103,9 @@ impl Qualities {
             Protection::ChosenColor => {
                 matches!(reader.chosen, Some(ChosenValue::Color(color)) if self.colors.intersects(color))
             }
+            // A resolving effect settles it to colors or colorless as it begins
+            // ([`crate::continuous`]'s `settled_protection`), and no static ability has it.
+            Protection::ColorlessOrChosenColor => false,
             Protection::From(filter) => self.pass(t, filter, reader),
             Protection::PermanentsCastThisTurn => self.cast_this_turn,
             Protection::ColorsOf(objects) => {
@@ -183,6 +186,7 @@ pub(super) fn is_from_player<L: Layout>(
         Protection::From(_)
         | Protection::ColorWords(_)
         | Protection::ChosenColor
+        | Protection::ColorlessOrChosenColor
         | Protection::PermanentsCastThisTurn
         | Protection::ColorsOf(_)
         | Protection::Sparing(..) => false,

@@ -146,6 +146,15 @@ fn parts_with(
             object_condition(which, Condition::AttackedBattleThisTurn, rebuild, valid)
         }
         Condition::Renowned(which) => object_condition(which, Condition::Renowned, rebuild, valid),
+        Condition::ColoredManaSymbolsAtLeast(which, least) => {
+            [least.checked_sub(1), Some(least + 1)]
+                .into_iter()
+                .flatten()
+                .map(|n| (n, Condition::ColoredManaSymbolsAtLeast(which, n)))
+                .filter(|&(_, changed)| valid(rebuild(changed)))
+                .map(|(n, changed)| (format!("at least {n} colored symbols"), changed))
+                .collect()
+        }
         Condition::Paired(which) => object_condition(which, Condition::Paired, rebuild, valid),
         Condition::ShareCardType(which) => {
             object_condition(which, Condition::ShareCardType, rebuild, valid)

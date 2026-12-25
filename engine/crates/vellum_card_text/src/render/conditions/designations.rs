@@ -22,6 +22,15 @@ impl Ctx {
         format!("{what} {attacked} a battle this turn")
     }
 
+    /// "It has three or more colored mana symbols in its mana cost", or with `has` false, "it
+    /// doesn't have" as many ([`crate::Condition::ColoredManaSymbolsAtLeast`]).
+    pub(super) fn colored_symbols(&mut self, objects: Objects, least: u8, has: bool) -> String {
+        let what = self.objects(objects);
+        let has = if has { "has" } else { "doesn't have" };
+        let least = super::super::words::number(least);
+        format!("{what} {has} {least} or more colored mana symbols in its mana cost")
+    }
+
     /// "This creature is paired with another creature", or "isn't" (soulbond, see CR 702.95d).
     pub(super) fn paired(&mut self, objects: Objects, is: bool) -> String {
         self.designated(objects, "paired with another creature", is)

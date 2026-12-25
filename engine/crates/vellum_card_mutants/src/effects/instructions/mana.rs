@@ -97,8 +97,31 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
                 add(Kind::ManaProduct, "of any color".to_owned(), changed);
             }
         }
+        Effect::AddManaInAnyCombinationOf(mana) => in_colors_of(mana, add),
         _ => unreachable!("only instructions that add an amount of mana"),
     }
+}
+
+/// Neighbours of mana in an object's colors: another player or number, and any color.
+fn in_colors_of(mana: vellum_card::ManaInColorsOf, add: &mut impl FnMut(Kind, String, Effect)) {
+    player_count(
+        mana.player,
+        mana.count,
+        |player, count| {
+            Effect::AddManaInAnyCombinationOf(vellum_card::ManaInColorsOf {
+                player,
+                count,
+                ..mana
+            })
+        },
+        add,
+    );
+    let any = Effect::AddManaInAnyCombination {
+        player: mana.player,
+        amount: mana.count,
+        colors: Colors(0b1_1111),
+    };
+    add(Kind::ManaProduct, "of any color".to_owned(), any);
 }
 
 /// Neighbours of restricted mana that is kept: who adds it and how much, what it may be spent on,

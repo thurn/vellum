@@ -212,6 +212,7 @@ impl Ctx {
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
             | Amount::ManaSpentFrom { .. }
+            | Amount::ManaSpentFromType { .. }
             | Amount::ManaSpentOnEntrants
             | Amount::ManaSpent(_)) => {
                 format!("an amount of {} equal to {}", symbol(kind), c.amount(other))
@@ -286,6 +287,7 @@ impl Ctx {
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
             | Amount::ManaSpentFrom { .. }
+            | Amount::ManaSpentFromType { .. }
             | Amount::ManaSpentOnEntrants
             | Amount::ManaSpent(_)) => format!("X mana {colors}, where X is {}", c.amount(other)),
         })]
@@ -323,6 +325,13 @@ impl Ctx {
             let words = format!("in any combination of {}", list(&symbols, "and/or"));
             self.add_mana_with_color_choice(player, amount, &words)
         }
+    }
+
+    /// "Add three mana in any combination of its colors" ([`crate::ManaInColorsOf`]).
+    pub(super) fn add_mana_in_colors_of(&mut self, mana: crate::ManaInColorsOf) -> Vec<String> {
+        let whose = super::words::possessive(&self.objects(mana.colors_of));
+        let words = format!("in any combination of {whose} colors");
+        self.add_mana_with_color_choice(mana.player, mana.count, &words)
     }
 
     /// "Add one mana of any color", the kinds a mana ability's activator chooses from.
@@ -404,6 +413,7 @@ impl Ctx {
                         | Amount::CrewersThisTurn
                         | Amount::ColorsSpent
                         | Amount::ManaSpentFrom { .. }
+                        | Amount::ManaSpentFromType { .. }
                         | Amount::ManaSpentOnEntrants
                         | Amount::ManaSpent(_)
                         | Amount::PlayerCounters(..)
@@ -679,6 +689,7 @@ impl Ctx {
                 | Amount::CrewersThisTurn
                 | Amount::ColorsSpent
                 | Amount::ManaSpentFrom { .. }
+                | Amount::ManaSpentFromType { .. }
                 | Amount::ManaSpentOnEntrants
                 | Amount::ManaSpent(_)) => c.amount(other),
             };
@@ -756,6 +767,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
             | Amount::ManaSpentFrom { .. }
+            | Amount::ManaSpentFromType { .. }
             | Amount::ManaSpentOnEntrants
             | Amount::ManaSpent(_)
             | Amount::PlayerCounters(..)

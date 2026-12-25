@@ -69,6 +69,7 @@ pub(super) fn anchors(this: &str, words: &[&str]) -> String {
 pub(super) fn kind(kind: ChosenKind) -> String {
     match kind {
         ChosenKind::Color => "a color".to_owned(),
+        ChosenKind::ColorOrColorless => "colorless or a color".to_owned(),
         ChosenKind::CreatureType => "a creature type".to_owned(),
         ChosenKind::PlaneswalkerType => "a planeswalker type".to_owned(),
         ChosenKind::CardName => "a card name".to_owned(),
@@ -90,7 +91,7 @@ pub(super) fn kind(kind: ChosenKind) -> String {
 /// for a creature type, a planeswalker type, a basic land type and a card type alike.
 pub(super) const fn filter(kind: ChosenKind) -> &'static str {
     match kind {
-        ChosenKind::Color => "of the chosen color",
+        ChosenKind::Color | ChosenKind::ColorOrColorless => "of the chosen color",
         ChosenKind::CreatureType
         | ChosenKind::PlaneswalkerType
         | ChosenKind::BasicLandType
@@ -110,7 +111,7 @@ pub(super) const fn filter(kind: ChosenKind) -> &'static str {
 /// types", or "is the chosen type".
 pub(super) fn modification(verb: &str, plural: bool, kind: ChosenKind, set: bool) -> String {
     let (noun, others) = match kind {
-        ChosenKind::Color => ("color", "colors"),
+        ChosenKind::Color | ChosenKind::ColorOrColorless => ("color", "colors"),
         ChosenKind::CreatureType
         | ChosenKind::PlaneswalkerType
         | ChosenKind::BasicLandType

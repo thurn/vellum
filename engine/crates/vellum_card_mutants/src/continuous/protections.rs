@@ -29,6 +29,10 @@ pub(super) fn other_qualities(from: Protection) -> Vec<Protection> {
             .collect(),
         // From everything, whoever controls it.
         Protection::YOUR_OPPONENTS | Protection::CHOSEN_PLAYER => vec![Protection::EVERYTHING],
+        // Colorless alone, and a color alone.
+        Protection::ColorlessOrChosenColor => {
+            vec![Protection::COLORLESS, Protection::ChosenColor]
+        }
         // From everything with a color.
         Protection::ColorsOf(_) => vec![Protection::From(&Filter::Colored)],
         // The Aura that gives it is put into its owner's graveyard where it has the quality.

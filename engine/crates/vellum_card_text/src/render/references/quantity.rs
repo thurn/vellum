@@ -110,6 +110,7 @@ impl Ctx {
             | Amount::TimesReplicated
             | Amount::ColorsSpent
             | Amount::ManaSpentFrom { .. }
+            | Amount::ManaSpentFromType { .. }
             | Amount::CountersPaid
             | Amount::KeptOnTop
             | Amount::ManaSpentOnEntrants

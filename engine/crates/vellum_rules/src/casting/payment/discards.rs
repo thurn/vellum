@@ -150,6 +150,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::AddManaKept { .. }
         | Effect::AddManaKeptRestricted { .. }
         | Effect::AddManaInAnyCombination { .. }
+        | Effect::AddManaInAnyCombinationOf(_)
         | Effect::AddManaOfOneColor { .. }
         | Effect::AddProduct { .. }
         | Effect::Modify { .. }

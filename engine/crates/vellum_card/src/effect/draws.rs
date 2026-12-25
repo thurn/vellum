@@ -72,6 +72,7 @@ impl Effect {
             | Effect::Proliferate
             | Effect::AddMana { .. }
             | Effect::AddManaInAnyCombination { .. }
+            | Effect::AddManaInAnyCombinationOf(_)
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddManaOfKind { .. }
             | Effect::AddManaKept { .. }

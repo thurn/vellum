@@ -191,6 +191,7 @@ impl Effect {
             | Effect::AddManaKept { .. }
             | Effect::AddManaKeptRestricted { .. }
             | Effect::AddManaInAnyCombination { .. }
+            | Effect::AddManaInAnyCombinationOf(_)
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
             | Effect::Modify { .. }
@@ -418,6 +419,7 @@ impl Effect {
             | Effect::AddManaKept { .. }
             | Effect::AddManaKeptRestricted { .. }
             | Effect::AddManaInAnyCombination { .. }
+            | Effect::AddManaInAnyCombinationOf(_)
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
             | Effect::ChangeText { .. }
@@ -754,6 +756,7 @@ impl Effect {
             | Effect::AddManaKept { .. }
             | Effect::AddManaKeptRestricted { .. }
             | Effect::AddManaInAnyCombination { .. }
+            | Effect::AddManaInAnyCombinationOf(_)
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
             | Effect::Modify { .. }

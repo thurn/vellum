@@ -232,6 +232,18 @@ impl Ctx {
             Amount::Fewest(players, inner) => {
                 super::fewest::fewest_has(players, *inner, comparison, n)
             }
+            // "If three or more mana from creatures was spent to cast it", as Inga and Esika says.
+            Amount::ManaSpentFromType { objects, from } if comparison == Comparison::AtLeast => {
+                let subject = if matches!(objects, Objects::This | Objects::TriggeredOn) {
+                    self.naming(objects, "it".to_owned())
+                } else {
+                    self.condition_subject(objects)
+                };
+                let sources = super::super::words::plural_types(from);
+                Some(format!(
+                    "{many} mana from {sources} was spent to cast {subject}"
+                ))
+            }
             // "If no mana was spent to cast it", as Lavinia, Azorius Renegade says, and "if
             // at least four mana was spent to cast it", as Sahagin says.
             Amount::ManaSpent(objects)
@@ -282,6 +294,7 @@ impl Ctx {
             | Amount::OfEach(_)
             | Amount::ManaSpent(_)
             | Amount::ManaSpentFrom { .. }
+            | Amount::ManaSpentFromType { .. }
             | Amount::Life(_)
             | Amount::PlayerCounters(..)
             | Amount::Most(..)

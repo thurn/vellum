@@ -76,6 +76,7 @@ impl Effect {
             | Effect::ChooseValue { .. }
             | Effect::Choice(_)
             | Effect::AddManaInAnyCombination { .. }
+            | Effect::AddManaInAnyCombinationOf(_)
             | Effect::AddManaOfOneColor { .. }
             // Which room to move into, where the room the marker is on leads to two.
             | Effect::VentureIntoUndercity { .. }
@@ -445,6 +446,7 @@ impl Effect {
             | Effect::AddManaKept { .. }
             | Effect::AddManaKeptRestricted { .. }
             | Effect::AddManaInAnyCombination { .. }
+            | Effect::AddManaInAnyCombinationOf(_)
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
             | Effect::Modify { .. }

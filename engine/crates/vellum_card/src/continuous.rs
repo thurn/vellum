@@ -681,12 +681,15 @@ impl Modification {
     }
 
     /// Whether one of `modifications` can ask a player to choose as its effect begins
-    /// ([`Protection::ChosenColor`], [`Modification::Chosen`]), when a resolving spell or ability
-    /// says it. The same words of a static ability read what its permanent chose as it entered.
+    /// ([`Protection::ChosenColor`], [`Protection::ColorlessOrChosenColor`],
+    /// [`Modification::Chosen`]), when a resolving spell or ability says it. The same words of a
+    /// static ability read what its permanent chose as it entered.
     pub const fn any_asks(modifications: &[Modification]) -> bool {
         let mut i = 0;
         while i < modifications.len() {
-            if let Modification::AddProtection(Protection::ChosenColor)
+            if let Modification::AddProtection(
+                Protection::ChosenColor | Protection::ColorlessOrChosenColor,
+            )
             | Modification::HexproofFromChosenColor
             | Modification::Chosen { .. } = modifications[i]
             {

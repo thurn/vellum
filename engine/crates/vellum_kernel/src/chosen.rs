@@ -61,6 +61,10 @@ pub const PARITIES: [&str; PARITY_COUNT as usize] = ["Odd", "Even"];
 
 const PARITY_COUNT: u8 = 2;
 
+/// The number of colorless among the values of [`ChosenKind::ColorOrColorless`], after those of
+/// the five colors.
+const COLORLESS: u8 = 5;
+
 /// The card types a choice of one offers, in the rules' order (see [CR 205.2a]): "The card
 /// types are artifact, battle, conspiracy, creature, dungeon, enchantment, instant, kindred,
 /// land, phenomenon, plane, planeswalker, scheme, sorcery, and vanguard." Only the nine a game
@@ -82,7 +86,8 @@ pub const CARD_TYPES: [(Types, &str); CARD_TYPE_COUNT as usize] = [
 /// A value a permanent chose as it entered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ChosenValue<L: Layout = Small> {
-    /// One color, one bit of the set.
+    /// One color, one bit of the set, or colorless, the empty set, where the choice offers it
+    /// ([`ChosenKind::ColorOrColorless`]).
     Color(Colors),
     /// A creature type, by the game's number for it, or `None` for a type no card of the game
     /// names.
@@ -136,7 +141,21 @@ impl<L: Layout> Default for ChosenValue<L> {
 pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_ {
     // One chain of the four catalogs, all but one empty: a boxed iterator would allocate
     // at every question, on the hot path.
-    let colors = (kind == ChosenKind::Color).then_some(0..5);
+    let colors = match kind {
+        ChosenKind::Color => Some(0..COLORLESS),
+        ChosenKind::ColorOrColorless => Some(0..COLORLESS + 1),
+        ChosenKind::CreatureType
+        | ChosenKind::PlaneswalkerType
+        | ChosenKind::CardName
+        | ChosenKind::Word
+        | ChosenKind::Player
+        | ChosenKind::Opponent
+        | ChosenKind::BasicLandType
+        | ChosenKind::CardType
+        | ChosenKind::Parity
+        | ChosenKind::Anchor
+        | ChosenKind::Number { .. } => None,
+    };
     let words = match kind {
         ChosenKind::Word => Some(0..TextWord::COUNT),
         ChosenKind::BasicLandType => Some(0..BASIC_LAND_TYPE_COUNT),
@@ -144,6 +163,7 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
         ChosenKind::Parity => Some(0..PARITY_COUNT),
         ChosenKind::Anchor => Some(0..t.anchor_count()),
         ChosenKind::Color
+        | ChosenKind::ColorOrColorless
         | ChosenKind::CreatureType
         | ChosenKind::PlaneswalkerType
         | ChosenKind::CardName
@@ -219,6 +239,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenKind::Player => s.players(),
             ChosenKind::Opponent => s.opponents_of(chooser),
             ChosenKind::Color
+            | ChosenKind::ColorOrColorless
             | ChosenKind::CreatureType
             | ChosenKind::PlaneswalkerType
             | ChosenKind::CardName
@@ -237,7 +258,10 @@ impl<L: Layout> ChosenValue<L> {
     pub fn of_number(kind: ChosenKind, n: u8) -> Option<ChosenValue<L>> {
         let named = (n != ANOTHER).then_some(n);
         Some(match kind {
-            ChosenKind::Color => ChosenValue::Color(*Colors::EACH.get(usize::from(n))?),
+            ChosenKind::ColorOrColorless if n == COLORLESS => ChosenValue::Color(Colors::NONE),
+            ChosenKind::Color | ChosenKind::ColorOrColorless => {
+                ChosenValue::Color(*Colors::EACH.get(usize::from(n))?)
+            }
             ChosenKind::Word => {
                 TextWord::of_number(n)?;
                 ChosenValue::Word(n)
@@ -276,6 +300,7 @@ impl<L: Layout> ChosenValue<L> {
     pub fn number(self) -> u8 {
         let byte = |i: usize| u8::try_from(i).expect("a chosen value's number fits a byte");
         match self {
+            ChosenValue::Color(Colors::NONE) => COLORLESS,
             ChosenValue::Color(color) => byte(
                 (Colors::EACH.iter())
                     .position(|&c| c == color)
@@ -300,7 +325,7 @@ impl<L: Layout> ChosenValue<L> {
         match self {
             ChosenValue::Color(color) => (Colors::EACH.iter().zip(Colors::NAMES))
                 .find_map(|(&c, name)| (c == color).then_some(name))
-                .unwrap_or("No color")
+                .unwrap_or("Colorless")
                 .to_owned(),
             ChosenValue::CreatureType(Some(n)) => t.subtypes().subtype(n).map_or_else(
                 || "Another creature type".to_owned(),

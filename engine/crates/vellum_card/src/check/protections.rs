@@ -15,6 +15,9 @@ impl Scope<'_> {
             Protection::ColorWords(_)
             | Protection::ChosenColor
             | Protection::PermanentsCastThisTurn => Ok(()),
+            Protection::ColorlessOrChosenColor => Err(Malformed::NotYet(
+                "a static ability that gives protection from colorless or a chosen color",
+            )),
             Protection::From(filter) => quality(filter),
             Protection::ColorsOf(Objects::All {
                 zone: Zone::Battlefield,
@@ -39,6 +42,7 @@ impl Scope<'_> {
         match protection {
             Protection::ColorWords(_)
             | Protection::ChosenColor
+            | Protection::ColorlessOrChosenColor
             | Protection::PermanentsCastThisTurn => Ok(()),
             Protection::From(filter) if filter.reads_chosen() => Err(Malformed::NotYet(
                 "a resolving effect that gives protection from what a permanent chose",

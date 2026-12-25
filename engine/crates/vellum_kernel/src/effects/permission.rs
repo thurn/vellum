@@ -14,7 +14,7 @@ use crate::turn::Turn;
 
 #[cfg(doc)]
 use super::Continuous;
-use super::{CostChange, MoveReplacement};
+use super::{CastLimit, CostChange, MoveReplacement};
 
 /// The generic mana a [`Permission`] has its player pay rather than the mana cost, and whether
 /// they may tap an artifact or creature rather than pay each of it.
@@ -143,6 +143,36 @@ impl Free {
     }
 }
 
+/// What a [`Permission`] lets its player play. No permission both plays lands and limits its spells,
+/// which the definition check holds, so an entry of the store keeps to its size
+/// ([`super::ContinuousEffect`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Plays {
+    /// Spells alone: any number, or no more than the limit it shares with the permissions that the
+    /// same instruction gave ([`CastTerms::max_casts`]).
+    Spells(Option<CastLimit>),
+    /// A land card may be played under it as well as a spell cast
+    /// (see [CR 116.2a](https://yawgatog.com/resources/magic-rules/#R1162a)): "To play a land, a
+    /// player puts that land onto the battlefield from the zone it was in (usually that
+    /// player's hand)."
+    Lands {
+        /// "Each land played this way enters tapped."
+        tapped: bool,
+    },
+}
+
+impl Plays {
+    /// Spells alone, or with `lands` lands too, which enter untapped.
+    #[must_use]
+    pub const fn lands_too(lands: bool) -> Plays {
+        if lands {
+            Plays::Lands { tapped: false }
+        } else {
+            Plays::Spells(None)
+        }
+    }
+}
+
 /// A permission to cast the affected card from the zone it is in, with the terms a spell
 /// cast under it is cast on
 /// (see [CR 601.3](https://yawgatog.com/resources/magic-rules/#R6013)): "A player can begin to
@@ -180,13 +210,8 @@ pub struct Permission {
     pub instead: Option<Instead>,
     /// The player may cast the card only during their own turn.
     pub during_your_turn: bool,
-    /// A land card may be played under it as well as a spell cast
-    /// (see [CR 116.2a](https://yawgatog.com/resources/magic-rules/#R1162a)): "To play a land, a
-    /// player puts that land onto the battlefield from the zone it was in (usually that
-    /// player's hand)."
-    pub plays_land: bool,
-    /// A land played under it enters tapped: "Each land played this way enters tapped."
-    pub lands_tapped: bool,
+    /// Whether a land may be played under it too, or how many spells may be cast.
+    pub plays: Plays,
     /// Which mana can be spent to cast the spell. The spell keeps it as a
     /// [`CostChange`](super::CostChange).
     pub spends: SpendAs,
@@ -206,8 +231,8 @@ impl std::hash::Hash for Permission {
         if let Some(turn) = self.unavailable_on_turn {
             turn.hash(h);
         }
-        if self.is_free() || self.plays_land {
-            (self.is_free(), self.plays_land).hash(h);
+        if self.is_free() || self.plays_land() {
+            (self.is_free(), self.plays_land()).hash(h);
         }
         if self.status != PermitStatus::None {
             self.status.hash(h);
@@ -220,7 +245,7 @@ impl std::hash::Hash for Permission {
             // Apart from the turn above, which is hashed alone too.
             (generic, if waterbends { "waterbend" } else { "instead" }).hash(h);
         }
-        if self.lands_tapped {
+        if self.lands_tapped() {
             "lands tapped".hash(h);
         }
         if self.during_your_turn {
@@ -240,6 +265,9 @@ impl std::hash::Hash for Permission {
         if self.free == Free::Some {
             "some spells free".hash(h);
         }
+        if let Some(limit) = self.limit() {
+            ("limit", limit).hash(h);
+        }
     }
 }
 
@@ -256,10 +284,31 @@ impl Permission {
             free: Free::No,
             instead: None,
             during_your_turn: false,
-            plays_land: false,
-            lands_tapped: false,
+            plays: Plays::Spells(None),
             spends: SpendAs::Itself,
             status: PermitStatus::None,
+        }
+    }
+
+    /// Whether a land card may be played under it as well as a spell cast.
+    #[inline]
+    pub fn plays_land(self) -> bool {
+        matches!(self.plays, Plays::Lands { .. })
+    }
+
+    /// Whether a land played under it enters tapped.
+    #[inline]
+    pub fn lands_tapped(self) -> bool {
+        self.plays == Plays::Lands { tapped: true }
+    }
+
+    /// The limit on the spells cast under it and the permissions given with it, if they say one
+    /// ([`CastTerms::max_casts`]).
+    #[inline]
+    pub fn limit(self) -> Option<CastLimit> {
+        match self.plays {
+            Plays::Spells(limit) => limit,
+            Plays::Lands { .. } => None,
         }
     }
 

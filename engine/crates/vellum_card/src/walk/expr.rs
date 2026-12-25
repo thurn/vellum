@@ -308,7 +308,8 @@ impl Amount {
             | Amount::ExcessDamage(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)
-            | Amount::ManaSpentFrom { objects, .. } => objects.walk(visit),
+            | Amount::ManaSpentFrom { objects, .. }
+            | Amount::ManaSpentFromType { objects, .. } => objects.walk(visit),
         }
     }
 }
@@ -404,6 +405,7 @@ impl Condition {
             | Condition::Monstrous(objects)
             | Condition::AttackingBattle(objects)
             | Condition::AttackedBattleThisTurn(objects)
+            | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
             | Condition::ShareCardType(objects)

@@ -327,6 +327,9 @@ fn characteristics<L: Layout>(
             parts.push(format!("protection from {}", names(name)));
         }
     }
+    if d.protection.from_colorless() {
+        parts.push("protection from colorless".to_owned());
+    }
     for &(flag, name) in Types::NAMED {
         if d.protection.types().contains(flag) {
             let class = names(name);

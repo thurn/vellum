@@ -3511,6 +3511,10 @@ recordings do not show them.
 - **Words: choosing among opponents.** With several opponents, the avatar
   chooser offers only opponents. It asks "Choose an opponent." With one opponent
   the choice is automatic.
+- **Words: choosing colorless or a color.** A spell that gives "protection from
+  colorless or from the color of your choice" asks "Choose colorless or a color"
+  over the color chooser. Colorless is a sixth entry after the five colors, with
+  the colorless mana symbol beside it.
 - **Words: choosing what an entering Aura enchants.** When an Aura enters the
   battlefield without being cast, as one returning from exile does, its
   controller picks what it enchants on the table. The title names the Aura:

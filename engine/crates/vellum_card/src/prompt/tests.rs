@@ -194,6 +194,7 @@ const NUMBERED: &[&str] = &[
     "choose-land-or-nonland",
     "guess-top-card-kind",
     "remove-counters",
+    "color-or-colorless",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

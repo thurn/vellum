@@ -333,6 +333,20 @@ pub const fn add_mana_in_any_combination(player: Players, amount: Amount) -> Eff
     }
 }
 
+/// [`Effect::AddManaInAnyCombinationOf`]: "[player] adds [count] mana in any combination of
+/// [objects]'s colors".
+pub const fn add_mana_in_any_combination_of(
+    player: Players,
+    colors_of: Objects,
+    count: Amount,
+) -> Effect {
+    Effect::AddManaInAnyCombinationOf(crate::ManaInColorsOf {
+        player,
+        colors_of,
+        count,
+    })
+}
+
 /// [`Effect::AddManaOfOneColor`]: "[player] adds [amount] mana of any one color".
 pub const fn add_mana_of_one_color(player: Players, amount: Amount) -> Effect {
     Effect::AddManaOfOneColor {

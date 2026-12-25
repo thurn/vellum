@@ -1,6 +1,6 @@
-//! Marked mana: which of a pool's mana a permanent of a subtype made that some card of the game
-//! asks about, as "for each mana from a Cave spent to cast it" does (see [CR 106.3]): "the
-//! source of that mana is the source of that ability".
+//! Marked mana: which of a pool's mana a permanent of a subtype or card type made that some card of
+//! the game asks about ([`ManaMark`]), as "for each mana from a Cave spent to cast it" does (see
+//! [CR 106.3]): "the source of that mana is the source of that ability".
 //!
 //! Marked mana is in the pool's counts and pays for anything, as any mana does. A marker entry
 //! beside it, flagged [`RestrictionId::MARKED`], says how much mana of one color is marked and
@@ -22,7 +22,7 @@
 //!
 //! Implements: none. Stores which mana the rules marked.
 
-use vellum_card::{Amount, CardDef, ManaColor, Node, Subtype};
+use vellum_card::{Amount, CardDef, ManaColor, Node, Objects, Subtype, Types};
 
 use super::{RememberedMana, RestrictionId, marked_len, restricted_len};
 use crate::fixed::Full;
@@ -33,7 +33,7 @@ use crate::player::{ManaPool, Player};
 use crate::state::State;
 use crate::table::GameTable;
 
-/// The most subtypes one game's cards may ask of the source of mana: a bit each in a byte,
+/// The most kinds of source one game's cards may ask of mana ([`ManaMark`]): a bit each in a byte,
 /// beside [`ASKED_ABOUT`].
 pub const MANA_MARKS: usize = 7;
 
@@ -48,36 +48,90 @@ pub fn maker<L: Layout>(marks: u8, source: ObjectRef<L>) -> Option<ObjectRef<L>>
     (marks & ASKED_ABOUT != 0).then_some(source)
 }
 
-/// The subtypes the cards of one game ask of the source of mana ([`Amount::ManaSpentFrom`]), in
-/// order of first appearance: the place of each is the number of its bit in the marks.
-pub(crate) fn subtypes(defs: &[&'static CardDef]) -> Vec<Subtype> {
-    let mut list: Vec<Subtype> = Vec::new();
-    let abilities = defs
-        .iter()
-        .flat_map(|def| def.faces)
-        .flat_map(|face| face.abilities.iter().chain(face.grants));
-    for ability in abilities {
-        ability.walk(&mut |node| {
-            if let Node::Amount(Amount::ManaSpentFrom { from, .. }) = node
-                && !list.contains(from)
-            {
-                list.push(*from);
-            }
-        });
+/// What a card asks of the source of mana, which has a mark of its own: a subtype, "mana from a
+/// Cave" ([`Amount::ManaSpentFrom`]), or one of some card types, "mana from creatures"
+/// ([`Amount::ManaSpentFromType`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ManaMark {
+    Subtype(Subtype),
+    Types(Types),
+}
+
+impl ManaMark {
+    /// What `node` asks of the source of the mana spent to cast an object, and which object, if
+    /// it is an amount that asks.
+    #[must_use]
+    pub fn asked(node: Node<'_>) -> Option<(Objects, ManaMark)> {
+        if let Node::Amount(Amount::ManaSpentFrom { objects, from }) = node {
+            Some((*objects, ManaMark::Subtype(*from)))
+        } else if let Node::Amount(Amount::ManaSpentFromType { objects, from }) = node {
+            Some((*objects, ManaMark::Types(*from)))
+        } else {
+            None
+        }
     }
-    assert!(
-        list.len() <= MANA_MARKS,
-        "a game's cards ask about mana from at most {MANA_MARKS} subtypes"
-    );
-    list
+}
+
+/// What the cards of one game ask of the source of mana.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct ManaMarks {
+    /// Each once, in order of first appearance: the place of each is the number of its bit in
+    /// the marks.
+    asked: Vec<ManaMark>,
+    /// The marks an ability counts of a spell that it triggered on the casting of, a bit each.
+    of_spells_cast: u8,
+}
+
+impl ManaMarks {
+    pub(crate) fn of(defs: &[&'static CardDef]) -> ManaMarks {
+        let mut marks = ManaMarks::default();
+        let abilities = defs
+            .iter()
+            .flat_map(|def| def.faces)
+            .flat_map(|face| face.abilities.iter().chain(face.grants));
+        for ability in abilities {
+            ability.walk(&mut |node| {
+                let Some((objects, mark)) = ManaMark::asked(node) else {
+                    return;
+                };
+                let place = marks.asked.iter().position(|&of| of == mark);
+                let place = place.unwrap_or_else(|| {
+                    marks.asked.push(mark);
+                    marks.asked.len() - 1
+                });
+                assert!(
+                    place < MANA_MARKS,
+                    "a game's cards ask about mana from at most {MANA_MARKS} kinds of source"
+                );
+                if objects == Objects::TriggeredOn {
+                    marks.of_spells_cast |= 1 << place;
+                }
+            });
+        }
+        marks
+    }
 }
 
 impl GameTable {
-    /// The subtypes the game's cards ask of the source of mana, each at the number of its bit
-    /// in the marks of mana.
+    /// What the game's cards ask of the source of mana, each at the number of its bit in the
+    /// marks of mana.
     #[inline]
-    pub fn mana_marks(&self) -> &[Subtype] {
-        &self.mana_marks
+    pub fn mana_marks(&self) -> &[ManaMark] {
+        &self.mana_marks.asked
+    }
+
+    /// The number of the bit of `mark` in the marks of mana, if a card of the game asks it.
+    pub fn mana_mark(&self, mark: ManaMark) -> Option<u8> {
+        let place = self.mana_marks().iter().position(|&of| of == mark)?;
+        u8::try_from(place).ok()
+    }
+
+    /// The marks that an ability of some card of the game counts of a spell that it triggered on
+    /// the casting of, a bit each: "whenever you cast a creature spell, if three or more mana
+    /// from creatures was spent to cast it".
+    #[inline]
+    pub fn mana_marks_of_spells_cast(&self) -> u8 {
+        self.mana_marks.of_spells_cast
     }
 }
 

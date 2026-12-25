@@ -56,6 +56,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
         | Condition::AttackedBattleThisTurn(_)
+        | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::Renowned(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)

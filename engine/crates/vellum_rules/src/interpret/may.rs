@@ -430,6 +430,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::AddManaKept { .. }
         | Effect::AddManaKeptRestricted { .. }
         | Effect::AddManaInAnyCombination { .. }
+        | Effect::AddManaInAnyCombinationOf(_)
         | Effect::AddManaOfOneColor { .. }
         | Effect::AddProduct { .. }
         | Effect::Modify { .. }

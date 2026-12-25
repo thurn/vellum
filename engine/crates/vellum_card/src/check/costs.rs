@@ -198,6 +198,14 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
             "a permission to cast a card as an Adventure that also plays lands or names a kind of spell",
         ));
     }
+    // The permissions count the spells cast under them, and a land played is no spell.
+    if let Some(most) = terms.max_casts
+        && (most == 0 || most > CastTerms::MOST_CASTS || terms.played)
+    {
+        return Err(Malformed::NotYet(
+            "a permission for no spell, for more than 15, or for a number of spells that also plays lands",
+        ));
+    }
     let Some(cost) = terms.instead else {
         return Ok(());
     };
@@ -238,6 +246,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         worded_this_turn,
         spell,
         adventure_only,
+        max_casts,
     } = *terms;
     if (free && counters_for_mana_value.is_some())
         || costs_more > 0
@@ -251,6 +260,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         || only_if.is_some()
         || worded_this_turn
         || adventure_only
+        || max_casts.is_some()
         || (exiled_instead && bottomed_instead)
         || !matches!(status, PermitStatus::None)
         || matches!(spell, Some(kind) if !of_a_face(kind))

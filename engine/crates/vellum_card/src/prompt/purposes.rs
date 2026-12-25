@@ -700,4 +700,8 @@ purposes! {
     /// (see CR 118.12), whether a may clause or an unless clause offers it. The prompt's count
     /// is how many, and its most is the kind of counter as an index into [`CounterKind::ALL`].
     RemoveCounters = "remove-counters" => YesNo,
+    /// Colorless or a color, for "protection from colorless or from the color of your choice"
+    /// ([`crate::Protection::ColorlessOrChosenColor`]). The five colors are offered as
+    /// [`Purpose::Color`] offers them, and colorless after them.
+    ColorOrColorless = "color-or-colorless" => Catalog,
 }

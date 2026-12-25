@@ -657,6 +657,11 @@ impl Ctx {
         if let Some(spells) = self.spells_from_among_them(cards, duration, terms) {
             return vec![self.clause(player, ("cast", "casts"), |_| spells)];
         }
+        if let Some(one) = self.one_from_among_them(cards, terms) {
+            self.may = true;
+            let cast = self.clause(player, ("cast", "casts"), |_| one);
+            return vec![format!("{}{cast}", self.duration_prefix(duration))];
+        }
         if terms.adventure_only {
             return vec![self.cast_as_an_adventure(player, cards, duration)];
         }
@@ -726,6 +731,7 @@ impl Ctx {
         if terms.bottomed_instead {
             clauses.push(super::cast_offer::BOTTOMED_INSTEAD.to_owned());
         }
+        clauses.extend(super::cast_offer::limited(terms));
         clauses
     }
 

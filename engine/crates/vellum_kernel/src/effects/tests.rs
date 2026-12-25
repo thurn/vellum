@@ -282,8 +282,7 @@ fn permission(replacement: Option<MoveReplacement>) -> Permission {
         free: super::Free::No,
         instead: None,
         during_your_turn: false,
-        plays_land: false,
-        lands_tapped: false,
+        plays: Plays::Spells(None),
         status: vellum_card::PermitStatus::None,
         replacement,
     }

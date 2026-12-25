@@ -376,7 +376,7 @@ fn played<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Entry<L> {
 fn enters_tapped_as_played<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
     let player = s.turn().active();
     s.cast_permissions().any(|p| {
-        p.terms.lands_tapped
+        p.terms.lands_tapped()
             && p.terms.player == player
             && p.card.slot == slot
             && s.is_current(p.card)
@@ -554,7 +554,7 @@ pub(crate) fn permitted_lands<L: Layout>(
     let turn = s.turn();
     let mut lands = Bitboard::EMPTY;
     for p in s.cast_permissions() {
-        if p.terms.plays_land
+        if p.terms.plays_land()
             && p.terms.player == player
             && p.terms.available_on(turn)
             && crate::casting::start::permission_met(s, t, &p)

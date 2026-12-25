@@ -71,6 +71,7 @@ impl Condition {
             | Condition::Monstrous(objects)
             | Condition::AttackingBattle(objects)
             | Condition::AttackedBattleThisTurn(objects)
+            | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
             | Condition::WasControlledBy(objects, _)

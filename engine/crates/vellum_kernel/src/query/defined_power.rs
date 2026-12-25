@@ -385,6 +385,7 @@ impl<L: Layout> State<L> {
             | Amount::Difference(..)
             | Amount::ColorsSpent
             | Amount::ManaSpentFrom { .. }
+            | Amount::ManaSpentFromType { .. }
             | Amount::ManaSpentOnEntrants
             | Amount::ManaSpent(_)
             | Amount::Greatest(..)

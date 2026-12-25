@@ -408,6 +408,7 @@ impl crate::Protection {
             crate::Protection::Sparing(protection, _) => protection.walk(visit),
             crate::Protection::ColorWords(_)
             | crate::Protection::ChosenColor
+            | crate::Protection::ColorlessOrChosenColor
             | crate::Protection::PermanentsCastThisTurn => {}
         }
     }

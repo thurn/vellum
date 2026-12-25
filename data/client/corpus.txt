@@ -7525,6 +7525,7 @@ shahrazad/both-players-lose-half-their-life-when-the-subgame-is-a-draw
 shahrazad/only-libraries-enter-the-subgame-and-even-exiled-cards-return-to-them
 shape-activation
 shape-catalog
+shape-catalog-colorless
 shape-catalog-theirs
 shape-cycle
 shape-declare

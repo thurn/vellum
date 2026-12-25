@@ -487,6 +487,9 @@ impl Effect {
                 amount: count,
                 ..
             } => Operands::of_players(player).amount(count),
+            Effect::AddManaInAnyCombinationOf(mana) => Operands::of_players(&mana.player)
+                .objects(&mana.colors_of)
+                .amount(&mana.count),
             Effect::CreateSizedTokens(sized) => Operands {
                 size: Some(&sized.size),
                 ..Operands::of_players(&sized.player).amount(&sized.count)

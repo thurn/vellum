@@ -4673,5 +4673,29 @@
     "card": "Karn, Living Legacy",
     "scenario": "Karn's emblem is activated in the opponent's turn, and only by its owner",
     "gap": "Forge names the emblem \"Emblem \u2014 Karn, Living Legacy\" and keeps it in the command zone as an effect. The harness looks for the source of an activation by the name Vellum gives it, so it finds none."
+  },
+  {
+    "oracle": "forge",
+    "card": "Angelic Intervention",
+    "scenario": "generated 19: cast from hand with exclusive partners",
+    "gap": "Vellum asks once for colorless or a color. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
+  },
+  {
+    "oracle": "forge",
+    "card": "Angelic Intervention",
+    "scenario": "generated 33: cast temporary protection then target on next turn from hand",
+    "gap": "Vellum asks once for colorless or a color. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
+  },
+  {
+    "oracle": "forge",
+    "card": "Angelic Intervention",
+    "scenario": "protection from white doesn't stop the counter",
+    "gap": "Vellum asks once for colorless or a color. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
+  },
+  {
+    "oracle": "forge",
+    "card": "Angelic Intervention",
+    "scenario": "a creature may gain protection from colorless",
+    "gap": "Vellum asks once for colorless or a color. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
   }
 ]

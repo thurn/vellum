@@ -305,6 +305,10 @@ prompt-act =
 prompt-color =
     .title = Choose Color
 
+# Composed: on "Choose Color"; no recording shows colorless offered beside the colors.
+prompt-color-or-colorless =
+    .title = Choose colorless or a color
+
 # Composed: the wheel has no words or submit button (tovCPHl-gOM 44:03.17, IHPV6yRaFlk 23:04.40);
 # The creature type heading follows "Choose Color".
 prompt-creature-type =

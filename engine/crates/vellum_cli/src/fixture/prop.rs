@@ -31,6 +31,8 @@ const ASKED: Seat = Seat::P0;
 pub(super) enum Prop {
     /// A color, of the five.
     Color,
+    /// Colorless or a color, the same list with a sixth entry.
+    ColorOrColorless,
     /// Five damage divided among the permanents on the battlefield.
     Divide,
     /// Five counters distributed among the permanents on the battlefield.
@@ -46,6 +48,7 @@ impl Prop {
     pub(super) fn parse(text: &str) -> Result<Prop, String> {
         match text {
             "color" => Ok(Prop::Color),
+            "color-or-colorless" => Ok(Prop::ColorOrColorless),
             "divide" => Ok(Prop::Divide),
             "distribute-counters" => Ok(Prop::DistributeCounters),
             "surveil" => Ok(Prop::Surveil),
@@ -85,6 +88,8 @@ impl Prop {
         match self {
             // A number for each color, in the rules' order.
             Prop::Color => numbers(0, 4, Prompt::new(Purpose::Color)),
+            // Colorless comes after the five colors.
+            Prop::ColorOrColorless => numbers(0, 5, Prompt::new(Purpose::ColorOrColorless)),
             // The decision is about the recipients still to be given a share and offers the
             // shares the first may take: each of the others is left at least one.
             Prop::Divide => divide(Purpose::DivideDamage),

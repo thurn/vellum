@@ -353,7 +353,9 @@ impl<L: Layout> LayerChange<L> {
                     },
                     None => return Ok(Resolved::Skip),
                 },
-                Protection::ColorWords(_) | Protection::ChosenColor => {
+                Protection::ColorWords(_)
+                | Protection::ChosenColor
+                | Protection::ColorlessOrChosenColor => {
                     unreachable!("the colors were settled above")
                 }
             },

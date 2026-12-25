@@ -35,6 +35,7 @@ use crate::store::{Duration, Ended};
 use crate::table::GameTable;
 
 mod card_ability;
+mod cast_limit;
 mod change;
 mod continuous;
 pub mod control;
@@ -60,6 +61,7 @@ mod store;
 pub mod text;
 mod while_controlled;
 
+pub use cast_limit::CastLimit;
 pub use change::{Characteristics, LayerChange, Resolved, read_layer};
 pub use control::Controlling;
 pub use cost::CostChange;
@@ -68,7 +70,7 @@ use kinds::Kinds;
 pub use mana::ManaEffect;
 pub use moves::MoveReplacement;
 pub use on::EffectsOn;
-pub use permission::{FacesPermitted, Free, Instead, Permission, Permitted, SpendAs};
+pub use permission::{FacesPermitted, Free, Instead, Permission, Permitted, Plays, SpendAs};
 pub use prevention::{
     ChosenSource, FilterAt, Shield, ShieldAt, ShieldFilter, ShieldLimit, ShieldRider, ShieldScope,
 };
