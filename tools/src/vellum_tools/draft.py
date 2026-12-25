@@ -35,6 +35,7 @@ from .phase_draft.bridge import (
     b14_leveled,
     b14_saga,
     b14_words,
+    b14_forms,
 )
 from .phase_draft.modal_words import missing_description
 from .draft_reading import Clause as Clause
@@ -66,7 +67,7 @@ ONE_FACE_LAYOUTS: frozenset[str] = frozenset(
     {"normal", "saga", "leveler", "class", "case"}
 )
 # The layouts `just card ingest` drafts.
-DRAFTED_LAYOUTS: frozenset[str] = FACE_LAYOUTS | ONE_FACE_LAYOUTS
+DRAFTED_LAYOUTS: frozenset[str] = FACE_LAYOUTS | ONE_FACE_LAYOUTS | b14_forms.LAYOUTS
 KEYWORDS = {
     "FirstStrike": "first strike",
     "DoubleStrike": "double strike",
@@ -132,7 +133,7 @@ def phase_candidates(
     ) != render_diff.normalize(oracle.text, context):
         return PhaseCandidates(note="The Phase and card store Oracle texts differ.")
     lines = render_diff.strip_reminder_text(oracle.text, context).splitlines()
-    entry = shapes.card(entry, lines, context)
+    entry = shapes.card(b14_forms.meld_shape(entry, card_name), lines, context)
     cost = entry.get("mana_cost")
     shards = cost.get("shards", []) if isinstance(cost, dict) else []
     build = Build(
@@ -365,14 +366,18 @@ def compose(
 ) -> Draft:
     """The draft of a card of one face from its Phase entry."""
     faces = render_diff.oracle_faces(record)
-    if record.get("layout") not in ONE_FACE_LAYOUTS or len(faces) != 1:
+    layout = str(record.get("layout"))
+    if layout not in DRAFTED_LAYOUTS - FACE_LAYOUTS or len(faces) != 1:
         return Draft(
             "",
             (Clause(f"Layout {record.get('layout')}", "requires a manual definition"),),
         )
     part = compose_face(record, 0, entry, fallback, source_note, audit)
     name = set_groups.camel(faces[0].name)
-    above, code = b13_keywords.card_of(part.expression, name, part.build)
+    above, code = (
+        part.expression
+        and b14_forms.card_of(layout, part.expression, name, part.build)
+    ) or b13_keywords.card_of(part.expression, name, part.build)
     above = preamble(part.build, f"{above}\n{code}") + above
     code = code and code + creating(part.build)
     return Draft(
