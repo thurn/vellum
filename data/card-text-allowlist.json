@@ -4067,5 +4067,68 @@
     "extra": [
       "any"
     ]
+  },
+  "Jodah, the Unifier": {
+    "reason": "wording",
+    "note": "\"Lesser mana value\" is a mana value less than that spell's, and \"the rest\" goes on the bottom of its owner's library, which is yours.",
+    "missing": [
+      "lesser",
+      "rest"
+    ],
+    "extra": [
+      "less",
+      "owner",
+      "whose"
+    ]
+  },
+  "King Darien XLVIII": {
+    "reason": "wording",
+    "note": "\"King Darien\" is the card's short name for itself, which the renderer prints as its name.",
+    "missing": [
+      "darien",
+      "king"
+    ],
+    "extra": []
+  },
+  "Queen Allenal of Ruadach": {
+    "reason": "wording",
+    "note": "Tokens you would create are the tokens that would be created under your control, and the added Soldier is one additional token.",
+    "missing": [
+      "control",
+      "your"
+    ],
+    "extra": [
+      "additional",
+      "you"
+    ]
+  },
+  "Rivaz of the Claw": {
+    "reason": "wording",
+    "note": "A card in your graveyard is a card you own, so a spell you own cast from a graveyard is cast from your graveyard.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "own"
+    ]
+  },
+  "Rulik Mons, Warren Chief": {
+    "reason": "wording",
+    "note": "Looking at one card, you may put it onto the battlefield tapped if it is a land, and otherwise it stays on top; an order of the rest of one card changes nothing.",
+    "missing": [],
+    "extra": [
+      "among",
+      "any",
+      "order",
+      "rest"
+    ]
+  },
+  "Soul of Windgrace": {
+    "reason": "wording",
+    "note": "A land card chosen from any player's graveyard is a land card from a graveyard.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
   }
 }

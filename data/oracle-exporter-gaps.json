@@ -4880,5 +4880,26 @@
     "card": "Invasion of Arcavios",
     "scenario": "generated 1: cast from hand",
     "gap": "Vellum offers a card from outside the game first and then asks which of the library and graveyard to search. XMage asks in its own way, so the script's skipped target is left over."
+  },
+  {
+    "oracle": "forge",
+    "card": "Raff, Weatherlight Stalwart",
+    "scenario": "generated 23: cast a sorcery on the battlefield with filter partners",
+    "gap": "Vellum asks which two creatures to tap for the optional cost, and Forge never asks, so the script's answer is left over. XMage plays the scenario.",
+    "failure": null
+  },
+  {
+    "oracle": "xmage",
+    "card": "Soul of Windgrace",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage takes the optional land as a choice of zero or one card and asks no separate yes or no question, so the exporter's queued \"Yes\" is left over.",
+    "failure": "(Choices of PlayerA) Count are not equal (found [Yes]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Soul of Windgrace",
+    "scenario": "generated 12: activate ability 2 and on to the next upkeep on the battlefield",
+    "gap": "XMage does not accept a choice that the exporter queues for this run. Forge plays the scenario.",
+    "failure": "Found wrong choice command (invalid target or miss skip command):"
   }
 ]
