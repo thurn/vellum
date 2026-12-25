@@ -22,20 +22,6 @@
     ],
     "extra": []
   },
-  "Bloodsoaked Insight // Sanguine Morass": {
-    "reason": "wording",
-    "note": "\"Costs {1} less for each 1 life your opponents have lost\" and \"costs {X} less, where X is the amount of life every opponent has lost\" reduce the cost by the same number, the total life all opponents lost this turn.",
-    "missing": [
-      "1",
-      "thi",
-      "{1}"
-    ],
-    "extra": [
-      "amount",
-      "every-opponent",
-      "{x}"
-    ]
-  },
   "Cerebral Vortex": {
     "reason": "wording",
     "note": "\"That player drew\" and \"they've drawn\" count the same cards.",

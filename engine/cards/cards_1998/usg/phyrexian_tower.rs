@@ -5,6 +5,7 @@
 //! {T}: Add {C}.
 //! {T}, Sacrifice a creature: Add {B}{B}.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

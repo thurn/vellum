@@ -482,6 +482,11 @@ def test_drop_additional_counter_reads_it_as_a_counter_on_a_card_put_there() -> 
             "You may cast it until the end of your next turn.",
             "Until the end of your next turn, you may cast that card.",
         ),
+        (
+            "~ costs {1} less to cast for each 1 life your opponent have lost thi turn.",
+            "~ costs {X} less to cast, where X is the amount of life each opponent lost "
+            "this turn.",
+        ),
     ],
 )
 def test_phrases_oracle_uses_both_ways_read_alike(oracle: str, rendered: str) -> None:

@@ -163,6 +163,13 @@ PHRASES: list[tuple[str, str]] = [
     # A permanent only ever untaps in its controller's untap step (CR 502.3), so a lock that
     # the renderer says of "your" untap step is the one Oracle says of its controller's.
     (r"\b(doesn't untap during) its controller's (untap step)\b", r"\1 your \2"),
+    # A cost that falls with the life the opponents lost this turn (the total of all of them).
+    # Oracle's "for each" form arrives here with its nouns already singular.
+    (
+        r"\bcosts \{x\} less to cast, where\s+is the amount of life each opponent lost this "
+        r"turn\b",
+        "costs {1} less to cast for each 1 life your opponent have lost thi turn",
+    ),
     # Every opponent is not the same as one of them ("target opponent", "an opponent"). The two
     # agree only in a game of two players, so XMage and Forge cannot tell them apart in one.
     (r"\b(?:each opponent|(?:your )?opponents)\b", EVERY_OPPONENT),
