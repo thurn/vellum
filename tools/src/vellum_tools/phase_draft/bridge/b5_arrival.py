@@ -437,7 +437,7 @@ def copy_token_of(code: Node, build: Build) -> str:
     count, expression = count_of(code.take("count"), build)
     if arrival == "Arrival::NONE" and count == 1:
         return f"create_copy(you(), {objects})"
-    return f"create_copies_arriving(you(), {objects}, {expression}, None, {arrival})"
+    return f"create_copies_arriving(you(), {objects}, {expression}, None, &{arrival})"
 
 
 EFFECTS.register("Token", token)
