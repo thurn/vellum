@@ -46,7 +46,7 @@ def test_a_graveyard_with_every_card_targeted_has_none_left_to_ask_about() -> No
         setup={"players": [{"graveyard": ["Oust"]}, {"graveyard": ["Shock", "Bolt"]}]},
         targets_announced=1,
     )
-    here = cast(
+    here: Position = cast(
         Position,
         SimpleNamespace(graveyard_cards=[1, 2], object_name=lambda name: name),
     )
