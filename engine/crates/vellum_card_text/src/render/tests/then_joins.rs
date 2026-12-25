@@ -182,7 +182,7 @@ fn a_shared_verb_is_said_once() {
     ]);
     let text = render_worded(
         &Ability::spell().effect(&SEQ),
-        Wording::of(0).joined(&[Join::AndSharedVerb]),
+        Wording::of(0).joined(&[Join::AndShared]),
     );
     assert!(text.contains(" and a charge counter on "), "{text}");
 }

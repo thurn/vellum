@@ -4,6 +4,7 @@
 
 use super::Ctx;
 use super::conditions::controls::another_declined;
+use super::named::after_subject;
 use super::joins::{continues_with_then, joined_by_then, push_joined, starts_sentence_with_then};
 use super::shared_subject::join_shared_subject;
 use super::words::{colors, list};
@@ -454,7 +455,7 @@ impl Ctx {
                 None => previous.is_some_and(|before| continues_with_then(before, effect)),
             };
             let and = match join {
-                Some(join) => matches!(join, Join::And | Join::AndSharedVerb),
+                Some(join) => matches!(join, Join::And | Join::AndShared),
                 None => previous.is_some_and(|before| self.says_and(before, effect, rest)),
             };
             // "Draw three cards. Then discard two cards unless you discard a basic land
@@ -513,9 +514,19 @@ impl Ctx {
                 let added = more.remove(0);
                 if join.is_some() {
                     let mut added = self.joined_it(added);
-                    if join == Some(Join::AndSharedVerb)
+                    if join == Some(Join::AndShared)
                         && let Some(rest) = added.strip_prefix("put ")
                         && last.contains("put ")
+                    {
+                        added = rest.to_owned();
+                    }
+                    if join == Some(Join::AndShared)
+                        && let Some(rest) = ["it", &self.this]
+                            .iter()
+                            .find_map(|subject| after_subject(&added, subject))
+                        && ["can ", "can't ", "must "]
+                            .iter()
+                            .any(|verb| rest.starts_with(verb))
                     {
                         added = rest.to_owned();
                     }
