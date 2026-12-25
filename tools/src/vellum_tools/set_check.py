@@ -8,8 +8,9 @@ batch:
    of the run and always put back, so the other cards are still tested.
 2. `render`: the rules text matches the Oracle text, or differs only as the `card-text` check
    allows (card_text.py). A card that neither oracle confirms needs its exact text.
-3. `play`: `vellum_scenario check`, as the `card-scenarios` family runs it, and the check that a
-   card's own scenarios name only cards they may.
+3. `play`: `vellum_scenario check`, as the `card-scenarios` family runs it, which also fails a
+   card whose emblem creates something the emblem does not list, and the check that a card's own
+   scenarios name only cards they may.
 4. `oracles`: no scenario fails in XMage or Forge.
 5. `ui`: the moments play from both seats, and the recordings pass the interface rules in one
    desktop and one phone window. A fault in how a recording looks (`set_drafts.LOOKS`) is a debt,

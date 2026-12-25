@@ -5,6 +5,7 @@
 //! For the card, the check asserts that:
 //!
 //! - its definition and its tokens' pass the definition check ([`derive::malformed`]);
+//! - a game can hold each of its emblems without the card ([`sourceless_emblems`]);
 //! - its hand-written scenarios and the rules library's for it, and the rules library's listed
 //!   under the name of something it creates that has no card file, such as a Treasure, pass in
 //!   the strict runner under each numbering of the decks' slots, and play out the same under
@@ -36,7 +37,7 @@ use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use vellum_engine::card::CardDef;
-use vellum_engine::coverage;
+use vellum_engine::{Format, GameTable, TableError, coverage};
 use vellum_scenario::{Scenario, Slots};
 
 use crate::crew::Crew;
@@ -126,7 +127,7 @@ fn check_scenarios(
     crew: &Crew,
 ) -> Findings {
     let card = def.name;
-    let mut failures = Vec::new();
+    let mut failures = sourceless_emblems(def);
     let mut unproven = Vec::new();
     let shared: Vec<&'static Scenario> = library::by_card()
         .filter(|&(of, _)| of == card)
@@ -205,6 +206,48 @@ fn check_scenarios(
         ));
     }
     Findings { failures, unproven }
+}
+
+/// Why a game can't hold an emblem of `def`, or of what it creates, without that card: an
+/// emblem is its player's, not its source's (CR 114.2: "The emblem is both owned and
+/// controlled by that player."), so it lists what it creates itself, with `.creating(..)`.
+fn sourceless_emblems(def: &'static CardDef) -> Vec<String> {
+    let mut emblems: Vec<&'static CardDef> = Vec::new();
+    for made in std::iter::once(def).chain(def.tokens.iter().copied()) {
+        made.emblems(&mut |emblem| {
+            if !emblems.iter().any(|&seen| std::ptr::eq(seen, emblem)) {
+                emblems.push(emblem);
+            }
+        });
+    }
+    let mut failures = Vec::new();
+    for emblem in emblems {
+        // The emblem and everything it lists, and no more.
+        let mut held = vec![emblem];
+        let mut i = 0;
+        while i < held.len() {
+            for &made in held[i].tokens {
+                if !held.iter().any(|&seen| std::ptr::eq(seen, made)) {
+                    held.push(made);
+                }
+            }
+            i += 1;
+        }
+        let table = GameTable::with_extra(Format::CONSTRUCTED, &CARDS, [&[], &[]], &held);
+        match table.err() {
+            None => {}
+            Some(TableError::Unlisted { card, creates }) => failures.push(format!(
+                "{}: {card} creates {creates} and does not list it, so a game that holds the \
+                 emblem without {} can't be built. Add it to `.creating(&[..])` on {card}.",
+                def.name, def.name
+            )),
+            Some(error) => failures.push(format!(
+                "{}: a game can't hold {} without its card: {error:?}",
+                def.name, emblem.name
+            )),
+        }
+    }
+    failures
 }
 
 /// The parts of `def` its scenarios must exercise, each described and with its coverage
@@ -308,6 +351,10 @@ pub fn plays_alike_in_every_slot_order(card: &str, scenario: &Scenario) -> Optio
 
 #[cfg(test)]
 mod tests {
+    use vellum_card::definition::card;
+    use vellum_card::effect::build::{create_tokens, get_emblem, you};
+    use vellum_card::{Ability, CardDef, Effect, Face, Players, Trigger, Types};
+    use vellum_engine::TurnStep;
     use vellum_scenario::{P0, Scenario};
 
     use super::{Findings, check_scenarios, check_with};
@@ -360,6 +407,44 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// A card whose emblem creates a token that only the card lists fails its check: a game
+    /// that holds the emblem without the card has no definition for the token.
+    #[test]
+    fn an_emblem_that_does_not_list_its_token_fails_its_cards_check() {
+        static TOKEN: CardDef = card("Test Token", &[Face::EMPTY.types(Types::CREATURE)]);
+        static MAKE: Effect = create_tokens(you(), &TOKEN, 1);
+        const UPKEEP: &[Ability] =
+            &[Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&MAKE)];
+        static BARE: CardDef = card("Test Emblem", &[Face::EMPTY.abilities(UPKEEP)]);
+        static LISTING: CardDef =
+            card("Test Emblem", &[Face::EMPTY.abilities(UPKEEP)]).creating(&[&TOKEN]);
+        static GET_BARE: Effect = get_emblem(you(), &BARE);
+        static GET_LISTING: Effect = get_emblem(you(), &LISTING);
+        // The check looks its card up by name, so these stand in for a real one.
+        static OMITS: CardDef = card(
+            names::JAYEMDAE_TOME,
+            &[Face::EMPTY.abilities(&[Ability::spell().effect(&GET_BARE)])],
+        )
+        .creating(&[&TOKEN, &BARE]);
+        static LISTS: CardDef = card(
+            names::JAYEMDAE_TOME,
+            &[Face::EMPTY.abilities(&[Ability::spell().effect(&GET_LISTING)])],
+        )
+        .creating(&[&TOKEN, &LISTING]);
+
+        let crew = Crew::new(1);
+        let unlisted = |def| {
+            let found = check_scenarios(def, &[], &[], &[], &[], &crew);
+            (found.failures.into_iter())
+                .filter(|failure| failure.contains(".creating("))
+                .collect::<Vec<_>>()
+        };
+        let omitted = unlisted(&OMITS);
+        assert_eq!(omitted.len(), 1, "{omitted:?}");
+        assert!(omitted[0].contains("Test Emblem creates Test Token"));
+        assert_eq!(unlisted(&LISTS), Vec::<String>::new());
     }
 
     /// A card whose scenarios leave a mutant alive fails its own check, and passes once the
