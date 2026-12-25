@@ -142,14 +142,12 @@ const SEARCH_FOR_ITS_NAME: &[Scenario] = &[
         .life(P0, 5)
         .battlefield(P1, &[BEARS])
         .actions(&[ME.casts(END), Resolve, THEM.has(Zone::Exile, BEARS, 1)]),
-    // The instant in hand keeps the player's priority a decision.
     Scenario::new("The End is not cheaper at 6 life")
-        .interaction(&[BOLT])
-        .battlefield(P0, &[SWAMP, SWAMP, MOUNTAIN])
-        .hand(P0, &[END, BOLT])
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP, SWAMP])
+        .hand(P0, &[END])
         .life(P0, 6)
         .battlefield(P1, &[BEARS])
-        .actions(&[may_cast(ME, END, Zone::Hand, false)]),
+        .actions(&[ME.casts(END), ME.tapped(SWAMP, 4), Resolve]),
     Scenario::new("The End does nothing when its target has left")
         .interaction(&[BOLT])
         .battlefield(P0, &[SWAMP, SWAMP, SWAMP, SWAMP, MOUNTAIN])
