@@ -4662,6 +4662,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "A counter put or removed",
+      "rule": "As Sigurd's boast ability resolves over a Saga with a lore counter, its controller chooses in the chooser a modal ability uses, under \"Choose One\". Two ability faces stand side by side, both with the art and name of that Saga: \"Put a lore counter\" at left and \"Remove a lore counter\" at right. One press on a face answers, and the Saga has the outline of a chosen object. A Saga with no lore counter gets one with no question. The other player sees the ability on the stack and then the counter change, never the question."
+    },
+    {
+      "kind": "not-seen",
       "name": "A creature put onto the battlefield until the end step",
       "rule": "A creature that Sneak Attack puts onto the battlefield, and that is sacrificed at the beginning of the next end step, carries no mark of it. It arrives as any creature put onto the battlefield from the hand does, and the sacrifice shows as any other sacrifice. Living weapon is the same: the Germ arrives and the Equipment attaches as \"Equipment\" says. In the recordings both Sneak Attack games ended in concessions before an end step."
     },

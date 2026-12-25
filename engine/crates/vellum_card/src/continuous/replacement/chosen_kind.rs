@@ -103,6 +103,7 @@ impl ChosenKind {
             | Purpose::ChooseRevealedPile
             | Purpose::Fabricate
             | Purpose::Endure
+            | Purpose::PutOrRemoveCounter
             | Purpose::Pair
             | Purpose::TapCost
             | Purpose::TapX

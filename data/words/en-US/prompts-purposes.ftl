@@ -120,6 +120,12 @@ prompt-endure =
         }
     .token = Create a { $most }/{ $most } white Spirit creature token.
 
+# Composed: no recording shows a counter put or removed as one choice. The two faces of a chooser
+# of one ability face, under "Choose One". `$kind` is the counter kind's name, as "lore".
+prompt-put-or-remove-counter =
+    .put = Put a { $kind } counter
+    .remove = Remove a { $kind } counter
+
 # Arena: RwKoGGUmw2k 23:00.5, gIhJjyoJ0_M 27:44.0 ("Explore", over "Drag the card to put it on
 # top of your library or into your graveyard.", its piles "Library" and "Graveyard").
 prompt-explore =

@@ -11,7 +11,7 @@ use crate::effect::{Branches, ChoiceEffect, Effect};
 use crate::prompt::Shape;
 
 /// Whether `choice` is one the engine asks: a secret choice among two or more creature types,
-/// one pick for each player, or one of two or more tokens.
+/// one pick for each player, one of two or more tokens, or a counter put or removed.
 pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
     match choice {
         ChoiceEffect::ChooseSecretly { kind, among } => {
@@ -35,6 +35,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Err(Malformed::TokenChoice)
             }
         }
+        ChoiceEffect::PutOrRemoveCounter { .. } => Ok(()),
     }
 }
 

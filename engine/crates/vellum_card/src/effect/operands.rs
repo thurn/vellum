@@ -586,6 +586,9 @@ impl Effect {
             | Effect::Choice(crate::ChoiceEffect::ChooseForEachPlayer { players, among, .. }) => {
                 Operands::of_players(players).filter(Some(among))
             }
+            Effect::Choice(crate::ChoiceEffect::PutOrRemoveCounter { on, .. }) => {
+                Operands::of_objects(on)
+            }
             Effect::SacrificeChosen {
                 player,
                 filter,

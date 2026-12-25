@@ -214,7 +214,7 @@ fn word_selection<L: Layout>(
     holes: &Holes<'_>,
 ) {
     match d.prompt.purpose {
-        Purpose::Fabricate | Purpose::Endure => show_counters_or_tokens(view, t, obs, d),
+        purpose if purpose.answers_are_modes() => show_counters_or_tokens(view, t, obs, d),
         Purpose::May
             if d.prompt.places[1] == Place::Graveyard
                 && let (Some(slot), Some(source)) = (d.about.sole(), holes.source)

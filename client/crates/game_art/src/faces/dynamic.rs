@@ -216,14 +216,14 @@ pub fn stack_items(view: &PlayerView) -> impl Iterator<Item = &StackItem> {
 /// The ability plate that a chooser shows for `option` of `prompt`, where the options are what one
 /// ability can do and not modes printed on a card: whether `view`'s resolving ability is a
 /// triggered one, and what the plate says. Fabricate and endure ask so (`HZqIS7wFshc` 9:03.5,
-/// `nvFECVD1Sfg` 21:05.5).
+/// `nvFECVD1Sfg` 21:05.5), and so does a counter put or removed.
 fn answer_plate(
     view: &PlayerView,
     prompt: &PromptView,
     option: &ModeOption,
     words: &Words,
 ) -> Option<(bool, String)> {
-    if !matches!(prompt.purpose, Purpose::Fabricate | Purpose::Endure) {
+    if !prompt.purpose.answers_are_modes() {
         return None;
     }
     let triggered = match &view.status {

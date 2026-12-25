@@ -126,9 +126,9 @@ impl Held {
             Shape::Pick => Shaped::Pick(Pick::open(&table, purpose, decision)?),
             Shape::Order => Shaped::Order(Order::open(&table, decision)?),
             Shape::Split => Shaped::Split(Split::open(&table, decision)?),
-            // Fabricate and endure ask a yes or no whose two answers the player reads as the
-            // options of a modal ability.
-            Shape::YesNo if matches!(purpose, Purpose::Fabricate | Purpose::Endure) => {
+            // Some yes or no questions have two answers the player reads as the options of a
+            // modal ability.
+            Shape::YesNo if purpose.answers_are_modes() => {
                 Shaped::Mode(Mode::open(purpose, decision))
             }
             // An explore's two answers are two piles its card is dragged between.

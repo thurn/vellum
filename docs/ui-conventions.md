@@ -2213,6 +2213,14 @@ recordings do not show them.
   own in exile." Each object is picked where it lies: a creature on the
   battlefield, and a warped card at the right end of the hand's fan with its
   warp badge. One click answers.
+- **A counter put or removed.** As Sigurd's boast ability resolves over a Saga
+  with a lore counter, its controller chooses in the chooser a modal ability
+  uses, under "Choose One". Two ability faces stand side by side, both with the
+  art and name of that Saga: "Put a lore counter" at left and "Remove a lore
+  counter" at right. One press on a face answers, and the Saga has the outline
+  of a chosen object. A Saga with no lore counter gets one with no question. The
+  other player sees the ability on the stack and then the counter change, never
+  the question.
 - **A creature put onto the battlefield until the end step.** A creature that
   Sneak Attack puts onto the battlefield, and that is sacrificed at the
   beginning of the next end step, carries no mark of it. It arrives as any

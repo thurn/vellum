@@ -3831,5 +3831,23 @@
     "card": "Assassin Initiate",
     "scenario": "generated 4: activate ability 0 on the battlefield",
     "gap": "Forge's harness stops with 'Resolve with an empty stack at step 3' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sigurd, Jarl of Ravensthorpe",
+    "scenario": "Sigurd puts a lore counter on a Saga that has none",
+    "gap": "The exported XMage test queues the Saga as the boast ability's target and XMage never takes it: \"Targets list was setup by addTarget with [History of Benalia], but not used\". The cause in the exported script was not found. Forge passes the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sigurd, Jarl of Ravensthorpe",
+    "scenario": "Sigurd removes a lore counter from a Saga",
+    "gap": "The exported XMage test queues the Saga as the boast ability's target and XMage never takes it: \"Targets list was setup by addTarget with [History of Benalia], but not used\". The cause in the exported script was not found. Forge passes the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sigurd, Jarl of Ravensthorpe",
+    "scenario": "generated 12: attack, then boast with ability 0 on the battlefield with filter partners",
+    "gap": "XMage runs none of the exported test's scripted actions: \"Player PlayerA must have 0 actions but found 118\". The cause in the exported script was not found. Forge passes the scenario."
   }
 ]

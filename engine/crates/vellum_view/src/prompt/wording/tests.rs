@@ -112,7 +112,7 @@ fn every_purpose_and_button_has_words() {
                 _ if purpose == Purpose::Priority => &[("decline", &entry.decline)],
                 _ if purpose == Purpose::ManaColor => &[],
                 // The two answers are the chooser's options (`counters_or_tokens`).
-                _ if matches!(purpose, Purpose::Fabricate | Purpose::Endure) => &[],
+                _ if purpose.answers_are_modes() => &[],
                 Shape::Order | Shape::Split | Shape::Number | Shape::Catalog | Shape::Divide => {
                     &[("confirm", &entry.confirm)]
                 }

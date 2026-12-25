@@ -655,4 +655,9 @@ purposes! {
     /// ([`crate::Effect::OneOf`]), chosen as it resolves (see CR 608.2d). An answer is the
     /// place of the instruction among those written, and only the possible ones are offered.
     OneOf = "one-of" => Mode,
+    /// Whether to put a counter on a permanent or remove one from it
+    /// ([`crate::ChoiceEffect::PutOrRemoveCounter`]), chosen as the ability resolves
+    /// (see CR 608.2d): yes puts it and no removes it. The question is about the permanent, and
+    /// [`Prompt::most`] is the place of the counter's kind in [`crate::CounterKind::ALL`].
+    PutOrRemoveCounter = "put-or-remove-counter" => YesNo,
 }

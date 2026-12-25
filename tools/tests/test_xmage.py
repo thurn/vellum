@@ -1014,6 +1014,7 @@ def test_an_accented_card_is_exported_in_xmages_spelling() -> None:
     assert "â" not in java
     assert xmage_java.xmage_spelling("Dandân") == "Dandan"
     assert xmage_java.xmage_spelling("Æther Vial") == "Aether Vial"
+    assert xmage_java.xmage_spelling("Ratonhnhaké\ua789ton") == "Ratonhnhaketon"
 
 
 def test_tapped_assertions_are_skipped_after_xmage_chose_a_payments_sources() -> None:

@@ -208,6 +208,7 @@ fn lights_legal(purpose: Purpose) -> bool {
         Purpose::Modes
             | Purpose::Fabricate
             | Purpose::Endure
+            | Purpose::PutOrRemoveCounter
             | Purpose::Anchor
             | Purpose::Form
             | Purpose::CreateTokenKind

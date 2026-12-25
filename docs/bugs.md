@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **An instruction that followed "attach it to target creature" stopped the
+  engine.** With Assassin Gauntlet, Hidden Blade or Hunter's Bow, the next
+  instruction of the ability reads the creature, and the engine panicked with
+  "derived read while dirty": attaching and unattaching changed what the layers
+  give and did not compute them again. Both now do, in
+  `engine/crates/vellum_rules/src/actions/attach.rs`. No type stops a new
+  instruction from leaving the layers stale. Guard:
+  `an_instruction_after_an_attach_or_an_unattach_reads_the_new_power` in
+  `engine/crates/vellum_rules_tests/tests/all/attach_then_read.rs`.
+
 - **A spell's costs and restricted mana ignored the types it had on the stack.**
   A creature spell cast by The Tomb of Aclazotz is a Vampire, but Voldaren
   Estate's mana for Vampire spells could not pay for it, and cost changes for
@@ -7591,6 +7601,7 @@ was not found and fixed in the same session. Newest first.
   player. Both now read the recipient that was dealt the damage. Guard: the
   scenarios `EXILED_IF_DAMAGED` in
   `engine/crates/vellum_cards/src/library/damage/taken.rs`.
+
 - With only Vedalken Engineer to tap, a player was offered an artifact spell
   that costs mana of two colors, such as {W}{U}, and could not pay for it. The
   Engineer's "Add two mana of any one color. Spend this mana only to ..." makes
