@@ -11,7 +11,7 @@ use vellum_card_names::names::{
     MOUNTAIN, OMNISCIENCE, OUST, OVERLORD_OF_THE_MISTMOORS, PLAINS, PRISMATIC_ENDING, REMOTE_ISLE,
     REPRIEVE, REVERSE_ENGINEER, SINK_INTO_STUPOR, SNAPCASTER_MAGE, STOCK_UP, STORMCHASERS_TALENT,
     SWAMP, SWIFT_RECONFIGURATION, THE_WANDERING_EMPEROR, THIEVING_SKYDIVER, THIRST_FOR_DISCOVERY,
-    THUNDERTRAP_TRAINER, TRINKET_MAGE, TROLL_OF_KHAZAD_DUM, TUNDRA,
+    THUNDERTRAP_TRAINER, TRINKET_MAGE, TROLL_OF_KHAZAD_DUM, TUNDRA, VIRTUE_OF_LOYALTY,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, Seat, TurnStep};
@@ -368,6 +368,17 @@ const fn unavailable_cast() -> Scenario {
         .library(P1, LANDS)
 }
 
+/// Both halves of an enchantment with an Adventure are affordable.
+const fn adventure() -> Scenario {
+    Scenario::new("ways-adventure")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[VIRTUE_OF_LOYALTY])
+        .permanents(P0, &[PLAINS_; 5])
+        .permanents(P1, &[ISLAND_, ISLAND_])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+}
+
 /// Both costs of the Overlord are affordable.
 const fn impending() -> Scenario {
     Scenario::new("ways-impending")
@@ -588,6 +599,7 @@ pub(super) const SHAPES: &[Scenario] = &[
         .actions(&[Action::cast(P0, ATRAXA_GRAND_UNIFIER)]),
     cycle("shape-cycle"),
     unavailable_cast(),
+    adventure(),
     impending(),
     free_cast(),
     alternate_counterspell("ways-daze", &[DAZE, COUNTERSPELL]),

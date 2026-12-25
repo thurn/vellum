@@ -6,6 +6,7 @@ use vellum_engine::state::{Duration, RuleKind};
 use vellum_engine::{GameTable, Layout, Observation, SlotId, Zone};
 
 use super::super::{CastDuration, ExileCastKind, ExileStatus, ObjectView, ZoneName};
+use super::players::side;
 
 /// Puts `objects` in slot order and marks cards their owner has permission to play from their
 /// graveyard, and cards the viewer has permission to play from exile. An exiled card's mark
@@ -16,6 +17,12 @@ use super::super::{CastDuration, ExileCastKind, ExileStatus, ObjectView, ZoneNam
 /// the opponent's own graveyard is marked too. A permission to play from a graveyard is public:
 /// `castable_from_graveyard` reads only permissions, the graveyard and the battlefield. A shared
 /// graveyard is marked for the viewer alone, since the table shows its cards in one hand.
+///
+/// Arena shows a card on an opponent's adventure the same way (Virtue of Loyalty,
+/// `iRr-GeSF0lI` 52:33.6), so it is marked with the opponent who may cast it. The spell and its
+/// exile were public ([CR 716.3d](https://yawgatog.com/resources/magic-rules/#R7163d): "Instead of
+/// putting a spell that was cast as an Adventure into its owner's graveyard as it resolves, its
+/// controller exiles it.").
 ///
 /// An object kept from the view before ([`super::Drawn`]) comes with the marks it had there, so
 /// each mark is written off as well as on, and only where it differs: writing to a kept object
@@ -30,16 +37,12 @@ pub(super) fn finish_objects<L: Layout>(
         mark_revealed_tops(t, obs, objects);
     }
     let state = obs.shown();
-    let mut graveyard = vellum_engine::castable_from_graveyard(state, t, obs.viewer());
-    if !state.shares_zones() {
-        for opponent in state.opponents_of(obs.viewer()).in_seat_order() {
-            graveyard |= vellum_engine::castable_from_graveyard(state, t, opponent);
-        }
-    }
+    let graveyard = playable_graveyards(t, obs);
     let mut exile = vellum_engine::Bitboard::EMPTY;
     let mut exile_later = vellum_engine::Bitboard::EMPTY;
     let mut exile_eot = vellum_engine::Bitboard::EMPTY;
     let mut exile_adventure = vellum_engine::Bitboard::EMPTY;
+    let mut opponent_adventures = Vec::new();
     let mut exile_warp = vellum_engine::Bitboard::EMPTY;
     let mut exile_airbent = vellum_engine::Bitboard::EMPTY;
     let mut exile_plotted = vellum_engine::Bitboard::EMPTY;
@@ -91,6 +94,9 @@ pub(super) fn finish_objects<L: Layout>(
                 } else if terms.status == vellum_card::PermitStatus::Warped {
                     exile_warp.insert(slot);
                 }
+            } else if terms.on_adventure() && !state.shares_zones() {
+                exile_adventure.insert(slot);
+                opponent_adventures.push((slot, side(obs, terms.player)));
             }
         }
     }
@@ -109,6 +115,9 @@ pub(super) fn finish_objects<L: Layout>(
             if object.zone == ZoneName::Exile {
                 object.castable_from_exile = exile.contains(slot);
                 object.castable_from_exile_later = exile_later.contains(slot);
+                object.opponent_adventure = (opponent_adventures.iter())
+                    .find(|&&(on, _)| on == slot)
+                    .map(|&(_, player)| player);
                 if exile_foretold.contains(slot) {
                     object.exile_status = Some(ExileStatus::Foretold);
                 }
@@ -127,6 +136,21 @@ pub(super) fn finish_objects<L: Layout>(
             }
         }
     }
+}
+
+/// The cards each player may play from their own graveyard, or the viewer alone from a shared one.
+fn playable_graveyards<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+) -> vellum_engine::Bitboard<L::Slot> {
+    let state = obs.shown();
+    let mut graveyard = vellum_engine::castable_from_graveyard(state, t, obs.viewer());
+    if !state.shares_zones() {
+        for opponent in state.opponents_of(obs.viewer()).in_seat_order() {
+            graveyard |= vellum_engine::castable_from_graveyard(state, t, opponent);
+        }
+    }
+    graveyard
 }
 
 /// Mark only the current top, including a shared library. During a cast or a land play

@@ -343,8 +343,18 @@ fn exiled_card_inspector_shows_turn_and_duration_and_hand_orders_castable_zones(
     let theirs = view.card(ZoneName::Exile, Side::YOU, "Lightning Bolt");
     theirs.entered_exile_this_turn = true;
     theirs.exile_permission = Some(CastDuration::EndOfTurn);
+    let adventure = view.card(ZoneName::Exile, Side::OPPONENT, "Brazen Borrower");
+    adventure.opponent_adventure = Some(Side::OPPONENT);
+    adventure.exile_cast_kind = Some(ExileCastKind::Adventure);
 
     let mut page = page(&view);
+    // A card on the opponent's adventure lies in the opponent's hand row, not on their pile.
+    let tree = page.tree();
+    assert!(
+        (tree.lines())
+            .any(|line| line.contains("card \"Brazen Borrower\"") && line.contains("hand.theirs")),
+        "{tree}"
+    );
     // Real hand cards come first, then graveyard-castable, then exile-castable.
     let hand_x = page.find("card \"Memory Lapse\"").rect().x;
     let gy_x = page.find("card \"Thirst for Discovery\"").rect().x;

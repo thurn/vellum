@@ -166,6 +166,7 @@ impl ObjectView {
             castable_from_graveyard: false,
             castable_from_exile: false,
             castable_from_exile_later: false,
+            opponent_adventure: None,
             entered_exile_this_turn: false,
             exile_permission: None,
             exile_cast_kind: None,

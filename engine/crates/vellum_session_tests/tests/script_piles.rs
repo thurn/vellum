@@ -15,7 +15,7 @@ use vellum_cards::CARDS;
 use vellum_cards::names::{
     COUNTERSPELL, ISLAND, OUST, OVERLORD_OF_THE_BALEMURK, PORTABLE_HOLE, QUANTUM_RIDDLER, SWAMP,
 };
-use vellum_engine::state::{Continuous, Duration, Permission};
+use vellum_engine::state::{Continuous, Duration, FacesPermitted, Permission};
 use vellum_engine::{Observation, Seat, State, TurnStep, Zone, ZoneKey};
 use vellum_protocol::protocol::{
     CardType, Counter, ObjectId, ObjectRecord, ObjectView, PlayerView, Side, StackItem, ZoneName,
@@ -335,6 +335,51 @@ fn an_exile_permission_marks_only_known_spells_for_its_holder_and_expires() {
             .unwrap()
             .castable_from_exile
     );
+}
+
+/// A card on an adventure is castable for its player alone, and the other player's view names who
+/// may cast it, so that the table shows it in that player's hand row with its badge.
+#[test]
+fn a_card_on_an_adventure_names_its_player_to_the_opponent() {
+    let scenario = Scenario::new("A card is on an adventure")
+        .at(1, Seat::P0, TurnStep::PrecombatMain)
+        .exile(Seat::P0, &["Brazen Borrower"]);
+    let (table, mut state) = vellum_scenario::position(&CARDS, &scenario).unwrap();
+    let slot = state
+        .zone(ZoneKey::Of(Seat::P0, Zone::Exile))
+        .sole()
+        .unwrap();
+    let source = state.card_behind(slot).unwrap();
+    let terms = Permission {
+        faces: FacesPermitted::NotAdventure,
+        ..Permission::new(Seat::P0)
+    };
+    state
+        .start_effect(
+            source,
+            Continuous::Cast(state.object_ref(slot), terms),
+            Duration::Indefinite,
+        )
+        .unwrap();
+    let marks = |seat| {
+        let view = player_view(
+            &table,
+            Observation::new(&state, seat),
+            Moment::Playing,
+            StopsSetting::SMART,
+            &[],
+        );
+        let card = (view.objects.iter())
+            .find(|o| o.slot == ObjectId::of(slot))
+            .unwrap();
+        assert_eq!(
+            card.exile_cast_kind,
+            Some(vellum_session::protocol::ExileCastKind::Adventure)
+        );
+        (card.castable_from_exile, card.opponent_adventure)
+    };
+    assert_eq!(marks(Seat::P0), (true, None));
+    assert_eq!(marks(Seat::P1), (false, Some(Side::OPPONENT)));
 }
 
 #[test]

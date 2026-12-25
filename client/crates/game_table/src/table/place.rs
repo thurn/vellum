@@ -26,7 +26,7 @@ pub use row::{
 pub(crate) use row::{RowFits, rezoom, zooms};
 mod castable;
 pub use castable::in_hand_fan;
-use castable::{exile_fan, graveyard_pile};
+use castable::{exile_fan, exile_fan_side, graveyard_pile};
 
 mod sides;
 use sides::{EVERY_SIDE, NO_PILES, hide, seats, side_piles};
@@ -598,10 +598,10 @@ pub(crate) fn members<'a>(zones: &Zones<'a>, group: Group) -> Vec<&'a ObjectView
             let mut hand = zones.in_zone(Some(side), ZoneName::Hand);
             if side == Side::YOU {
                 hand.extend(graveyard_pile(zones, (!zones.shared).then_some(side)).1);
-                hand.extend(exile_fan(zones));
             } else if !zones.shared {
                 hand.extend(graveyard_pile(zones, Some(side)).1);
             }
+            hand.extend(exile_fan(zones, side));
             hand.extend(zones.in_zone(Some(side), ZoneName::Command));
             hand
         }
@@ -647,16 +647,16 @@ pub fn zone_members<'a>(zones: &Zones<'a>) -> Vec<Vec<&'a ObjectView>> {
         castable[side_index(side.unwrap_or(Side::YOU))].extend(fan);
     }
     // The cards that lie under permanents, each put after the permanents of its row, and the
-    // exile cards the viewer may cast, put at the end of the viewer's hand after graveyard cards.
+    // exile cards each hand's fan shows, put at its end after graveyard cards.
     let mut under = Vec::new();
-    let mut castable_exile = Vec::new();
+    let mut castable_exile: [Vec<&'a ObjectView>; MAX_SIDES] = Default::default();
     for object in zones.objects() {
         let held = matches!(object.zone, ZoneName::Merged | ZoneName::Exile)
             && zones.host(object).is_some();
         if held {
             under.push(object);
         } else if object.zone == ZoneName::Exile && in_hand_fan(object) {
-            castable_exile.push(object);
+            castable_exile[side_index(exile_fan_side(object))].push(object);
         } else if object.zone == ZoneName::Command {
             command[side_index(side_of(object))].push(object);
         } else if matches!(object.zone, ZoneName::Hand | ZoneName::Exile)
@@ -691,13 +691,11 @@ pub fn zone_members<'a>(zones: &Zones<'a>) -> Vec<Vec<&'a ObjectView>> {
     for group in used.iter().filter(|g| g.in_object_order()) {
         zones.in_arrival_order(&mut all[group.index()]);
     }
-    zones.in_arrival_order(&mut castable_exile);
-    let [yours, theirs @ ..] = castable;
-    all[Group::Hand(Side::YOU).index()].extend(yours.into_iter().chain(castable_exile));
-    for (index, fan) in theirs.into_iter().enumerate() {
-        if !fan.is_empty() {
-            let side = Side::new(u8::try_from(index + 1).expect("at most `MAX_SIDES` sides"));
-            all[Group::Hand(side).index()].extend(fan);
+    for (index, (fan, mut exile)) in castable.into_iter().zip(castable_exile).enumerate() {
+        if !(fan.is_empty() && exile.is_empty()) {
+            let side = Side::new(u8::try_from(index).expect("at most `MAX_SIDES` sides"));
+            zones.in_arrival_order(&mut exile);
+            all[Group::Hand(side).index()].extend(fan.into_iter().chain(exile));
         }
     }
     for (index, mut zone) in command.into_iter().enumerate() {

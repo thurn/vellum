@@ -623,6 +623,10 @@ pub struct ObjectRecord {
     /// by the current permission instead.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub castable_from_exile_later: bool,
+    /// In exile: the opponent of the viewer who may cast the card because it is on an adventure
+    /// of theirs. The table shows it at the end of that player's hand row.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opponent_adventure: Option<Side>,
     /// In exile: the card entered exile during the current turn, for the inspector's
     /// "Entered Exile this turn." line.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -633,7 +637,8 @@ pub struct ObjectRecord {
     pub exile_permission: Option<CastDuration>,
     /// In exile: why this card may be cast from exile, by casting kind, so the table can show the
     /// matching badge (an open book for an adventure, a warp mark for warp). Every viewer has the
-    /// kind of an airbent or plotted card, and only its owner has the others.
+    /// kind of a card on an adventure, an airbent card and a plotted card, and only the player
+    /// who may cast it has a warped card's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exile_cast_kind: Option<ExileCastKind>,
     /// In exile: the card is foretold, from its casting permission's status, for the label the

@@ -49,6 +49,15 @@ impl ListedFace {
         self.adventure_box() == Some(AdventureBox::Adventure)
     }
 
+    /// Whether this is the whole card of an Adventure card, with either half active, and not an
+    /// Omen card, which the card store lays out as one.
+    #[must_use]
+    pub fn is_adventure_card(&self) -> bool {
+        self.adventure
+            .as_ref()
+            .is_some_and(|spell| !spell.text.type_line.contains("Omen"))
+    }
+
     /// Whether this face represents the Omen spell half of an Omen card, which the card store
     /// lays out as an Adventure card and only the type line of its spell tells apart.
     #[must_use]
@@ -71,7 +80,15 @@ pub(super) fn entry_adventure(
         return None;
     }
     let adventure = &entry.faces[1];
-    let (_, text) = printed_text(adventure, token);
+    let (_, mut text) = printed_text(adventure, token);
+    // Arena leaves out the reminder that every Adventure and Omen ends with, so that the spell's
+    // own words fill the box (`iRr-GeSF0lI` 52:46, `LegP5lqmrmY` 38:46).
+    if let Some(rules) = text.rules.as_mut()
+        && let Some(at) = rules.find("(Then ")
+    {
+        rules.truncate(at);
+        rules.truncate(rules.trim_end().len());
+    }
     Some(AdventureFace {
         name: adventure.name.clone(),
         colors: adventure.colors.clone(),

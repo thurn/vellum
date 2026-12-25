@@ -218,12 +218,14 @@ impl Builder<'_> {
         if now == *next {
             return;
         }
-        // A card in the graveyard or exile that the viewer may now cast from there, or no longer
-        // may, flies between its pile and the viewer's hand fan in a step of its own.
+        // A card in the graveyard or exile that a player may now cast from there, or no longer
+        // may, flies between its pile and that player's hand fan in a step of its own.
         let castable_zone = (now.castable_from_graveyard != next.castable_from_graveyard)
             .then_some(ZoneName::Graveyard)
             .or_else(|| {
-                (now.castable_from_exile != next.castable_from_exile).then_some(ZoneName::Exile)
+                (now.castable_from_exile != next.castable_from_exile
+                    || now.opponent_adventure != next.opponent_adventure)
+                    .then_some(ZoneName::Exile)
             });
         if let Some(from) = castable_zone {
             self.emit(

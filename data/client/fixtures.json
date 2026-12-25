@@ -2093,6 +2093,12 @@
       "where": ["targeted spell on the stack"]
     },
     {
+      "name": "ways-adventure",
+      "board": "ways-adventure",
+      "until": "first priority decision for seat 0",
+      "clicks": ["Virtue of Loyalty"]
+    },
+    {
       "name": "ways-impending",
       "board": "ways-impending",
       "until": "first priority decision for seat 0",

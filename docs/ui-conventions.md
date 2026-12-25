@@ -254,37 +254,42 @@ restore the old behavior.
   land does once the turn's land plays are used. A card the opponent may cast or
   play from their own graveyard, such as a land under Icetill Explorer, lies
   face up at the end of their hand row, set apart by the same gap, with the same
-  purple outline and violet wisps, and leaves from there when they play it. The
-  opponent's castable exile cards stay on their pile. Hovering an exiled card
-  shows "Entered Exile this turn." when it entered exile on the current turn,
-  and "May Play Until End of Turn" when an until-end-of-turn permission applies.
-  Hovering a playable exiled card in your hand fan shows the permission in a
-  tooltip above the raised card. When Past in Flames or Emry grants permission
-  from the graveyard, the cards fly into the right end of the hand fan wrapped
-  in drifting violet smoke over the cyan playable outline. A gap of about a
-  card's width separates them from the cards in hand: with Icetill Explorer,
-  Forest and Wasteland from the graveyard stand well right of Willowrush Verge.
-  When Ragavan exiles a nonland card, it flies from the opponent's library
-  directly to the right end of the hand row with dark wisps and the cyan
-  outline; an exiled land stays in the opponent's exile pile; hovering a card
-  exiled by the opponent's Ragavan shows "Entered Exile this turn." and "May
-  Play Until End of Turn". After Expressive Iteration, Inti sits at the right of
-  the hand with dark wisps before being cast. A warped Quantum Riddler waits at
-  the right end of the hand row in purple wisps until a later turn, and Brazen
-  Borrower waits there after Petty Theft resolves with a yellow open-book badge
-  at its top-left until its creature half is cast. With Icetill Explorer, the
-  graveyard's lands (Wasteland, Forest) join the right end of the hand fan in
-  violet wisps with the cyan outline, Wasteland returns there as soon as it is
-  sacrificed, and once the turn's land plays are used the lands stay at the end
-  of the fan in wisps without the outline. The opponent's playable graveyard
-  lands lie face up in violet wisps among the face-down cards of their hand at
-  the top of the table, and a land they play from the graveyard leaves from
-  there, turns face up large near the middle and drops into their land row
-  (tovCPHl-gOM 9:07.75, MnhyzykajXw 31:30.0, MnhyzykajXw 31:44.0, qF4GF-vfc8Y
-  32:13.0, IHPV6yRaFlk 24:25.5, tovCPHl-gOM 15:02.5, IT6nwh6HtYk 6:07.0,
-  3sEoP_s4DQE 35:47.5, IHPV6yRaFlk 28:03.8, mO8wiR8IHXU 25:12.5, Q-Hlet3WXig
-  13:15.7, T83EnnSBzLA 8:50.0, EyXrltZ1IBE 6:12, SN9QFe2kM4Y 42:50, SN9QFe2kM4Y
-  51:31.9).
+  purple outline and violet wisps, and leaves from there when they play it. A
+  card on an opponent's adventure lies face up at the end of their hand row too,
+  with its badge and the dark wisps, and leaves from there when they cast it.
+  The opponent's other castable exile cards stay on their pile. Hovering an
+  exiled card shows "Entered Exile this turn." when it entered exile on the
+  current turn, and "May Play Until End of Turn" when an until-end-of-turn
+  permission applies. Hovering a playable exiled card in your hand fan shows the
+  permission in a tooltip above the raised card. When Past in Flames or Emry
+  grants permission from the graveyard, the cards fly into the right end of the
+  hand fan wrapped in drifting violet smoke over the cyan playable outline. A
+  gap of about a card's width separates them from the cards in hand: with
+  Icetill Explorer, Forest and Wasteland from the graveyard stand well right of
+  Willowrush Verge. When Ragavan exiles a nonland card, it flies from the
+  opponent's library directly to the right end of the hand row with dark wisps
+  and the cyan outline; an exiled land stays in the opponent's exile pile;
+  hovering a card exiled by the opponent's Ragavan shows "Entered Exile this
+  turn." and "May Play Until End of Turn". After Expressive Iteration, Inti sits
+  at the right of the hand with dark wisps before being cast. A warped Quantum
+  Riddler waits at the right end of the hand row in purple wisps until a later
+  turn, and Brazen Borrower waits there after Petty Theft resolves with a yellow
+  open-book badge at its top-left until its creature half is cast. With Icetill
+  Explorer, the graveyard's lands (Wasteland, Forest) join the right end of the
+  hand fan in violet wisps with the cyan outline, Wasteland returns there as
+  soon as it is sacrificed, and once the turn's land plays are used the lands
+  stay at the end of the fan in wisps without the outline. The opponent's
+  playable graveyard lands lie face up in violet wisps among the face-down cards
+  of their hand at the top of the table, and a land they play from the graveyard
+  leaves from there, turns face up large near the middle and drops into their
+  land row. After the opponent's Ardenvale Fealty resolves, Virtue of Loyalty
+  flies face up into their hand at the top of the table with its badge and amber
+  wisps, and is cast from there as an enchantment (tovCPHl-gOM 9:07.75,
+  MnhyzykajXw 31:30.0, MnhyzykajXw 31:44.0, qF4GF-vfc8Y 32:13.0, IHPV6yRaFlk
+  24:25.5, tovCPHl-gOM 15:02.5, IT6nwh6HtYk 6:07.0, 3sEoP_s4DQE 35:47.5,
+  IHPV6yRaFlk 28:03.8, mO8wiR8IHXU 25:12.5, Q-Hlet3WXig 13:15.7, T83EnnSBzLA
+  8:50.0, EyXrltZ1IBE 6:12, SN9QFe2kM4Y 42:50, SN9QFe2kM4Y 51:31.9, iRr-GeSF0lI
+  52:33.6, iRr-GeSF0lI 52:45.5, LegP5lqmrmY 27:26).
 - **A Case.** A Case wears a lamp in the tiles at the lower left of its card:
   dark while the Case is unsolved and gold from the moment it is solved. Until
   then the "Solved" paragraph of its text is dim, on the table and when the card
@@ -831,10 +836,19 @@ restore the old behavior.
   24:41.0).
 - **An adventure on the stack.** A spell cast as an adventure shows the card's
   full frame on the stack with its adventure box highlighted, its permanent half
-  dimmed, and an open-book badge in its top-left corner. When Petty Theft is
-  cast onto the stack, Arena shows the full Brazen Borrower card with the Petty
-  Theft adventure box on the left and a glowing yellow open-book badge at the
-  card's top-left corner (3sEoP_s4DQE 57:37.5, SN9QFe2kM4Y 42:47).
+  dimmed, and an open-book badge in its top-left corner. The same card cast as
+  its permanent wears the badge too, as does an Adventure card in your hand. An
+  enchantment with an Adventure, such as Virtue of Loyalty, looks the same as a
+  creature with one, without a power and toughness box. The adventure box leaves
+  out the reminder about exiling the card. When Petty Theft is cast onto the
+  stack, Arena shows the full Brazen Borrower card with the Petty Theft
+  adventure box on the left and a glowing yellow open-book badge at the card's
+  top-left corner. Virtue of Loyalty shows its Ardenvale Fealty box the same way
+  when an opponent casts it. Cast from exile as an enchantment, it wears the
+  badge again and its adventure box is dimmed instead. An Adventure card in the
+  hand wears the badge, and none of these boxes prints the reminder (3sEoP_s4DQE
+  57:37.5, SN9QFe2kM4Y 42:47, iRr-GeSF0lI 52:30.5, iRr-GeSF0lI 52:46,
+  LegP5lqmrmY 27:22, LegP5lqmrmY 37:58).
 - **An arrow to the pointer.** While a target is chosen, an arrow runs from the
   spell or ability that asks to the mouse, colored red for harmful effects,
   green for buffs and beneficial effects, and cyan when neutral or unknown
@@ -1083,44 +1097,44 @@ restore the old behavior.
   "Warp", "Impending", "Evoke" or "Alternate Cost", with mana symbols when the
   option has a mana cost. The ordinary cast has no such caption, nor do the two
   halves of an Adventure card, which stand as two cards with the Adventure at
-  the left. An alternative cost without a keyword appears in the rules text of
-  the copy that pays it. A spell already on the stack stays dimmed beside the
-  chooser, which can be put aside with View Battlefield. An artifact that can
-  pay by improvising or making mana opens the same chooser during payment. The
-  left option reads "Pay With" over "Improvise", and the right shows the mana
-  the artifact makes. A permanent with two or more activated abilities, a mana
-  ability among them, shows them in their card's order on every click, with an
-  unusable ability dimmed and unpressable. A planeswalker shows each loyalty
-  ability with its cost, the one it cannot pay dimmed. A level 1 Class shows its
-  two level abilities in order. At level 2, clicking an eligible Class activates
-  its remaining level directly (by-lzl, by-9fb). Brazen Borrower, Bonecrusher
-  Giant and Force of Will open it from hand, Wasteland on the battlefield.
-  Liliana of the Veil at 3 loyalty shows its +1 and −2 outlined and its −6
-  dimmed. Kicker and Warp show the mana symbols beside their keyword. Wastescape
-  Battlemage shows the ordinary cast and one copy for each affordable single
-  kicker, with the cost of that kicker over its copy. Its opponent sees the
-  spell and then the cast trigger above it. Dash and Impending show the symbols
-  on the modified face instead, and the Evoke example exiles a card. Vault of
-  Whispers offers both Improvise and its mana ability during payment. The
-  opponent sees the resulting cast without being shown the chooser.
-  Stormchaser's Talent at level 1 shows each level as an ability face with the
-  cost and rules of that level. Its level 2 option is outlined and level 3 is
-  dimmed. The same Class at level 2 activates level 3 directly. A land with a
-  mana ability and a second ability (Wasteland, Ugin's Labyrinth) and a creature
-  whose mana ability taps an artifact (Urza, Lord High Artificer) open it with
-  the mana ability as one face. Ugin, Eye of the Storms shows +2, 0 and −11.
-  Hamlet Glutton shows its ordinary cast without a caption and its bargained
-  cast under "Cast With" over "Bargain" (SN9QFe2kM4Y 42:44.2, 3sEoP_s4DQE
-  50:44.3, 3sEoP_s4DQE 46:50.2, MnhyzykajXw 35:43, 2VW6ZzmS8U4 6:24.5,
-  TbrYIs2juCw 1:10:20.5, FHDdnadkX70 10:59.0, FHDdnadkX70 36:54.5, f3lG55afpgI
-  14:33.0, mO8wiR8IHXU 24:56.66, jD7VqaT8VC8 35:23.5, FHDdnadkX70 41:38,
-  RwKoGGUmw2k 54:21, 3sEoP_s4DQE 31:59, EyXrltZ1IBE 4:56.0, 6aai5sMxV1o 4:23.9,
-  rjPyWNcNT_Y 17:27.15, 3SEgIYXJgdQ 8:28.0, sybcO8S7x6A 3:45.0, EyXrltZ1IBE
-  15:38.5, hLEgbzXzmhM 9:15.0, MnhyzykajXw 31:19.7, IHPV6yRaFlk 26:50.7,
-  SswBO8aOOgc 22:20.7, FGsR_FGChOU 7:08.2, hLEgbzXzmhM 9:19.4, EyXrltZ1IBE
-  4:05.6, TbrYIs2juCw 55:26.45, 3sEoP_s4DQE 26:32.3, Ex72dU81FNg 1:12:30). The
-  cards a `mode` prompt is about are the one thing on screen twice: the
-  duplicate audit allows them while it is open.
+  the left and the creature or enchantment at the right. An alternative cost
+  without a keyword appears in the rules text of the copy that pays it. A spell
+  already on the stack stays dimmed beside the chooser, which can be put aside
+  with View Battlefield. An artifact that can pay by improvising or making mana
+  opens the same chooser during payment. The left option reads "Pay With" over
+  "Improvise", and the right shows the mana the artifact makes. A permanent with
+  two or more activated abilities, a mana ability among them, shows them in
+  their card's order on every click, with an unusable ability dimmed and
+  unpressable. A planeswalker shows each loyalty ability with its cost, the one
+  it cannot pay dimmed. A level 1 Class shows its two level abilities in order.
+  At level 2, clicking an eligible Class activates its remaining level directly
+  (by-lzl, by-9fb). Brazen Borrower, Bonecrusher Giant and Force of Will open it
+  from hand, Wasteland on the battlefield. Liliana of the Veil at 3 loyalty
+  shows its +1 and −2 outlined and its −6 dimmed. Kicker and Warp show the mana
+  symbols beside their keyword. Wastescape Battlemage shows the ordinary cast
+  and one copy for each affordable single kicker, with the cost of that kicker
+  over its copy. Its opponent sees the spell and then the cast trigger above it.
+  Dash and Impending show the symbols on the modified face instead, and the
+  Evoke example exiles a card. Vault of Whispers offers both Improvise and its
+  mana ability during payment. The opponent sees the resulting cast without
+  being shown the chooser. Stormchaser's Talent at level 1 shows each level as
+  an ability face with the cost and rules of that level. Its level 2 option is
+  outlined and level 3 is dimmed. The same Class at level 2 activates level 3
+  directly. A land with a mana ability and a second ability (Wasteland, Ugin's
+  Labyrinth) and a creature whose mana ability taps an artifact (Urza, Lord High
+  Artificer) open it with the mana ability as one face. Ugin, Eye of the Storms
+  shows +2, 0 and −11. Hamlet Glutton shows its ordinary cast without a caption
+  and its bargained cast under "Cast With" over "Bargain" (SN9QFe2kM4Y 42:44.2,
+  3sEoP_s4DQE 50:44.3, 3sEoP_s4DQE 46:50.2, MnhyzykajXw 35:43, 2VW6ZzmS8U4
+  6:24.5, TbrYIs2juCw 1:10:20.5, FHDdnadkX70 10:59.0, FHDdnadkX70 36:54.5,
+  f3lG55afpgI 14:33.0, mO8wiR8IHXU 24:56.66, jD7VqaT8VC8 35:23.5, FHDdnadkX70
+  41:38, RwKoGGUmw2k 54:21, 3sEoP_s4DQE 31:59, EyXrltZ1IBE 4:56.0, 6aai5sMxV1o
+  4:23.9, rjPyWNcNT_Y 17:27.15, 3SEgIYXJgdQ 8:28.0, sybcO8S7x6A 3:45.0,
+  EyXrltZ1IBE 15:38.5, hLEgbzXzmhM 9:15.0, MnhyzykajXw 31:19.7, IHPV6yRaFlk
+  26:50.7, SswBO8aOOgc 22:20.7, FGsR_FGChOU 7:08.2, hLEgbzXzmhM 9:19.4,
+  EyXrltZ1IBE 4:05.6, TbrYIs2juCw 55:26.45, 3sEoP_s4DQE 26:32.3, Ex72dU81FNg
+  1:12:30, LegP5lqmrmY 37:58.5). The cards a `mode` prompt is about are the one
+  thing on screen twice: the duplicate audit allows them while it is open.
 - **Choosing modes.** The caster chooses modes from copies of the spell, each
   showing one mode in printed order. Unavailable modes stay visible and dimmed.
   A chosen mode stays available when repeats are allowed, and the lower-left row

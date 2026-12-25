@@ -8,7 +8,9 @@ use crate::faces::ListedFace;
 
 impl Badges {
     /// The corner badge of `object`, if it has one: the sprite is `None` until its atlas page
-    /// arrives. A spell on the stack wears the mark of the cost it was `cast_for`.
+    /// arrives. An Adventure card wears the book in a hand and on the stack whichever half was
+    /// cast, as in MTG Arena (`LegP5lqmrmY` 37:58.5, `iRr-GeSF0lI` 52:46). A spell on the stack
+    /// wears the mark of the cost it was `cast_for`.
     pub(super) fn cast_icon(
         &self,
         object: &ObjectView,
@@ -23,7 +25,9 @@ impl Badges {
             (ZoneName::Stack, _) if face.is_some_and(ListedFace::is_omen_active) => {
                 Some(&self.omen)
             }
-            (ZoneName::Stack, _) if face.is_some_and(ListedFace::is_adventure_active) => {
+            (ZoneName::Hand | ZoneName::Stack, _)
+                if face.is_some_and(ListedFace::is_adventure_card) =>
+            {
                 Some(&self.book)
             }
             // Besides a cost with life in it, the view gives a cost in a graveyard only to a

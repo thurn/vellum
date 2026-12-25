@@ -9436,6 +9436,7 @@ waterbend-tap
 waxing-moon/it-transforms-a-werewolf-you-control
 waxing-moon/it-transforms-a-werewolf-you-control-0
 waxing-moon/with-no-target-creatures-gain-trample-until-end-of-turn
+ways-adventure
 ways-channel-reduced
 ways-class
 ways-daze

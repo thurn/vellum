@@ -168,7 +168,7 @@ pub(super) fn write_any(
     } else {
         fights.forget(slot);
         if record.zone == ZoneName::Exile
-            && record.castable_from_exile
+            && (record.castable_from_exile || record.opponent_adventure.is_some())
             && record.name.is_some()
             && look.pose.turn <= 0.5
         {
