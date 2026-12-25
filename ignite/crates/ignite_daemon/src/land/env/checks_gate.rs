@@ -12,7 +12,9 @@ use ignite_core::traits::Result;
 
 use super::output::{build_failure_text, failure_text, family_fault, unfinished};
 use super::{CheckVerdict, GateTree, LandGate};
-use crate::checks::{Carried, CheckRun, Checks, Excused, GateRun, Prepared, RunOptions, Stopwatch};
+use crate::checks::{
+    Carried, CheckRun, Checks, Excused, GateRun, OpenTree, Prepared, RunOptions, Stopwatch,
+};
 use crate::land::both_sides::Sides;
 use crate::server::Context;
 
@@ -29,6 +31,27 @@ fn keep_named(prepared: &mut [Prepared], family: &str, checks: &[CheckName], pre
             let check = &keyed.listed.check;
             checks.contains(check) || prefixes.iter().any(|p| check.as_str().starts_with(p))
         });
+    }
+}
+
+/// Keeps, of a replay's checks of the `whole` families in `prepared`, those that `sides` leaves
+/// to run again, and every check `checks` names.
+fn narrow(
+    runner: &Checks,
+    ctx: &Context,
+    open: &OpenTree,
+    sides: &Sides,
+    prepared: &mut [Prepared],
+    checks: &[CheckName],
+    whole: &[&str],
+) {
+    sides.narrow(ctx, open, prepared, checks, whole);
+    runner.narrow_replay_packages(ctx, open, sides, prepared, checks, whole);
+    for (name, family) in runner.families().filter(|(_, family)| !family.builds) {
+        if whole.contains(&name) {
+            let prefixes = family.replayed_gate_inputs(&sides.change);
+            keep_named(prepared, name, checks, &prefixes);
+        }
     }
 }
 
@@ -208,13 +231,7 @@ impl LandGate for ChecksGate {
         let ran = runner.apart(&families, |families, run| {
             let mut prepared = runner.prepare_scoped(ctx, &open, families, &scopes, options, run);
             if let Some(sides) = both {
-                sides.narrow(ctx, &open, &mut prepared, checks, &whole);
-                for (name, family) in runner.families().filter(|(_, family)| !family.builds) {
-                    if whole.contains(&name) {
-                        let prefixes = family.replayed_gate_inputs(&sides.change);
-                        keep_named(&mut prepared, name, checks, &prefixes);
-                    }
-                }
+                narrow(&runner, ctx, &open, sides, &mut prepared, checks, &whole);
             }
             for listed in &mut prepared {
                 listed.keep(

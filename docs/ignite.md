@@ -2713,6 +2713,15 @@ The fields:
   downstream packages to tip and train verification. Changes that edit no member
   package, touch a non-crate input of the family or its product, or repair a
   regression of the family still build the whole product.
+  A replay under `[land] recheck_builds` follows the same rule for both sides: of
+  the family's checks whose inputs both sides touch, it runs those of the
+  packages that the change or the commits landed since its gated base edit, plus
+  `scope_dependents`. Two changes that compile alone and not together fail in a
+  package that one of them edits, such as a new caller of a renamed function. If
+  the change itself touches a non-crate input, the replay runs every check whose
+  inputs both sides touch. Until December 25, 2026, replays ignored the setting,
+  and 78 of the 84 that built `clippy` between 4:00 and 5:46 AM Pacific that day
+  built the whole workspace.
 - `listing_excludes` names the packages whose tests a nextest family's filterset
   never selects. When the landing gate's scope for the family holds only these,
   it neither builds nor lists for the family, since the listing would compile

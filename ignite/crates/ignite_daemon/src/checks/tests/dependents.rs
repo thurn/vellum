@@ -10,6 +10,8 @@ use ignite_core::protocol::hub::RunStage;
 use ignite_core::traits::Builds as _;
 
 use super::*;
+use crate::land::both_sides::Sides;
+use crate::land::env::{ChecksGate, GateTree, LandGate as _};
 
 /// A Rust test family over a workspace in `rust/`, scoped to the edited packages and the test
 /// packages that depend on them.
@@ -593,4 +595,80 @@ fn gate_edited_packages_builds_whole_when_repairing_regression() {
     let checked = ran(&gated);
     assert!(checked.contains(&"lint:menu"), "{checked:?}");
     assert!(checked.contains(&"lint:inspect"), "{checked:?}");
+}
+
+/// The packages that the replay of a change to `change` lints and builds when `landed` holds the
+/// paths of the commits landed since its gated base.
+fn lint_replayed(change: &[&str], landed: &[&str], named: &[&str]) -> Vec<String> {
+    let world = lint_workspace(change, &[]);
+    let gate = ChecksGate {
+        checks: world.checks.clone(),
+    };
+    let tree = GateTree {
+        tree: TreeId::new("tree-01").unwrap(),
+        path: world.dir.clone(),
+    };
+    let owned = |paths: &[&str]| paths.iter().map(|p| (*p).to_owned()).collect();
+    let sides = Sides {
+        change: owned(change),
+        landed: owned(landed),
+    };
+    let named: Vec<_> = named.iter().map(|n| CheckName::new(*n).unwrap()).collect();
+    let options = RunOptions {
+        verb: "replay".to_owned(),
+        class: Class::Land,
+        stage: RunStage::Gate,
+        rerun: false,
+        ticket: Some("tk.7".parse().unwrap()),
+        session: None,
+        reserve: None,
+    };
+    let families = ["lint".to_owned()];
+    let verdicts =
+        gate.run_checks_and_families(&world.ctx, &tree, &named, &families, Some(&sides), &options);
+    assert!(
+        verdicts.iter().all(|v| v.outcome == Outcome::Pass),
+        "{verdicts:?}"
+    );
+    let mut linted: Vec<String> = verdicts
+        .iter()
+        .filter_map(|v| v.check.as_str().strip_prefix("lint:").map(str::to_owned))
+        .collect();
+    linted.sort();
+    let mut built: Vec<String> = lint_built(&world).concat();
+    built.sort();
+    assert_eq!(built, linted, "a replay builds what it lints");
+    linted
+}
+
+const MENU: &str = "rust/crates/menu/src/lib.rs";
+const INSPECT: &str = "rust/crates/inspect/src/lib.rs";
+
+/// The gate of a change to a library leaves the packages that depend on it to the tip, and its
+/// replay over another change to the library used to build and lint every one of them.
+#[test]
+fn a_replay_leaves_packages_neither_side_edits_to_the_tip() {
+    assert_eq!(lint_replayed(&[MENU], &[MENU], &[]), ["menu"]);
+}
+
+/// Changes that compile alone and not together fail in a package one of them edits, so a replay
+/// lints the packages of both: a caller landed since, and a caller in the change itself.
+#[test]
+fn a_replay_lints_a_caller_that_either_side_edits() {
+    assert_eq!(lint_replayed(&[MENU], &[INSPECT], &[]), ["inspect"]);
+    assert_eq!(lint_replayed(&[INSPECT], &[MENU], &[]), ["inspect"]);
+}
+
+/// A replay keeps the checks it is asked for by name, and every check when the change edits an
+/// input outside the packages. Such an edit in a landed commit passed that commit's own gate.
+#[test]
+fn a_replay_keeps_named_checks_and_the_whole_family_for_a_workspace_input() {
+    assert_eq!(
+        lint_replayed(&[MENU], &[MENU], &["lint:inspect"]),
+        ["inspect", "menu"]
+    );
+    let manifest = "rust/Cargo.toml";
+    let every = lint_replayed(&[MENU, manifest], &[MENU], &[]);
+    assert!(every.contains(&"inspect".to_owned()), "{every:?}");
+    assert_eq!(lint_replayed(&[MENU], &[MENU, manifest], &[]), ["menu"]);
 }

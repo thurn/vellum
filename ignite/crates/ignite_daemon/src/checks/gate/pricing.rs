@@ -1,13 +1,12 @@
 //! A gate's build permissions apply to listing as well as execution. The same
 //! meter observes each command, including retries, and only the owner's build CPU.
 
-use super::scope_packages::{scoped_always_product, touched_members};
+use super::scope_packages::{edited_packages, scoped_always_product, touched_members};
 use super::{
     BTreeMap, BTreeSet, CachedResult, CheckName, CheckRun, Checks, Context, Family, GateChanges,
     GatePlan, Item, OpenTree, Outcome, Prepared, RunOptions, TreeId, plan,
 };
 use ignite_core::gate::{Allowance, Why};
-use ignite_core::inputs::{self, Area};
 use ignite_core::protocol::Usage;
 use ignite_core::protocol::hub::CheckState;
 use ignite_core::score::BILLIONS_PER_CPU_SECOND;
@@ -243,14 +242,7 @@ impl Prices {
         let mut families = BTreeMap::new();
         let mut compiling_adapters = BTreeSet::new();
         let mut optional_builds = BTreeSet::new();
-        let edited: BTreeSet<_> = changes
-            .paths
-            .iter()
-            .filter_map(|path| match inputs::area(path, &tree.graph) {
-                Area::Package(name) => Some(name),
-                Area::Directory(_) => None,
-            })
-            .collect();
+        let edited = edited_packages(changes.paths, &tree.graph);
         for &(name, family) in among {
             let all = family
                 .needs
