@@ -8596,10 +8596,10 @@ are kept in `cloud-launches.json` in the Ignite home, so a restarted daemon goes
 on following them. The file also holds each reservation from the moment the hub
 gives it until its session is registered or the hub takes it back, because the
 hub offers no other cloud ticket while a reservation waits to be launched. A
-daemon that starts with one there registers and prompts the session if the launch
-turn had named it, and otherwise gives the ticket back, which does not count
-against the ticket. A daemon that restarts for a new release first waits for a
-launch in progress, for at most 30 seconds.
+daemon that starts with one there registers and prompts the session if the
+launch turn had named it, and otherwise gives the ticket back, which does not
+count against the ticket. A daemon that restarts for a new release first waits
+for a launch in progress, for at most 30 seconds.
 
 The account runs only so many containers at once. No documentation or reply
 names the number. A session past it accepts its prompt and then runs nothing
