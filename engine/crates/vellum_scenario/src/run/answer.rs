@@ -128,17 +128,16 @@ fn is_door<L: Layout>(t: &GameTable, s: &State<L>, option: Opt<L>, card: &str, d
             && s.copiable(slot).turned(t, half.face()).name(t) == door)
 }
 
-/// The position a paused resolution asks its question in, where it has dealt the identities of
-/// cards anew since it began, as a shuffle does. `s` then holds other cards in the slots that the
-/// candidates name than the ones offered, so their names are read here. `None` where the names in
-/// `s` are the ones offered.
-pub(crate) fn dealt_anew<L: Layout>(t: &GameTable, s: &State<L>) -> Option<Box<State<L>>> {
+/// The position a paused resolution asks its question in. `s` is the one before the
+/// resolution began, so a slot the candidates name may hold another card there, as after a
+/// shuffle, or nothing yet, as for a token the resolution created before it asked: names are
+/// read here. `None` where no resolution is paused.
+pub(crate) fn asked_position<L: Layout>(t: &GameTable, s: &State<L>) -> Option<Box<State<L>>> {
     if !matches!(s.pending(), Pending::Resolving(_)) {
         return None;
     }
     let mut scratch = Scratch::unchecked();
-    let shown = view(s, t, &mut scratch);
-    (shown.rng().shuffle != s.rng().shuffle).then(|| Box::new(shown.clone()))
+    Some(Box::new(view(s, t, &mut scratch).clone()))
 }
 
 /// The option of `d` that `pick` names.
@@ -149,7 +148,7 @@ pub(super) fn pick_in<L: Layout>(
     pick: Pick,
 ) -> Option<Choice> {
     let asked = matches!(pick, Pick::Card { .. } | Pick::Cast { .. })
-        .then(|| dealt_anew(t, s))
+        .then(|| asked_position(t, s))
         .flatten();
     pick_among(t, asked.as_deref().unwrap_or(s), d, pick)
 }
@@ -286,7 +285,7 @@ pub(crate) fn trigger_identity<L: Layout>(
 
 /// A decision as a scenario author reads it.
 pub fn describe<L: Layout>(t: &GameTable, s: &State<L>, d: &Decision<L>) -> String {
-    let asked = dealt_anew(t, s);
+    let asked = asked_position(t, s);
     let s = asked.as_deref().unwrap_or(s);
     let candidates: Vec<String> = (0..d.len() as u16)
         .map(|i| {

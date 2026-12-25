@@ -2,13 +2,15 @@
 //! assigned to cards and of how many times a resolving ability pauses for another answer.
 
 use vellum_cards::names::{
-    ARCANE_INVESTIGATOR, FOREST, FROST_BREATH, ISLAND, MOUNTAIN, PLAINS, REDIRECT, SPELLSKITE,
-    SWAMP,
+    ARCANE_INVESTIGATOR, FOREST, FROST_BREATH, ISLAND, JOO_DEE_ONE_OF_MANY, MOUNTAIN, PLAINS,
+    REDIRECT, SPELLSKITE, SWAMP,
 };
 use vellum_cards::{CARDS, props::Prop};
-use vellum_engine::{DecisionKind, Zone, card::Purpose};
+use vellum_engine::{DecisionKind, Step, Zone, card::Purpose};
 use vellum_scenario::prelude::{ME, P0, P1, Resolve, THEM, TurnStep};
-use vellum_scenario::{Action, Pick, Scenario, Slots, plays_alike_in_both_layouts, trace_with};
+use vellum_scenario::{
+    Action, Live, Pick, Scenario, Slots, plays_alike_in_both_layouts, trace_with,
+};
 
 #[test]
 fn a_retried_resolution_does_not_consume_the_next_fixed_roll() {
@@ -135,4 +137,29 @@ fn optional_retargeting_keeps_the_original_target_in_the_trace() {
             .collect();
         assert_eq!(kept, [Prop::Vanilla, Prop::GreenCreature]);
     }
+}
+
+#[test]
+fn a_script_names_a_token_created_before_the_question_that_offers_it() {
+    // Joo Dee copies itself and then asks what to sacrifice. The token takes a slot that
+    // held nothing by that name when the ability began to resolve.
+    const GAME: Scenario = Scenario::new("Sacrifice Joo Dee or its new copy")
+        .battlefield(P0, &[JOO_DEE_ONE_OF_MANY, SWAMP])
+        .hand(P0, &[FOREST])
+        .library(P0, &[ISLAND, ISLAND]);
+    let mut live = Live::new(&CARDS, &GAME).unwrap();
+    for action in [
+        ME.activates(JOO_DEE_ONE_OF_MANY, 0),
+        Resolve,
+        ME.answers(DecisionKind::ChooseUpTo, Pick::Done),
+    ] {
+        live.position(action).unwrap();
+        live.act(action).unwrap();
+    }
+    let Ok(Step::Decide(d)) = live.position(Action::pass(P0)) else {
+        panic!("the ability asks what to sacrifice");
+    };
+    let named: Vec<_> = live.picks(&d).into_iter().map(|(_, a)| a).collect();
+    let copy = ME.picks(JOO_DEE_ONE_OF_MANY);
+    assert_eq!(named, [copy, copy]);
 }

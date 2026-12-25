@@ -71,7 +71,7 @@ pub(crate) fn pick<L: Layout>(
     d: &Decision<L>,
     c: Choice,
 ) -> Option<Pick> {
-    let asked = crate::run::answer::dealt_anew(t, s);
+    let asked = crate::run::answer::asked_position(t, s);
     pick_named(t, asked.as_deref().unwrap_or(s), d, c)
 }
 

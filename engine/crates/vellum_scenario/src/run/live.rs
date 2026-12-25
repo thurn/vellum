@@ -75,7 +75,7 @@ impl<L: Layout> Live<L> {
         let r = &self.runner;
         let slot = (d.candidates.object(c))
             .or_else(|| d.candidates.option(c).and_then(|o| o.object_named(&r.s)))?;
-        let asked = super::answer::dealt_anew(&r.t, &r.s);
+        let asked = super::answer::asked_position(&r.t, &r.s);
         Some(asked.as_deref().unwrap_or(&r.s).name(&r.t, slot))
     }
 
