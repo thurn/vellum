@@ -39,6 +39,7 @@ impl Ctx {
                 "it"
             }
             None if self.carried_noun() == "creature" => "that creature",
+            None if self.carried_noun() == "artifact" => "that artifact",
             None => "that card",
         }
         .to_owned()

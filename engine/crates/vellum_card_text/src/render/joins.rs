@@ -585,6 +585,12 @@ fn draws_for_each_discard(before: &Effect, after: &Effect) -> bool {
 /// the preceding instruction put on a permanent, or for each card discarded this turn.
 pub(super) fn starts_sentence_with_then(before: &Effect, after: &Effect) -> bool {
     draws_for_each_discard(before, after)
+        // "Draw a card. Then you may exile an artifact or creature card from your hand."
+        || matches!(
+            (before, after),
+            (Effect::Draw { .. }, Effect::Choose { optional: true, prompt, .. })
+                if prompt.places[0] == crate::Place::Exile
+        )
         || super::shared_subject::counts_the_counter_just_put(before, after)
         || matches!(
             (before, after),

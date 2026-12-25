@@ -45,4 +45,13 @@ impl Ctx {
         });
         format!("for each color among {cards}, {add}")
     }
+
+    /// "For each color among monocolored permanents you control, add one mana of that
+    /// color." ([`crate::Term::EACH_MONOCOLORED_COLOR`]).
+    pub(super) fn each_monocolored_color(&mut self, player: Players) -> String {
+        let add = self.clause(player, ("add", "adds"), |_| {
+            "one mana of that color".to_owned()
+        });
+        format!("for each color among monocolored permanents you control, {add}")
+    }
 }

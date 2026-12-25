@@ -463,6 +463,12 @@ impl Ctx {
                     Some(join) => join == Join::Then,
                     None => previous.is_some_and(|before| joined_by_then(before, effect)),
                 };
+                let clause =
+                    if previous.is_some_and(|before| starts_sentence_with_then(before, effect)) {
+                        format!("then {clause}")
+                    } else {
+                        clause
+                    };
                 push_joined(&mut clauses, clause, then);
                 previous = None;
                 made = None;

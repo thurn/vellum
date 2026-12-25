@@ -4,15 +4,26 @@ use super::super::Ctx;
 use super::super::abilities::sentences;
 use super::super::words;
 use crate::ability::{Ability, Behavior};
+use crate::continuous::{AbilitySources, Governed, Replaced, Replacement, Rewrite, When};
 use crate::cost::CastingKind;
 use crate::trigger::{Subject, TriggerEvent};
-use crate::{Condition, Keywords, Modification, Objects};
+use crate::{ChosenKind, Condition, Keywords, Modification, Objects, Players};
 
 /// Two abilities printed as one paragraph: two triggered abilities of the object with one
 /// effect, "Whenever this permanent enters or attacks, create two ...", or "enters tapped" and
 /// "enters with counters", "This creature enters tapped with a stun counter on it."
 /// ([CR 603.2](https://yawgatog.com/resources/magic-rules/#R6032)).
 pub(super) fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
+    if prohibitions_join(before, ability) {
+        return ctx.joined_prohibitions(before, ability);
+    }
+    if tapped_then_chooses_color(before, ability) {
+        let first = format!("{} enters tapped", ctx.this);
+        return Some(sentences(&[
+            first,
+            "as it enters, choose a color".to_owned(),
+        ]));
+    }
     if before.rule().is_some() && ability.rule().is_some() {
         if let Some(text) = ctx.combat_only_with(before, ability) {
             return Some(text);
@@ -52,6 +63,52 @@ pub(super) fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Opti
         return Some(text);
     }
     merged_triggers(ctx, before, ability)
+}
+
+/// Whether two abilities that no definition marks as one paragraph are printed as one.
+pub(super) fn joins_unmarked(before: &Ability, ability: &Ability) -> bool {
+    prohibitions_join(before, ability)
+}
+
+/// "This land enters tapped. As it enters, choose a color.": two replacements of one entry
+/// ([CR 614.12](https://yawgatog.com/resources/magic-rules/#R61412)).
+fn tapped_then_chooses_color(before: &Ability, ability: &Ability) -> bool {
+    matches!(
+        (before.replacement(), ability.replacement()),
+        (
+            Some(Replacement {
+                replaces: Replaced::ThisEnters,
+                rewrite: Rewrite::EntersTapped,
+            }),
+            Some(Replacement {
+                replaces: Replaced::ThisEnters,
+                rewrite: Rewrite::Choose(ChosenKind::Color, None),
+            }),
+        )
+    )
+}
+
+/// Whether two abilities are bans on the same players during your turn, which Oracle text says
+/// in one sentence: "your opponents can't cast spells or activate abilities of ..."
+/// ([CR 101.2](https://yawgatog.com/resources/magic-rules/#R1012)).
+fn prohibitions_join(before: &Ability, ability: &Ability) -> bool {
+    let (Some(first), Some(second)) = (before.rule(), ability.rule()) else {
+        return false;
+    };
+    let your_turn = Some(&Condition::TurnOf(Players::You));
+    matches!(first.what, Governed::CastSpells(_))
+        && matches!(
+            second.what,
+            Governed::ActivateAbilities {
+                sources: AbilitySources::Matching(_),
+                mana_abilities: true,
+            }
+        )
+        && first.players == second.players
+        && first.when == When::Never
+        && second.when == When::Never
+        && before.condition() == your_turn
+        && ability.condition() == your_turn
 }
 
 /// "... on it and with haste.": a haste that a kicked permanent has, said at the end of the

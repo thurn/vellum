@@ -201,6 +201,17 @@ impl Ctx {
     /// black Demon", with power, toughness, colors and creature type in one.
     fn whole_exception(&mut self, changes: &[CopyChange], count: Amount) -> Option<String> {
         match changes {
+            // "Except it's a 3/3 Golem artifact creature in addition to its other types".
+            [
+                CopyChange::PowerToughness(p, t),
+                CopyChange::AddSubtype(subtype),
+                CopyChange::AddCardTypes(types),
+            ] if count == Amount::Fixed(1) => {
+                let types = super::words::a_types(*types);
+                let types = types.split_once(' ').map_or("", |(_, types)| types);
+                let what = with_article(&format!("{p}/{t} {} {types}", subtype.name()));
+                Some(format!("{what} in addition to its other types"))
+            }
             [
                 CopyChange::PowerToughness(p, t),
                 CopyChange::Colors(colors),

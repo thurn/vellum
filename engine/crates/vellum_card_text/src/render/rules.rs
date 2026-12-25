@@ -4,6 +4,7 @@
 mod again;
 mod clauses;
 mod costs;
+mod joined;
 mod requirements;
 mod spend;
 
@@ -265,6 +266,15 @@ impl Ctx {
                 mana_abilities,
             } => {
                 let permanents = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+                // "Your opponents can't ... activate abilities of artifacts, creatures, or
+                // enchantments": the ban is on those players, whoever controls the source.
+                if rule.players == Players::EachOpponent
+                    && rule.when == When::Never
+                    && mana_abilities
+                {
+                    let permanents = permanents.replace(", and ", ", or ");
+                    return format!("{who} can't activate abilities of {permanents}");
+                }
                 let sources = format!("activated abilities of {permanents}");
                 return abilities_of(&sources, rule.when, mana_abilities);
             }

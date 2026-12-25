@@ -533,6 +533,9 @@ impl Ctx {
         {
             return vec![self.each_exiled_color(player)];
         }
+        if terms == crate::mana::Term::EACH_MONOCOLORED_COLOR {
+            return vec![self.each_monocolored_color(player)];
+        }
         let text = self.product_text(terms.iter().copied());
         vec![self.clause(player, ("add", "adds"), |_| text.clone())]
     }

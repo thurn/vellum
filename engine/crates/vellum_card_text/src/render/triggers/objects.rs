@@ -1,7 +1,8 @@
 //! What an instruction calls the object its trigger was about, where Oracle text says "it".
 
 use super::super::Ctx;
-use crate::effect::Objects;
+use crate::ability::Behavior;
+use crate::effect::{Effect, Objects};
 use crate::trigger::{DealtTo, Trigger, TriggerEvent};
 
 impl Ctx {
@@ -31,8 +32,21 @@ impl Ctx {
         };
         if of == Objects::TriggeredOn && self.trigger.is_some_and(dealt) {
             "it".to_owned()
+        } else if of == Objects::Those && self.exiles_those() {
+            "the exiled card".to_owned()
         } else {
             self.objects(of)
         }
+    }
+
+    /// Whether the ability has its player choose a card to exile and then exiles it, so that
+    /// "those" is "the exiled card" afterwards.
+    fn exiles_those(&self) -> bool {
+        self.ability.is_some_and(|ability| {
+            matches!(ability.body(), Behavior::Data(effect)
+                if effect.any(&|one| matches!(one, Effect::Exile(Objects::Those)))
+                    && effect.any(&|one| matches!(one, Effect::Choose { prompt, .. }
+                        if prompt.places[0] == crate::Place::Exile)))
+        })
     }
 }

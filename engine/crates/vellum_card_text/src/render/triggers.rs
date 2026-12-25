@@ -185,11 +185,19 @@ impl Ctx {
                         Subject::A(filter) => self
                             .noun(filter, Kind::Permanent)
                             .indefinite(Kind::Permanent),
+                        // "Whenever you sacrifice this artifact or another artifact".
+                        Subject::ThisOr(filter) => {
+                            let other = self.noun(filter, Kind::Permanent);
+                            format!(
+                                "{} or another {}",
+                                self.this,
+                                other.singular(Kind::Permanent)
+                            )
+                        }
                         Subject::This
                         | Subject::AttachedTo
                         | Subject::Carried(_)
-                        | Subject::AttackingYouOrYourPlaneswalkers
-                        | Subject::ThisOr(_) => self.this.clone(),
+                        | Subject::AttackingYouOrYourPlaneswalkers => self.this.clone(),
                     }
                 };
                 format!("whenever {} {what}", player_verb("sacrifice"))
@@ -354,6 +362,15 @@ impl Ctx {
             TriggerEvent::UnlocksDoor => format!("when {} this door", player_verb("unlock")),
             TriggerEvent::FullyUnlocksRoom => {
                 format!("whenever {} a Room", player_verb("fully unlock"))
+            }
+            // "Whenever one or more players discard one or more cards": one event for all of
+            // them (CR 603.2c).
+            TriggerEvent::Discards
+                if trigger.batched
+                    && trigger.whose == Players::EachPlayer
+                    && matches!(trigger.subject, Subject::A(crate::filter::Filter::Any)) =>
+            {
+                "whenever one or more players discard one or more cards".to_owned()
             }
             TriggerEvent::Discards => {
                 let card = if trigger.batched {
