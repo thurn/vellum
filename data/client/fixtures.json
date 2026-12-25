@@ -24,6 +24,8 @@
     "gift-chooser": "card \"Nocturnal Hunger\"",
     "disguise-chooser": "card \"Unyielding Gatekeeper\"",
     "disguise-chooser-face-up-alone": "card \"Unyielding Gatekeeper\"",
+    "evidence-chooser": "card \"Bite Down on Crime\"",
+    "evidence-short": "card \"Forensic Researcher\"",
     "omen-chooser": "card \"Dirgur Island Dragon\"",
     "behold-optional": "card \"Osseous Exhale\""
   },
@@ -89,6 +91,19 @@
       "until": "first chooseUpTo decision for seat 0",
       "where": ["prompt exile-cost"],
       "clicks": ["Brainstorm", "Counterspell"]
+    },
+    {
+      "name": "evidence-chooser",
+      "board": "evidence-chooser",
+      "until": "first priority decision for seat 0",
+      "where": ["ways to play Bite Down on Crime"],
+      "clicks": ["Bite Down on Crime"]
+    },
+    {
+      "name": "evidence-short",
+      "board": "evidence-short",
+      "until": "first priority decision for seat 0",
+      "clicks": ["Forensic Researcher"]
     },
     {
       "name": "exact-total-exile",

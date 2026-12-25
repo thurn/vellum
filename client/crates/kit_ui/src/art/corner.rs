@@ -3,9 +3,9 @@
 use kit_base::atlas::artwork::Artwork;
 
 use super::icons::{filled, mark, pierced, stroked};
-use crate::widgets::icons::{AIRBEND, GIFT, LAMP, MAYHEM, OMEN, PLOT, WEB};
+use crate::widgets::icons::{AIRBEND, GIFT, LAMP, MAYHEM, OMEN, PLOT, SUSPECTED, WEB};
 
-/// The badges, in ID order, but for [`PLOTTED`].
+/// The badges, in ID order, but for [`PLOTTED`] and [`SUSPECT`].
 pub(super) const ALL: [Artwork; 5] = [
     // A spider's web, the corner badge of a spell cast for its web-slinging cost
     // (`table::badges`): four crossed threads under two rings that sag between them.
@@ -87,5 +87,22 @@ pub(super) const LAMP_LIT: Artwork = mark(
             "M8 0.7 A5.2 5.2 0 0 0 4.9 10.1 C5.5 10.6 5.8 11.1 5.8 11.7 H10.2 C10.2 11.1 10.5 10.6 11.1 10.1 A5.2 5.2 0 0 0 8 0.7 Z",
         ),
         filled("M5.8 12.5 H10.2 V13.7 H5.8 Z M6.6 14.4 H9.4 V15.5 H6.6 Z"),
+    ],
+);
+
+/// A creased hat over a face with two eyes, its collar turned up, the suspected tile
+/// (`table::badges`). It stands for the hatted face that MTG Arena puts there
+/// (`vYdcbVfqAvQ` 43:18).
+///
+/// Its ID follows the lamp's, so its artwork does too (`TABLE_MARKS` in [`super::icons`]).
+pub(super) const SUSPECT: Artwork = mark(
+    SUSPECTED,
+    &[
+        filled("M4.4 4.6 L5.2 1.2 Q6.6 0.6 8 1.6 Q9.4 0.6 10.8 1.2 L11.6 4.6 Z"),
+        filled("M0.8 5.4 H15.2 V7 H0.8 Z"),
+        pierced(
+            "M4 7.8 H12 V9.4 Q12 12.6 8 13.4 Q4 12.6 4 9.4 Z M5.2 8.8 V10 H7.2 V8.8 Z M8.8 8.8 V10 H10.8 V8.8 Z",
+        ),
+        filled("M1.8 15.4 L3 11.6 L7.4 15.4 Z M14.2 15.4 L13 11.6 L8.6 15.4 Z"),
     ],
 );

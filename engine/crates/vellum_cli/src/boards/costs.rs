@@ -1,17 +1,17 @@
 //! Boards for conditional alternative costs, Channel, named spell costs and Revolt.
 
 use vellum_card_names::names::{
-    ADELINE_RESPLENDENT_CATHAR, AERIAL_FORMATION, AETHER_SPELLBOMB, BRAINSTORM, BUSHY_BODYGUARD,
-    CAMELLIA_THE_SEEDMISER, CAPSIZE, CONTROL_MAGIC, COUNTERSPELL, CRUSH_OF_TENTACLES, CUT_RIBBONS,
-    DIRGUR_ISLAND_DRAGON, DISRUPTOR_FLUTE, ELDRAZI_OBLIGATOR, ELITE_SPELLBINDER,
-    FABRICATION_FOUNDRY, FATAL_PUSH, FBLTHP_LOST_ON_THE_RANGE, FEED_THE_CYCLE, FORCE_OF_NEGATION,
-    FORENSIC_RESEARCHER, FOREST, GLACIAL_RAY, GOLDEN_EGG, GRIZZLY_BEARS, HILL_GIANT, ISLAND,
-    JACE_VRYNS_PRODIGY, KAYAS_ONSLAUGHT, LEONIN_SCIMITAR, LONGHORN_SHARPSHOOTER,
-    MALCOLM_ALLURING_SCOUNDREL, MIND_STONE, MOUNTAIN, NOCTURNAL_HUNGER, ONCE_UPON_A_TIME,
-    ORNITHOPTER, OTAWARA_SOARING_CITY, PLAINS, RELIQUARY_TOWER, ROD_OF_RUIN, ROLLING_THUNDER,
-    SKY_SKIFF, SLICKSHOT_SHOW_OFF, SNUFF_OUT, SPIDER_MAN_WEB_SLINGER, STOCK_UP, STRIP_MINE, SWAMP,
-    THORNVAULT_FORAGER, THROUGH_THE_BREACH, UNDERWORLD_BREACH, UNYIELDING_GATEKEEPER,
-    WASTESCAPE_BATTLEMAGE,
+    ADELINE_RESPLENDENT_CATHAR, AERIAL_FORMATION, AETHER_SPELLBOMB, BITE_DOWN_ON_CRIME, BRAINSTORM,
+    BUSHY_BODYGUARD, CAMELLIA_THE_SEEDMISER, CAPSIZE, CONTROL_MAGIC, COUNTERSPELL,
+    CRUSH_OF_TENTACLES, CUT_RIBBONS, DIRGUR_ISLAND_DRAGON, DISRUPTOR_FLUTE, ELDRAZI_OBLIGATOR,
+    ELITE_SPELLBINDER, EXTRACT_A_CONFESSION, FABRICATION_FOUNDRY, FATAL_PUSH,
+    FBLTHP_LOST_ON_THE_RANGE, FEED_THE_CYCLE, FORCE_OF_NEGATION, FORENSIC_RESEARCHER, FOREST,
+    GLACIAL_RAY, GOLDEN_EGG, GRIZZLY_BEARS, HILL_GIANT, ISLAND, JACE_VRYNS_PRODIGY,
+    KAYAS_ONSLAUGHT, LEONIN_SCIMITAR, LONGHORN_SHARPSHOOTER, MALCOLM_ALLURING_SCOUNDREL,
+    MIND_STONE, MOUNTAIN, NOCTURNAL_HUNGER, ONCE_UPON_A_TIME, ORNITHOPTER, OTAWARA_SOARING_CITY,
+    PLAINS, RELIQUARY_TOWER, ROD_OF_RUIN, ROLLING_THUNDER, SKY_SKIFF, SLICKSHOT_SHOW_OFF,
+    SNUFF_OUT, SPIDER_MAN_WEB_SLINGER, STOCK_UP, STRIP_MINE, SWAMP, THORNVAULT_FORAGER,
+    THROUGH_THE_BREACH, UNDERWORLD_BREACH, UNYIELDING_GATEKEEPER, WASTESCAPE_BATTLEMAGE,
 };
 use vellum_engine::card::FaceIx;
 use vellum_engine::{DecisionKind, Seat, TurnStep};
@@ -32,6 +32,30 @@ const fn force(name: &'static str, active: Seat) -> Scenario {
         .library(P0, LANDS)
         .library(P1, LANDS)
         .actions(CAST)
+}
+
+/// Two spells in hand that may collect evidence 6, a permanent whose ability collects evidence 3,
+/// and `graveyard` to collect it from.
+const fn evidence(name: &'static str, graveyard: &'static [&'static str]) -> Scenario {
+    Scenario::new(name)
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[BITE_DOWN_ON_CRIME, EXTRACT_A_CONFESSION])
+        .battlefield(
+            P0,
+            &[
+                FORENSIC_RESEARCHER,
+                GRIZZLY_BEARS,
+                FOREST,
+                FOREST,
+                FOREST,
+                SWAMP,
+                SWAMP,
+            ],
+        )
+        .battlefield(P1, &[HILL_GIANT, ISLAND])
+        .graveyard(P0, graveyard)
+        .library(P0, LANDS)
+        .library(P1, LANDS)
 }
 
 /// `returned` is tapped between two untapped creatures, so web-slinging can return only it. The
@@ -234,6 +258,11 @@ pub(super) const COSTS: &[Scenario] = &[
             Action::answer(P0, DecisionKind::X, Pick::Number { n: 3 }),
             choose(P0, DecisionKind::Target, MIND_STONE),
         ]),
+    // Bite Down on Crime costs {2} less with evidence collected, and the graveyard comes to 8.
+    evidence("evidence-chooser", &[STOCK_UP, HILL_GIANT, BRAINSTORM]),
+    // A graveyard of lands comes to 0, so neither the cards in hand nor the Researcher's second
+    // ability can collect evidence.
+    evidence("evidence-short", &[ISLAND, SWAMP, FOREST]),
     Scenario::new("strive-payment")
         .hand(P0, &[AERIAL_FORMATION])
         .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND, FORENSIC_RESEARCHER])

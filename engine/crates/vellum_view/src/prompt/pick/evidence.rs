@@ -116,11 +116,10 @@ impl Evidence {
         self.chosen.contains(&on)
     }
 
-    pub(super) fn progress(&self, picked: &[Subject]) -> Msg {
-        Msg::prompt_collect_evidence_progress(
-            i64::try_from(self.total(picked)).unwrap_or(i64::MAX),
-            i64::from(self.need),
-        )
+    /// The button counts the total mana value picked, not the cards (`VBLoMG5n7uQ 46:49`), so the
+    /// player compares it with the number in the sentence over the cards.
+    pub(super) fn submit(&self, picked: &[Subject]) -> Msg {
+        Msg::prompt_collect_evidence_submit(i64::try_from(self.total(picked)).unwrap_or(i64::MAX))
     }
 }
 

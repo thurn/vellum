@@ -99,6 +99,7 @@ pub(super) fn view(
                             .zip(room)
                             .zip(input.faces)
                             .and_then(|((face, room), faces)| faces.room_area(face, room)),
+                        corner: None,
                     },
                     open.map(|index| Message::Button(ButtonId::Option { index })),
                 )

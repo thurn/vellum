@@ -1780,6 +1780,22 @@
         "value": 0.0475,
         "note": "The mode chooser's hover ring rounds by this share of its card's width."
       },
+      "CORNER_BADGE_TEXT": {
+        "value": 0.11,
+        "note": "The type size of a number badge over a flat card face as a share of the face's width, about that of a counter's badge on a table card."
+      },
+      "CORNER_BADGE_PADDING": {
+        "value": 0.25,
+        "note": "The room around the numbers of a badge over a flat card face, as a share of their type size."
+      },
+      "CORNER_BADGE_LEFT": {
+        "value": 0.062,
+        "note": "Where a number badge over a flat card face begins, from the face's left edge as a share of its width: where the inspector's exhaust badge does."
+      },
+      "CORNER_BADGE_TOP": {
+        "value": 0.19,
+        "note": "Where a number badge over a flat card face begins, from the face's top as a share of its width: just under the name bar."
+      },
       "CHOOSER_PICK_SCALE": {
         "value": 0.55,
         "note": "Picked copies are drawn at this fraction of the size of the available choices."

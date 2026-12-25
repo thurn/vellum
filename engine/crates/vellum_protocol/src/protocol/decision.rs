@@ -59,6 +59,9 @@ pub enum CastingName {
     Squad,
     Harmonize,
     Conspire,
+    /// Collecting evidence as an optional additional cost. Its [`CastingCost::mana`] is what the
+    /// whole spell then costs, where that differs from its mana cost, as Bite Down on Crime's
+    /// does.
     Evidence,
     Additional,
     /// An optional additional cost that beholds something, as Osseous Exhale's "you may behold

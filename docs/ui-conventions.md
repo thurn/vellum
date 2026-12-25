@@ -1137,6 +1137,22 @@ restore the old behavior.
   Creature — Orc Archer Bird and has flying. In the other recording the opponent
   sees the spell on the stack without the picker (\_IBqPx0gcag 20:12.0,
   \_IBqPx0gcag 20:13.5, \_IBqPx0gcag 26:31.0, GMOLhMTuijg 19:27.5).
+- **Collect evidence.** A card whose cost collects evidence wears a number
+  badge, the total mana value of its player's graveyard over the number it
+  needs, at the left edge of the card in hand, on its faces in the chooser and
+  on the inspected card. Only its player sees it. A spell that may collect
+  evidence is chosen under “Choose options.” between a copy without that line
+  and a copy with it and the badge, with nothing written above either, and each
+  shows its own cost. The pick says “Exile any number of cards with total mana
+  value N or greater.” and Submit counts the total mana value picked. It is
+  enabled once the total reaches N. When an effect offers the choice, submitting
+  nothing declines. A spell that can't collect evidence now is cast by a click,
+  with no chooser. Arena puts the two numbers at the card's left edge, one over
+  the other. The chooser has the spell without the evidence line at the left and
+  the spell with it at the right, which has no outline when the graveyard is too
+  small. The pick is headed “Choose Option”, with “Submit 4” and Cancel
+  (vYdcbVfqAvQ 29:46.0, vYdcbVfqAvQ 58:54.0, vYdcbVfqAvQ 1:08:25.0, VBLoMG5n7uQ
+  46:45.0, VBLoMG5n7uQ 46:49.0).
 - **Costed modes.** A modal chooser whose modes cost mana shows each mode's
   additional mana above the option with a plus sign, as "+ {1}{U}". The player
   selects options by pressing them, and a selected option is highlighted.
@@ -1693,6 +1709,15 @@ restore the old behavior.
   creature loses summoning sickness. The opponent's Magus of the Moon has dark
   smoke circling over its art after it lands. The smoke continues after the turn
   passes to the other player (AhTcvQ-lQQQ 15:35.0).
+- **Suspected creatures.** A suspected creature wears a small badge with a
+  hatted face in the row of badges at the lower left of its card, until it
+  leaves the battlefield or is no longer suspected. The badge comes with the
+  light that plays on a permanent an effect changes. Both players see it. Under
+  the inspected card are the abilities it has for as long as it is suspected,
+  "Menace" and "This creature can't block." A small yellow badge with a face in
+  a hat appears at the foot of the card, at the left, and the card gets a purple
+  glow, as the ability resolves and before its next instruction (vYdcbVfqAvQ
+  43:18.0, vYdcbVfqAvQ 1:08:00.0, VBLoMG5n7uQ 15:37.0).
 - **Taking cards from a private look.** A private look that puts cards into the
   hand and the rest on the bottom of the library shows Choose One or Choose Two
   over the instruction to put that many into the hand. The cards share one tray
@@ -2568,10 +2593,6 @@ recordings do not show them.
 - **Clash.** Both revealed top cards use the existing reveal motion, and each
   player's choice to keep theirs on top or put it on the bottom is the existing
   top-or-bottom prompt. No recording shows clash.
-- **Collect evidence.** Collect evidence uses the graveyard pick of an exile
-  cost with a running mana value total. The title reads “Collect evidence N.”
-  and Submit becomes enabled once the total reaches N. When an effect offers the
-  choice, submitting nothing declines.
 - **Colorblind indicators.** Colorblind indicators are off by default so the
   default look matches Arena. When on, the table switches to a colorblind-safe
   palette that uses blue where the default uses green for a friendly target and
@@ -2775,6 +2796,13 @@ recordings do not show them.
   bottom." The player orders any cards they put on the bottom and can press Done
   with all their cards in hand. The opponent resolves the spell and draws cards.
   Their choice is hidden (kvVLJ_cS_KE 21:54.5).
+- **Harnessed permanents.** A harnessed permanent wears a "Harnessed" label at
+  the foot of its card, drawn like the label of a copy, until it leaves the
+  battlefield. A label with no room beside the power and toughness stands in a
+  row above them. The label comes with the light that plays on a permanent an
+  effect changes. Both players see it. Under a permanent with an ∞ ability is
+  that ability, dim until the permanent is harnessed and bright from then on. No
+  recording shows harness.
 - **Heroic triggers.** A heroic trigger goes on the stack above the spell that
   caused it, with the usual trigger presentation.
 - **Input section.** In regular-sized desktop windows, Settings ends with an
@@ -3087,16 +3115,6 @@ recordings do not show them.
 - **Strive.** A strive spell’s payment prompt shows the total cost including
   each target beyond the first. The target prompt offers only as many targets as
   the player can pay for.
-- **Suspected and harnessed permanents.** A suspected creature wears a
-  "Suspected" label at the foot of its card, and a harnessed permanent a
-  "Harnessed" one, drawn like the label of a copy, until it leaves the
-  battlefield. A label with no room beside the power and toughness stands in a
-  row above them. The label comes with the light that plays on a permanent an
-  effect changes. Both players see it. Under a suspected creature's inspected
-  card are the abilities it has for as long as it is suspected, "Menace" and
-  "This creature can't block." Under a permanent with an ∞ ability is that
-  ability, dim until the permanent is harnessed and bright from then on. No
-  recording shows suspect or harness.
 - **Suspended cards and time counters.** A suspended card waits in its owner's
   exile face up with its time counters on the card's counter badge, as any
   counters on an exiled card are shown. Suspend is seen only when a cascade

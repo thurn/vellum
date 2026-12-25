@@ -692,9 +692,6 @@ impl Objects {
                 i64::from(need),
             );
         }
-        if let Some(evidence) = &self.evidence {
-            view.subtitle = evidence.progress(&self.picked);
-        }
         view.marks = (self.eligible.iter())
             .filter_map(|&on| {
                 if (self.tabs.as_ref()).is_some_and(|tabs| !tabs.shows(on)) {

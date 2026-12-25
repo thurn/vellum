@@ -4,7 +4,9 @@
 //! Implements: CR 107.3b, CR 118.6, CR 118.6a, CR 118.9a, CR 702.102c, CR 702.103a, CR 702.103d, CR 702.185a
 
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, Castings, Chosen, CostAction, Face, KeyedGrants, ManaCost, Words};
+use crate::card::{
+    Ability, Castings, Chosen, CostAction, Face, FaceIx, KeyedGrants, ManaCost, Words,
+};
 use crate::continuous::ability_cost;
 use crate::continuous::rule_change;
 use crate::fixed::Full;
@@ -382,6 +384,33 @@ fn changed_cost_in_hand<L: Layout>(
     let printed = face.cost.map_generic(u64::from);
     let cost =
         rule_change::spell_cost(s, t, player, slot, face, Castings::NONE, 0, printed).ok()?;
+    (cost != printed).then_some(cost)
+}
+
+/// The mana that casting the card in `slot` with face `face` and the additional costs `costs`
+/// takes, by the rule changes in force ([CR 601.2f]), where that differs from its mana cost.
+/// Nothing is asked of the costs' own mana, so it is for options that ask for none, such as
+/// collecting evidence.
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+#[cold]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the face being cast, which the candidate names"
+)]
+pub fn changed_cost_with<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    (face, costs): (FaceIx, Castings),
+) -> Option<ManaCost<u64>> {
+    if t.rules_of(RuleKind::SpellCost).is_empty() {
+        return None;
+    }
+    let face = t.def(s.card_behind(slot)?).face(face);
+    let printed = face.cost.map_generic(u64::from);
+    let cost = rule_change::spell_cost(s, t, player, slot, face, costs, 0, printed).ok()?;
     (cost != printed).then_some(cost)
 }
 

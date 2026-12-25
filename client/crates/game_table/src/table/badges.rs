@@ -11,11 +11,13 @@ mod abilities;
 mod case;
 mod cast;
 pub mod discs;
+mod evidence;
 mod exhaust;
 mod label;
 mod named;
 mod plaque;
 mod saga;
+mod suspected;
 mod tags;
 
 pub use named::counter_label;
@@ -35,7 +37,7 @@ use kit_text::text::{Block, Glyphs, Text, TypeStyle};
 use kit_ui::input::{GlyphCell, IconCell};
 use kit_ui::widgets::icons::{
     AIRBEND, BOOK, CHAIN, EARTHBEND, EXHAUST, GIFT, KEYHOLE, KEYHOLE_SIDE, LAMP, LOCK, LOCK_SIDE,
-    MAYHEM, MONSTROUS, OMEN, PLOT, SADDLED, SHIELD, STUN, WARP, WEB,
+    MAYHEM, MONSTROUS, OMEN, PLOT, SADDLED, SHIELD, STUN, SUSPECTED, WARP, WEB,
 };
 
 /// The style every badge's number is shaped in: the card font's bold, at the size in points a
@@ -125,6 +127,8 @@ pub struct Badges {
     exhaust: Option<Sprite>,
     /// Where it holds the lamp of a Case's tile.
     lamp: Option<Sprite>,
+    /// Where it holds the hatted face of the suspected tile.
+    suspected: Option<Sprite>,
     /// Where it holds the icons of the ability tiles.
     abilities: abilities::AbilitySprites,
     /// Where the atlas holds the marks of stun and shield counters' discs.
@@ -235,6 +239,7 @@ impl Badges {
             (SADDLED, &mut self.saddled),
             (EXHAUST, &mut self.exhaust),
             (LAMP, &mut self.lamp),
+            (SUSPECTED, &mut self.suspected),
             (CHAIN, &mut self.chain),
             (STUN, &mut self.stun),
             (SHIELD, &mut self.shield),
@@ -406,6 +411,10 @@ impl Badges {
                     self.write_plaque((object, face), corner, (card, on), &mut left, builder);
                 }
             }
+            if let Some(evidence) = object.evidence {
+                let row = u8::from(icon.is_some());
+                self.write_evidence(evidence, (corner, row), (card, on), &mut left, builder);
+            }
             if object.zone == ZoneName::Stack && copies > 1 {
                 self.write_copies_badge(copies, corner, (card, on), &mut left, builder);
             }
@@ -471,11 +480,12 @@ impl Badges {
         foot.x += taken;
         self.write_case(object, &mut foot, (card, on), &mut left, builder);
         self.write_exhaust(object, &mut foot, (card, on), &mut left, builder);
+        self.write_suspected(object, &mut foot, (card, on), &mut left, builder);
         self.write_abilities(object, &mut foot, (card, on), &mut left, builder);
         if let Some(line) = self.tags.copy(object).filter(|_| on.show_copy_label) {
             self.foot_label(line, &mut foot, (card, on), builder);
         }
-        // Renowned, paired, suspected and harnessed permanents wear their status in the copy
+        // Renowned, paired and harnessed permanents wear their status in the copy
         // label's style, beside it.
         for line in self.tags.statuses(object) {
             self.foot_label(line, &mut foot, (card, on), builder);

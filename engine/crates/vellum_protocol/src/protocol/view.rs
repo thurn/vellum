@@ -16,6 +16,7 @@ mod ability_changes;
 mod battle;
 mod designations;
 mod doors;
+mod evidence;
 mod exile;
 mod object;
 mod station;
@@ -23,6 +24,7 @@ mod station;
 pub use ability_changes::{AbilityChange, MarkedAbility};
 pub use designations::{DesignationView, LevelBar};
 pub use doors::{Door, DoorSide, DoorsView};
+pub use evidence::EvidenceView;
 pub use exile::{CastDuration, ExileCastKind, ExileStatus};
 pub use object::ObjectView;
 pub use station::{StationSymbol, StationView};
@@ -476,6 +478,11 @@ pub struct ObjectRecord {
     /// The charge counters on a face-up permanent with a station symbol, and its symbols.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub station: Option<StationView>,
+    /// The evidence that a cost of the card collects, told only to the player who may pay it: a
+    /// cost to cast it from their hand or graveyard, or to activate its ability on the
+    /// battlefield.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence: Option<EvidenceView>,
     /// Live counts for conditional abilities, shown only when the player inspects the object.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub condition_progress: Vec<ConditionProgress>,

@@ -52,7 +52,7 @@ pub(super) struct Line {
 }
 
 /// How many statuses a permanent can wear as a label in the copy label's style.
-const STATUSES: usize = 4;
+const STATUSES: usize = 3;
 
 /// Whether `object` has each of those statuses, and the word its label says.
 fn statuses(object: &ObjectView) -> [(bool, fn() -> Msg); STATUSES] {
@@ -60,10 +60,6 @@ fn statuses(object: &ObjectView) -> [(bool, fn() -> Msg); STATUSES] {
     [
         (object.renowned, Msg::hud_control_renowned),
         (object.paired_with.is_some(), Msg::hud_control_paired),
-        (
-            designated(DesignationView::Suspected),
-            Msg::hud_control_suspected,
-        ),
         (
             designated(DesignationView::Harnessed),
             Msg::hud_control_harnessed,
@@ -576,16 +572,16 @@ mod tests {
     }
 
     #[test]
-    fn a_suspected_or_harnessed_permanent_wears_its_status() {
+    fn a_harnessed_permanent_wears_its_status_and_a_suspected_one_no_label() {
         for (designation, at) in [
-            (DesignationView::Suspected, 2),
-            (DesignationView::Harnessed, 3),
+            (DesignationView::Suspected, None),
+            (DesignationView::Harnessed, Some(2)),
         ] {
             let mut object = permanent(None);
             assert!(statuses(&object).iter().all(|&(shown, _)| !shown));
             object.designations = vec![designation];
             let shown = statuses(&object).map(|(shown, _)| shown);
-            assert_eq!(shown, std::array::from_fn(|nth| nth == at));
+            assert_eq!(shown, std::array::from_fn(|nth| Some(nth) == at));
         }
     }
 

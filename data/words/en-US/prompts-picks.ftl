@@ -629,10 +629,13 @@ prompt-exile-card-types =
     .title = Choose Cards
     .progress = Card types { $have }/{ $need }
 
-# Composed: collect evidence uses the graveyard exile pick from 9-iWvWANENU 34:27.7.
+# Arena: VBLoMG5n7uQ 46:49 ("Exile any number of cards with total mana value 3 or greater." over
+# the cards of the graveyard, with "Submit 4", the total mana value picked, and Cancel). Arena's
+# heading is "Choose Option"; this is the heading of Vellum's other graveyard costs.
 prompt-collect-evidence =
-    .title = Collect evidence { $need }.
-    .progress = Mana value { $have }/{ $need }
+    .title = Choose Cards
+    .subtitle = Exile any number of cards with total mana value { $need } or greater.
+    .submit = Submit { $total }
 
 # Arena: SN9QFe2kM4Y 29:52.0, yvNZVakbnrQ 22:50.5 ("Order Cards" over "Drag cards to order them
 # on the bottom of your library."); XQi0k3X_Zu0 5:48.0, AhTcvQ-lQQQ 1:12.5 (`.top`).

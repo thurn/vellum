@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use vellum_card::{Part, Place, Purpose, Shape};
 use vellum_messages::Msg;
 
-use crate::protocol::{CastingCost, DecisionId, Mana, ObjectId, Side, ZoneName};
+use crate::protocol::{CastingCost, DecisionId, EvidenceView, Mana, ObjectId, Side, ZoneName};
 use crate::script::{Arrow, Mark, Subject};
 
 /// The open prompt as its seat sees it: what the decision's pick belongs to, and everything
@@ -315,6 +315,12 @@ pub struct WayDisplay {
     /// The level this Class ability gains, including when the way is dimmed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub level: Option<u8>,
+    /// The evidence the way collects, on a badge over its face.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence: Option<EvidenceView>,
+    /// The way has no caption and keeps its label under its face, as an ability's cost is.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub label_below: bool,
 }
 
 /// The name of a way above its face, with an optional heading and mana symbols.

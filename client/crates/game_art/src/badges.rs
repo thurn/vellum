@@ -1,7 +1,7 @@
 //! What a permanent's badges say: the plaque's power and toughness, loyalty or defense, inked against
 //! the printed numbers, and the count of each kind of counter, as pieces of shaped text.
 
-use vellum_protocol::protocol::{Counter, ObjectView};
+use vellum_protocol::protocol::{Counter, EvidenceView, ObjectView};
 
 use crate::faces::ListedFace;
 use kit_base::tokens::{badge, color};
@@ -98,6 +98,12 @@ pub fn compact_signed(value: i64) -> String {
     if value < 0 { format!("-{body}") } else { body }
 }
 
+/// The evidence badge of a flat card face: "23/6".
+#[must_use]
+pub fn evidence_text(EvidenceView { total, need }: EvidenceView) -> String {
+    format!("{}/{need}", compact_unsigned(total))
+}
+
 /// How a number reads against the one printed on the card.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Tone {
@@ -176,6 +182,16 @@ impl Label {
     pub fn exhaust(left: u8) -> Self {
         let mut label = Self::default();
         label.unsigned_with_tone(u64::from(left), color::GOLD, Tone::Printed);
+        label
+    }
+
+    /// The total mana value a player could collect as evidence, then the number a card needs.
+    #[must_use]
+    pub fn evidence(EvidenceView { total, need }: EvidenceView) -> Self {
+        let mut label = Self::default();
+        label.unsigned_with_tone(total, color::TYPE, Tone::Printed);
+        label.push(SLASH, color::TYPE);
+        label.unsigned_with_tone(u64::from(need), color::TYPE, Tone::Printed);
         label
     }
 

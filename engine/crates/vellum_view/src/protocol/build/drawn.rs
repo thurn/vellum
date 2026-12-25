@@ -107,6 +107,11 @@ impl<'a, L: Layout> Drawing<'a, L> {
         if was.hidden_pick || obs.hidden_picks().contains(slot) {
             return true;
         }
+        // `evidence`: the cards of the graveyard. Whether a card has a cost that collects any is
+        // its own, so one that showed none still shows none.
+        if was.evidence.is_some() {
+            return true;
+        }
         match object.zone() {
             Zone::Battlefield => {
                 // `condition_progress` counts cards in other zones too. Which conditions a

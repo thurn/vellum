@@ -9,6 +9,7 @@ mod costs;
 pub(crate) mod decide;
 mod defined_pt;
 mod event;
+pub(crate) mod evidence;
 mod gift;
 mod hand_keyword;
 mod handling;
