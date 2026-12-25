@@ -1907,5 +1907,24 @@
     "extra": [
       "source"
     ]
+  },
+  "Consuming Ashes": {
+    "reason": "wording",
+    "note": "\"Its mana value is at most 3\" reads the exiled creature as it last existed on the battlefield, which is what \"it had mana value 3 or less\" asks.",
+    "missing": [
+      "had"
+    ],
+    "extra": []
+  },
+  "Nurturing Pixie": {
+    "reason": "wording",
+    "note": "The return has at most one target, so \"if you do\" is true exactly when a permanent was returned this way.",
+    "missing": [
+      "returned",
+      "was"
+    ],
+    "extra": [
+      "if-done"
+    ]
   }
 }

@@ -3229,5 +3229,11 @@
     "card": "Oviya, Automech Artisan",
     "scenario": "generated 11: activate ability 1 with matching card in hand on the battlefield",
     "gap": "XMage asks for one target card from the hand, up to one, with no yes or no before it. The exporter answers a hidden pick from the hand as a yes or no and then a target. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Neutralize the Guards",
+    "scenario": "Neutralize the Guards shrinks only the opponent's creatures, then surveils",
+    "gap": "Forge runs on into the next turn after the surveil picks, so the assertion on the shrunk creature is read after the -1/-1 has ended."
   }
 ]
