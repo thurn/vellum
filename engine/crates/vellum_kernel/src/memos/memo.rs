@@ -129,10 +129,13 @@ pub enum Memo<L: Layout = Small> {
     TurnsUpWhenUsed,
     /// This permanent was a spell that its controller cast, which became it as it resolved:
     /// what "if you cast it" asks ([`vellum_card::Condition::Cast`]). A copy of a spell was
-    /// not cast (see [CR 707.10]): "a copy of a spell isn't cast". Kept only in a game with a
-    /// card that asks ([`crate::Capability::RemembersCast`]).
+    /// not cast (see [CR 707.10]): "a copy of a spell isn't cast". A copy of a card that a
+    /// player casts was (see [CR 707.12]), and it is a token like any copy, so its spell
+    /// keeps this too while it is on the stack. Kept only in a game with a card that asks
+    /// ([`crate::Capability::RemembersCast`]).
     ///
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    /// [CR 707.12]: https://yawgatog.com/resources/magic-rules/#R70712
     Cast,
     /// A Class level (see [CR 717.2b]): "A level is a designation that any permanent can
     /// have." The memo stays with the same object through copy and type changes.
@@ -596,6 +599,7 @@ impl<L: Layout> Memo<L> {
                     | Memo::ManaSpent(_)
                     | Memo::ColorSpent(_, _)
                     | Memo::ManaSpentFrom(_, _)
+                    | Memo::Cast
                     | Memo::CastFrom(_)
                     | Memo::EnteredFrom(_)
                     | Memo::Kicked(_)

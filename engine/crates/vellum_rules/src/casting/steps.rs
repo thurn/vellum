@@ -15,7 +15,7 @@ use crate::mana;
 use crate::profile::Payment;
 use crate::replacement::event::{self, Event, EventKind, Reason, Sink};
 use crate::state::{
-    CastKind, CastStep, Casting, Pending, SpellCast, StackEntry, StackItem, State, Zone,
+    CastKind, CastStep, Casting, Memo, Pending, SpellCast, StackEntry, StackItem, State, Zone,
 };
 use crate::table::{Capability, GameTable};
 
@@ -627,6 +627,12 @@ pub(super) fn finish<L: Layout>(
     } = entry.item
     {
         hit_casting_options(s, t, spell.slot, card, face, costs);
+        // A token that becomes cast is a copy of a card (see CR 707.12), not a copy of a
+        // spell, which "isn't cast" (see CR 707.10) and never comes through here. Being a
+        // token does not say which, so the cast copy remembers that it was cast.
+        if t.can(Capability::RemembersCast) && s.object(spell.slot).is_token() {
+            s.remember(spell.slot, Memo::Cast)?;
+        }
         let cast = Event::Cast {
             spell,
             controller,

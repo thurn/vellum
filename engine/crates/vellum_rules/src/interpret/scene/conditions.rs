@@ -564,14 +564,16 @@ impl<L: Layout> Scene<'_, L> {
     /// that is no copy was, which "enters with eight counters on it if you cast it" asks of a
     /// permanent that has yet to enter (see
     /// [CR 614.12](https://yawgatog.com/resources/magic-rules/#R61412)). A copy of a spell
-    /// "isn't cast" (see [CR 707.10](https://yawgatog.com/resources/magic-rules/#R70710)). A
-    /// spell taken from the player who cast it was not cast by its controller.
+    /// "isn't cast" (see [CR 707.10](https://yawgatog.com/resources/magic-rules/#R70710)), but
+    /// a copy of a card that was cast remembers that it was (see
+    /// [CR 707.12](https://yawgatog.com/resources/magic-rules/#R70712)). A spell taken from
+    /// the player who cast it was not cast by its controller.
     fn was_cast(&self, slot: L::Slot) -> bool {
         let object = self.s.object(slot);
-        self.s.was_cast(slot)
-            || (object.zone() == Zone::Stack
-                && !object.is_token()
-                && self.s.spell_taken_from(slot).is_none())
+        if object.zone() != Zone::Stack {
+            return self.s.was_cast(slot);
+        }
+        (!object.is_token() || self.s.was_cast(slot)) && self.s.spell_taken_from(slot).is_none()
     }
 
     /// Whether there is an object `names` names and every one is a token. The ability's own
