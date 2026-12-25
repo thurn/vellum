@@ -12,7 +12,7 @@ use ignite_core::traits::{BuildFor, BuildResult, Error};
 
 use super::{Built, CheckRun, Checks, OpenTree, RunOptions};
 use crate::build::{
-    OutputLocks, Use, holders, hold_outputs_saying, lock_saying, product_lock, programs,
+    OutputLocks, Use, hold_outputs_saying, holders, lock_saying, product_lock, programs,
 };
 use crate::server::Context;
 

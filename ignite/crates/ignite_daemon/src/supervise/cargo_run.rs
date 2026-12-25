@@ -203,7 +203,11 @@ mod tests {
         let another = crate::build::product_lock(&path).unwrap();
         assert!(matches!(another.try_lock(), Err(TryLockError::WouldBlock)));
         drop(lock);
-        assert!(writer(&path, &second, Some(&tree), &|_| None).unwrap().is_some());
+        assert!(
+            writer(&path, &second, Some(&tree), &|_| None)
+                .unwrap()
+                .is_some()
+        );
         for command in [
             args(&["cargo", "test"]),
             args(&["env", "RUSTFLAGS=-Copt-level=1", "/bin/cargo", "build"]),

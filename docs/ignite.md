@@ -2064,20 +2064,20 @@ Rules for cores:
   same session holds them, the wait's text names it with its handle, family and
   age, says when its results are for files since edited and prints the
   `ignite stop` command; nothing is stopped. Each holder writes a record beside
-  the tree for this (`build/holders.rs`). The host records
-  actual waits while managing a build. The verb process's mirrored “building”
-  status is excluded from wait totals so that time spent compiling does not
-  appear under `other`. `landing-tree` includes a wait for the `staging` lease
-  while another landing pushes, and `landing-turn` is a wait for it during
-  another landing's turn. `verification` is a cloud landing's wait for the fleet
-  to run a check that fails on `staging` too. `shared-build` is time spent
-  waiting for the result of the same build. `build-outputs` is time spent
-  waiting for another build to free overlapping output directories before a
-  different build can run. `lease-build` is the latter wait when speculative
-  prebuilding holds the outputs. Older records use `build-queue` for both
-  sharing and output contention and may include shared speculative builds under
-  `lease-build`. Compare the causes separately when estimating how much time a
-  change to output placement could save.
+  the tree for this (`build/holders.rs`). The host records actual waits while
+  managing a build. The verb process's mirrored “building” status is excluded
+  from wait totals so that time spent compiling does not appear under `other`.
+  `landing-tree` includes a wait for the `staging` lease while another landing
+  pushes, and `landing-turn` is a wait for it during another landing's turn.
+  `verification` is a cloud landing's wait for the fleet to run a check that
+  fails on `staging` too. `shared-build` is time spent waiting for the result of
+  the same build. `build-outputs` is time spent waiting for another build to
+  free overlapping output directories before a different build can run.
+  `lease-build` is the latter wait when speculative prebuilding holds the
+  outputs. Older records use `build-queue` for both sharing and output
+  contention and may include shared speculative builds under `lease-build`.
+  Compare the causes separately when estimating how much time a change to output
+  placement could save.
 
 - A quick command starts at once on one core, without waiting for a grant: one
   whose last five or more runs each used under 2 CPU-seconds, that needs no
