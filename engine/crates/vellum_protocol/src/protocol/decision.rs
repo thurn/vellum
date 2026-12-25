@@ -147,7 +147,9 @@ impl From<CastingOption> for CastingName {
             } => CastingName::Behold,
             CastingOption::Additional { .. }
             | CastingOption::AdditionalForFlash { .. }
-            | CastingOption::ReducingSacrifice { .. } => CastingName::Additional,
+            | CastingOption::ReducingSacrifice { .. }
+            | CastingOption::ReducingExileFromHand { .. }
+            | CastingOption::ReducingTap { .. } => CastingName::Additional,
             CastingOption::Keyed { keyword, .. } => match keyword {
                 CostKeyword::Spectacle => CastingName::Spectacle,
                 CostKeyword::Surge => CastingName::Surge,

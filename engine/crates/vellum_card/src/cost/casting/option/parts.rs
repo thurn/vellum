@@ -177,6 +177,8 @@ impl CastingOption {
             | CastingOption::Conspire
             | CastingOption::Evidence(_)
             | CastingOption::ReducingSacrifice { .. }
+            | CastingOption::ReducingExileFromHand { .. }
+            | CastingOption::ReducingTap { .. }
             | CastingOption::Aftermath => ManaCost::NONE,
         }
     }
@@ -236,6 +238,8 @@ impl CastingOption {
             | CastingOption::Squad(_)
             | CastingOption::Gift
             | CastingOption::ReducingSacrifice { .. }
+            | CastingOption::ReducingExileFromHand { .. }
+            | CastingOption::ReducingTap { .. }
             | CastingOption::Aftermath => &[],
         }
     }

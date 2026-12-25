@@ -3455,9 +3455,12 @@ recordings do not show them.
   attack trigger's picks among other creatures: "Sacrifice any number of
   {what}." Equipment attached together: "Attach any number of {what}." A counter
   removed from each permanent picked: "Remove a {kind} counter from any number
-  of {what}." Each is ended by Submit and the number picked, Submit 0 included.
-  Mana paid and cards exiled as one cost while an ability resolves: "Pay {cost}
-  and exile {most:words} cards to transform {source}?", or "Pay {cost} and exile
+  of {what}." Cards or creatures given up as a spell is cast, for a lower cost:
+  "Exile any number of white cards from your hand.", with the cards in a tray,
+  and "Tap any number of untapped creatures you control.", both with Cancel.
+  Each is ended by Submit and the number picked, Submit 0 included. Mana paid
+  and cards exiled as one cost while an ability resolves: "Pay {cost} and exile
+  {most:words} cards to transform {source}?", or "Pay {cost} and exile
   {most:words} cards?" where it transforms nothing, over "Pay" and "Decline".
 - **Words: assigning damage as though unblocked.** Before combat damage, the
   controller of a blocked creature that may assign damage as though it were

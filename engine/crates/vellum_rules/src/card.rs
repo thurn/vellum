@@ -10,19 +10,19 @@ use crate::fixed::Full;
 
 pub use vellum_card::definition::Shape as CardShape;
 pub use vellum_card::{
-    Abilities, Ability, AbilityIx, AbilityKind, Act, Amount, BasicLandTypes, Behavior, CardDef,
-    CastTerms, CastingIx, CastingKind, CastingKinds, CastingOption, Castings, ChoiceEffect, Choose,
-    Chosen, ChosenKind, Colors, Comparison, Condition, Cost, CostAction, CostPart, Custom,
-    Designation, Door, Drawers, Duration, Effect, ExceptIx, FACE_DOWN, FACE_DOWN_COPY,
-    FACE_DOWN_WARD, Face, FaceAbility, FaceDownWay, FaceIx, Filter, FilterIx, Finish, Found,
-    Governed, GrantIx, Hybrid, INTRINSIC_MANA, KeywordEffect, Keywords, Layer, LayerSpec, Limit,
-    ManaColor, ManaCost, ManaSet, Measure, Modal, Mode, ModeIx, ModePicks, Modification, Node,
-    ObjectAbility, Objects, OneAtATime, OptionKind, OptionTrigger, Part, Place, Players, Prompt,
-    Purpose, PutTo, Quantities, Recipients, Replaced, Replacement, Rewrite, RuleChange, Says,
-    Shape, ShortcutDef, ShortcutOutcome, ShortcutPick, ShortcutStep, Span, SpecIx, Subject,
-    Subtype, SubtypeWords, Subtypes, Supertypes, Taken, Takes, Tally, TargetKind, TargetSpec,
-    TargetTone, TextWord, Timing, Trigger, TriggerEvent, Types, Words, ZoneSet, counter_kinds,
-    mana,
+    Abilities, Ability, AbilityIx, AbilityKind, Act, Amount, AnyNumber, BasicLandTypes, Behavior,
+    CardDef, CastTerms, CastingIx, CastingKind, CastingKinds, CastingOption, Castings,
+    ChoiceEffect, Choose, Chosen, ChosenKind, Colors, Comparison, Condition, Cost, CostAction,
+    CostPart, Custom, Designation, Door, Drawers, Duration, Effect, ExceptIx, FACE_DOWN,
+    FACE_DOWN_COPY, FACE_DOWN_WARD, Face, FaceAbility, FaceDownWay, FaceIx, Filter, FilterIx,
+    Finish, Found, Governed, GrantIx, Hybrid, INTRINSIC_MANA, KeywordEffect, Keywords, Layer,
+    LayerSpec, Limit, ManaColor, ManaCost, ManaSet, Measure, Modal, Mode, ModeIx, ModePicks,
+    Modification, Node, ObjectAbility, Objects, OneAtATime, OptionKind, OptionTrigger, Part, Place,
+    Players, Prompt, Purpose, PutTo, Quantities, Recipients, Replaced, Replacement, Rewrite,
+    RuleChange, Says, Shape, ShortcutDef, ShortcutOutcome, ShortcutPick, ShortcutStep, Span,
+    SpecIx, Subject, Subtype, SubtypeWords, Subtypes, Supertypes, Taken, Takes, Tally, TargetKind,
+    TargetSpec, TargetTone, TextWord, Timing, Trigger, TriggerEvent, Types, Words, ZoneSet,
+    counter_kinds, mana,
 };
 pub use vellum_card::{
     CostKeyword, GrantedKeyword, KeyedGrant, KeyedGrants, ReducedBy, ReducingKeyword,

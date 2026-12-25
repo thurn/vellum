@@ -195,11 +195,13 @@ impl RolloutPolicy {
                     }
                 }),
             }),
-            // Permanents sacrificed for a lower cost: none once the cost can be paid, and until
+            // Objects given up for a lower cost: none once the cost can be paid, and until
             // then the cheapest, tokens first and then those that make no mana.
             DecisionKind::ChooseUpTo
-                if d.prompt.purpose == Purpose::Sacrifice
-                    && vellum_engine::choosing_emerge_sacrifice(obs.shown()) =>
+                if matches!(
+                    d.prompt.purpose,
+                    Purpose::Sacrifice | Purpose::ExileCost | Purpose::TapCost
+                ) && vellum_engine::giving_up_any_number(obs.shown(), t).is_some() =>
             {
                 p.reducing_sacrifice(d, pick)
             }

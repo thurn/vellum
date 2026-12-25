@@ -545,6 +545,10 @@ impl Holes<'_> {
             Purpose::Pair => Said::picks(Msg::prompt_pair_title()).declining(),
             // "Tap three untapped artifacts you control.", a cost that can't be declined.
             Purpose::TapX => Said::picks(Msg::prompt_tap_named_title(what.unwrap_or_default())),
+            // Any number of creatures tapped for a lower cost, ended by Submit 0.
+            Purpose::TapCost if self.does == Does::Emerge && what.is_some() => {
+                Said::picks(Msg::prompt_any_number_tap(what.unwrap_or_default()))
+            }
             // Permanents an effect offers to tap, all of them or none.
             Purpose::TapCost if let Some(what) = what => {
                 Said::picks(Msg::prompt_tap_named_title(what)).declining()
@@ -616,6 +620,10 @@ impl Holes<'_> {
                 |what| Msg::prompt_sacrifice_title(what),
                 Msg::prompt_sacrifice_unnamed(one),
             )),
+            // Any number of cards exiled for a lower cost, ended by Submit 0.
+            Purpose::ExileCost if self.does == Does::Emerge => {
+                Said::picks(Msg::prompt_any_number_exile(what.unwrap_or_default()))
+            }
             // Frog says "Choose 3" over "Exile three cards."; one card is composed on that.
             Purpose::ExileCost if matches!(zone, Some(Zone::Graveyard)) => Said {
                 subtitle: if most <= 1 {

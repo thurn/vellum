@@ -72,7 +72,16 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
         if (keywords.contains(Keywords::DELVE)
             && delve::delve_pays(s, t, funds, player, slot, face, costs, by_symbol, paying))
             || convoke::part_among(keywords).is_some_and(|index| {
-                convoke::convoke_pays(s, t, funds, player, index, by_symbol, paying)
+                convoke::convoke_pays(
+                    s,
+                    t,
+                    funds,
+                    player,
+                    index,
+                    by_symbol,
+                    paying,
+                    Bitboard::EMPTY,
+                )
             })
             || waterbend::card_pays(
                 s,

@@ -71,7 +71,7 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         return Err(Malformed::TooManyCastingOptions);
     }
     let mut kickers = 0u8;
-    let (mut sacrifices, mut reduced) = (0u8, false);
+    let (mut any_number, mut reduced) = (0u8, false);
     let mut i = 0;
     while i < face.casting.len() {
         let refused = if matches!(face.casting[i], CastingOption::Megamorph(_)) {
@@ -92,16 +92,16 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         {
             return Err(Malformed::Cost);
         }
-        // One reducing sacrifice, of at least {1} each, on a mana cost, and no emerge or
+        // One cost reduced by any number of objects, of at least {1} each, on a mana cost, and no emerge or
         // harmonize, whose chosen object is remembered the same way.
-        if let CastingOption::ReducingSacrifice { less, .. } = face.casting[i] {
-            sacrifices += 1;
-            if less == 0 || !face.has_mana_cost || sacrifices > 1 {
+        if let Some(crate::AnyNumber { less, .. }) = face.casting[i].any_number() {
+            any_number += 1;
+            if less == 0 || !face.has_mana_cost || any_number > 1 {
                 return Err(Malformed::Cost);
             }
         }
         reduced |= matches!(face.casting[i], CastingOption::Reduced { .. });
-        if reduced && sacrifices > 0 {
+        if reduced && any_number > 0 {
             return Err(Malformed::Cost);
         }
         if let CastingOption::AdditionalForFlash { cost, parts } = face.casting[i]

@@ -63,6 +63,15 @@ pub(super) fn casting_line(
         CastingOption::ReducingSacrifice { filter, less } => {
             (true, reducing_sacrifice_line(ctx, filter, less))
         }
+        CastingOption::ReducingExileFromHand { filter, less } => {
+            let exiled = format!("exile any number of {}", ctx.cards_in_your_hand(filter));
+            (true, reducing_line(&exiled, less, "card exiled"))
+        }
+        CastingOption::ReducingTap { filter, less } => {
+            let tapped = format!("tap any number of {}", ctx.untapped_you_control(filter));
+            let each = format!("{} tapped", given_up(filter));
+            (true, reducing_line(&tapped, less, &each))
+        }
         CastingOption::Impending { cost, counters } => (
             true,
             format!("Impending {counters}\u{2014}{}", mana_text(cost)),
@@ -329,15 +338,58 @@ fn reduced_line(
 /// ([CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f)).
 fn reducing_sacrifice_line(ctx: &mut Ctx, filter: Filter, less: u8) -> String {
     let noun = ctx.noun(filter, Kind::Permanent);
+    let sacrificed = format!("sacrifice any number of {}", noun.plural(Kind::Permanent));
+    let each = format!("{} sacrificed", given_up(filter));
+    reducing_line(&sacrificed, less, &each)
+}
+
+/// The objects that a spell's caster gives up any number of for a lower cost, as a prompt names
+/// them: "white cards from your hand", "untapped creatures you control". None for permanents to
+/// sacrifice, which the prompt names by their kind.
+pub fn render_given_up(
+    given: vellum_card::AnyNumber,
+    words: &crate::words::Words,
+) -> Option<String> {
+    let mut ctx = Ctx {
+        words: *words,
+        ..Ctx::bare(crate::ability::AbilityKind::Spell)
+    };
+    if matches!(given.action, vellum_card::CostAction::Exile) {
+        Some(ctx.cards_in_your_hand(given.filter))
+    } else if matches!(given.action, vellum_card::CostAction::Tap) {
+        Some(ctx.untapped_you_control(given.filter))
+    } else {
+        None
+    }
+}
+
+impl Ctx {
+    fn cards_in_your_hand(&mut self, filter: Filter) -> String {
+        let cards = self.noun(filter, Kind::Card(None)).plural(Kind::Card(None));
+        format!("{cards} from your hand")
+    }
+
+    fn untapped_you_control(&mut self, filter: Filter) -> String {
+        let permanents = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+        format!("untapped {permanents} you control")
+    }
+}
+
+/// What a cost calls each permanent of `filter` that was given up for it.
+fn given_up(filter: Filter) -> &'static str {
+    if filter == Filter::Types(Types::CREATURE) {
+        "creature"
+    } else {
+        "permanent"
+    }
+}
+
+/// The line of a cost that its caster may `give` up any number of objects to reduce by `less`
+/// for `each`: "exile any number of white cards from your hand", "card exiled".
+fn reducing_line(give: &str, less: u8, each: &str) -> String {
     format!(
-        "As an additional cost to cast this spell, you may sacrifice any number of {}. This \
-         spell costs {{{less}}} less to cast for each {} sacrificed this way.",
-        noun.plural(Kind::Permanent),
-        if filter == Filter::Types(Types::CREATURE) {
-            "creature"
-        } else {
-            "permanent"
-        }
+        "As an additional cost to cast this spell, you may {give}. This spell costs {{{less}}} \
+         less to cast for each {each} this way."
     )
 }
 

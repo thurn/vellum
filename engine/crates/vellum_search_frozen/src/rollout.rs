@@ -394,7 +394,7 @@ impl Policy<'_> {
                 | CastingOption::Offspring(_)
                 | CastingOption::Additional { .. }
                 | CastingOption::Replicate { .. }
-                | CastingOption::ReducingSacrifice { .. }
+                | CastingOption::ReducingSacrifice { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingTap { .. }
                 | CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }
                 | CastingOption::Mutate { .. } => 10,

@@ -338,6 +338,20 @@ pub enum CastingOption {
     /// sacrificed as it is paid. Like replicate it is chosen during the cast, so it makes no
     /// separate way of casting.
     ReducingSacrifice { filter: crate::Filter, less: u8 },
+    /// "As an additional cost to cast this spell, you may exile any number of [filter] cards from
+    /// your hand. This spell costs {less} less to cast for each card exiled this way."
+    /// [`CastingOption::ReducingSacrifice`] with cards exiled for permanents sacrificed. The
+    /// spell itself is on the stack by then
+    /// ([CR 601.2a](https://yawgatog.com/resources/magic-rules/#R6012a)), so it is never one of
+    /// them.
+    ReducingExileFromHand { filter: crate::Filter, less: u8 },
+    /// "As an additional cost to cast this spell, you may tap any number of untapped [filter]
+    /// you control. This spell costs {less} less to cast for each creature tapped this way."
+    /// [`CastingOption::ReducingSacrifice`] with creatures tapped for permanents sacrificed. One
+    /// that came under its controller's control this turn may be tapped, since the cost has no
+    /// tap symbol of that creature's
+    /// ([CR 302.6](https://yawgatog.com/resources/magic-rules/#R3026)).
+    ReducingTap { filter: crate::Filter, less: u8 },
     /// Disguise whose cost is reduced by {1} for each of a number of things: "Disguise {5}{R}.
     /// This cost is reduced by {1} for each instant and sorcery card in your graveyard."
     /// (Fugitive Codebreaker). It is [`CastingOption::Disguise`] in every other way. `less` is
@@ -352,9 +366,11 @@ pub enum CastingOption {
     },
 }
 
+mod any_number;
 mod kind;
 mod parts;
 
+pub use any_number::AnyNumber;
 pub use kind::OptionKind;
 
 pub(super) use parts::DISCARD_INSTEAD_PARTS;
@@ -420,6 +436,8 @@ impl CastingOption {
             | CastingOption::Offspring(_)
             | CastingOption::Replicate { .. }
             | CastingOption::ReducingSacrifice { .. }
+            | CastingOption::ReducingExileFromHand { .. }
+            | CastingOption::ReducingTap { .. }
             | CastingOption::Impending { .. }
             | CastingOption::Rewritten { .. }
             | CastingOption::Evoke { .. }
@@ -481,6 +499,8 @@ impl CastingOption {
             | CastingOption::Offspring(_)
             | CastingOption::Replicate { .. }
             | CastingOption::ReducingSacrifice { .. }
+            | CastingOption::ReducingExileFromHand { .. }
+            | CastingOption::ReducingTap { .. }
             | CastingOption::Impending { .. }
             | CastingOption::Evoke { .. }
             | CastingOption::Dash(_)
@@ -571,6 +591,8 @@ impl CastingOption {
             | CastingOption::Entwine { .. }
             | CastingOption::Squad(_)
             | CastingOption::ReducingSacrifice { .. }
+            | CastingOption::ReducingExileFromHand { .. }
+            | CastingOption::ReducingTap { .. }
             | CastingOption::AdditionalForFlash { .. }
             | CastingOption::Aftermath => {
                 return None;
@@ -593,6 +615,8 @@ impl CastingOption {
             }
             CastingOption::Gift
             | CastingOption::ReducingSacrifice { .. }
+            | CastingOption::ReducingExileFromHand { .. }
+            | CastingOption::ReducingTap { .. }
             | CastingOption::Kicker { .. }
             | CastingOption::Offspring(_)
             | CastingOption::Impending { .. }

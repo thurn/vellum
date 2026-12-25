@@ -395,6 +395,7 @@ impl Objects {
             .then(|| Tabs::both_graveyards(table, &tray, (prompt.title.clone(), Msg::default())))
             .flatten();
         let limit = limits::Limit::open(table, &eligible);
+        let any_number = matches!(limit, limits::Limit::AnyNumber);
         let all = u16::try_from(limit.picks(&eligible)).unwrap_or(u16::MAX);
         let most = table.record.most.max(1).min(all);
         let picked = if purpose == Purpose::Untap {
@@ -426,7 +427,7 @@ impl Objects {
                 Opens::Picks
             },
             ends,
-            confirmed: costs::waits_for_button(purpose, decision.cancellable),
+            confirmed: any_number || costs::waits_for_button(purpose, decision.cancellable),
             pile: None,
             friendly: None,
             aim: None,
@@ -436,7 +437,7 @@ impl Objects {
             confirm: prompt.words.confirm.clone(),
             several: prompt.words.counted.clone(),
             decline: prompt.words.decline.clone(),
-            cancel: (costs::may_cancel(purpose) && decision.cancellable)
+            cancel: ((any_number || costs::may_cancel(purpose)) && decision.cancellable)
                 .then(|| prompt.words.cancel.clone()),
             may_target: false,
         }
@@ -517,7 +518,8 @@ impl Objects {
         if matches!(
             self.purpose,
             Purpose::TapCost | Purpose::TapX | Purpose::MaySacrifice
-        ) && picked != usize::from(self.most)
+        ) && !matches!(self.limit, limits::Limit::AnyNumber)
+            && picked != usize::from(self.most)
         {
             return false;
         }
