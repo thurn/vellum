@@ -2529,7 +2529,6 @@ inputs = [
   "data/audio/manifest.json",
   "data/audio/loops.json",
   "docs/sample-decks/**",
-  "tools/src/vellum_tools/cache_prune.py",
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/ignite/client.py",

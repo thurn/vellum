@@ -52,7 +52,7 @@ pub(in crate::prompts) fn stepper(prompt: &PromptView, input: &HudIn) -> Option<
         return None;
     };
     if !symbols.is_empty() {
-        return Some(cost_row(symbols));
+        return Some(cost_row(symbols, input.font_scale));
     }
     let words = &input.words;
     let detail = detail.as_ref().map(|detail| words.format(detail));
@@ -288,8 +288,10 @@ fn stepper_size(
 /// A cost symbol by symbol, as Arena's "Select Cost" draws it (`g_Oit-lEcs4 10:46`): a symbol
 /// only mana pays is drawn as itself, and a Phyrexian symbol is a button that shows how it is
 /// paid now, its color's symbol for mana or the Phyrexian symbol for 2 life, and switches it
-/// when pressed. A symbol that cannot switch cannot be pressed.
-fn cost_row(symbols: &[CostSymbol]) -> Controls {
+/// when pressed. A symbol that cannot switch cannot be pressed. At a large `font_scale` a symbol
+/// is taller than the least size of its button, and the row's height counts it, so that the dock
+/// leaves room for its words under the card on the stack.
+fn cost_row(symbols: &[CostSymbol], font_scale: f32) -> Controls {
     let mut phyrexian = 0;
     let element = row()
         .name("cost")
@@ -325,8 +327,10 @@ fn cost_row(symbols: &[CostSymbol]) -> Controls {
         }));
     #[expect(clippy::cast_precision_loss, reason = "a cost has a few symbols")]
     let width = symbols.len() as f32 * (size::ICON_BUTTON + space::S);
+    let symbol =
+        type_style::TITLE.size * type_style::TITLE.line_height * font_scale + 2.0 * size::BORDER;
     Controls {
         element,
-        size: (width, size::ICON_BUTTON),
+        size: (width, size::ICON_BUTTON.max(symbol)),
     }
 }

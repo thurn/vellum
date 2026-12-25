@@ -8,6 +8,7 @@ use kit_scene::hit::intersection;
 use kit_ui::element::{Anchor, Element, holder};
 use vellum_protocol::prompt::{ButtonId, PromptButton};
 
+use super::pill::wrapped_lines;
 use super::{Controls, PromptSlots, table_rows};
 use crate::hud::placement_scene::PlacementScene;
 use crate::hud::placement_scene::{Group, inset, rect};
@@ -122,6 +123,44 @@ pub(super) fn cancel_in_dock(
     })
 }
 
+/// The most lines a label is wrapped onto: a button's height holds three in the least type.
+const MOST_LABEL_LINES: u16 = 3;
+
+/// How much smaller each type size tried for a wrapped label is than the one before, in points.
+const TYPE_STEP: f32 = 0.5;
+
+/// Wraps `button`'s label in a button `width` wide with `padding` at each side. The label takes
+/// the largest type in which its longest word fits on a line and its lines fit in the button's
+/// height, and no smaller type than the profile allows. The sizes tried are the drawn ones, which
+/// include the player's font scale.
+fn wrap_label(slots: &PromptSlots, mut button: Element, width: f32, padding: f32) -> Element {
+    let height = slots.dock.height;
+    let line_height = button.style.text.line_height;
+    let room = width - 2.0 * padding;
+    let label = button.text.as_deref().unwrap_or_default();
+    let fits = |size: f32| {
+        let lines = wrapped_lines(label, room, size, &slots.metrics);
+        lines <= usize::from(MOST_LABEL_LINES)
+            && lines as f32 * size * line_height <= height
+            && label
+                .split_whitespace()
+                .all(|word| slots.metrics.text_width(word, size) <= room)
+    };
+    let most = (button.style.text.size * slots.font_scale).min(height / (2.0 * line_height));
+    let size = std::iter::successors(Some(most), |size| Some(size - TYPE_STEP))
+        .take_while(|&size| size > slots.text_points)
+        .find(|&size| fits(size))
+        .unwrap_or(slots.text_points);
+    let lines = (1..MOST_LABEL_LINES)
+        .take_while(|&lines| f32::from(lines + 1) * size * line_height <= height)
+        .count() as u16
+        + 1;
+    button.style.padding = [0.0, padding, 0.0, padding];
+    button.style.fit = false;
+    button.style.text.size = size / slots.font_scale;
+    button.line_clamp(lines)
+}
+
 fn right_of(bounds: Rect, obstacles: impl IntoIterator<Item = Rect>, gap: f32) -> Rect {
     let x = obstacles
         .into_iter()
@@ -131,45 +170,18 @@ fn right_of(bounds: Rect, obstacles: impl IntoIterator<Item = Rect>, gap: f32) -
     rect(x, bounds.y, bounds.right() - x, bounds.height)
 }
 
-/// About how many lines `label` wraps onto, between words, in `room` at type `size`.
-fn lines(slots: &PromptSlots, label: &str, size: f32, room: f32) -> usize {
-    let space = slots.metrics.text_width(" ", size);
-    let (mut lines, mut used) = (1, 0.0);
-    for word in label.split_whitespace() {
-        let word = slots.metrics.text_width(word, size);
-        if used > 0.0 && used + space + word > room {
-            lines += 1;
-            used = word;
-        } else {
-            used += if used > 0.0 { space + word } else { word };
-        }
-    }
-    lines
-}
-
 fn fit_label(slots: &PromptSlots, mut button: Element, width: f32) -> Element {
     button.style.width = Some(width);
     button.style.padding = [0.0, space::S, 0.0, space::S];
     button.style.fit_least = slots.text_points;
-    if button.text.as_deref().is_some_and(|label| {
-        slots.metrics.text_width(label, slots.text_points) + 2.0 * space::S > width
-    }) {
-        button.style.fit = false;
-        let two_lines = slots.dock.height / (2.0 * slots.font_scale);
-        button.style.text.size = button.style.text.size.min(two_lines);
-        let size = button.style.text.size;
-        let room = width - 2.0 * space::S;
-        // A long card name needs a third line, in type small enough for three to fit.
-        if button
-            .text
-            .as_deref()
-            .is_some_and(|label| lines(slots, label, size * slots.font_scale, room) > 2)
-        {
-            button.style.text.size = size.min(slots.dock.height / (3.75 * slots.font_scale)); // scene-literals: 3.75 fits three lines and their leading.
-            button = button.line_clamp(3);
-        } else {
-            button = button.line_clamp(2);
-        }
+    // The layout enlarges `fit_least` by the player's font scale with the rest of the label.
+    let least = slots.text_points * slots.font_scale;
+    if button
+        .text
+        .as_deref()
+        .is_some_and(|label| slots.metrics.text_width(label, least) + 2.0 * space::S > width)
+    {
+        button = wrap_label(slots, button, width, space::S);
     }
     // A payment's button holds its words and the amount as two lines of their own. Each shrinks
     // to the button's width, since a line that wrapped would run past the button's edges.
@@ -234,21 +246,10 @@ pub(super) fn narrow_amount(slots: &PromptSlots, more: &mut Element, by: f32) {
     }
     let amount = &mut stepper.children[at];
     *amount = fit_label(slots, std::mem::replace(amount, holder()), narrowed);
-    // A wrapped label breaks between words only, so its longest word sets its type size, and
-    // it takes the whole button: a long word has no room to spare for padding.
-    if !amount.style.fit
-        && let Some(label) = amount.text.as_deref()
-    {
-        amount.style.padding = [0.0; 4];
-        let size = amount.style.text.size;
-        let word = label
-            .split_whitespace()
-            .map(|word| slots.metrics.text_width(word, size * slots.font_scale))
-            .fold(0.0, f32::max);
-        if word > narrowed {
-            amount.style.text.size =
-                (size * narrowed / word).max(slots.text_points / slots.font_scale);
-        }
+    // A wrapped label breaks between words only, and it takes the whole button: a long word
+    // has no room to spare for padding.
+    if !amount.style.fit {
+        *amount = wrap_label(slots, std::mem::replace(amount, holder()), narrowed, 0.0);
     }
 }
 
@@ -392,7 +393,7 @@ pub(super) fn fit(
         narrow_amount(slots, more, original_width - placed.width);
     } else if slot >= 7 || narrowed.is_some() {
         let placed = narrowed.unwrap_or(placed);
-        wrap_buttons(more, placed.width, slots.metrics.button_text);
+        wrap_buttons(slots, more, placed.width);
     } else if buttons_only && slot == 0 && placed.width < original_width {
         more.style.width = Some(placed.width);
         for button in &mut more.children {
@@ -431,14 +432,12 @@ fn clear_of_orb(slots: &PromptSlots, placed: Rect, buttons_only: bool) -> Option
     })
 }
 
-/// Keeps labels readable in a narrowed stack `width` wide: the words shrink to two thirds of
-/// `text_size` and wrap onto up to three lines, which a long card name needs.
-fn wrap_buttons(more: &mut Element, width: f32, text_size: f32) {
+/// Keeps labels readable in a narrowed stack `width` wide: the words shrink and wrap onto up to
+/// three lines, which a long card name needs.
+fn wrap_buttons(slots: &PromptSlots, more: &mut Element, width: f32) {
     more.style.width = Some(width);
     for button in &mut more.children {
-        button.style.fit = false;
-        button.style.text.size = text_size * (2.0 / 3.0); // scene-literals: 3.0 gives the wrapped lines room in the button.
-        *button = std::mem::replace(button, holder()).line_clamp(3);
+        *button = wrap_label(slots, std::mem::replace(button, holder()), width, space::S);
     }
 }
 

@@ -199,6 +199,7 @@ digest_inputs = [
   "tools/src/vellum_tools/xmage_behold.py",
   "tools/src/vellum_tools/xmage_chosen_x.py",
   "tools/src/vellum_tools/xmage_assert.py",
+  "tools/src/vellum_tools/xmage_automatic.py",
   "tools/src/vellum_tools/xmage_choices.py",
   "tools/src/vellum_tools/lent_facts.py",
   "tools/src/vellum_tools/oracle_errors.py",
@@ -230,7 +231,6 @@ digest_inputs = [
   "tools/src/vellum_tools/xmage_rooms.py",
   # `xmage_java` imports these two inside a function, so only a closure that follows imports
   # in functions finds them (tools/tests/test_ignite_inputs.py).
-  "tools/src/vellum_tools/xmage_automatic.py",
   "tools/src/vellum_tools/xmage_ring.py",
   "tools/src/vellum_tools/xmage_start.py",
   "tools/src/vellum_tools/xmage_stack.py",

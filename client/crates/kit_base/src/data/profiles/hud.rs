@@ -82,8 +82,8 @@ pub struct FloatingPrompt {
     #[serde(deserialize_with = "nonnegative")]
     pub pill_padding: f32,
     /// The font scales tried, in this order, for a question that has no room beside the cards at
-    /// the player's larger one.
-    pub pill_smaller_text: [f32; 3],
+    /// the player's own.
+    pub pill_smaller_text: [f32; 4],
 }
 
 impl FloatingPrompt {

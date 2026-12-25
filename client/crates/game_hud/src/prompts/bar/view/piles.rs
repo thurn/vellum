@@ -105,7 +105,7 @@ fn fit_between(
     subtitle: Option<(&str, f32, f32)>,
     (line, padding): (f32, f32),
 ) -> Option<Between> {
-    let wrapped = text_scales(slots).find_map(|scale| {
+    let wrapped = text_scales(slots, subtitle.is_some()).find_map(|scale| {
         let text_height = wrapped_height(slots, gap, asks, subtitle, (line, padding), scale)?;
         Some(Between {
             gap,
@@ -188,8 +188,9 @@ pub(super) fn under_piles(
         let height = words_height(words, width, scale, slots);
         (width >= least).then_some((rect(left, top, width, height), scale))
     };
-    text_scales(slots)
+    let scales = || text_scales(slots, words.1.is_some());
+    scales()
         .filter_map(placed)
         .find(|(bounds, _)| bounds.bottom() <= slots.asked.bottom())
-        .or_else(|| text_scales(slots).filter_map(placed).last())
+        .or_else(|| scales().filter_map(placed).last())
 }

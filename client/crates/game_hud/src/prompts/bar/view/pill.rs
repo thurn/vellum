@@ -269,13 +269,19 @@ fn on_table(
     let clear = pill_slot(scene, slots, words, (preferred, needed), word_width);
     if clear.is_none() {
         // A question with no line under it may shrink further, down to the least text size, as in
-        // a locale whose reminder text runs long.
+        // a locale whose reminder text runs long. A question of many lines is tried only where no
+        // text size leaves room for a shorter one.
+        let subtitle = words.1.is_some();
         let floor = slots.text_points / slots.metrics.pill_text;
-        let further = Some(floor).filter(|&scale| words.1.is_none() && scale < slots.font_scale);
-        let fitted = text_scales(slots).chain(further).find_map(|scale| {
-            let least = min_width * scale / slots.font_scale;
-            let room = beside::place(scene, slots, controls, words, (least, scale))?;
-            Some((room, Some(scale)))
+        let further = Some(floor).filter(|&scale| !subtitle && scale < slots.font_scale);
+        let fitted = beside::LINES.into_iter().find_map(|lines| {
+            text_scales(slots, subtitle)
+                .chain(further)
+                .find_map(|scale| {
+                    let least = min_width * scale / slots.font_scale;
+                    let room = beside::place(scene, slots, controls, words, (least, scale), lines)?;
+                    Some((room, Some(scale)))
+                })
         });
         if let Some(fitted) = fitted {
             return fitted;
@@ -352,11 +358,21 @@ fn pill_span(asks: &str, place: PillPlace, slots: &PromptSlots<'_>) -> (f32, f32
 }
 
 /// The font scales the pill's words may take, the player's own first and then the smaller ones
-/// that the profile allows where the player's leaves no room.
-pub(super) fn text_scales(slots: &PromptSlots<'_>) -> impl Iterator<Item = f32> {
+/// that the profile allows where the player's leaves no room. None takes the pill's least type,
+/// which is the line under the title where the pill has a `subtitle`, below the least text size
+/// the phone allows.
+pub(super) fn text_scales(slots: &PromptSlots<'_>, subtitle: bool) -> impl Iterator<Item = f32> {
     let own = slots.font_scale;
+    let title = slots.metrics.pill_text;
+    let least = if subtitle {
+        title.min(slots.subtitle_size())
+    } else {
+        title
+    };
+    let readable = slots.text_points / least;
     let smaller = slots.metrics.pill_smaller_text.into_iter();
-    std::iter::once(own).chain(smaller.filter(move |scale| *scale < own))
+    std::iter::once(own)
+        .chain(smaller.filter(move |&scale| scale < own && scale >= readable - f32::EPSILON))
 }
 
 /// Held cards shade the battlefield. A casting chooser keeps its heading beside the life orb
@@ -614,7 +630,7 @@ fn left_of_phase(bounds: Rect, tall: f32, slots: &PromptSlots) -> Rect {
 }
 
 /// Estimates how many lines `text` wraps to inside `inner` width at font size `size`.
-fn wrapped_lines(
+pub(super) fn wrapped_lines(
     text: &str,
     inner: f32,
     size: f32,

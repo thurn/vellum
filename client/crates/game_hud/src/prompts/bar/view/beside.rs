@@ -9,8 +9,8 @@ use super::PromptSlots;
 use super::pill::words_height;
 use crate::hud::placement_scene::{Group, PlacementScene, rect};
 
-/// The most lines of a question that a narrow pill is laid out on.
-const MOST_LINES: usize = 5;
+/// The most lines of a question that a pill is laid out on, in the order tried.
+pub(super) const LINES: [usize; 2] = [5, 8];
 
 /// Where the prompt bar's controls stand when the pill is placed.
 pub(super) struct Controls {
@@ -24,7 +24,7 @@ pub(super) struct Controls {
 }
 
 /// A free box near the middle band that holds `words`, a question and the line under it with its
-/// size, on as many lines as they take there at `font_scale`. Where the rows leave no such box, the pill may cover
+/// size, on as many lines as they take there at `font_scale`, up to `most_lines`. Where the rows leave no such box, the pill may cover
 /// permanents, whose faces a player can open, but never the cards on the stack.
 pub(super) fn place(
     scene: &PlacementScene,
@@ -32,6 +32,7 @@ pub(super) fn place(
     controls: &Controls,
     words: (&str, Option<(&str, f32)>),
     (min_width, font_scale): (f32, f32),
+    most_lines: usize,
 ) -> Option<Rect> {
     let band = slots.middle;
     let gap = slots.metrics.asked_gap;
@@ -77,6 +78,7 @@ pub(super) fn place(
             obstacles,
             words,
             (min_width, font_scale),
+            most_lines,
         )
     };
     find(&all).or_else(|| find(&fixed))
@@ -91,6 +93,7 @@ fn nearest(
     obstacles: &[Rect],
     words: (&str, Option<(&str, f32)>),
     (min_width, font_scale): (f32, f32),
+    most_lines: usize,
 ) -> Option<Rect> {
     let height = |width: f32| words_height(words, width, font_scale, slots);
     let line = slots.metrics.pill_text * font_scale * type_style::TITLE.line_height;
@@ -99,7 +102,7 @@ fn nearest(
     let least = min_width.max(slots.metrics.button_min_width);
     let one_line = height(slots.pill_width(words.0).max(slots.bar.width));
     let mut best: Option<Rect> = None;
-    for extra in 0..MOST_LINES {
+    for extra in 0..most_lines {
         let tall = one_line + line * extra as f32;
         let edges = obstacles
             .iter()
