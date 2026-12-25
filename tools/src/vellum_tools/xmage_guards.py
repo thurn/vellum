@@ -650,7 +650,7 @@ def refuse_card_bugs(setup: Json, actions: list[Json]) -> None:
             zone
             for player in cast(list[Json], setup["players"])
             for zone in ("Graveyard", "Exile")
-            if card in player.get(zone.lower(), [])
+            if card in cast(list[str], player.get(zone.lower(), []))
         }
         if bug.get("sacrifices_nothing_as_it_leaves") and any(
             a["assert"] == "Count"
