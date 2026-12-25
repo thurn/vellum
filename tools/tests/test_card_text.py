@@ -667,3 +667,38 @@ def test_milled_cards_type_order_and_its_power_are_phrasing(
 ) -> None:
     diff = Diff(lines=[], causes=[], pairs=[(oracle, rendered)])
     assert card_words.difference(diff).same
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "Other Elves you control get +1/+1.",
+            "Other Elf creatures you control get +1/+1.",
+        ),
+        (
+            "Other Clerics you control get +1/+1.",
+            "Other Cleric creatures you control get +1/+1.",
+        ),
+        (
+            "Other Soldiers you control get +1/+1.",
+            "Other Soldier creatures you control get +1/+1.",
+        ),
+        (
+            "~ deals X damage to any target, where X is the number of lands you control.",
+            "~ deals damage equal to the number of lands you control to any target.",
+        ),
+        (
+            "Each creature gets -1/-1 until end of turn.",
+            "All creatures get -1/-1 until end of turn.",
+        ),
+        (
+            "Draw cards equal to the number of instant cards in your graveyard.",
+            "Draw a card for each instant card in your graveyard.",
+        ),
+    ],
+)
+def test_counts_and_groups_said_two_ways_have_the_same_words(
+    oracle: str, rendered: str
+) -> None:
+    assert card_words.difference(compared(oracle, rendered)).same

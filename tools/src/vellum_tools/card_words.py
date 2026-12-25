@@ -375,6 +375,11 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\b(draws?) a card for each ([\w+/-]+) counter on\b",
         r"\1 a number of cards equal to the number of \2 counters on",
     ),
+    # "Other Elves you control" is rendered "other Elf creatures you control" by some
+    # definitions, and likewise for Clerics and Soldiers. Only the plural, so "an Elf creature
+    # card" keeps its words.
+    (r"\b(?:elves|elf creatures)\b", "elf"),
+    (r"\b(cleric|soldier) creatures\b", r"\1"),
 ]
 
 # "2", "+1/+1", "-X/-X", "X" and "{2}".
