@@ -196,6 +196,9 @@ class Build:
     # already says "you may" itself (a hidden choice), so compose adds no `may(..)`.
     optional: bool = False
     chose_itself: bool = False
+    # The `multi_target` counts of the link being read, which a reader of objects chosen
+    # as it resolves takes by setting this to None.
+    chosen_counts: TargetCounts | None = None
     # The Oracle lines an ability's reader found it to say, where they are more than Phase's
     # description of it: a modal ability's header and "•" lines. Set for one attempt.
     said: str = ""

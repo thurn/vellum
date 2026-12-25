@@ -69,6 +69,8 @@ def effect(
     before = len(build.targets)
     build.scope = Scope(duration, up_to, keyword, all_players, several is not None)
     build.consumer = kind
+    # An ability that this effect grants is read by a call inside this one.
+    outer_counts, build.chosen_counts = build.chosen_counts, several
     chosen: Reader | None = None
     for choose in EFFECT_CHOICES:
         chosen = choose(kind, code, build) or chosen
@@ -80,7 +82,9 @@ def effect(
     else:
         result = reader(code, build)
     code.finish()
-    if several is not None:
+    untaken = build.chosen_counts is not None
+    build.chosen_counts = outer_counts
+    if several is not None and untaken:
         TARGET_SETS.reader(kind)(build, before, several)
     build.chain.append(kind)
     build.links.append(
