@@ -3981,5 +3981,23 @@
     "card": "Kaito, Dancing Shadow",
     "scenario": "After a creature is returned, two loyalty abilities are activated",
     "gap": "Forge asks which creature to return, if any, in one question, where Vellum asks whether to return one and then which. The harness uses the yes and has no question left for the creature. With one creature to return, Forge plays the ability."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Invasion of Amonkhet",
+    "scenario": "generated 12: play a land on the battlefield",
+    "gap": "The exporter queues an answer of No to Lazotep Convert's optional copy that XMage never asks for, so XMage reports an unused choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Invasion of Segovia",
+    "scenario": "generated 102: reach P0's End on the battlefield transformed",
+    "gap": "While Caetus's end step trigger takes its targets, Forge offers only Caetus and Grizzly Bears, and the script's next pick is Wetland Sambar."
+  },
+  {
+    "oracle": "forge",
+    "card": "Invasion of Vryn",
+    "scenario": "generated 7: activate ability 0 in response to Oust on the battlefield transformed",
+    "gap": "The Forge game ends before the script answers the new target of the copied Oust."
   }
 ]
