@@ -200,6 +200,7 @@ impl Ctx {
             | Amount::Devotion { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
+            | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
             | Amount::StartingLife(_)
             | Amount::Tally(..)
@@ -279,6 +280,7 @@ impl Ctx {
             | Amount::Devotion { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
+            | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
             | Amount::StartingLife(_)
             | Amount::Tally(..)
@@ -410,6 +412,7 @@ impl Ctx {
                         | Amount::Most(..)
                         | Amount::Fewest(..)
                         | Amount::Speed(_)
+                        | Amount::CompletedDungeonsDistinct(_)
                         | Amount::PlayerCount(_)
                         | Amount::StartingLife(_)
                         | Amount::Tally(..)
@@ -690,6 +693,7 @@ impl Ctx {
                 | Amount::Devotion { .. }
                 | Amount::If { .. }
                 | Amount::Speed(_)
+                | Amount::CompletedDungeonsDistinct(_)
                 | Amount::PlayerCount(_)
                 | Amount::StartingLife(_)
                 | Amount::Tally(..)
@@ -772,6 +776,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Most(..)
             | Amount::Fewest(..)
             | Amount::Speed(_)
+            | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
             | Amount::StartingLife(_)
             | Amount::Tally(..)

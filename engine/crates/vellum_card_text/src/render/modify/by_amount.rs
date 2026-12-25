@@ -185,6 +185,15 @@ impl Ctx {
                 self.possessive(players)
             );
         }
+        // "+2/+2 for each differently named dungeon you've completed".
+        let (n, one) = match power {
+            Amount::Times(n, of) => (n, *of),
+            other => (1, other),
+        };
+        if let Amount::CompletedDungeonsDistinct(players) = one {
+            let who = self.has_completed(players);
+            return format!("+{n}/+{n} for each differently named dungeon {who}");
+        }
         if power == Amount::X {
             return "+X/+X".to_owned();
         }

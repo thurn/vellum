@@ -41,6 +41,9 @@ impl Ctx {
                 format!("{} or {attached} attached to it", self.this)
             }
             TriggerSources::ThisOrYourEmblem => format!("{} or an emblem you own", self.this),
+            TriggerSources::DungeonRoomsYouOwn => {
+                return "room abilities of dungeons you own trigger an additional time".to_owned();
+            }
         };
         let cause = match cause {
             TriggerCause::Any => {

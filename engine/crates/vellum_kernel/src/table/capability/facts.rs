@@ -490,6 +490,9 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
             {
                 reads.push((Count::ArtifactActivations, Span::ThisTurn));
             }
+            if super::rule_facts::caps_ventures(ability) {
+                read_this_turn(&mut reads, Count::Ventures);
+            }
             let mut seen = false;
             ability.walk(&mut tally_reader(&mut reads, &mut seen));
             // The rule changes in force for each player are found with the layers.

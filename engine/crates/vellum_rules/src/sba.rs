@@ -60,7 +60,11 @@ fn check_with<L: Layout>(
         return Ok(true);
     }
     layers::refresh(s, t, sink)?;
-    let dungeons = t.can(Capability::BeforeStateActions) && before_state_actions(s, t, sink)?;
+    let before = if t.can(Capability::BeforeStateActions) {
+        before_state_actions(s, t, sink)?
+    } else {
+        Before::default()
+    };
     let (mut graveyard, tokens, legendary) = doomed(s, t);
     // One table test skips these scans in games without these state-based actions.
     let extra = if t.can_any([
@@ -100,22 +104,33 @@ fn check_with<L: Layout>(
             return Ok(true);
         }
         s.reset_state_based_checks();
-        return Ok(dungeons || annihilated);
+        // See CR 309.6: a finished dungeon leaves the game once nothing else happens.
+        let completed = before.dungeons && crate::game::dungeon::complete_finished(s, t)?;
+        return Ok(before.acted || completed || annihilated);
     }
     perform(s, t, sink, graveyard, tokens, extra, legends, chosen)
+}
+
+/// What [`before_state_actions`] did, and what it leaves for the end of the check.
+#[derive(Default)]
+struct Before {
+    /// Whether it performed an action.
+    acted: bool,
+    /// Whether the game has dungeons, so one may be finished.
+    dungeons: bool,
 }
 
 /// Makes it day or night and transforms the permanents whose face does not match it, which is
 /// no state-based action but happens at once (see CR 702.145c). Checks Ascend before state
 /// triggers and state-based actions read the battlefield, and performs the actions that change
-/// no object's place: a finished dungeon leaving the game and a player's first speed. Returns whether any of those was performed.
+/// no object's place: a player's first speed.
 #[cold]
 #[inline(never)]
 fn before_state_actions<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-) -> Result<bool, Full> {
+) -> Result<Before, Full> {
     if t.can(Capability::DayNight) {
         crate::turn::day_night::settle(s, t, sink)?;
     }
@@ -152,9 +167,10 @@ fn before_state_actions<L: Layout>(
     crate::stack::trigger::match_states(s, t)?;
     // See CR 704.5aa: a speed changes no object, so it is set as it is found.
     let started = t.can(Capability::Speed) && crate::game::speed::starts(s, t, sink)?;
-    // See CR 309.6: a finished dungeon leaves the game. It changes no object, so it is
-    // performed as it is found, in the same check as the actions below.
-    Ok((t.can(Capability::Dungeons) && crate::game::dungeon::complete_finished(s, t)?) || started)
+    Ok(Before {
+        acted: started,
+        dungeons: t.can(Capability::Dungeons),
+    })
 }
 
 /// Removes +1/+1 and -1/-1 counters in pairs ([CR 704.5q]): "If a permanent has both a +1/+1

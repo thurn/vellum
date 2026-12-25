@@ -47,6 +47,7 @@ pub mod combat_and_exile;
 pub mod combat_costs;
 pub mod combat_damage_dealt;
 pub mod combat_roles;
+mod completed_dungeons;
 mod constrained_choices;
 pub mod continuous;
 pub mod control_changes;
@@ -358,6 +359,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     devotion::BY_CARD,
     do_once::BY_CARD,
     dungeons::BY_CARD,
+    completed_dungeons::BY_CARD,
     checks_and_targeting::BY_CARD,
     either_payment::BY_CARD,
     energy::BY_CARD,

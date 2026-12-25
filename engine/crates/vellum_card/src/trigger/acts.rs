@@ -252,6 +252,13 @@ crate::bit_kinds! {
         ///
         /// [CR 606.2]: https://yawgatog.com/resources/magic-rules/#R6062
         ActivatesLoyalty,
+        /// A player completes a dungeon ([CR 309.7]): "A player completes a dungeon as that
+        /// dungeon card is removed from the game." Raised once for each dungeon, whether its owner
+        /// ventured on from its last room or it left the game because that room's ability had
+        /// left the stack. Varis, Silverymoon Ranger's and Dungeon Crawler's.
+        ///
+        /// [CR 309.7]: https://yawgatog.com/resources/magic-rules/#R3097
+        CompletesDungeon,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u32;
@@ -292,7 +299,8 @@ impl Act {
             | Act::ShuffleLibrary
             | Act::Enlists
             | Act::ActivatesNinjutsu
-            | Act::ActivatesLoyalty => None,
+            | Act::ActivatesLoyalty
+            | Act::CompletesDungeon => None,
         }
     }
 
@@ -325,6 +333,7 @@ impl Acts {
         .or(Acts::of(Act::ShuffleLibrary))
         .or(Acts::of(Act::ActivatesNinjutsu))
         .or(Acts::of(Act::ActivatesLoyalty))
+        .or(Acts::of(Act::CompletesDungeon))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =
@@ -416,6 +425,13 @@ impl Trigger {
     /// return this card from your graveyard to your hand".
     pub const fn proliferates(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::Proliferates))
+    }
+
+    /// "Whenever [whose] complete a dungeon" ([`Act::CompletesDungeon`]): Varis, Silverymoon
+    /// Ranger's. With `in_zones(ZoneSet::GRAVEYARD)` on its ability, Dungeon Crawler's "Whenever
+    /// you complete a dungeon, you may return this card from your graveyard to your hand".
+    pub const fn completes_dungeon(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::CompletesDungeon))
     }
 
     /// "Whenever you forage" (see CR 701.61a).

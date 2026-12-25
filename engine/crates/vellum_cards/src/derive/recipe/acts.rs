@@ -162,6 +162,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::Discovers
         | Act::Proliferates
         | Act::ShuffleLibrary
+        | Act::CompletesDungeon
         | Act::Enlists => None,
     }
 }

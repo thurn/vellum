@@ -314,6 +314,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::EnteringCausesNoTriggersOf { .. }
         | Governed::OfPermanents { .. }
         | Governed::GetCounters(_)
+        | Governed::VentureCap(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }

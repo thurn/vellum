@@ -376,6 +376,7 @@ impl Scope<'_> {
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
             | Amount::Speed(players)
+            | Amount::CompletedDungeonsDistinct(players)
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::DamageDealtByThisToPlayerThisTurn(players)

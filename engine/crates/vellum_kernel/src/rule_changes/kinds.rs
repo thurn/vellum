@@ -51,6 +51,7 @@ impl RuleKind {
                 | RuleKind::FirstEquipIsFree
                 | RuleKind::CantGetCounters
                 | RuleKind::CantTargetGraveyardCards
+                | RuleKind::VentureCap
         )
     }
 

@@ -33,6 +33,13 @@ pub(super) fn spell_cap_neighbours(spells: Filter, limit: u8) -> Neighbours<Gove
     out
 }
 
+/// The neighbours of a limit on venturing: one more or one fewer venture each turn.
+pub(super) fn venture_cap_neighbours(limit: u8) -> Neighbours<Governed> {
+    costs::unsigned(limit)
+        .map(|limit| (limit.to_string(), Governed::VentureCap(limit)))
+        .collect()
+}
+
 /// The neighbours of a limit on untapping: one more or one fewer permanent, but never none, which
 /// the definition check refuses, and the filter's.
 pub(super) fn untap_limit_neighbours(permanents: Filter, limit: u8) -> Neighbours<Governed> {

@@ -490,6 +490,9 @@ pub enum RuleKind {
     ///
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     CantTargetGraveyardCards,
+    /// Some players can't venture into the dungeon more than a number of times each turn (see
+    /// CR 701.49). Asked as an instruction would have a player venture.
+    VentureCap,
 }
 
 impl RuleKind {
@@ -497,5 +500,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CantTargetGraveyardCards as usize + 1;
+    pub(super) const COUNT: usize = Self::VentureCap as usize + 1;
 }

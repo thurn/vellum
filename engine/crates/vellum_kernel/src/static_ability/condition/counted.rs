@@ -216,6 +216,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Devotion { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
+        | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
         | Amount::StartingLife(_)
         | Amount::Tally(..)

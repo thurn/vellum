@@ -32,6 +32,7 @@ impl Ctx {
             "they"
         };
         let what = match rule.what {
+            Governed::VentureCap(limit) => return super::designations::venture_cap(&who, limit),
             Governed::SpellCap { spells, limit } => {
                 let noun = self.noun(spells, Kind::Spell);
                 let name = if limit == 1 {
@@ -696,6 +697,7 @@ impl Ctx {
             | Governed::EnteringCausesNoTriggersOf { .. }
             | Governed::OfPermanents { .. }
             | Governed::GetCounters(_)
+            | Governed::VentureCap(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }
             | Governed::CastFromLibraryTop { .. }

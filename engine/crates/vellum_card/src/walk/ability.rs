@@ -660,6 +660,7 @@ impl crate::RuleChange {
             | Governed::Equip(_)
             | Governed::CombatLimit { .. }
             | Governed::GetCounters(_)
+            | Governed::VentureCap(_)
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)
             | Governed::BlockCost(_)

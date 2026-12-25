@@ -7,8 +7,9 @@
 use vellum_card::{Ability, AbilityKind, Governed, Words};
 use vellum_kernel::derive::Rederive;
 
-use super::{Apply, Applying, Target, apply};
+use super::{Apply, Applying, Target, apply, granted};
 use crate::bitboard::Bitboard;
+use crate::card::{AbilityIx, FaceIx};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, PerPlayer};
@@ -24,7 +25,7 @@ use crate::table::GameTable;
 /// static ability is on". So a creature that became 1/1 before its controller got an emblem with
 /// "Creatures you control have base power and toughness 9/9" is 9/9, and one that becomes 1/1
 /// later is 1/1. The card table accepts only an emblem whose effects have one part each, with
-/// fixed amounts (`vellum_kernel::static_ability::check_emblem`).
+/// fixed amounts or amounts of its holder's (`vellum_kernel::static_ability::check_emblem`).
 ///
 /// Out of line: only a game with such an emblem comes here, and it loops over at most a few
 /// emblems for each player.
@@ -59,9 +60,14 @@ pub(super) fn list<L: Layout>(
                     match LayerChange::resolve(modification, t, player, &Words::NONE, &|| None)? {
                         vellum_kernel::effects::Resolved::Apply(change) => change,
                         vellum_kernel::effects::Resolved::Skip => continue,
+                        // An amount of the holder's is read as its layer applies, by
+                        // `text::reader`.
                         vellum_kernel::effects::Resolved::ReadInLayers => {
-                            unreachable!(
-                                "the card table accepts only an emblem's change with a fixed amount"
+                            granted::unresolved_static_change(
+                                modification,
+                                FaceIx::FRONT,
+                                AbilityIx::new(order),
+                                0,
                             )
                         }
                     };

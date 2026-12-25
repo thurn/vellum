@@ -398,6 +398,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::Life(_)
             | Amount::Most(..)
             | Amount::Speed(_)
+            | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
             | Amount::StartingLife(_)
             | Amount::Tally(..)
@@ -529,6 +530,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::Devotion { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
+        | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
         | Amount::StartingLife(_)
         | Amount::Tally(..)
@@ -601,6 +603,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::Devotion { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
+        | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
         | Amount::StartingLife(_)
         | Amount::Tally(..)
@@ -675,6 +678,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::Devotion { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
+        | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
         | Amount::StartingLife(_)
         | Amount::Tally(..)

@@ -143,6 +143,7 @@ mod divided_damage;
 mod do_once_triggers;
 mod draw_limit;
 mod drawn;
+mod dungeon_completion;
 mod dungeons;
 mod each_player_order;
 mod earthbend;

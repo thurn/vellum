@@ -523,6 +523,7 @@ impl Ctx {
             | Amount::Most(..)
             | Amount::Fewest(..)
             | Amount::Speed(_)
+            | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
             | Amount::StartingLife(_)
             | Amount::Tally(..)

@@ -174,6 +174,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::Forages
         | Act::CollectsEvidence
         | Act::SolvesCase
+        | Act::CompletesDungeon
         | Act::ExploresNoCard
         | Act::ScryBottom => return None,
     };
