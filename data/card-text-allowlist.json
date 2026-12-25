@@ -2050,5 +2050,37 @@
       "other",
       "while"
     ]
+  },
+  "Assassin's Trophy": {
+    "reason": "wording",
+    "note": "The renderer says \"that player\" for the destroyed permanent's controller where Oracle says \"its controller\". The same player may search.",
+    "missing": [
+      "controller"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
+  "Galvanize": {
+    "reason": "wording",
+    "note": "One damage instruction deals 5 if two or more cards were drawn and 3 otherwise, to the same target, which is what \"deals 5 damage to that creature instead\" says.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "deal, deal -> deal"
+  },
+  "Soul Search": {
+    "reason": "wording",
+    "note": "The renderer says \"if at least one card with mana value 1 or less was exiled this way\" where Oracle says \"if the card's mana value is 1 or less\". Only the one chosen card can have been exiled, so the two conditions agree, and both are false when nothing was exiled.",
+    "missing": [],
+    "extra": [
+      "1",
+      "exiled",
+      "least",
+      "was"
+    ]
   }
 }
