@@ -3483,5 +3483,59 @@
     "extra": [
       "much"
     ]
+  },
+  "Ashnod's Intervention": {
+    "reason": "wording",
+    "note": "The granted trigger fires when the creature dies or is put into exile from the battlefield, returning it from the graveyard or exile to its owner's hand.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "graveyard",
+      "your"
+    ],
+    "order": "exile -> exile, exile"
+  },
+  "Carrion Locust": {
+    "reason": "wording",
+    "note": "Checking whether the targeted graveyard card is a creature card and having its owner lose 1 life before exiling it yields the same result because the engine rejects reading a card's types after it moves.",
+    "missing": [
+      "player"
+    ],
+    "extra": [
+      "owner"
+    ],
+    "order": "exile, lose 1 -> lose 1, exile"
+  },
+  "Dreams of Steel and Oil": {
+    "reason": "wording",
+    "note": "Choosing an artifact or creature card from the revealed hand and exiling it, then choosing one from the graveyard and exiling it, exiles the same two cards.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": [
+      "player"
+    ],
+    "order": "reveal, exile -> reveal, exile, exile"
+  },
+  "Over the Top": {
+    "reason": "wording",
+    "note": "For each player, revealing the top X cards, putting the permanent cards onto the battlefield under that player's control, and putting the rest into their owners' graveyards is the same sequence as the Oracle text.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "among",
+      "other",
+      "owner"
+    ]
+  },
+  "Union of the Third Path": {
+    "reason": "wording",
+    "note": "Gaining 1 life for each card in your hand is the same amount as gaining life equal to the number of cards in your hand.",
+    "missing": [],
+    "extra": [
+      "1"
+    ]
   }
 }
