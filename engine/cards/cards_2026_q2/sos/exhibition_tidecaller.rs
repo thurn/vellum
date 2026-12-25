@@ -1,0 +1,27 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Exhibition Tidecaller {U}
+//! Creature — Djinn Wizard, 0/2
+//!
+//! Opus — Whenever you cast an instant or sorcery spell, target player mills three cards. If five
+//! or more mana was spent to cast that spell, that player mills ten cards instead.
+// End of the generated card header.
+// Provisional (unread 5f5d54a4607c, proof, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::ExhibitionTidecaller
+    .abilities(&[
+        Ability::triggered(&Trigger::casts(Players::You, instant_or_sorcery()))
+            .target(&TargetSpec::player())
+            .effect(&if_else(
+                Condition::Compare(
+                    Amount::ManaSpent(Objects::TriggeredOn),
+                    Comparison::AtLeast,
+                    Amount::Fixed(5),
+                ),
+                &mill(target_player(), 10),
+                &mill(target_player(), 3),
+            )),
+    ])
+    .flavor_words(&[FlavorWord::new(0, "Opus")])
+    .card();
