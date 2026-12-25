@@ -18,7 +18,7 @@ use crate::mana;
 use crate::state::{Casting, CounterKind, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 
-use super::costs::{Payability, spent_by_entry, total_cost, x_range_start};
+use super::costs::{Payability, spent_by_entry, total_cost, within_x_max, x_range_start};
 use super::graveyard;
 use super::parts;
 use super::steps::top;
@@ -72,7 +72,18 @@ pub(super) fn x_options<L: Layout>(
     let payability = Payability::of(s, t, entry);
     let resources = resources_taking_x(t, entry);
     let spell_life = spell_life_beside_x(s, t, c, entry);
+    let spell = match entry.item {
+        StackItem::Spell { card, face, .. } => {
+            Some((t.def(card).face(face), entry.object().map(|o| o.slot)))
+        }
+        StackItem::Activated { .. } | StackItem::Triggered { .. } => None,
+    };
     let pay_at = |x: u64, raise: Raise| -> Result<bool, Full> {
+        if let Some((face, slot)) = spell
+            && !within_x_max(s, t, c.player, slot, face, x)?
+        {
+            return Ok(false);
+        }
         if let Some(cost) = resources
             && !resources_cover_x(s, t, c.player, entry.object().map(|o| o.slot), cost, x)
         {

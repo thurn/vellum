@@ -759,6 +759,7 @@ impl Ctx {
             }
             Amount::Life(players) => format!("{} life total", self.possessive(players)),
             Amount::Speed(players) => format!("{} speed", self.possessive(players)),
+            Amount::PlayerCount(players) => self.player_count(players),
             Amount::StartingLife(players) => {
                 format!("{} starting life total", self.possessive(players))
             }

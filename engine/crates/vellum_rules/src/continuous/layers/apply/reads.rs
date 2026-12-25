@@ -149,6 +149,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Devotion { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
+            | Amount::PlayerCount(_)
             | Amount::StartingLife(_)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore

@@ -261,6 +261,12 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     } else {
         least
     };
+    // A permission may ask for a larger X than the spell's own text allows.
+    let within_max =
+        |x| super::costs::within_x_max(s, t, player, Some(slot), face, x).unwrap_or(true);
+    if least.is_some_and(|least| least > 0 && !within_max(least.into())) {
+        return Some(Refusal::Timing { by: None });
+    }
     // Whether `cost` can be paid beside `life` life already paid for symbols of the cost.
     let left_refusal = |x, cost: PaymentCost<L>, life: u16| {
         let cost = super::any_mana::left_as_paid(s, t, player, slot, face, cost);
@@ -447,7 +453,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         }
         && !least.is_some_and(|least| {
             higher_x_is_payable(s, t, now, face, least, |x| {
-                cost_refusal(x, base(x)).is_none()
+                within_max(x) && cost_refusal(x, base(x)).is_none()
             })
         })
     {

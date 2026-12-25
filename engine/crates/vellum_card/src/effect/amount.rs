@@ -332,6 +332,11 @@ pub enum Amount {
     ///
     /// [CR 702.179f]: https://yawgatog.com/resources/magic-rules/#R702179f
     Speed(Players),
+    /// "The number of players in the game" ([CR 102.1]), of [`Players::EachPlayer`]: a player
+    /// who has left the game is not counted.
+    ///
+    /// [CR 102.1]: https://yawgatog.com/resources/magic-rules/#R1021
+    PlayerCount(Players),
     /// "Your starting life total" ([CR 103.4]): "Each player begins the game with a starting life
     /// total of 20." In a Commander game it is 40. Of several players, their total. The Endstone's
     /// "half your starting life total, rounded up" reads it.
@@ -528,6 +533,7 @@ impl Amount {
             | Amount::UnspentMana(players)
             | Amount::Devotion { players, .. }
             | Amount::Speed(players)
+            | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::Tally(players, ..)
             | Amount::Party(players) => players.needs_a_resolution(),
@@ -607,6 +613,7 @@ impl Amount {
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
             | Amount::Speed(players)
+            | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::Tally(players, ..)
             | Amount::Party(players) => players.names_paid(),

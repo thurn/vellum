@@ -694,6 +694,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)
         | Governed::BecomeSuspected(_)
+        | Governed::SpellXAtMost(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
         | Governed::TurnFaceUp(_)

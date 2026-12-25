@@ -218,6 +218,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)
         | Governed::BecomeSuspected(_)
+        | Governed::SpellXAtMost(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
         | Governed::TurnFaceUp(_)

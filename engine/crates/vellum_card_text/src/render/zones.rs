@@ -276,7 +276,10 @@ impl Ctx {
             let library = c.possessive(player);
             let kind = Kind::Card(None);
             let noun = c.noun(filter, kind);
-            let until = if let Some(amount) = amount {
+            // "Until you reveal X land cards", the spell's own X, is defined by the cost.
+            let until = if let Some(Amount::X) = amount {
+                format!("X {}", noun.plural(kind))
+            } else if let Some(amount) = amount {
                 format!("X {}, where X is {}", noun.plural(kind), c.amount(amount))
             } else if matches > 1 {
                 format!("{} {}", number(matches), noun.plural(kind))

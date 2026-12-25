@@ -299,6 +299,7 @@ impl Scope<'_> {
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
             | Amount::Speed(players)
+            | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::Party(players) => self.players(players),
             Amount::Tally(_, crate::Tally::NoncombatDamage(crate::ManaColor::Colorless), _) => {

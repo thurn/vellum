@@ -714,4 +714,11 @@ pub enum Governed {
     ///
     /// [CR 702.21a]: https://yawgatog.com/resources/magic-rules/#R70221a
     TriggerWard(Objects),
+    /// "X can't be greater than [amount]", said by a spell of the X in its own cost. The value
+    /// of X is announced as the spell is cast ([CR 601.2b]), and the amount is read then, so no
+    /// later change matters. It is read off the face being cast, never a rule in force: made with
+    /// [`RuleChange::spell_x_at_most`] on a static ability that works on the stack.
+    ///
+    /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
+    SpellXAtMost(&'static Amount),
 }

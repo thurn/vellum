@@ -21,6 +21,7 @@ use crate::table::{Capability, GameTable};
 use vellum_kernel::Number as _;
 
 use super::{Itself, costs, domain, targetable, targetable_through};
+use crate::casting::costs::within_x_max;
 
 pub(in crate::casting) struct XTargets<'a, L: Layout> {
     s: &'a State<L>,
@@ -194,6 +195,7 @@ impl<'a, L: Layout> XTargets<'a, L> {
         };
         if (t.can(Capability::DynamicCastLimit)
             && rule_change::prohibits_cast_at_x(s, t, player, face, x, probe))
+            || !within_x_max(s, t, player, itself.spell, face, x)?
             || !targetable(s, t, Some(ability), player, itself, x, None)
         {
             return Ok(false);

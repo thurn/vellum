@@ -334,6 +334,12 @@ impl<L: Layout> Scene<'_, L> {
             Amount::GreatestSharingCreatureType(objects) => {
                 self.greatest_sharing_creature_type(*objects)
             }
+            // A player who has left the game is not counted (see CR 102.1): "A player is one of
+            // the people in the game."
+            Amount::PlayerCount(players) => {
+                i64::try_from(self.players(players).in_seat_order().count())
+                    .map_err(|_| Full::here())?
+            }
             // No speed is 0 (see CR 702.179f).
             Amount::Speed(players) => self
                 .players(players)
