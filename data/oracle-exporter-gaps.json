@@ -4607,5 +4607,11 @@
     "card": "Argentum Masticore",
     "scenario": "generated 44: wait for a step on the battlefield",
     "gap": "XMage asks a yes/no \"Discard a card?\" before the discard, and the exporter sends only Vellum's optional card choice or its skip, so XMage's answers do not line up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kethek, Crucible Goliath",
+    "scenario": "generated 120: sacrifice 1 of several on the battlefield",
+    "gap": "The exporter's answer to which creature to sacrifice does not match the question XMage asks when more than one other creature can be sacrificed."
   }
 ]

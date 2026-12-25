@@ -3767,5 +3767,45 @@
       "exiled"
     ],
     "extra": []
+  },
+  "Furnace Punisher": {
+    "reason": "wording",
+    "note": "\"Unless they control two or more basic lands\" and \"if there are one or fewer basic lands that player controls\" deal the damage in the same cases, checked as the ability resolves.",
+    "missing": [
+      "2",
+      "least",
+      "unless"
+    ],
+    "extra": [
+      "1",
+      "fewer"
+    ]
+  },
+  "Kethek, Crucible Goliath": {
+    "reason": "wording",
+    "note": "\"Lesser mana value\" is a mana value less than X, where X is the sacrificed creature's mana value.",
+    "missing": [
+      "lesser"
+    ],
+    "extra": [
+      "less",
+      "sacrificed"
+    ]
+  },
+  "Red Sun's Twilight": {
+    "reason": "wording",
+    "note": "The destroy instruction's outcome is the artifacts it destroyed, so copying each of them is copying each artifact destroyed this way.",
+    "missing": [
+      "destroyed"
+    ],
+    "extra": []
+  },
+  "Solphim, Mayhem Dominus": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"to that player or permanent\"; the doubled damage goes to the same recipient.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
   }
 }
