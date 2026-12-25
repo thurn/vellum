@@ -23,5 +23,4 @@ pub static CARD: CardDef = Printed::BringTheEnding
             &counter(target()),
             &unless_its_controller_pays(&counter(target()), ManaCost::generic(2)),
         ))])
-    .flavor_words(&[FlavorWord::new(0, "Corrupted")])
     .card();
