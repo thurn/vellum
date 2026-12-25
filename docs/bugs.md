@@ -61,8 +61,8 @@ was not found and fixed in the same session. Newest first.
 - **A card with two faces was offered as the wrong kind of spell.** Kellan, the
   Kid's "you may cast a permanent spell" offered Stomp, an instant, from
   Bonecrusher Giant, and Omnispell Adept's "cast an instant or sorcery spell"
-  did not offer it. The offer filtered the cards in hand by type and then offered
-  every face. The kind of spell is now part of the offer's terms
+  did not offer it. The offer filtered the cards in hand by type and then
+  offered every face. The kind of spell is now part of the offer's terms
   (`CastTerms::spell`) and is read of each face. Guard: the scenarios of Kellan,
   the Kid and Omnispell Adept, and the card-mutant that drops the kind of spell.
 

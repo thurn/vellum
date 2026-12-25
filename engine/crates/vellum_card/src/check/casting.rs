@@ -142,7 +142,12 @@ pub(super) const fn substitute_conflicts(effect: &Effect) -> bool {
     else {
         return false;
     };
-    terms.free || terms.spell.is_some() || free_below.is_some() || *within_x || *any_number || !matches!(face, CastFace::Up)
+    terms.free
+        || terms.spell.is_some()
+        || free_below.is_some()
+        || *within_x
+        || *any_number
+        || !matches!(face, CastFace::Up)
 }
 
 #[test]

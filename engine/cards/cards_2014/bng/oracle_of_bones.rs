@@ -19,12 +19,12 @@ pub static CARD: CardDef = Printed::OracleOfBones
         Ability::triggered(&Trigger::ENTERS)
             .only_if(&Condition::TributeNotPaid)
             .effect(&may_cast_on(
-            you(),
-            cards_in(Zone::Hand, &you(), Filter::Any),
-            &CastTerms::FREE.spells(&Filter::AnyOf(&[
-                Filter::Types(Types::INSTANT),
-                Filter::Types(Types::SORCERY),
-            ])),
-        )),
+                you(),
+                cards_in(Zone::Hand, &you(), Filter::Any),
+                &CastTerms::FREE.spells(&Filter::AnyOf(&[
+                    Filter::Types(Types::INSTANT),
+                    Filter::Types(Types::SORCERY),
+                ])),
+            )),
     ])
     .card();
