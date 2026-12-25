@@ -138,7 +138,10 @@ def ability(
         child = None
     child = merged_shuffle(body, child)
     # The bridge module is imported when a translation runs, as it imports this package.
+    from .bridge import b15_each_may
     from .bridge.b13_groups import merged_owner_shuffle
+
+    child = b15_each_may.links(body, child, players, value)
 
     child = merged_owner_shuffle(body, child)
     optional = node.take("optional", False)

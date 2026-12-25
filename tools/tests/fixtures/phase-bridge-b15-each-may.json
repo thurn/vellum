@@ -1,0 +1,177 @@
+{
+ "tempting contract": {
+  "name": "Tempting Contract",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "At the beginning of your upkeep, each opponent may create a Treasure token. For each opponent who does, you create a Treasure token.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Treasure",
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "types": [
+       "Artifact",
+       "Treasure"
+      ],
+      "colors": [],
+      "keywords": [],
+      "tapped": false,
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Token",
+       "name": "Treasure",
+       "power": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "toughness": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "types": [
+        "Artifact",
+        "Treasure"
+       ],
+       "colors": [],
+       "keywords": [],
+       "tapped": false,
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "owner": {
+        "type": "Controller"
+       },
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "repeat_for": {
+       "type": "Ref",
+       "qty": {
+        "type": "PlayerCount",
+        "filter": {
+         "type": "PerformedActionThisWay",
+         "relation": {
+          "type": "Opponent"
+         },
+         "action": "AcceptedOptionalEffect"
+        }
+       }
+      },
+      "repeat_timing": "SimultaneousInstances",
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false,
+     "player_scope": {
+      "type": "Opponent"
+     }
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep, each opponent may create a Treasure token. For each opponent who does, you create a Treasure token.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "cc4f1023-09e4-4f27-8712-be72e9694a80",
+  "metadata": {
+   "related_token_ids": [
+    "3b9455df-7577-5275-a556-6ba2966e61dc"
+   ],
+   "source_printing_ids": [
+    "94ac96b6-5e67-43fb-ba65-fbcccb82bf1c",
+    "a971b3d5-9a78-437f-a385-3390e64c53de"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "C21",
+   "PRM"
+  ],
+  "rulings": [
+   {
+    "date": "2021-04-16",
+    "text": "Each opponent in turn order decides whether or not to create a Treasure token. They will each know the decisions of players before them. Those Treasure tokens are all created at the same time. Then you create your Treasure tokens all at the same time."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ }
+}
