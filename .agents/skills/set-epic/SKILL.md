@@ -379,8 +379,10 @@ wreck the game, such as paying life to death.
 > 1. *Settle the shapes.* Read the design sections and the files they name, and write
 >    down the exact Rust shape of each new entry. Name all of the ticket's cards in
 >    one `just card new` and one `just card brief`, before any engine file changes,
->    because half-written engine code stops both. A file has 800 lines at most: if one
->    that you must edit is nearly full, put the new code in a new file beside it.
+>    because half-written engine code stops both. Put new code in a new file beside one
+>    that would pass 800 lines: a landing refuses a file above 860, counting what other
+>    tickets added meanwhile. Don't move existing code out of a shared file to make room
+>    unless a check names that file, because each open ticket that edits it then conflicts.
 > 2. *Write without building.* With four cards or more, or clauses in separate
 >    modules, start two to six subagents on Sonnet at once, each with a group of
 >    clauses and their cards. Give each one the Oracle text, the rulings, the design
@@ -454,9 +456,15 @@ Children of the Playable epic, directly under it, in the order they can start:
   its design section gives. A clause that changes `engine/crates/vellum_kernel/`,
   runs in the rollout hot path or is a mechanic of its own makes its group
   `tier:high`, so put such clauses together in as few groups as you can.
-- **Clause groups and Wordings start first.** Give them a higher priority than the
-  card tickets, since their cards wait for them. They run beside the card tickets,
-  which never depend on them.
+- **Clause groups that change the kernel start first.** Give them priority 1, and give
+  the other clause groups, the Wordings and the card tickets priority 2. Within an epic
+  the pool takes the higher priority first, then the ticket with the longest chain behind
+  it, then the oldest, so file the largest kernel group before the others, and the card
+  tickets last. In each of the first seven sets the last clause or mechanic ticket to land
+  changed the kernel, and no Wordings ticket was ever last. Foundations got few
+  sessions, and with everything at priority 1 its two Wordings tickets took two of the first
+  three, while the kernel group that landed last waited 6.3 hours. None of them waits for
+  another.
 - **The leftovers ticket** is filed first, and each card ticket gives its ID, since
   its comments are the list of clauses that card tickets found missing. An ID exists
   only once a ticket is filed, so file the epics, the leftovers and the Wordings in

@@ -113,6 +113,9 @@ code as a source for a definition.
 - The file of a double-faced card starts
   `card_with_shape(Card::<front face>, PrintedShape::<front face>, ...)`. The
   constant that has both names builds a card that the check can't find.
+- An emblem whose ability makes a token lists it itself: end the emblem's `card(...)`
+  with `.creating(&[&TOKEN])`, as `kaito_cunning_infiltrator.rs` does.
+  `just set check` does not notice when it is missing.
 - Cite the Comprehensive Rules only for a card-specific ruling. Quote the
   pinned text and use a reference such as `[CR 118.12a]`, with
   `[CR 118.12a]: https://yawgatog.com/resources/magic-rules/#R11812a` at the

@@ -3860,5 +3860,10 @@
     "label": "The first recheck of a landing after a rebase no longer compiles the change's own crates again when their files kept their content. Ignite gave those files their old modification times after the rebase but left git's index with the new ones, so the forced checkout of the replayed commit wrote each of them again and Cargo rebuilt from the lowest crate the change touches. Example: the `rust-tests` build of 3:56 PM Pacific on December 24, 2026 took 783 CPU-seconds after a move that changed only `vellum_card_text`, set crates and data; a later move of the same landing that changed only crates above the kernel took 327. Judge it after 10 cloud landings that edit the kernel or rules, by the CPU of `vellum_engine` in recheck builds (7.4 CPU-hours a day) and by the share of recheck builds over 240 seconds (79 of 687 in a day).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A set epic gives priority 1 only to the clause groups that change the kernel, so that they start before its Wordings and its other clause groups when the pool has few sessions for the set. Its drafting rules no longer have a worker move code out of a shared file to make room. In Foundations the kernel group that landed last waited 6.3 hours for a worker and then spent 8.9 hours landing, during which other changes that had moved or split its files refused it at least four times. Judge it on the next three sets that are planned after it lands, by the hours from the epic's release to the first claim of its last kernel group (6.3) and by that group's landing hours (8.9).",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]
