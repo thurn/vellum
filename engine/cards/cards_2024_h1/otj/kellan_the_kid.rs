@@ -62,16 +62,18 @@ pub mod scenarios {
     const KELLAN: &str = Card::KellanTheKid;
     const PAIR: &str = Card::CuriousPair;
     const ANALYSIS: &str = Card::DeepAnalysis;
+    const BEARS: &str = Card::GrizzlyBears;
 
     /// Deep Analysis cast for its flashback is a spell of mana value 4 from outside the hand. Of
     /// Curious Pair's two faces only the creature is a permanent spell, so the offer is to
-    /// decline or to cast that: Treats to Share, a sorcery, is not in it.
+    /// decline, to cast that or to cast Grizzly Bears: Treats to Share, a sorcery, is not in
+    /// it.
     pub const SCENARIOS: &[Scenario] = &[Scenario::new(
         "a permanent card's sorcery face is not offered as a permanent spell",
     )
-    .interaction(&[PAIR, ANALYSIS])
+    .interaction(&[PAIR, ANALYSIS, BEARS])
     .battlefield(P0, &[KELLAN, Card::Island, Card::Island])
-    .hand(P0, &[PAIR])
+    .hand(P0, &[PAIR, BEARS])
     .graveyard(P0, &[ANALYSIS])
     .actions(&[
         Action::Cast {
@@ -82,7 +84,7 @@ pub mod scenarios {
         },
         ME.targets_player(ME),
         Resolve,
-        ME.deciding(DecisionKind::CastOffer, 2),
+        ME.deciding(DecisionKind::CastOffer, 3),
         ME.chooses(DecisionKind::CastOffer, PAIR),
         Resolve,
         ME.controls(PAIR, 1),
