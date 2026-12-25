@@ -21,6 +21,8 @@ const MACABRE: &str = names::MACABRE_RECONSTRUCTION;
 const RAMPAGE: &str = names::ANZRAGS_RAMPAGE;
 const DETONATION: &str = names::SUSPICIOUS_DETONATION;
 const GREED: &str = names::TREACHEROUS_GREED;
+const RESEARCH: &str = names::ROWDY_RESEARCH;
+const FRENZY: &str = names::WITCHSTALKER_FRENZY;
 
 const BOLT: &str = names::LIGHTNING_BOLT;
 /// "{T}: This creature deals 1 damage to any target."
@@ -612,6 +614,72 @@ const DEALT_DAMAGE: &[Scenario] = &[
         ]),
 ];
 
+/// "This spell costs {1} less to cast for each creature that attacked this turn": every player's
+/// attackers, each creature once ([CR 508.3a]): "triggers if that creature is declared as an
+/// attacker". One that has died since still counts.
+///
+/// [CR 508.3a]: https://yawgatog.com/resources/magic-rules/#R5083a
+const ATTACKED_FOR_EACH: &[Scenario] =
+    &[
+        Scenario::new("An opponent's attackers make Witchstalker Frenzy cheaper, a dead one too")
+            .interaction(&[BOLT])
+            .battlefield(P0, &[BEARS, WOLF])
+            .battlefield(P1, &[names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN])
+            .hand(P1, &[BOLT, FRENZY])
+            .actions(&[
+                TO_COMBAT[0],
+                TO_COMBAT[1],
+                THEM.passes(),
+                ME.attacks_with(BEARS),
+                ME.attacks_with(WOLF),
+                THEM.casts(BOLT),
+                THEM.targets(BEARS),
+                Resolve,
+                ME.controls(BEARS, 0),
+                ME.passes(),
+                THEM.casts(FRENZY),
+                ME.controls(WOLF, 0),
+            ]),
+    ];
+
+/// The same clause on [`RESEARCH`], cast by the attacking player after combat.
+const ATTACKED_THEN_DIED: &[Scenario] =
+    &[
+        Scenario::new("Rowdy Research costs {2} less after two attackers, though one died")
+            .interaction(&[BOLT])
+            .battlefield(
+                P0,
+                &[
+                    BEARS,
+                    WOLF,
+                    names::MOUNTAIN,
+                    names::MOUNTAIN,
+                    names::MOUNTAIN,
+                    names::MOUNTAIN,
+                    names::ISLAND,
+                ],
+            )
+            .hand(P0, &[RESEARCH])
+            .library(P0, &[names::FOREST, names::SWAMP, SAMBAR])
+            .battlefield(P1, &[names::MOUNTAIN])
+            .hand(P1, &[BOLT])
+            .actions(&[
+                TO_COMBAT[0],
+                TO_COMBAT[1],
+                THEM.passes(),
+                ME.attacks_with(BEARS),
+                ME.attacks_with(WOLF),
+                ME.passes(),
+                THEM.casts(BOLT),
+                THEM.targets(BEARS),
+                Resolve,
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.casts(RESEARCH),
+                Resolve,
+                ME.has(Zone::Hand, SAMBAR, 1),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -622,4 +690,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (RAMPAGE, ARTIFACTS_BURIED),
     (DETONATION, SACRIFICED_FOR_A_COST),
     (GREED, DEALT_DAMAGE),
+    (FRENZY, ATTACKED_FOR_EACH),
+    (RESEARCH, ATTACKED_THEN_DIED),
 ];

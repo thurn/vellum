@@ -394,6 +394,11 @@ impl Ctx {
             Amount::Tally(Players::You, crate::Tally::CardsDrawn, crate::Span::ThisTurn) => {
                 format!("{{1}} less to {action} for each card you've drawn this turn")
             }
+            Amount::Tally(
+                Players::EachPlayer,
+                crate::Tally::CreaturesAttacked,
+                crate::Span::ThisTurn,
+            ) => format!("{{1}} less to {action} for each creature that attacked this turn"),
             Amount::Count(objects) => {
                 let mut each = self.one_of_counted(*objects);
                 // "for each creature on the battlefield", where no controller names the zone.
