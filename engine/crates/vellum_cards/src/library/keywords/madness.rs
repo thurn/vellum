@@ -198,24 +198,25 @@ pub const TIMING: &[Scenario] =
             ]),
     ];
 
-pub const NETHERWORLD_SCENARIOS: &[Scenario] = &[
-    Scenario::new("Call to the Netherworld is cast for its madness cost when discarded")
-        .interaction(&[THRILL, KNIGHT])
-        .hand(P0, &[THRILL, NETHERWORLD])
-        .battlefield(P0, &[MOUNTAIN, MOUNTAIN])
-        .graveyard(P0, &[KNIGHT])
-        .library(P0, &[names::FOREST, names::ISLAND])
-        .actions(&[
-            ME.casts(THRILL),
-            ME.yes(),
-            // The Knight is the only target, so there is no prompt for it.
-            Resolve,
-            ME.has(Zone::Hand, KNIGHT, 1),
-            ME.has(Zone::Graveyard, NETHERWORLD, 1),
-            Resolve,
-            ME.has_cards(Zone::Hand, 3),
-        ]),
-];
+pub const NETHERWORLD_SCENARIOS: &[Scenario] =
+    &[
+        Scenario::new("Call to the Netherworld is cast for its madness cost when discarded")
+            .interaction(&[THRILL, KNIGHT])
+            .hand(P0, &[THRILL, NETHERWORLD])
+            .battlefield(P0, &[MOUNTAIN, MOUNTAIN])
+            .graveyard(P0, &[KNIGHT])
+            .library(P0, &[names::FOREST, names::ISLAND])
+            .actions(&[
+                ME.casts(THRILL),
+                ME.yes(),
+                // The Knight is the only target, so there is no prompt for it.
+                Resolve,
+                ME.has(Zone::Hand, KNIGHT, 1),
+                ME.has(Zone::Graveyard, NETHERWORLD, 1),
+                Resolve,
+                ME.has_cards(Zone::Hand, 3),
+            ]),
+    ];
 
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (REASON, DISCARD),
