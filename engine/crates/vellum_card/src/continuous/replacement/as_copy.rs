@@ -1,6 +1,7 @@
 //! Replacements that have a permanent enter as a copy of another object.
 
 use super::{Replacement, Rewrite};
+use crate::CounterKind;
 use crate::continuous::Duration;
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -31,6 +32,29 @@ impl Replacement {
             except,
             when_you_do: None,
             duration: Duration::Indefinite,
+        })
+    }
+
+    /// "You may have this enter as a copy of any [permanent the filter accepts] on the battlefield,
+    /// except it enters with a [`counter`] counter on it if [the permanent passes `if_copied`]", as
+    /// "if you control that creature" ([CR 707.9e]): "Some replacement effects that generate copy
+    /// effects include an exception that's an additional effect rather than a modification of the
+    /// affected object's characteristics. If another copy effect is applied to that object after
+    /// applying the copy effect with that exception, the exception's effect doesn't happen." The
+    /// counter is put on it as it enters, so what changes how many counters a permanent enters with
+    /// applies to it, and it is no part of what a copy of the permanent copies. The rules are
+    /// otherwise those of [`Replacement::enter_as_copy`]. Undercover Operative.
+    ///
+    /// [CR 707.9e]: https://yawgatog.com/resources/magic-rules/#R7079e
+    pub const fn enter_as_copy_with_counter(
+        of: &'static Filter,
+        counter: CounterKind,
+        if_copied: &'static Filter,
+    ) -> Replacement {
+        Replacement::this_enters(Rewrite::EnterAsCopyWithCounter {
+            of,
+            counter,
+            if_copied,
         })
     }
 

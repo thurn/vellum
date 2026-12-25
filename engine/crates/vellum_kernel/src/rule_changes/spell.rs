@@ -181,6 +181,8 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
+        | Filter::DealtNoncombatDamageThisTurn
+        | Filter::WasCast
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
@@ -335,6 +337,8 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
+        | Filter::DealtNoncombatDamageThisTurn
+        | Filter::WasCast
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)

@@ -255,6 +255,7 @@ fn kinds(
                 | Rewrite::Tribute(_)
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::EnterAsCopy { .. }
+                | Rewrite::EnterAsCopyWithCounter { .. }
                 | Rewrite::EntersAsForm(_),
             )
             // Madness works from a hand, as its card is discarded: the discard reads the face of
@@ -600,6 +601,7 @@ fn kinds(
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::EntersAsForm(_)
                 | Rewrite::EnterAsCopy { .. }
+                | Rewrite::EnterAsCopyWithCounter { .. }
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(_),
             ) => return Err(Unreplaced::Rewrite),

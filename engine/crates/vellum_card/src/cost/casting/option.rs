@@ -5,7 +5,7 @@ use crate::Ability;
 use crate::CounterKind;
 use crate::cost::{Cost, CostPart};
 use crate::ids::Zone;
-use crate::index::AbilityIx;
+use crate::index::{AbilityIx, ExceptIx};
 use crate::mana::ManaCost;
 
 use super::{CastingKind, CostKeyword, ReducingKeyword, RewritingKeyword};
@@ -208,6 +208,13 @@ pub enum CastingOption {
     /// cast this spell, if a casualty cost was paid for it, copy it." The cost is one of
     /// [`CASUALTY_PARTS`]. A Little Chat and Cut of the Profits have it.
     Casualty(u8),
+    /// Casualty X, whose copy has the exception at `except` of the face's list
+    /// ([`crate::Face::excepts`]), its first or its second: "Casualty X. The copy isn't legendary
+    /// and has starting loyalty X." It is casualty N ([`CastingOption::Casualty`]) where the
+    /// player chooses X with the creature sacrificed: X is its power as it last was on the
+    /// battlefield, 0 or more ([`CASUALTY_X_PARTS`]). The trigger on the cast carries X to the copy
+    /// ([`crate::CopyChange::StartingLoyaltyOfSacrificed`]). Ob Nixilis, the Adversary.
+    CasualtyX { except: ExceptIx },
     /// Buyback ([CR 702.27a](https://yawgatog.com/resources/magic-rules/#R70227a)): "'Buyback [cost]' means 'You may pay an
     /// additional [cost] as you cast this spell' and 'If the buyback cost was paid, put this
     /// spell into its owner's hand instead of into that player's graveyard as it resolves.'"
@@ -386,7 +393,8 @@ pub use kind::OptionKind;
 
 pub(super) use parts::DISCARD_INSTEAD_PARTS;
 pub use parts::{
-    BARGAIN_PARTS, CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, ESCAPE_EXILES, RETRACE_PARTS,
+    BARGAIN_PARTS, CASUALTY_PARTS, CASUALTY_X_COPIES, CASUALTY_X_PARTS, CONSPIRE_PARTS,
+    COPY_ON_CAST, ESCAPE_EXILES, RETRACE_PARTS,
 };
 
 /// When the ability a paid option supplies ([`CastingOption::trigger`]) triggers.
@@ -438,6 +446,9 @@ impl CastingOption {
             }
             CastingOption::Casualty(_) | CastingOption::Conspire => {
                 Some((OptionTrigger::Cast, &COPY_ON_CAST))
+            }
+            CastingOption::CasualtyX { except } => {
+                Some((OptionTrigger::Cast, &CASUALTY_X_COPIES[except.index()]))
             }
             CastingOption::Madness(_) => Some((OptionTrigger::Exiled, &crate::MADNESS_CAST)),
             CastingOption::Blitz { .. } => {
@@ -538,6 +549,7 @@ impl CastingOption {
             | CastingOption::Bargain
             | CastingOption::Gift
             | CastingOption::Casualty(_)
+            | CastingOption::CasualtyX { .. }
             | CastingOption::Conspire
             | CastingOption::Buyback(_)
             | CastingOption::Entwine { .. }
@@ -601,6 +613,7 @@ impl CastingOption {
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
             | CastingOption::Casualty(_)
+            | CastingOption::CasualtyX { .. }
             | CastingOption::Conspire
             | CastingOption::Buyback(_)
             | CastingOption::Entwine { .. }
@@ -657,6 +670,7 @@ impl CastingOption {
             | CastingOption::FromGraveyard { .. }
             | CastingOption::Bargain
             | CastingOption::Casualty(_)
+            | CastingOption::CasualtyX { .. }
             | CastingOption::Conspire
             | CastingOption::Buyback(_)
             | CastingOption::Entwine { .. }

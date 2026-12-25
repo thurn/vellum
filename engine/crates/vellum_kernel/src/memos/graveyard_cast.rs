@@ -261,6 +261,12 @@ impl<L: Layout> State<L> {
         self.memos.has(Kinds::USED_THIS_TURN, slot, Memo::Damaged)
     }
 
+    /// Whether this permanent was dealt damage other than combat damage since the turn began, in a
+    /// game with a card that asks ([`Memo::NoncombatDamaged`]).
+    pub fn was_dealt_noncombat_damage(&self, slot: L::Slot) -> bool {
+        (self.memos).has(Kinds::USED_THIS_TURN, slot, Memo::NoncombatDamaged)
+    }
+
     /// How much damage this permanent was dealt this turn, in a game with a card that asks
     /// ([`Memo::DamageTaken`]). With no memo of the turn in the game, one AND.
     #[inline]
@@ -561,6 +567,7 @@ impl<L: Layout> State<L> {
                     Memo::CastFromGraveyard(_)
                         | Memo::DamageTaken(_)
                         | Memo::Damaged
+                        | Memo::NoncombatDamaged
                         | Memo::Resolutions(..)
                         | Memo::AbilityUsedThisTurn(_)
                         | Memo::AbilityTriggered { .. }

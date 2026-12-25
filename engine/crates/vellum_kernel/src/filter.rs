@@ -232,6 +232,9 @@ impl Evaluate for Filter {
             // are removed from combat."
             Filter::Blocked => o.is_blocked(),
             Filter::DealtDamageThisTurn => s.was_damaged(slot),
+            Filter::DealtNoncombatDamageThisTurn => s.was_dealt_noncombat_damage(slot),
+            // See CR 707.10: "a copy of a spell isn't cast". A copy that was cast remembers it.
+            Filter::WasCast => o.zone() == Zone::Stack && (!o.is_token() || s.was_cast(slot)),
             Filter::AttackedThisTurn => s.tracked(crate::trackers::Tracker::AttackedThisTurn, slot),
             Filter::AttackedThisCombat => s.attacked_this_combat(slot),
             Filter::EnteredThisTurn => s.tracked(crate::trackers::Tracker::EnteredThisTurn, slot),
@@ -561,6 +564,8 @@ fn matches_printed(
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
+        | Filter::DealtNoncombatDamageThisTurn
+        | Filter::WasCast
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
@@ -736,6 +741,8 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
+        | Filter::DealtNoncombatDamageThisTurn
+        | Filter::WasCast
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)

@@ -202,6 +202,7 @@ pub(super) fn casting_line(
         } => (false, from_graveyard_line(ctx, only_if, parts, enters_with)),
         CastingOption::Bargain => (true, "Bargain".to_owned()),
         CastingOption::Casualty(n) => (true, format!("Casualty {n}")),
+        CastingOption::CasualtyX { except } => (true, ctx.casualty_x_line(except)),
         // Conspire's line is the last of the text, and says its copy too ([`crate::cost::COPY_ON_CAST`]).
         CastingOption::Conspire => (false, "Conspire".to_owned()),
         // Collecting evidence as an additional cost (see CR 701.59c), in its Oracle words.

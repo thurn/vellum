@@ -557,7 +557,8 @@ pub(crate) fn as_copied<L: Layout>(t: &GameTable, what: Copiable<L>) -> Copiable
 /// The X a copy of a permanent whose copiable values are `what` and which remembers `x`
 /// keeps: that of an X/X token (`Ability::sized_by_x`), whose size its creator defined as a
 /// copiable value (see [CR 707.2]): "When copying an object, the copy acquires the copiable
-/// values of the original object's characteristics". Any other permanent's X is its spell's,
+/// values of the original object's characteristics", or that of a planeswalker whose starting
+/// loyalty a copy effect set ([`Copiable::starts_with_loyalty_x`]). Any other permanent's X is its spell's,
 /// which a copy does not have.
 ///
 /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
@@ -567,5 +568,9 @@ pub(crate) fn as_copied<L: Layout>(t: &GameTable, what: Copiable<L>) -> Copiable
 )]
 pub(crate) fn sized_x<L: Layout>(t: &GameTable, what: Copiable<L>, x: L::Count) -> L::Count {
     let sized = (what.face(t).abilities.iter()).any(vellum_card::Ability::is_sized_by_x);
-    if sized { x } else { L::Count::ZERO }
+    if sized || what.starts_with_loyalty_x(t) {
+        x
+    } else {
+        L::Count::ZERO
+    }
 }

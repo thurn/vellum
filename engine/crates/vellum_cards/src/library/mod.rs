@@ -90,6 +90,7 @@ mod entered_together;
 pub mod entering_copies;
 pub mod entering_ways;
 pub mod equip_costs;
+mod excepted_copies;
 pub mod exempted;
 pub mod exhaust;
 mod exile_for_life;
@@ -451,6 +452,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     shared_qualities::BY_CARD,
     speed::BY_CARD,
     spell_control::BY_CARD,
+    excepted_copies::BY_CARD,
     exempted::BY_CARD,
     standing_conditions::BY_CARD,
     shields::BY_CARD,

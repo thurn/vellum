@@ -100,6 +100,7 @@ impl Ctx {
                 | CopyChange::SetCardTypes(_)
                 | CopyChange::Name(_)
                 | CopyChange::WithoutSupertypes(_)
+                | CopyChange::StartingLoyaltyOfSacrificed
                 | CopyChange::WithSupertypes(_)
                 | CopyChange::CreatureType(_)
                 | CopyChange::Has(_)
@@ -389,6 +390,7 @@ impl Ctx {
             | CopyChange::SetCardTypes(_)
             | CopyChange::Name(_)
             | CopyChange::WithoutSupertypes(_)
+            | CopyChange::StartingLoyaltyOfSacrificed
             | CopyChange::WithSupertypes(_)
             | CopyChange::CreatureType(_)
             | CopyChange::Has(_)
@@ -400,6 +402,7 @@ impl Ctx {
             .fold(crate::Supertypes::NONE, |all, change| match *change {
                 CopyChange::WithoutSupertypes(set) => all.union(set),
                 CopyChange::WithSupertypes(_)
+                | CopyChange::StartingLoyaltyOfSacrificed
                 | CopyChange::CreatureType(_)
                 | CopyChange::PowerToughness(..)
                 | CopyChange::Colors(_)
@@ -517,6 +520,7 @@ impl Ctx {
                 super::words::list(&super::words::keywords(keywords), "and")
             ),
             CopyChange::WithoutManaCost => format!("{has} no mana cost"),
+            CopyChange::StartingLoyaltyOfSacrificed => format!("{has} starting loyalty X"),
             CopyChange::Has(ix) if self.is_this_ability(ix) => format!("{has} this ability"),
             CopyChange::Has(ix) => format!("{has} {}", self.granted(ix)),
         }
@@ -598,6 +602,7 @@ impl Ctx {
                     | CopyChange::AddColors(_)
                     | CopyChange::Name(_)
                     | CopyChange::WithoutSupertypes(_)
+                    | CopyChange::StartingLoyaltyOfSacrificed
                     | CopyChange::WithSupertypes(_)
                     | CopyChange::CreatureType(_)
                     | CopyChange::Has(_)
@@ -672,6 +677,47 @@ impl Ctx {
         } else {
             format!("{clause}, except {}", excepted.join(" and "))
         }
+    }
+
+    /// "Casualty X. The copy isn't legendary and has starting loyalty X."
+    /// ([`CastingOption::CasualtyX`]).
+    pub(super) fn casualty_x_line(&mut self, except: ExceptIx) -> String {
+        let changes = (self.face)
+            .and_then(|face| face.excepts.get(except.index()))
+            .map_or(&[][..], |exception| exception.0);
+        let said: Vec<String> = (changes.iter())
+            .map(|&change| {
+                let said = self.copy_change(change, false);
+                match said.strip_prefix("it ") {
+                    Some(rest) => rest.to_owned(),
+                    None => said.replacen("it's", "is", 1),
+                }
+            })
+            .collect();
+        format!("Casualty X. The copy {}.", said.join(" and "))
+    }
+
+    /// "[Copy], except it enters with a shield counter on it if you control that creature"
+    /// ([`crate::Rewrite::EnterAsCopyWithCounter`]).
+    pub(super) fn copy_with_counter(
+        &mut self,
+        copy: &str,
+        of: Filter,
+        counter: crate::CounterKind,
+        if_copied: Filter,
+    ) -> String {
+        let kind = Kind::Permanent;
+        let that = format!("that {}", self.noun(of, kind).singular(kind));
+        let holds = if if_copied == Filter::Whose(&Players::You) {
+            format!("you control {that}")
+        } else if let Filter::Whose(players) = if_copied {
+            self.clause(*players, ("control", "controls"), |_| that)
+        } else {
+            let what = self.noun(if_copied, kind).indefinite(kind);
+            format!("{that} is {what}")
+        };
+        let counter = with_article(&format!("{} counter", counter.name()));
+        format!("{copy}, except it enters with {counter} on it if {holds}")
     }
 
     /// "As this creature enters, it becomes your choice of a 3/3 creature with flying, a 2/5

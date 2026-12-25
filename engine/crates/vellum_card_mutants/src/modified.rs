@@ -33,6 +33,15 @@ pub(super) fn equipment_parts(
     out
 }
 
+/// "That was dealt damage this turn", of any kind and by anything, for a filter that asks for
+/// noncombat damage or for damage by one creature.
+pub(super) fn any_damage() -> Neighbours<Filter> {
+    vec![(
+        "dealt damage by anything".to_owned(),
+        Filter::DealtDamageThisTurn,
+    )]
+}
+
 /// `filter` with "modified" or "equipped" replaced by another modification, or "multicolored"
 /// by "colored", for each one it names.
 pub(super) fn swaps(filter: Filter) -> Neighbours<Filter> {

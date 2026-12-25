@@ -521,9 +521,13 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
             }
             _ => None,
         },
-        enters_as_copy: ability
-            .replacement()
-            .is_some_and(|r| matches!(r.rewrite, vellum_card::Rewrite::EnterAsCopy { .. })),
+        enters_as_copy: ability.replacement().is_some_and(|r| {
+            matches!(
+                r.rewrite,
+                vellum_card::Rewrite::EnterAsCopy { .. }
+                    | vellum_card::Rewrite::EnterAsCopyWithCounter { .. }
+            )
+        }),
         level_up: ability.is_level_up(),
         any_time: ability.kind() == AbilityKind::Activated
             && ability.timing() == vellum_card::Timing::Instant,

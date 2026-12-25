@@ -256,6 +256,8 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
+            | Filter::DealtNoncombatDamageThisTurn
+            | Filter::WasCast
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)

@@ -32,6 +32,10 @@ pub(crate) fn departed_matches<L: Layout>(
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 #[cold]
 #[inline(never)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match, a line per filter"
+)]
 pub(crate) fn departed_matches_x<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -81,6 +85,8 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::DealtNoncombatDamageThisTurn
+        | Filter::WasCast
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn

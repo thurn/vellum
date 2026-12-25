@@ -152,7 +152,8 @@ pub(super) fn entering<L: Layout>(
     if let Some(types) = entry.counters_if {
         entry = counters_if(s, t, slot, entry, copied, controller, types)?;
     }
-    let face = entering_values(s, t, slot, entry, copied).face(t);
+    let values = entering_values(s, t, slot, entry, copied);
+    let face = values.face(t);
     // Found at the first replacement of entering: most permanents have none.
     let mut lost = None;
     let mut pays_life = false;
@@ -306,6 +307,7 @@ pub(super) fn entering<L: Layout>(
             // and `Devour` are applied last, by whatever moves the permanent, which can pay
             // its cost or sacrifice what it devours ([`super::paying_to_enter`]). The card table holds no other rewrite of entering.
             Rewrite::EnterAsCopy { .. }
+            | Rewrite::EnterAsCopyWithCounter { .. }
             | Rewrite::EntersAsForm(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::ForEach { .. }
@@ -345,7 +347,12 @@ pub(super) fn entering<L: Layout>(
     // Life is paid only to an ability that applied.
     entry.pay_life = pays_life;
     if let Some(loyalty) = face.loyalty {
-        entry.enters_with(CounterKind::Loyalty, loyalty.into())?;
+        // A starting loyalty of 0 is no counter at all (see CR 306.5b).
+        if !values.starts_with_loyalty_x(t) {
+            entry.enters_with(CounterKind::Loyalty, loyalty.into())?;
+        } else if !vellum_kernel::Number::is_zero(entry.x) {
+            entry.enters_with(CounterKind::Loyalty, entry.x)?;
+        }
     } else if t.can(Capability::Battles) {
         crate::combat::battles::defense_entering::<L>(face, &mut entry)?;
     }
@@ -546,7 +553,8 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::MayCreateCopiesOf(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::EntersAsForm(_)
-            | Rewrite::EnterAsCopy { .. } => None,
+            | Rewrite::EnterAsCopy { .. }
+            | Rewrite::EnterAsCopyWithCounter { .. } => None,
         })
 }
 
@@ -726,7 +734,8 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::MayCreateCopiesOf(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::EntersAsForm(_)
-            | Rewrite::EnterAsCopy { .. } => None,
+            | Rewrite::EnterAsCopy { .. }
+            | Rewrite::EnterAsCopyWithCounter { .. } => None,
         })
 }
 

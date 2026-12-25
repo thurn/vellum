@@ -34,6 +34,8 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
+            | Filter::DealtNoncombatDamageThisTurn
+            | Filter::WasCast
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)

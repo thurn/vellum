@@ -97,6 +97,8 @@ impl Filter {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
+            | Filter::DealtNoncombatDamageThisTurn
+            | Filter::WasCast
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)
@@ -206,6 +208,8 @@ impl Filter {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
+            | Filter::DealtNoncombatDamageThisTurn
+            | Filter::WasCast
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)
@@ -296,6 +300,8 @@ impl Filter {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
+            | Filter::DealtNoncombatDamageThisTurn
+            | Filter::WasCast
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)
@@ -368,6 +374,7 @@ impl Filter {
     /// [`Filter::OneOf`], [`Filter::AttachedTo`]) or compares names with a
     /// chosen name ([`Filter::Chosen`] of [`ChosenKind::CardName`]), itself or through a filter
     /// it is made of.
+    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub const fn compares_names(&self) -> bool {
         match self {
             Filter::SameNameAs(_)
@@ -412,6 +419,8 @@ impl Filter {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
+            | Filter::DealtNoncombatDamageThisTurn
+            | Filter::WasCast
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)
@@ -493,6 +502,8 @@ impl Filter {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
+            | Filter::DealtNoncombatDamageThisTurn
+            | Filter::WasCast
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)

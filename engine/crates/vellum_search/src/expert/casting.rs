@@ -132,6 +132,7 @@ impl<L: Layout> Expert<'_, L> {
                 | CastingOption::Bargain
                 | CastingOption::Gift
                 | CastingOption::Casualty(_)
+                | CastingOption::CasualtyX { .. }
                 | CastingOption::Conspire
                 | CastingOption::Evidence(_)
                 | CastingOption::Aftermath => {}

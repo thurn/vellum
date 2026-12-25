@@ -4547,5 +4547,47 @@
     "card": "Thirsting Roots",
     "scenario": "generated 6: cast from hand with counters on creatures",
     "gap": "The XMage exporter omits the CHOICE definition for PlayerA on Thirsting Roots's proliferate mode."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Errant, Street Artist",
+    "scenario": "Errant copies the copy of a spell and not the spell that was cast",
+    "gap": "XMage asks for the target of Errant's ability even though the copy is the only legal one. Vellum settles a lone target without asking, so the exporter has no answer to give. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ob Nixilis, the Adversary",
+    "scenario": "A creature with power 0 makes a copy of Ob Nixilis that dies at once",
+    "gap": "XMage writes casualty X as a cost of its own that asks for zero or one creature as the spell is paid for, not as the casualty option of its other cards, so the exporter's answers do not match its questions. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ob Nixilis, the Adversary",
+    "scenario": "Ob Nixilis cast without casualty has its printed loyalty and no copy",
+    "gap": "XMage asks which creature to sacrifice for casualty X even when the spell is cast without it, and the exporter has no answer to this extra choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ob Nixilis, the Adversary",
+    "scenario": "Ob Nixilis's copy has the sacrificed creature's power as its loyalty",
+    "gap": "XMage writes casualty X as a cost of its own that asks for zero or one creature as the spell is paid for, not as the casualty option of its other cards, so the exporter's answers do not match its questions. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ob Nixilis, the Adversary",
+    "scenario": "generated 13: activate ability 0 on the battlefield with filter partners",
+    "gap": "XMage asks the opponent yes or no whether to discard, and picks a card only after a yes. Vellum asks for the card and lets the opponent decline, and the exporter writes that as a skipped pick, which XMage leaves unused. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ob Nixilis, the Adversary",
+    "scenario": "generated 20: pay exactly for ability 0 on the battlefield",
+    "gap": "XMage asks the opponent yes or no whether to discard, and picks a card only after a yes. Vellum asks for the card and lets the opponent decline, and the exporter writes that as a skipped pick, which XMage leaves unused. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ob Nixilis, the Adversary",
+    "scenario": "generated 38: play with matching permanent for conditional effect on the battlefield",
+    "gap": "XMage asks the opponent yes or no whether to discard, and picks a card only after a yes. Vellum asks for the card and lets the opponent decline, and the exporter writes that as a skipped pick, which XMage leaves unused. Forge plays the scenario."
   }
 ]

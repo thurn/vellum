@@ -309,11 +309,41 @@ pub(super) fn counter_rewrites(
 /// Neighbours of "you may have this enter as a copy of [a filter] in [a zone], except [...].
 /// When you do, [...]" ([`Rewrite::EnterAsCopy`]): an exact copy, no linked ability, one that
 /// enters untapped for "enter tapped as a copy", and for a copy of a card, one of a permanent
-/// instead.
+/// instead. A copy that enters with a counter under a condition ([`Rewrite::EnterAsCopyWithCounter`])
+/// is one with no counter, one that always has it, and one that has it when the condition fails.
 pub(super) fn copy_rewrites(
     replacement: &Replacement,
     out: &mut Vec<(&'static str, Kind, String, Replacement)>,
 ) {
+    if let Rewrite::EnterAsCopyWithCounter {
+        of,
+        counter,
+        if_copied,
+    } = replacement.rewrite
+    {
+        let mut push = |name: &str, replacement| {
+            out.push((
+                "replacement rewrite",
+                Kind::ReplacementRewrite,
+                name.to_owned(),
+                replacement,
+            ));
+        };
+        push("an exact copy", Replacement::enter_as_copy(of, None));
+        push(
+            "a counter whatever it copies",
+            Replacement::enter_as_copy_with_counter(of, counter, &vellum_card::Filter::Any),
+        );
+        push(
+            "a counter if the copied permanent fails the filter",
+            Replacement::enter_as_copy_with_counter(
+                of,
+                counter,
+                leak(vellum_card::Filter::Not(if_copied)),
+            ),
+        );
+        return;
+    }
     let Rewrite::EnterAsCopy {
         of,
         zone,

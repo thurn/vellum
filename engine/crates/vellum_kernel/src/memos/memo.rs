@@ -498,6 +498,8 @@ pub enum Memo<L: Layout = Small> {
     /// game with [`crate::Capability::AttackedBattle`], and ended as the next turn begins
     /// ([`State::note_attacked_battle`]).
     AttackedBattle,
+    /// Dealt noncombat damage this turn: only with [`crate::Capability::NoncombatDamaged`].
+    NoncombatDamaged,
 }
 
 impl<L: Layout> Memo<L> {
@@ -539,6 +541,7 @@ impl<L: Layout> Memo<L> {
             Memo::CastFromGraveyard(_)
             | Memo::DamageTaken(_)
             | Memo::Damaged
+            | Memo::NoncombatDamaged
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }
@@ -598,6 +601,7 @@ impl<L: Layout> Memo<L> {
             | Memo::TurnsUpWhenUsed
             | Memo::DamageTaken(_)
             | Memo::Damaged
+            | Memo::NoncombatDamaged
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }
@@ -726,6 +730,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CostAttackedPlaneswalker(_)
             | Memo::DamageTaken(_)
             | Memo::Damaged
+            | Memo::NoncombatDamaged
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }
@@ -780,6 +785,7 @@ impl<L: Layout> Memo<L> {
             | Memo::TurnsUpWhenUsed
             | Memo::DamageTaken(_)
             | Memo::Damaged
+            | Memo::NoncombatDamaged
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }

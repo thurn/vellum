@@ -164,6 +164,7 @@ impl Ctx {
         }
         let said = match filter {
             Filter::DealtDamageThisTurn => "was dealt damage this turn",
+            Filter::DealtNoncombatDamageThisTurn => "was dealt noncombat damage this turn",
             Filter::HasDealtDamage => "has dealt damage",
             Filter::DealtDamageAsSourceThisTurn => "dealt damage this turn",
             Filter::ActivatedThisTurn => "was activated this turn",

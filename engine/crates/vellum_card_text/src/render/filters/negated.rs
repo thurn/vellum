@@ -40,6 +40,10 @@ impl Ctx {
             Filter::DealtDamageThisTurn => {
                 noun.suffix("that wasn't dealt damage this turn".to_owned());
             }
+            Filter::DealtNoncombatDamageThisTurn => {
+                noun.suffix("that wasn't dealt noncombat damage this turn".to_owned());
+            }
+            Filter::WasCast => noun.suffix("that wasn't cast".to_owned()),
             Filter::HasDealtDamage => noun.suffix("that hasn't dealt damage yet".to_owned()),
             Filter::DealtDamageAsSourceThisTurn => {
                 noun.suffix("that didn't deal damage this turn".to_owned());

@@ -506,7 +506,6 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         Filter::Attacking | Filter::Blocking | Filter::Blocked | Filter::Unblocked => {
             role_parts(filter, scope)
         }
-        // Attacking anyone, or a player or planeswalker of anyone's.
         Filter::AttackingYouOrYourPlaneswalkers => {
             vec![("filter attacking anyone".to_owned(), Filter::Attacking)]
         }
@@ -514,10 +513,9 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
             modified::swaps(filter)
         }
         // Damage dealt to it by anything, and not by this creature alone.
-        Filter::DealtDamageByThisThisTurn => vec![(
-            "dealt damage by anything".to_owned(),
-            Filter::DealtDamageThisTurn,
-        )],
+        Filter::DealtDamageByThisThisTurn | Filter::DealtNoncombatDamageThisTurn => {
+            modified::any_damage()
+        }
         // Put there from anywhere, or from the battlefield alone.
         Filter::PutIntoGraveyardThisTurn { from } => {
             let from = if from.is_some() {
@@ -534,6 +532,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::Token
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::WasCast
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)

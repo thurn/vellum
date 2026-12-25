@@ -224,6 +224,7 @@ impl Change {
             | Rewrite::EntersUnless { .. }
             | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }
+            | Rewrite::EnterAsCopyWithCounter { .. }
             | Rewrite::MayCreateCopiesOf(_) => None,
         }
     }

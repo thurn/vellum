@@ -6,7 +6,7 @@
 //! The casting machine (`steps`) owns CR 601.2i, and each option's own rule is cited where
 //! the option defines its ability.
 
-use crate::card::OptionTrigger;
+use crate::card::{CastingOption, OptionTrigger};
 use crate::fixed::Full;
 use crate::layout::{Layout, Number as _};
 use crate::stack::trigger;
@@ -16,7 +16,7 @@ use crate::table::GameTable;
 /// Puts the ability of each option paid for the spell being cast that triggers on the cast
 /// ([`OptionTrigger::Cast`]) among the waiting triggered abilities (see [CR 601.2i]): "Any
 /// abilities that trigger when a spell is cast or put onto the stack trigger at this time."
-/// The spell is the ability's source, so its effect's "it" is the spell. Read only in a game
+/// The spell is the ability's source, so its effect's "it" is the spell. Casualty X's carries X. Read only in a game
 /// with an option that supplies an ability (`Capability::CastResolutionTriggers`).
 ///
 /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
@@ -49,6 +49,11 @@ pub(super) fn trigger_on_cast<L: Layout>(s: &mut State<L>, t: &GameTable) -> Res
         ) {
             continue;
         }
+        let amount = if matches!(options[index.index()], CastingOption::CasualtyX { .. }) {
+            super::parts::casualty_x(s, super::steps::top(s))?
+        } else {
+            L::Count::ZERO
+        };
         let pending = PendingTrigger {
             of: AbilityRef {
                 source: Some(object),
@@ -57,7 +62,7 @@ pub(super) fn trigger_on_cast<L: Layout>(s: &mut State<L>, t: &GameTable) -> Res
                 ability: TriggeredAbility::from_casting(index),
                 controller: controller.into(),
             },
-            info: TriggerInfo::new(Some(object), controller, L::Count::ZERO),
+            info: TriggerInfo::new(Some(object), controller, amount),
             words: None,
             batch: Default::default(),
         };

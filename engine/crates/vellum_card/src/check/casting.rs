@@ -100,6 +100,13 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
                 return Err(Malformed::Cost);
             }
         }
+        // Casualty X's copy has one of the first two exceptions that the face lists.
+        if let CastingOption::CasualtyX { except } = face.casting[i]
+            && (except.index() >= face.excepts.len()
+                || except.index() >= crate::cost::CASUALTY_X_COPIES.len())
+        {
+            return Err(Malformed::Copy);
+        }
         reduced |= matches!(face.casting[i], CastingOption::Reduced { .. });
         if reduced && any_number > 0 {
             return Err(Malformed::Cost);

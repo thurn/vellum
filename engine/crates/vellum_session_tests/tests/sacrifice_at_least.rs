@@ -7,7 +7,8 @@ use crate::play;
 
 use play::Play;
 use vellum_cards::names::{
-    BESEECH_THE_MIRROR, ELITE_SPELLBINDER, LEONIN_SCIMITAR, RADIANT_LOTUS, SWAMP,
+    BESEECH_THE_MIRROR, ELITE_SPELLBINDER, GRIZZLY_BEARS, LEONIN_SCIMITAR, MOUNTAIN,
+    OB_NIXILIS_THE_ADVERSARY, RADIANT_LOTUS, SNUBHORN_SENTRY, SWAMP,
 };
 use vellum_engine::TurnStep;
 use vellum_engine::card::Purpose;
@@ -104,4 +105,30 @@ fn the_only_permanent_for_bargain_is_picked_and_submitted() {
     assert_eq!(play.object(scimitar).zone, ZoneName::Battlefield);
     assert_eq!(play.press(ButtonId::Confirm), None);
     assert_eq!(play.object(scimitar).zone, ZoneName::Graveyard);
+}
+
+/// P0 can pay casualty X with either creature.
+const CASUALTY_X: Scenario = Scenario::new("two creatures to give up for casualty X")
+    .at(3, P0, TurnStep::PrecombatMain)
+    .battlefield(
+        P0,
+        &[SWAMP, MOUNTAIN, MOUNTAIN, GRIZZLY_BEARS, SNUBHORN_SENTRY],
+    )
+    .hand(P0, &[OB_NIXILIS_THE_ADVERSARY]);
+
+/// The creature chosen says what X is, so the prompt names no power and offers one with power 0.
+#[test]
+fn casualty_x_asks_for_a_creature_of_any_power() {
+    let mut play = Play::scenario(&CASUALTY_X);
+    play.choose(|c| matches!(c, Candidate::Cast { costs, .. } if !costs.is_empty()));
+    assert!(play.decision().prompt.is(Purpose::Sacrifice));
+    let asked = play.prompt();
+    assert!(asked.contains("Sacrifice a creature."), "{asked}");
+    let sentry = play.named(SNUBHORN_SENTRY, ZoneName::Battlefield, Side::YOU)[0];
+    play.on(sentry).expect("selecting does not submit");
+    assert_eq!(play.press(ButtonId::Confirm), None);
+    assert!(
+        play.named(SNUBHORN_SENTRY, ZoneName::Battlefield, Side::YOU)
+            .is_empty()
+    );
 }

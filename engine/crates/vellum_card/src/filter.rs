@@ -82,6 +82,19 @@ pub enum Filter {
     AttackedThisCombat,
     /// Was dealt damage this turn, including damage that left no mark.
     DealtDamageThisTurn,
+    /// Was dealt damage this turn that was not combat damage ([CR 120.2b]): "Damage may be dealt as
+    /// an effect of a spell or ability." Damage that was prevented was not dealt (see CR
+    /// 615.6), and a permanent that left the battlefield and returned is a new object that was
+    /// dealt none (see CR 400.7). Grisly Sigil.
+    ///
+    /// [CR 120.2b]: https://yawgatog.com/resources/magic-rules/#R1202b
+    DealtNoncombatDamageThisTurn,
+    /// Is a spell on the stack that was cast. Its negation, among spells, is "that wasn't cast", as
+    /// of a copy of a spell ([CR 707.10]): "a copy of a spell isn't cast". A copy that an effect
+    /// says to cast was cast. Errant, Street Artist.
+    ///
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    WasCast,
     /// Has dealt damage, combat damage or any other, since it became the object it is
     /// ([CR 120.1]): "Objects can deal damage to battles, creatures, planeswalkers, and
     /// players." Its negation is Karakyk Guardian's "it hasn't dealt damage yet". Damage that
