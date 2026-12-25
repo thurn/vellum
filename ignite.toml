@@ -628,8 +628,8 @@ codex = "high"
 # - Semantic tiers, which every provider offers: `high` (Opus, Sol, Neon) for design work and
 #   `light` (Sonnet, Terra, Helium) for mechanical work. Planners label tickets with these.
 # - Model tiers, which name one model and are offered only by a provider that runs it:
-#   `opus`, `sonnet`, `sol`, `terra`, `neon`, `helium`, `hydrogen`, `flash`. Use one to pin a
-#   ticket to a model, as the model trial does for its arms (`tier:opus` with `provider:claude`).
+#   `opus`, `sonnet`, `sol`, `terra`, `neon`, `helium`, `hydrogen`, `flash`. Only a
+#   model trial's arms use one.
 #
 # Update the IDs here when a new model is released; tier labels on tickets do not change.
 # A ticket without a tier runs on its provider's `light` model.

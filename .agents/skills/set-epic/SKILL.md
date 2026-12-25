@@ -280,7 +280,7 @@ wreck the game, such as paying life to death.
 > - Your comment brings the clauses that have no ticket up to the epic's group size:
 >   file one vocabulary ticket for all of them, with
 >   `--parent <this epic> --independent` so that it does not wait for your batch.
->   Label it `tier:sonnet,provider:claude,review:inline` when every clause extends
+>   Label it `tier:light,review:inline` when every clause extends
 >   vocabulary that exists and none changes `engine/crates/vellum_kernel/`, else
 >   `tier:high`. It
 >   names each clause, what it changes and the waiting cards, which it also writes.
@@ -436,13 +436,13 @@ Children of the Playable epic, directly under it, in the order they can start:
 | Ticket | Depends on | Tier | Size |
 | --- | --- | --- | --- |
 | Foundation | nothing | high | one for each new mechanic, or for several that share new types: types, purposes and prompt shapes, and the plainest case of each mechanic with one card |
-| Wordings | nothing | sonnet | one per ten phrases that the renderer says in other words than Oracle text, with the cards that need only that |
+| Wordings | nothing | light, reviewed | one per ten phrases that the renderer says in other words than Oracle text, with the cards that need only that |
 | Ingest | nothing | light | one: `just card ingest --manifest` over the groups `passes` and `provisional`, whose cards land unread. A card that it rejects goes to the leftovers ticket |
 | Routine cards | nothing | light | 15 to 20 cards each, from the `composed` tier and the `rework` group |
 | Shared prompt fixes | nothing | high | one per prompt |
 | Mechanic, engine | foundation | high | one per mechanic, with one card and one rules-library scenario, and both oracle harnesses |
 | Mechanic, UI | foundation | high | one per new decision, table state or effect |
-| Clause groups | foundation, only if they use its types | sonnet, or high for a kernel change | a group of clauses (step 5 of the study) and all the cards that need only them |
+| Clause groups | foundation, only if they use its types | light, reviewed, or high for a kernel change | a group of clauses (step 5 of the study) and all the cards that need only them |
 | Mechanic cards | that mechanic's engine ticket | light | 15 to 20 cards each |
 | Leftovers | the routine cards and the ingest | high | the cards those tickets dropped, the clauses that never filled a group, the drafts that ingest rejected, those that no oracle confirms included, and the cards handed to Phase that never landed |
 
@@ -463,8 +463,8 @@ Children of the Playable epic, directly under it, in the order they can start:
   9.5 hours to land, the other took 4.5, and the median clause ticket of the two sets
   before took under one. With landing, a kernel clause cost 38 CPU minutes either way.
   Half of the clauses had landed after 12.7 hours, against 2.5 and 3.3.
-- **Clause groups are routine engine changes where they can be.** `sonnet` in the
-  table means the labels `tier:sonnet`, `provider:claude` and `review:inline`. A
+- **Clause groups are routine engine changes where they can be.** `light, reviewed` in
+  the table means the labels `tier:light` and `review:inline`. A
   group gets them when each clause extends vocabulary that exists in the exact form
   its design section gives. A clause that changes `engine/crates/vellum_kernel/`,
   runs in the rollout hot path or is a mechanic of its own makes its group
@@ -574,8 +574,8 @@ were P1, and most were in shared code and not in the set's cards.
   fault is a ticket under the Proven epic, filed with `--independent`, since without it the
   ticket waits until the sweep has landed. Its title names the layout or control and the
   window, and its body the card, the moment, the seat, what is wrong and an estimate. A
-  fault that meets the `ignite` skill's definition of a small interface fault gets the
-  `sonnet` labels, and its body names the cause, the file and the cases that the reviewer
+  fault that meets the `ignite` skill's definition of a small interface fault gets
+  `tier:light,review:inline`, and its body names the cause, the file and the cases that the reviewer
   must try. Any other is `tier:high`. Then it runs `just set seen <names>`, but leaves out a card that `just set check` still finds a
   fault in: the ticket for that fault names the card and runs the command once it is
   fixed. It passes `--corpus` for a card that shows a new kind of

@@ -128,7 +128,7 @@ mechanism is released waiting for the oracle work.
   a measurement) gets no dependents. Two tickets that would rewrite the same
   code get an ordering edge.
 - **Every ticket gets a tier label**, and at least half of all tickets filed
-  should be `tier:light` or `tier:sonnet`. In a blind trial on real high-tier tickets, the light
+  should be `tier:light`. In a blind trial on real high-tier tickets, the light
   model cost about half as much, matched the high model overall and wrote
   better tests, but its mistakes got past the checks in some kinds of work. Use
   `tier:high` for:
@@ -140,20 +140,19 @@ mechanism is released waiting for the oracle work.
     source;
   - design work, and anything that races or caches.
 
-  Use `tier:sonnet` with `provider:claude` and `review:inline` for a routine
-  engine change: one that extends vocabulary or a renderer wording that exists,
-  in a form its design already gives, and needs nothing from the list above. The
-  model tier keeps it on the current Sonnet, because `tier:light` also runs on
-  older and smaller models. Its design or body lists the cases that the reviewer
-  must try (the "Engine review" text in the `set-epic` skill).
+  Use `tier:light` with `review:inline` for a routine engine change: one that
+  extends vocabulary or a renderer wording that exists, in a form its design
+  already gives, and needs nothing from the list above. Its design or body lists
+  the cases that the reviewer must try (the "Engine review" text in the
+  `set-epic` skill).
 
-  Give the same three labels to a small interface fault: one whose ticket names the
+  Give the same two labels to a small interface fault: one whose ticket names the
   cause and the file, and whose fix is a missing case, a wrong condition or a wording
   in a form that exists. It is `tier:high` when the cause is unknown, when the fix
   changes where shared layout puts things, how something moves or how an arrow is
   drawn, or when someone must first decide how it should look.
 
-  Use `tier:light` for card files written in existing vocabulary, tooling,
+  Use `tier:light` alone for card files written in existing vocabulary, tooling,
   tests, check repairs, ports, declarations, and refactors whose ticket names
   every file to change. These run on every provider (`[pool.models]` in `ignite.toml`). A tier named
   after a model, such as `tier:opus` or `tier:hydrogen`, runs only on that
@@ -163,10 +162,10 @@ mechanism is released waiting for the oracle work.
   one on its nearest ancestor, and its own label always wins. So a tier on an
   epic becomes the tier of every child filed without one. Give each child its
   own tier instead, and put no tier or lane label on an epic.
-- **Pins only for hard requirements.** Add `machine:<name>` when work requires
-  a specific machine and `provider:<name>` when it requires a specific coding
-  agent CLI. Each pin applies to descendants that lack their own pin of that
-  kind. Leave other tickets unpinned so any eligible worker can take them.
+- **Never pin a ticket to a provider.** The fleet settings decide which provider
+  takes a ticket, so file none with a `provider:` label. Add `machine:<name>`
+  only when work requires a specific machine. It applies to descendants that
+  lack a machine pin of their own.
 - **`lane:<name>` only for a true chain**, where each ticket needs the previous
   one's result. Sharing files is insufficient reason to add a lane.
 - **Reviews**: a ticket labelled `review` per area for large or risky work

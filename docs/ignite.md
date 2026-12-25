@@ -8366,11 +8366,14 @@ Machine and Provider rows and marks inherited pins. The dropdowns list
 registered machines and known providers. Choosing None clears the ticket's own
 pin, so any pin from an ancestor applies again.
 
-Use `ignite ticket create --labels machine:<name>,provider:<name>` when filing a
-pinned ticket. On an existing ticket, `ignite ticket update --add-label` and
-`--remove-label` change its labels. `ignite ticket show` and `list` print pins
-with the other labels. `ignite plan check` warns when an effective pin names a
-machine or provider unknown to the fleet.
+Tickets are filed without a provider pin, so that the fleet settings decide
+which provider takes each one. Only the arms of a model trial carry one. When
+work needs one machine, file it with
+`ignite ticket create --labels machine:<name>`. On an existing ticket,
+`ignite ticket update --add-label` and `--remove-label` change its labels.
+`ignite ticket show` and `list` print pins with the other labels.
+`ignite plan check` warns when an effective pin names a machine or provider
+unknown to the fleet.
 
 File platform-specific work with `ignite ticket create --needs-os macos` or
 `--needs-os windows` so the requirement is in place when dispatch starts. Use
@@ -10377,10 +10380,10 @@ The `/ignite` skill is how a person starts work. It replaces `/enact` and
   the work, `ignite land`.
 - Given a plan or a large task, the session settles the design, files the epic
   and its tickets in one `ignite ticket batch`, runs `ignite plan check`, fixes
-  what it reports, and stops. The daemon runs the pool's CLI workers. Use
-  [machine and provider pins](#machine-and-provider-pins) only for hard
-  requirements. The [Fleet page](#fleet-settings) and `ignite fleet` show the
-  machines and provider mix.
+  what it reports, and stops. The daemon runs the pool's CLI workers. Use a
+  [machine pin](#machine-and-provider-pins) only for a hard requirement, and
+  never a provider pin. The [Fleet page](#fleet-settings) and `ignite fleet`
+  show the machines and provider mix.
 - Given `sweep`, the session triages the open tickets that nothing is working.
   For each it decides whether the work is done, obsolete, still wanted or in
   need of a person, with a line of evidence. It shows the table, closes the
