@@ -3,12 +3,12 @@
 //!
 //! Implements: none. The start module declares the rules of offers to cast (CR 608.2g).
 
-use vellum_card::{FaceIx, Filter};
+use vellum_card::Filter;
 
 use crate::card::{Face, Types};
 use crate::continuous::rule_change::accepts;
 use crate::decision::{OPTIONS, Opt};
-use crate::layout::{Layout, Table};
+use crate::layout::{Layout, Queue};
 use crate::state::State;
 use crate::table::GameTable;
 use crate::words::Words;
