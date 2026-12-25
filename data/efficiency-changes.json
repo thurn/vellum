@@ -3875,5 +3875,10 @@
     "label": "A ticket that holds switched-off checks runs its gate once, on its own base, and runs only those checks again on the replayed commit. Its whole gate used to run on the newest `staging` commit, again whenever `staging` moved: on December 24, 2026 (Pacific) two finished changes lost 12 passes and 331 minutes that way. Judge it by the passes that the next 10 landings of such tickets lose to a moved `staging`, and by the median and ninth in ten of all landings (17 and 69 minutes in the 6 hours to 5:30 PM that day), which must not rise.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "A replay of a landing no longer spoils the gate that runs in its tree: the files that Git writes there for a merge driver (`.merge_file_XXXXXX`) are no longer part of the tree's key, and no longer fail the reading of a build's inputs. Three landings lost a pass to them in the 7 hours to 7:20 PM Pacific on December 24, 2026, the dearest 684 seconds. Judge it over the day after it lands by the landing passes that end with \"the source changed during verification\" naming `.merge_file_`, or with \"could not be read to compare them\": 2 in the comments of December 24, and 0 expected.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

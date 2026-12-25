@@ -31,6 +31,12 @@ static CACHE: Mutex<Vec<(PathBuf, String, Listing)>> = Mutex::new(Vec::new());
 /// Gives each temporary index in this process a distinct name.
 static NEXT_INDEX: AtomicU64 = AtomicU64::new(0);
 
+/// A pathspec that leaves out the inputs of a merge driver, which `git merge-tree` writes as
+/// `.merge_file_XXXXXX` at the root of the checkout it runs in and deletes a moment later. A
+/// landing replays its commit in the tree while the tree's gate runs, and these files are no
+/// part of the change. The tree's own `.gitignore` may not name them.
+const NO_MERGE_FILES: &str = ":(top,exclude,glob).merge_file_*";
+
 /// The blob ID of each file path and the tree ID of each directory path, in the order asked.
 ///
 /// Paths are relative to the tree's root, with `/` between parts; `""` or `"."` names the root.
@@ -94,6 +100,9 @@ fn state_key(tree: &Path) -> Result<String> {
             "-z",
             "--no-renames",
             "--untracked-files=all",
+            "--",
+            ".",
+            NO_MERGE_FILES,
         ],
     )?;
     for entry in status.split('\0').filter(|e| e.len() > 3) {
@@ -143,8 +152,8 @@ fn list_tree(tree: &Path, root: Oid) -> Result<HashMap<String, Oid>> {
 }
 
 /// The ID of the tree object that the working tree's content makes, uncommitted edits and
-/// untracked files included and ignored files left out, as `git add -A` and a commit would
-/// make it. It is written through a copy of the index, so the real index is never touched.
+/// untracked files included and ignored files and merge drivers' inputs left out, as
+/// `git add -A` and a commit would make it. It is written through a copy of the index, so the real index is never touched.
 pub(crate) fn write_working_tree(tree: &Path) -> Result<Oid> {
     let real = cmd::run(
         tree,
@@ -162,7 +171,7 @@ pub(crate) fn write_working_tree(tree: &Path) -> Result<Oid> {
     if real.exists() {
         fs::copy(&real, &temporary.0)?;
     }
-    let mut add = cmd::git(tree, ["add", "--all", "--", "."]);
+    let mut add = cmd::git(tree, ["add", "--all", "--", ".", NO_MERGE_FILES]);
     add.env("GIT_INDEX_FILE", &temporary.0);
     cmd::checked(&mut add)?;
     let mut write = cmd::git(tree, ["write-tree"]);
