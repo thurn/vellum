@@ -603,7 +603,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::OwnedByController
         | Filter::Tapped
         | Filter::EnteredThisTurn
-        | Filter::PutIntoGraveyardThisTurn
+        | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn

@@ -368,7 +368,7 @@ fn last_drop_in_filter(
         | Filter::OwnedByController
         | Filter::Tapped
         | Filter::EnteredThisTurn
-        | Filter::PutIntoGraveyardThisTurn
+        | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn

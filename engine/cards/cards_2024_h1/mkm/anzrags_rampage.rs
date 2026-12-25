@@ -15,10 +15,10 @@ use crate::prelude::*;
 /// spell destroyed among them.
 static WRECKED: Amount = Amount::Tally(
     Players::EachPlayer,
-    Tally::PutIntoGraveyard {
-        filter: &Filter::Types(Types::ARTIFACT),
-        from: Some(Zone::Battlefield),
-    },
+    Tally::ZoneMoves(ZoneMoves::put_into_graveyard(
+        &Filter::Types(Types::ARTIFACT),
+        Some(Zone::Battlefield),
+    )),
     Span::ThisTurn,
 );
 

@@ -116,6 +116,7 @@ pub(super) fn plural(noun: &str) -> String {
         "Mouse" => return "Mice".to_owned(),
         "Hero" => return "Heroes".to_owned(),
         "Ox" => return "Oxen".to_owned(),
+        "Zubera" => return "Zubera".to_owned(),
         "Fungus" => return "Fungi".to_owned(),
         _ => {}
     }

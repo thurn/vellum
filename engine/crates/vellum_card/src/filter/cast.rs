@@ -120,7 +120,7 @@ impl Filter {
             | Filter::Blocking
             | Filter::Blocked
             | Filter::EnteredThisTurn
-            | Filter::PutIntoGraveyardThisTurn
+            | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn

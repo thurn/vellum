@@ -118,7 +118,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn
-        | Filter::PutIntoGraveyardThisTurn
+        | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::Blocking
         | Filter::Blocked
         | Filter::Chosen(_)

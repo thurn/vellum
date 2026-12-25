@@ -2,7 +2,7 @@
 
 use vellum_card::{
     Amount, CounterKind, DividedTotal, Filter, ManaColor, Objects, Players, Quality, Span, Stat,
-    Subtype, Tally, Types, Zone,
+    Subtype, Tally, Types, Zone, ZoneMoves,
 };
 
 use super::super::targets::{Scope, filters_in};
@@ -532,32 +532,10 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                         }),
                 );
             }
-            if let Tally::PutIntoGraveyard { filter, from } = tally {
-                let other = if from.is_some() {
-                    None
-                } else {
-                    Some(Zone::Battlefield)
-                };
-                out.push((
-                    format!("from {other:?}"),
-                    Amount::Tally(
-                        who,
-                        Tally::PutIntoGraveyard {
-                            filter,
-                            from: other,
-                        },
-                        span,
-                    ),
-                ));
-                out.extend(
-                    filters_in(*filter, Scope::Card)
-                        .into_iter()
-                        .map(|(name, filter)| {
-                            let filter = leak(filter);
-                            let tally = Tally::PutIntoGraveyard { filter, from };
-                            (name, Amount::Tally(who, tally, span))
-                        }),
-                );
+            if let Tally::ZoneMoves(moves) = tally {
+                out.extend(zone_moves(who, moves).into_iter().map(|(name, moves)| {
+                    (name, Amount::Tally(who, Tally::ZoneMoves(moves), span))
+                }));
             }
             if let Some(other) = tally_neighbour {
                 out.push((format!("Tally::{other:?}"), Amount::Tally(who, other, span)));
@@ -704,4 +682,49 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .collect(),
         _ => Vec::new(),
     }
+}
+
+/// The neighbours of a count of moves between zones: from any zone and not one, a creature exiled
+/// or put into a hand and not one that died, for its owner and not its controller, and of other
+/// objects. Summed over every player, whose move it was makes no difference.
+fn zone_moves(who: Players, moves: ZoneMoves) -> Neighbours<ZoneMoves> {
+    let from = if moves.from.is_some() {
+        None
+    } else {
+        Some(Zone::Battlefield)
+    };
+    let to = if moves.to == Zone::Graveyard {
+        Zone::Hand
+    } else {
+        Zone::Graveyard
+    };
+    let mut out: Neighbours<ZoneMoves> = vec![
+        (format!("from {from:?}"), ZoneMoves { from, ..moves }),
+        (format!("to {to:?}"), ZoneMoves { to, ..moves }),
+        (
+            "counted for its other player".to_owned(),
+            ZoneMoves {
+                controlled: !moves.controlled,
+                ..moves
+            },
+        ),
+    ];
+    let controlled = moves.controlled;
+    out.retain(|(_, other)| {
+        other.is_kept() && (who != Players::EachPlayer || other.controlled == controlled)
+    });
+    let scope = if moves.from == Some(Zone::Battlefield) {
+        Scope::Battlefield
+    } else {
+        Scope::Card
+    };
+    out.extend(
+        filters_in(*moves.filter, scope)
+            .into_iter()
+            .map(|(name, filter)| {
+                let filter = leak(filter);
+                (name, ZoneMoves { filter, ..moves })
+            }),
+    );
+    out
 }

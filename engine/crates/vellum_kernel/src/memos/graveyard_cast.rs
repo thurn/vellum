@@ -8,6 +8,7 @@ use crate::ids::{Seat, SlotId};
 use crate::layout::{Number, Small};
 use crate::relayout::slot;
 use vellum_card::ObjectAbility;
+use vellum_card::Zone;
 
 use super::{Bitboard, Full, Kinds, Layout, LinkKind, Memo, Queue, State};
 use crate::object::ObjectRef;
@@ -472,7 +473,8 @@ impl<L: Layout> State<L> {
             .has(Kinds::USED_THIS_TURN, slot, Memo::TargetedBy(by))
     }
 
-    /// Has the card in `slot`, just put into a graveyard, remember that it was this turn
+    /// Has the card in `slot`, just put into a graveyard from the zone `from`, remember that it
+    /// was this turn
     /// ([`Memo::PutIntoGraveyardThisTurn`]).
     ///
     /// # Errors
@@ -480,15 +482,23 @@ impl<L: Layout> State<L> {
     /// If the memo store has no room.
     #[cold]
     #[inline(never)]
-    pub fn remember_put_into_graveyard(&mut self, slot: L::Slot) -> Result<(), Full> {
-        self.remember(slot, Memo::PutIntoGraveyardThisTurn)
+    pub fn remember_put_into_graveyard(&mut self, slot: L::Slot, from: Zone) -> Result<(), Full> {
+        self.remember(slot, Memo::PutIntoGraveyardThisTurn(from))
     }
 
-    /// Whether the card in `slot` was put into the graveyard it is in this turn, in a game with
-    /// a card that asks ([`Memo::PutIntoGraveyardThisTurn`]).
+    /// Whether the card in `slot` was put into the graveyard it is in this turn, from the zone
+    /// `from` or from anywhere, in a game with a card that asks ([`Memo::PutIntoGraveyardThisTurn`]).
     #[inline]
-    pub fn put_into_graveyard_this_turn(&self, slot: L::Slot) -> bool {
-        (self.memos).has(Kinds::USED_THIS_TURN, slot, Memo::PutIntoGraveyardThisTurn)
+    pub fn put_into_graveyard_this_turn(&self, slot: L::Slot, from: Option<Zone>) -> bool {
+        (self.memos)
+            .find(Kinds::USED_THIS_TURN, slot, |memo| {
+                if let Memo::PutIntoGraveyardThisTurn(zone) = memo {
+                    Some(zone)
+                } else {
+                    None
+                }
+            })
+            .is_some_and(|zone| from.is_none_or(|from| from == zone))
     }
 
     /// Has the permanent in `slot` remember that `source` dealt damage to it this turn
@@ -559,7 +569,7 @@ impl<L: Layout> State<L> {
                         | Memo::TargetedBy(_)
                         | Memo::FirstCast(..)
                         | Memo::FirstEntry(..)
-                        | Memo::PutIntoGraveyardThisTurn
+                        | Memo::PutIntoGraveyardThisTurn(_)
                         | Memo::DamagedBy(_)
                         | Memo::WasBlocking(_)
                         | Memo::WasBlockedBy(_)

@@ -157,6 +157,13 @@ impl Ctx {
                 "{} for each creature that left the battlefield under your control this turn",
                 super::super::words::with_article(singular)
             ),
+            // Caller of the Claw's "create a ... token for each nontoken creature put into your
+            // graveyard from the battlefield this turn".
+            Amount::Tally(players, Tally::ZoneMoves(moves), Span::ThisTurn) => format!(
+                "{} for each {}",
+                super::super::words::with_article(singular),
+                self.moved_one(players, moves, "this turn")
+            ),
             Amount::PlayersWho(players, condition) => format!(
                 "{} for each {}",
                 super::super::words::with_article(singular),

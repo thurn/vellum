@@ -115,6 +115,7 @@ mod while_attached;
 mod while_it_has;
 mod wording;
 pub(crate) mod words;
+mod zone_moves;
 mod zones;
 
 #[cfg(test)]

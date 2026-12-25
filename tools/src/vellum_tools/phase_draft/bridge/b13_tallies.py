@@ -11,8 +11,8 @@ than the Oracle text does, so each reader also asks the ability's wording
   (`cast_of_kind`, which the comparison reader asks first).
 - `ZoneChangeCountThisTurn`: "a permanent left the battlefield under your control"
   (`PermanentsLeft`), "creatures that died [under your control]" (`CreaturesDied`) and
-  "cards left your graveyard" (`CardsLeftGraveyard`). "Put into your graveyard" names the
-  owner, which no tally keeps, so it is refused.
+  "cards left your graveyard" (`CardsLeftGraveyard`). `b15_zone_tallies` reads every other,
+  such as "put into your graveyard", which names the owner.
 - `BattlefieldEntriesThisTurn`: "entered the battlefield under your control"
   (`CreaturesEntered`, `ArtifactsEntered`, `LandsEntered`, or `EnteredMatching` of another
   filter). "Another [creature]" is refused: no tally leaves out the ability's own source.
@@ -27,7 +27,7 @@ from ..build import Build
 from ..node import Node, Unsupported, items, tag
 from ..registry import QUANTITIES
 from ..targets import ANOTHER
-from . import b14_turncounts
+from . import b14_turncounts, b15_zone_tallies
 
 ATTACKED: re.Pattern[str] = re.compile(
     r"\byou (?:attacked|didn't attack with a creature|haven't attacked) this turn\b",
@@ -130,6 +130,10 @@ def typed_parts(node: Node, key: str, kind: str) -> tuple[object, ...]:
 def zone_change(node: Node, build: Build) -> str:
     kind = "ZoneChangeCountThisTurn"
     origin, destination = node.take("from"), node.take("to")
+    value = node.fields.get("filter")
+    if not isinstance(value, dict) or tag(value) != "Typed":
+        node.take("filter")
+        return b15_zone_tallies.zone_change(origin, destination, value, build)
     parts = typed_parts(node, "filter", kind)
     moved = (origin, destination)
     worded_otherwise = b14_turncounts.zone_change(moved, parts, build)
@@ -138,8 +142,11 @@ def zone_change(node: Node, build: Build) -> str:
     if moved == ("Battlefield", None) and parts == YOUR_PERMANENT:
         worded(LEFT, build, kind)
         return this_turn("You", "PermanentsLeft")
-    if moved == ("Battlefield", "Graveyard") and parts == YOUR_CREATURE:
-        worded(DIED_YOURS, build, kind)
+    if (
+        moved == ("Battlefield", "Graveyard")
+        and parts == YOUR_CREATURE
+        and DIED_YOURS.search(build.description)
+    ):
         return this_turn("You", "CreaturesDied")
     if moved == ("Battlefield", "Graveyard") and parts == ANY_CREATURE:
         worded(DIED, build, kind)
@@ -147,7 +154,7 @@ def zone_change(node: Node, build: Build) -> str:
     if moved == ("Graveyard", None) and parts == YOUR_CARD:
         worded(LEFT_GRAVEYARD, build, kind)
         return this_turn("You", "CardsLeftGraveyard")
-    raise reject(f"qty:{kind}.filter", "no tally counts these")
+    return b15_zone_tallies.zone_change(origin, destination, value, build)
 
 
 def entry_kind(value: object, build: Build) -> str:

@@ -10,7 +10,6 @@ impl Condition {
         match self {
             Condition::Did
             | Condition::DidEach
-            | Condition::CreatureDiedThisTurn(_)
             | Condition::CrewedThisTurnBy(_)
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip

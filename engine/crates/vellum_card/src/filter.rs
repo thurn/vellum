@@ -267,14 +267,18 @@ pub enum Filter {
     Unblocked,
     /// Entered the battlefield this turn and is still the same permanent.
     EnteredThisTurn,
-    /// Is a card that was put into the graveyard it is in this turn, from any zone (Abyssal
-    /// Harvester's "creature card from a graveyard that was put there this turn"). It is judged
-    /// by its latest arrival ([CR 400.7]): "An object that moves from one zone to another
-    /// becomes a new object with no memory of, or relation to, its previous existence." An
-    /// object anywhere else never passes.
+    /// Is a card that was put into the graveyard it is in this turn, from the zone `from` or from
+    /// anywhere: Faith's Reward's "permanent cards in your graveyard that were put there from the
+    /// battlefield this turn" and Garna, the Bloodflame's "that were put there from anywhere this
+    /// turn". What the card was in the zone it left does not matter, so a land that an effect made
+    /// a creature is no creature card. It is judged by its latest arrival ([CR 400.7]): "An object
+    /// that moves from one zone to another becomes a new object with no memory of, or relation to,
+    /// its previous existence." An object anywhere else never passes.
     ///
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
-    PutIntoGraveyardThisTurn,
+    PutIntoGraveyardThisTurn {
+        from: Option<Zone>,
+    },
     /// Is renowned ([CR 702.112b]): "Renowned is a designation that has no rules meaning other
     /// than to act as a marker that the renown ability and other spells and abilities can
     /// identify." Only a permanent can be, as Enshrouding Mist's "If it's renowned" and

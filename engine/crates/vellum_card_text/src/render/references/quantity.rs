@@ -1,11 +1,12 @@
 //! An amount of something measured, with its unit: "3 life", "that much damage".
 
 use super::super::Ctx;
-use crate::effect::Amount;
+use crate::effect::{Amount, Span, Tally};
 
 impl Ctx {
     /// An amount of something measured: "3 life", "X damage", "that much life", "2 damage
     /// for each card in your hand", "damage equal to its power".
+    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(in crate::render) fn quantity(&mut self, amount: Amount, unit: &str) -> String {
         if (self.where_x || self.carried_x) && self.says_x(amount) {
             return format!("X {unit}");
@@ -33,6 +34,12 @@ impl Ctx {
             }
             Amount::Times(n, Amount::Count(objects)) => {
                 format!("{n} {unit} for each {}", self.one_of_counted(**objects))
+            }
+            Amount::Tally(players, Tally::ZoneMoves(moves), Span::ThisTurn) if unit == "life" => {
+                self.for_each_moved(1, unit, players, moves)
+            }
+            Amount::Times(n, &Amount::Tally(players, Tally::ZoneMoves(moves), Span::ThisTurn)) => {
+                self.for_each_moved(n, unit, players, moves)
             }
             Amount::PlayersWho(players, condition) => {
                 format!(

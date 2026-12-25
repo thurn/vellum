@@ -21,10 +21,10 @@ pub static CARD: CardDef = Printed::MacabreReconstruction
         .only_if(&Condition::Compare(
             Amount::Tally(
                 Players::You,
-                Tally::PutIntoGraveyard {
-                    filter: &Filter::All(&[creature(), Filter::Not(&Filter::Token)]),
-                    from: None,
-                },
+                Tally::ZoneMoves(ZoneMoves::put_into_graveyard(
+                    &Filter::All(&[creature(), Filter::Not(&Filter::Token)]),
+                    None,
+                )),
                 Span::ThisTurn,
             ),
             Comparison::AtLeast,

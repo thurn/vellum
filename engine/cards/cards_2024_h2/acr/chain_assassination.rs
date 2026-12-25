@@ -15,7 +15,11 @@ pub static CARD: CardDef = Printed::ChainAssassination
         .target(&TargetSpec::creature())
         .effect(&if_else(
             // Asked before the destruction, so the target can't be the creature that died.
-            Condition::CreatureDiedThisTurn(&Filter::Any),
+            Condition::Compare(
+                Amount::Tally(Players::EachPlayer, Tally::CreaturesDied, Span::ThisTurn),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            ),
             &sequence(&[destroy(target()), draw(you(), 1)]),
             &destroy(target()),
         ))])

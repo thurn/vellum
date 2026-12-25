@@ -523,11 +523,11 @@ impl Ctx {
             (false, true) => " attacking",
             (false, false) => "",
         };
-        if let Some(each) = self.return_each_from_your_graveyard(onto, tapped) {
-            return each;
-        }
-        if let Some(itself) = self.put_itself_onto(onto, tapped) {
-            return itself;
+        if let Some(said) = (self.puts_what_was_put_there(onto))
+            .or_else(|| self.return_each_from_your_graveyard(onto, tapped))
+            .or_else(|| self.put_itself_onto(onto, tapped))
+        {
+            return said;
         }
         // "Put them onto the battlefield": every card of a "one or more" graveyard trigger.
         let batch = onto.objects == Objects::TriggeredOn

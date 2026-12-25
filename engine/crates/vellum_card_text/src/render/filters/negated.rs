@@ -62,7 +62,7 @@ impl Ctx {
                 noun.suffix("that didn't attack this combat".to_owned());
             }
             Filter::EnteredThisTurn => noun.suffix("that didn't enter this turn".to_owned()),
-            Filter::PutIntoGraveyardThisTurn => {
+            Filter::PutIntoGraveyardThisTurn { .. } => {
                 noun.suffix("that wasn't put into a graveyard this turn".to_owned());
             }
             Filter::WithCounter(Some(counter)) => {

@@ -90,7 +90,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LorePutBy(_)
             | Memo::TargetedBy(_)
             | Memo::Doors(_)
-            | Memo::PutIntoGraveyardThisTurn
+            | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::SpellTakenFrom(_)
             | Memo::TributePaid => true,
             // The spell is on the stack while it is being cast, the only time the memo lives.
@@ -225,7 +225,7 @@ impl<L: Layout> Memo<L> {
             Memo::SoleTarget(link) => Memo::SoleTarget(link.relayout()),
             Memo::WasBlocking(link) => Memo::WasBlocking(link.relayout()),
             Memo::WasBlockedBy(link) => Memo::WasBlockedBy(link.relayout()),
-            Memo::PutIntoGraveyardThisTurn => Memo::PutIntoGraveyardThisTurn,
+            Memo::PutIntoGraveyardThisTurn(from) => Memo::PutIntoGraveyardThisTurn(from),
             Memo::CombatDamaged(players) => Memo::CombatDamaged(players),
             Memo::Met(players, number) => Memo::Met(players, number),
             Memo::BuriedWith(link) => Memo::BuriedWith(link.relayout()),

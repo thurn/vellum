@@ -1,9 +1,9 @@
 //! Conditions that ask what happened earlier in the turn.
 
-use crate::{Amount, ColorWords, Colors, Comparison, Condition, Filter, Objects, Players, Zone};
+use crate::{Amount, ColorWords, Colors, Condition, Filter, Objects, Players, Zone};
 
-use super::super::filters::{Kind, Noun};
-use super::super::words::{colors as color_names, how_many, list};
+use super::super::filters::Kind;
+use super::super::words::{colors as color_names, list};
 use super::Ctx;
 
 impl Ctx {
@@ -200,61 +200,6 @@ impl Ctx {
         format!("{what} entered the battlefield under {whose} control this turn")
     }
 
-    /// "Three or more creature cards were put into graveyards from anywhere this turn", "a creature
-    /// card was put into your graveyard from anywhere this turn": a
-    /// [`crate::Tally::PutIntoGraveyard`] of the players, the filter and the zone given, compared
-    /// with `n`.
-    pub(super) fn put_there_this_turn(
-        &mut self,
-        (players, filter, from): (Players, Filter, Option<Zone>),
-        when: &str,
-        comparison: Comparison,
-        n: u8,
-    ) -> String {
-        let (noun, kind) = self.buried(filter);
-        let (what, were) = match (comparison, n) {
-            (Comparison::AtLeast, 1) | (Comparison::MoreThan, 0) => (noun.indefinite(kind), "was"),
-            (Comparison::Equal | Comparison::AtMost, 0) | (Comparison::LessThan, 1) => {
-                (format!("no {}", noun.plural(kind)), "were")
-            }
-            _ => (
-                format!("{} {}", how_many(comparison, n), noun.some_of_each(kind)),
-                "were",
-            ),
-        };
-        // "A permanent with an oil counter on it was put into a graveyard this turn": a permanent
-        // is on the battlefield, so the text need not say where it came from.
-        if players == Players::EachPlayer && were == "was" && from == Some(Zone::Battlefield) {
-            return format!("{what} was put into a graveyard {when}");
-        }
-        let into = self.graveyards_of(players);
-        format!(
-            "{what} {were} put into {into} from {} {when}",
-            from_where(from)
-        )
-    }
-
-    /// What a [`crate::Tally::PutIntoGraveyard`] counts: cards, where the filter leaves out tokens,
-    /// or else permanents, tokens among them.
-    pub(in crate::render) fn buried(&mut self, filter: Filter) -> (Noun, Kind) {
-        let mut noun = self.noun(filter, Kind::Permanent);
-        let kind = if noun.take_nontoken() {
-            Kind::Card(None)
-        } else {
-            Kind::Permanent
-        };
-        (noun, kind)
-    }
-
-    /// "Graveyards", "your graveyard", "that player's graveyard".
-    pub(in crate::render) fn graveyards_of(&mut self, players: Players) -> String {
-        if players == Players::EachPlayer {
-            "graveyards".to_owned()
-        } else {
-            format!("{} graveyard", self.possessive(players))
-        }
-    }
-
     /// "You've sacrificed a Food this turn" ([`crate::Condition::SacrificedThisTurn`]).
     pub(super) fn sacrificed_this_turn(
         &mut self,
@@ -272,17 +217,6 @@ impl Ctx {
             .noun(filter, Kind::Permanent)
             .indefinite(Kind::Permanent);
         format!("{has} sacrificed {what} this turn")
-    }
-
-    /// "A non-Zombie creature died this turn" ([`crate::Condition::CreatureDiedThisTurn`]).
-    pub(super) fn creature_died(&mut self, filter: Filter, positive: bool) -> String {
-        let noun = self.noun(filter, Kind::Permanent);
-        let what = if positive {
-            noun.indefinite(Kind::Permanent)
-        } else {
-            format!("no {}", noun.singular(Kind::Permanent))
-        };
-        format!("{what} died this turn")
     }
 
     /// "Two cards that share a card type were milled this way"
@@ -376,19 +310,5 @@ pub(super) const fn cast_zone(zone: Zone) -> &'static str {
         Zone::Command => "the command zone",
         Zone::Exile => "exile",
         Zone::Battlefield | Zone::Stack | Zone::Nowhere | Zone::Merged => "another zone",
-    }
-}
-
-/// "Anywhere", "the battlefield", "a library": where a card put into a graveyard came from.
-pub(in crate::render) const fn from_where(from: Option<Zone>) -> &'static str {
-    match from {
-        None | Some(Zone::Nowhere | Zone::Merged) => "anywhere",
-        Some(Zone::Battlefield) => "the battlefield",
-        Some(Zone::Stack) => "the stack",
-        Some(Zone::Library) => "a library",
-        Some(Zone::Hand) => "a hand",
-        Some(Zone::Graveyard) => "a graveyard",
-        Some(Zone::Exile) => "exile",
-        Some(Zone::Command) => "the command zone",
     }
 }

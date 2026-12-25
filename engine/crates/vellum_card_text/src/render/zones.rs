@@ -5,6 +5,7 @@ use super::cast_offer::FOUND_CARD;
 use super::filters::Kind;
 use super::references::mentions_owner;
 use super::words::{number, ordinal, plural, with_article, zone_name};
+use super::zone_moves::put_there;
 use super::{Ctx, EachObject};
 use crate::Types;
 use crate::effect::{
@@ -126,7 +127,9 @@ impl Ctx {
             (Zone::Graveyard, false) if names_owner_of_cards(filter) => String::new(),
             (zone, false) => format!(" in all {}", plural(zone_name(zone))),
         };
-        format!("{}{place}", noun.every(kind, plural_objects))
+        let put_there = put_there(filter, plural_objects)
+            .map_or_else(String::new, |put_there| format!(" {put_there}"));
+        format!("{}{place}{put_there}", noun.every(kind, plural_objects))
     }
 
     /// An instruction that ends the turn or restarts the game with carried cards in exile.

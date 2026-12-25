@@ -653,7 +653,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         let cast = from == Zone::Stack && origin::was_cast_by_controller(s, t, slot);
         s.move_object(sink, slot, dest, place_of(slot))?;
         if dest == Zone::Graveyard && t.can(Capability::ReadsGraveyardArrivals) {
-            buried::note(s, slot)?;
+            buried::note(s, slot, from)?;
         }
         if dest == Zone::Battlefield {
             let permanent = s

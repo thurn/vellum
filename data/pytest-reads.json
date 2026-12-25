@@ -1711,6 +1711,11 @@
     ],
     "tools/tests/test_card_facts.py": [
       "data/oracle-token-names.json"
+    ],
+    "tools/tests/test_phase_bridge_b15_zone_tallies.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b15-zone-tallies.json"
     ]
   }
 }

@@ -297,7 +297,7 @@ impl Evaluate for Filter {
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::InCombatWith(..)
-            | Filter::PutIntoGraveyardThisTurn
+            | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
@@ -559,7 +559,7 @@ fn matches_printed(
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
-        | Filter::PutIntoGraveyardThisTurn
+        | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
@@ -734,7 +734,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
-        | Filter::PutIntoGraveyardThisTurn
+        | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn

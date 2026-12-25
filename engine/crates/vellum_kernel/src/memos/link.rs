@@ -496,7 +496,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::HeldAsCast(_)
             | Memo::SpellTakenFrom(_)
             | Memo::PhyrexianLife(_)
-            | Memo::PutIntoGraveyardThisTurn
+            | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::CombatDamaged(_)
             | Memo::Met(..)
             | Memo::FirstCast(..)

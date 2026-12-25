@@ -470,13 +470,6 @@ pub enum Condition {
     ///
     /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
     SacrificedThisTurn(Players, &'static Filter),
-    /// "If a non-Zombie creature died this turn": some creature, whoever controlled it and a
-    /// token too, that the filter accepted as it last existed on the battlefield was put into a
-    /// graveyard from there this turn ([CR 700.4]): "The term dies means 'is put into a graveyard
-    /// from the battlefield.'" The filter is read for the player who controlled it.
-    ///
-    /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
-    CreatureDiedThisTurn(&'static Filter),
     /// "If an Assassin crewed it this turn" (Adrestia): a creature that the filter accepted as it
     /// was tapped to pay for this Vehicle's crew ability crewed it this turn ([CR 702.122c]): "A
     /// Vehicle is 'crewed by' a creature if that creature was tapped to pay the cost to activate
@@ -568,9 +561,7 @@ impl Condition {
             | Condition::DealtCombatDamageWith { players, .. }
             | Condition::EnteredThisTurnUnder { players, .. }
             | Condition::SacrificedThisTurn(players, _) => players.needs_a_resolution(),
-            Condition::CreatureDiedThisTurn(filter) | Condition::CrewedThisTurnBy(filter) => {
-                filter.needs_a_resolution()
-            }
+            Condition::CrewedThisTurnBy(filter) => filter.needs_a_resolution(),
             Condition::Compare(left, _, right) => {
                 left.needs_a_resolution() || right.needs_a_resolution()
             }
@@ -701,7 +692,6 @@ impl Condition {
                 | Condition::DealtCombatDamageWith { .. }
                 | Condition::EnteredThisTurnUnder { .. }
                 | Condition::SacrificedThisTurn(..)
-                | Condition::CreatureDiedThisTurn(_)
                 | Condition::CrewedThisTurnBy(_)
                 | Condition::ShareCardType(_)
                 | Condition::FirstCastThisTurn { .. } => false,

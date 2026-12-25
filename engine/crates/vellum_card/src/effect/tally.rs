@@ -169,21 +169,13 @@ pub enum Tally {
     ///
     /// [CR 508.3a]: https://yawgatog.com/resources/magic-rules/#R5083a
     CreaturesAttacked,
-    /// The objects the filter accepts that were put into the player's graveyard this turn, from
-    /// the zone `from` or from anywhere: Case of the Gorgon's Kiss's "three or more creature cards
-    /// were put into graveyards from anywhere this turn" and Anzrag's Rampage's "the number of
-    /// artifacts that were put into graveyards from the battlefield this turn", each summed over
-    /// every player. From anywhere, a card is judged as the card it is in the graveyard, and from
-    /// the battlefield a permanent is judged as it last existed there. A filter of cards says
-    /// `Filter::Not(&Filter::Token)` ([CR 111.6]): "A token isn't a card". A copy of a spell never
-    /// counts, and a card that has left the graveyard since still does. Kept for
+    /// The objects the filter accepts that moved from one zone to another this turn
+    /// ([`ZoneMoves`]): Case of the Gorgon's Kiss's "three or more creature cards were put into
+    /// graveyards from anywhere this turn", Ember-Fist Zubera's "the number of Zubera that died
+    /// this turn" and Barrin, Tolarian Archmage's "if a permanent was put into your hand from the
+    /// battlefield this turn". An object that has moved again since still counts. Kept for
     /// [`Span::ThisTurn`] only.
-    ///
-    /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
-    PutIntoGraveyard {
-        filter: &'static Filter,
-        from: Option<Zone>,
-    },
+    ZoneMoves(ZoneMoves),
     /// The cards the player owns that were put into exile, from any other zone and by anyone, face
     /// up or face down: "if a card was put into exile this turn" (Ashiok, Wicked Manipulator's
     /// Nightmares), summed over every player. A token and a copy of a spell are no cards
@@ -217,6 +209,81 @@ pub enum Tally {
     ///
     /// [CR 122.2]: https://yawgatog.com/resources/magic-rules/#R1222
     CountersRemoved(CounterKind),
+}
+
+/// The moves between zones that a [`Tally::ZoneMoves`] counts, for each player.
+///
+/// A permanent that leaves the battlefield is judged as it last existed there, tokens included, as
+/// a trigger on such a move judges it ([CR 603.10a]): "Some zone-change triggers look back in
+/// time. These are leaves-the-battlefield abilities". From anywhere, a card is judged as the card it is in the
+/// graveyard, and a filter of cards says `Filter::Not(&Filter::Token)` ([CR 111.6]): "A token isn't
+/// a card". A copy of a spell never counts.
+///
+/// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
+/// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ZoneMoves {
+    /// What moved.
+    pub filter: &'static Filter,
+    /// The zone it left, or `None` for any.
+    pub from: Option<Zone>,
+    /// The zone it was put into: a graveyard, or a hand from the battlefield.
+    pub to: Zone,
+    /// Whether it counts for the player who controlled it as it left the battlefield, rather than
+    /// for its owner, whose hand or graveyard it was put into.
+    pub controlled: bool,
+}
+
+impl ZoneMoves {
+    /// The creatures and other permanents the filter accepts that died, for the player who
+    /// controlled each: "for each nontoken creature that died under your control this turn" (Vile
+    /// Redeemer) ([CR 700.4]): "The term dies means 'is put into a graveyard from the
+    /// battlefield.'"
+    ///
+    /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
+    pub const fn died(filter: &'static Filter) -> ZoneMoves {
+        ZoneMoves {
+            filter,
+            from: Some(Zone::Battlefield),
+            to: Zone::Graveyard,
+            controlled: true,
+        }
+    }
+
+    /// The objects put into the player's graveyard, from the zone `from` or from anywhere,
+    /// whoever controlled them: "for each nontoken creature put into your graveyard from the
+    /// battlefield this turn" (Caller of the Claw).
+    pub const fn put_into_graveyard(filter: &'static Filter, from: Option<Zone>) -> ZoneMoves {
+        ZoneMoves {
+            filter,
+            from,
+            to: Zone::Graveyard,
+            controlled: false,
+        }
+    }
+
+    /// The permanents put into the player's hand from the battlefield: "if a permanent was
+    /// returned to your hand from the battlefield this turn" (Miles O'Brien, Transporter Ops). A
+    /// token goes there too, before it ceases to exist (see CR 111.7).
+    pub const fn put_into_hand(filter: &'static Filter) -> ZoneMoves {
+        ZoneMoves {
+            filter,
+            from: Some(Zone::Battlefield),
+            to: Zone::Hand,
+            controlled: false,
+        }
+    }
+
+    /// Whether a game keeps this count: of moves into a graveyard, by controller only from the
+    /// battlefield, where an object has one, and of moves from the battlefield into a hand.
+    pub const fn is_kept(self) -> bool {
+        let left_battlefield = matches!(self.from, Some(Zone::Battlefield));
+        if matches!(self.to, Zone::Graveyard) {
+            left_battlefield || !self.controlled
+        } else {
+            matches!(self.to, Zone::Hand) && left_battlefield && !self.controlled
+        }
+    }
 }
 
 /// When a [`Tally`] is counted over.
@@ -297,9 +364,9 @@ impl Tally {
                         Tally::ManaSpentOnSpells
                             | Tally::EnteredMatching(_)
                             | Tally::SpellsCastMatching(_)
-                            | Tally::PutIntoGraveyard { .. }
                             | Tally::CountersPutOnYourPermanents(_)
                             | Tally::CountersRemoved(_)
+                            | Tally::ZoneMoves(_)
                     )
             }
             Span::ThisGame => matches!(self, Tally::SpellsCast),

@@ -12,6 +12,18 @@ impl Filter {
         *self == part || matches!(self, Filter::All(all) if all.iter().any(|f| f.requires(part)))
     }
 
+    /// Where a card this accepts was put into its graveyard from this turn, if this says so
+    /// outright ([`Filter::PutIntoGraveyardThisTurn`]): `Some(None)` from anywhere.
+    pub fn put_there_from(&self) -> Option<Option<crate::ids::Zone>> {
+        if let Filter::PutIntoGraveyardThisTurn { from } = *self {
+            Some(from)
+        } else if let Filter::All(all) = self {
+            all.iter().find_map(Filter::put_there_from)
+        } else {
+            None
+        }
+    }
+
     /// Whether this accepts at most one permanent of each player's: their Ring-bearer
     /// (CR 701.54e says each player has one at most), or a filter made with one. A trigger on
     /// such a creature attacking triggers at most once for a declaration of attackers.
@@ -83,7 +95,7 @@ impl Filter {
             | Filter::Blocking
             | Filter::Blocked
             | Filter::EnteredThisTurn
-            | Filter::PutIntoGraveyardThisTurn
+            | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
@@ -192,7 +204,7 @@ impl Filter {
             | Filter::Blocking
             | Filter::Blocked
             | Filter::EnteredThisTurn
-            | Filter::PutIntoGraveyardThisTurn
+            | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
@@ -282,7 +294,7 @@ impl Filter {
             | Filter::Blocking
             | Filter::Blocked
             | Filter::EnteredThisTurn
-            | Filter::PutIntoGraveyardThisTurn
+            | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
@@ -398,7 +410,7 @@ impl Filter {
             | Filter::Blocking
             | Filter::Blocked
             | Filter::EnteredThisTurn
-            | Filter::PutIntoGraveyardThisTurn
+            | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
@@ -479,7 +491,7 @@ impl Filter {
             | Filter::Blocking
             | Filter::Blocked
             | Filter::EnteredThisTurn
-            | Filter::PutIntoGraveyardThisTurn
+            | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn

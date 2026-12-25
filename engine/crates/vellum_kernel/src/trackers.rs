@@ -44,8 +44,8 @@ pub(crate) use as_cast::{AS_CAST_CONDITIONS, AsCast};
 pub use kinds::{Count, GameFlag, Tracker, TurnFlag};
 pub(crate) use places::HistoryFilters;
 pub use places::{
-    BURIED_FILTER_PLACES, Buried, CAST_FILTER_PLACES, ENTERED_FILTER_PLACES, LARGE_PLACES,
-    MATCHING_PLACES, REMOVED_KIND_PLACES, SMALL_PLACES, TALLY_PLACES, Tallies,
+    CAST_FILTER_PLACES, ENTERED_FILTER_PLACES, LARGE_PLACES, MATCHING_PLACES, MOVE_PLACES,
+    REMOVED_KIND_PLACES, SMALL_PLACES, TALLY_PLACES, Tallies,
 };
 
 /// The Trackers store: for each kind keyed by permanent, the permanents it is noted of; for

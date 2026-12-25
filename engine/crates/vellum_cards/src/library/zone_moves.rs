@@ -1,0 +1,251 @@
+//! What changed zones earlier in the turn, counted by a filter ([`vellum_card::Tally::ZoneMoves`])
+//! or found in a graveyard ([`vellum_card::Filter::PutIntoGraveyardThisTurn`]) ([CR 608.2i]):
+//! "Some effects look back in time and require information about previous game states and actions
+//! rather than considering the current game state." A creature that died counts for its owner or
+//! for its controller, a token among them where the text doesn't leave it out, and a card milled is
+//! not one put into a graveyard from the battlefield.
+//!
+//! [CR 608.2i]: https://yawgatog.com/resources/magic-rules/#R6082i
+
+use vellum_engine::{TurnStep, Zone};
+use vellum_scenario::{Action, P0, P1, Scenario};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
+
+use crate::{names, props};
+
+const CALLER: &str = names::CALLER_OF_THE_CLAW;
+const ZUBERA: &str = names::EMBER_FIST_ZUBERA;
+const BARRIN: &str = names::BARRIN_TOLARIAN_ARCHMAGE;
+const CRAWLER: &str = names::GLEANCRAWLER;
+
+const BOLT: &str = names::LIGHTNING_BOLT;
+/// "Create two 1/1 red Goblin creature tokens."
+const FODDER: &str = names::DRAGON_FODDER;
+/// "Enchant creature. You control enchanted creature."
+const THEFT: &str = names::CONTROL_MAGIC;
+/// "Mill two cards, then draw a card."
+const MILL: &str = names::MENTAL_NOTE;
+/// "Return target creature to its owner's hand."
+const BOUNCE: &str = names::UNSUMMON;
+/// "Pyroclasm deals 2 damage to each creature."
+const SWEEP: &str = names::PYROCLASM;
+const BEARS: &str = props::GREEN_CREATURE.card;
+/// A 2/1 Elk.
+const ELK: &str = props::VANILLA.card;
+const WOLF: &str = props::GREEN_WHITE_CREATURE.card;
+const GOBLIN: &str = "Goblin Token";
+const BEAR: &str = "Bear Token";
+
+const FOREST: &str = names::FOREST;
+const ISLAND: &str = names::ISLAND;
+const MOUNTAIN: &str = names::MOUNTAIN;
+
+/// Player 0 casts Lightning Bolt on the creature, which dies.
+const fn kills(creature: &'static str) -> [Action; 3] {
+    [ME.casts(BOLT), ME.targets(creature), Resolve]
+}
+
+const KILLS_BEARS: [Action; 3] = kills(BEARS);
+const KILLS_ELK: [Action; 3] = kills(ELK);
+const KILLS_GOBLIN: [Action; 3] = kills(GOBLIN);
+
+/// "For each nontoken creature put into your graveyard from the battlefield this turn": whose
+/// graveyard it is says which creatures count, and not who controlled them.
+const INTO_YOUR_GRAVEYARD: &[Scenario] = &[
+    Scenario::new("Caller of the Claw counts your nontoken creature and no token or opponent's")
+        .interaction(&[BOLT, FODDER])
+        .battlefield(
+            P0,
+            &[
+                BEARS, FOREST, FOREST, FOREST, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN,
+            ],
+        )
+        .battlefield(P1, &[ELK])
+        .hand(P0, &[CALLER, FODDER, BOLT, BOLT, BOLT])
+        .actions(&[
+            ME.casts(FODDER),
+            Resolve,
+            KILLS_BEARS[0],
+            KILLS_BEARS[1],
+            KILLS_BEARS[2],
+            KILLS_ELK[0],
+            KILLS_ELK[1],
+            KILLS_ELK[2],
+            KILLS_GOBLIN[0],
+            KILLS_GOBLIN[1],
+            KILLS_GOBLIN[2],
+            ME.casts(CALLER),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.controls(BEAR, 1),
+        ]),
+    Scenario::new("A stolen creature goes to its owner's graveyard and not to Caller's")
+        .interaction(&[BOLT, THEFT])
+        .battlefield(
+            P0,
+            &[
+                FOREST, FOREST, FOREST, ISLAND, ISLAND, ISLAND, ISLAND, MOUNTAIN,
+            ],
+        )
+        .battlefield(P1, &[BEARS])
+        .hand(P0, &[CALLER, THEFT, BOLT])
+        .actions(&[
+            ME.casts(THEFT),
+            Resolve,
+            ME.controls(BEARS, 1),
+            KILLS_BEARS[0],
+            KILLS_BEARS[1],
+            KILLS_BEARS[2],
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            ME.casts(CALLER),
+            Resolve,
+            Resolve,
+            ME.controls(BEAR, 0),
+        ]),
+    Scenario::new("Caller of the Claw counts no creature card that was milled")
+        .interaction(&[MILL])
+        .battlefield(P0, &[FOREST, FOREST, FOREST, ISLAND])
+        .hand(P0, &[CALLER, MILL])
+        .library(P0, &[BEARS, WOLF, ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(MILL),
+            Resolve,
+            ME.has(Zone::Graveyard, BEARS, 1),
+            ME.casts(CALLER),
+            Resolve,
+            Resolve,
+            ME.controls(BEAR, 0),
+        ]),
+];
+
+/// "The number of Zubera that died this turn": of every player, each Zubera itself among them.
+const ZUBERA_THAT_DIED: &[Scenario] =
+    &[
+        Scenario::new("Two Zubera that die together each count both and no other creature")
+            .interaction(&[SWEEP])
+            .battlefield(P0, &[ZUBERA, BEARS, MOUNTAIN, MOUNTAIN])
+            .battlefield(P1, &[ZUBERA, ELK])
+            .hand(P0, &[SWEEP])
+            .actions(&[
+                ME.casts(SWEEP),
+                Resolve,
+                ME.targets_player(THEM),
+                THEM.targets_player(ME),
+                stack(2),
+                Resolve,
+                Resolve,
+                THEM.life(18),
+                ME.life(18),
+            ]),
+    ];
+
+/// "If a permanent was put into your hand from the battlefield this turn".
+const INTO_YOUR_HAND: &[Scenario] = &[
+    Scenario::new("Barrin draws one card though two permanents returned before it entered")
+        .interaction(&[BOUNCE])
+        .battlefield(P0, &[BEARS, ELK, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
+        .hand(P0, &[BARRIN, BOUNCE, BOUNCE])
+        .library(P0, &[ISLAND, ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(BOUNCE),
+            ME.targets(BEARS),
+            Resolve,
+            ME.casts(BOUNCE),
+            Resolve,
+            ME.casts(BARRIN),
+            Resolve,
+            advance_to(1, TurnStep::End),
+            stack(1),
+            ME.has_cards(Zone::Hand, 2),
+            Resolve,
+            ME.has_cards(Zone::Hand, 3),
+        ]),
+    Scenario::new("Barrin counts a token that was returned to your hand")
+        .at(1, P0, TurnStep::PostcombatMain)
+        .interaction(&[BOUNCE, FODDER])
+        .battlefield(P0, &[BARRIN, ISLAND, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[FODDER, BOUNCE])
+        .library(P0, &[ISLAND, ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(FODDER),
+            Resolve,
+            ME.casts(BOUNCE),
+            ME.targets(GOBLIN),
+            Resolve,
+            ME.has_cards(Zone::Hand, 0),
+            advance_to(1, TurnStep::End),
+            stack(1),
+            Resolve,
+            ME.has_cards(Zone::Hand, 1),
+        ]),
+    Scenario::new("Barrin counts no permanent returned to an opponent's hand and none that died")
+        .at(1, P0, TurnStep::PostcombatMain)
+        .interaction(&[BOUNCE, BOLT])
+        .battlefield(P0, &[BARRIN, BEARS, ISLAND, MOUNTAIN])
+        .battlefield(P1, &[ELK])
+        .hand(P0, &[BOUNCE, BOLT])
+        .actions(&[
+            ME.casts(BOUNCE),
+            ME.targets(ELK),
+            Resolve,
+            KILLS_BEARS[0],
+            KILLS_BEARS[1],
+            KILLS_BEARS[2],
+            advance_to(1, TurnStep::End),
+            stack(0),
+        ]),
+];
+
+/// "All creature cards in your graveyard that were put there from the battlefield this turn".
+const PUT_THERE_FROM_THE_BATTLEFIELD: &[Scenario] = &[
+    Scenario::new("Gleancrawler returns the creature that died and leaves the one milled")
+        .at(1, P0, TurnStep::PostcombatMain)
+        .interaction(&[BOLT, MILL])
+        .battlefield(P0, &[CRAWLER, BEARS, ISLAND, MOUNTAIN])
+        .graveyard(P0, &[ELK])
+        .hand(P0, &[BOLT, MILL])
+        .library(P0, &[WOLF, ISLAND, ISLAND, ISLAND])
+        .actions(&[
+            KILLS_BEARS[0],
+            KILLS_BEARS[1],
+            KILLS_BEARS[2],
+            ME.casts(MILL),
+            Resolve,
+            ME.has(Zone::Graveyard, WOLF, 1),
+            advance_to(1, TurnStep::End),
+            stack(1),
+            Resolve,
+            ME.has(Zone::Hand, BEARS, 1),
+            ME.has(Zone::Graveyard, WOLF, 1),
+            ME.has(Zone::Graveyard, ELK, 1),
+        ]),
+    Scenario::new("Gleancrawler returns a creature that died before it entered")
+        .interaction(&[BOLT])
+        .battlefield(
+            P0,
+            &[
+                BEARS, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, MOUNTAIN,
+            ],
+        )
+        .hand(P0, &[BOLT, CRAWLER])
+        .actions(&[
+            KILLS_BEARS[0],
+            KILLS_BEARS[1],
+            KILLS_BEARS[2],
+            ME.casts(CRAWLER),
+            Resolve,
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.has(Zone::Hand, BEARS, 1),
+        ]),
+];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as that card's
+/// ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (CALLER, INTO_YOUR_GRAVEYARD),
+    (ZUBERA, ZUBERA_THAT_DIED),
+    (BARRIN, INTO_YOUR_HAND),
+    (CRAWLER, PUT_THERE_FROM_THE_BATTLEFIELD),
+];

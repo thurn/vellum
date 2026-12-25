@@ -254,7 +254,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::OwnedByController
             | Filter::Tapped
             | Filter::EnteredThisTurn
-            | Filter::PutIntoGraveyardThisTurn
+            | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn

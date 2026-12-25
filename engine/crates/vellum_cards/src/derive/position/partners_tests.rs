@@ -99,7 +99,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
-        | Filter::PutIntoGraveyardThisTurn
+        | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn

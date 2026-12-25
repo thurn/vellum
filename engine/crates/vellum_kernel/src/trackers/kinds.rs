@@ -288,10 +288,6 @@ kinds! {
         /// [CR 708.3]: https://yawgatog.com/resources/magic-rules/#R7083
         /// [CR 116.2b]: https://yawgatog.com/resources/magic-rules/#R1162b
         FaceDownPlays = "a permanent entered face down or was turned face up this turn" => None,
-        /// Which kinds of creature died under the player's control this turn, of those
-        /// `vellum_card`'s `Condition::CreatureDiedThisTurn` asks about
-        /// ([`crate::trackers::Tallies::death_filters`]).
-        DiedKinds = "kinds of creature that died this turn, one bit each" => None,
         /// The noncombat damage that white sources the player controlled dealt this turn, each
         /// source judged as it deals the damage (see [CR 120.1]): "An object that deals damage is
         /// the source of that damage." This count and the four after it are one for each color,

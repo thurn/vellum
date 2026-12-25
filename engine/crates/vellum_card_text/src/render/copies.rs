@@ -4,6 +4,7 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::with_article;
+use super::zone_moves::put_there;
 use crate::continuous::Duration;
 use crate::cost::CastingOption;
 use crate::effect::{Amount, Arrival, CopyChange, CopyException, Objects, Players};
@@ -632,7 +633,12 @@ impl Ctx {
     ) -> String {
         let this = self.this.clone();
         let (kind, place) = if zone == Zone::Graveyard {
-            (Kind::Card(None), "in a graveyard")
+            let card = if of.put_there_from().is_some() {
+                Kind::Card(Some(zone))
+            } else {
+                Kind::Card(None)
+            };
+            (card, "in a graveyard")
         } else {
             (Kind::Permanent, "on the battlefield")
         };
@@ -646,7 +652,9 @@ impl Ctx {
             format!("any {plain}")
         } else {
             noun.before_with(place.to_owned());
-            format!("any {}", noun.singular(kind))
+            let put_there =
+                put_there(of, false).map_or_else(String::new, |said| format!(" {said}"));
+            format!("any {}{put_there}", noun.singular(kind))
         };
         let how = if tapped { " tapped" } else { "" };
         let clause = if duration == Duration::Indefinite {

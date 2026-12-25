@@ -243,7 +243,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
-        | Filter::PutIntoGraveyardThisTurn
+        | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn

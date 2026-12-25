@@ -98,7 +98,7 @@ pub use effect::{
     GraveyardKeyword, KeywordEffect, LibraryOrder, LibraryPosition, LibraryRest, Manifest, Objects,
     OneColorTerms, PermitStatus, PickLimit, Players, PreventSide, Prevention, PutOnto, Quality,
     Recipients, Regeneration, Roll, SizedTokens, Span, StackEffect, Stop, Taken, Tally,
-    TargetChange, TimeOfDay, TurnPoint,
+    TargetChange, TimeOfDay, TurnPoint, ZoneMoves,
 };
 pub use effect::{ByType, Choose, PutTo, Revealed};
 pub use facts::Quantities;
@@ -186,6 +186,6 @@ pub mod prelude {
         StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes, Taken, Tally, Tapped,
         TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords, TimeOfDay, Trigger,
         TriggerCause, TriggerEvent, TriggerSources, TurnPhase, TurnPoint, TurnStep, Types, When,
-        Wording, Zone, ZoneSet, card, card_with_shape, mana,
+        Wording, Zone, ZoneMoves, ZoneSet, card, card_with_shape, mana,
     };
 }

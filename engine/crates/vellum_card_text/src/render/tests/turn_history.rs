@@ -2,11 +2,12 @@
 
 use crate::continuous::{LayerSpec, Modification};
 use crate::effect::build::{
-    discard, draw, exists, gain_life, if_then, permanents, sequence, yours,
+    cards_in, discard, draw, exists, gain_life, if_then, permanents, return_to_hand, sequence,
+    yours,
 };
 use crate::prelude::{
     Ability, Amount, Comparison, Condition, Objects, Players, Span, Subtype, Tally, Trigger,
-    TurnStep, mana_value_at_least, you,
+    TurnStep, Types, Zone, ZoneMoves, mana_value_at_least, you,
 };
 use crate::render::render_ability;
 use crate::{Effect, Filter, Keywords};
@@ -229,5 +230,85 @@ fn combat_damage_dealt_with_a_creature_renders_with_its_source() {
     assert_eq!(
         render(&IF_OPPONENT),
         "If an opponent dealt combat damage to a player this turn with an Assassin, draw a card."
+    );
+}
+
+/// What moved between zones, as an amount, after "for each" and compared with a number.
+#[test]
+fn moves_between_zones_render_as_an_amount_and_a_condition() {
+    const NONTOKEN: Filter =
+        Filter::All(&[Filter::Types(Types::CREATURE), Filter::Not(&Filter::Token)]);
+    const ANY: Filter = Filter::Any;
+    const fn count(players: Players, moves: ZoneMoves) -> Amount {
+        Amount::Tally(players, Tally::ZoneMoves(moves), Span::ThisTurn)
+    }
+    const fn draws(count: Amount) -> Effect {
+        Effect::Draw {
+            player: Players::You,
+            count,
+        }
+    }
+    const fn at_least(players: Players, moves: ZoneMoves, n: u8) -> Condition {
+        Condition::Compare(count(players, moves), Comparison::AtLeast, Amount::Fixed(n))
+    }
+    const YOURS: ZoneMoves = ZoneMoves::put_into_graveyard(&NONTOKEN, Some(Zone::Battlefield));
+    const DIED: ZoneMoves = ZoneMoves::died(&NONTOKEN);
+    static FOR_EACH: Effect = draws(count(Players::You, YOURS));
+    static EVERY_DEATH: Effect = Effect::GainLife {
+        player: Players::You,
+        amount: Amount::Times(2, &count(Players::EachPlayer, DIED)),
+    };
+    static RETURNED: Effect = if_then(
+        at_least(Players::You, ZoneMoves::put_into_hand(&ANY), 1),
+        &draw(you(), 1),
+    );
+    static ONE_DIED: Effect = if_then(at_least(Players::You, DIED, 1), &draw(you(), 1));
+    static BURIED: Effect = if_then(
+        at_least(
+            Players::EachPlayer,
+            ZoneMoves::put_into_graveyard(&NONTOKEN, None),
+            3,
+        ),
+        &draw(you(), 1),
+    );
+    static ABILITIES: [Ability; 5] = [
+        Ability::spell().effect(&FOR_EACH),
+        Ability::spell().effect(&EVERY_DEATH),
+        Ability::spell().effect(&RETURNED),
+        Ability::spell().effect(&ONE_DIED),
+        Ability::spell().effect(&BURIED),
+    ];
+    assert_eq!(
+        ABILITIES.each_ref().map(render_ability),
+        [
+            "Draw a card for each nontoken creature put into your graveyard from the battlefield \
+             this turn.",
+            "You gain 2 life for each nontoken creature that died this turn.",
+            "If a permanent was put into your hand from the battlefield this turn, draw a card.",
+            "If a nontoken creature died under your control this turn, draw a card.",
+            "If three or more creature cards were put into graveyards from anywhere this turn, \
+             draw a card.",
+        ]
+    );
+}
+
+/// "Return to your hand all creature cards in your graveyard that were put there from the
+/// battlefield this turn" (Gleancrawler).
+#[test]
+fn cards_put_there_this_turn_render_after_their_graveyard() {
+    static RETURNS: Effect = return_to_hand(cards_in(
+        Zone::Graveyard,
+        &you(),
+        Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::PutIntoGraveyardThisTurn {
+                from: Some(Zone::Battlefield),
+            },
+        ]),
+    ));
+    assert_eq!(
+        render(&RETURNS),
+        "Return to your hand all creature cards in your graveyard that were put there from the \
+         battlefield this turn."
     );
 }

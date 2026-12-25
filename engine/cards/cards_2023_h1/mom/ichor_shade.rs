@@ -15,13 +15,13 @@ pub static CARD: CardDef = Printed::IchorShade
             .only_if(&Condition::Compare(
                 Amount::Tally(
                     Players::EachPlayer,
-                    Tally::PutIntoGraveyard {
-                        filter: &Filter::AnyOf(&[
+                    Tally::ZoneMoves(ZoneMoves::put_into_graveyard(
+                        &Filter::AnyOf(&[
                             Filter::Types(Types::ARTIFACT),
                             Filter::Types(Types::CREATURE),
                         ]),
-                        from: Some(Zone::Battlefield),
-                    },
+                        Some(Zone::Battlefield),
+                    )),
                     Span::ThisTurn,
                 ),
                 Comparison::AtLeast,

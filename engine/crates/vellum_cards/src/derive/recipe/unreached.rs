@@ -155,10 +155,23 @@ fn resolved_this_turn(def: &'static CardDef) -> Option<Opening> {
         let Filter::All(parts) = filter else {
             return false;
         };
-        parts.contains(&Filter::PutIntoGraveyardThisTurn)
-            && (parts.iter())
-                .filter(|&&part| part != Filter::PutIntoGraveyardThisTurn)
-                .all(|&part| matches(part, bolt, P0, Zone::Graveyard))
+        parts.iter().any(|part| {
+            matches!(
+                part,
+                Filter::PutIntoGraveyardThisTurn {
+                    from: None | Some(Zone::Stack)
+                }
+            )
+        }) && (parts.iter())
+            .filter(|part| {
+                !matches!(
+                    part,
+                    Filter::PutIntoGraveyardThisTurn {
+                        from: None | Some(Zone::Stack)
+                    }
+                )
+            })
+            .all(|&part| matches(part, bolt, P0, Zone::Graveyard))
     };
     let wanted = (def.front().abilities.iter())
         .filter(|ability| ability.kind() == AbilityKind::Spell)

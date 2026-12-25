@@ -389,12 +389,12 @@ pub enum Memo<L: Layout = Small> {
     /// with a card that asks for the first time ([`crate::Capability::TargetedThisTurn`]), and
     /// ended as the next turn begins.
     TargetedBy(Seat),
-    /// The card was put into the graveyard it is in this turn, from any zone
+    /// The card was put into the graveyard it is in this turn, from this zone
     /// ([`vellum_card::Filter::PutIntoGraveyardThisTurn`]). It ends as the card leaves the
     /// graveyard, after which it is a new object (see CR 400.7), or as the next turn begins.
     /// Written only in a game with a card that asks
     /// ([`crate::Capability::ReadsGraveyardArrivals`]).
-    PutIntoGraveyardThisTurn,
+    PutIntoGraveyardThisTurn(Zone),
     /// The object the link names dealt damage to this permanent this turn
     /// ([`vellum_card::Filter::DealtDamageByThisThisTurn`]). One memo for each source. Written
     /// only in a game with a card that asks ([`crate::Capability::ReadsDamagedBy`]), and ended
@@ -548,7 +548,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DiscardedOn { .. }
             | Memo::ModeChosenThisTurn { .. }
             | Memo::FirstCast(..)
-            | Memo::PutIntoGraveyardThisTurn
+            | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::CombatDamaged(_)
             | Memo::Met(..)
             | Memo::FirstEntry(..) => Kinds::USED_THIS_TURN,
@@ -652,7 +652,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledFromPileOf(_)
             | Memo::CraftMaterial => Zone::Exile,
             Memo::PartOf(_) => Zone::Merged,
-            Memo::DiscardedOn { .. } | Memo::BuriedWith(_) | Memo::PutIntoGraveyardThisTurn => {
+            Memo::DiscardedOn { .. } | Memo::BuriedWith(_) | Memo::PutIntoGraveyardThisTurn(_) => {
                 Zone::Graveyard
             }
             Memo::Modes(_)
@@ -751,7 +751,7 @@ impl<L: Layout> Memo<L> {
             | Memo::TributePaid
             | Memo::CastRank(..)
             | Memo::FirstCast(..)
-            | Memo::PutIntoGraveyardThisTurn
+            | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::CombatDamaged(_)
             | Memo::Met(..)
             | Memo::FirstEntry(..)
@@ -821,7 +821,7 @@ impl<L: Layout> Memo<L> {
             | Memo::TributePaid
             | Memo::CastRank(..)
             | Memo::FirstCast(..)
-            | Memo::PutIntoGraveyardThisTurn
+            | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::CombatDamaged(_)
             | Memo::Met(..)
             | Memo::FirstEntry(..)

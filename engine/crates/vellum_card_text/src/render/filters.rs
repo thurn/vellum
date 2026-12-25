@@ -394,10 +394,11 @@ impl Ctx {
             Filter::AttackedThisTurn => noun.suffix("that attacked this turn".to_owned()),
             Filter::AttackedThisCombat => noun.suffix("that attacked this combat".to_owned()),
             Filter::EnteredThisTurn => noun.suffix("that entered this turn".to_owned()),
-            // "Target creature card from a graveyard that was put there this turn" says it after
-            // the graveyard ([`Ctx::taken_from`]).
-            Filter::PutIntoGraveyardThisTurn if kind == Kind::Card(Some(Zone::Graveyard)) => {}
-            Filter::PutIntoGraveyardThisTurn => {
+            // "Creature card in your graveyard that was put there from anywhere this turn" says it
+            // after the graveyard ([`super::zone_moves::put_there`]).
+            Filter::PutIntoGraveyardThisTurn { .. }
+                if kind == Kind::Card(Some(Zone::Graveyard)) => {}
+            Filter::PutIntoGraveyardThisTurn { .. } => {
                 noun.suffix("that was put into a graveyard this turn".to_owned());
             }
             Filter::WithCounter(Some(counter)) => {

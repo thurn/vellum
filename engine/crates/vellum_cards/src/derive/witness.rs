@@ -49,6 +49,7 @@ pub(in crate::derive) mod standing;
 mod targeting;
 mod trigger;
 mod void;
+mod zone_moves;
 
 pub(in crate::derive) use combat::blocks_only_flying;
 pub(super) use effects::{
@@ -692,6 +693,7 @@ pub(super) fn witnesses(def: &'static CardDef) -> Vec<&'static Witness> {
     }
     found.borrow_mut().extend(combat::combat_witnesses(def));
     found.borrow_mut().extend(void::void_witnesses(def));
+    (found.borrow_mut()).extend(zone_moves::zone_move_witnesses(def));
     found.borrow_mut().extend(devotion::devotion_witnesses(def));
     found
         .borrow_mut()

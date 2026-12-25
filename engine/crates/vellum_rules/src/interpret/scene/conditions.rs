@@ -470,14 +470,6 @@ impl<L: Layout> Scene<'_, L> {
             Condition::SacrificedThisTurn(players, filter) => self
                 .players(players)
                 .any(|p| self.s.sacrificed_kind(self.t, filter, p)),
-            // Noted as each died (`State::note_died_kinds`), a creature of a player who has left
-            // the game since among them (see CR 800.4i).
-            Condition::CreatureDiedThisTurn(filter) => {
-                let everyone = Players::EachPlayer;
-                let named = self.players(everyone);
-                (self.s.with_departed_actors(everyone, named).in_seat_order())
-                    .any(|p| self.s.died_kind(self.t, filter, p))
-            }
             // Noted as each creature was tapped (`vellum_kernel`'s `Memo::CrewedByKinds`), and
             // asked of a Vehicle that has left as it last existed (see CR 608.2h).
             Condition::CrewedThisTurnBy(filter) => {

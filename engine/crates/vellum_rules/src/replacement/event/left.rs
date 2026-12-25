@@ -3,9 +3,8 @@
 //!
 //! Implements: none. Revolt and void are ability words, and [`super`] runs the zone change itself.
 
-use vellum_card::{CardDef, Span, Types, Words};
+use vellum_card::{CardDef, Span, Types, Words, ZoneMoves};
 use vellum_kernel::memos::Memo;
-use vellum_kernel::trackers::Buried;
 use vellum_kernel::{Number as _, PlayerSet};
 
 use super::{MoveReasons, PreparedMove, Reason};
@@ -171,25 +170,14 @@ pub(super) fn note_departures<L: Layout>(
     let sacrificed =
         (counts_sacrifices(t).then(|| sacrificed(s, t, moves, reasons))).transpose()?;
     let buried = (counts_graveyard(t).then(|| put_into_graveyards(s, t, moves))).transpose()?;
-    let died = (!t.tallies().death_filters().is_empty())
-        .then(|| died_kinds(s, t, moves))
-        .transpose()?;
-    let matching = (t.tallies().buried().iter())
-        .map(|&(counted, place)| Ok((place, buried_of(s, t, moves, counted)?)))
+    let matching = (t.tallies().moves().iter())
+        .map(|&(counted, place)| Ok((place, moves_of(s, t, moves, counted)?)))
         .collect::<Result<Vec<_>, Full>>()?;
     for (place, counts) in matching {
         for player in s.players().in_seat_order() {
             let n = counts[player.index()];
             if !n.is_zero() {
                 s.count_at(t, place, player, n)?;
-            }
-        }
-    }
-    if let Some(died) = died {
-        for player in s.players().in_seat_order() {
-            let kinds = died[player.index()];
-            if !kinds.is_zero() {
-                s.note_died_kinds(t, player, kinds)?;
             }
         }
     }
@@ -218,32 +206,6 @@ pub(super) fn note_departures<L: Layout>(
     Ok(())
 }
 
-/// The kinds of creature the batch puts into a graveyard from the battlefield under each player's
-/// control, of those a card asks about, a bit each (see [CR 700.4]). A token dies too, and each
-/// creature is read as it last existed on the battlefield. `dest` is where replacement effects
-/// send it, so one exiled instead does not die.
-///
-/// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
-fn died_kinds<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    moves: &[PreparedMove<L>],
-) -> Result<L::PerPlayer<L::Count>, Full> {
-    let mut died: L::PerPlayer<L::Count> = Table::filled(L::Count::ZERO);
-    for &(slot, from, dest, _, _) in moves {
-        if from == Zone::Battlefield
-            && dest == Zone::Graveyard
-            && s.types(t, slot).intersects(Types::CREATURE)
-        {
-            let controller = s.controller(slot);
-            let kinds = s.died_kinds_of(t, controller, slot)?;
-            let all = &mut died[controller.index()];
-            *all = L::Count::try_from_i64(all.to_i64() | kinds.to_i64()).ok_or(Full::here())?;
-        }
-    }
-    Ok(died)
-}
-
 /// The cards that go to a graveyard with the object in `slot`, each with the player whose graveyard
 /// it goes to: the card itself, and those under a merged or melded permanent (see [CR 731.3]):
 /// "If a merged permanent leaves the battlefield, one permanent leaves the battlefield and each of
@@ -270,9 +232,9 @@ fn cards_of<L: Layout>(
         })
 }
 
-/// How many objects of the batch that `filter` accepts go to each player's graveyard from the zone
-/// given, or from anywhere ([`vellum_card::Tally::PutIntoGraveyard`]). `dest` is where replacement
-/// effects send an object, so one exiled instead counts for nobody.
+/// How many objects of the batch make a move that `counted` names, for each player
+/// ([`vellum_card::Tally::ZoneMoves`]). `dest` is where replacement effects send an object, so one
+/// exiled instead counts for nobody.
 ///
 /// What is said of permanents ("artifacts that were put into graveyards from the battlefield") is
 /// read of each as it last existed there, tokens included, and a merged permanent is one. What is
@@ -283,12 +245,18 @@ fn cards_of<L: Layout>(
 /// an effect made a creature is not. A copy of a spell ceases to exist, so it never counts.
 ///
 /// [CR 712.6a]: https://yawgatog.com/resources/magic-rules/#R7126a
-fn buried_of<L: Layout>(
+fn moves_of<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     moves: &[PreparedMove<L>],
-    (filter, zone): Buried,
+    counted: ZoneMoves,
 ) -> Result<L::PerPlayer<L::Count>, Full> {
+    let ZoneMoves {
+        filter,
+        from: zone,
+        to,
+        controlled,
+    } = counted;
     let mut counts: L::PerPlayer<L::Count> = Table::filled(L::Count::ZERO);
     let mut add = |player: Seat, by: L::Count| {
         let n = &mut counts[player.index()];
@@ -296,12 +264,12 @@ fn buried_of<L: Layout>(
         Ok(())
     };
     for &(slot, from, dest, _, _) in moves {
-        if dest != Zone::Graveyard || zone.is_some_and(|zone| zone != from) {
+        if dest != to || zone.is_some_and(|zone| zone != from) {
             continue;
         }
         let token = s.object(slot).is_token() || L::TOKEN_POOL.contains(slot);
         if from == Zone::Battlefield && (token || zone.is_some()) {
-            let player = if s.shares_zones() {
+            let player = if controlled || s.shares_zones() {
                 s.controller_or_owner(slot)
             } else {
                 s.object(slot).owner()

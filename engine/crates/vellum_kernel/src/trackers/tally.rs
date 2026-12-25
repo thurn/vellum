@@ -16,7 +16,7 @@ use crate::table::GameTable;
 impl Count {
     /// The count that keeps `tally`, or `None` for a tally kept as a flag
     /// ([`TurnFlag::of_tally`]) or by its filter ([`State::entered_matching`],
-    /// [`State::casts_matching`], [`State::buried_matching`]) or its kind of counter
+    /// [`State::casts_matching`], [`State::moves_matching`]) or its kind of counter
     /// ([`State::counters_removed`]).
     #[inline]
     pub const fn of_tally(tally: Tally) -> Option<Count> {
@@ -57,7 +57,7 @@ impl Count {
             | Tally::PlayedFromElsewhere
             | Tally::PlayedFromExile
             | Tally::EnteredMatching(_)
-            | Tally::PutIntoGraveyard { .. }
+            | Tally::ZoneMoves(_)
             | Tally::CountersRemoved(_)
             | Tally::SpellsCastMatching(_) => None,
         }
@@ -123,7 +123,7 @@ impl TurnFlag {
             | Tally::CreaturesAttacked
             | Tally::EnergyPaidOrLost
             | Tally::CountersPutOnYourPermanents(_)
-            | Tally::PutIntoGraveyard { .. }
+            | Tally::ZoneMoves(_)
             | Tally::CountersRemoved(_)
             | Tally::SpellsCastMatching(_) => None,
         }
@@ -143,9 +143,9 @@ impl<L: Layout> State<L> {
                 self.entered_matching(t, filter, player).to_i64()
             };
         }
-        if let Tally::PutIntoGraveyard { filter, from } = tally {
+        if let Tally::ZoneMoves(moves) = tally {
             return if span == Span::ThisTurn {
-                self.buried_matching(t, (filter, from), player).to_i64()
+                self.moves_matching(t, &moves, player).to_i64()
             } else {
                 0
             };

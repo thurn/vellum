@@ -59,7 +59,7 @@ impl Filter {
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::EnteredThisTurn
-            | Filter::PutIntoGraveyardThisTurn
+            | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::Equipped
             | Filter::EquippedWith(_)
             | Filter::FaceDown

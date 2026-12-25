@@ -102,7 +102,11 @@ impl Ctx {
             } else if player == Players::You || half_of_theirs(player, filter, count).is_some() {
                 chosen
             } else {
-                format!("{chosen} of their choice")
+                // "A creature of their choice for each creature put into your graveyard".
+                match chosen.split_once(" for each ") {
+                    Some((one, each)) => format!("{one} of their choice for each {each}"),
+                    None => format!("{chosen} of their choice"),
+                }
             }
         })]
     }

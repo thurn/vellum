@@ -226,38 +226,6 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
-    /// The kinds of creature death a card of the game asks about
-    /// ([`super::Tallies::death_filters`]) that the creature in `slot`, which `player` controls
-    /// and which is about to die, is.
-    ///
-    /// # Errors
-    ///
-    /// [`Full`] if a kind's number is past the bits of [`Layout::Count`].
-    pub fn died_kinds_of(
-        &self,
-        t: &GameTable,
-        player: Seat,
-        slot: L::Slot,
-    ) -> Result<L::Count, Full> {
-        self.kinds_accepting(t, t.tallies().death_filters(), player, slot)
-    }
-
-    /// Notes that a creature of the kinds `kinds` died under `player`'s control
-    /// ([`State::died_kinds_of`]).
-    ///
-    /// # Errors
-    ///
-    /// [`Full`] if the count has no room.
-    pub fn note_died_kinds(
-        &mut self,
-        t: &GameTable,
-        player: Seat,
-        kinds: L::Count,
-    ) -> Result<(), Full> {
-        self.note_kinds(t, Count::DiedKinds, None, player, kinds, false)?;
-        Ok(())
-    }
-
     /// The kinds of crewer a card of the game asks about ([`super::Tallies::crewer_filters`])
     /// that the creature in `slot` is, as `player` taps it to pay for a crew ability.
     ///
@@ -393,13 +361,6 @@ impl<L: Layout> State<L> {
     pub fn sacrificed_kind(&self, t: &GameTable, filter: &Filter, player: Seat) -> bool {
         let filters = t.tallies().sacrifice_filters();
         self.noted_kind(t, Count::SacrificedKinds, filters, filter, player)
-    }
-
-    /// Whether a creature that `filter` accepted died under `player`'s control this turn, for a
-    /// filter some card of the game asks about ([`super::Tallies::death_filters`]).
-    pub fn died_kind(&self, t: &GameTable, filter: &Filter, player: Seat) -> bool {
-        let filters = t.tallies().death_filters();
-        self.noted_kind(t, Count::DiedKinds, filters, filter, player)
     }
 
     /// Whether the permanent in `slot` entered under `player`'s control this turn as the

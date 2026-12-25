@@ -3,6 +3,7 @@
 
 use super::super::Ctx;
 use super::super::filters::{Kind, zone_name, zone_of};
+use super::super::zone_moves::put_there;
 use crate::effect::Players;
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -38,6 +39,11 @@ impl Ctx {
         let zone = zone_name(zone);
         if filter == Filter::Any {
             return format!("{owner} {zone}");
+        }
+        if let Some(put_there) = put_there(filter, true) {
+            let kind = Kind::Card(Some(Zone::Graveyard));
+            let cards = self.noun(filter, kind).plural(kind);
+            return format!("{cards} in {owner} {zone} {put_there}");
         }
         let kind = Kind::Card(None);
         let cards = self.noun(filter, kind).plural(kind);

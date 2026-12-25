@@ -94,8 +94,9 @@ def test_a_permanent_left() -> None:
 
 def test_creatures_that_died_under_your_control_are_not_your_graveyards() -> None:
     assert quantity("Priest of the Crossing") == tally("CreaturesDied")
-    assert rejected(quantity, "Fresh Meat") == (
-        "qty:ZoneChangeCountThisTurn@description"
+    assert quantity("Fresh Meat") == tally(
+        "ZoneMoves(ZoneMoves::put_into_graveyard(&Filter::Types(Types::CREATURE), "
+        "Some(Zone::Battlefield)))"
     )
 
 

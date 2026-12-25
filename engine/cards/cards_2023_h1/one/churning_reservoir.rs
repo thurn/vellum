@@ -35,10 +35,10 @@ const OIL_REMOVED: Condition = Condition::Compare(
 const OILED_PUT_INTO_GRAVEYARD: Condition = Condition::Compare(
     Amount::Tally(
         Players::EachPlayer,
-        Tally::PutIntoGraveyard {
-            filter: &with_counter(CounterKind::Oil),
-            from: Some(Zone::Battlefield),
-        },
+        Tally::ZoneMoves(ZoneMoves::put_into_graveyard(
+            &with_counter(CounterKind::Oil),
+            Some(Zone::Battlefield),
+        )),
         Span::ThisTurn,
     ),
     Comparison::AtLeast,

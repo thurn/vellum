@@ -496,7 +496,11 @@ def test_every_matching_card_leaves_graveyards(key: str, expected: str) -> None:
 @pytest.mark.parametrize(
     ("key", "kind"),
     [
-        ("graveyard_died_this_turn", "target_property:ZoneChangedThisTurn"),
+        # The fixture has no wording, which would say where the cards came from.
+        (
+            "graveyard_died_this_turn",
+            "target_property:ZoneChangedThisTurn@description",
+        ),
         ("graveyard_milled", "effect:ChangeZoneAll.target@TrackedSetFiltered"),
     ],
 )

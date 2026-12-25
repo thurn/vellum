@@ -663,7 +663,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
-        | Filter::PutIntoGraveyardThisTurn
+        | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)

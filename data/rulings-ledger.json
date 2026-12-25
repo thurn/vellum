@@ -2239,6 +2239,43 @@
       ]
     }
   ],
+  "Barrin, Tolarian Archmage": [
+    {
+      "published_at": "2020-06-23",
+      "hash": "5b2bfd8b12f3",
+      "scenario": [
+        "Barrin draws one card though two permanents returned before it entered"
+      ]
+    },
+    {
+      "published_at": "2020-06-23",
+      "hash": "96c8fddcaff1",
+      "scenario": [
+        "Barrin counts a token that was returned to your hand"
+      ]
+    },
+    {
+      "published_at": "2020-06-23",
+      "hash": "1287d68b4767",
+      "scenario": [
+        "Barrin counts a token that was returned to your hand"
+      ]
+    },
+    {
+      "published_at": "2020-06-23",
+      "hash": "d57e147a7516",
+      "scenario": [
+        "Barrin draws one card though two permanents returned before it entered"
+      ]
+    },
+    {
+      "published_at": "2020-06-23",
+      "hash": "34a8031c8a42",
+      "scenario": [
+        "Barrin counts no permanent returned to an opponent's hand and none that died"
+      ]
+    }
+  ],
   "Basilica Screecher": [
     {
       "published_at": "2024-01-12",
@@ -7278,6 +7315,16 @@
       "hash": "6d350c4efbcb",
       "scenario": [
         "The Spawn is made though the colorless spell is countered"
+      ]
+    }
+  ],
+  "Gleancrawler": [
+    {
+      "published_at": "2005-10-01",
+      "hash": "f07ecb7882b7",
+      "scenario": [
+        "Gleancrawler returns the creature that died and leaves the one milled",
+        "Gleancrawler returns a creature that died before it entered"
       ]
     }
   ],

@@ -14,7 +14,7 @@
 //!
 //! Implements: none. Numbers the places of the per-turn counts that card abilities query.
 
-use vellum_card::{Filter, Span, Words, Zone};
+use vellum_card::{Filter, Span, Words, ZoneMoves};
 
 use super::{AsCast, Count};
 use crate::event::{EventKind, Listens};
@@ -45,28 +45,24 @@ pub const CAST_FILTER_PLACES: usize = 8;
 /// battlefield by ([`Tally::EnteredMatching`]), each with a place for its count.
 pub const ENTERED_FILTER_PLACES: usize = 8;
 
-/// How many different pairs of a filter and a zone the cards of a game may count the objects put
-/// into graveyards by ([`Tally::PutIntoGraveyard`]), each with a place for its count.
-pub const BURIED_FILTER_PLACES: usize = 8;
+/// How many different kinds of move between zones the cards of a game may count
+/// ([`Tally::ZoneMoves`]), each with a place for its count.
+pub const MOVE_PLACES: usize = 8;
 
 /// How many kinds of counter the cards of a game may count the removals of
 /// ([`Tally::CountersRemoved`]), each with a place for its count.
 pub const REMOVED_KIND_PLACES: usize = 4;
 
-/// What a [`Tally::PutIntoGraveyard`] counts: the objects the filter accepts, from the zone given or
-/// from anywhere.
-pub type Buried = (&'static Filter, Option<Zone>);
-
 /// How many places [`crate::Large`] keeps for each player: [`TALLY_PLACES`], and a place for the
 /// matching spells of each rule change and of each trigger's filter that counts them, for the
-/// matching permanents of each filter that counts those that entered, for the matching objects
-/// of each filter that counts those put into graveyards, and for each kind of counter whose
+/// matching permanents of each filter that counts those that entered, for each kind
+/// of move between zones that is counted, and for each kind of counter whose
 /// removals are counted.
 pub const LARGE_PLACES: usize = TALLY_PLACES
     + MATCHING_PLACES
     + CAST_FILTER_PLACES
     + ENTERED_FILTER_PLACES
-    + BURIED_FILTER_PLACES
+    + MOVE_PLACES
     + REMOVED_KIND_PLACES;
 
 /// Every place fits a byte.
@@ -109,9 +105,9 @@ pub struct Tallies {
     /// Each filter whose matching permanents a card counts as they enter the battlefield
     /// ([`Tally::EnteredMatching`]), with the place of their count.
     entered_matching: Vec<(&'static Filter, u8)>,
-    /// Each filter and zone whose matching objects a card counts as they are put into a graveyard
-    /// ([`Tally::PutIntoGraveyard`]), with the place of their count.
-    buried: Vec<(Buried, u8)>,
+    /// Each kind of move between zones that a card counts ([`Tally::ZoneMoves`]), with the place
+    /// of its count.
+    moves: Vec<(ZoneMoves, u8)>,
     /// Each kind of counter whose removals from permanents a card counts
     /// ([`Tally::CountersRemoved`]), with the place of their count.
     removed: Vec<(CounterKind, u8)>,
@@ -136,9 +132,6 @@ pub struct Tallies {
     /// The filters of the permanents the cards of the game ask whether a player sacrificed
     /// this turn ([`Tallies::sacrifice_filters`]).
     sacrifice_filters: Vec<&'static Filter>,
-    /// The filters of the creatures the cards of the game ask whether one died this turn
-    /// ([`Tallies::death_filters`]).
-    death_filters: Vec<&'static Filter>,
     /// The filters of the creatures the cards of the game ask whether one crewed them this turn
     /// ([`Tallies::crewer_filters`]).
     crewer_filters: Vec<&'static Filter>,
@@ -175,14 +168,12 @@ pub(crate) struct HistoryFilters {
     pub(crate) entry: Vec<&'static Filter>,
     /// The kinds of permanent sacrificed.
     pub(crate) sacrifice: Vec<&'static Filter>,
-    /// The kinds of creature that died.
-    pub(crate) death: Vec<&'static Filter>,
     /// The kinds of creature that crewed the Vehicle that asks.
     pub(crate) crewer: Vec<&'static Filter>,
     /// The kinds of object that damaged a permanent or were in a block with it.
     pub(crate) met: Vec<Met>,
-    /// What tallies of the objects put into graveyards count, at most [`BURIED_FILTER_PLACES`].
-    pub(crate) buried: Vec<Buried>,
+    /// The moves between zones that tallies count, at most [`MOVE_PLACES`].
+    pub(crate) moves: Vec<ZoneMoves>,
     /// The kinds of counter tallies count the removals of, at most [`REMOVED_KIND_PLACES`].
     pub(crate) removed: Vec<CounterKind>,
     /// Whether some card asks whether another permanent entered.
@@ -216,7 +207,7 @@ impl Tallies {
         matching: Vec::new(),
         counted_casts: Vec::new(),
         entered_matching: Vec::new(),
-        buried: Vec::new(),
+        moves: Vec::new(),
         removed: Vec::new(),
         layers: false,
         entered: false,
@@ -225,7 +216,6 @@ impl Tallies {
         damager_filters: Vec::new(),
         entry_filters: Vec::new(),
         sacrifice_filters: Vec::new(),
-        death_filters: Vec::new(),
         crewer_filters: Vec::new(),
         met: Vec::new(),
         departures: false,
@@ -259,7 +249,6 @@ impl Tallies {
         tallies.damager_filters = history.damager;
         tallies.entry_filters = history.entry;
         tallies.sacrifice_filters = history.sacrifice;
-        tallies.death_filters = history.death;
         tallies.crewer_filters = history.crewer;
         tallies.met = history.met;
         tallies.ranks_entries = history.ranks_entries;
@@ -297,11 +286,11 @@ impl Tallies {
             tallies.entered_matching.push((filter, free));
             tallies.entered = true;
         }
-        for counted in history.buried {
+        for counted in history.moves {
             let free = tallies
                 .free()
-                .expect("a place for each filter that counts objects put into graveyards");
-            tallies.buried.push((counted, free));
+                .expect("a place for each kind of move between zones that is counted");
+            tallies.moves.push((counted, free));
             tallies.departures = true;
         }
         for kind in history.removed {
@@ -328,13 +317,13 @@ impl Tallies {
     }
 
     /// Whether `place` counts the spells some rule change's or trigger's filter accepts, or the
-    /// permanents or the objects put into graveyards that a tally's filter does, or the counters
+    /// permanents or the moves between zones that a tally's filter does, or the counters
     /// removed that a tally's kind does.
     pub fn counts_matching(&self, place: usize) -> bool {
         (self.matching.iter().map(|&(_, at)| at))
             .chain(self.counted_casts.iter().map(|&(_, at)| at))
             .chain(self.entered_matching.iter().map(|&(_, at)| at))
-            .chain(self.buried.iter().map(|&(_, at)| at))
+            .chain(self.moves.iter().map(|&(_, at)| at))
             .chain(self.removed.iter().map(|&(_, at)| at))
             .any(|at| usize::from(at) == place)
     }
@@ -366,8 +355,7 @@ impl Tallies {
             Count::CardsPutIntoExile,
         ];
         self.departures = !self.sacrifice_filters.is_empty()
-            || !self.death_filters.is_empty()
-            || !self.buried.is_empty()
+            || !self.moves.is_empty()
             || (counted.iter()).any(|&count| self.place(count, Span::ThisTurn).is_some());
         self.last_turn.clear();
         for count in Count::ALL {
@@ -466,11 +454,11 @@ impl Tallies {
         &self.entered_matching
     }
 
-    /// Each filter and zone whose matching objects a card counts as they are put into a graveyard
-    /// ([`Tally::PutIntoGraveyard`]), with the place of their count ([`State::count_at`]).
+    /// Each kind of move between zones that a card counts ([`Tally::ZoneMoves`]), with the place
+    /// of its count ([`State::count_at`]).
     #[inline]
-    pub fn buried(&self) -> &[(Buried, u8)] {
-        &self.buried
+    pub fn moves(&self) -> &[(ZoneMoves, u8)] {
+        &self.moves
     }
 
     /// Each kind of counter whose removals from permanents a card counts
@@ -527,14 +515,6 @@ impl Tallies {
     #[inline]
     pub const fn notes_departures(&self) -> bool {
         self.departures
-    }
-
-    /// The filters of the creatures the cards of the game ask whether one died this turn
-    /// (`vellum_card`'s `Condition::CreatureDiedThisTurn`), each once. A filter's position is
-    /// its bit in [`Count::DiedKinds`].
-    #[inline]
-    pub fn death_filters(&self) -> &[&'static Filter] {
-        &self.death_filters
     }
 
     /// The filters of the creatures the cards of the game ask whether one crewed them this turn
@@ -656,8 +636,8 @@ impl<L: Layout> State<L> {
     }
 
     /// Adds `by` to `player`'s count at `place`, that of the permanents a filter accepts which
-    /// entered the battlefield this turn ([`Tallies::entered_matching`]) or of the objects one
-    /// accepts which were put into a graveyard ([`Tallies::buried`]) or of the counters removed
+    /// entered the battlefield this turn ([`Tallies::entered_matching`]) or of the moves
+    /// between zones of one kind ([`Tallies::moves`]) or of the counters removed
     /// from permanents ([`Tallies::removed`]). [`Full`] as
     /// [`State::count_by`] is.
     pub fn count_at(
@@ -686,16 +666,11 @@ impl<L: Layout> State<L> {
             .unwrap_or(L::Count::ZERO)
     }
 
-    /// How many objects `filter` accepts were put into `player`'s graveyard this turn, from the
-    /// zone given or from anywhere, each judged as it moved ([`State::count_at`]).
-    pub fn buried_matching(
-        &self,
-        t: &GameTable,
-        (filter, from): (&Filter, Option<Zone>),
-        player: Seat,
-    ) -> L::Count {
-        (t.tallies().buried.iter())
-            .find(|((counted, zone), _)| *counted == filter && *zone == from)
+    /// How many of the moves between zones that `moves` names count for `player` this turn, each
+    /// object judged as it moved ([`State::count_at`]).
+    pub fn moves_matching(&self, t: &GameTable, moves: &ZoneMoves, player: Seat) -> L::Count {
+        (t.tallies().moves.iter())
+            .find(|(counted, _)| counted == moves)
             .and_then(|&(_, place)| {
                 let row = self.trackers.counts[player.index()].as_ref();
                 row.get(usize::from(place)).copied()

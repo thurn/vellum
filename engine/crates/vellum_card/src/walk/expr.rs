@@ -28,7 +28,7 @@ impl Filter {
             | Filter::Blocking
             | Filter::Blocked
             | Filter::EnteredThisTurn
-            | Filter::PutIntoGraveyardThisTurn
+            | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
@@ -268,7 +268,7 @@ impl Amount {
                 players.walk(visit);
                 if let Tally::EnteredMatching(filter)
                 | Tally::SpellsCastMatching(filter)
-                | Tally::PutIntoGraveyard { filter, .. } = tally
+                | Tally::ZoneMoves(crate::ZoneMoves { filter, .. }) = tally
                 {
                     filter.walk(visit);
                 }
@@ -368,7 +368,7 @@ impl Condition {
                 players.walk(visit);
                 filter.walk(visit);
             }
-            Condition::CreatureDiedThisTurn(filter) | Condition::CrewedThisTurnBy(filter) => {
+            Condition::CrewedThisTurnBy(filter) => {
                 filter.walk(visit);
             }
             Condition::FirstCastThisTurn { filters, .. } => {

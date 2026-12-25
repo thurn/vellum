@@ -335,9 +335,12 @@ impl Scope<'_> {
                 _,
                 crate::Tally::EnteredMatching(filter)
                 | crate::Tally::SpellsCastMatching(filter)
-                | crate::Tally::PutIntoGraveyard { filter, .. },
+                | crate::Tally::ZoneMoves(crate::ZoneMoves { filter, .. }),
                 _,
             ) if filter.needs_a_resolution() || filter.reads_source_power() => {
+                Err(Malformed::Tally)
+            }
+            Amount::Tally(_, crate::Tally::ZoneMoves(moves), _) if !moves.is_kept() => {
                 Err(Malformed::Tally)
             }
             // A tally kept as yes or no is a number only inside a comparison with 0 or 1

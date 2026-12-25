@@ -364,7 +364,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::CrewedOrSaddledThisThisTurn) => {
             Capability::ReadsMountedBy.bit() | Capability::ManaValueAmount.bit()
         }
-        Node::Filter(Filter::PutIntoGraveyardThisTurn) => Capability::ReadsGraveyardArrivals.bit(),
+        Node::Filter(Filter::PutIntoGraveyardThisTurn { .. }) => {
+            Capability::ReadsGraveyardArrivals.bit()
+        }
         Node::Amount(Amount::DamageTakenThisTurn(_)) => {
             Capability::ReadsDamageTaken.bit() | Capability::ReadsSourceStats.bit()
         }
@@ -504,10 +506,10 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 /// damage ([`Condition::DealtCombatDamageBy`], [`Condition::DealtCombatDamageWith`]), of the permanents that entered
 /// ([`Condition::EnteredThisTurnUnder`]) and of those sacrificed
 /// ([`Condition::SacrificedThisTurn`]), of the creatures that crewed a Vehicle
-/// ([`Condition::CrewedThisTurnBy`]), and of the objects put into graveyards
-/// ([`Tally::PutIntoGraveyard`]), and the kinds of counter removed from permanents
+/// ([`Condition::CrewedThisTurnBy`]), the moves between zones that a tally
+/// counts ([`Tally::ZoneMoves`]), and the kinds of counter removed from permanents
 /// ([`Tally::CountersRemoved`]), each once, in the order the cards name them. No game is played
-/// with more of the last two than there are places for ([`crate::trackers::BURIED_FILTER_PLACES`],
+/// with more of the last two than there are places for ([`crate::trackers::MOVE_PLACES`],
 /// [`crate::trackers::REMOVED_KIND_PLACES`]). What each
 /// face asks as its spell becomes cast ([`Condition::AsCast`]) is found with them.
 pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilters, TableError> {
@@ -546,17 +548,14 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             Node::Condition(&Condition::SacrificedThisTurn(_, filter)) => {
                 add(&mut found.sacrifice, filter);
             }
-            Node::Condition(&Condition::CreatureDiedThisTurn(filter)) => {
-                add(&mut found.death, filter);
-            }
             Node::Condition(&Condition::CrewedThisTurnBy(filter)) => {
                 add(&mut found.crewer, filter);
             }
             Node::Filter(&filter) => Met::add_asked(filter, &mut found.met),
-            Node::Amount(&Amount::Tally(_, Tally::PutIntoGraveyard { filter, from }, _))
-                if !found.buried.contains(&(filter, from)) =>
+            Node::Amount(&Amount::Tally(_, Tally::ZoneMoves(moves), _))
+                if !found.moves.contains(&moves) =>
             {
-                found.buried.push((filter, from));
+                found.moves.push(moves);
             }
             Node::Amount(&Amount::Tally(_, Tally::CountersRemoved(kind), _))
                 if !found.removed.contains(&kind) =>
@@ -583,7 +582,7 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
         for condition in keyword_conditions(def) {
             condition.walk(&mut visit);
         }
-        if found.buried.len() > crate::trackers::BURIED_FILTER_PLACES
+        if found.moves.len() > crate::trackers::MOVE_PLACES
             || found.removed.len() > crate::trackers::REMOVED_KIND_PLACES
         {
             return Err(TableError::Rule {
@@ -734,8 +733,6 @@ fn tally_reader<'a>(
             read_this_turn(reads, Count::AttackerKindsThisCombat);
         } else if let Node::Condition(Condition::SacrificedThisTurn(..)) = node {
             read_this_turn(reads, Count::SacrificedKinds);
-        } else if let Node::Condition(Condition::CreatureDiedThisTurn(_)) = node {
-            read_this_turn(reads, Count::DiedKinds);
         } else if let Node::Condition(&Condition::FirstCastThisTurn { besides_this, .. }) = node {
             read_this_turn(reads, Count::SpellKindsCast);
             if besides_this {

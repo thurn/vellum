@@ -13,7 +13,7 @@ pub static CARD: CardDef = Printed::ReenactTheCrime
     .abilities(&[Ability::spell()
         .target(&TargetSpec::graveyard_card(Filter::All(&[
             nonland(),
-            Filter::PutIntoGraveyardThisTurn,
+            Filter::PutIntoGraveyardThisTurn { from: None },
         ])))
         .effect(&sequence(&[
             exile(target()),

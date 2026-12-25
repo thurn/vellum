@@ -1,8 +1,8 @@
 //! The objects an instruction moves, named with where they are: "all graveyards", "target creature
 //! card from a graveyard".
 
+use super::super::zone_moves::put_there;
 use crate::effect::{Objects, Players};
-use crate::filter::Filter;
 use crate::render::Ctx;
 use crate::target::TargetKind;
 
@@ -160,12 +160,13 @@ impl Ctx {
             } else {
                 " from a graveyard"
             });
-            // "... from a graveyard that was put there this turn" (Abyssal Harvester).
+            // "... from a graveyard that was put there from anywhere this turn" (Reenact the Crime).
             if let Objects::Target(spec) = objects
-                && (self.targets.get(spec.index()))
-                    .is_some_and(|t| t.filter.requires(Filter::PutIntoGraveyardThisTurn))
+                && let Some(target) = self.targets.get(spec.index())
+                && let Some(put_there) = put_there(target.filter, target.several())
             {
-                said.push_str(" that was put there this turn");
+                said.push(' ');
+                said.push_str(&put_there);
             }
         }
         said

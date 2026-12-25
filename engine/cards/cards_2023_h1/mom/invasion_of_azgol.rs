@@ -45,10 +45,10 @@ pub static CARD: CardDef = card_with_shape(
                     Condition::Compare(
                         Amount::Tally(
                             Players::EachPlayer,
-                            Tally::PutIntoGraveyard {
-                                filter: &Filter::Any,
-                                from: Some(Zone::Battlefield),
-                            },
+                            Tally::ZoneMoves(ZoneMoves::put_into_graveyard(
+                                &Filter::Any,
+                                Some(Zone::Battlefield),
+                            )),
                             Span::ThisTurn,
                         ),
                         Comparison::AtLeast,

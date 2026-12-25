@@ -16,7 +16,15 @@ static NON_ZOMBIE_CREATURE: Filter =
 pub static CARD: CardDef = Printed::UndeadSprinter
     .keywords(Keywords::TRAMPLE.union(Keywords::HASTE))
     .casting(&[CastingOption::FromGraveyard {
-        only_if: Some(&Condition::CreatureDiedThisTurn(&NON_ZOMBIE_CREATURE)),
+        only_if: Some(&Condition::Compare(
+            Amount::Tally(
+                Players::EachPlayer,
+                Tally::ZoneMoves(ZoneMoves::died(&NON_ZOMBIE_CREATURE)),
+                Span::ThisTurn,
+            ),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        )),
         parts: &[],
         enters_with: Some(CounterKind::PlusOne),
     }])

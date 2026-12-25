@@ -1,0 +1,227 @@
+//! What changed zones this turn: "three or more creature cards were put into graveyards from
+//! anywhere this turn", "for each nontoken creature that died under your control this turn" and
+//! "all permanent cards in your graveyard that were put there from the battlefield this turn".
+
+use crate::effect::{Comparison, Objects, Players, PutOnto, ZoneMoves};
+use crate::filter::Filter;
+use crate::ids::Zone;
+
+use super::Ctx;
+use super::filters::{Kind, Noun};
+use super::words::how_many;
+
+impl Ctx {
+    /// What `moves` counts: permanents, tokens among them, where they left the battlefield, or
+    /// else cards, whose filter leaves out tokens.
+    fn what_moved(&mut self, moves: ZoneMoves) -> (Noun, Kind) {
+        let mut noun = self.noun(*moves.filter, Kind::Permanent);
+        let cards = moves.from != Some(Zone::Battlefield) && noun.take_nontoken();
+        (
+            noun,
+            if cards {
+                Kind::Card(None)
+            } else {
+                Kind::Permanent
+            },
+        )
+    }
+
+    /// "Return to your hand all creature cards in your graveyard that were put there from the
+    /// battlefield this turn", "return to the battlefield target creature card in your graveyard
+    /// that was put there from the battlefield this turn": where the cards go comes before them,
+    /// since what is said of them is long.
+    pub(super) fn returns_what_was_put_there(
+        &mut self,
+        objects: Objects,
+        to: &str,
+    ) -> Option<String> {
+        let what = match objects {
+            Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                players: Players::You,
+                filter,
+            } if filter.put_there_from().is_some() => {
+                format!("all {}", self.objects(objects))
+            }
+            Objects::Target(spec)
+                if self.own_graveyard_target(objects)
+                    && (self.targets.get(spec.index()))
+                        .is_some_and(|target| target.filter.put_there_from().is_some()) =>
+            {
+                self.objects(objects)
+            }
+            _ => return None,
+        };
+        Some(self.clause(Players::You, ("return", "returns"), |_| {
+            format!("{to} {what}")
+        }))
+    }
+
+    /// "Put onto the battlefield under your control all creature cards in all graveyards that were
+    /// put there from the battlefield this turn" (Thrilling Encore).
+    pub(super) fn puts_what_was_put_there(&mut self, onto: &PutOnto) -> Option<String> {
+        let (Some(player), Objects::All { zone, filter }) = (onto.under, onto.objects) else {
+            return None;
+        };
+        let plain = !onto.tapped
+            && onto.attacking.is_none()
+            && onto.counters.is_empty()
+            && onto.changed.is_empty();
+        if !plain || filter.put_there_from().is_none() {
+            return None;
+        }
+        let control = self.possessive(player);
+        let what = self.all_objects(zone, filter);
+        Some(format!(
+            "put onto the battlefield under {control} control {what}"
+        ))
+    }
+
+    /// Where `moves` puts what it counts, from where: "your graveyard from the battlefield",
+    /// "target player's graveyard from their library", "graveyards from anywhere". `one` is
+    /// whether a single object went there, into "a graveyard" of any player.
+    fn moved_where(&mut self, players: Players, moves: ZoneMoves, one: bool) -> String {
+        let zone = if moves.to == Zone::Hand {
+            "hand"
+        } else {
+            "graveyard"
+        };
+        let every = players == Players::EachPlayer;
+        let into = match (every, one) {
+            (true, true) => format!("a {zone}"),
+            (true, false) => format!("{zone}s"),
+            (false, _) => format!("{} {zone}", self.possessive(players)),
+        };
+        // A card goes to a graveyard from its owner's own library or hand.
+        let own = match moves.from {
+            Some(Zone::Library) if !every => Some("library"),
+            Some(Zone::Hand) if !every => Some("hand"),
+            _ => None,
+        };
+        match own {
+            Some(own) if players == Players::You => format!("{into} from your {own}"),
+            Some(own) => format!("{into} from their {own}"),
+            None => format!("{into} from {}", from_where(moves.from)),
+        }
+    }
+
+    /// "Under your control", with a space before it, of the players a count is for, or nothing
+    /// for every player.
+    fn moved_under(&mut self, players: Players) -> String {
+        if players == Players::EachPlayer {
+            String::new()
+        } else {
+            format!(" under {} control", self.possessive(players))
+        }
+    }
+
+    /// "The number of Zubera that died this turn", "the number of artifacts that were put into
+    /// graveyards from the battlefield this turn".
+    pub(super) fn moves_amount(
+        &mut self,
+        players: Players,
+        moves: ZoneMoves,
+        when: &str,
+    ) -> String {
+        let (noun, kind) = self.what_moved(moves);
+        let what = noun.some_of_each(kind);
+        if moves.controlled {
+            let under = self.moved_under(players);
+            return format!("the number of {what} that died{under} {when}");
+        }
+        let place = self.moved_where(players, moves, false);
+        format!("the number of {what} that were put into {place} {when}")
+    }
+
+    /// One of what `moves` counts, after "for each": "Zubera that died this turn", "nontoken
+    /// creature put into your graveyard from the battlefield this turn".
+    pub(super) fn moved_one(&mut self, players: Players, moves: ZoneMoves, when: &str) -> String {
+        let (noun, kind) = self.what_moved(moves);
+        let what = noun.singular_counted(kind);
+        if moves.controlled {
+            let under = self.moved_under(players);
+            return format!("{what} that died{under} {when}");
+        }
+        let place = self.moved_where(players, moves, true);
+        format!("{what} put into {place} {when}")
+    }
+
+    /// "2 life for each Zubera that died this turn" (Silent-Chant Zubera).
+    pub(super) fn for_each_moved(
+        &mut self,
+        n: u8,
+        unit: &str,
+        players: Players,
+        moves: ZoneMoves,
+    ) -> String {
+        let one = self.moved_one(players, moves, "this turn");
+        format!("{n} {unit} for each {one}")
+    }
+
+    /// The count of `moves` for the players compared with `n`: "a non-Skeleton creature died under
+    /// your control this turn", "three or more creature cards were put into graveyards from
+    /// anywhere this turn", "a permanent was put into your hand from the battlefield this turn".
+    pub(super) fn moves_compared(
+        &mut self,
+        players: Players,
+        moves: ZoneMoves,
+        when: &str,
+        comparison: Comparison,
+        n: u8,
+    ) -> String {
+        let (noun, kind) = self.what_moved(moves);
+        let (what, one) = match (comparison, n) {
+            (Comparison::AtLeast, 1) | (Comparison::MoreThan, 0) => (noun.indefinite(kind), true),
+            (Comparison::Equal | Comparison::AtMost, 0) | (Comparison::LessThan, 1) => {
+                (format!("no {}", noun.plural(kind)), false)
+            }
+            _ => (
+                format!("{} {}", how_many(comparison, n), noun.some_of_each(kind)),
+                false,
+            ),
+        };
+        if moves.controlled {
+            let under = self.moved_under(players);
+            return format!("{what} died{under} {when}");
+        }
+        // "A permanent with an oil counter on it was put into a graveyard this turn": a permanent
+        // is on the battlefield, so the text need not say where it came from.
+        if players == Players::EachPlayer
+            && one
+            && moves.to == Zone::Graveyard
+            && moves.from == Some(Zone::Battlefield)
+        {
+            return format!("{what} was put into a graveyard {when}");
+        }
+        let place = self.moved_where(players, moves, one);
+        let were = if one { "was" } else { "were" };
+        format!("{what} {were} put into {place} {when}")
+    }
+}
+
+/// "That was put there from the battlefield this turn", or "that were" of several, after the
+/// graveyard the cards `filter` accepts are in, where it says so
+/// ([`Filter::PutIntoGraveyardThisTurn`]).
+pub(super) fn put_there(filter: Filter, several: bool) -> Option<String> {
+    let were = if several { "were" } else { "was" };
+    let from = match filter.put_there_from()? {
+        // The graveyard before it says whose library it was.
+        Some(Zone::Library) => "their library",
+        other => from_where(other),
+    };
+    Some(format!("that {were} put there from {from} this turn"))
+}
+
+/// "Anywhere", "the battlefield", "a library": where a card put into a graveyard came from.
+pub(super) const fn from_where(from: Option<Zone>) -> &'static str {
+    match from {
+        None | Some(Zone::Nowhere | Zone::Merged) => "anywhere",
+        Some(Zone::Battlefield) => "the battlefield",
+        Some(Zone::Stack) => "the stack",
+        Some(Zone::Library) => "a library",
+        Some(Zone::Hand) => "a hand",
+        Some(Zone::Graveyard) => "a graveyard",
+        Some(Zone::Exile) => "exile",
+        Some(Zone::Command) => "the command zone",
+    }
+}

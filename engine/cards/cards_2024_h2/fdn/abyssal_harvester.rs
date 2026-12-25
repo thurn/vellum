@@ -11,7 +11,7 @@
 use crate::prelude::*;
 
 /// "Creature card ... that was put there this turn", from any zone.
-static FRESH: Filter = Filter::All(&[creature(), Filter::PutIntoGraveyardThisTurn]);
+static FRESH: Filter = Filter::All(&[creature(), Filter::PutIntoGraveyardThisTurn { from: None }]);
 
 pub static CARD: CardDef = Printed::AbyssalHarvester
     .abilities(&[Ability::activated(Cost::TAP)

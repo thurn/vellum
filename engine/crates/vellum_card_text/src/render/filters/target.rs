@@ -3,6 +3,7 @@
 
 use super::super::Ctx;
 use super::super::words::{number, types as type_names};
+use super::super::zone_moves::put_there;
 use super::{Filter, Kind, Noun, Suffix, TargetKind, TargetSpec, Zone, in_stack, list};
 use crate::PerPlayer;
 use crate::effect::{Amount, Players, Quality};
@@ -65,6 +66,11 @@ impl Ctx {
             let mut noun = self.noun(spec.filter, kind);
             if spec.kind == TargetKind::GraveyardCard {
                 noun.graveyard_last();
+                if noun.names_graveyard()
+                    && let Some(put_there) = put_there(spec.filter, several)
+                {
+                    noun.suffix(put_there);
+                }
             }
             self.together(&mut noun, spec);
             if spec.whose_carried && spec.kind == TargetKind::GraveyardCard {

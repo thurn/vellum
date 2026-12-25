@@ -586,9 +586,6 @@ impl Scope<'_> {
                 players, filter, ..
             }
             | Condition::SacrificedThisTurn(players, filter) => self.history(players, filter),
-            Condition::CreatureDiedThisTurn(filter) => {
-                self.history(&crate::Players::EachPlayer, filter)
-            }
             // Asked of the ability's source, and noted with no source for the filter to name.
             Condition::CrewedThisTurnBy(filter) => both(
                 self.objects(&Objects::This),

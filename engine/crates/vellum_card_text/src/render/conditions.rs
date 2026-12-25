@@ -10,7 +10,6 @@ use crate::{TurnPhase, TurnPoint};
 use designations::holding;
 pub(super) use designations::{taking, time_of_day};
 use turn_history::cast_zone;
-pub(super) use turn_history::from_where;
 
 /// Echo's intervening "if" (CR 702.30a).
 const ECHO_DUE: &str =
@@ -238,7 +237,6 @@ impl Ctx {
             Condition::SacrificedThisTurn(players, filter) => {
                 self.sacrificed_this_turn(players, *filter, true)
             }
-            Condition::CreatureDiedThisTurn(filter) => self.creature_died(*filter, true),
             Condition::ShareCardType(objects) => self.share_card_type(objects, true),
             Condition::FirstCastThisTurn {
                 filters,
@@ -488,7 +486,6 @@ impl Ctx {
             Condition::SacrificedThisTurn(players, filter) => {
                 self.sacrificed_this_turn(players, *filter, false)
             }
-            Condition::CreatureDiedThisTurn(filter) => self.creature_died(*filter, false),
             Condition::ShareCardType(objects) => self.share_card_type(objects, false),
             Condition::FirstCastThisTurn {
                 filters,

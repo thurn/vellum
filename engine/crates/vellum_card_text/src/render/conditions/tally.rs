@@ -100,9 +100,8 @@ impl Ctx {
         if let Tally::EnteredMatching(filter) = tally {
             return Some(self.matching_entered(players, *filter, span, comparison, n));
         }
-        if let Tally::PutIntoGraveyard { filter, from } = tally {
-            let when = span_words(span);
-            return Some(self.put_there_this_turn((players, *filter, from), when, comparison, n));
+        if let Tally::ZoneMoves(moves) = tally {
+            return Some(self.moves_compared(players, moves, when, comparison, n));
         }
         match (tally, happened(comparison, n)) {
             (Tally::PermanentsLeft, Some(yes)) if span == Span::ThisTurn => {
@@ -355,7 +354,7 @@ impl Ctx {
             | Tally::PlayedFromElsewhere
             | Tally::PlayedFromExile
             | Tally::EnteredMatching(_)
-            | Tally::PutIntoGraveyard { .. }
+            | Tally::ZoneMoves(_)
             | Tally::CardsPutIntoExile
             | Tally::SpellsCastMatching(_) => return None,
         })
@@ -455,7 +454,7 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
         Tally::CreaturesAttacked => format!("a creature {who} controlled attacked {when}"),
         // `Ctx::put_into_exile` words it by its players.
         Tally::CardsPutIntoExile => format!("a card was put into exile {when}"),
-        Tally::PutIntoGraveyard { .. } => {
+        Tally::ZoneMoves(_) => {
             format!("a card was put into {} graveyard {when}", whose(who, you))
         }
         Tally::CreaturesDied if who == "a player" => format!("a creature died {when}"),
@@ -591,7 +590,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::EnteredMatching(_)
         | Tally::DamageSources
         | Tally::CreaturesAttacked
-        | Tally::PutIntoGraveyard { .. }
+        | Tally::ZoneMoves(_)
         | Tally::CountersRemoved(_)
         | Tally::SpellsCastMatching(_) => return None,
     })

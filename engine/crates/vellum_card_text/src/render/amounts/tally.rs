@@ -4,7 +4,6 @@
 use crate::effect::{Players, Span, Tally};
 
 use super::super::Ctx;
-use super::super::conditions::from_where;
 use super::super::filters::Kind;
 use super::super::words::mana_color;
 
@@ -19,37 +18,6 @@ impl Ctx {
     fn left_amount(&mut self, what: &str, players: Players, when: &str) -> String {
         let whose = self.possessive(players);
         format!("the number of {what} that left the battlefield under {whose} control {when}")
-    }
-
-    /// "The number of artifacts that were put into graveyards from the battlefield this turn",
-    /// "the number of creatures that attacked this turn", "the number of sources you controlled
-    /// that dealt damage this turn".
-    fn remembered_amount(
-        &mut self,
-        players: Players,
-        tally: Tally,
-        who: &str,
-        when: &str,
-    ) -> String {
-        if let Tally::PutIntoGraveyard { filter, from } = tally {
-            let (noun, kind) = self.buried(*filter);
-            let what = noun.some_of_each(kind);
-            let graveyards = self.graveyards_of(players);
-            let from = from_where(from);
-            return format!(
-                "the number of {what} that were put into {graveyards} from {from} {when}"
-            );
-        }
-        let (what, did) = if tally == Tally::DamageSources {
-            ("sources", "dealt damage")
-        } else {
-            ("creatures", "attacked")
-        };
-        if players == Players::EachPlayer {
-            format!("the number of {what} that {did} {when}")
-        } else {
-            format!("the number of {what} {who} controlled that {did} {when}")
-        }
     }
 
     /// "The number of cards put into exile this turn", or of one player's.
@@ -74,6 +42,10 @@ impl Ctx {
         span: Span,
     ) -> String {
         let when = span_words(span);
+        // Before the player is named, which would make a target of theirs "that player".
+        if let Tally::ZoneMoves(moves) = tally {
+            return self.moves_amount(players, moves, when);
+        }
         let every = players == Players::EachPlayer;
         let you = players == Players::You;
         let who = self.player(players);
@@ -122,8 +94,8 @@ impl Ctx {
                 "the amount of noncombat damage {} sources {who} controlled dealt {when}",
                 mana_color(color)
             ),
-            Tally::DamageSources | Tally::CreaturesAttacked | Tally::PutIntoGraveyard { .. } => {
-                self.remembered_amount(players, tally, &who, when)
+            Tally::DamageSources | Tally::CreaturesAttacked | Tally::ZoneMoves(_) => {
+                remembered_amount(players, tally, &who, when)
             }
             Tally::CreaturesDied if every => format!("the number of creatures that died {when}"),
             Tally::CreaturesDied => {
@@ -218,5 +190,20 @@ pub(in crate::render) const fn span_words(span: Span) -> &'static str {
         Span::LastTurn => "last turn",
         Span::SinceYourLastTurn => "since your last turn",
         Span::ThisGame => "this game",
+    }
+}
+
+/// "The number of creatures that attacked this turn", "the number of sources you controlled
+/// that dealt damage this turn".
+fn remembered_amount(players: Players, tally: Tally, who: &str, when: &str) -> String {
+    let (what, did) = if tally == Tally::DamageSources {
+        ("sources", "dealt damage")
+    } else {
+        ("creatures", "attacked")
+    };
+    if players == Players::EachPlayer {
+        format!("the number of {what} that {did} {when}")
+    } else {
+        format!("the number of {what} {who} controlled that {did} {when}")
     }
 }

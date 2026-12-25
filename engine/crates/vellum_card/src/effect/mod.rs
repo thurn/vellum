@@ -84,7 +84,7 @@ pub use operands::Operands;
 pub use pick_limit::PickLimit;
 pub use reference::{Objects, Players, Recipients};
 pub use stack::{StackEffect, TargetChange};
-pub use tally::{Span, Tally};
+pub use tally::{Span, Tally, ZoneMoves};
 pub use terms::CastSubstitute;
 pub(crate) use terms::INTO_HAND;
 pub use terms::{

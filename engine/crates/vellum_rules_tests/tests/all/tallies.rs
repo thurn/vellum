@@ -15,7 +15,7 @@ use vellum_card::phrases::{
 };
 use vellum_card::{
     Amount, Comparison, Condition, Duration, Effect, LayerSpec, Modification, Objects, Players,
-    Span, Tally, TargetSpec,
+    Span, Tally, TargetSpec, ZoneMoves,
 };
 
 use super::LAND;
@@ -741,4 +741,57 @@ fn void_reads_whether_what_left_was_a_land() {
     assert_eq!(draws(&mut g), 1, "an opponent's nonland permanent left");
     next_turn(&mut g, me);
     assert_eq!(draws(&mut g), 0, "the turn clears it");
+}
+
+const ANY: Filter = Filter::Any;
+const DIED: ZoneMoves = ZoneMoves::died(&ANY);
+const BURIED: ZoneMoves = ZoneMoves::put_into_graveyard(&ANY, Some(vellum_card::Zone::Battlefield));
+const RETURNED: ZoneMoves = ZoneMoves::put_into_hand(&ANY);
+
+const fn moved(moves: ZoneMoves) -> Amount {
+    Amount::Tally(Players::You, Tally::ZoneMoves(moves), Span::ThisTurn)
+}
+
+/// Reads each kind of move, so that the table keeps them.
+static MOVES: CardDef = sorcery!(
+    "Test Moves",
+    Effect::GainLife {
+        player: Players::You,
+        amount: Amount::Sum(&moved(DIED), &Amount::Sum(&moved(BURIED), &moved(RETURNED))),
+    }
+);
+
+static MOVERS: CardTable = CardTable::new(&[&LAND, &BEAR, &STEAL, &MOVES]);
+
+#[test]
+fn a_stolen_creature_dies_for_its_controller_and_goes_to_its_owners_zone() {
+    const DECK: &Decklist = &[
+        (20, "Test Land"),
+        (10, "Test Bear"),
+        (6, "Test Steal"),
+        (4, "Test Moves"),
+    ];
+    let mut g = Game::with(&MOVERS, DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let count = |g: &Game, moves, player| {
+        g.s.tallied(&g.t, Tally::ZoneMoves(moves), Span::ThisTurn, player)
+    };
+    for zone in [Zone::Graveyard, Zone::Hand] {
+        let bear = g.give(them, "Test Bear", Zone::Battlefield);
+        cast_from_library(&mut g, me, "Test Steal", Some(Opt::Object(bear)));
+        assert_eq!(g.s.controller(bear), me);
+        event::move_batch(
+            &mut g.s,
+            &g.t,
+            &mut g.x.events,
+            Bitboard::single(bear),
+            zone,
+            Reason::Destroy,
+            Entry::default(),
+        )
+        .unwrap();
+    }
+    assert_eq!((count(&g, DIED, me), count(&g, DIED, them)), (1, 0));
+    assert_eq!((count(&g, BURIED, me), count(&g, BURIED, them)), (0, 1));
+    assert_eq!((count(&g, RETURNED, me), count(&g, RETURNED, them)), (0, 1));
 }

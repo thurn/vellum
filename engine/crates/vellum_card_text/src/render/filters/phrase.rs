@@ -66,6 +66,11 @@ impl Noun {
         }
     }
 
+    /// Whether it ends by saying whose graveyard it is in.
+    pub(super) fn names_graveyard(&self) -> bool {
+        (self.suffixes.last()).is_some_and(|suffix| names_a_graveyard(suffix.text(false)))
+    }
+
     /// One of them: "nonland permanent an opponent controls".
     pub(in crate::render) fn singular(&self, kind: Kind) -> String {
         self.phrase(kind, false)

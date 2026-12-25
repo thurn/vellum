@@ -264,7 +264,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::OwnedByController
             | Filter::Tapped
             | Filter::EnteredThisTurn
-            | Filter::PutIntoGraveyardThisTurn
+            | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn

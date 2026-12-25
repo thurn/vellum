@@ -23,10 +23,10 @@ pub static CARD: CardDef = Printed::CaseOfTheGorgonsKiss
         Ability::to_solve(&Condition::Compare(
             Amount::Tally(
                 Players::EachPlayer,
-                Tally::PutIntoGraveyard {
-                    filter: &Filter::All(&[creature(), Filter::Not(&Filter::Token)]),
-                    from: None,
-                },
+                Tally::ZoneMoves(ZoneMoves::put_into_graveyard(
+                    &Filter::All(&[creature(), Filter::Not(&Filter::Token)]),
+                    None,
+                )),
                 Span::ThisTurn,
             ),
             Comparison::AtLeast,

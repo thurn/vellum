@@ -236,6 +236,7 @@ pub mod x_costs;
 mod x_counters;
 pub mod you_tap;
 pub mod your_cards_exiled;
+pub mod zone_moves;
 pub mod zone_triggers;
 pub mod zones;
 
@@ -471,6 +472,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     punisher::BY_CARD,
     turn_history::BY_CARD,
     turn_records::BY_CARD,
+    zone_moves::BY_CARD,
     turned_and_cloaked::BY_CARD,
     detain_and_piles::BY_CARD,
     turned_up::BY_CARD,
