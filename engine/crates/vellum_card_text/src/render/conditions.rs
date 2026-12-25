@@ -22,6 +22,7 @@ mod designations;
 mod fewest;
 mod has;
 mod is;
+mod kind;
 mod moved;
 mod players_who;
 mod tally;
@@ -30,6 +31,7 @@ mod turn_history;
 mod turns;
 mod whole_zone;
 mod without_you;
+pub(super) use kind::kind_of;
 use moved::cast_from_outside_the_hand;
 use turns::{first_of_turn, invert_comparison};
 use whole_zone::whole_zone;
@@ -798,6 +800,7 @@ impl Ctx {
             Amount::Fixed(_)
             | Amount::X
             | Amount::ThatMany
+            | Amount::KeptOnTop
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Times(..)
@@ -845,16 +848,4 @@ impl Ctx {
             | Amount::ManaSpentOnEntrants => None,
         }
     }
-}
-
-/// The part of a target's filter that names what kind of object it is, for "that artifact":
-/// its card types, without "with mana value X or less" or who controls it.
-pub(super) fn kind_of(filter: Filter) -> Filter {
-    filter.conjunction().map_or(filter, |parts| {
-        parts
-            .iter()
-            .copied()
-            .find(|part| matches!(part, Filter::Types(_)))
-            .unwrap_or(Filter::Any)
-    })
 }

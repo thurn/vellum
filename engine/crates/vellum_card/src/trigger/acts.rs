@@ -184,6 +184,20 @@ crate::bit_kinds! {
         /// [CR 720.3a]: https://yawgatog.com/resources/magic-rules/#R7203a
         /// [CR 720.3b]: https://yawgatog.com/resources/magic-rules/#R7203b
         SolvesCase,
+        /// A permanent explores and reveals a land card ([CR 701.44b]): "A permanent “explores”
+        /// after the process described in rule 701.44a is complete, even if some or all of those
+        /// actions were impossible." What was revealed counts as it was then, wherever it has
+        /// gone since. The player is the one who controls the permanent, or last did. Nicanzil,
+        /// Current Conductor's first ability.
+        ///
+        /// [CR 701.44b]: https://yawgatog.com/resources/magic-rules/#R70144b
+        ExploresLand,
+        /// A permanent explores and reveals a card that is no land, whether that card then stays
+        /// on top or not. Nicanzil, Current Conductor's second ability.
+        ExploresNonland,
+        /// A permanent explores while its controller's library is empty, so that no card is
+        /// revealed: it explores (see CR 701.44b), but neither a land card nor a nonland card.
+        ExploresNoCard,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u32;
@@ -214,7 +228,10 @@ impl Act {
             | Act::ActivatesExhaust
             | Act::ActivatesExhaustMana
             | Act::ActivatesAbility
-            | Act::SolvesCase => None,
+            | Act::SolvesCase
+            | Act::ExploresLand
+            | Act::ExploresNonland
+            | Act::ExploresNoCard => None,
         }
     }
 
@@ -252,11 +269,16 @@ impl Acts {
         .or(Acts::of(Act::Firebends))
         .or(Acts::of(Act::Waterbends));
     /// The acts a permanent performs or has done to it: crewing, saddling, becoming crewed or
-    /// saddled.
+    /// saddled, exploring.
     pub const OBJECTS: Acts = Acts::of(Act::Crews)
         .or(Acts::of(Act::Saddles))
         .or(Acts::of(Act::BecomesCrewed))
-        .or(Acts::of(Act::BecomesSaddled));
+        .or(Acts::of(Act::BecomesSaddled))
+        .or(Acts::EXPLORES);
+    /// Exploring, whatever was revealed. A permanent that explores once performs one of them.
+    pub const EXPLORES: Acts = Acts::of(Act::ExploresLand)
+        .or(Acts::of(Act::ExploresNonland))
+        .or(Acts::of(Act::ExploresNoCard));
 
     /// The set of one act.
     pub const fn of(act: Act) -> Acts {
@@ -392,6 +414,24 @@ impl Trigger {
             TriggerEvent::Acts(Acts::of(Act::Saddles).or(Acts::of(Act::Crews))),
             subject,
         )
+    }
+
+    /// "Whenever [subject] explores" ([`Acts::EXPLORES`]), with no card to reveal too: Merfolk
+    /// Cave-Diver's.
+    pub const fn explores(subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::Acts(Acts::EXPLORES), subject)
+    }
+
+    /// "Whenever [subject] explores a land card" ([`Act::ExploresLand`]): Nicanzil, Current
+    /// Conductor's.
+    pub const fn explores_land(subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::Acts(Acts::of(Act::ExploresLand)), subject)
+    }
+
+    /// "Whenever [subject] explores a nonland card" ([`Act::ExploresNonland`]): Nicanzil,
+    /// Current Conductor's.
+    pub const fn explores_nonland(subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::Acts(Acts::of(Act::ExploresNonland)), subject)
     }
 
     /// "Whenever this Vehicle becomes crewed" ([`Act::BecomesCrewed`]): Ghost Ark's and

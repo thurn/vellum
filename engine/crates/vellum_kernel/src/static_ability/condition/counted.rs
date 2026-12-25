@@ -127,6 +127,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         Amount::X
         | Amount::ThatMany
         | Amount::CountersPaid
+        | Amount::KeptOnTop
         | Amount::Carried
         | Amount::ThoseOf(_)
         | Amount::Count(_)

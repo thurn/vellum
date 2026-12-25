@@ -1,0 +1,114 @@
+//! What a resolution keeps between its instructions ([`Registers`]).
+//!
+//! Implements: none. Holds what the instructions of an effect record for later ones.
+
+use vellum_kernel::chosen::ChosenValue;
+
+use super::{Known, Outcome, Sacrificed};
+use crate::PlayerSet;
+use crate::bitboard::Bitboard;
+use crate::ids::Seat;
+use crate::layout::{Layout, PerPlayer, Table, TargetRow};
+use crate::state::{ObjectRef, TARGETS, TargetPlaces};
+
+/// What a resolution keeps between its instructions.
+#[derive(Clone, Debug)]
+pub(crate) struct Registers<L: Layout> {
+    /// The targets that were legal as the resolution began, by their places in the entry's
+    /// list (see [CR 608.2b](https://yawgatog.com/resources/magic-rules/#R6082b)): "If the spell or
+    /// ability specifies targets, it checks whether the targets are still legal" as it
+    /// begins to resolve, and "Illegal targets, if any, won't be affected by parts of a
+    /// resolving spell's effect for which they're illegal."
+    pub(crate) legal: TargetPlaces<L>,
+    /// The targets an instruction set out to move, and what was known of each, by its
+    /// place, as it did. One that is no longer where it was has moved; one the instruction
+    /// could not move is read where it is.
+    pub(crate) noted: TargetPlaces<L>,
+    pub(crate) known: L::TargetRow<Known<L>, TARGETS>,
+    pub(crate) outcome: Outcome<L>,
+    /// What [`vellum_card::Condition::DealtDamageToPlayer`] reads.
+    pub(crate) player_damaged: bool,
+    /// The excess damage the last damage instruction dealt to each permanent, in a game with a
+    /// card that reads it ([`vellum_card::Amount::ExcessDamage`]).
+    pub(crate) excess: Vec<(L::Slot, L::Count)>,
+    /// The player an [`vellum_card::Effect::ForEachPlayer`] is being done for.
+    pub(crate) that_player: Option<Seat>,
+    /// The object an [`vellum_card::Effect::ForEachObject`] is being done for
+    /// ([`vellum_card::Objects::Each`]).
+    pub(crate) each: Option<L::Slot>,
+    /// Whether that object is read as one token where it is a stack of them ([`vellum_card::Amount::OfEach`]).
+    pub(crate) each_is_one: bool,
+    /// The objects the last instruction to move any set out to move, by the player who
+    /// controlled each as it did ([`vellum_card::Amount::ThoseOf`], [`vellum_card::Players::ControllerOf`] of
+    /// [`vellum_card::Objects::Those`], CR 608.2h). Under an [`vellum_card::Effect::ForEachPlayer`], what
+    /// each player's turn at the instruction moved, together.
+    pub(crate) controlled: PerPlayer<L, Bitboard<L::Slot>>,
+    /// What [`vellum_card::Effect::ChooseValue`] chose, until the resolution ends.
+    pub(crate) chosen: Option<ChosenValue<L>>,
+    /// The cards each player revealed here ([`vellum_card::Objects::RevealedBy`]): no row until one is.
+    pub(crate) revealed: Option<PerPlayer<L, Bitboard<L::Slot>>>,
+    /// The cards the last [`vellum_card::Effect::LookAt`] showed, until the resolution ends
+    /// ([`vellum_card::Taken::ChooseLooked`]), as the objects they were: a shuffle makes them new
+    /// ones (see CR 701.20d).
+    pub(crate) looked: Vec<ObjectRef<L>>,
+    /// What the last instruction to sacrifice anything sacrificed, until the resolution ends.
+    pub(crate) sacrificed: Sacrificed<L>,
+    /// The players the last instruction to sacrifice permanents of their choice found nothing for
+    /// ([`vellum_card::Players::Unable`]).
+    pub(crate) unable: PlayerSet,
+    /// The players the last [`vellum_card::Effect::EachMayPay`] asked who did not pay
+    /// ([`vellum_card::Players::Unpaid`]).
+    pub(crate) unpaid: PlayerSet,
+    /// The cards the destroy instructions of this resolution have put into a graveyard
+    /// ([`vellum_card::Objects::DestroyedBySpell`]), kept in a game with a card that reads them.
+    pub(crate) destroyed: Bitboard<L::Slot>,
+    /// The permanents whose abilities the last counter instruction countered
+    /// ([`vellum_card::Objects::CounteredSources`]).
+    pub(crate) countered_sources: Bitboard<L::Slot>,
+    /// What the instructions to tap of this resolution tapped ([`vellum_card::Objects::Tapped`]), kept in a
+    /// game with a card that reads it.
+    pub(crate) tapped: Vec<ObjectRef<L>>,
+    /// What the last instruction to mill milled, as each card arrived ([`vellum_card::Objects::Milled`]),
+    /// kept in a game with a card that reads it.
+    pub(crate) milled: Vec<ObjectRef<L>>,
+    /// How many counters the last payment of any number of them paid
+    /// ([`vellum_card::Amount::CountersPaid`]).
+    pub(crate) counters_paid: L::Count,
+    /// How many cards the last instruction to surveil left on top of a library
+    /// ([`vellum_card::Amount::KeptOnTop`]).
+    pub(crate) kept_on_top: L::Count,
+    /// What the last choice of "any number of" objects took, in the order the player chose them
+    /// ([`vellum_card::Effect::ChooseCards`] with a [`vellum_card::PickLimit`]), for an instruction that acts on one
+    /// after another. Empty until such a choice.
+    pub(crate) picked: Vec<L::Slot>,
+}
+
+impl<L: Layout> Default for Registers<L> {
+    fn default() -> Self {
+        Registers {
+            legal: TargetPlaces::default(),
+            noted: TargetPlaces::default(),
+            known: L::TargetRow::empty(),
+            outcome: Outcome::default(),
+            player_damaged: false,
+            excess: Vec::new(),
+            that_player: None,
+            looked: Vec::new(),
+            each: None,
+            each_is_one: false,
+            controlled: Table::filled(Bitboard::EMPTY),
+            chosen: None,
+            revealed: None,
+            sacrificed: Sacrificed::default(),
+            unable: PlayerSet::NOBODY,
+            unpaid: PlayerSet::NOBODY,
+            destroyed: Bitboard::EMPTY,
+            countered_sources: Bitboard::EMPTY,
+            tapped: Vec::new(),
+            milled: Vec::new(),
+            counters_paid: L::Count::from(0_u8),
+            kept_on_top: L::Count::from(0_u8),
+            picked: Vec::new(),
+        }
+    }
+}

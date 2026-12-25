@@ -184,6 +184,7 @@ impl Change {
             | Rewrite::EntersTapped
             | Rewrite::EntersUntapped
             | Rewrite::WinFlips
+            | Rewrite::ScryFirst(_)
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst

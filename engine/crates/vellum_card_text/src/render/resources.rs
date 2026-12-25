@@ -4,7 +4,10 @@
 mod combination;
 mod counters;
 mod exiled;
+mod halves;
 mod tokens;
+
+use halves::{half_of_their_hand, half_of_theirs};
 
 use super::Ctx;
 use super::filters::Kind;
@@ -14,43 +17,6 @@ use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::{ManaColor, Term};
-
-/// Which way it is rounded, where `count` is half the permanents that `filter` accepts and the
-/// player who sacrifices them controls: "half the non-God creatures they control, rounded down".
-fn half_of_theirs(sacrificer: Players, filter: Filter, count: Amount) -> Option<&'static str> {
-    let Amount::Half {
-        of:
-            Amount::Count(Objects::InZoneOf {
-                zone: Zone::Battlefield,
-                players,
-                filter: counted,
-            }),
-        round_up,
-    } = count
-    else {
-        return None;
-    };
-    let theirs = **players == Players::ThatPlayer || **players == sacrificer;
-    (theirs && *counted == filter).then_some(if round_up { "up" } else { "down" })
-}
-
-/// Which way it is rounded, where `count` is half the cards in the hand of the player who
-/// discards them: "target opponent discards half the cards in their hand, rounded up".
-fn half_of_their_hand(discarder: Players, count: Amount) -> Option<&'static str> {
-    let Amount::Half {
-        of:
-            Amount::Count(Objects::InZoneOf {
-                zone: Zone::Hand,
-                players,
-                filter: Filter::Any,
-            }),
-        round_up,
-    } = count
-    else {
-        return None;
-    };
-    (**players == discarder).then_some(if round_up { "up" } else { "down" })
-}
 
 /// Whether the filter asks for the greatest of its controller's permanents.
 fn names_greatest(filter: Filter) -> bool {
@@ -277,6 +243,7 @@ impl Ctx {
             other @ (Amount::X
             | Amount::ThatMany
             | Amount::CountersPaid
+            | Amount::KeptOnTop
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Count(_)
@@ -344,6 +311,7 @@ impl Ctx {
             Amount::X => format!("X mana {colors}"),
             other @ (Amount::ThatMany
             | Amount::CountersPaid
+            | Amount::KeptOnTop
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Count(_)
@@ -460,6 +428,7 @@ impl Ctx {
                         | Amount::X
                         | Amount::ThatMany
                         | Amount::CountersPaid
+                        | Amount::KeptOnTop
                         | Amount::Carried
                         | Amount::ThoseOf(_)
                         | Amount::Count(_)
@@ -709,6 +678,7 @@ impl Ctx {
                 other @ (Amount::X
                 | Amount::ThatMany
                 | Amount::CountersPaid
+                | Amount::KeptOnTop
                 | Amount::Carried
                 | Amount::ThoseOf(_)
                 | Amount::Count(_)
@@ -800,6 +770,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             Amount::X
             | Amount::ThatMany
             | Amount::CountersPaid
+            | Amount::KeptOnTop
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Count(_)

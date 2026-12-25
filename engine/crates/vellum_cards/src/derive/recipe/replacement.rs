@@ -1,7 +1,7 @@
 //! The recipes that make a replacement ability's event happen.
 
 use vellum_card::{
-    Ability, AbilityKind, Behavior, CardDef, CounterKind, Departure, Effect, Filter, Node,
+    Ability, AbilityKind, Act, Behavior, CardDef, CounterKind, Departure, Effect, Filter, Node,
     Replaced, TargetKind,
 };
 use vellum_engine::{TurnStep, Zone};
@@ -89,6 +89,10 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         Replaced::LoseLife(_) => {
             vec![Recipe::DamagePlayer, Recipe::Attack(P0), Recipe::Attack(P1)]
         }
+        // A creature of the player's explores as it enters.
+        Replaced::Explore(_) => [Act::ExploresLand, Act::ExploresNonland]
+            .map(|act| Recipe::Act(P0, act))
+            .to_vec(),
         // A planeswalker entering puts its loyalty counters on it by an effect.
         Replaced::Counters { .. } => vec![Recipe::CastPlaneswalker],
     }

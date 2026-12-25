@@ -4,7 +4,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{Subject, Words};
-use crate::departed::departed_matches;
+use crate::departed::{departed_matches, explorer_matches};
 use crate::filter::{Evaluate, Filter};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -113,6 +113,36 @@ impl<L: Layout> MatchSubject<'_, L> {
             let (s, t, you) = (self.state, self.table, self.controller);
             departed_matches(s, t, *filter, (source.slot, row), you, &words)
         })
+    }
+
+    /// [`MatchSubject::matches`] for a permanent that explored under the control of `player`, which
+    /// may have left before it did ([`explorer_matches`]). "This creature" names a permanent that is
+    /// still on the battlefield.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn matches_explorer(
+        &self,
+        explorer: ObjectRef<L>,
+        player: Seat,
+        words: impl FnOnce() -> Words,
+    ) -> bool {
+        let filter = match self.subject {
+            _ if self.state.is_current(explorer) => return self.matches(explorer, words),
+            Subject::A(filter) => filter,
+            Subject::Another(filter) | Subject::ThisOr(filter)
+                if self.source != Some(explorer.slot) =>
+            {
+                filter
+            }
+            Subject::Another(_)
+            | Subject::ThisOr(_)
+            | Subject::This
+            | Subject::AttachedTo
+            | Subject::AttackingYouOrYourPlaneswalkers
+            | Subject::Carried(_) => return false,
+        };
+        let (s, t, you) = (self.state, self.table, self.controller);
+        explorer_matches(s, t, *filter, (explorer, player), you, &words())
     }
 
     /// [`MatchSubject::matches`] for the spell of a cast, in a game where a cast trigger's

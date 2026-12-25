@@ -248,6 +248,7 @@ impl Ctx {
             }
             other @ (Amount::ThatMany
             | Amount::CountersPaid
+            | Amount::KeptOnTop
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Count(_)

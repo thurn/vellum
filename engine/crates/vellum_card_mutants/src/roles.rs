@@ -257,6 +257,13 @@ fn alternative_event(
         Event::TappedForMana => Event::Sacrifices,
         // A crewing creature can saddle a Mount instead.
         Event::Acts(acts) if acts.has(Act::Crews) => Event::Acts(Acts::of(Act::Saddles)),
+        // Exploring a land card for exploring any card or a nonland card, and the reverse.
+        Event::Acts(acts) if acts.has(Act::ExploresNonland) => {
+            Event::Acts(Acts::of(Act::ExploresLand))
+        }
+        Event::Acts(acts) if acts.has(Act::ExploresLand) => {
+            Event::Acts(Acts::of(Act::ExploresNonland))
+        }
         // Preserve the defending player, the recipient or the amount dealt.
         Event::BecomesBlocked { by: None } => Event::Attacks,
         Event::DealsDamage {

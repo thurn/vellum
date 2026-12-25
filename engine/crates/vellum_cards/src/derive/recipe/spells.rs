@@ -125,10 +125,12 @@ pub(super) fn paid_removal(
     out
 }
 
+const EXPLORER: &str = names::MERFOLK_BRANCHWALKER;
+
 /// `player` performs `act` with a spell of their own: Era of Enlightenment's first chapter
 /// scries 2 as it enters, Consider surveils 1, Demonic Tutor searches their library, Airbending
-/// Lesson airbends a vanilla creature of theirs and Earthbending Lesson earthbends 4. `None` for
-/// an act no spell performs.
+/// Lesson airbends a vanilla creature of theirs and Earthbending Lesson earthbends 4. Merfolk
+/// Branchwalker explores as it enters. `None` for an act no spell performs.
 pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -> Option<Opening> {
     let (label, land, lands, spell) = match act {
         Act::Scry => ("scry", names::PLAINS, 2, names::ERA_OF_ENLIGHTENMENT),
@@ -140,6 +142,9 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
             names::DEMONIC_TUTOR,
         ),
         Act::Airbends => ("airbend", names::PLAINS, 3, names::AIRBENDING_LESSON),
+        // Its enters ability has it explore, revealing the top card of the library set below.
+        Act::ExploresLand => ("explore a land", names::FOREST, 2, EXPLORER),
+        Act::ExploresNonland => ("explore a nonland", names::FOREST, 2, EXPLORER),
         Act::Earthbends => ("earthbend", names::FOREST, 4, names::EARTHBENDING_LESSON),
         Act::Crews
         | Act::Saddles
@@ -156,7 +161,8 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::Waterbends
         | Act::Forages
         | Act::CollectsEvidence
-        | Act::SolvesCase => return None,
+        | Act::SolvesCase
+        | Act::ExploresNoCard => return None,
     };
     let mut out = Opening::new(def, place, label);
     out.own_turn(player);
@@ -165,6 +171,11 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
     }
     if act == Act::Airbends {
         out.permanent(player, props::VANILLA.card);
+    }
+    match act {
+        Act::ExploresLand => out.start = out.start.library(player, &[names::ISLAND; 4]),
+        Act::ExploresNonland => out.start = out.start.library(player, &[props::VANILLA.card; 4]),
+        _ => {}
     }
     out.cast(def, player, spell);
     if act == Act::Airbends {

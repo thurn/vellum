@@ -16,26 +16,26 @@ mod outcome;
 pub(crate) use outcome::Outcome;
 pub(crate) mod party;
 mod players;
+mod registers;
+pub(crate) use registers::Registers;
 
 use vellum_card::{CastingKind, Objects, Players, SpecIx, Words};
 use vellum_kernel::Number as _;
-use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::memos::LinkKind;
 use vellum_kernel::reference::Current;
 
-use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::Castings;
 use crate::casting;
 use crate::filter::{Evaluate, Filter};
 use crate::ids::Seat;
-use crate::layout::{Layout, PerPlayer, Table, TargetRow};
+use crate::layout::{Layout, TargetRow};
 use crate::objects::linked;
 use crate::query::Copiable;
 use crate::stack::trigger::entered_with;
 use crate::state::{
-    AbilityTarget, CountersHeld, LastKnown, ObjectRef, PendingTrigger, State, TARGETS, Target,
-    TargetPlace, TargetPlaces, Zone, ZoneKey, placed,
+    AbilityTarget, CountersHeld, LastKnown, ObjectRef, PendingTrigger, State, Target, TargetPlace,
+    Zone, ZoneKey, placed,
 };
 use crate::table::GameTable;
 
@@ -80,104 +80,6 @@ impl<L: Layout> Default for Sacrificed<L> {
             power: 0,
             toughness: 0,
             mana_value: 0,
-        }
-    }
-}
-
-/// What a resolution keeps between its instructions.
-#[derive(Clone, Debug)]
-pub(crate) struct Registers<L: Layout> {
-    /// The targets that were legal as the resolution began, by their places in the entry's
-    /// list (see [CR 608.2b](https://yawgatog.com/resources/magic-rules/#R6082b)): "If the spell or
-    /// ability specifies targets, it checks whether the targets are still legal" as it
-    /// begins to resolve, and "Illegal targets, if any, won't be affected by parts of a
-    /// resolving spell's effect for which they're illegal."
-    pub(crate) legal: TargetPlaces<L>,
-    /// The targets an instruction set out to move, and what was known of each, by its
-    /// place, as it did. One that is no longer where it was has moved; one the instruction
-    /// could not move is read where it is.
-    pub(crate) noted: TargetPlaces<L>,
-    pub(crate) known: L::TargetRow<Known<L>, TARGETS>,
-    pub(crate) outcome: Outcome<L>,
-    /// What [`vellum_card::Condition::DealtDamageToPlayer`] reads.
-    pub(crate) player_damaged: bool,
-    /// The excess damage the last damage instruction dealt to each permanent, in a game with a
-    /// card that reads it ([`Amount::ExcessDamage`]).
-    pub(crate) excess: Vec<(L::Slot, L::Count)>,
-    /// The player an [`vellum_card::Effect::ForEachPlayer`] is being done for.
-    pub(crate) that_player: Option<Seat>,
-    /// The object an [`vellum_card::Effect::ForEachObject`] is being done for
-    /// ([`Objects::Each`]).
-    pub(crate) each: Option<L::Slot>,
-    /// Whether that object is read as one token where it is a stack of them ([`Amount::OfEach`]).
-    pub(crate) each_is_one: bool,
-    /// The objects the last instruction to move any set out to move, by the player who
-    /// controlled each as it did ([`Amount::ThoseOf`], [`Players::ControllerOf`] of
-    /// [`Objects::Those`], CR 608.2h). Under an [`vellum_card::Effect::ForEachPlayer`], what
-    /// each player's turn at the instruction moved, together.
-    pub(crate) controlled: PerPlayer<L, Bitboard<L::Slot>>,
-    /// What [`vellum_card::Effect::ChooseValue`] chose, until the resolution ends.
-    pub(crate) chosen: Option<ChosenValue<L>>,
-    /// The cards each player revealed here ([`Objects::RevealedBy`]): no row until one is.
-    pub(crate) revealed: Option<PerPlayer<L, Bitboard<L::Slot>>>,
-    /// The cards the last [`vellum_card::Effect::LookAt`] showed, until the resolution ends
-    /// ([`vellum_card::Taken::ChooseLooked`]), as the objects they were: a shuffle makes them new
-    /// ones (see CR 701.20d).
-    pub(crate) looked: Vec<ObjectRef<L>>,
-    /// What the last instruction to sacrifice anything sacrificed, until the resolution ends.
-    pub(crate) sacrificed: Sacrificed<L>,
-    /// The players the last instruction to sacrifice permanents of their choice found nothing for
-    /// ([`Players::Unable`]).
-    pub(crate) unable: PlayerSet,
-    /// The players the last [`vellum_card::Effect::EachMayPay`] asked who did not pay
-    /// ([`Players::Unpaid`]).
-    pub(crate) unpaid: PlayerSet,
-    /// The cards the destroy instructions of this resolution have put into a graveyard
-    /// ([`Objects::DestroyedBySpell`]), kept in a game with a card that reads them.
-    pub(crate) destroyed: Bitboard<L::Slot>,
-    /// The permanents whose abilities the last counter instruction countered
-    /// ([`Objects::CounteredSources`]).
-    pub(crate) countered_sources: Bitboard<L::Slot>,
-    /// What the instructions to tap of this resolution tapped ([`Objects::Tapped`]), kept in a
-    /// game with a card that reads it.
-    pub(crate) tapped: Vec<ObjectRef<L>>,
-    /// What the last instruction to mill milled, as each card arrived ([`Objects::Milled`]),
-    /// kept in a game with a card that reads it.
-    pub(crate) milled: Vec<ObjectRef<L>>,
-    /// How many counters the last payment of any number of them paid
-    /// ([`Amount::CountersPaid`]).
-    pub(crate) counters_paid: L::Count,
-    /// What the last choice of "any number of" objects took, in the order the player chose them
-    /// ([`vellum_card::Effect::ChooseCards`] with a [`vellum_card::PickLimit`]), for an instruction that acts on one
-    /// after another. Empty until such a choice.
-    pub(crate) picked: Vec<L::Slot>,
-}
-
-impl<L: Layout> Default for Registers<L> {
-    fn default() -> Self {
-        Registers {
-            legal: TargetPlaces::default(),
-            noted: TargetPlaces::default(),
-            known: L::TargetRow::empty(),
-            outcome: Outcome::default(),
-            player_damaged: false,
-            excess: Vec::new(),
-            that_player: None,
-            looked: Vec::new(),
-            each: None,
-            each_is_one: false,
-            controlled: Table::filled(Bitboard::EMPTY),
-            chosen: None,
-            revealed: None,
-            sacrificed: Sacrificed::default(),
-            unable: PlayerSet::NOBODY,
-            unpaid: PlayerSet::NOBODY,
-            destroyed: Bitboard::EMPTY,
-            countered_sources: Bitboard::EMPTY,
-            tapped: Vec::new(),
-            milled: Vec::new(),
-            counters_paid: L::Count::from(0_u8),
-            picked: Vec::new(),
         }
     }
 }

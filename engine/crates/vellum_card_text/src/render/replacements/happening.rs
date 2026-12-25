@@ -117,9 +117,17 @@ impl Ctx {
                 };
                 format!("{when}, those coins come up heads and {they} win those flips")
             }
+            (Replaced::Explore(objects), Rewrite::ScryFirst(n)) => self.scry_first(*objects, n),
             // The callers pass the pairs above.
             _ => String::new(),
         }
+    }
+
+    /// "If a creature you control would explore, instead you scry 1, then that creature explores".
+    fn scry_first(&mut self, explorers: Filter, n: u8) -> String {
+        let kind = Kind::Permanent;
+        let explorer = self.noun(explorers, kind).singular(kind);
+        format!("if {explorer} would explore, instead you scry {n}, then that creature explores")
     }
 
     /// "If you would create one or more artifact tokens, instead create those tokens plus an

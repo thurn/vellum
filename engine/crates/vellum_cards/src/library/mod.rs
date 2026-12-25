@@ -85,6 +85,7 @@ pub mod exiled_and_returned;
 mod exiled_as_it_enters;
 pub mod exiled_by_type;
 pub mod expend;
+mod exploring;
 mod extended_instructions;
 pub mod face_down;
 pub mod first_of_turn;
@@ -316,6 +317,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     your_cards_exiled::BY_CARD,
     exiled_by_type::BY_CARD,
     expend::BY_CARD,
+    exploring::BY_CARD,
     face_down::BY_CARD,
     cloaks_and_exiles::BY_CARD,
     counted_casts_and_face_up_exiles::BY_CARD,

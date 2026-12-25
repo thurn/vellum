@@ -29,7 +29,7 @@ mod instead;
 mod looks;
 mod moved;
 mod named_x;
-mod pairs;
+pub(super) mod pairs;
 mod plays;
 mod plot_one;
 mod riders;

@@ -59,6 +59,13 @@ pub(super) fn act_verb(acts: Acts) -> String {
     if acts.has(Act::BecomesSaddled) {
         verbs.push("becomes saddled");
     }
+    if Acts::EXPLORES.within(acts) {
+        verbs.push("explores");
+    } else if acts.has(Act::ExploresLand) {
+        verbs.push("explores a land card");
+    } else if acts.has(Act::ExploresNonland) {
+        verbs.push("explores a nonland card");
+    }
     verbs.join(" or ")
 }
 

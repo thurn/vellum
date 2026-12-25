@@ -1,13 +1,14 @@
-//! What a filter says of a damage source that has left, from its last-known information.
+//! What a filter says of a damage source or an exploring permanent that has left, from its
+//! last-known information.
 //!
 //! Implements: none. Reads a filter under its callers' rules.
 
-use vellum_card::{Filter, Subtype, Words};
+use vellum_card::{Filter, Subtype, Types, Words};
 use vellum_kernel::filter::Evaluate as _;
 
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{LastKnown, State};
+use crate::state::{LastKnown, ObjectRef, State};
 use crate::table::GameTable;
 
 /// Whether `filter` accepts a source that has left, in `slot` and as `row` says it last
@@ -104,5 +105,45 @@ pub(crate) fn departed_matches<L: Layout>(
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::NoAbilities => filter.matches(s, t, slot, you, words),
+    }
+}
+
+/// Whether `filter`, read for `you`, accepts the permanent `explorer`, which explores under the
+/// control of `player` (see [CR 701.44c]): "If a permanent is no longer on the battlefield as an
+/// effect instructs it to explore, its last known information is used to determine which object
+/// explored and who controlled it." A permanent that left with no row kept is taken to have been
+/// a creature that `player` controlled, as what an effect has explore is one, and the rest of
+/// what it was is read from its card where that is now.
+///
+/// [CR 701.44c]: https://yawgatog.com/resources/magic-rules/#R70144c
+#[cold]
+#[inline(never)]
+pub(crate) fn explorer_matches<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    filter: Filter,
+    (explorer, player): (ObjectRef<L>, Seat),
+    you: Seat,
+    words: &Words,
+) -> bool {
+    if s.is_current(explorer) {
+        return filter.matches(s, t, explorer.slot, you, words);
+    }
+    if let Some(row) = s.last_known(explorer) {
+        return departed_matches(s, t, filter, (explorer.slot, row), you, words);
+    }
+    let each = |&f: &Filter| explorer_matches(s, t, f, (explorer, player), you, words);
+    if let Filter::All(filters) = filter {
+        filters.iter().all(each)
+    } else if let Filter::AnyOf(filters) = filter {
+        filters.iter().any(each)
+    } else if let Filter::Not(filter) = filter {
+        !each(filter)
+    } else if let Filter::Whose(players) = filter {
+        crate::filter::is_for(players, player, you)
+    } else if let Filter::Types(types) = filter {
+        types.intersects(Types::CREATURE)
+    } else {
+        filter.matches(s, t, explorer.slot, you, words)
     }
 }

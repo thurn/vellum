@@ -768,6 +768,12 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.registers.counters_paid = paid;
     }
 
+    /// Keeps how many cards a surveil left on top of a library, for the rest of the effect
+    /// ([`vellum_card::Amount::KeptOnTop`]).
+    pub(crate) fn keep_kept_on_top(&mut self, kept: L::Count) {
+        self.registers.kept_on_top = kept;
+    }
+
     /// Keeps the cards among `destroyed` that reached a graveyard for the rest of the effect
     /// ([`Objects::DestroyedBySpell`]). A token there is no card (see CR 111.6).
     pub(crate) fn keep_destroyed(&mut self, destroyed: Bitboard<L::Slot>) {

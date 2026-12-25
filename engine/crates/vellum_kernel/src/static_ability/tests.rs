@@ -298,6 +298,7 @@ fn a_static_ability_that_needs_a_resolution_is_refused() {
     for condition in [
         Condition::Did,
         at_least(Amount::ThatMany, 1),
+        at_least(Amount::KeptOnTop, 1),
         at_least(Amount::X, 1),
         at_least(Amount::Counters(Objects::Those, CounterKind::Time), 1),
         at_least(Amount::Power(target), 4),

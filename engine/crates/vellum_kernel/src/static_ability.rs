@@ -481,6 +481,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         Amount::X
         | Amount::ThatMany
         | Amount::CountersPaid
+        | Amount::KeptOnTop
         | Amount::Carried
         | Amount::ThoseOf(_)
         | Amount::Count(_)

@@ -1,5 +1,5 @@
 //! Act triggers ([`crate::card::TriggerEvent::Acts`]): a player scries, surveils, searches
-//! their library or gives a gift; a creature crews a Vehicle or saddles a Mount; a Vehicle or
+//! their library or gives a gift; a creature crews a Vehicle, saddles a Mount or explores; a Vehicle or
 //! Mount becomes crewed or saddled; day becomes night or night becomes day; a player bends or
 //! activates an ability. No
 //! [`crate::replacement::event::Event`] says an act, so the rule that performs one raises it
@@ -75,6 +75,26 @@ pub(crate) fn player_acted_on<L: Layout>(
     )
 }
 
+/// Matches `permanent` performing `act`, a permanent's act that no cost or ability of its own
+/// makes, under the control of `player`: exploring, once the explore is done (see
+/// [CR 701.44b]): "A permanent “explores” after the process described in rule 701.44a is complete,
+/// even if some or all of those actions were impossible." The permanent may have left, and is the
+/// object the trigger names. The continuous effects are applied again first, as for
+/// [`player_acted`]. Its callers test first that a card of the game listens for acts.
+///
+/// [CR 701.44b]: https://yawgatog.com/resources/magic-rules/#R70144b
+#[cold]
+#[inline(never)]
+pub(crate) fn permanent_acted<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    act: Act,
+    permanent: ObjectRef<L>,
+) -> Result<(), Full> {
+    player_acted_on(s, t, player, act, Some(permanent))
+}
+
 /// The top of the stack has just been activated, its costs paid: its controller activates an
 /// exhaust ability ([`Act::ActivatesExhaust`]) or, in a game that watches every activation
 /// ([`Capability::WatchesActivations`]), any other ([`Act::ActivatesAbility`]). The ability is on
@@ -120,7 +140,8 @@ pub(crate) fn ability_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> R
 /// player who acted, whom the trigger is for if `whose`, and for a crew or saddle the Vehicle or
 /// Mount. The act is one of the trigger's set, or an expend whose threshold was crossed as the
 /// mana spent rose from `before` to `after` (see CR 700.14). The subject is the creature that
-/// crewed or saddled, or the Vehicle or Mount that became crewed or saddled. Day and night
+/// crewed or saddled, the Vehicle or Mount that became crewed or saddled, or the permanent that
+/// explored. Day and night
 /// changing and a player's act have none, but an activation may be asked what it targets
 /// ([`aimed_at_subject`]).
 #[cold]
@@ -171,6 +192,9 @@ pub(super) fn acted<L: Layout>(
         | Act::Forages
         | Act::CollectsEvidence
         | Act::SolvesCase => true,
+        Act::ExploresLand | Act::ExploresNonland | Act::ExploresNoCard => {
+            object.is_some_and(|object| subject.matches_explorer(object, player, words))
+        }
     };
     matches.then(|| {
         let info = TriggerInfo::new(object, player, L::Count::ZERO);
