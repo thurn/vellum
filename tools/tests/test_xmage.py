@@ -5007,3 +5007,73 @@ def test_a_silent_take_of_identical_cards_is_queued(costs: int, picks: str) -> N
 def test_entering_counters_reads_a_counter_put_on_her() -> None:
     oracle = "Arwen enters with an indestructible counter on her."
     assert xmage_java.entering_counters(oracle, "Indestructible") == 1
+
+
+@pytest.mark.parametrize(
+    ("card", "expected"),
+    [
+        (
+            "Barrensteppe Siege",
+            [
+                'setChoice(playerB, "Abzan");',
+                'clearModeAtStart(playerB, "Barrensteppe Siege");',
+            ],
+        ),
+        (
+            "Sorcerous Spyglass",
+            [
+                'setChoice(playerB, "PlayerA");',
+                "setChoice(playerB, true);",
+                'setChoice(playerB, "Black Lotus");',
+            ],
+        ),
+        ("Corrupted Shapeshifter", ['addCard(Zone.GRAVEYARD, playerB, "Corrupted Shapeshifter");']),
+    ],
+)
+def test_xmage_answers_what_a_setup_permanent_asks_as_it_enters(
+    card: str, expected: list[str]
+) -> None:
+    """Vellum's setup puts a permanent on the battlefield without entering it, so it makes no
+    choice there, where XMage's `addCard` enters it and asks."""
+    faces = xmage_java.Faces.load(card_store.STORE, [card])
+    cards = card_facts.Cards({}, faces.oracle)
+    permanent = {"card": card, "tapped": False, "face": 0, "counters": None}
+    lines = xmage_java.battlefield_card(
+        faces, cards, "playerB", permanent, "PrecombatMain", 0
+    )
+    assert all(line in lines for line in expected), lines
+
+
+def test_a_search_names_a_card_that_is_also_a_face_down_permanent() -> None:
+    entry = next(
+        e for e in json.loads(FIXTURE.read_text()) if e["card"] == "Mana Drain"
+    )
+    export = xmage_java.Export(entry["card"], entry["name"], "search")
+    exporter = xmage.Exporter(entry, fixture_faces(), export)
+    at = xmage_trace.Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "active": 0,
+            "decider": 0,
+            "kind": "ChooseUpTo",
+            "purpose": "search",
+            "stack": [],
+            "forced": [],
+            "flips": [],
+            "face_down": ["Island"],
+        }
+    )
+    action = {
+        "action": "Answer",
+        "player": 0,
+        "kind": "ChooseUpTo",
+        "pick": {"pick": "Card", "card": "Island"},
+    }
+    xmage_answer.queue_answer(exporter, action, at)
+    assert any(line.endswith('"Island");') for line in export.body), export.body
+
+
+def test_an_unanswered_surveil_at_the_end_is_unsupported() -> None:
+    with pytest.raises(card_facts.Unsupported, match="unanswered surveil"):
+        xmage_guards.refuse_unanswered_scry([position(purpose="surveil")])

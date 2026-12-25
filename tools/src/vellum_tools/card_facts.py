@@ -776,7 +776,30 @@ class Cards:
         setup, while Vellum makes no choice; the exporter skips XMage's color and type prompts.
         """
         text = self.oracle.get(card, "")
-        return any(f"enters, choose a {choice}" in text for choice in choices)
+        # Sorcerous Spyglass looks at a hand first and then chooses "any" name.
+        return any(
+            re.search(rf"enters, (?:look at [^.]*, then )?choose (?:a|any) {choice}", text)
+            for choice in choices
+        )
+
+    def mode_chosen_as_it_enters(self, card: str) -> str | None:
+        """The first of the two modes `card` chooses between as it enters, such as Barrensteppe
+        Siege's "choose Abzan or Mardu" (CR 614.12a), or None if it has no such choice."""
+        found = re.search(
+            r"enters, choose ([A-Z]\w*) or [A-Z]\w*\.", self.oracle.get(card, "")
+        )
+        return found[1] if found else None
+
+    def is_formless_without_choice(self, card: str) -> bool:
+        """Whether `card` gets its power and toughness only from a form chosen as it enters,
+        as Corrupted Shapeshifter and Primal Clay do."""
+        return (
+            re.search(
+                r"enters(?: or is turned face up)?, it becomes your choice of",
+                self.oracle.get(card, ""),
+            )
+            is not None
+        )
 
     def scries(self, card: str) -> bool:
         """Whether `card` scries. Vellum chooses bottom cards one at a time, then the rest top

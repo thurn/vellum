@@ -270,6 +270,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         private PaymentReplay payment;
         private final Map<String, Integer> startingLore = new HashMap<>();
         private final Set<String> clearStartingPlusOneCounters = new HashSet<>();
+        private final List<Map.Entry<UUID, String>> startingModes = new ArrayList<>();
         /** The counters each aliased setup permanent starts with, put on without an event. */
         private final Map<String, Map.Entry<CounterType, Integer>> startingCounters = new HashMap<>();
 
@@ -1207,6 +1208,14 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 }
             }
             startingLore.clear();
+            for (Map.Entry<UUID, String> setup : startingModes) {
+                for (Permanent permanent : game.getBattlefield().getAllActivePermanents(setup.getKey())) {
+                    if (permanent.getName().equals(setup.getValue())) {
+                        game.getState().setValue(permanent.getId() + "_modeChoice", null);
+                    }
+                }
+            }
+            startingModes.clear();
             for (String alias : clearStartingPlusOneCounters) {
                 Permanent permanent = setupPermanent(alias, game);
                 permanent.getCounters(game).remove(CounterType.P1P1.getName());
@@ -1641,6 +1650,15 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     /** Sets a setup permanent's lore before the first turn begins. */
     protected void setLoreAtStart(TestPlayer player, String alias, int count) {
         ((VellumTestPlayer) player).startingLore.put(alias, count);
+    }
+
+    /**
+     * Forgets, before the first turn, the mode chosen as each permanent named `name` that
+     * `player` controls entered. Vellum's setup puts them on the battlefield with none chosen.
+     */
+    protected void clearModeAtStart(TestPlayer player, String name) {
+        ((VellumTestPlayer) player).startingModes.add(
+                new java.util.AbstractMap.SimpleEntry<>(player.getId(), name));
     }
 
     /** Removes the counters that XMage's placement gave a setup permanent through riot. */
