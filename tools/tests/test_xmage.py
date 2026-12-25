@@ -4563,6 +4563,16 @@ def test_a_tap_for_mana_of_one_chosen_color_asks_which(text: str, asks: bool) ->
     assert xmage_payment.asks_which_color(text) is asks
 
 
+def test_xmage_is_told_to_stop_after_fewer_targets_than_the_most() -> None:
+    # "Up to two target players", of which the player chose one, or two one after the other.
+    lines: list[str] = []
+    exporter = cast(xmage.Exporter, SimpleNamespace(targets_short=1, emit=lines.append))
+    xmage_answer.stop_short_of_most(exporter, "playerA", {})
+    assert lines == ["addTarget(playerA, TestPlayer.TARGET_SKIP);"]
+    xmage_answer.stop_short_of_most(exporter, "playerA", {})
+    assert len(lines) == 1
+
+
 def test_a_scenario_that_ends_with_a_discard_cost_unpaid_is_unsupported() -> None:
     exporter = cast(
         xmage.Exporter, SimpleNamespace(take_pending=None, rolled_takes=set())
@@ -4579,6 +4589,8 @@ def test_a_scenario_that_ends_with_a_discard_cost_unpaid_is_unsupported() -> Non
     ("take", "asked"),
     [
         ({"count": 1, "up_to": True}, (True, "addTarget")),
+        # Of the cards an earlier instruction looked at, XMage asks for up to one.
+        ({"count": 1, "up_to": True, "looked": True}, (False, "setChoice")),
         ({"count": 2, "up_to": True}, None),
         ({"count": 1}, None),
     ],

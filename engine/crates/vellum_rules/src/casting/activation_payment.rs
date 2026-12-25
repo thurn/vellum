@@ -16,6 +16,7 @@ use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
+use crate::mana::toll::Toll;
 use crate::mana::{self, Funds, Paying, Plans};
 use crate::replacement::event::Sink;
 use crate::state::{ObjectRef, RuleKind, StackEntry, StackItem, State, Zone};
@@ -79,8 +80,8 @@ pub(super) struct ActivationPayment<L: Layout> {
     /// The part that discards chosen cards, in a game where a card in the hand makes mana
     /// ([`Capability::HandMana`]).
     discard: Option<(&'static Chosen, Words)>,
-    /// The life the ability's cost still takes once its mana is paid ([`owed`]).
-    owes: u16,
+    /// The life and energy the ability's cost still takes once its mana is paid ([`owed`]).
+    owes: Toll,
     /// Whether it activates an exhaust ability not begun yet ([`Paying::activating_ability`]).
     exhausts: bool,
     equip: bool,
@@ -193,7 +194,7 @@ impl<L: Layout> ActivationPayment<L> {
                     None
                 }
             }),
-            owes: 0,
+            owes: Toll::NONE,
             exhausts: false,
             equip: ability.is_equip(),
             x: 0,
@@ -206,9 +207,9 @@ impl<L: Layout> ActivationPayment<L> {
         self
     }
 
-    /// This payment before any part of the cost is paid, which owes the life `paying` does.
+    /// This payment before any part of the cost is paid, which owes what `paying` does.
     pub(super) fn owing(mut self, paying: Paying<L>) -> Self {
-        self.owes = paying.owes();
+        self.owes = paying.owes_all();
         self.exhausts = paying.exhausts;
         self
     }
@@ -220,7 +221,7 @@ impl<L: Layout> ActivationPayment<L> {
         } else {
             Paying::NOTHING
         };
-        paying.owing(self.owes).exhausting(self.exhausts)
+        paying.owing_all(self.owes).exhausting(self.exhausts)
     }
 
     /// Cost matching follows [CR 609.4b]: "this affects only how the player may pay a cost. It doesn't change

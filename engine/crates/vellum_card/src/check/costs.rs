@@ -178,6 +178,11 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
     if terms.waterbends_mana_value && (terms.free || terms.instead.is_some()) {
         return Err(Malformed::CastInstead);
     }
+    if terms.spell.is_some() && !terms.of_instants_and_sorceries() {
+        return Err(Malformed::NotYet(
+            "a lasting permission to cast one kind of spell, but for instants and sorceries",
+        ));
+    }
     let Some(cost) = terms.instead else {
         return Ok(());
     };

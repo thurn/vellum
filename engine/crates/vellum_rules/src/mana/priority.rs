@@ -16,9 +16,9 @@ use crate::replacement::event::Sink;
 use crate::state::{Derived, Pending, State};
 use crate::table::{
     Capability, FaceFacts, GameTable, has_dynamic_kinds, is_bare_mana_price, is_consumed,
-    is_consumed_with_mana_price, is_instant_mana, is_life_price, is_outlet_mana, is_priced,
-    is_simple, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price, mana_life,
-    removed_counter,
+    is_consumed_with_mana_price, is_energy_price, is_instant_mana, is_life_price, is_outlet_mana,
+    is_priced, is_simple, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price,
+    mana_life, removed_counter,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;
@@ -27,7 +27,7 @@ use super::KINDS;
 use super::pay::activate_consuming;
 use super::pool::Funds;
 use super::production::activate_product;
-use super::raised::{can_activate, is_counter_mana_now, is_life_mana_now, is_raised_mana};
+use super::raised::{can_activate, is_counter_mana_now, is_raised_mana, is_toll_mana_now};
 use super::remembered::{self, Paying};
 use super::solver::lowest_kind;
 use super::sources::{
@@ -98,9 +98,10 @@ fn prices_untapped(a: &Ability) -> bool {
     is_bare_mana_price(a) || is_consumed_with_mana_price(a)
 }
 
-/// The payment of the price of the mana ability `a`, which leaves the life its cost takes.
+/// The payment of the price of the mana ability `a`, which leaves the life and energy its cost
+/// takes.
 pub(super) fn price_payment<L: Layout>(a: &Ability) -> Paying<L> {
-    (Paying::NOTHING.owing(mana_life(a).into())).activating_ability(a)
+    (Paying::NOTHING.owing_all(super::toll::Toll::of(a))).activating_ability(a)
 }
 
 /// The mana ability `ability` of the permanent in `slot`, whose price is being paid.
@@ -215,7 +216,7 @@ pub fn standalone_options<L: Layout>(
             || (priced
                 && s.abilities(t, slot).any(|(ability, a)| {
                     is_counter_mana_now(s, t, player, slot, ability, a)
-                        || is_life_mana_now(s, t, player, slot, ability, a)
+                        || is_toll_mana_now(s, t, player, slot, ability, a)
                 }))
     });
     let sources = crate::engine::collapse(s, sources);
@@ -328,7 +329,9 @@ pub(crate) fn begin_instant<L: Layout>(
         return super::price::begin_priced(s, t, sink, permanent, ability, printed);
     }
     if t.can(Capability::PricedMana)
-        && (removed_counter(printed).is_some() || is_life_price(printed))
+        && (removed_counter(printed).is_some()
+            || is_life_price(printed)
+            || is_energy_price(printed))
     {
         return activate_product(s, t, sink, permanent, ability, printed);
     }
@@ -422,6 +425,7 @@ pub(crate) fn is_standalone_activate<L: Layout>(
                     && (is_mana_priced(printed)
                         || removed_counter(printed).is_some()
                         || is_life_price(printed)
+                        || is_energy_price(printed)
                         || is_raised_mana(s, t, slot, printed)
                         || is_tap_product(
                             printed,
@@ -600,7 +604,7 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
                 }
             }
         }
-        // A mana ability whose cost takes life, removes a counter, untaps its source or is mana
+        // A mana ability whose cost takes life or energy, removes a counter, untaps its source or is mana
         // with no {T}, which need not tap its source.
         if priced {
             let untap = super::sources::can_untap(s, t, player, slot, d);
@@ -609,7 +613,7 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
                     continue;
                 }
                 if is_counter_mana_now(s, t, player, slot, ability, a)
-                    || is_life_mana_now(s, t, player, slot, ability, a)
+                    || is_toll_mana_now(s, t, player, slot, ability, a)
                     || (((untap && is_untap_with_mana_price(a)) || prices_untapped(a))
                         && !super::limits::used_up(s, t, slot, ability, a)
                         && is_mana_priced_now(

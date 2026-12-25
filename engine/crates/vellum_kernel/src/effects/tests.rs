@@ -277,7 +277,7 @@ fn permission(replacement: Option<MoveReplacement>) -> Permission {
         spends: SpendAs::Itself,
         player: Seat::P1,
         increase: 2,
-        on_adventure: false,
+        faces: super::FacesPermitted::Any,
         unavailable_on_turn: None,
         free: false,
         instead: None,

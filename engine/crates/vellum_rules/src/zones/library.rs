@@ -271,8 +271,12 @@ pub fn dig<L: Layout>(
     rest: LibraryRest,
     may_enter: bool,
 ) -> Result<Bitboard<L::Slot>, Stop> {
+    let looked = if matches!(take, Taken::ChooseLooked(_)) {
+        run.looked_in_library(owner)
+    } else {
+        top(run.state(), owner, n)
+    };
     let (game, _) = run.resolving();
-    let looked = top(game.state, owner, n);
     zones::look_at(game, player, looked);
     let rest_place = match rest {
         LibraryRest::Bottom(_) => prompt::Place::Bottom,
@@ -287,7 +291,7 @@ pub fn dig<L: Layout>(
     let mut taken = Bitboard::EMPTY;
     match take {
         Taken::None => {}
-        Taken::Choose(&choose) => {
+        Taken::Choose(&choose) | Taken::ChooseLooked(&choose) => {
             taken = put::choose_from_look(
                 run, player, looked, top_count, rest_place, choose, may_enter,
             )?;

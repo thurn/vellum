@@ -404,7 +404,9 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
             "a look with two picks whose first names a kind of card, or that puts cards on top",
         )),
         // The cards are taken from among those looked at, none kept back for the top.
-        (Taken::ExiledOneOfEachType | Taken::ChooseRevealed(_), _) if *top > 0 => {
+        (Taken::ExiledOneOfEachType | Taken::ChooseRevealed(_) | Taken::ChooseLooked(_), _)
+            if *top > 0 =>
+        {
             Err(Malformed::Dig)
         }
         // One card for each of two or more kinds, all to one place where nothing more is asked.

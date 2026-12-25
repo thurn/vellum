@@ -14,6 +14,7 @@ use crate::state::State;
 
 use super::super::limits::ExhaustUse;
 use super::super::sources::Sources;
+use super::super::toll::Toll;
 use super::super::units::symbol_kinds;
 use super::super::{KINDS, Taps};
 use super::Extra;
@@ -228,11 +229,12 @@ pub(in crate::mana) fn order_exhausts<L: Layout>(sources: &mut Sources<L>) {
     }
 }
 
-/// What the activations a search makes may take together: life, and for a search that asks how
+/// What the activations a search makes may take together: life, energy, and for a search that asks how
 /// few exchanges pay ([`fewest_exchanges`]), exchanges. `u64::MAX` bounds nothing.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct Budget {
     pub(super) life: u64,
+    energy: u64,
     exchanges: u64,
     /// Whether an exhaust ability activated before may still be activated again.
     reuses: bool,
@@ -242,16 +244,18 @@ impl Budget {
     pub(super) fn of<L: Layout>(sources: &Sources<L>) -> Self {
         Budget {
             life: sources.life.unwrap_or(u64::MAX),
+            energy: sources.energy.unwrap_or(u64::MAX),
             exchanges: sources.exchanges.unwrap_or(u64::MAX),
             reuses: sources.reuses,
         }
     }
 
-    /// What is left after an activation that takes `life` life and may be an exchange, `None`
-    /// where it takes more than there is (see CR 119.4).
-    pub(super) fn less(self, life: u8, exchange: bool) -> Option<Self> {
+    /// What is left after an activation that takes `toll` and may be an exchange, `None`
+    /// where it takes more than there is (see CR 119.4 and see CR 118.3).
+    pub(super) fn less(self, toll: Toll, exchange: bool) -> Option<Self> {
         Some(Budget {
-            life: self.life.checked_sub(life.into())?,
+            life: self.life.checked_sub(toll.life.into())?,
+            energy: self.energy.checked_sub(toll.energy.into())?,
             exchanges: self.exchanges.checked_sub(exchange.into())?,
             ..self
         })

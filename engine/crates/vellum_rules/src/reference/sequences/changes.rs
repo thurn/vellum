@@ -208,6 +208,7 @@ pub(in crate::reference) fn activation_on<L: Layout>(
                 matches!(
                     part,
                     CostPart::Life(_)
+                        | CostPart::PayCounters(crate::state::CounterKind::Energy, _)
                         | CostPart::This(
                             CostAction::Tap
                                 | CostAction::Untap

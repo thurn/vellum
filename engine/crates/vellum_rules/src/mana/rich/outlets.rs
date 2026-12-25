@@ -616,6 +616,7 @@ impl<L: Layout> Search<'_, L> {
             }
             // The clones keep the bound the whole board's sources found.
             sources.life = sources.life.or(self.sources.life);
+            sources.energy = sources.energy.or(self.sources.energy);
         }
         pays_from_units(pool, &sources, restricted, self.cost)
     }

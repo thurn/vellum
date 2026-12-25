@@ -2,7 +2,7 @@
 //! sources with the chosen name cost {2} more to activate." does: one with no mana in its cost
 //! then has a price, which is paid before the rest of its cost.
 //!
-//! Whether one whose cost takes life or counters can be activated now is asked here too.
+//! Whether one whose cost takes life, energy or counters can be activated now is asked here too.
 //!
 //! Implements: none. Offers the activations of CR 605.3, which `mana::priority` carries out.
 
@@ -15,7 +15,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::State;
 use crate::table::{
-    Capability, GameTable, is_life_price, is_outlet_mana, mana_life, removed_counter,
+    Capability, GameTable, is_energy_price, is_life_price, is_outlet_mana, removed_counter,
 };
 
 use super::limits::used_up;
@@ -44,7 +44,7 @@ pub(super) fn can_activate<L: Layout>(
         || (a.cost().does(CostAction::Tap) && !can_tap(s, player, slot, d))
         || (a.cost().untaps() && !can_untap(s, t, player, slot, d))
         || removed_counter(a).is_some_and(|(kind, n)| s.counters_of(slot, kind) < n.into())
-        || !crate::game::life::can_pay(s, t, player, mana_life(a))
+        || !super::toll::can_pay(s, t, player, a)
         || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
         || used_up(s, t, slot, ability, a)
     {
@@ -132,10 +132,11 @@ pub(super) fn kept_from_price<L: Layout>(
 }
 
 /// Whether `ability` of the permanent in `slot`, `a`, is a mana ability whose whole cost is
-/// paying life, with an optional {T} ([`is_life_price`]), that `player` can activate now: they
-/// have the life (see CR 119.4), the source can be tapped if the cost says {T}, and the
+/// paying life, with an optional {T} ([`is_life_price`]), or energy with {T}
+/// ([`is_energy_price`]), that `player` can activate now: they have the life (see CR 119.4) or the
+/// energy (see CR 118.3), the source can be tapped if the cost says {T}, and the
 /// ability's mana is unrestricted.
-pub(super) fn is_life_mana_now<L: Layout>(
+pub(super) fn is_toll_mana_now<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
@@ -143,9 +144,9 @@ pub(super) fn is_life_mana_now<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
 ) -> bool {
-    is_life_price(a)
+    (is_life_price(a) || is_energy_price(a))
         && s.controller(slot) == player
-        && crate::game::life::can_pay(s, t, player, mana_life(a))
+        && super::toll::can_pay(s, t, player, a)
         && a.timing() != Timing::AsInstant
         && a.spend().is_none()
         && !is_raised(s, t, player, slot, a)

@@ -1,19 +1,23 @@
-//! The life a spell or ability still takes once its mana is paid, which its caster keeps when
-//! they pay that mana with mana abilities that take life, as "{T}, Pay 1 life: Add one mana of
+//! The life and energy a spell or ability still takes once its mana is paid, which its caster keeps
+//! when they pay that mana with mana abilities that take life or energy, as "{T}, Pay 1 life: Add one mana of
 //! any color." does (see CR 119.4): a player with 3 life who casts a spell that costs {1} and
-//! 3 life cannot pay the {1} with 1 of them.
+//! 3 life cannot pay the {1} with 1 of them. A player with two energy counters who activates an
+//! ability that costs {1} and {E}{E} cannot pay the {1} with "{T}, Pay {E}: Add one mana of any
+//! color" either (see CR 118.3).
 //!
 //! Implements: none. Reads the costs `casting::parts` and `casting::phyrexian` pay.
 //!
-//! Only a game whose cards have a mana ability that takes life asks
+//! Only a game whose cards have a mana ability that takes life or energy asks
 //! ([`Capability::LifeOrUnlimitedMana`]).
 
 use crate::card::{Castings, Cost, CostPart, Face};
 use crate::ids::Seat;
 use crate::layout::{Layout, UnsignedNumber as _};
 use crate::mana::Paying;
-use crate::state::{Casting, StackEntry, StackItem, State};
+use crate::mana::toll::Toll;
+use crate::state::{Casting, CounterKind, ObjectRef, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
+use vellum_kernel::Number as _;
 
 use super::cost_choice;
 use super::parts;
@@ -34,36 +38,55 @@ fn life<'a>(parts: impl IntoIterator<Item = &'a CostPart>, x: u16) -> u16 {
         .fold(0, u16::saturating_add)
 }
 
-/// The life the parts of `cost`, an ability's, take with `x` as its X.
-#[inline]
-pub(super) fn of_cost(t: &GameTable, cost: &Cost, x: u64) -> u16 {
-    if !t.can(Capability::LifeOrUnlimitedMana) {
-        return 0;
-    }
-    life_of(cost, x)
+/// The life and energy `parts` take with `x` as their X.
+fn toll<'a>(parts: impl IntoIterator<Item = &'a CostPart>, x: u16) -> Toll {
+    parts.into_iter().fold(Toll::NONE, |sum, part| {
+        let energy = if let CostPart::PayCounters(CounterKind::Energy, n) = *part {
+            n.into()
+        } else if matches!(part, CostPart::PayCountersX(CounterKind::Energy)) {
+            x
+        } else {
+            0
+        };
+        sum.and(Toll {
+            life: life([part], x),
+            energy,
+        })
+    })
 }
 
-/// [`of_cost`], whatever the game's mana abilities take.
+/// The life and energy the parts of `cost`, an ability's, take with `x` as its X.
+#[inline]
+pub(super) fn of_cost(t: &GameTable, cost: &Cost, x: u64) -> Toll {
+    if !t.can(Capability::LifeOrUnlimitedMana) {
+        return Toll::NONE;
+    }
+    toll(cost.parts(), u16::try_from(x).unwrap_or(u16::MAX))
+}
+
+/// The life the parts of `cost`, an ability's, take with `x` as its X, whatever the game's mana
+/// abilities take.
 pub(super) fn life_of(cost: &Cost, x: u64) -> u16 {
     life(cost.parts(), u16::try_from(x).unwrap_or(u16::MAX))
 }
 
-/// The life the costs of casting `face` with the options `costs` and an X of `x` take, Phyrexian
+/// The life and energy the costs of casting `face` with the options `costs` and an X of `x` take, Phyrexian
 /// symbols aside.
 #[inline]
-pub(super) fn of_face(t: &GameTable, face: &Face, costs: Castings, x: u64) -> u16 {
+pub(super) fn of_face(t: &GameTable, face: &Face, costs: Castings, x: u64) -> Toll {
     if !t.can(Capability::LifeOrUnlimitedMana)
         || face.additional_cost.is_empty() && costs.is_empty()
     {
-        return 0;
+        return Toll::NONE;
     }
-    life(
-        face.cost_parts(costs, t.keyed_grants()),
+    let grants = t.keyed_grants();
+    toll(
+        face.cost_parts(costs, grants),
         u16::try_from(x).unwrap_or(u16::MAX),
     )
 }
 
-/// The life all the parts of the cost of the spell or ability `entry` take, paid already or not,
+/// The life and energy all the parts of the cost of the spell or ability `entry` take, paid already or not,
 /// and what the permission to cast a spell from a graveyard asks for beside them.
 #[cold]
 #[inline(never)]
@@ -71,7 +94,7 @@ pub(super) fn of_face(t: &GameTable, face: &Face, costs: Castings, x: u64) -> u1
     clippy::disallowed_methods,
     reason = "reads the face of the spell being paid for"
 )]
-fn all<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> u16 {
+fn all<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Toll {
     match entry.item {
         StackItem::Spell {
             object,
@@ -80,20 +103,36 @@ fn all<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> u16 {
             costs,
             ..
         } => of_face(t, t.def(card).face(face), costs, entry.x.to_u64())
-            .saturating_add(super::graveyard::life_owed(s, t, object).into()),
+            .and_life(super::graveyard::life_owed(s, t, object).into())
+            .and(for_mana(s, t, object)),
         StackItem::Activated { .. } => entry
             .ability_in(t)
-            .map_or(0, |a| of_cost(t, a.cost(), entry.x.to_u64())),
-        StackItem::Triggered { .. } => 0,
+            .map_or(Toll::NONE, |a| of_cost(t, a.cost(), entry.x.to_u64())),
+        StackItem::Triggered { .. } => Toll::NONE,
     }
 }
 
-/// The life the parts of the cost of `entry`, on top of the stack, take after its mana is paid:
+/// The energy the spell `object` is cast for rather than its mana cost
+/// ([`super::counters_for_mana`]), which is paid after the mana of its other costs.
+fn for_mana<L: Layout>(s: &State<L>, t: &GameTable, object: ObjectRef<L>) -> Toll {
+    if !t.can(Capability::PlayerCounters) {
+        return Toll::NONE;
+    }
+    match s.counters_for_cost(object) {
+        Some((CounterKind::Energy, count)) => Toll {
+            life: 0,
+            energy: count.into(),
+        },
+        Some(_) | None => Toll::NONE,
+    }
+}
+
+/// The life and energy the parts of the cost of `entry`, on top of the stack, take after its mana is paid:
 /// none for an ability whose parts are paid before its mana ([`parts::mana_before_parts`]).
 #[inline]
-pub(crate) fn after_mana<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> u16 {
+pub(crate) fn after_mana<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Toll {
     if !t.can(Capability::LifeOrUnlimitedMana) || !mana_first(s, t, entry) {
-        return 0;
+        return Toll::NONE;
     }
     all(s, t, entry)
 }
@@ -102,18 +141,24 @@ fn mana_first<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> 
     !matches!(entry.item, StackItem::Activated { .. }) || parts::mana_before_parts(s, t)
 }
 
-/// The life the choices of the casting `c` add to what `entry` takes: 2 for each symbol paid
-/// with life, the life its targets add, and the life of the alternative it chose of a choice of
-/// costs.
+/// What the choices of the casting `c` add to what `entry` takes: 2 life for each symbol
+/// paid with life, the life its targets add, the life or energy of the alternative it chose of a
+/// choice of costs, and that of a replicate cost as often as it is paid.
 #[cold]
 #[inline(never)]
-fn chosen<L: Layout>(t: &GameTable, entry: &StackEntry<L>, c: &Casting<L>) -> u16 {
+fn chosen<L: Layout>(t: &GameTable, entry: &StackEntry<L>, c: &Casting<L>) -> Toll {
     let choice = (c.cost_choice())
         .and_then(|i| cost_choice::of_entry(t, entry).get(usize::from(i)))
-        .map_or(0, |cost| of_cost(t, cost, 0));
+        .map_or(Toll::NONE, |cost| of_cost(t, cost, 0));
+    let replicated = if c.replicates.is_zero() {
+        Toll::NONE
+    } else {
+        super::replicate::energy_of(t, entry, c.replicates.to_u64())
+    };
     choice
-        .saturating_add(2 * c.symbols_for_life())
-        .saturating_add(c.target_life.into())
+        .and(replicated)
+        .and_life(2 * c.symbols_for_life())
+        .and_life(c.target_life.into())
 }
 
 /// The life the cost of the spell or ability `entry` takes beside the symbols of a color that `c`
@@ -206,7 +251,7 @@ pub(super) fn paying<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> 
     if !t.can(Capability::LifeOrUnlimitedMana) || !mana_first(s, t, entry) {
         return paying;
     }
-    paying.owing(all(s, t, entry).saturating_add(chosen(t, entry, c)))
+    paying.owing_all(all(s, t, entry).and(chosen(t, entry, c)))
 }
 
 /// `paying`, a payment for `entry` that no part of its cost has been paid for yet, as `c` makes
@@ -222,5 +267,5 @@ pub(super) fn before<L: Layout>(
     if !t.can(Capability::LifeOrUnlimitedMana) {
         return paying;
     }
-    paying.owing(all(s, t, entry).saturating_add(chosen(t, entry, c)))
+    paying.owing_all(all(s, t, entry).and(chosen(t, entry, c)))
 }

@@ -115,11 +115,7 @@ pub(super) fn cast<L: Layout>(
         if !face.playable() || face.types.intersects(Types::LAND) {
             continue;
         }
-        let ways = if ways.on_adventure && f == FaceIx::BACK {
-            ways.back(s, t, player, slot)
-        } else {
-            ways
-        };
+        let ways = ways.on_face(s, t, player, slot, f);
         let from = ways.from(From::Priority);
         for (costs, increase, plain) in
             ways.option_sets(face, t.keyed_grants(), in_own_hand, &meets_condition)

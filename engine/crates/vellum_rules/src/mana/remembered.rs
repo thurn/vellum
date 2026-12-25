@@ -35,6 +35,7 @@ use crate::state::{Derived, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, FaceFacts, GameTable, is_restricted_grant, is_tap_for_mana};
 
 use super::sources::{allowed, can_tap};
+use super::toll::{Toll, energy_of};
 
 mod marked;
 pub(super) use marked::{keep_source, spend_counted};
@@ -76,9 +77,9 @@ pub struct Paying<L: Layout = Small> {
     from: Option<Zone>,
     /// A spell with a mandatory tap cost needs to distinguish sources that could pay it.
     pub(super) tap_cost: Option<(L::Slot, FaceIx, Castings)>,
-    /// The life the payer still pays for it once its mana is paid, which no mana ability may
-    /// take ([`Paying::owing`]).
-    owes: u16,
+    /// The life and energy the payer still pays for it once its mana is paid, which no mana
+    /// ability may take ([`Paying::owing`]).
+    owes: Toll,
     /// Whether it activates an exhaust ability not begun yet ([`Paying::activating_ability`]).
     pub(crate) exhausts: bool,
     spared: Spared<L>,
@@ -96,7 +97,7 @@ impl<L: Layout> Paying<L> {
         marks: 0,
         from: None,
         tap_cost: None,
-        owes: 0,
+        owes: Toll::NONE,
         exhausts: false,
         spared: Spared::None,
     };
@@ -112,7 +113,7 @@ impl<L: Layout> Paying<L> {
             marks: 0,
             from: None,
             tap_cost: None,
-            owes: 0,
+            owes: Toll::NONE,
             exhausts: false,
             spared: Spared::None,
         }
@@ -177,7 +178,15 @@ impl<L: Layout> Paying<L> {
     /// CR 119.4), so one that takes life leaves that much.
     #[inline]
     pub(crate) fn owing(self, life: u16) -> Self {
-        Paying { owes: life, ..self }
+        let owes = Toll { life, ..self.owes };
+        Paying { owes, ..self }
+    }
+
+    /// The same payment by a player who then pays `owes` for it: life, as [`Paying::owing`] says,
+    /// and energy, as "{2}, {T}, Pay {E}{E}" does.
+    #[inline]
+    pub(crate) fn owing_all(self, owes: Toll) -> Self {
+        Paying { owes, ..self }
     }
 
     /// The same payment, for activating `ability`, before that begins. An exhaust ability has
@@ -198,7 +207,20 @@ impl<L: Layout> Paying<L> {
     /// The life the payer still pays for it once its mana is paid.
     #[inline]
     pub(crate) fn owes(self) -> u16 {
+        self.owes.life
+    }
+
+    /// The life and energy the payer still pays for it once its mana is paid.
+    #[inline]
+    pub(crate) fn owes_all(self) -> Toll {
         self.owes
+    }
+
+    /// The most energy the mana abilities `player` activates for this payment may take.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn energy_for_mana(self, s: &State<L>, t: &GameTable, player: Seat) -> u64 {
+        energy_of(s, t, player).saturating_sub(self.owes.energy.into())
     }
 
     /// The most life the mana abilities `player` activates for this payment may take: none
@@ -210,7 +232,7 @@ impl<L: Layout> Paying<L> {
             return 0;
         }
         let life = vellum_kernel::Number::to_i64(s.player(player).life());
-        u64::try_from(life - i64::from(self.owes)).unwrap_or(0)
+        u64::try_from(life - i64::from(self.owes.life)).unwrap_or(0)
     }
 
     /// A payment for the spell or ability on the stack.
@@ -221,7 +243,7 @@ impl<L: Layout> Paying<L> {
     )]
     pub(crate) fn entry(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Paying<L> {
         let mut paying =
-            Self::spending(s, t, entry).owing(crate::casting::owed::after_mana(s, t, entry));
+            Self::spending(s, t, entry).owing_all(crate::casting::owed::after_mana(s, t, entry));
         if t.can(Capability::GraveyardOutlet)
             && let StackItem::Spell { card, face, .. } = entry.item
             && t.def(card).face(face).keywords.contains(Keywords::DELVE)
@@ -401,7 +423,7 @@ fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, equip: bo
         marks: 0,
         from: None,
         tap_cost: None,
-        owes: 0,
+        owes: Toll::NONE,
         exhausts: false,
         spared: Spared::None,
     }

@@ -432,7 +432,10 @@ fn mana_capabilities(a: &Ability) -> Capabilities {
             Capability::GraveyardOutlet,
         );
     }
-    if crate::table::mana_life(a) != 0 || crate::table::is_unlimited(a) {
+    if crate::table::mana_life(a) != 0
+        || crate::table::mana_energy(a) != 0
+        || crate::table::is_unlimited(a)
+    {
         found |= Capability::LifeOrUnlimitedMana.bit();
     }
     if crate::table::mana_abilities::is_consumed_without_tap(a) {

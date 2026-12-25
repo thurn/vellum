@@ -16,14 +16,15 @@ use crate::objects::linked::exiled_colors;
 use crate::state::{Derived, State};
 use crate::table::{
     Capability, GameTable, is_bare_mana_price, is_consumed, is_consumed_with_mana_price,
-    is_life_price, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price, mana_life,
-    removed_counter,
+    is_energy_price, is_life_price, is_tap_for_mana, is_tap_with_mana_price,
+    is_untap_with_mana_price, removed_counter,
 };
 
 use super::super::changes::{self, MatchingChanges, Product};
 use super::super::limits::ExhaustUse;
 use super::super::remembered::{self, Paying};
 use super::super::sources::{allowed, can_tap, may_sacrifice_for_mana};
+use super::super::toll::Toll;
 use super::super::{KINDS, max_extras};
 use super::additions::record_additions;
 use super::repeats::{counter_repeats, life_or_unlimited};
@@ -78,8 +79,8 @@ pub(in crate::mana) struct RichActivation<M> {
     /// Whether an amount it makes is counted from the game, as "for each creature you control"
     /// is, so sacrificing a permanent before it can change it ([`super::recount`]).
     pub(super) counted: bool,
-    /// The life its cost takes ([`mana_life`]).
-    pub(in crate::mana) life: u8,
+    /// The life and energy its cost takes.
+    pub(in crate::mana) toll: Toll,
 }
 
 impl<M: UnsignedNumber> RichActivation<M> {
@@ -275,7 +276,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             exhaust: ExhaustUse::None,
             removes: None,
             counted: false,
-            life: 0,
+            toll: Toll::NONE,
         };
         if changes.can_replace() {
             for &product in &intrinsic_products {
@@ -345,8 +346,8 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
         }
         // One whose whole cost is mana is an extra of its own too, once for each permanent of
         // the slot: tapping the permanent for another ability leaves it (see CR 602.5b for its
-        // limit), and so is one whose whole cost is life. One that takes life, or has no limit, is
-        // only in a game that says so.
+        // limit), and so is one whose whole cost is life. One that takes life or energy, or has no
+        // limit, is only in a game that says so.
         let mut unlimited = false;
         let repeats = if special && let Some(n) = life_or_unlimited(s, t, player, paying, a, limit)
         {
@@ -398,9 +399,9 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
         return Ok(has_restricted);
     }
     // Of two abilities that make the same mana, a plan takes the first, so the one that takes
-    // less life goes first.
-    if special && activations.iter().any(|a| a.life != 0) {
-        vellum_kernel::sorting::by_key(activations, |a| a.life);
+    // less life and energy goes first.
+    if special && activations.iter().any(|a| !a.toll.is_none()) {
+        vellum_kernel::sorting::by_key(activations, |a| a.toll);
     }
     let key = s.definition(slot).key();
     // Permanents of one card with the same activations are one extra, though an effect such as
@@ -441,7 +442,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
         activations: std::mem::take(activations),
         repeats: false,
         unlimited: false,
-        life_bound: false,
+        bound: false,
         ordered: false,
     });
     Ok(has_restricted)
@@ -489,7 +490,7 @@ fn push_repeated<L: Layout>(
         activations,
         repeats: true,
         unlimited,
-        life_bound: false,
+        bound: false,
         ordered: false,
     });
     Ok(())
@@ -515,6 +516,7 @@ fn eval_activation<L: Layout>(
         && !is_consumed_with_mana_price(a)
         && removed_counter(a).is_none()
         && !is_life_price(a)
+        && !is_energy_price(a)
     {
         return Ok(());
     }
@@ -576,7 +578,7 @@ fn eval_activation<L: Layout>(
         exhaust: ExhaustUse::of(s, t, slot, obj_ability, a),
         removes: removed_counter(a),
         counted: (a.product().iter()).any(|term| !matches!(term.amount, Amount::Fixed(_))),
-        life: mana_life(a),
+        toll: Toll::of(a),
     };
     let no_changes = MatchingChanges::default();
     let changes = if a.cost().does(CostAction::Tap) {

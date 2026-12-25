@@ -72,7 +72,8 @@ impl Effect {
         } else if let Effect::Keyword(super::KeywordEffect::CloakShuffled(_)) = self {
             asked(FaceDownWay::Cloak)
         } else if let Effect::Dig {
-            take: Taken::Choose(choose) | Taken::ChooseRevealed(choose),
+            take:
+                Taken::Choose(choose) | Taken::ChooseLooked(choose) | Taken::ChooseRevealed(choose),
             ..
         } = self
         {

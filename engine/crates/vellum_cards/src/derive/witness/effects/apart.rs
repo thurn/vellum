@@ -166,6 +166,7 @@ fn dig_to_the_last_card(def: &'static CardDef, i: usize, ability: &Ability) -> O
         } => {
             let filter = match take {
                 Taken::Choose(choose)
+                | Taken::ChooseLooked(choose)
                 | Taken::ChooseThen(_, choose)
                 | Taken::ChooseThenRevealed(_, choose) => choose.filter,
                 Taken::MayTakeRevealed(filter) => filter,

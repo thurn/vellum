@@ -594,6 +594,8 @@ class Cards:
             if i["kind"] == "Dig" and i.get("take") in ("MayReveal", "MayTakeRevealed"):
                 return (True, "addTarget")
             take = i.get("take") if i["kind"] == "Dig" else None
+            if isinstance(take, dict) and take.get("looked"):
+                return (False, "setChoice")
             if isinstance(take, dict) and "else" in take:
                 return (True, "addTarget")
             if isinstance(take, dict) and take.get("up_to") and take.get("count") == 1:

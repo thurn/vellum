@@ -85,10 +85,10 @@ pub fn is_tap_for_mana(a: &Ability) -> bool {
 /// Add {W}{U}." does, a part that chooses what pays it ([`CostPart::Chosen`]) or a choice of
 /// such parts, as
 /// "Sacrifice an artifact: Add {C}{C}." does, a part that removes counters from its source
-/// ([`removed_counter`]), or a part that pays life ([`mana_life`]), as "{T}, Pay 1 life: Add one
-/// mana of any color." does. Paying such a cost may take the mana or the permanents of other
+/// ([`removed_counter`]), or a part that pays life ([`mana_life`]) or energy ([`mana_energy`]), as
+/// "{T}, Pay 1 life: Add one mana of any color." does. Paying such a cost may take the mana or the permanents of other
 /// sources, or may be possible only as many times as the source has counters or its controller
-/// has life, so the plain
+/// has life or energy, so the plain
 /// solver, which taps each source once for nothing more, plans none: they are planned in
 /// sequence (see [CR 605.3a]): "A player may activate an activated mana ability whenever they
 /// have priority, whenever they are casting a spell or activating an ability that requires a
@@ -105,6 +105,7 @@ pub fn is_priced(a: &Ability) -> bool {
                 .any(|part| matches!(part, CostPart::Chosen(..) | CostPart::OneOf(_)))
             || removed_counter(a).is_some()
             || mana_life(a) != 0
+            || mana_energy(a) != 0
             // A limited one of {0} ([`is_bare_mana_price`]): any other mana price is one above.
             || (a.cost().parts().is_empty() && a.limit() != Limit::None))
 }
@@ -132,6 +133,41 @@ pub fn mana_life(a: &Ability) -> u8 {
             }
         })
         .unwrap_or(0)
+}
+
+/// The energy counters a mana ability's cost takes from its controller as it is paid, 0 for none:
+/// 1 for "{T}, Pay {E}: Add one mana of any color." See [CR 107.14]: "To pay {E}, a player
+/// removes one energy counter from themselves." They can activate it only with that many (see
+/// CR 118.3).
+///
+/// [CR 107.14]: https://yawgatog.com/resources/magic-rules/#R10714
+#[inline]
+pub fn mana_energy(a: &Ability) -> u8 {
+    if a.kind() != AbilityKind::Mana || !a.cost().pays_player_resources_or_chooses() {
+        return 0;
+    }
+    a.cost()
+        .parts()
+        .iter()
+        .find_map(|part| {
+            if let CostPart::PayCounters(CounterKind::Energy, n) = *part {
+                Some(n)
+            } else {
+                None
+            }
+        })
+        .unwrap_or(0)
+}
+
+/// Whether a mana ability's whole cost is {T} and a payment of energy ([`mana_energy`]), as "{T},
+/// Pay {E}: Add one mana of any color." says.
+pub fn is_energy_price(a: &Ability) -> bool {
+    mana_energy(a) != 0
+        && a.cost().mana.is_zero()
+        && matches!(
+            a.cost().parts(),
+            [CostPart::TAP, CostPart::PayCounters(..)] | [CostPart::PayCounters(..), CostPart::TAP]
+        )
 }
 
 /// Whether `a`'s cost has one part that pays life, beside `parts` alone.

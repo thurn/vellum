@@ -86,7 +86,7 @@ fn plain_symbols<L: Layout>(
             cost,
             spent,
             mana::Paying::NOTHING
-                .owing(owed::of_cost(t, a.cost(), x).saturating_add(2 * u16::from(life)))
+                .owing_all(owed::of_cost(t, a.cost(), x).and_life(2 * u16::from(life)))
                 .activating_ability(a),
         )
         .unwrap_or(false)

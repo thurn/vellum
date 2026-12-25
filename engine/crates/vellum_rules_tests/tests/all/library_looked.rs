@@ -1,0 +1,114 @@
+//! "Look at the top three cards of your library. Then you may sacrifice a creature. If you do, you
+//! may put a creature card from among those cards onto the battlefield": the pick is among the
+//! cards that were looked at (`Taken::ChooseLooked`), and never among those that a shuffle since
+//! has put on top ([CR 701.20d]): "If cards in a player's library are shuffled or otherwise
+//! reordered, any revealed cards that are reordered stop being revealed and become new objects."
+//!
+//! [CR 701.20d]: https://yawgatog.com/resources/magic-rules/#R70120d
+
+use vellum_card::effect::build::{
+    choose_from_looked, creature, dig_looking, if_else, if_you_do, look_at, may, sacrifice_chosen,
+    sequence, top_of_library, you,
+};
+use vellum_card::prelude::{
+    Ability, Amount, CardDef, Choose, Cost, Face, LibraryOrder, LibraryRest, Players, PutTo,
+    Replacement, Taken, Types, card,
+};
+
+use super::LAND;
+use super::cast::Game;
+use crate::facade::ids::Slot;
+use crate::facade::state::Zone;
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
+
+static CREATURE: Choose = Choose {
+    count: 1,
+    up_to: true,
+    filter: creature(),
+    to: PutTo::Battlefield { tapped: false },
+    different: None,
+};
+const REST: LibraryRest = LibraryRest::Bottom(LibraryOrder::Random);
+
+static RITUAL: CardDef = card(
+    "Test Looking Ritual",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&sequence(&[
+            look_at(you(), top_of_library(&Players::You, 3)),
+            may(you(), &sacrifice_chosen(you(), creature(), 1)),
+            if_else(
+                if_you_do(),
+                &choose_from_looked(you(), 3, &CREATURE, REST),
+                &dig_looking(you(), Amount::Fixed(3), Taken::None, REST),
+            ),
+        ]))])],
+);
+static BEAR: CardDef = card(
+    "Test Looked Bear",
+    &[Face::EMPTY.types(Types::CREATURE).power_toughness(2, 2)],
+);
+/// "If this creature would be put into a graveyard from anywhere, reveal it and shuffle it into
+/// its owner's library instead."
+static COLOSSUS: CardDef = card(
+    "Test Looked Colossus",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(9, 9)
+        .abilities(&[
+            Ability::replacing(&Replacement::this_shuffled_instead(Zone::Graveyard)).everywhere(),
+        ])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &RITUAL, &BEAR, &COLOSSUS]);
+/// A creature is on top after a shuffle more often than not.
+const DECK: &Decklist = &[
+    (8, "Test Land"),
+    (2, "Test Looking Ritual"),
+    (40, "Test Looked Bear"),
+    (4, "Test Looked Colossus"),
+];
+
+/// Sacrifices a creature called `fodder` with a bear among the top three cards, and answers every
+/// question with its last option but a yes or no, which is yes. The bear, how many creatures the
+/// player then controls, and whether they were asked for one.
+fn sacrifice(fodder: &str) -> (Game, Slot, usize, bool) {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    let ritual = g.give(me, RITUAL.name, Zone::Battlefield);
+    g.give(me, fodder, Zone::Battlefield);
+    g.on_top(me, LAND.name);
+    g.on_top(me, LAND.name);
+    let bear = g.on_top(me, BEAR.name);
+    g.pick(Opt::Activate {
+        slot: ritual,
+        ability: vellum_card::ObjectAbility::Own(vellum_card::AbilityIx::new(0)),
+    });
+    g.pass_both();
+    let mut questions = 0;
+    while g.is_paused() {
+        let d = g.current();
+        assert_eq!(d.kind, DecisionKind::YesNo, "{d:?}");
+        questions += 1;
+        g.choose(Choice(0));
+    }
+    let creatures = (g.s.battlefield().iter())
+        .filter(|&&slot| slot != ritual && g.s.controller(slot) == me)
+        .count();
+    (g, bear, creatures, questions > 1)
+}
+
+#[test]
+fn a_creature_among_the_cards_looked_at_enters() {
+    let (g, bear, creatures, asked) = sacrifice(BEAR.name);
+    assert!(asked);
+    assert_eq!(g.s.object(bear).zone(), Zone::Battlefield);
+    assert_eq!(creatures, 1);
+}
+
+#[test]
+fn a_shuffle_after_the_look_leaves_nothing_to_take() {
+    let (_, _, creatures, asked) = sacrifice(COLOSSUS.name);
+    assert!(!asked, "none of the cards looked at can be found");
+    assert_eq!(creatures, 0);
+}

@@ -680,6 +680,7 @@ fn dig_spec(ability: &Ability) -> Option<(usize, Option<Filter>, bool)> {
             {
                 let filter = match take {
                     Taken::Choose(c)
+                    | Taken::ChooseLooked(c)
                     | Taken::ChooseThen(_, c)
                     | Taken::ChooseThenRevealed(_, c) => Some(c.filter),
                     _ => None,

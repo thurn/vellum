@@ -66,7 +66,9 @@ pub(super) fn finish_objects<L: Layout>(
             && let Some(def) = obs.shown().card_def(t, slot)
             && def.face_ixs().any(|ix| {
                 let face = def.face(ix);
-                terms.allows_face(ix) && face.playable() && !face.types.intersects(Types::LAND)
+                terms.allows_face(ix, face.types)
+                    && face.playable()
+                    && !face.types.intersects(Types::LAND)
             })
         {
             if permission.duration == Duration::EndOfTurn {
@@ -84,7 +86,7 @@ pub(super) fn finish_objects<L: Layout>(
                 } else {
                     exile_later.insert(slot);
                 }
-                if terms.on_adventure {
+                if terms.on_adventure() {
                     exile_adventure.insert(slot);
                 } else if terms.status == vellum_card::PermitStatus::Warped {
                     exile_warp.insert(slot);

@@ -52,6 +52,14 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             destinations(choose, &with_take, add);
             face_down_ways(choose, &with_take, add);
         }
+        Taken::ChooseLooked(choose) => {
+            let build = |filter| with_take(Taken::ChooseLooked(leak(Choose { filter, ..*choose })));
+            for (name, changed) in
+                filters_matching(choose.filter, Scope::Card, &|f| accepted(build(f)))
+            {
+                add(Kind::SearchFilter, name, build(changed));
+            }
+        }
         // Its filter, and the same choice among cards only looked at.
         Taken::ChooseRevealed(choose) => revealed(choose, &with_take, add),
         Taken::FaceDownPile { chooser } => {

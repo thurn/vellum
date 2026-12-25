@@ -46,9 +46,11 @@ use crate::card::{CastingOption, CostPart, Face, ManaCost, Prompt, Purpose};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::layout::{Large, Layout, Queue};
+use crate::mana::toll::Toll;
 use crate::replacement::event::Sink;
 use crate::state::{
-    AbilityRef, CastStep, Casting, Count, ObjectRef, StackEntry, StackItem, State, TriggeredAbility,
+    AbilityRef, CastStep, Casting, Count, CounterKind, ObjectRef, StackEntry, StackItem, State,
+    TriggeredAbility,
 };
 use crate::table::{Capability, GameTable};
 
@@ -143,6 +145,25 @@ pub(super) fn record_paid<L: Layout>(
         super::parts::pay_player_counter_count(s, sink, player, kind, count);
     }
     Ok(())
+}
+
+/// The energy that paying `entry`'s replicate cost `times` times takes, none for one of mana.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the costs of the face being cast"
+)]
+#[cold]
+#[inline(never)]
+pub(super) fn energy_of<L: Layout>(t: &GameTable, entry: &StackEntry<L>, times: u64) -> Toll {
+    let energy = if let StackItem::Spell { card, face, .. } = entry.item
+        && let Some((_, option)) = repeated(t.def(card).face(face))
+        && let &[CostPart::PayCounters(CounterKind::Energy, each)] = option.parts()
+    {
+        u16::try_from(times.saturating_mul(each.into())).unwrap_or(u16::MAX)
+    } else {
+        0
+    };
+    Toll { life: 0, energy }
 }
 
 /// The number of times the spell in `slot` was kicked with its multikicker cost, read before

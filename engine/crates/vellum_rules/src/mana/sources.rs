@@ -205,8 +205,10 @@ pub(crate) struct Sources<L: Layout = Small> {
     /// What the rich path plans with beside the classes (`mana::rich`): empty otherwise.
     pub(super) extras: Vec<Extra<L>>,
     /// The life `extras` may take together, where the player has too little for all their
-    /// activations that take life ([`Extra::life_bound`]). `None` where life bounds nothing.
+    /// activations that take life ([`Extra::bound`]). `None` where life bounds nothing.
     pub(super) life: Option<u64>,
+    /// The energy `extras` may take together, as [`Sources::life`] is the life.
+    pub(super) energy: Option<u64>,
     /// The most exchanges of mana (`mana::rich`'s unlimited abilities) a payment may make, where
     /// a search bounds them.
     pub(super) exchanges: Option<u64>,
@@ -597,7 +599,7 @@ impl<L: Layout> Sources<L> {
                 out.has_consumed |= a.consumed;
                 out.has_untap |= a.untaps;
             }
-            if out.extras.iter().any(|e| e.life() != 0) {
+            if out.extras.iter().any(|e| !e.toll().is_none()) {
                 out.price_life(s, t, player, paying);
             }
             super::rich::order_exhausts(&mut out);

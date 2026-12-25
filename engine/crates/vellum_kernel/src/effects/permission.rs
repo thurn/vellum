@@ -4,7 +4,7 @@
 
 use std::num::NonZeroU16;
 
-use vellum_card::{CastTerms, FaceIx, PermitStatus};
+use vellum_card::{CastTerms, FaceIx, PermitStatus, Types};
 
 use crate::ids::Seat;
 use crate::layout::{Layout, Small};
@@ -41,6 +41,36 @@ impl Instead {
         Instead {
             generic,
             waterbends: true,
+        }
+    }
+}
+
+/// Which faces of its card a [`Permission`] lets its player cast. No permission says both that
+/// it is from an Adventure and which spells it is for, so one byte holds either.
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum FacesPermitted {
+    #[default]
+    Any,
+    /// The permission from resolving an Adventure only allows the card's normal face
+    /// (see [CR 716.3d]): "It can’t be cast as an Adventure this way".
+    ///
+    /// [CR 716.3d]: https://yawgatog.com/resources/magic-rules/#R7163d
+    NotAdventure,
+    /// "You may cast instant and sorcery spells from among them": a face that is one
+    /// ([`CastTerms::spell`]).
+    InstantsAndSorceries,
+}
+
+impl FacesPermitted {
+    /// The faces that a permission on `terms` allows. The definition check keeps the kind of
+    /// spell to these.
+    #[must_use]
+    pub const fn of(terms: &CastTerms) -> FacesPermitted {
+        if terms.of_instants_and_sorceries() {
+            FacesPermitted::InstantsAndSorceries
+        } else {
+            FacesPermitted::Any
         }
     }
 }
@@ -106,11 +136,8 @@ pub struct Permission {
     /// Generic mana the spell costs more, as in "A spell cast this way costs {2} more to
     /// cast."
     pub increase: u8,
-    /// The permission from resolving an Adventure only allows the card's normal face
-    /// (see [CR 716.3d]): "It can’t be cast as an Adventure this way".
-    ///
-    /// [CR 716.3d]: https://yawgatog.com/resources/magic-rules/#R7163d
-    pub on_adventure: bool,
+    /// Which faces of the card it lets its player cast.
+    pub faces: FacesPermitted,
     /// Where the spell goes instead as it leaves the stack: "If that spell would be put
     /// into your graveyard, exile it instead.", or flashback's own.
     pub replacement: Option<MoveReplacement>,
@@ -150,7 +177,7 @@ impl std::hash::Hash for Permission {
     fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
         self.player.hash(h);
         self.increase.hash(h);
-        self.on_adventure.hash(h);
+        (self.faces == FacesPermitted::NotAdventure).hash(h);
         self.replacement.hash(h);
         if let Some(turn) = self.unavailable_on_turn {
             turn.hash(h);
@@ -175,6 +202,9 @@ impl std::hash::Hash for Permission {
         if self.during_your_turn {
             "during your turn".hash(h);
         }
+        if self.faces == FacesPermitted::InstantsAndSorceries {
+            "instants and sorceries".hash(h);
+        }
         match self.spends {
             SpendAs::Itself => {}
             SpendAs::AnyType => "any mana".hash(h),
@@ -190,7 +220,7 @@ impl Permission {
         Permission {
             player,
             increase: 0,
-            on_adventure: false,
+            faces: FacesPermitted::Any,
             replacement: None,
             unavailable_on_turn: None,
             free: false,
@@ -261,10 +291,29 @@ impl Permission {
         self.instead == airbent.map(|cost| Instead::pay(cost.generic))
     }
 
-    /// Whether this permission authorizes casting `face`.
+    /// Whether this permission authorizes casting `face`, whose card types are `types`.
     #[inline]
-    pub fn allows_face(self, face: FaceIx) -> bool {
-        !self.on_adventure || face != FaceIx::BACK
+    pub fn allows_face(self, face: FaceIx, types: Types) -> bool {
+        match self.faces {
+            FacesPermitted::Any => true,
+            FacesPermitted::NotAdventure => face != FaceIx::BACK,
+            FacesPermitted::InstantsAndSorceries => {
+                types.intersects(Types::INSTANT.union(Types::SORCERY))
+            }
+        }
+    }
+
+    /// Whether it is the permission from resolving an Adventure.
+    #[inline]
+    pub fn on_adventure(self) -> bool {
+        self.faces == FacesPermitted::NotAdventure
+    }
+
+    /// Whether this permission may authorize casting one face of its card and not another
+    /// ([`Permission::allows_face`]).
+    #[inline]
+    pub fn reads_face(self) -> bool {
+        self.faces != FacesPermitted::Any
     }
 
     /// Whether the card has flashback by it, its flashback cost the card's mana cost

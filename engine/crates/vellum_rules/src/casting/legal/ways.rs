@@ -13,7 +13,7 @@ use crate::ids::Seat;
 use crate::keywords::flashback;
 use crate::layout::Layout;
 use crate::state::ZoneKey;
-use crate::state::{RuleKind, Rules, State, Zone};
+use crate::state::{Permitted, RuleKind, Rules, State, Zone};
 use crate::table::{Capability, GameTable};
 
 use super::super::costs::{From, Only, option_sets, x_range_start};
@@ -76,11 +76,12 @@ pub(super) struct Ways {
     /// ([`Ways::permitted`]). No plain cast is permitted of a card in exile that may be cast only
     /// for life.
     graveyard: bool,
-    /// The back needs a separate permission lookup when the front's permission came
-    /// from resolving an Adventure (see [CR 716.3d]).
+    /// Each face needs a permission lookup of its own ([`Ways::on_face`]): a permission from
+    /// resolving an Adventure doesn't allow the back one (see [CR 716.3d]), and one for "instant
+    /// and sorcery spells" allows only a face that is one.
     ///
     /// [CR 716.3d]: https://yawgatog.com/resources/magic-rules/#R7163d
-    pub(super) on_adventure: bool,
+    by_face: bool,
     /// Only for this alternative cost, as miracle's or madness's triggered ability offers the
     /// cast ([`super::super::costs::only_sets`]), instead of the plain ways.
     pub(super) only: Option<Only>,
@@ -113,7 +114,7 @@ impl Ways {
             by_objects: false,
             printed_graveyard: false,
             graveyard: false,
-            on_adventure: false,
+            by_face: false,
             only,
         }
     }
@@ -187,27 +188,47 @@ impl Ways {
                     by_objects,
                     printed_graveyard,
                     graveyard: graveyard || library_top || exiled,
-                    on_adventure: permission.is_some_and(|p| p.terms.on_adventure),
+                    by_face: s.cast_permissions().any(|p| {
+                        p.card.slot == slot && p.terms.player == player && p.terms.reads_face()
+                    }),
                     only: None,
                 }
             }
         }
     }
 
-    /// The permission from resolving the Adventure does not allow the Adventure face.
-    #[cold]
-    #[inline(never)]
-    pub(super) fn back<L: Layout>(
+    /// These ways for casting the card in `slot` as its face `face`.
+    #[inline]
+    pub(super) fn on_face<L: Layout>(
         self,
         s: &State<L>,
         t: &GameTable,
         player: Seat,
         slot: L::Slot,
+        face: FaceIx,
     ) -> Self {
-        let permission = start::permission(s, t, player, slot, FaceIx::BACK);
+        if self.by_face {
+            self.permitted_on_face(s, t, player, slot, face)
+        } else {
+            self
+        }
+    }
+
+    /// [`Ways::on_face`] where a permission allows one face and not another.
+    #[cold]
+    #[inline(never)]
+    fn permitted_on_face<L: Layout>(
+        self,
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+        face: FaceIx,
+    ) -> Self {
+        let permission = start::permission(s, t, player, slot, face);
         let foretold = permission.is_some_and(|p| p.terms.status == PermitStatus::Foretold);
         Self {
-            plain: permission.is_some() && !foretold,
+            plain: (permission.is_some() || self.graveyard) && !foretold,
             alternative: permission
                 .is_some_and(|p| p.terms.is_flashback() || p.terms.waives_mana_cost()),
             increase: permission.map_or(0, |p| p.terms.generic()),
@@ -378,7 +399,7 @@ pub(super) fn disturbed(ways: Ways) -> Ways {
         granted_harmonize: false,
         by_objects: false,
         only: None,
-        on_adventure: false,
+        by_face: false,
         ..ways
     }
 }
@@ -637,6 +658,17 @@ pub(super) fn cast_sources<L: Layout>(
     cards
 }
 
+/// Whether the permission `p` allows a face of its card: one for "instant and sorcery spells"
+/// allows none of an ordinary creature card.
+fn permits_a_face<L: Layout>(s: &State<L>, t: &GameTable, p: &Permitted<L>) -> bool {
+    let slot = p.card.slot;
+    !p.terms.reads_face()
+        || s.card_def(t, slot).is_some_and(|def| {
+            def.face_ixs()
+                .any(|face| super::super::permit::allows_face(s, t, &p.terms, slot, face))
+        })
+}
+
 /// The capabilities of a game whose players may cast cards from a graveyard, from the top of a
 /// library or from among the cards a permanent exiled at priority, which [`cast_sources`] and [`Ways::shared`] test in one AND.
 const ELSEWHERE: [Capability; 4] = [
@@ -698,6 +730,7 @@ pub fn castable_from_graveyard<L: Layout>(
             && graveyard.contains(p.card.slot)
             && p.terms.available_on(s.turn())
             && super::super::start::permission_met(s, t, &p)
+            && permits_a_face(s, t, &p)
         {
             cards.insert(p.card.slot);
         }

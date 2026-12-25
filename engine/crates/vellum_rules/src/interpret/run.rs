@@ -23,7 +23,7 @@ use crate::layout::{Layout, Queue, Table, TargetRow};
 use crate::resolution::Resolution;
 use crate::state::{
     AbilityRef, PendingTrigger, StackItem, State, TARGETS, TargetPlaces, TriggerInfo,
-    TriggeredAbility, Zone, placed,
+    TriggeredAbility, Zone, ZoneKey, placed,
 };
 use crate::table::Capability;
 
@@ -701,6 +701,25 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
             }
         }
         Ok(())
+    }
+
+    /// Keeps the cards an instruction showed for the rest of the effect.
+    pub(crate) fn keep_looked(&mut self, cards: Bitboard<L::Slot>) {
+        let s = self.state();
+        self.registers.looked = cards.fold(Vec::new(), |mut looked, slot| {
+            looked.push(s.object_ref(slot));
+            looked
+        });
+    }
+
+    /// The cards the last instruction to look at any showed, that are still in the library of
+    /// `owner`: none once it is shuffled, as each card in it is a new object then (see CR 701.20d),
+    /// which the effect can't find (see CR 400.7).
+    pub(crate) fn looked_in_library(&self, owner: Seat) -> Bitboard<L::Slot> {
+        let (s, looked) = (self.state(), &self.registers.looked);
+        let current = looked.iter().filter(|&&card| s.is_current(card));
+        let current: Bitboard<L::Slot> = current.map(|card| card.slot).collect();
+        current & s.zone(ZoneKey::Of(owner, Zone::Library))
     }
 
     /// Keeps what an instruction sacrificed for the rest of the effect.

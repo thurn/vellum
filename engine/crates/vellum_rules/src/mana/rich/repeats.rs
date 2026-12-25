@@ -10,14 +10,15 @@ use crate::card::{Ability, Limit};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
-use crate::table::{GameTable, is_unlimited, mana_life};
+use crate::table::{GameTable, is_unlimited, mana_energy, mana_life};
 
-/// Of a mana ability that takes life or has no limit ([`is_unlimited`]), how many times the life
-/// `player` may pay for mana covers what it takes (see CR 119.4), `u64::MAX` where it takes none.
+/// Of a mana ability that takes life or energy or has no limit ([`is_unlimited`]), how many times
+/// what `player` may pay for mana covers what it takes (see CR 119.4 and see CR 118.3), `u64::MAX`
+/// where it takes none.
 /// How often a payment has a use for one without a limit is bounded by its cost
-/// (`super::unlimited`). `None` for any other ability, and for one with a limit whose life the
-/// player has, which is an extra as any other ability of its cost is. `limit` is how often the
-/// ability can be activated ([`State::activation_limit`]).
+/// (`super::unlimited`). `None` for any other ability, and for one with {T} or a limit whose life and
+/// energy the player has, which is an extra as any other ability of its cost is. `limit` is how
+/// often the ability can be activated ([`State::activation_limit`]).
 #[cold]
 #[inline(never)]
 pub(super) fn life_or_unlimited<L: Layout>(
@@ -31,6 +32,10 @@ pub(super) fn life_or_unlimited<L: Layout>(
     let times = match mana_life(a) {
         0 => u64::MAX,
         life => paying.life_for_mana(s, t, player) / u64::from(life),
+    };
+    let times = match mana_energy(a) {
+        0 => times,
+        energy => times.min(paying.energy_for_mana(s, t, player) / u64::from(energy)),
     };
     (times == 0 || (limit == Limit::None && is_unlimited(a))).then_some(times)
 }

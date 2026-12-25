@@ -7,7 +7,7 @@
 use std::cell::OnceCell;
 
 use crate::bitboard::Bitboard;
-use crate::card::{Castings, Face, FaceIx, Keywords, ManaCost, Types};
+use crate::card::{CastTerms, Castings, Face, FaceIx, Keywords, ManaCost, Types};
 use crate::continuous::rule_change::{self, prohibits_cast};
 use crate::continuous::spell_cost::Raise;
 use crate::decision::{Candidates, OPTIONS, Opt, Refusal};
@@ -16,7 +16,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small};
 use crate::mana::{self, Funds};
-use crate::state::{State, Zone};
+use crate::state::{CounterKind, State, Zone};
 use crate::table::{Capability, GameTable};
 
 use super::costs::{
@@ -105,6 +105,9 @@ pub(super) struct Situation<L: Layout = Small, const TARGETS: bool = true> {
     /// The life that the targets being tried add to the spell's cost ([`super::target_life`]):
     /// 0 but within [`refused_on_face`]'s check of them.
     target_life: std::cell::Cell<u8>,
+    /// Whether the cast is offered for as much energy as the spell's mana value
+    /// ([`super::counters_for_mana`]), which its mana abilities must leave.
+    for_energy: bool,
 }
 
 impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
@@ -117,6 +120,15 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
             spell_costs: OnceCell::new(),
             probe: rule_change::CastProbe::new(),
             target_life: std::cell::Cell::new(0),
+            for_energy: false,
+        }
+    }
+
+    /// The situation of an offer on `terms` to `player` as an effect resolves.
+    pub(super) fn offered(player: Seat, terms: CastTerms) -> Self {
+        Situation {
+            for_energy: terms.counters_for_mana_value == Some(CounterKind::Energy),
+            ..Self::of(player)
         }
     }
 
@@ -537,12 +549,8 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
                 }
                 continue;
             }
-            let (ways, from) = if ways.on_adventure && f == FaceIx::BACK {
-                let back = ways.back(s, t, player, slot);
-                (back, back.from(from))
-            } else {
-                (ways, from)
-            };
+            let ways = ways.on_face(s, t, player, slot, f);
+            let from = ways.from(from);
             if ways.plain {
                 for costs in
                     option_sets::<false>(face, ways.alternative, in_own_hand, |condition| {
@@ -728,10 +736,8 @@ pub fn phyrexian_least_life<L: Layout>(
     }
     match option {
         Opt::Cast { slot, face, costs } => {
-            let mut ways = Ways::of(s, t, player, slot, From::Priority);
-            if ways.on_adventure && face == FaceIx::BACK {
-                ways = ways.back(s, t, player, slot);
-            }
+            let ways = Ways::of(s, t, player, slot, From::Priority);
+            let ways = ways.on_face(s, t, player, slot, face);
             let free = costs.is_free() || ways.free;
             let now = Situation::<L, false>::of(player);
             least_cast_symbols(s, t, &now, slot, face, costs, ways.increase, free)

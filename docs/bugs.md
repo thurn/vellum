@@ -133,6 +133,18 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/actions/discard.rs`). Guard: the three-player
   scenario of Hollow Marauder.
 
+- **Ral, Leyline Prodigy's −8 offered creatures and refused the instants on
+  their cards.** "You may cast instant and sorcery spells from among them" let
+  its player cast nothing from a creature card with an Adventure, though the
+  Adventure is an instant or sorcery spell. The permission picked the cards that
+  are instants or sorceries, and never asked which face was being cast. A
+  permission now says which spells it is for (`CastTerms::spell`,
+  `FacesPermitted` in `engine/crates/vellum_kernel/src/effects/permission.rs`),
+  and each face is asked by itself. Guard: the
+  `a_permission_for_instants_and_sorceries_reads_the_face_that_is_cast` test in
+  `engine/crates/vellum_rules_tests/tests/all/casting_permissions.rs`, and the
+  scenario of Ral, Monsoon Mage.
+
 - **A turn-long ban on attacking ended when the player who made it left.** In a
   game of three, a kicked Orim's Chant stopped keeping creatures from attacking
   as soon as its caster conceded. The ban is stored on the player who made it,
@@ -148,6 +160,7 @@ was not found and fixed in the same session. Newest first.
   `unreachable!`. Guard: the test
   `two_permanents_naming_a_spell_each_increase_its_cost` in
   `engine/crates/vellum_rules_tests/tests/all/spell_costs.rs`.
+
 - **Three crashes in fuzzed Commander games.** A Curse stayed attached to a
   player who conceded while a question was open, because state-based actions had
   not run yet. A subgame dealt no commanders, so one with anything in its
