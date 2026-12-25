@@ -146,11 +146,15 @@ epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
    - *Group* the missing clauses by the engine module they change, each with the
      cards that need them. A group has up to six clauses when the epic is one set,
      and up to ten when several sets are filed together. State the size in the epic.
-     Whatever the number of clauses, split a group that would change 120 files or more
+     Whatever the number of clauses, split a group that would change 100 files or more
      under `engine/crates/`. In the first eight sets, engine tickets that
      changed 15 to 59 files took a median of 0.8 hours to land (43 tickets), those with
-     60 to 119 took 1.2 (45 tickets), and the five with more took 9.5, because each file is another
-     chance of a conflict. New variants of shared enums make a group wide: one of
+     60 to 119 took 1.2 (45 tickets), and the five with 120 or more took 9.5, because each file is another
+     chance of a conflict. In the next six sets (118 engine tickets outside a landings
+     freeze), those with 15 to 59 files took a median of 0.55 hours (46 tickets) and
+     those with 60 to 99 took 0.89 (30 tickets), while the eight with 100 or more
+     jumped to 2.77 hours (4.20 for 100 to 119), and across all ten tickets with 100
+     or more files six took 4.2 to 10.9 hours. New variants of shared enums make a group wide: one of
      `Filter` changes about 40 files, of `Effect` 28 and of `CostPart` 23. The widest
      group of Aetherdrift had only five clauses, but added a variant to each of these
      and to `Governed`. For an estimate, count the files that name a similar variant
