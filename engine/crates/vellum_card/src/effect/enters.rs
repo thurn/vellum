@@ -153,6 +153,7 @@ impl Effect {
             }
             Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
+            | Effect::RollAgain
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }

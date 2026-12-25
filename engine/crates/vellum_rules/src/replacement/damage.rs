@@ -556,9 +556,14 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
     match *effect {
         Effect::PreventDamage { ref to, from, .. } => read(to, from),
         Effect::Sequence(effects) | Effect::OneOf(effects) => effects.iter().find_map(find),
-        Effect::RollDie(vellum_card::Roll { results, .. }) => {
-            results.iter().flat_map(|row| row.effect).find_map(find)
-        }
+        Effect::RollDie(vellum_card::Roll {
+            zero_or_less,
+            results,
+            ..
+        }) => zero_or_less
+            .iter()
+            .chain(results.iter().flat_map(|row| row.effect))
+            .find_map(find),
         Effect::If {
             then, otherwise, ..
         } => find(then).or_else(|| otherwise.and_then(find)),
@@ -729,6 +734,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::AdditionalStep(_)
         | Effect::AdditionalStepPhases(..)
         | Effect::AdditionalPhases { .. }
+        | Effect::RollAgain
         | Effect::ExtraTurn(..) => None,
     }
 }

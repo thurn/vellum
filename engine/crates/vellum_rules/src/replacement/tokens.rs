@@ -192,6 +192,7 @@ impl Change {
             | Rewrite::EntersTapped
             | Rewrite::EntersUntapped
             | Rewrite::WinFlips
+            | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::ScryFirst(_)
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay

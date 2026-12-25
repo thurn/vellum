@@ -340,8 +340,12 @@ impl Effect {
                 }
                 acc
             }
-            Effect::RollDie(crate::Roll { results, .. }) => {
-                let mut acc = ToneAcc::None;
+            Effect::RollDie(crate::Roll {
+                zero_or_less,
+                results,
+                ..
+            }) => {
+                let mut acc = Effect::Sequence(zero_or_less).tone_acc(target, kind);
                 for row in results {
                     acc = acc.merge(Effect::Sequence(row.effect).tone_acc(target, kind));
                 }
@@ -471,6 +475,7 @@ impl Effect {
             | Effect::EndTurn
             | Effect::AdditionalStep(_)
             | Effect::AdditionalStepPhases(..)
+            | Effect::RollAgain
             | Effect::AdditionalPhases { .. } => ToneAcc::None,
         }
     }

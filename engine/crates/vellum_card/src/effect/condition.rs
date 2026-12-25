@@ -515,6 +515,9 @@ pub enum Condition {
     /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     AsCast(&'static Condition),
+    /// "If any of those results was [n] or higher" (CR 706.2): whether the triggering die-rolling
+    /// event had a non-ignored final result of at least `n`. Farideh, Devil's Chosen.
+    RolledAtLeast(u8),
 }
 
 impl Condition {
@@ -531,7 +534,8 @@ impl Condition {
             | Condition::WonClash
             | Condition::HasChosenName(_)
             | Condition::FirstCastThisTurn { .. }
-            | Condition::AsCast(_) => true,
+            | Condition::AsCast(_)
+            | Condition::RolledAtLeast(_) => true,
             Condition::Paid(_)
             | Condition::SpentMana(_)
             | Condition::AbilityNotUsedThisTurn
@@ -704,7 +708,8 @@ impl Condition {
                 | Condition::SacrificedThisTurn(..)
                 | Condition::CrewedThisTurnBy(_)
                 | Condition::ShareCardType(_)
-                | Condition::FirstCastThisTurn { .. } => false,
+                | Condition::FirstCastThisTurn { .. }
+                | Condition::RolledAtLeast(_) => false,
             }
     }
 }

@@ -311,25 +311,31 @@ fn visit_child(
 }
 
 fn roll_die_children(
-    vellum_card::Roll {
-        player,
-        sides,
-        results,
-    }: vellum_card::Roll,
+    roll: vellum_card::Roll,
     at: &str,
     out: &mut Vec<(String, Kind, String, Effect)>,
 ) {
-    for (row, result) in results.iter().enumerate() {
+    for (i, step) in roll.zero_or_less.iter().enumerate() {
+        let rebuild: Rebuild = Rc::new(move |changed| {
+            let mut steps = roll.zero_or_less.to_vec();
+            steps[i] = *changed;
+            Effect::RollDie(vellum_card::Roll {
+                zero_or_less: leak_slice(steps),
+                ..roll
+            })
+        });
+        visit_child(step, &format!("{at}, <=0 step {i}"), &rebuild, out);
+    }
+    for (row, result) in roll.results.iter().enumerate() {
         for (i, step) in result.effect.iter().enumerate() {
             let rebuild: Rebuild = Rc::new(move |changed| {
                 let mut steps = result.effect.to_vec();
                 steps[i] = *changed;
-                let mut rows = results.to_vec();
+                let mut rows = roll.results.to_vec();
                 rows[row].effect = leak_slice(steps);
                 Effect::RollDie(vellum_card::Roll {
-                    player,
-                    sides,
                     results: leak_slice(rows),
+                    ..roll
                 })
             });
             visit_child(step, &format!("{at}, row {row} step {i}"), &rebuild, out);
@@ -390,9 +396,14 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
             then: Some(effect), ..
         } => vec![effect],
         Effect::Repeat { body, stop, .. } => std::iter::once(body).chain(stop.action()).collect(),
-        Effect::RollDie(vellum_card::Roll { results, .. }) => {
-            results.iter().flat_map(|result| result.effect).collect()
-        }
+        Effect::RollDie(vellum_card::Roll {
+            zero_or_less,
+            results,
+            ..
+        }) => zero_or_less
+            .iter()
+            .chain(results.iter().flat_map(|result| result.effect))
+            .collect(),
         _ => Vec::new(),
     }
 }

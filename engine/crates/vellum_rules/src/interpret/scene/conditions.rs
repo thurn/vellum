@@ -50,6 +50,7 @@ impl<L: Layout> Scene<'_, L> {
             Condition::Did | Condition::DidEach | Condition::WonFlip | Condition::WonClash => {
                 self.registers.outcome.did
             }
+            Condition::RolledAtLeast(n) => self.subject.info.amount.to_i64() >= i64::from(n),
             Condition::DealtDamageToPlayer => self.registers.player_damaged,
             Condition::Paid(kind) => self.paid(kind),
             // See CR 732.1: the game has day or night, or neither.

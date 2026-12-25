@@ -28,6 +28,9 @@ impl PartialEq for TriggerEvent {
                     if dealing == d && to == t && at_least == n && exactly_toughness == e
             ),
             TriggerEvent::Draws(a) => matches!(other, TriggerEvent::Draws(b) if a == b),
+            TriggerEvent::RolledNatural(a) => {
+                matches!(other, TriggerEvent::RolledNatural(b) if a == b)
+            }
             TriggerEvent::EntersFrom(a) => matches!(other, TriggerEvent::EntersFrom(b) if a == b),
             TriggerEvent::EntersFromOrCastFrom(a) => {
                 matches!(other, TriggerEvent::EntersFromOrCastFrom(b) if a == b)
@@ -159,6 +162,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts
+            | TriggerEvent::RolledDice
             | TriggerEvent::ChoosesRingBearer
             | TriggerEvent::UnlocksDoor
             | TriggerEvent::FullyUnlocksRoom
@@ -222,7 +226,8 @@ impl std::hash::Hash for TriggerEvent {
             TriggerEvent::Acts(acts) => acts.hash(h),
             TriggerEvent::Expends(n)
             | TriggerEvent::IsDealtDamageAtLeast(n)
-            | TriggerEvent::LosesExactLife(n) => n.hash(h),
+            | TriggerEvent::LosesExactLife(n)
+            | TriggerEvent::RolledNatural(n) => n.hash(h),
             TriggerEvent::IsDealtDamage { to, combat } => (to, combat).hash(h),
             TriggerEvent::Enters
             | TriggerEvent::PlaysLand
@@ -275,6 +280,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts
+            | TriggerEvent::RolledDice
             | TriggerEvent::ChoosesRingBearer
             | TriggerEvent::UnlocksDoor
             | TriggerEvent::FullyUnlocksRoom

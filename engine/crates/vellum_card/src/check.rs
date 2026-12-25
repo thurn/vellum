@@ -196,7 +196,13 @@ const fn check_abilities(
             those: Those::Other,
         };
         if let Err(malformed) = both(
-            both(scope.ability(), coin_flips::ability(&abilities[i])),
+            both(
+                scope.ability(),
+                both(
+                    coin_flips::ability(&abilities[i]),
+                    dice::ability(&abilities[i]),
+                ),
+            ),
             distinct::ability(&abilities[i]),
         ) {
             return Err(malformed);

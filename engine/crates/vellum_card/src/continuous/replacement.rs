@@ -558,10 +558,11 @@ pub enum Replaced {
     ThisTransforms,
     /// "As this creature is turned face up" ([`Replacement::turned_face_up_with_counters`]).
     ThisTurnedFaceUp,
-    /// The permanent with the ability untapping during its controller's untap step
-    /// ([`Replacement::untaps_by_removing`]). An untap an effect makes, or one in another
-    /// player's untap step, is not replaced.
+    /// The permanent with the ability untapping during its controller's untap step, and at no
+    /// other time or by an effect ([`Replacement::untaps_by_removing`]).
     ThisUntapsInUntapStep,
+    /// `players` rolling one or more dice ([`Replacement::roll_die_advantage`], CR 706.6).
+    RollDie(Players),
 }
 
 /// What a replacement effect has happen instead of the event it replaces.
@@ -831,4 +832,6 @@ pub enum Rewrite {
     /// permanent's own entering ([`Replaced::ThisEnters`]), with [`crate::Effect::TurnFaceDown`]
     /// as its whole body: Ixidron.
     Also,
+    /// Roll an additional die and ignore the lowest roll ([`Replacement::roll_die_advantage`]).
+    ExtraDieIgnoreLowest,
 }

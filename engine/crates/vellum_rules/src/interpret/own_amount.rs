@@ -152,6 +152,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::HasChosenName(_)
         | Condition::WonFlip
         | Condition::WonClash
+        | Condition::RolledAtLeast(_)
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)
         | Condition::FaceDownPlay(_)

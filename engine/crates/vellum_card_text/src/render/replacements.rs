@@ -89,8 +89,12 @@ impl Ctx {
                 | Replaced::GainLife(_)
                 | Replaced::LoseLife(_)
                 | Replaced::Proliferate(_)
-                | Replaced::CoinFlips { .. },
-                Rewrite::Plus(_) | Rewrite::Multiply(_) | Rewrite::WinFlips,
+                | Replaced::CoinFlips { .. }
+                | Replaced::RollDie(_),
+                Rewrite::Plus(_)
+                | Rewrite::Multiply(_)
+                | Rewrite::WinFlips
+                | Rewrite::ExtraDieIgnoreLowest,
             )
             | (Replaced::Tokens { .. }, Rewrite::PlusToken(_) | Rewrite::PlusTokenTo(..))
             | (Replaced::Tokens { of: Some(_), .. }, Rewrite::Multiply(_))
@@ -365,6 +369,7 @@ impl Ctx {
                 | Replaced::CoinFlips { .. }
                 | Replaced::Explore(_)
                 | Replaced::Proliferate(_)
+                | Replaced::RollDie(_)
                 | Replaced::Counters { .. },
                 Rewrite::None
                 | Rewrite::ToZone(_)
@@ -384,6 +389,7 @@ impl Ctx {
                 | Rewrite::PlusTokenTo(..)
                 | Rewrite::EntersUntapped
                 | Rewrite::WinFlips
+                | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::ScryFirst(_)
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
@@ -547,6 +553,7 @@ impl Ctx {
             | Replaced::Explore(_)
             | Replaced::AllLoyaltyFromDamage(_)
             | Replaced::Proliferate(_)
+            | Replaced::RollDie(_)
             | Replaced::DamageToThis => String::new(),
         }
     }
@@ -621,6 +628,7 @@ impl Count {
             | Rewrite::PlusToken(_)
             | Rewrite::PlusTokenTo(..)
             | Rewrite::WinFlips
+            | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::ScryFirst(_)
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay

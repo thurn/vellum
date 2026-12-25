@@ -3826,5 +3826,24 @@
     "diff": [
       "Angelic Intervention: target creature or planeswalker you control gains protection from colorless or from the color of your choice until end of turn . if [-it's-] {+that creature or planeswalker is+} a creature , put a +1/+1 counter on it ."
     ]
+  },
+  "Delina, Wild Mage": {
+    "reason": "wording",
+    "note": "The target is chosen as the ability goes on the stack, before the roll, whether or not the text says \"then\", and \"one of those tokens\" is the same copy that the first row describes in full.",
+    "missing": [
+      "1"
+    ],
+    "extra": [],
+    "order": "create, exile, create -> create, exile, create, exile"
+  },
+  "The Deck of Many Things": {
+    "reason": "wording",
+    "note": "The renderer names the choice among every graveyard's creature cards as an instruction of its own before the card is put onto the battlefield.",
+    "missing": [
+      "any",
+      "battlefield",
+      "graveyard"
+    ],
+    "extra": []
   }
 }

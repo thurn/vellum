@@ -233,7 +233,7 @@ pub(crate) fn away<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> 
 /// [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
 pub fn match_event<L: Layout>(s: &mut State<L>, t: &GameTable, e: &Event<L>) -> Result<(), Full> {
     let Some(matched) = e.matched() else {
-        // A tap, an untap, a life gain or counters put, which few games listen for.
+        // A tap, an untap, a life gain, counters put or a die roll, which few games listen for.
         if t.listens_anywhere().intersects(Listens::SECONDARY) {
             secondary::secondary(s, t, e)?;
         }

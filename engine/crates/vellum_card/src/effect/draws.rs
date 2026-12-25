@@ -209,6 +209,7 @@ impl Effect {
             | Effect::SearchZones { .. }
             | Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
+            | Effect::RollAgain
             | Effect::SetPrepared { .. }
             | Effect::Shuffle { .. }
             | Effect::ChangeSpeed { .. }

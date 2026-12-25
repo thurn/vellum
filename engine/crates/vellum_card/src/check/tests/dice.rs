@@ -5,12 +5,16 @@ use crate::ability::Ability;
 use crate::check::Malformed;
 use crate::cost::Cost;
 use crate::definition::{CardDef, Face, Shape};
-use crate::effect::build::{draw, you};
+use crate::effect::build::{draw, may, sequence, you};
 use crate::effect::{DieResult, Effect, row, row_up};
 
 fn check(sides: u8, results: &[DieResult]) -> Result<(), Malformed> {
     let results: &'static [DieResult] = Box::leak(results.to_vec().into_boxed_slice());
-    let effect: &'static Effect = Box::leak(Box::new(Effect::roll_d(sides, results)));
+    check_effect(Effect::roll_d(sides, results))
+}
+
+fn check_effect(effect: Effect) -> Result<(), Malformed> {
+    let effect: &'static Effect = Box::leak(Box::new(effect));
     let abilities: &'static [Ability] =
         Box::leak(Box::new([Ability::activated(Cost::NONE).effect(effect)]));
     let face: &'static Face = Box::leak(Box::new(Face::EMPTY.abilities(abilities)));
@@ -52,4 +56,13 @@ fn a_table_with_a_gap_an_overlap_or_a_result_off_the_die_is_refused() {
             "{results:?}"
         );
     }
+}
+
+/// "Roll again" repeats the roll whose row it is in, so it is refused anywhere else.
+#[test]
+fn roll_again_is_in_a_row_of_the_roll_it_repeats() {
+    const AGAIN: &[Effect] = &[draw(you(), 1), may(you(), &Effect::RollAgain)];
+    assert_eq!(check(20, &[row(1, 14, DRAW), row(15, 20, AGAIN)]), Ok(()));
+    assert_eq!(check_effect(Effect::RollAgain), Err(Malformed::RollAgain));
+    assert_eq!(check_effect(sequence(AGAIN)), Err(Malformed::RollAgain));
 }

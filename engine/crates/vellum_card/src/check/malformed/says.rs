@@ -345,6 +345,9 @@ impl Malformed {
             Malformed::EachExiledColor => {
                 "\"for each color among the exiled cards, add one mana of that color\" is `Ability::mana_of(cost, &Term::EACH_EXILED_COLOR)` as written"
             }
+            Malformed::RollAgain => {
+                "`Effect::RollAgain` goes in a row of the `Effect::RollDie` it repeats: move it into that row's instructions"
+            }
             Malformed::DieTable => {
                 "`Effect::RollDie` rolls a die of at least one side, and its rows (`row(low, high, ...)`), in order, cover 1 to the die's sides once each, with \"N+\" written last as `row_up(N, ...)`: fix the row bounds"
             }

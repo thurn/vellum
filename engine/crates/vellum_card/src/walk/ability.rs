@@ -151,7 +151,8 @@ impl Ability {
                 | Replaced::GainLife(players)
                 | Replaced::LoseLife(players)
                 | Replaced::Proliferate(players)
-                | Replaced::CoinFlips { players, .. },
+                | Replaced::CoinFlips { players, .. }
+                | Replaced::RollDie(players),
             ) => {
                 players.walk(visit);
             }
@@ -264,6 +265,7 @@ impl Ability {
                 | Rewrite::PlusToken(_)
                 | Rewrite::PlusTokenTo(..)
                 | Rewrite::WinFlips
+                | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::ScryFirst(_)
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay

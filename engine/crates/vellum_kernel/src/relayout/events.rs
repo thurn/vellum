@@ -353,11 +353,13 @@ impl<L: Layout> Relayout for Event<L> {
                 player,
                 sides,
                 result,
+                natural,
                 source,
             } => Event::DieRolled {
                 player,
                 sides,
                 result,
+                natural,
                 source: source.map(|source| source.relayout()),
             },
             &Event::Lose { player, cause } => Event::Lose {

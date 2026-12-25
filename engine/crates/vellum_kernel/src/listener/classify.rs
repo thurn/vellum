@@ -243,6 +243,10 @@ pub enum ClassifiedTrigger {
     CountersGotten(CounterKind),
     /// The Ring tempts a player ([`TriggerEvent::RingTempts`]).
     RingTempted,
+    /// A player rolls one or more dice ([`TriggerEvent::RolledDice`]).
+    RolledDice,
+    /// A player rolls a natural `n` ([`TriggerEvent::RolledNatural`]).
+    RolledNatural(u8),
     /// A player chooses a creature as their Ring-bearer ([`TriggerEvent::ChoosesRingBearer`]).
     RingBearerChosen,
     /// A player loses life ([`TriggerEvent::LosesLife`]).
@@ -361,6 +365,8 @@ impl ClassifiedTrigger {
             TriggerEvent::PutIntoExile { from }
             | TriggerEvent::PermanentOrCardPutIntoExile { from } => Self::PutIntoExile { from },
             TriggerEvent::Draws(draws) => Self::Draw(draws),
+            TriggerEvent::RolledDice => Self::RolledDice,
+            TriggerEvent::RolledNatural(n) => Self::RolledNatural(n),
             TriggerEvent::State(condition) => Self::State(condition),
             TriggerEvent::BecomesTarget => Self::Targeted(TargetedTrigger::BecomesTarget),
             TriggerEvent::BecomesTargetOfSpell => {
@@ -496,6 +502,7 @@ impl ClassifiedTrigger {
             Self::UntappedInStep => EventKind::UntappedInStep,
             Self::Crime => EventKind::Crime,
             Self::RingTempted | Self::RingBearerChosen => EventKind::RingTempted,
+            Self::RolledDice | Self::RolledNatural(_) => EventKind::DieRolled,
             Self::CastOrCopy => EventKind::SpellCopied,
             Self::PlaysFrom(_) => EventKind::Played,
             Self::LifeGained => EventKind::LifeGained,

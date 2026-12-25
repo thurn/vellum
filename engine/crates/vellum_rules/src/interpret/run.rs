@@ -31,7 +31,7 @@ mod choices;
 mod dealing;
 mod exiled;
 mod instructions;
-use instructions::at_once;
+mod rolls;
 pub(crate) use instructions::no_primitive;
 
 /// One resolution of an ability written as data: the game, what is resolving in it, and
@@ -322,11 +322,11 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     /// ([CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The controller of
     /// the spell or ability follows its instructions in the order written." The outcome is
     /// what the instruction after reads, and the events of an instruction that acts on
-    /// several objects at once are kept together in the sink ([`at_once`]).
+    /// several objects at once are kept together in the sink ([`instructions::at_once`]).
     pub fn carry_out(&mut self, effect: &'static Effect) -> Flow {
         // For the bar of a library entry: one hand-written scenario carries it out.
         crate::coverage::hit(effect);
-        let together = self.game.sink.records() && at_once(effect);
+        let together = self.game.sink.records() && instructions::at_once(effect);
         if together {
             self.game.sink.together();
         }
@@ -347,7 +347,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     fn hold_event(&mut self, effect: &'static Effect) -> Option<bool> {
         let heard = self.game.table.listens_anywhere();
         (heard.intersects(FiredTogether::<L>::KINDS)
-            && (matches!(effect, Effect::Tap(_)) || at_once(effect)))
+            && (matches!(effect, Effect::Tap(_)) || instructions::at_once(effect)))
         .then(|| self.game.state.hold_event(true))
     }
 
@@ -453,7 +453,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         {
             return self.for_each_player_may(players, starting_with_you, offered);
         }
-        let together = self.game.sink.records() && at_once(effect);
+        let together = self.game.sink.records() && instructions::at_once(effect);
         if together {
             self.game.sink.together();
         }
@@ -501,7 +501,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
                 unpaid.insert(player);
             }
         }
-        let together = self.game.sink.records() && at_once(consequence);
+        let together = self.game.sink.records() && instructions::at_once(consequence);
         if together {
             self.game.sink.together();
         }

@@ -141,7 +141,10 @@ const fn after(effect: &Effect, stale: bool) -> Result<bool, Malformed> {
             },
             Err(malformed) => Err(malformed),
         },
-        Branches::Table(rows) => {
+        Branches::Table(zero_or_less, rows) => {
+            if let Err(malformed) = each(zero_or_less, stale) {
+                return Err(malformed);
+            }
             let mut i = 0;
             while i < rows.len() {
                 if let Err(malformed) = each(rows[i].effect, stale) {

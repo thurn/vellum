@@ -57,6 +57,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         )
         | Effect::Sequence(_)
         | Effect::RollDie(crate::Roll { .. })
+        | Effect::RollAgain
         | Effect::If { .. }
         | Effect::May { .. }
         | Effect::Unless { .. }

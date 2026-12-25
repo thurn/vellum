@@ -60,6 +60,8 @@ impl TriggerEvent {
                     // an opponent draws a card, this enchantment deals 1 damage to that
                     // player."
                     | Self::Draws(_)
+                    | Self::RolledDice
+                    | Self::RolledNatural(_)
                     // The attacking player, as in "Whenever a player attacks you, that player
                     // loses 1 life". A creature's `Attacks` is left out: the player it records
                     // is the one it attacks, and Oracle text never calls that player "that

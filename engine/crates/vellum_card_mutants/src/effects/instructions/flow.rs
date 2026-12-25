@@ -1,8 +1,6 @@
 //! Neighbouring values of instructions that may be done, or done again.
 
-use vellum_card::{
-    AbilityIx, Amount, Condition, Cost, CostPart, DieResult, Effect, Objects, Players, Stop,
-};
+use vellum_card::{AbilityIx, Amount, Condition, Cost, CostPart, Effect, Objects, Players, Stop};
 
 use super::super::super::costs::unsigned;
 use super::super::super::{here, operands};
@@ -322,12 +320,10 @@ pub(super) fn reflexive(
 
 /// An [`Effect::RollDie`]'s neighbours: each boundary between two rows of its results table
 /// moved one result up or down, where both rows keep a result.
-pub(super) fn roll_die(
-    player: &'static Players,
-    sides: u8,
-    results: &'static [DieResult],
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
+pub(super) fn roll_die(roll: vellum_card::Roll, add: &mut impl FnMut(Kind, String, Effect)) {
+    let vellum_card::Roll {
+        player, results, ..
+    } = roll;
     // `Effect::RollDie` rolls one die via `Run::one` and no rule or trigger observes which
     // player rolled it, so no two-player game can distinguish another player here.
     operands::fixed_player(*player);
@@ -344,9 +340,8 @@ pub(super) fn roll_die(
                 Kind::EffectCondition,
                 format!("row {i} starts one {name}"),
                 Effect::RollDie(vellum_card::Roll {
-                    player,
-                    sides,
                     results: leak_slice(rows),
+                    ..roll
                 }),
             );
         }

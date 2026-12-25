@@ -144,6 +144,16 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
     }
 }
 
+/// `player` activates Arcane Investigator's "{5}{U}: Roll a d20." with six Islands.
+pub(super) fn roll_die(def: &'static CardDef, place: Place, player: Seat) -> Opening {
+    let investigator = ("roll a die", names::ARCANE_INVESTIGATOR, 0);
+    let mut out = activate_other(def, place, player, investigator);
+    for _ in 0..6 {
+        out.permanent(player, names::ISLAND);
+    }
+    out
+}
+
 /// `player` activates ability `index` of `card`, a permanent of theirs, which the card can
 /// pay for by tapping: Smuggler's Copter's crew or Caustic Bronco's saddle.
 fn activate_other(

@@ -143,7 +143,14 @@ impl Effect {
             }
             Effect::ExileUntil { when_found, .. } => when_found.asks(),
             // The roll itself asks nothing: chance decides it (see CR 706.1a).
-            Effect::RollDie(crate::Roll { results, .. }) => {
+            Effect::RollDie(crate::Roll {
+                zero_or_less,
+                results,
+                ..
+            }) => {
+                if Effect::Sequence(zero_or_less).asks() {
+                    return true;
+                }
                 let mut row = 0;
                 while row < results.len() {
                     if Effect::Sequence(results[row].effect).asks() {
@@ -261,6 +268,7 @@ impl Effect {
             | Effect::AdditionalStep(_)
             | Effect::AdditionalStepPhases(..)
             | Effect::AdditionalPhases { .. }
+            | Effect::RollAgain
             | Effect::ExtraTurn(..) => false,
         }
     }
@@ -325,6 +333,7 @@ impl Effect {
             | Effect::SacrificeChosen { .. }
             | Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
+            | Effect::RollAgain
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }

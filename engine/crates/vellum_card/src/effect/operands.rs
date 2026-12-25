@@ -201,6 +201,7 @@ impl Effect {
                 | crate::ChoiceEffect::CreateOneOf { .. }
                 | crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses,
             )
+            | Effect::RollAgain
             | Effect::EndTurn => Operands::NONE,
             Effect::OnStack(crate::StackEffect::ChangeTargets { of, how }) => Operands {
                 to: match how {
@@ -254,7 +255,15 @@ impl Effect {
             | Effect::ControlPlayer(player, _)
             | Effect::ExtraTurn(player, _)
             | Effect::ExchangeLife { with: player } => Operands::of_players(player),
-            Effect::RollDie(crate::Roll { player, .. }) => Operands::of_players(player),
+            Effect::RollDie(crate::Roll {
+                player, subtract, ..
+            }) => {
+                let operands = Operands::of_players(player);
+                match subtract {
+                    Some(amount) => operands.amount(amount),
+                    None => operands,
+                }
+            }
             Effect::ChooseValue { player, among, .. } => Operands::of_players(player).filter(*among),
             Effect::CopySpell { spells, count, .. } => Operands::of_objects(spells).amount(count),
             Effect::LoseLifeUnlessEach { players, times, .. } => {
@@ -822,7 +831,10 @@ impl Effect {
             | Branches::ForEachPlayer(effect)
             | Branches::ForEachObject(effect)
             | Branches::Within(effect) => effect.names_paid(),
-            Branches::Table(rows) => {
+            Branches::Table(zero_or_less, rows) => {
+                if Effect::Sequence(zero_or_less).names_paid() {
+                    return true;
+                }
                 let mut row = 0;
                 while row < rows.len() {
                     if Effect::Sequence(rows[row].effect).names_paid() {

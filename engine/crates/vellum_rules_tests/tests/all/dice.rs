@@ -99,6 +99,78 @@ static SEARCHER: CardDef = card(
 /// The searcher without its flavor word.
 static PLAIN_SEARCHER: CardDef = card("Test Plain Searcher", &[SEARCHER_FACE]);
 
+/// "{0}: Roll a d20 and subtract 5. If the result is 0 or less, you gain 1 life. 1—9 | You gain
+/// 2 life. 10—20 | You gain 3 life."
+static MINUS: CardDef = card(
+    "Test Minus Roller",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(
+            &[Ability::activated(Cost::NONE).effect(&Effect::roll_d_minus(
+                20,
+                &Amount::Fixed(5),
+                &[gain_life(you(), 1)],
+                &[
+                    row(1, 9, &[gain_life(you(), 2)]),
+                    row(10, 20, &[gain_life(you(), 3)]),
+                ],
+            ))],
+        )],
+);
+
+/// "{0}: Roll a d20. 1—14 | You gain 1 life. 15—20 | You gain 1 life. You may roll again."
+static AGAIN: CardDef = card(
+    "Test Again Roller",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&Effect::roll_d(
+            20,
+            &[
+                row(1, 14, &[gain_life(you(), 1)]),
+                row(
+                    15,
+                    20,
+                    &[gain_life(you(), 1), may(you(), &Effect::RollAgain)],
+                ),
+            ],
+        ))])],
+);
+
+/// "If you would roll one or more dice, instead roll that many dice plus one and ignore the
+/// lowest roll."
+static ADVANTAGE: CardDef = card(
+    "Test Advantage",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[Ability::replacing(&Replacement::roll_die_advantage(
+            Players::You,
+        ))])],
+);
+
+/// "Whenever you roll one or more dice, you gain 10 life. If any of those results was 10 or
+/// higher, you gain 100 life. When you roll a natural 20, you gain 200 life."
+static WATCHER: CardDef = card(
+    "Test Roll Watcher",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[
+            Ability::triggered(&Trigger::rolled_dice(Players::You)).effect(&sequence(&[
+                gain_life(you(), 10),
+                if_then(Condition::RolledAtLeast(10), &gain_life(you(), 100)),
+            ])),
+            Ability::triggered(&Trigger::rolled_natural(Players::You, 20))
+                .effect(&gain_life(you(), 200)),
+        ])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &TABLE,
@@ -106,6 +178,10 @@ static CARDS: CardTable = CardTable::new(&[
     &AMOUNT,
     &SEARCHER,
     &PLAIN_SEARCHER,
+    &MINUS,
+    &AGAIN,
+    &ADVANTAGE,
+    &WATCHER,
 ]);
 const DECK: &[(u8, &str)] = &[
     (30, LAND.name),
@@ -114,6 +190,10 @@ const DECK: &[(u8, &str)] = &[
     (1, AMOUNT.name),
     (1, SEARCHER.name),
     (1, PLAIN_SEARCHER.name),
+    (1, MINUS.name),
+    (1, AGAIN.name),
+    (3, ADVANTAGE.name),
+    (1, WATCHER.name),
 ];
 
 /// A game whose events are kept, with `name` on the battlefield and the next die rolls
@@ -318,4 +398,121 @@ fn a_flavor_word_changes_nothing() {
             .collect();
         assert_eq!(hands[0], hands[1], "a roll of {result}");
     }
+}
+
+/// CR 706.2: "After considering all applicable modifiers, the final number is the result of the
+/// die roll." The result after the subtraction picks the row, and 0 or less picks none.
+#[test]
+fn a_subtraction_picks_the_row_or_none() {
+    for (natural, result, gained) in [(1, 0, 1), (5, 0, 1), (6, 1, 2), (14, 9, 2), (15, 10, 3)] {
+        let (mut game, roller) = game(MINUS.name, &[natural]);
+        let before = life(&game);
+        roll(&mut game, roller);
+        assert_eq!(life(&game) - before, gained, "a natural {natural}");
+        assert_eq!(rolled(&mut game), [(20, result)]);
+    }
+}
+
+/// CR 706.6: each effect adds a die, the lowest rolls are ignored, and an ignored roll "is
+/// considered to have never happened". An opponent's effect adds none.
+#[test]
+fn each_advantage_adds_a_die_and_only_the_highest_counts() {
+    for (mine, theirs, rolls, kept) in [
+        (1, 0, &[4, 15][..], 15),
+        (1, 0, &[15, 4], 15),
+        (2, 0, &[3, 12, 8], 12),
+        (0, 2, &[3, 12, 8], 3),
+    ] {
+        let (mut game, roller) = game(TABLE.name, rolls);
+        for _ in 0..mine {
+            game.give(game.me, ADVANTAGE.name, Zone::Battlefield);
+        }
+        for _ in 0..theirs {
+            game.give(game.them, ADVANTAGE.name, Zone::Battlefield);
+        }
+        roll(&mut game, roller);
+        assert_eq!(rolled(&mut game), [(20, kept)], "{rolls:?}");
+    }
+}
+
+/// CR 706.6: "No abilities trigger because of the ignored roll". Two dice are one roll for
+/// "whenever you roll one or more dice", which reads the result, while "a natural 20" reads the
+/// die before the subtraction.
+#[test]
+fn a_roll_triggers_once_and_reads_the_result_or_the_die() {
+    for (roller_name, advantage, rolls, gained) in [
+        (TABLE.name, false, &[9][..], 1 + 10),
+        (TABLE.name, false, &[10], 2 + 110),
+        (TABLE.name, true, &[20, 1], 2 + 110 + 200),
+        (MINUS.name, false, &[14], 2 + 10),
+        (MINUS.name, false, &[20], 3 + 110 + 200),
+    ] {
+        let (mut game, roller) = game(roller_name, rolls);
+        game.give(game.me, WATCHER.name, Zone::Battlefield);
+        if advantage {
+            game.give(game.me, ADVANTAGE.name, Zone::Battlefield);
+        }
+        let before = life(&game);
+        roll(&mut game, roller);
+        settle_triggers(&mut game);
+        assert_eq!(life(&game) - before, gained, "{roller_name} {rolls:?}");
+    }
+}
+
+/// Orders and resolves the triggered abilities a roll left waiting.
+fn settle_triggers(game: &mut Game) {
+    for _ in 0..8 {
+        if game.current().kind == DecisionKind::Priority {
+            if game.s.stack().is_empty() {
+                return;
+            }
+            game.pass_both();
+        } else {
+            game.choose(Choice(0));
+        }
+    }
+    panic!("the triggers are still on the stack");
+}
+
+/// CR 706.3c: "This additional roll uses the same kind of and number of dice originally called
+/// for, including any applicable modifiers." Each roll is an event of its own.
+#[test]
+fn roll_again_repeats_the_roll_while_its_player_agrees() {
+    for (rolls, answers, events) in [
+        (&[14][..], &[][..], &[(20, 14)][..]),
+        (&[15, 14], &[true], &[(20, 15), (20, 14)]),
+        (&[15, 14], &[false], &[(20, 15)]),
+        (&[15, 20, 3], &[true, true], &[(20, 15), (20, 20), (20, 3)]),
+        (&[15, 20, 3], &[true, false], &[(20, 15), (20, 20)]),
+    ] {
+        let (mut game, roller) = game(AGAIN.name, rolls);
+        let before = life(&game);
+        roll(&mut game, roller);
+        for &yes in answers {
+            assert_ne!(game.current().kind, DecisionKind::Priority, "{rolls:?}");
+            game.pick(if yes { Opt::Yes } else { Opt::No });
+        }
+        assert_eq!(game.current().kind, DecisionKind::Priority, "{rolls:?}");
+        assert_eq!(rolled(&mut game), events);
+        assert_eq!(life(&game) - before, i64::try_from(events.len()).unwrap());
+    }
+}
+
+/// A roll's ignored dice take no room of their own in what the game remembers of a paused
+/// resolution, so a player with two of the abilities can roll again many times over.
+#[test]
+fn a_long_chain_of_rolls_with_advantage_stays_in_play() {
+    const ROLLS: usize = 12;
+    let (mut game, roller) = game(AGAIN.name, &[20; 3 * ROLLS]);
+    for _ in 0..2 {
+        game.give(game.me, ADVANTAGE.name, Zone::Battlefield);
+    }
+    let before = life(&game);
+    roll(&mut game, roller);
+    for _ in 1..ROLLS {
+        game.pick(Opt::Yes);
+    }
+    game.pick(Opt::No);
+    assert_eq!(life(&game) - before, 12);
+    assert_eq!(rolled(&mut game).len(), ROLLS);
 }

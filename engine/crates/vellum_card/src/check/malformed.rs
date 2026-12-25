@@ -445,6 +445,9 @@ pub enum Malformed {
     /// overlap, leave a result between 1 and the die's sides out, or name a result outside it.
     /// An empty table is allowed: a roll whose result only a later instruction reads.
     DieTable,
+    /// An [`Effect::RollAgain`] outside the instructions of an [`Effect::RollDie`]: there is no
+    /// roll for it to repeat (see CR 706.3c).
+    RollAgain,
     /// A face with the subtype Siege does not list [`Ability::siege`] exactly once, or a face
     /// without it lists it (see CR 310.12b).
     Siege,

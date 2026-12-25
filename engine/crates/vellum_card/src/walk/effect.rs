@@ -55,6 +55,7 @@ impl Effect {
                 | Effect::ModifyByChoice(_)
                 | Effect::Sequence(_)
                 | Effect::RollDie(crate::Roll { .. })
+                | Effect::RollAgain
                 | Effect::If { .. }
                 | Effect::May { .. }
                 | Effect::Unless { .. }
@@ -279,6 +280,7 @@ impl Effect {
             | Effect::MayPay { .. }
             | Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
+            | Effect::RollAgain
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }
@@ -514,8 +516,11 @@ impl Effect {
             | Branches::Within(effect) => {
                 effect.walk(visit);
             }
-            Branches::Table(rows) => {
-                for effect in rows.iter().flat_map(|row| row.effect) {
+            Branches::Table(zero_or_less, rows) => {
+                for effect in zero_or_less
+                    .iter()
+                    .chain(rows.iter().flat_map(|row| row.effect))
+                {
                     effect.walk(visit);
                 }
             }

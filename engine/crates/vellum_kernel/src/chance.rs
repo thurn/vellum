@@ -383,9 +383,11 @@ fn index<L: Layout>(n: usize) -> L::Index {
         .expect("a slot's index and one more fit an index")
 }
 
-/// Rolls a die with `sides` faces for `player` and returns the result, from 1 to `sides`: one
-/// draw from the game's randomness, or while replaying, the recorded result. Every face is
-/// equally likely, as a fair die's are.
+/// Rolls a die with `sides` faces for `player`, and `ignored` more like it, and returns the highest
+/// of the results, from 1 to `sides`: one draw each from the game's randomness, or while replaying,
+/// the recorded results. Every face is equally likely, as a fair die's are.
+///
+/// All of the dice are one outcome of the body's record, which holds a limited number of them.
 ///
 /// A paused body run again rolls as its earlier runs rolled, from its record
 /// ([`crate::asking`]): chance took its course there, once.
@@ -394,14 +396,22 @@ pub fn roll<L: Layout>(
     sink: &mut Sink<L>,
     player: Seat,
     sides: u8,
+    ignored: u8,
 ) -> Result<u8, Full> {
-    let drawn = u8::try_from(s.rng.other.below(u64::from(sides.max(1))))
-        .expect("a draw below a u8 fits in a u8")
-        + 1;
-    if let Some(outcome) = sink.asking.random_outcome() {
-        return Ok(u8::try_from(Into::<usize>::into(outcome)).unwrap_or(drawn));
+    let recorded = (sink.asking.random_outcome())
+        .and_then(|outcome| u8::try_from(Into::<usize>::into(outcome)).ok());
+    let mut result = 0;
+    for _ in 0..=ignored {
+        let drawn = u8::try_from(s.rng.other.below(u64::from(sides.max(1))))
+            .expect("a draw below a u8 fits in a u8")
+            + 1;
+        if recorded.is_none() {
+            result = result.max(chance_roll(s, sink, player, sides, drawn));
+        }
     }
-    let result = chance_roll(s, sink, player, sides, drawn);
+    if let Some(recorded) = recorded {
+        return Ok(recorded);
+    }
     sink.asking.note_random(index::<L>(usize::from(result)))?;
     Ok(result)
 }

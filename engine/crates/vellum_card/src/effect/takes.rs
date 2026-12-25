@@ -38,7 +38,14 @@ impl Effect {
                 }
                 false
             }
-            Effect::RollDie(crate::Roll { results, .. }) => {
+            Effect::RollDie(crate::Roll {
+                zero_or_less,
+                results,
+                ..
+            }) => {
+                if Effect::Sequence(zero_or_less).takes(target, how) {
+                    return true;
+                }
                 let mut row = 0;
                 while row < results.len() {
                     if Effect::Sequence(results[row].effect).takes(target, how) {
@@ -223,6 +230,7 @@ impl Effect {
             | Effect::AdditionalStep(_)
             | Effect::AdditionalStepPhases(..)
             | Effect::AdditionalPhases { .. }
+            | Effect::RollAgain
             | Effect::ExtraTurn(..) => false,
         }
     }

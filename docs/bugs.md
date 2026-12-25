@@ -8001,3 +8001,11 @@ was not found and fixed in the same session. Newest first.
   order. It now takes colorless first. Guard:
   `colorless_mana_pays_generic_before_spare_colored_mana` in
   `vellum_rules_tests/tests/all/mana_sources.rs`.
+
+- A player with several Pixie Guides who kept rolling again with Delina, Wild
+  Mage ended the game after a few rolls. What a paused resolution remembers of
+  its random events has 32 entries, and each die of a roll took one, the ignored
+  dice included. `chance::roll` in `engine/crates/vellum_kernel/src/chance.rs`
+  now records only the result that counts. Guard:
+  `a_long_chain_of_rolls_with_advantage_stays_in_play` in
+  `engine/crates/vellum_rules_tests/tests/all/dice.rs`.

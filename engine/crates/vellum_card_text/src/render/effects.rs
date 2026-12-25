@@ -547,6 +547,9 @@ impl Ctx {
                 vec![self.clause(player, ("flip", "flips"), |_| "a coin".to_owned())]
             }
             Effect::RollDie(roll) => vec![self.roll_die(roll)],
+            Effect::RollAgain => {
+                vec![self.clause(Players::You, ("roll", "rolls"), |_| "again".to_owned())]
+            }
             Effect::GainLife { player, amount } => vec![self.gain_life(player, amount)],
             Effect::LoseLife { player, amount } => vec![self.lose_life(player, amount)],
             Effect::SetLife { player, to } => {

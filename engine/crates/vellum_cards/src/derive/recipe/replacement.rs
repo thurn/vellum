@@ -97,6 +97,9 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         Replaced::Explore(_) => [Act::ExploresLand, Act::ExploresNonland]
             .map(|act| Recipe::Act(P0, act))
             .to_vec(),
+        Replaced::RollDie(whose) => (players(whose).iter().copied())
+            .map(Recipe::RollDie)
+            .collect(),
         Replaced::Proliferate(whose) => players(whose)
             .iter()
             .map(|&player| Recipe::Act(player, Act::Proliferates))
