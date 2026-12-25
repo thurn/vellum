@@ -3,8 +3,10 @@
 //! ([`Replaced::DamageToThis`]), one of any permanent, which has players mill that many cards
 //! ([`Rewrite::PreventAndMill`]), or one of the permanent that would deal it, which has two
 //! players draw half that many ([`Rewrite::PreventAndBothDrawHalf`]). An ability of the permanent
-//! dealt it may instead trigger for that amount ([`Rewrite::PreventAndTrigger`]), and a shield may
-//! carry out an effect that reads it ([`ShieldFilter::Then`]).
+//! dealt it may instead trigger for that amount ([`Rewrite::PreventAndTrigger`]), or remove up to
+//! that many counters from itself and trigger for the number removed
+//! ([`Rewrite::PreventAndRemoveCounters`]), and a shield may carry out an effect that reads the
+//! amount ([`ShieldFilter::Then`]).
 //!
 //! [`ShieldFilter::Then`]: crate::state::ShieldFilter::Then
 //!
@@ -40,12 +42,16 @@ use crate::zones::counters;
 /// more makes the game continue in `Large`.
 const MOST: usize = 8;
 
-/// The counters one ability of a permanent will put on it, for the damage it prevented so far.
+/// The counters one ability of a permanent will put on it, or remove from it, for the damage it
+/// applied to so far.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct Row<L: Layout> {
     on: ObjectRef<L>,
     ability: ObjectAbility,
     kind: CounterKind,
+    /// The counters are removed, and this reflexive ability triggers that many times for the
+    /// number removed. With none, the counters are put.
+    removes: Option<(On<L>, u64)>,
     amount: L::Count,
 }
 
@@ -156,17 +162,45 @@ impl<L: Layout> Prevented<L> {
         kind: CounterKind,
         amount: L::Count,
     ) -> Result<(), Full> {
-        let mut rows = self.rows.as_mut_slice().iter_mut().flatten();
-        if let Some(row) = rows.find(|row| (row.on, row.ability) == (on, ability)) {
-            row.amount = row.amount.checked_add(amount).ok_or_else(Full::here)?;
-            return Ok(());
-        }
-        self.rows.push(Some(Row {
+        self.row(Row {
             on,
             ability,
             kind,
+            removes: None,
             amount,
-        }))
+        })
+    }
+
+    /// Adds `amount` damage that `ability` of the permanent `by` applied to, for up to that many
+    /// counters of `kind` to come off it and the reflexive ability at `then` of the same face to
+    /// trigger once for all those removed. Damage that can't be prevented counts too (see CR
+    /// 615.12). The counters stay until [`Prevented::put`], so the ability applies to all the
+    /// damage dealt at the same time.
+    pub(super) fn remove(
+        &mut self,
+        game: &Game<'_, L>,
+        (by, ability): (L::Slot, ObjectAbility),
+        (kind, then): (CounterKind, AbilityIx),
+        (amount, combat): (L::Count, bool),
+    ) -> Result<(), Full> {
+        let removes = Some(reflexive(game, (by, ability), then, combat));
+        self.row(Row {
+            on: game.state().object_ref(by),
+            ability,
+            kind,
+            removes,
+            amount,
+        })
+    }
+
+    /// Adds `new` to the row of its permanent and ability.
+    fn row(&mut self, new: Row<L>) -> Result<(), Full> {
+        let mut rows = self.rows.as_mut_slice().iter_mut().flatten();
+        if let Some(row) = rows.find(|row| (row.on, row.ability) == (new.on, new.ability)) {
+            row.amount = row.amount.checked_add(new.amount).ok_or_else(Full::here)?;
+            return Ok(());
+        }
+        self.rows.push(Some(new))
     }
 
     /// Adds `amount` damage that `ability` of the permanent `by.0`, which `by.1` controls, applied
@@ -211,15 +245,8 @@ impl<L: Layout> Prevented<L> {
         then: AbilityIx,
         (amount, combat): (L::Count, bool),
     ) -> Result<(), Full> {
+        let (on, times) = reflexive(game, (by, ability), then, combat);
         let s = game.state();
-        let (card, face, _) = crate::replacement::ability_card(s, game.table(), by, ability);
-        let on = On {
-            card,
-            face,
-            ability: then,
-        };
-        // Combat damage to a stack of blockers is all dealt to one of them.
-        let times = if combat { 1 } else { s.multiplicity(by) };
         let by = (s.object_ref(by), s.controller(by));
         self.then(by, ability, Then::Trigger(on, times), amount)
     }
@@ -272,18 +299,40 @@ impl<L: Layout> Prevented<L> {
         }))
     }
 
-    /// Puts each ability's counters on its permanent, if it is still on the battlefield, and has
-    /// the players of each ability that mills or draws cards do so, in turn order (see CR 101.4).
+    /// Puts each ability's counters on its permanent or removes them from it, if it is still on
+    /// the battlefield, and has the players of each ability that mills or draws cards do so, in
+    /// turn order (see CR 101.4).
     /// A player who is both of the two who draw draws twice.
     #[cold]
     #[inline(never)]
     pub(crate) fn put(self, game: &mut Game<'_, L>) -> Result<(), Full> {
         for row in self.rows.iter().flatten() {
-            if let Some(permanent) = game.state.permanent(row.on) {
-                // The permanent's own ability puts them, so its controller does (see CR 109.5).
-                let by = counters::Putter::effect(game.state.controller(permanent.slot()));
+            let Some(permanent) = game.state.permanent(row.on) else {
+                continue;
+            };
+            // The permanent's own ability puts them, so its controller does (see CR 109.5).
+            let you = game.state.controller(permanent.slot());
+            let Some((on, times)) = row.removes else {
+                let by = counters::Putter::effect(you);
                 counters::add(game, permanent, row.kind, row.amount, by)?;
+                continue;
+            };
+            // All the damage is prevented however few counters there are, and the ability
+            // counts only those removed. It triggers when one or more are (see CR 603.12).
+            let held = game.state.counters_of(permanent.slot(), row.kind);
+            let removed = row.amount.min(held);
+            if removed.is_zero() {
+                continue;
             }
+            counters::remove(game, permanent, row.kind, removed)?;
+            let cards = Cards {
+                by: Some(row.on),
+                you,
+                ability: Some(row.ability),
+                then: Then::Trigger(on, times),
+                amount: removed,
+            };
+            trigger_for(game, &cards, on, times)?;
         }
         for cards in self.cards.iter().flatten() {
             if let Then::Trigger(on, times) = cards.then {
@@ -322,6 +371,25 @@ impl<L: Layout> Prevented<L> {
         }
         Ok(())
     }
+}
+
+/// The reflexive ability at `then` of the face whose `ability` the permanent in `by` applied to
+/// damage, and how many times it triggers: once for combat damage, which one token of a stack of
+/// blockers is dealt, and otherwise once for each token of the stack, as each is dealt it.
+fn reflexive<L: Layout>(
+    game: &Game<'_, L>,
+    (by, ability): (L::Slot, ObjectAbility),
+    then: AbilityIx,
+    combat: bool,
+) -> (On<L>, u64) {
+    let s = game.state();
+    let (card, face, _) = crate::replacement::ability_card(s, game.table(), by, ability);
+    let on = On {
+        card,
+        face,
+        ability: then,
+    };
+    (on, if combat { 1 } else { s.multiplicity(by) })
 }
 
 /// The ability `on` with the amount of `row` for it to read, controlled by the player whose
@@ -385,7 +453,7 @@ fn carry_out<L: Layout>(game: &mut Game<'_, L>, row: &Cards<L>, on: On<L>) -> Re
 }
 
 /// Whether an ability of the permanent `to` counts the damage it would be dealt, to put
-/// counters on it or to trigger for that much. One test in a game where no permanent replaces damage.
+/// counters on it, to remove them or to trigger for that much. One test in a game where no permanent replaces damage.
 #[inline]
 pub(crate) fn puts_counters<L: Layout>(s: &State<L>, t: &GameTable, to: Recipient<L>) -> bool {
     s.replacing()
@@ -393,8 +461,8 @@ pub(crate) fn puts_counters<L: Layout>(s: &State<L>, t: &GameTable, to: Recipien
         && matches!(to, Recipient::Permanent(r) if s.is_current(r) && of(s, t, r).next().is_some())
 }
 
-/// The abilities of the permanent `to` that prevent damage to it, and put counters on it or
-/// trigger: each with its rewrite.
+/// The abilities of the permanent `to` that prevent damage to it, and put counters on it,
+/// remove them or trigger: each with its rewrite.
 fn of<'a, L: Layout>(
     s: &'a State<L>,
     t: &'a GameTable,
@@ -403,17 +471,30 @@ fn of<'a, L: Layout>(
     let puts = move |slot, a: &Ability, r: &Replacement| match *r {
         Replacement {
             replaces: Replaced::DamageToThis,
-            rewrite: rewrite @ (Rewrite::PreventAndAddCounters(_) | Rewrite::PreventAndTrigger(_)),
-        } if slot == to.slot && a.kind() == AbilityKind::Replacement => Some(rewrite),
+            rewrite:
+                rewrite @ (Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndRemoveCounters(..)
+                | Rewrite::PreventAndTrigger(_)),
+        } if slot == to.slot && a.kind() == AbilityKind::Replacement => {
+            // "While it has a +1/+1 counter on it": the counters come off once all the damage
+            // dealt at the same time has been prevented, so every source finds them.
+            let applies = if let Rewrite::PreventAndRemoveCounters(kind, _) = rewrite {
+                !s.counters_of(slot, kind).is_zero()
+            } else {
+                true
+            };
+            applies.then_some(rewrite)
+        }
         _ => None,
     };
     super::super::replacements(s, t, ReplacementKind::Damage, puts)
         .map(|(_, ability, a, rewrite)| (ability, a, rewrite))
 }
 
-/// Adds the abilities of the permanent `to` that prevent damage to it, and put counters on it or
-/// trigger. With `prevents` unset the damage can't be prevented: the counters are put all the same
-/// (see CR 615.12), but nothing triggers "when damage is prevented this way".
+/// Adds the abilities of the permanent `to` that prevent damage to it, and put counters on it,
+/// remove them or trigger. With `prevents` unset the damage can't be prevented: the counters are
+/// put or removed all the same (see CR 615.12), but nothing triggers "when damage is prevented
+/// this way".
 #[cold]
 #[inline(never)]
 pub(super) fn candidates<L: Layout>(
@@ -426,6 +507,11 @@ pub(super) fn candidates<L: Layout>(
     for (ability, a, rewrite) in of(s, t, to) {
         let change = if let Rewrite::PreventAndAddCounters(kind) = rewrite {
             Change::PreventForCounters { kind, prevents }
+        } else if let Rewrite::PreventAndRemoveCounters(kind, then) = rewrite {
+            Change::PreventForRemoval {
+                removes: (kind, then),
+                prevents,
+            }
         } else if let (Rewrite::PreventAndTrigger(then), true) = (rewrite, prevents) {
             Change::PreventForTrigger { then }
         } else {

@@ -205,3 +205,21 @@ const fn only_control(modifications: &[Modification]) -> bool {
     }
     true
 }
+
+/// Whether `replacement` may last for a while as "if one or more tokens would be created under
+/// your control, twice that many of those tokens are created instead" does. It may only multiply:
+/// a game asks the order of replacements (see CR 616.1) only when a static ability among its cards
+/// can need it. Multipliers alone never do, and what adds tokens is such a static ability.
+pub(super) const fn more_tokens(replacement: &crate::Replacement) -> bool {
+    matches!(
+        *replacement,
+        crate::Replacement {
+            replaces: crate::Replaced::Tokens {
+                players: crate::Players::You,
+                first_each_turn: false,
+                of: None,
+            },
+            rewrite: crate::Rewrite::Multiply(2..),
+        }
+    )
+}

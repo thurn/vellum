@@ -5021,5 +5021,11 @@
     "card": "Arcane Bombardment",
     "scenario": "Arcane Bombardment exiles a card and casts a copy of it",
     "gap": "XMage asks which copies to cast as one card choice, not as a yes or no for each, so the script's \"yes\" is left over."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kaya, Geist Hunter",
+    "scenario": "Kaya's \u22122 and Anointed Procession each double the tokens once",
+    "gap": "XMage asks which of the two equivalent token replacement effects to apply first (\"Missing CHOICE def\"); Vellum omits that choice because either order gives the same result."
   }
 ]

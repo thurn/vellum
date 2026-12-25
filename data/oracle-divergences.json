@@ -2301,5 +2301,12 @@
     "scenario": "generated 14: become a creature type after having another on the battlefield",
     "cr": "CR 205.1a (https://yawgatog.com/resources/magic-rules/#R2051a): \"Some effects set an object's card type. In most such cases, the new card type(s) replaces any existing card types. However, an object with either the instant or sorcery card type retains that type. Counters, stickers, effects, and damage marked on the object remain with it, even if they are meaningless to the new card type. Similarly, when an effect sets one or more of an object's subtypes, the new subtype(s) replaces any existing subtypes from the appropriate set (creature types, land types, artifact types, enchantment types, planeswalker types, or spell types). If an object's card type is removed, the subtypes correlated with that card type will remain if they are also the subtypes of a card type the object currently has; otherwise, they are also removed for the entire time the object's card type is removed. Removing an object's subtype doesn't affect its card types at all.\"",
     "reason": "Forge keeps the creature's earlier creature type (Coward) when Evolved Sleeper becomes a Human Cleric, instead of replacing its creature types."
+  },
+  {
+    "oracle": "forge",
+    "card": "Magma Pummeler",
+    "scenario": "Magma Pummeler loses its counters after both halves of a fight",
+    "cr": "CR 701.14a (https://yawgatog.com/resources/magic-rules/#R70114a): \"A spell or ability may instruct a creature to fight another creature or it may instruct two creatures to fight each other. Each of those creatures deals damage equal to its power to the other creature.\"",
+    "reason": "Watchwolf survives in Forge, which removes Magma Pummeler's +1/+1 counters as it prevents Watchwolf's half of the fight, so the Pummeler has lost deathtouch when its own half is dealt. Both halves are dealt at the same time, while it still has the counters. XMage agrees with Vellum."
   }
 ]

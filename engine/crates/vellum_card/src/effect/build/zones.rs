@@ -13,7 +13,8 @@ use crate::ids::Zone;
 /// [`Effect::ReplaceUntil`], "if a card would be put into your graveyard from anywhere this turn,
 /// exile it instead", or "until end of turn, if you would put one or more +1/+1 counters on a
 /// creature you control, put that many plus one +1/+1 counters on it instead"
-/// ([`Replacement::counters_you_put_on`]): a replacement effect of the resolving spell or ability's controller
+/// ([`Replacement::counters_you_put_on`]), or "until end of turn, if one or more tokens would be
+/// created under your control, twice that many of those tokens are created instead": a replacement effect of the resolving spell or ability's controller
 /// ([CR 614.1a]): "Effects that use the word 'instead' are replacement effects." It is a
 /// continuous effect that lasts for `duration` (see [CR 611.2]), whoever controls the permanent
 /// whose ability made it from then on. An ability that resolves twice starts two effects, and each

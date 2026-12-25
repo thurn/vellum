@@ -6,7 +6,7 @@
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 
 use vellum_card::prompt::{Place, Purpose};
-use vellum_card::{AddedToken, Prompt, Span, Types};
+use vellum_card::{AddedToken, Players, Prompt, Span, Types};
 use vellum_kernel::{Number, UnsignedNumber};
 
 use crate::bitboard::Bitboard;
@@ -42,11 +42,21 @@ pub(crate) struct Tokens<'a, L: Layout> {
 /// it is in every game without such an effect.
 pub(crate) type AddedTokens<L> = Vec<(AddedToken, <L as Layout>::Count)>;
 
+/// Whether an effect may replace token creation: a static ability of a permanent on the
+/// battlefield, or an effect that a resolved spell or ability started
+/// ([`State::lasting_replacements`]). Two ANDs in a game with neither.
+#[inline]
+fn may_replace_tokens<L: Layout>(s: &State<L>) -> bool {
+    s.replacing()
+        .is_some_and(|r| r.replaces(ReplacementKind::Tokens))
+        || s.has_lasting_replacements()
+}
+
 /// Applies the replacement effects of token creation to `proposal` and returns the number of
 /// tokens to create. The tokens of other kinds to create with them are put in `added`.
 ///
-/// Gated on [`ReplacementKind::Tokens`]: while no permanent on the battlefield replaces token
-/// creation, the proposal's count is returned after one test of [`State::replacing`].
+/// Gated on [`may_replace_tokens`]: while nothing replaces token creation, the proposal's count
+/// is returned.
 ///
 /// [`Full`] if the rewritten number does not fit in the layout, if the layout's scratch lists
 /// fill, or if a choice of order stops the run ([`super::answer`]).
@@ -56,11 +66,7 @@ pub(crate) fn tokens<L: Layout>(
     proposal: Tokens<'_, L>,
     added: &mut AddedTokens<L>,
 ) -> Result<L::Count, Full> {
-    if !game
-        .state()
-        .replacing()
-        .is_some_and(|r| r.replaces(ReplacementKind::Tokens))
-    {
+    if !may_replace_tokens(game.state()) {
         return Ok(proposal.count);
     }
     if !proposal.by_effect || proposal.count.is_zero() {
@@ -101,8 +107,7 @@ pub(crate) fn tokens_of_kinds<L: Layout>(
     counts: &mut [L::Count],
     added: &mut AddedTokens<L>,
 ) -> Result<(), Full> {
-    let replacing = game.state().replacing();
-    if !replacing.is_some_and(|r| r.replaces(ReplacementKind::Tokens)) {
+    if !may_replace_tokens(game.state()) {
         return Ok(());
     }
     let copied = copied_types(game, copied);
@@ -125,7 +130,9 @@ pub(crate) fn tokens_of_kinds<L: Layout>(
 /// applied to the sum is the sum of it applied to each, for a multiplier of tokens of some types
 /// too, since the tokens summed are of one kind. An addition ("those tokens plus an
 /// additional one") applies once per event, so it would add less to the sum, and a rewrite of
-/// another kind is not read here.
+/// another kind is not read here. The effects that resolved spells and abilities start
+/// ([`State::lasting_replacements`]) need no look, since the check of a card definition lets them
+/// only multiply tokens.
 ///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
 pub(crate) fn only_multiplied<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
@@ -219,6 +226,7 @@ impl Change {
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::PreventAndBothDrawHalf
@@ -302,7 +310,7 @@ fn replaced<L: Layout>(
             (kinds.iter()).any(|(_, types)| types.intersects(of))
                 || (added.iter()).any(|&(token, _)| types_added(t, token).intersects(of))
         };
-        let found = candidates(game.state(), t, controller, creates, applied.as_slice())?;
+        let found = candidates(game.state(), t, controller, &creates, applied.as_slice())?;
         let Some(c) = choose(
             game.state,
             game.table,
@@ -348,43 +356,46 @@ fn replaced<L: Layout>(
     Ok(())
 }
 
-/// The static abilities that apply now to tokens created under `controller`'s control and are not
-/// among `applied`, in the order of the battlefield. `creates` says whether some of the tokens
+/// Whose tokens a replacement effect of token creation applies to and what it does to their
+/// number, or none for one that does not apply. `creates` says whether some of the tokens have one
+/// of some types.
+fn counted(r: &Replacement, creates: &dyn Fn(Types) -> bool) -> Option<(Players, Change)> {
+    let Replaced::Tokens { players, of, .. } = r.replaces else {
+        return None;
+    };
+    // "One or more artifact tokens", of which the event may have none.
+    if matches!(r.rewrite, Rewrite::PlusTokenTo(of, _) if !creates(of)) {
+        return None;
+    }
+    let change = match (Change::of(r.rewrite)?, of) {
+        (Change::Multiply(_), Some(types)) if !creates(types) => return None,
+        (Change::Multiply(n), Some(types)) => Change::MultiplyOf(n, types),
+        (change, _) => change,
+    };
+    Some((players, change))
+}
+
+/// The static abilities that apply now to tokens created under `controller`'s control, in the
+/// order of the battlefield, and then the effects that resolved spells and abilities started, in
+/// the order they began, less those among `applied`. `creates` says whether some of the tokens
 /// have one of some types.
 fn candidates<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     controller: Seat,
-    creates: impl Fn(Types) -> bool,
+    creates: &dyn Fn(Types) -> bool,
     applied: &[Option<OriginIn<L>>],
 ) -> Result<Candidates<L>, Full> {
     let mut found = Candidates::<L>::default();
-    let pick = |_, a: &Ability, r: &Replacement| match *r {
-        Replacement {
-            replaces: Replaced::Tokens { players, of, .. },
-            rewrite,
-        } if a.kind() == AbilityKind::Replacement => {
-            // "One or more artifact tokens", of which the event may have none.
-            if matches!(rewrite, Rewrite::PlusTokenTo(of, _) if !creates(of)) {
-                return None;
-            }
-            let change = match (Change::of(rewrite)?, of) {
-                (Change::Multiply(n), Some(types)) => Change::MultiplyOf(n, types),
-                (change, _) => change,
-            };
-            Some((players, change))
-        }
-        _ => None,
+    let pick = |_, a: &Ability, r: &Replacement| {
+        (a.kind() == AbilityKind::Replacement)
+            .then(|| counted(r, creates))
+            .flatten()
     };
     for (slot, ability, a, (players, change)) in
         super::replacements(s, t, ReplacementKind::Tokens, pick)
     {
         if !crate::filter::is_for(&players, controller, s.controller(slot)) {
-            continue;
-        }
-        if let Change::MultiplyOf(_, of) = change
-            && !creates(of)
-        {
             continue;
         }
         let from = Origin::Ability(slot, ability);
@@ -393,6 +404,21 @@ fn candidates<L: Layout>(
         }
         crate::coverage::hit(a);
         found.push(Some(Candidate { from, change }))?;
+    }
+    // "Until end of turn, if one or more tokens would be created under your control": "you" is the
+    // player who controlled the ability, whatever has become of its source. Two of them are two
+    // effects, each of which applies once (CR 614.5).
+    for at in s.lasting_replacements() {
+        let from = Origin::Lasting(at.timestamp, at.source);
+        let Some((players, change)) =
+            super::lasting::replacement_of(t, &at).and_then(|r| counted(r, creates))
+        else {
+            continue;
+        };
+        if crate::filter::is_for(&players, controller, at.player) && !applied.contains(&Some(from))
+        {
+            found.push(Some(Candidate { from, change }))?;
+        }
     }
     Ok(found)
 }

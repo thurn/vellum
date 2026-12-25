@@ -646,8 +646,9 @@ impl Scope<'_> {
 impl Scope<'_> {
     /// An [`Effect::ReplaceUntil`]: "if a card would be put into your graveyard from anywhere
     /// this turn, exile it instead", a replacement effect (see CR 614.1a) of the controller of
-    /// the resolving spell or ability, until an end that no object bounds. Two kinds are carried
-    /// out, of objects the filter tells apart by what they are: an exile instead of a graveyard,
+    /// the resolving spell or ability, until an end that no object bounds. More tokens may be
+    /// created under your control, as "twice that many of those tokens are created instead" says.
+    /// Two other kinds are carried out, of objects the filter tells apart by what they are: an exile instead of a graveyard,
     /// and more counters on permanents, as "if you would put one or more +1/+1 counters on a
     /// creature you control, put that many plus one" says. The first may also be of permanents that
     /// an opponent controls ([`about_a_permanent`]). A multiplier of counters is refused:
@@ -669,6 +670,7 @@ impl Scope<'_> {
             return Err(Malformed::WhileSource);
         }
         let (filter, counters) = match *replacement {
+            _ if super::durations::more_tokens(replacement) => return Ok(()),
             crate::Replacement {
                 replaces: crate::Replaced::PutInto(filter, Zone::Graveyard),
                 rewrite: crate::Rewrite::ToZone(Zone::Exile),
@@ -685,7 +687,7 @@ impl Scope<'_> {
             } => (objects, true),
             _ => {
                 return Err(Malformed::NotYet(
-                    "a lasting replacement other than exile instead of a graveyard or more counters",
+                    "a lasting replacement other than exile, more counters or more tokens",
                 ));
             }
         };

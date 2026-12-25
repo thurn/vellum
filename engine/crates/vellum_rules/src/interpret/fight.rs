@@ -60,6 +60,8 @@ pub(crate) fn instruction<L: Layout>(
     let (from_first, from_second) = (power(a), power(b));
     let mut excess = Excess::new(run.game().table);
     let mut gathered = gathered(run);
+    // Counters that an ability puts or removes for the damage it prevents wait for both halves.
+    let mut prevented = crate::replacement::Prevented::while_replacing(run.state());
     let mut deal = |source, to, amount| -> Result<L::Count, Full> {
         let game = run.game();
         let to = Recipient::Permanent(to);
@@ -67,7 +69,8 @@ pub(crate) fn instruction<L: Layout>(
             return Ok(gathered.add(game, source, to, amount, 1)?.0);
         }
         let lethal = excess.lethal(game.state, game.table, source, to);
-        let (dealt, to, _) = damage::dealt(game, source, to, amount, false, false, None)?;
+        let (dealt, to, _) =
+            damage::dealt(game, source, to, amount, false, false, prevented.as_mut())?;
         excess.note(lethal, dealt, to)?;
         Ok(dealt)
     };
@@ -89,6 +92,9 @@ pub(crate) fn instruction<L: Layout>(
         damage::dealt_in_all(run.game(), second, other)?;
         one.to_u64().saturating_add(other.to_u64())
     };
+    if let Some(prevented) = prevented {
+        prevented.put(run.game())?;
+    }
     excess.keep(run);
     Outcome::of(fought, u32::try_from(dealt).map_err(|_| Full::here())?)
 }

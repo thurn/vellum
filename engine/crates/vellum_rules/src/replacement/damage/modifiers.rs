@@ -421,6 +421,12 @@ fn shown_by_its_card<L: Layout>(
 /// is then shown by its card, and a player's protection by what gives it
 /// ([`shown_by_its_card`]).
 ///
+/// An ability of the permanent that prevents the damage and removes that many counters from it
+/// ([`Change::PreventForRemoval`]) is offered after every other kind, an effect that prevents all
+/// of the damage among them: that effect spares the counters, and the player may want what
+/// triggers as they are removed. One of the permanent's own shield counters is shown by the same
+/// permanent, so it is used without asking.
+///
 /// Two redirections send the damage to different permanents, and the one applied last decides
 /// which is dealt it, so the first two are both offered. A third is offered next with whichever
 /// of them was not chosen.
@@ -437,6 +443,7 @@ pub(super) fn choose<L: Layout>(
             Change::PreventForCounters { .. } | Change::PreventForTrigger { .. }
         )
     });
+    let for_removal = found().find(|c| matches!(c.change, Change::PreventForRemoval { .. }));
     let mut redirects = found().filter(|c| matches!(c.change, Change::RedirectTo { .. }));
     let (redirect, other_redirect) = (redirects.next(), redirects.next());
     let prevention = found()
@@ -445,11 +452,13 @@ pub(super) fn choose<L: Layout>(
         .or_else(|| found().find(|c| c.change == counter))
         .filter(|_| for_counters.is_none());
     let for_draw = found().find(|c| matches!(c.change, Change::PreventForDraw { .. }));
-    if prevention.is_some() && redirect.is_none() && for_draw.is_none() {
+    if prevention.is_some() && redirect.is_none() && for_draw.or(for_removal).is_none() {
         return Ok(prevention);
     }
     let prevention = match prevention {
-        Some(c) if for_draw.is_some() => Some(shown_by_its_card(game.state(), game.table(), p, c)?),
+        Some(c) if for_draw.or(for_removal).is_some() => {
+            Some(shown_by_its_card(game.state(), game.table(), p, c)?)
+        }
         prevention => prevention,
     };
     let shield = found()
@@ -468,6 +477,7 @@ pub(super) fn choose<L: Layout>(
         plus,
         least,
         for_counters,
+        for_removal,
         redirect,
         other_redirect,
     ];

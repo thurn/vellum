@@ -145,6 +145,7 @@ pub(super) fn resolve_sequence<L: Layout>(
             } => {
                 if !amount_is_invariant(&amt)
                     || replaces.replaces(ReplacementKind::Tokens)
+                    || s.has_lasting_replacements()
                     || t.listens_anywhere().hears(EventKind::Tokens)
                 {
                     return Ok(BatchOutcome::PeelOne);

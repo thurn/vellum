@@ -4261,5 +4261,16 @@
     "diff": [
       "Arcane Bombardment: whenever you cast your first instant or sorcery spell each turn , [-exile-] {+choose+} an instant or sorcery card {+in your graveyard+} at random [-from your graveyard-] . [-then-] {+exile it .+} copy [-each card-] {+the cards+} exiled with ~ . you may cast any number of the copies without paying their mana costs ."
     ]
+  },
+  "Kaya, Geist Hunter": {
+    "reason": "wording",
+    "note": "The renderer says \"exile all graveyards, then create that many\" tokens, which counts the cards the instruction before exiled, as Oracle's \"for each card exiled this way\" does.",
+    "missing": [
+      "card",
+      "exiled"
+    ],
+    "extra": [
+      "many"
+    ]
   }
 }

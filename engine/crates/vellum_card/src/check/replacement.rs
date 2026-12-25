@@ -132,7 +132,7 @@ impl Scope<'_> {
                 | Rewrite::MayCreateCopiesOf(Objects::AttachedTo) => Ok(()),
                 Rewrite::MayCreateCopiesOf(_) => Err(Malformed::Copy),
                 Rewrite::PlusAmount(amount) | Rewrite::AtLeast(amount) => self.amount(amount),
-                Rewrite::PreventAndTrigger(then) => {
+                Rewrite::PreventAndTrigger(then) | Rewrite::PreventAndRemoveCounters(_, then) => {
                     if matches!(replacement.replaces, Replaced::DamageToThis)
                         && super::prevention::reflexive(self.face, then)
                     {
@@ -141,6 +141,16 @@ impl Scope<'_> {
                         Err(Malformed::PreventionRider)
                     }
                 }
+                Rewrite::EntersWithCounters(
+                    _,
+                    amount @ (Amount::Times(_, Amount::Count(objects))
+                    | Amount::Most(crate::Players::EachPlayer, Amount::Count(objects))),
+                ) if matches!(replacement.replaces, Replaced::ThisEnters)
+                    && matches!(
+                        objects,
+                        Objects::All { zone: Zone::Battlefield, .. }
+                            | Objects::Other(Objects::All { zone: Zone::Battlefield, .. })
+                    ) => self.amount(amount),
                 Rewrite::EntersWithCounters(_, Amount::TimesKicked) => self.kicked_counters(),
                 // "For each opponent who lost life this turn": its players and condition.
                 Rewrite::EntersWithCounters(_, amount @ Amount::PlayersWho(..)) => {

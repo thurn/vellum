@@ -38,6 +38,13 @@ was not found and fixed in the same session. Newest first.
   Guard: `a_tapped_toad_is_sacrificed_for_two_kinds_of_mana` in
   `engine/crates/vellum_search/tests/all/payment_references.rs`, and the check
   of the cached funds against the reference that every fuzzed game makes.
+- When two creatures fought and an ability of the second prevented the damage to
+  it and changed its counters, the counters changed before the second creature
+  dealt its own damage, so it could lose or gain a keyword too early. The fight
+  finished the prevention effects of each half on its own. It now keeps them for
+  both halves, as every other damage dealt at once does. Guard: the scenario
+  "Magma Pummeler loses its counters after both halves of a fight"; no type says
+  which damage is dealt at the same time.
 
 - When a cost with Phyrexian symbols gained a symbol of another color, such as a
   {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A
@@ -46,6 +53,7 @@ was not found and fixed in the same session. Newest first.
   too. Guard: `adding_symbols_of_another_color_keeps_the_color` in
   `vellum_card/src/mana/phyrexian.rs`, and both ways to add two costs take their
   hybrid symbols from `ManaCost::hybrid_plus`.
+
 - A two-player Doomsday game allocated on the heap once, where the search's
   games must allocate nothing. A batch of more than 20 cards is put in order
   with the rules crates' shared sort, `vellum_kernel::sorting`, which built a

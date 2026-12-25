@@ -246,8 +246,9 @@ pub(super) fn entering<L: Layout>(
                 &amount @ (Amount::Tally(..)
                 | Amount::PlayersWho(..)
                 | Amount::Greatest(..)
-                // What was spent of one color on the spell still in this slot, halved for
-                // each pair and multiplied: the check admits no other product here.
+                // Count the battlefield before this permanent enters, including when
+                // comparing players' counts. A product can also count pairs of mana spent.
+                | Amount::Most(..)
                 | Amount::Times(..)
                 | Amount::DividedBy { .. }
                 | Amount::Count(
@@ -349,6 +350,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::PreventAndBothDrawHalf
@@ -561,6 +563,7 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::PreventAndBothDrawHalf
@@ -744,6 +747,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::PreventAndBothDrawHalf

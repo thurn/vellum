@@ -43,7 +43,8 @@ impl<L: Layout> Policy<'_, L> {
                 Some(Rewrite::AtLeast(_)) => -1,
                 None => 3,
                 // It deals nothing, but has the player mill what a shield did not prevent.
-                Some(Rewrite::PreventAndMill(_)) => 2,
+                // Or it takes counters that a shield would spare.
+                Some(Rewrite::PreventAndMill(_) | Rewrite::PreventAndRemoveCounters(..)) => 2,
                 // It deals nothing, and the player draws.
                 Some(Rewrite::PreventAndBothDrawHalf) => 4,
                 Some(Rewrite::Multiply(_)) => 1,
@@ -79,7 +80,9 @@ impl<L: Layout> Policy<'_, L> {
                 )
                 | (
                     Replaced::DamageToThis,
-                    rewrite @ (Rewrite::PreventAndAddCounters(_) | Rewrite::PreventAndTrigger(_)),
+                    rewrite @ (Rewrite::PreventAndAddCounters(_)
+                    | Rewrite::PreventAndRemoveCounters(..)
+                    | Rewrite::PreventAndTrigger(_)),
                 ) => Some(rewrite),
                 _ => None,
             })

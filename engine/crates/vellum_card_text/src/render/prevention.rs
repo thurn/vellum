@@ -485,13 +485,26 @@ impl Ctx {
     /// The clause of an [`crate::Effect::ReplaceUntil`]: "if a card would be put into your
     /// graveyard from anywhere this turn, exile it instead", or "until end of turn, if you would
     /// put one or more +1/+1 counters on a creature you control, put that many plus one +1/+1
-    /// counters on it instead".
+    /// counters on it instead", or "until end of turn, if one or more tokens would be created under
+    /// your control, twice that many of those tokens are created instead".
     pub(super) fn lasting_replacement(
         &mut self,
         replacement: &Replacement,
         duration: Duration,
     ) -> String {
         let prefix = self.duration_prefix(duration);
+        if let (Replaced::Tokens { .. }, Rewrite::Multiply(n)) =
+            (replacement.replaces, replacement.rewrite)
+        {
+            let times = match n {
+                2 => "twice".to_owned(),
+                n => format!("{} times", number(n)),
+            };
+            return format!(
+                "{prefix}if one or more tokens would be created under your control, {times} that \
+                 many of those tokens are created instead"
+            );
+        }
         if let Replaced::Counters { .. } = replacement.replaces {
             let count = super::replacements::Count::of(replacement.rewrite);
             let clause = self.replaced_number(replacement.replaces, count);
