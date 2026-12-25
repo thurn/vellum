@@ -381,6 +381,7 @@ fn deal_to_player<L: Layout>(
     // Read before the damage is noted, which may make the layer results stale.
     let loses_life = !infect && rule_change::life_can_change(game.state, game.table, player);
     if game.table.can_either(
+        // [`Capability::DamageToPlayersBySource`] comes with it.
         Capability::DealtDamageThisTurn,
         Capability::CombatDamageDealt,
     ) {

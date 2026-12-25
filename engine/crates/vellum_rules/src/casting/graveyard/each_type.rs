@@ -18,7 +18,6 @@ use vellum_kernel::chosen::CARD_TYPES;
 use super::permitter;
 use crate::bitboard::Bitboard;
 use crate::card::{ChosenKind, Face, Prompt, Purpose};
-use crate::casting::costs::x_range_start;
 use crate::casting::steps::top;
 use crate::continuous::rule_change;
 use crate::decision::Decision;
@@ -151,7 +150,7 @@ fn open_for_top<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Types {
         return Types::NONE;
     };
     let face = t.def(card).face(face);
-    let x = x_range_start(face, entry.costs(), t.keyed_grants(), false).unwrap_or(0);
+    let x = super::least_x(s, t, player, face, entry.costs());
     if s.cast_from_graveyard_by(object).is_some() || permitter(s, t, player, face, x).is_some() {
         return Types::NONE;
     }

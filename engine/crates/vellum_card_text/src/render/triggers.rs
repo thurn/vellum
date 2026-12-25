@@ -139,6 +139,7 @@ impl Ctx {
             | TriggerEvent::DiesTotalingPower
             | TriggerEvent::Leaves
             | TriggerEvent::LeavesWithoutDying
+            | TriggerEvent::ReturnedToHand
             | TriggerEvent::ExiledToCraft
             | TriggerEvent::Attacks
             | TriggerEvent::AttacksBattle
@@ -561,6 +562,7 @@ impl Ctx {
             | TriggerEvent::BecomesAttached { .. }
             | TriggerEvent::ControlChanges { .. }
             | TriggerEvent::LeavesWithoutDying
+            | TriggerEvent::ReturnedToHand
             | TriggerEvent::ExiledToCraft
             | TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTapped
@@ -721,6 +723,8 @@ impl Ctx {
                 "leave the battlefield without dying".to_owned()
             }
             TriggerEvent::LeavesWithoutDying => "leaves the battlefield without dying".to_owned(),
+            TriggerEvent::ReturnedToHand if trigger.batched => "are returned to hand".to_owned(),
+            TriggerEvent::ReturnedToHand => "is returned to hand".to_owned(),
             TriggerEvent::ExiledToCraft => {
                 "is exiled from the battlefield while you're activating a craft ability".to_owned()
             }

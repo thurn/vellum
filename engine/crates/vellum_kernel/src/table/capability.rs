@@ -687,8 +687,7 @@ vellum_card::bit_kinds! {
         /// permanent its ability triggered on ([`vellum_card::Filter::AttachedTo`]), so what is
         /// attached to a permanent is remembered as it leaves the battlefield.
         ReadsFormerAttachments = 161,
-        /// A face has more than one restricted mana ability, as Steelswarm Operator does, so a
-        /// payment picks the one whose restriction accepts it.
+        /// A face has several restricted mana abilities: a payment picks one that accepts it.
         SeveralRestrictedAbilities = 162,
         /// A permanent reads the mana spent to cast it as it enters: for the counters it enters
         /// with, as Dyadrine, Synthesis Amalgam does, for whether it enters with them, as
@@ -712,8 +711,7 @@ vellum_card::bit_kinds! {
         /// An effect protects the next spell a player casts
         /// ([`vellum_card::KeywordEffect::NextSpellCantBeCountered`]).
         ProtectsNextSpell = 167,
-        /// An effect gives a card in a graveyard harmonize
-        /// ([`vellum_card::GraveyardKeyword::Harmonize`]).
+        /// An effect gives a graveyard card [`vellum_card::GraveyardKeyword::Harmonize`].
         GivesHarmonize = 170,
         /// A card grants a mana ability whose mana is restricted
         /// ([`crate::table::is_restricted_grant`]), as Mm'menon, the Right Hand does, so a
@@ -741,18 +739,15 @@ vellum_card::bit_kinds! {
         /// locked doors: an entering one is given its face by the half cast, and a priority
         /// decision looks for a door to unlock.
         Rooms = 179,
-        /// A spell's ability asks whether a condition held as the spell was cast
-        /// ([`Condition::AsCast`]), so such a spell remembers it as it becomes cast
-        /// ([`crate::Memo::HeldAsCast`]).
+        /// A spell's ability asks what was so "as you cast this spell", so such a spell remembers
+        /// it as it becomes cast ([`crate::Memo::HeldAsCast`], [`crate::Memo::AmountAsCast`]).
         HeldAsCast = 182,
         /// A card asks which creatures crewed or saddled its source this turn
         /// ([`vellum_card::Filter::CrewedOrSaddledThisThisTurn`]), so each creature tapped for
         /// such a cost remembers what for ([`crate::Memo::Mounted`]).
         ReadsMountedBy = 184,
         /// An ability triggers as its object becomes a target "for the first time each turn", as
-        /// valiant does ([`vellum_card::Ability::first_time_each_turn`]), so each permanent
-        /// remembers for the turn the players whose spells and abilities targeted it
-        /// ([`crate::Memo::TargetedBy`]).
+        /// valiant does, so each permanent remembers who targeted it ([`crate::Memo::TargetedBy`]).
         TargetedThisTurn = 185,
         /// An effect lasts "until the next end step" ([`vellum_card::Duration::UntilNextEndStep`]),
         /// so the beginning of every end step ends such effects.
@@ -855,6 +850,8 @@ vellum_card::bit_kinds! {
         NoncreatureSpellTypesCast = 224,
         /// A card asks whether a permanent was dealt noncombat damage ([`crate::Memo::NoncombatDamaged`]).
         NoncombatDamaged = 226,
+        /// A card asks how much damage it dealt a player ([`crate::State::damage_dealt_to`]).
+        DamageToPlayersBySource = 227,
     }
     numbers below Capabilities::BITS;
 }

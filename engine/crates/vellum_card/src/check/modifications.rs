@@ -2,6 +2,7 @@
 //! effect, and those every continuous effect checks.
 
 use super::{Checked, LayerSpec, Malformed, Scope, both};
+use crate::Amount;
 use crate::HandSize;
 use crate::Keywords;
 use crate::continuous::{
@@ -224,6 +225,10 @@ impl Scope<'_> {
         if let Governed::CastSpells(filter) = rule.what
             && matches!(rule.when, When::Never)
         {
+            // Read as the effect begins, so only a triggered ability has the spell to read.
+            if filter.is_mana_value_of_that_spell() {
+                return self.amount(&Amount::ManaValue(Objects::TriggeredOn));
+            }
             return self.check_cast_limits(&filter);
         }
         Ok(())
@@ -267,6 +272,14 @@ impl Scope<'_> {
                 ..self
             }
             .amount(amount);
+        }
+        // Nothing reads any other amount of a spell yet to be cast.
+        if let Filter::Stat {
+            value: value @ StatValue::Amount(_),
+            ..
+        } = filter
+        {
+            return Err(Malformed::StatValue(*value));
         }
         if let Filter::All(filters) | Filter::AnyOf(filters) = filter {
             if filter.stat_values() > 1 {

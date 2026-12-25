@@ -121,6 +121,8 @@ impl Scope<'_> {
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::DamageTakenThisTurn(_)
+            | Amount::DamageDealtByThisToPlayerThisTurn(_)
+            | Amount::AsCast(_)
             | Amount::ColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::X
@@ -316,6 +318,7 @@ impl Scope<'_> {
             | Amount::Speed(players)
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
+            | Amount::DamageDealtByThisToPlayerThisTurn(players)
             | Amount::Party(players) => self.players(players),
             Amount::Tally(_, crate::Tally::NoncombatDamage(crate::ManaColor::Colorless), _) => {
                 Err(Malformed::Tally)
@@ -387,6 +390,7 @@ impl Scope<'_> {
             Amount::DamageTakenThisTurn(_) => Err(Malformed::NotYet(
                 "Amount::DamageTakenThisTurn of anything but Objects::This",
             )),
+            Amount::AsCast(amount) => self.amount_as_cast(amount),
             // `instruction.rs` checks the one place it is legal, as it does the next.
             Amount::OfEach(_) => Err(Malformed::NotYet(
                 "Amount::OfEach outside the count of Effect::AddCounters",

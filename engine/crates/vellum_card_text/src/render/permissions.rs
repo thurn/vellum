@@ -401,7 +401,8 @@ impl Ctx {
         {
             return vec![self.cant_gain_life(rule.players, Some(duration))];
         }
-        vec![self.lasting_change(rule, duration)]
+        let stopped = self.stops_that_mana_value(rule, duration);
+        vec![stopped.unwrap_or_else(|| self.lasting_change(rule, duration))]
     }
 
     /// "Until end of turn, [change]", and "you have no maximum hand size for the rest of the

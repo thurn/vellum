@@ -180,6 +180,7 @@ impl<L: Layout> State<L> {
                 | Memo::ModeChosen { .. }
                 | Memo::CastRank(..)
                 | Memo::HeldAsCast(_)
+                | Memo::AmountAsCast(..)
                 | Memo::SpellTakenFrom(_)
                 | Memo::PhyrexianLife(_)
                 | Memo::FirstCast(..)

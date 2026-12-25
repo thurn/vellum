@@ -4,16 +4,18 @@
 
 use core::cell::Cell;
 
-use vellum_card::{Ability, Behavior, CardDef, Effect, Objects};
+use vellum_card::{Ability, Behavior, CardDef, Effect, Governed, Objects};
 
 #[cfg(doc)]
-use super::Evaluate;
+use super::{Evaluate, Filter};
 use super::{direct_equals_amount, equals_amount};
 
 /// Whether every comparison "equal to" an amount ([`equals_amount`]) on `def` appears as a single direct term of a cast
 /// trigger's subject filter, of the filter of a search, or of the set a "destroy each" instruction
-/// names. Only the cast-trigger matcher, the search instructions and the resolution's reading of a
-/// set evaluate its amount; everywhere else [`Evaluate::matches_x`] would silently compare against `x` (usually 0).
+/// names, or is the spells that an effect stops players casting
+/// ([`Filter::is_mana_value_of_that_spell`]), whose number is kept as the effect begins. Only the
+/// cast-trigger matcher, the search instructions and the resolution's reading of a set evaluate
+/// its amount; everywhere else [`Evaluate::matches_x`] would silently compare against `x` (usually 0).
 pub(crate) fn reads_mana_value_of(def: &CardDef) -> bool {
     let mut total = 0usize;
     def.filters(&mut |filter| {
@@ -28,6 +30,7 @@ pub(crate) fn reads_mana_value_of(def: &CardDef) -> bool {
     for face in def.faces {
         for ability in face.abilities.iter().chain(face.grants) {
             allowed += instructions_for_amount(ability);
+            allowed += stops_that_mana_value(ability);
             allowed += (ability.targets().iter())
                 .map(|spec| direct_equals_amount(&spec.filter))
                 .sum::<usize>();
@@ -54,6 +57,21 @@ pub(crate) fn reads_mana_value_of(def: &CardDef) -> bool {
         }
     }
     allowed == total
+}
+
+/// How many rule changes of `ability` stop players casting spells "with the same mana value as that
+/// spell".
+fn stops_that_mana_value(ability: &Ability) -> usize {
+    let mut found = 0;
+    let counted: Result<(), core::convert::Infallible> = ability.try_for_each_rule(|rule| {
+        if let Governed::CastSpells(filter) = rule.what
+            && filter.is_mana_value_of_that_spell()
+        {
+            found += 1;
+        }
+        Ok(())
+    });
+    counted.map_or(0, |()| found)
 }
 
 /// How many comparisons "equal to" an amount are terms of what the searches of `ability` find,

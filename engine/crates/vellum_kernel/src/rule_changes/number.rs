@@ -112,6 +112,15 @@ fn number_for(
         return Err(Unchecked::Filter);
     }
     match (is_static, of_players) {
+        // A static ability has no spell it triggered on, and keeps no number.
+        (true, _)
+            if matches!(
+                rule.what,
+                Governed::CastSpells(filter) if filter.is_mana_value_of_that_spell()
+            ) =>
+        {
+            Err(Unchecked::Rule)
+        }
         // A static ability has no target, and no event names a player for it.
         (true, _)
             if matches!(

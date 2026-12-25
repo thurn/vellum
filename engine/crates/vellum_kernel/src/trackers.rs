@@ -40,7 +40,8 @@ mod places;
 mod tally;
 mod this_combat;
 
-pub(crate) use as_cast::{AS_CAST_CONDITIONS, AsCast};
+pub use as_cast::AskedAsCast;
+pub(crate) use as_cast::{AS_CAST_QUESTIONS, AsCast};
 pub use kinds::{Count, GameFlag, Tracker, TurnFlag};
 pub(crate) use places::HistoryFilters;
 pub use places::{

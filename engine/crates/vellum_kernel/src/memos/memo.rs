@@ -34,27 +34,23 @@ pub enum Memo<L: Layout = Small> {
     /// or more cards and an ability printed on it that refers either to 'the exiled cards'
     /// or to cards 'exiled with [this object],' these abilities are linked."
     ///
-    /// It names one object, by its slot and incarnation ([`Link`]): the card stays exiled with
-    /// that object after the object has left its zone or ceased to exist, for an ability of
-    /// it still on the stack, and is never exiled with a new object in the same slot.
+    /// It names one object ([`Link`]): the card stays exiled with it after it has left its zone or
+    /// ceased to exist, and is never exiled with a new object in the same slot.
     ExiledWith(Link<L>),
     /// The card in exile was exiled until this permanent leaves the battlefield, which
     /// returns it
     /// (see [CR 610.3](https://yawgatog.com/resources/magic-rules/#R6103)): "Some one-shot
     /// effects cause an object to change zones 'until' a specified event occurs."
     ///
-    /// It names one object, by its slot and incarnation ([`Link`]): a new permanent in the
-    /// same slot (see [CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)) is never
+    /// It names one object ([`Link`]): a new permanent in the same slot (see CR 400.7) is never
     /// the one the card waits for, even if the card was not returned as the old one left.
     ExiledUntil(Link<L>),
     /// The value the permanent chose as it entered: a color, a creature type or a card name
     /// (see [CR 614.12a](https://yawgatog.com/resources/magic-rules/#R61412a)): "If a replacement
     /// effect that modifies how a permanent enters the battlefield requires a choice, that
-    /// choice is made before the permanent enters the battlefield." Not a copiable value
-    /// (see [CR 707.2](https://yawgatog.com/resources/magic-rules/#R7072)): "Other effects
-    /// (including type-changing and text-changing effects), status, counters, and stickers
-    /// are not copied." A copy of the permanent makes its own choice as it enters, and a
-    /// permanent that becomes a copy keeps this one.
+    /// choice is made before the permanent enters the battlefield." It is no copiable value (see
+    /// CR 707.2): a copy of the permanent makes its own choice as it enters, and a permanent that
+    /// becomes a copy keeps this one.
     Chosen(ChosenValue<L>),
     /// The card the permanent really is, at this game index, while a copy effect gives it the
     /// values of another ([`crate::effects::copy`]): its definition field names the one it
@@ -67,10 +63,9 @@ pub enum Memo<L: Layout = Small> {
     Really(L::Card),
     /// The permanent was put onto the battlefield by an ability of this object, whose other
     /// abilities refer to it: an Aura's "enchant creature put onto the battlefield with this
-    /// Aura", and its "that creature" once the Aura has left. It names one object, by its slot and
-    /// incarnation ([`Link`]), as [`Memo::ExiledWith`] does: an ability of the Aura still on
-    /// the stack after the Aura left finds the permanent, and a new object in the Aura's slot
-    /// (see [CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)) never does.
+    /// Aura", and its "that creature" once the Aura has left. It names one object ([`Link`]), as
+    /// [`Memo::ExiledWith`] does: an ability of the Aura still on the stack after the Aura left
+    /// finds the permanent, and a new object in the Aura's slot (see CR 400.7) never does.
     PutOntoBattlefieldWith(Link<L>),
     /// The phased-out permanent phased out under this player's control, who is not the player
     /// who put it onto the battlefield: it phases in during that player's untap step
@@ -94,15 +89,11 @@ pub enum Memo<L: Layout = Small> {
     /// over it, and stays a face-down component of the merged permanent, which only these
     /// players know (see [CR 731.2e]): "If a merged permanent contains face-up and face-down
     /// components, the permanent's status is determined by its topmost component." The
-    /// merged permanent itself is face up and every player knows it, so its slot is known to
-    /// all ([`State::knows`]); this says who knows the card behind it
-    /// ([`State::knows_card_really_is`]). It is revealed as the permanent leaves the
-    /// battlefield (see [CR 708.9]): "If a face-down permanent or a face-down component of a
-    /// merged permanent moves from the battlefield to any other zone, its owner must reveal
-    /// it to all players as they move it."
+    /// merged permanent itself is face up, so its slot is known to all ([`State::knows`]); this
+    /// says who knows the card behind it ([`State::knows_card_really_is`]). It is revealed as the
+    /// permanent leaves the battlefield (see CR 708.9).
     ///
     /// [CR 731.2e]: https://yawgatog.com/resources/magic-rules/#R7312e
-    /// [CR 708.9]: https://yawgatog.com/resources/magic-rules/#R7089
     FaceDownUnder(PlayerSet),
     /// The card was under the merged or melded permanent whose own card this is when that
     /// permanent was exiled, and the two went to exile together. It names that card in exile
@@ -494,12 +485,14 @@ pub enum Memo<L: Layout = Small> {
     /// knows it. It is no copiable value, so a copy starts with none.
     NotedType(u8),
     /// The creature was declared as an attacker attacking a battle this turn
-    /// ([`vellum_card::Condition::AttackedBattleThisTurn`]). The layers read it. Written only in a
-    /// game with [`crate::Capability::AttackedBattle`], and ended as the next turn begins
-    /// ([`State::note_attacked_battle`]).
+    /// ([`State::note_attacked_battle`]). The layers read it. Written only in a game with
+    /// [`crate::Capability::AttackedBattle`], and ended as the next turn begins.
     AttackedBattle,
     /// Dealt noncombat damage this turn: only with [`crate::Capability::NoncombatDamaged`].
     NoncombatDamaged,
+    /// How much, never 0, a [`vellum_card::Amount::AsCast`] of this spell's face was, by its bit
+    /// ([`crate::GameTable::asked_as_cast`]). Kept as [`Memo::HeldAsCast`] is.
+    AmountAsCast(u8, L::Count),
 }
 
 impl<L: Layout> Memo<L> {
@@ -529,6 +522,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CastFrom(_)
             | Memo::EnteredFrom(_)
             | Memo::TributePaid
+            | Memo::AmountAsCast(..)
             | Memo::HeldAsCast(_) => Kinds::CAST,
             Memo::ClassLevel(_) => Kinds::CLASS_LEVEL,
             Memo::Solved
@@ -664,6 +658,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Spliced(_)
             | Memo::CastRank(..)
             | Memo::HeldAsCast(_)
+            | Memo::AmountAsCast(..)
             | Memo::SpellTakenFrom(_)
             | Memo::SoleTarget(_)
             | Memo::PhyrexianLife(_) => Zone::Stack,
@@ -761,6 +756,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Met(..)
             | Memo::FirstEntry(..)
             | Memo::HeldAsCast(_)
+            | Memo::AmountAsCast(..)
             | Memo::SpellTakenFrom(_)
             | Memo::PhyrexianLife(_) => false,
         }
@@ -832,6 +828,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Met(..)
             | Memo::FirstEntry(..)
             | Memo::HeldAsCast(_)
+            | Memo::AmountAsCast(..)
             | Memo::CrewedByKinds(_)
             | Memo::SpellTakenFrom(_)
             | Memo::PhyrexianLife(_) => None,

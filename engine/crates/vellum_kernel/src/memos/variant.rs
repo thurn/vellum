@@ -18,6 +18,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ColorSpent(_, x)
             | Memo::ManaSpentFrom(_, x)
             | Memo::DamageTaken(x)
+            | Memo::AmountAsCast(_, x)
             | Memo::Kicked(x)
             | Memo::Devoured(x) => !x.is_zero(),
             Memo::ClassLevel(level) => level > 1,
@@ -157,6 +158,7 @@ impl<L: Layout> Memo<L> {
             (Memo::LorePutBy(a), Memo::LorePutBy(b))
             | (Memo::TargetedBy(a), Memo::TargetedBy(b)) => a == b,
             (Memo::Resolutions(a, _), Memo::Resolutions(b, _))
+            | (Memo::AmountAsCast(a, _), Memo::AmountAsCast(b, _))
             | (Memo::Met(_, a), Memo::Met(_, b)) => a == b,
             (Memo::CastFromGraveyard(a), Memo::CastFromGraveyard(b)) => a == b,
             (Memo::AbilityUsedThisTurn(a), Memo::AbilityUsedThisTurn(b))
@@ -267,6 +269,7 @@ impl<L: Layout> Memo<L> {
             Memo::FirstCast(caster, kinds) => Memo::FirstCast(caster, number(kinds)),
             Memo::FirstEntry(under, kinds) => Memo::FirstEntry(under, number(kinds)),
             Memo::HeldAsCast(held) => Memo::HeldAsCast(held),
+            Memo::AmountAsCast(asked, amount) => Memo::AmountAsCast(asked, number(amount)),
             Memo::SpellTakenFrom(player) => Memo::SpellTakenFrom(player),
             Memo::CrewedByKinds(kinds) => Memo::CrewedByKinds(number(kinds)),
             Memo::PhyrexianLife(symbols) => Memo::PhyrexianLife(symbols),

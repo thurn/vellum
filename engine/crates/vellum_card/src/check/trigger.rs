@@ -86,8 +86,15 @@ pub(super) const fn check(ability: &Ability) -> Checked {
             Ok(())
         };
     }
-    if trigger.delayed && matches!(trigger.event, TriggerEvent::LeavesWithoutDying) {
-        return Err(Malformed::NotYet("a delayed \"leaves without dying\""));
+    if trigger.delayed
+        && matches!(
+            trigger.event,
+            TriggerEvent::LeavesWithoutDying | TriggerEvent::ReturnedToHand
+        )
+    {
+        return Err(Malformed::NotYet(
+            "a delayed \"leaves without dying\" or \"is returned to hand\"",
+        ));
     }
     // Each tap is matched by itself, so only the limit keeps "one or more" to one trigger for all
     // that one instruction taps (see CR 603.2c): "An ability triggers only once each time its
@@ -130,6 +137,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 | TriggerEvent::DiesOrExiled
                 | TriggerEvent::Leaves
                 | TriggerEvent::LeavesWithoutDying
+                | TriggerEvent::ReturnedToHand
                 | TriggerEvent::Sacrifices
                 | TriggerEvent::PutIntoGraveyard { .. }
                 | TriggerEvent::LeavesGraveyard

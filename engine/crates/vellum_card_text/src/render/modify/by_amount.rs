@@ -126,6 +126,12 @@ impl Ctx {
                 self.amount(toughness)
             );
         }
+        // "-1/-1 for each modified creature you controlled as you cast this spell".
+        if let Amount::AsCast(of) = power {
+            let raised = self.raised_pt_by(*of, *of);
+            let raised = raised.replacen(" you control", " you controlled", 1);
+            return format!("{raised} as you cast this spell");
+        }
         if let Amount::Count(objects) = power {
             return format!("+1/+1 for each {}", self.one_of_counted(*objects));
         }

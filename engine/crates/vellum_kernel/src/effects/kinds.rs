@@ -53,7 +53,7 @@ impl<L: Layout> Payload<L> {
             Payload::Damage(_) => Kinds::DAMAGE,
             Payload::EntersWith(..) => Kinds::ENTERS_WITH,
             Payload::Replacing(_) => Kinds::REPLACING,
-            Payload::DamageSource(_) => Kinds::DAMAGE_SOURCE,
+            Payload::DamageSource(_) | Payload::DamageToPlayer(..) => Kinds::DAMAGE_SOURCE,
             Payload::CardAbility(_) => Kinds::CARD_ABILITY,
         }
     }

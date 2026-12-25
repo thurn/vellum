@@ -526,6 +526,7 @@ impl Ctx {
         if let Some(said) = (self.puts_what_was_put_there(onto))
             .or_else(|| self.return_each_from_your_graveyard(onto, tapped))
             .or_else(|| self.put_itself_onto(onto, tapped))
+            .or_else(|| self.return_all_exiled_but_this(onto, tapped))
         {
             return said;
         }

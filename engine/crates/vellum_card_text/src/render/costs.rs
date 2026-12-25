@@ -3,6 +3,7 @@
 
 mod blight;
 mod counters;
+mod exiles;
 
 use blight::blight_chosen;
 pub(super) use blight::blight_reminder;
@@ -350,6 +351,9 @@ impl Ctx {
             && let Some(rest) = rest.strip_prefix("exile ")
         {
             actions = vec![format!("{this} and {rest}")];
+        }
+        if let Some(both) = self.this_and_others_exiled(cost.parts(), &actions) {
+            actions = vec![both];
         }
         actions
     }

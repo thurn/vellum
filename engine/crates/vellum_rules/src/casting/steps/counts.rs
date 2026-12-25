@@ -4,6 +4,7 @@
 
 use vellum_kernel::Number as _;
 use vellum_kernel::memos::Memo;
+use vellum_kernel::trackers::AskedAsCast;
 
 use crate::continuous::layers;
 use crate::fixed::Full;
@@ -108,8 +109,8 @@ pub(super) fn count_spell<L: Layout>(
 }
 
 /// Has the spell in `slot`, just cast as `face` of `card`, remember which of the conditions that
-/// face asks "as you cast this spell" hold now (see [CR 601.2i]): "the spell becomes cast." Its
-/// costs have been paid, so a permanent sacrificed for one is gone.
+/// face asks "as you cast this spell" hold now, and how much the amounts it asks for are (see
+/// [CR 601.2i]): "the spell becomes cast." Its costs have been paid, so a permanent sacrificed for one is gone.
 ///
 /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
 #[cold]
@@ -123,9 +124,18 @@ fn remember_held<L: Layout>(
     face: vellum_card::FaceIx,
 ) -> Result<(), Full> {
     let mut held = 0;
-    for (bit, condition) in t.asked_as_cast::<L>(card, face) {
-        if crate::interpret::holds_for(s, t, slot, caster, condition) {
-            held |= bit;
+    for (bit, question) in t.asked_as_cast::<L>(card, face) {
+        match question {
+            AskedAsCast::Held(condition) => {
+                if crate::interpret::holds_for(s, t, slot, caster, condition) {
+                    held |= bit;
+                }
+            }
+            AskedAsCast::Amount(amount) => {
+                let amount = crate::interpret::amount_for(s, t, slot, caster, *amount)?;
+                let amount = L::Count::try_from_u64(amount.into()).ok_or(Full::here())?;
+                s.remember_amount_as_cast(slot, bit, amount)?;
+            }
         }
     }
     s.remember_held_as_cast(slot, held)

@@ -222,6 +222,13 @@ impl Ctx {
             Amount::ExcessDamage(objects) if n == 1 && comparison == Comparison::AtLeast => {
                 Some(self.dealt_excess_damage(objects))
             }
+            // "If it has dealt 10 or more damage to that player this turn".
+            Amount::DamageDealtByThisToPlayerThisTurn(players)
+                if comparison == Comparison::AtLeast =>
+            {
+                let to = self.player(players);
+                Some(format!("it has dealt {n} or more damage to {to} this turn"))
+            }
             Amount::Fewest(players, inner) => {
                 super::fewest::fewest_has(players, *inner, comparison, n)
             }
@@ -293,6 +300,8 @@ impl Ctx {
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::DamageTakenThisTurn(_)
+            | Amount::DamageDealtByThisToPlayerThisTurn(_)
+            | Amount::AsCast(_)
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
             | Amount::ManaSpentOnEntrants => None,

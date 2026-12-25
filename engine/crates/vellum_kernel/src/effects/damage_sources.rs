@@ -1,7 +1,10 @@
 //! What dealt damage this turn: "three or more sources you controlled dealt damage this turn",
-//! "a creature that dealt damage this turn".
+//! "a creature that dealt damage this turn". And how much a source has dealt a player: "if it has
+//! dealt 10 or more damage to that player this turn", one entry on the player who was dealt it
+//! with the payload [`Payload::DamageToPlayer`], written only in a game with
+//! [`crate::Capability::DamageToPlayersBySource`].
 //!
-//! Each is one entry on the player who controlled the source, with the payload
+//! Each source is one entry on the player who controlled the source, with the payload
 //! [`Payload::DamageSource`]. It names the source as it was when it dealt the damage, so it
 //! outlives a source that leaves, and a permanent that returns is another source (see CR 400.7).
 //! The entries end as the next turn begins and not in the cleanup step, where a source may still
@@ -11,7 +14,7 @@
 
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Layout, Queue as _};
+use crate::layout::{Layout, Number as _, Queue as _};
 use crate::object::ObjectRef;
 use crate::state::State;
 use crate::store::Duration;
@@ -44,6 +47,49 @@ impl<L: Layout> State<L> {
         (self.effects.of(Kinds::DAMAGE_SOURCE).iter())
             .any(|e| e.payload == Payload::DamageSource(object))
     }
+
+    /// Adds `amount` to the damage that `source` has dealt `player` this turn. [`Full`] if the
+    /// Effects store has no room for a first entry, or the sum is past what `L` counts.
+    pub fn note_damage_to_player(
+        &mut self,
+        source: ObjectRef<L>,
+        player: Seat,
+        amount: L::Count,
+    ) -> Result<(), Full> {
+        for e in self.effects.entries.as_mut_slice() {
+            if let Payload::DamageToPlayer(dealer, dealt) = &mut e.payload
+                && *dealer == source
+                && e.affected == Affects::Player(player)
+            {
+                *dealt = dealt.checked_add(amount).ok_or(Full::here())?;
+                return Ok(());
+            }
+        }
+        self.start_effect(
+            self.card(source.slot),
+            Continuous::DamageToPlayer(player, source, amount),
+            Duration::Indefinite,
+        )
+    }
+
+    /// How much damage `source` has dealt `player` this turn
+    /// ([`vellum_card::Amount::DamageDealtByThisToPlayerThisTurn`]), also once it has left. With
+    /// none noted, one AND.
+    #[inline]
+    pub fn damage_dealt_to(&self, source: ObjectRef<L>, player: Seat) -> L::Count {
+        (self.effects.of(Kinds::DAMAGE_SOURCE).iter())
+            .find_map(|e| {
+                if let Payload::DamageToPlayer(dealer, dealt) = e.payload
+                    && dealer == source
+                    && e.affected == Affects::Player(player)
+                {
+                    Some(dealt)
+                } else {
+                    None
+                }
+            })
+            .unwrap_or(L::Count::ZERO)
+    }
 }
 
 impl<L: Layout> Effects<L> {
@@ -52,7 +98,12 @@ impl<L: Layout> Effects<L> {
     #[inline]
     pub(crate) fn forget_damage_sources(&mut self) {
         if self.kinds.0 & Kinds::DAMAGE_SOURCE != 0 {
-            self.end(|e| !matches!(e.payload, Payload::DamageSource(_)));
+            self.end(|e| {
+                !matches!(
+                    e.payload,
+                    Payload::DamageSource(_) | Payload::DamageToPlayer(..)
+                )
+            });
         }
     }
 
@@ -71,8 +122,15 @@ impl<L: Layout> Effects<L> {
             let mut entry = self.entries.as_slice()[i];
             if entry.payload == Payload::DamageSource(from) {
                 entry.payload = Payload::DamageSource(to);
-                self.entries.push(entry)?;
+            } else if let Payload::DamageToPlayer(source, dealt) = entry.payload
+                && source == from
+            {
+                // What is noted is what each token of the stack dealt.
+                entry.payload = Payload::DamageToPlayer(to, dealt);
+            } else {
+                continue;
             }
+            self.entries.push(entry)?;
         }
         Ok(())
     }

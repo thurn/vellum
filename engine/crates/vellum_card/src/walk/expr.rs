@@ -253,6 +253,7 @@ impl Amount {
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. }
             | Amount::OfEach(amount)
+            | Amount::AsCast(amount)
             | Amount::Divided {
                 total: crate::effect::DividedTotal::Of(amount),
                 ..
@@ -262,6 +263,7 @@ impl Amount {
             | Amount::Devotion { players, .. }
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
+            | Amount::DamageDealtByThisToPlayerThisTurn(players)
             | Amount::Speed(players)
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)

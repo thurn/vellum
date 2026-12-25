@@ -276,6 +276,9 @@ pub(super) fn combat_words(what: Governed) -> String {
 
 /// The spells a filter accepts, in a word or two.
 pub(super) fn spells(filter: Filter) -> &'static str {
+    if filter.is_mana_value_of_that_spell() {
+        return "spells with the same mana value as an earlier spell";
+    }
     match filter {
         Filter::Any => "spells",
         Filter::Types(types) if types == Types::SORCERY => "sorceries",

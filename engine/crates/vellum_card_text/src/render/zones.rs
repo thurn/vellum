@@ -15,6 +15,7 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 
 mod dig;
+mod linked_exile;
 mod put;
 mod taking;
 

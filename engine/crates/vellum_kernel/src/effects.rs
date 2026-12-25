@@ -165,6 +165,9 @@ pub enum Continuous<L: Layout = Small> {
     /// Changes nothing: notes that the object dealt damage this turn while the player controlled
     /// it ([`State::note_damage_source`]).
     DamageSource(Seat, ObjectRef<L>),
+    /// Changes nothing: notes that the object has dealt the player this much damage this turn
+    /// ([`State::note_damage_to_player`]).
+    DamageToPlayer(Seat, ObjectRef<L>, L::Count),
     /// Gives a card that is no permanent the activated ability at this place of its
     /// source card's grants ([`crate::object::GrantRef`], [`State::card_grant`]). It ends as the card moves (see CR 400.7).
     CardAbility(ObjectRef<L>, GrantIx),
@@ -311,6 +314,9 @@ pub enum Payload<L: Layout = Small> {
     /// Changes a rule of the game for what it affects, by an amount that was read as the effect
     /// began ([`Continuous::RuleBy`]).
     RuleBy(RuleId, u32),
+    /// The object has dealt the affected player this much damage this turn
+    /// ([`Continuous::DamageToPlayer`]). It may have left since.
+    DamageToPlayer(ObjectRef<L>, L::Count),
 }
 
 /// A continuous effect from a resolved spell or ability
@@ -637,6 +643,7 @@ impl<L: Layout> State<L> {
                 | Continuous::EntersWith(..)
                 | Continuous::Replacing(..)
                 | Continuous::DamageSource(..)
+                | Continuous::DamageToPlayer(..)
                 | Continuous::CardAbility(..)
                 | Continuous::ExtraTurn(..) => {}
             }

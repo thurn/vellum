@@ -1,9 +1,9 @@
 //! The checks of the conditions that ask what happened earlier in the turn.
 
-use super::{Checked, Malformed, Scope};
+use super::{Checked, Malformed, Scope, both};
 use crate::Players;
 use crate::ability::AbilityKind;
-use crate::effect::Condition;
+use crate::effect::{Amount, Condition};
 use crate::filter::Filter;
 use crate::trigger::TriggerEvent;
 
@@ -48,24 +48,42 @@ impl Scope<'_> {
     /// ([`AbilityKind::Spell`]) and reads as the spell becomes cast, when nothing is resolving
     /// and no target is an instruction's yet.
     pub(super) const fn as_cast(self, condition: &Condition) -> Checked {
+        if condition.needs_a_resolution() || condition.names_paid() {
+            return Err(Malformed::NotYet(
+                "Condition::AsCast of something only a resolving spell has",
+            ));
+        }
+        both(self.remembers_its_casting(), self.condition(condition))
+    }
+
+    /// The checks of [`Amount::AsCast`], which are those of [`Condition::AsCast`].
+    pub(super) const fn amount_as_cast(self, amount: &Amount) -> Checked {
+        if amount.needs_a_resolution() || amount.names_paid() {
+            return Err(Malformed::NotYet(
+                "Amount::AsCast of something only a resolving spell has",
+            ));
+        }
+        both(self.remembers_its_casting(), self.amount(amount))
+    }
+
+    /// Whether the ability is that of a spell, which remembers what its text asks "as you cast
+    /// this spell".
+    const fn remembers_its_casting(self) -> Checked {
         if !matches!(self.ability.kind(), AbilityKind::Spell) {
             return Err(Malformed::NotYet(
-                "Condition::AsCast outside the ability of a spell",
+                "what was so \"as you cast this spell\" outside the ability of a spell",
             ));
         }
         // The text spliced onto another spell would ask it of that spell.
         let mut i = 0;
         while i < self.face.abilities.len() {
             if self.face.abilities[i].splice().is_some() {
-                return Err(Malformed::NotYet("Condition::AsCast on a card with splice"));
+                return Err(Malformed::NotYet(
+                    "what was so \"as you cast this spell\" on a card with splice",
+                ));
             }
             i += 1;
         }
-        if condition.needs_a_resolution() || condition.names_paid() {
-            return Err(Malformed::NotYet(
-                "Condition::AsCast of something only a resolving spell has",
-            ));
-        }
-        self.condition(condition)
+        Ok(())
     }
 }

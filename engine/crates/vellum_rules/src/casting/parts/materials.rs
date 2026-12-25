@@ -193,7 +193,9 @@ pub(super) fn pay<L: Layout>(
 }
 
 /// Links `cards`, which the cost of the activated ability on top of the stack has just exiled, to
-/// the ability's source as it is now, where the source's face reads the cards exiled with it:
+/// the ability's source, where the face the ability is printed on reads the cards exiled with it.
+/// The link names the permanent as it was activated, so it holds where the same cost has already
+/// exiled that permanent, and the ability's effect or delayed trigger finds the cards:
 /// "Collect evidence 6: This Vehicle becomes an artifact creature until end of turn" beside "you
 /// may cast an instant or sorcery spell from among cards exiled with it" (see [CR 607.2a]): "If an
 /// object has an activated or triggered ability printed on it that instructs a player to exile one
@@ -205,7 +207,7 @@ pub(super) fn pay<L: Layout>(
 #[inline(never)]
 #[allow(
     clippy::disallowed_methods,
-    reason = "reads whether the abilities printed on the source are linked"
+    reason = "reads whether the abilities of the face activated are linked"
 )]
 pub(in crate::casting) fn link_activation<L: Layout>(
     s: &mut State<L>,
@@ -222,10 +224,13 @@ pub(in crate::casting) fn link_activation<L: Layout>(
         crate::state::StackItem::Activated { of, .. }
             if matches!(of.ability, vellum_card::FaceAbility::Own(_))
     );
-    if !printed || !s.is_current(source) || !s.copiable(source.slot).face(t).reads_exiled_with() {
+    if !printed || !t.def(entry.card()).face(entry.face()).reads_exiled_with() {
         return Ok(());
     }
     let exiled = cards & s.in_zone(Zone::Exile);
+    if !s.is_current(source) {
+        return link(s, t, source, exiled);
+    }
     crate::objects::linked::link(
         &mut Game::new(s, t, sink),
         exiled,

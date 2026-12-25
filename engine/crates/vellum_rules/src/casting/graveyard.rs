@@ -270,8 +270,22 @@ fn rule_of_cast<L: Layout>(
         unreachable!("a cast option");
     };
     let face = s.copiable(slot).turned(t, face).face(t);
-    let x = super::costs::x_range_start(face, costs, t.keyed_grants(), false).unwrap_or(0);
+    let x = least_x(s, t, player, face, costs);
     relied_on(s, t, player, slot, face, x).map(|(rule, _)| rule)
+}
+
+/// The least X that `player` may announce as they cast `face` from a graveyard for its costs, past
+/// the values an effect stops, or 0 where none is announced: the X a permission is asked of.
+pub(super) fn least_x<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    face: &Face,
+    costs: Castings,
+) -> u8 {
+    super::costs::x_range_start(face, costs, t.keyed_grants(), false).map_or(0, |least| {
+        crate::continuous::rule_change::raised_least_x(s, t, player, face, least)
+    })
 }
 
 /// Notes on `spell`, just put on the stack from a graveyard, the rule change it is cast under,

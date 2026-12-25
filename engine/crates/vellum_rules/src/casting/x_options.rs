@@ -514,16 +514,70 @@ fn x_options_under_rules<L: Layout>(
         .filter(|&last| last > least);
     let cast_probe = rule_change::CastProbe::new();
     let dynamic_limit = t.can(Capability::DynamicCastLimit);
+    let barred = if dynamic_limit {
+        rule_change::prohibited_x_values(s, t, c.player, face)
+    } else {
+        Vec::new()
+    };
     let legal_and_payable = |x| {
-        if dynamic_limit && rule_change::prohibits_cast_at_x(s, t, c.player, face, x, &cast_probe) {
+        // The single values an effect stops are taken out below: the searches need the values
+        // from the last drop on to be legal up to some point.
+        if dynamic_limit
+            && !barred.contains(&x)
+            && rule_change::prohibits_cast_at_x(s, t, c.player, face, x, &cast_probe)
+        {
             return Ok(false);
         }
         can_pay(x)
     };
-    if let Some(last_drop) = last_drop {
-        return x_options_with_cost_drops::<L>(least, last_drop, legal_and_payable);
+    let found = if let Some(last_drop) = last_drop {
+        x_options_with_cost_drops::<L>(least, last_drop, legal_and_payable)?
+    } else {
+        affordable_x_options::<L>(least, legal_and_payable)?
+    };
+    if barred.is_empty() {
+        return Ok(found);
     }
-    affordable_x_options::<L>(least, legal_and_payable)
+    without_barred::<L>(&found, &barred, least, legal_and_payable)
+}
+
+/// The X values `found` without those of `barred`, which an effect stops (see CR 601.3). Where
+/// `found` leaves out some values and its greatest is barred, the greatest one below that is
+/// offered in its place.
+#[cold]
+#[inline(never)]
+fn without_barred<L: Layout>(
+    found: &L::Queue<Opt<L>, OPTIONS>,
+    barred: &[u64],
+    least: u64,
+    legal: impl Fn(u64) -> Result<bool, Full>,
+) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+    let mut values: Vec<u64> = (found.iter())
+        .filter_map(|option| {
+            if let Opt::Number(x) = option {
+                Some(x.to_u64())
+            } else {
+                None
+            }
+        })
+        .collect();
+    if let Some(&greatest) = values.last() {
+        values.retain(|x| !barred.contains(x));
+        let mut below = greatest;
+        while below > least && barred.contains(&below) {
+            below -= 1;
+        }
+        if !barred.contains(&below) && values.last().is_none_or(|&x| x < below) && legal(below)? {
+            values.push(below);
+        }
+    }
+    let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    for x in values {
+        out.push(Opt::Number(
+            L::Count::try_from_u64(x).ok_or_else(Full::here)?,
+        ))?;
+    }
+    Ok(out)
 }
 
 /// The X values `can_pay` accepts from `least`, one after another.

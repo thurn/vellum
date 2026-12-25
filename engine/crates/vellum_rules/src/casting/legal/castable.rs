@@ -45,5 +45,14 @@ pub(crate) fn could_begin_to_cast<L: Layout>(
     in_time(s, t, &now, slot, face, From::Priority)
         && super::cast_condition_holds(s, t, player, slot, face)
         && !split_second::locks(s, t)
-        && !prohibits_cast(s, t, player, slot, spell, face, || 0, &now.probe)
+        && !prohibits_cast(
+            s,
+            t,
+            player,
+            slot,
+            spell,
+            face,
+            || crate::continuous::rule_change::raised_least_x(s, t, player, face, 0).into(),
+            &now.probe,
+        )
 }

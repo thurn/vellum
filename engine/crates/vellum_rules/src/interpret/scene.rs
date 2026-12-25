@@ -12,6 +12,7 @@ mod amounts;
 pub(crate) use amounts::{known_mana_value, returned_mana_value};
 mod carried;
 mod conditions;
+mod earlier;
 mod outcome;
 pub(crate) use outcome::Outcome;
 pub(crate) mod party;

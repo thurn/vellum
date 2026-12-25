@@ -78,7 +78,10 @@ pub(super) fn of_casting(
     when: When,
     supported_players: bool,
 ) -> Result<RuleKind, Unchecked> {
-    let supported_filter = if when == When::Never && filter.has_cast_mana_value_limit() {
+    let supported_filter = if when == When::Never && filter.is_mana_value_of_that_spell() {
+        // The number is kept with the rule as the effect begins (see CR 608.2h).
+        true
+    } else if when == When::Never && filter.has_cast_mana_value_limit() {
         of_cast_prohibition(filter)
     } else {
         of_a_spells_characteristics(filter)
