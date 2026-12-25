@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Tribute to Hunger gained the toughness of the card in the graveyard.** An
+  opponent who sacrificed a 2/2 that Giant Growth had made a 5/5 gave its caster
+  2 life, not 5. The definition read `Amount::Toughness(those())`, and `those()`
+  is by then a card in a graveyard, with its printed toughness and no counters.
+  The definition check's message even recommended `Objects::Those` for a number
+  of something sacrificed. The card now reads `Objects::Sacrificed`, which keeps
+  the numbers from before the sacrifice (see CR 608.2h) and now keeps the
+  counters too. Guard: the definition check refuses the power, toughness and
+  counters of `Objects::Those` right after a sacrifice
+  (`Malformed::ReadsSacrificed`), so such a card does not compile.
+
 - **A spell's costs and restricted mana ignored the types it had on the stack.**
   A creature spell cast by The Tomb of Aclazotz is a Vampire, but Voldaren
   Estate's mana for Vampire spells could not pay for it, and cost changes for
@@ -15,6 +26,7 @@ was not found and fixed in the same session. Newest first.
   covers a card not yet cast. No type stops a new filter from reading the face.
   Guard: the Tomb scenarios in
   `engine/crates/vellum_cards/src/library/locked_and_returned.rs`.
+
 - **A creature that changed control and died explored for the wrong player.**
   With its "it explores" ability on the stack, the ability's controller explored
   instead of the player who last controlled the creature (see CR 701.44c).
@@ -23,6 +35,7 @@ was not found and fixed in the same session. Newest first.
   `a_creature_taken_before_it_died_explores_for_who_took_it` in
   `engine/crates/vellum_rules_tests/tests/all/exploring.rs`; no type stops a new
   instruction from reading a row that nothing keeps.
+
 - **"The same name as that permanent" read a name that an effect had taken away
   from a permanent that had left.** The End, cast on a Grizzly Bears that
   Witness Protection had named Legitimate Businessperson, exiled every Grizzly

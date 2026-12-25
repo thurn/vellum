@@ -97,9 +97,77 @@ pub const SACRIFICED_SIZED_TOKEN: &[Scenario] =
             ]),
     ];
 
+const ELEMENTAL: &str = names::ROTISSERIE_ELEMENTAL;
+const TRIBUTE: &str = names::TRIBUTE_TO_HUNGER;
+const GROWTH: &str = names::GIANT_GROWTH;
+
+/// "Exile the top X cards of your library, where X is the number of skewer counters on this
+/// creature", once the creature is a card in the graveyard with no counters (see CR 122.2).
+pub const SACRIFICED_COUNTERS: &[Scenario] = &[
+    Scenario::new("Rotisserie Elemental exiles a card for each counter it was sacrificed with")
+        .permanents(
+            P0,
+            &[Permanent::new(ELEMENTAL).counters(CounterKind::Skewer, 2)],
+        )
+        .library(P0, &[MOUNTAIN, ISLAND, ISLAND, ISLAND, ISLAND])
+        .actions(&[
+            ME.attacks_with(ELEMENTAL),
+            advance_to(1, TurnStep::CombatDamage),
+            THEM.life(19),
+            Resolve,
+            ME.yes(),
+            ME.has(Zone::Graveyard, ELEMENTAL, 1),
+            ME.has_cards(Zone::Exile, 3),
+            ME.has_cards(Zone::Library, 2),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.plays(MOUNTAIN),
+            ME.controls(MOUNTAIN, 1),
+        ]),
+    Scenario::new("Rotisserie Elemental kept gains a counter and exiles nothing")
+        .permanents(
+            P0,
+            &[Permanent::new(ELEMENTAL).counters(CounterKind::Skewer, 2)],
+        )
+        .library(P0, &[ISLAND; 5])
+        .actions(&[
+            ME.attacks_with(ELEMENTAL),
+            advance_to(1, TurnStep::CombatDamage),
+            Resolve,
+            ME.no(),
+            ME.controls(ELEMENTAL, 1),
+            ME.counters(ELEMENTAL, CounterKind::Skewer, 3),
+            ME.has_cards(Zone::Exile, 0),
+        ]),
+];
+
+/// "That creature's toughness" is what it was on the battlefield: Giant Growth makes the 2/2
+/// a 5/5, and the card in the graveyard is a 2/2 again.
+pub const SACRIFICED_TOUGHNESS: &[Scenario] =
+    &[
+        Scenario::new("Tribute to Hunger gains the toughness the creature had on the battlefield")
+            .interaction(&[GROWTH])
+            .battlefield(
+                P0,
+                &[names::SWAMP, names::SWAMP, names::SWAMP, names::FOREST],
+            )
+            .hand(P0, &[TRIBUTE, GROWTH])
+            .battlefield(P1, &[BEARS])
+            .actions(&[
+                ME.casts(GROWTH),
+                Resolve,
+                THEM.pt(BEARS, 5, 5),
+                ME.casts(TRIBUTE),
+                Resolve,
+                THEM.has(Zone::Graveyard, BEARS, 1),
+                ME.life(25),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (RAKDOS, SACRIFICED_MANA_VALUE),
     (DUPLICATOR, SACRIFICED_SIZED_TOKEN),
+    (ELEMENTAL, SACRIFICED_COUNTERS),
+    (TRIBUTE, SACRIFICED_TOUGHNESS),
 ];

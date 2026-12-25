@@ -379,9 +379,11 @@ impl<L: Layout> Scene<'_, L> {
                 (self.departed_host()).map_or(0, |row| row.derived.toughness.to_i64())
             }
             // What an earlier instruction sacrificed, as it last was (see CR 608.2h).
-            Amount::Power(Objects::Sacrificed) => self.registers.sacrificed.power,
-            Amount::Toughness(Objects::Sacrificed) => self.registers.sacrificed.toughness,
-            Amount::ManaValue(Objects::Sacrificed) => self.registers.sacrificed.mana_value,
+            Amount::Power(Objects::Sacrificed)
+            | Amount::Toughness(Objects::Sacrificed)
+            | Amount::ManaValue(Objects::Sacrificed)
+            | Amount::Counters(Objects::Sacrificed, _)
+            | Amount::AllCounters(Objects::Sacrificed) => self.sacrificed_number(amount),
             // See CR 702.184c: a creature may station with its toughness instead.
             Amount::Power(tapped @ Objects::Paid(CostAction::Tap))
                 if self.stations_with_toughness() =>

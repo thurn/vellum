@@ -364,6 +364,8 @@ struct Ctx {
     /// What the ability being written last sacrificed as an instruction, for
     /// [`crate::Objects::Sacrificed`]: "creature" in "the sacrificed creature".
     sacrificed: Option<String>,
+    /// Whether that was the object the ability is on: "the number of counters on this creature".
+    sacrificed_this: bool,
     /// The ability being written, so that a copy exception giving that same ability says
     /// "it has this ability" ([`crate::CopyChange::Has`]).
     ability: Option<crate::Ability>,
@@ -543,6 +545,7 @@ impl Ctx {
             lasts_turn: None,
             recipient_first: false,
             sacrificed: None,
+            sacrificed_this: false,
             ability: None,
             meld: None,
             crafted: false,

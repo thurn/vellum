@@ -262,6 +262,15 @@ impl Scope<'_> {
                 }) => Ok(()),
                 _ => Err(Malformed::CastBefore),
             },
+            // `Those` is by now a card in a graveyard, with no counters and its printed power.
+            Amount::Power(Objects::Those)
+            | Amount::Toughness(Objects::Those)
+            | Amount::Counters(Objects::Those, _)
+            | Amount::AllCounters(Objects::Those)
+                if self.those_sacrificed =>
+            {
+                Err(Malformed::ReadsSacrificed)
+            }
             Amount::Count(objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects)

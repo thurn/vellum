@@ -51,8 +51,9 @@ pub(crate) struct Registers<L: Layout> {
     /// ([`vellum_card::Taken::ChooseLooked`]), as the objects they were: a shuffle makes them new
     /// ones (see CR 701.20d).
     pub(crate) looked: Vec<ObjectRef<L>>,
-    /// What the last instruction to sacrifice anything sacrificed, until the resolution ends.
-    pub(crate) sacrificed: Sacrificed<L>,
+    /// What the last instruction to sacrifice anything sacrificed, until the resolution ends:
+    /// kept in a game with a card that reads it.
+    pub(crate) sacrificed: Option<Box<Sacrificed<L>>>,
     /// The players the last instruction to sacrifice permanents of their choice found nothing for
     /// ([`vellum_card::Players::Unable`]).
     pub(crate) unable: PlayerSet,
@@ -99,7 +100,7 @@ impl<L: Layout> Default for Registers<L> {
             controlled: Table::filled(Bitboard::EMPTY),
             chosen: None,
             revealed: None,
-            sacrificed: Sacrificed::default(),
+            sacrificed: None,
             unable: PlayerSet::NOBODY,
             unpaid: PlayerSet::NOBODY,
             destroyed: Bitboard::EMPTY,

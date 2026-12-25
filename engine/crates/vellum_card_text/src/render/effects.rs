@@ -243,6 +243,7 @@ impl Ctx {
                 filter,
             })) => vec![self.each_sacrifices_others(filter)],
             Effect::Sacrifice(objects) => {
+                self.sacrificed_this = objects == Objects::This;
                 vec![self.acts(("sacrifice", "sacrifices"), objects, "")]
             }
             // "Each player sacrifices two creatures of their choice", and "you sacrifice two

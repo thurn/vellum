@@ -48,7 +48,7 @@ pub enum Objects {
     /// sacrificed, however many instructions have followed it, as Venom, Lethal Protector's
     /// "draw X cards, then you may put a permanent card with mana value X or less from your
     /// hand onto the battlefield, where X is the sacrificed creature's mana value" says. Its
-    /// power, toughness and mana value are what they last were on the battlefield
+    /// power, toughness, mana value and counters are what they last were on the battlefield
     /// ([CR 608.2h]): "if it's no longer in that zone, or if the effect has moved it from a
     /// public zone to a hidden zone, the effect uses the object's last known information."
     /// What a cost sacrificed is [`Objects::Paid`].

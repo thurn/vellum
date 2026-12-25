@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::TributeToHunger
             sacrifice_chosen(target_player(), creature(), 1),
             Effect::GainLife {
                 player: you(),
-                amount: Amount::Toughness(those()),
+                amount: Amount::Toughness(Objects::Sacrificed),
             },
         ]))])
     .card();

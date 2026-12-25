@@ -196,6 +196,17 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
     }
 }
 
+/// Whether [`Objects::Those`] after this instruction is what it sacrificed. What a later branch
+/// of a condition did is not followed.
+pub(super) const fn sacrifices(effect: &Effect) -> bool {
+    match effect {
+        Effect::Sacrifice(_) | Effect::SacrificeChosen { .. } => true,
+        Effect::May { effect, .. } => sacrifices(effect),
+        Effect::Sequence([.., last]) => sacrifices(last),
+        _ => false,
+    }
+}
+
 /// The objects named one at a time that the instructions before the one being read may have
 /// moved: a target by its place, the ability's source, what that is attached to, what the
 /// ability triggered on and what a delayed ability carries. A set named by what is in it ([`Objects::All`] and the like) is
