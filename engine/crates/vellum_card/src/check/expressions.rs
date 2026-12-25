@@ -112,6 +112,7 @@ impl Scope<'_> {
             | Amount::Blockers { .. }
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
+            | Amount::DamageTakenThisTurn(_)
             | Amount::ColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::X
@@ -258,7 +259,8 @@ impl Scope<'_> {
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects)
             | Amount::GreatestSharingCreatureType(objects)
-            | Amount::AllCounters(objects) => self.objects(objects),
+            | Amount::AllCounters(objects)
+            | Amount::DamageTakenThisTurn(objects @ Objects::This) => self.objects(objects),
             Amount::DividedBy { by: 0, .. } => Err(Malformed::ZeroDivisor),
             Amount::DividedBy { of: amount, .. }
             | Amount::Times(_, amount)
@@ -321,6 +323,10 @@ impl Scope<'_> {
             Amount::BasePower(objects @ Objects::Each) => self.objects(objects),
             Amount::BasePower(_) => Err(Malformed::NotYet(
                 "Amount::BasePower of anything but Objects::Each",
+            )),
+            // Only the source of an ability keeps its last-known information for it.
+            Amount::DamageTakenThisTurn(_) => Err(Malformed::NotYet(
+                "Amount::DamageTakenThisTurn of anything but Objects::This",
             )),
             // `instruction.rs` checks the one place it is legal, as it does the next.
             Amount::OfEach(_) => Err(Malformed::NotYet(

@@ -44,8 +44,7 @@ vellum_card::bit_kinds! {
     /// (`tools/src/vellum_tools/capability_merge.py`), so write a new one's number nowhere else.
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
     pub enum Capability {
-        /// A card reads whether a permanent entered the battlefield this turn, so that is
-        /// tracked.
+        /// A card reads whether a permanent entered the battlefield this turn, so that is tracked.
         EnteredThisTurn = 0,
         /// A card has a loyalty ability, so whether one of a permanent's was activated this turn is
         /// tracked (see [CR 606.3]): "A player may activate a loyalty ability of a permanent they
@@ -121,9 +120,8 @@ vellum_card::bit_kinds! {
         /// ([`super::GameTable::listens_granted`]), since any card may lend.
         LendsTriggers = 158,
         /// An ability copies its spell ([`Effect::CopySpell`] of [`Objects::This`]) or reads its
-        /// mana value from the stack. A spell that leaves while such an ability waits or is on
-        /// the stack keeps the information the ability uses
-        /// ([`crate::last_known::DepartedSpell`]).
+        /// mana value from the stack. A spell that leaves while such an ability waits or is on the
+        /// stack keeps the information the ability uses ([`crate::last_known::DepartedSpell`]).
         ReadsDepartedSpell = 15,
         /// A card has mutate ([`vellum_card::CastingOption::Mutate`]), so a permanent may be made
         /// of several cards, and has the abilities of the faces of the cards under its top one
@@ -177,9 +175,8 @@ vellum_card::bit_kinds! {
         Preparation = 32,
         /// A card reads whether a permanent was declared as an attacker this turn.
         AttackedThisTurn = 33,
-        /// A card asks whether a permanent was a spell its controller cast
-        /// ([`Condition::Cast`]), so a permanent that was remembers it
-        /// ([`crate::Memo::Cast`]).
+        /// A card asks whether a permanent was a spell its controller cast ([`Condition::Cast`]),
+        /// so a permanent that was remembers it ([`crate::Memo::Cast`]).
         RemembersCast = 34,
         /// A target filter compares with its source's power, or an effect reads its source's
         /// power, toughness or counters, or a replacement of damage applies to the damage of some
@@ -482,9 +479,8 @@ vellum_card::bit_kinds! {
         /// source: damage from a source with infect or wither puts -1/-1 counters on a creature,
         /// damage from one with infect gives a player poison counters, and combat damage from one
         /// with toxic gives poison counters too. A face with infect or wither also sets
-        /// [`Capability::CounterAnnihilation`], whose state-based action removes the -1/-1
-        /// counters such damage puts on a creature in pairs with its +1/+1 counters (see
-        /// CR 704.5q).
+        /// [`Capability::CounterAnnihilation`], whose state-based action removes the -1/-1 counters
+        /// such damage puts on a creature in pairs with its +1/+1 counters (see CR 704.5q).
         DamageKeywords = 108,
         /// A face has split second, a static ability that works while its spell is on the stack,
         /// so priority and activation read the spells on the stack for it.
@@ -855,6 +851,9 @@ vellum_card::bit_kinds! {
         /// A prevention shield asks what each source of damage is, so a departing permanent keeps
         /// its last-known information ([`crate::State::record_departing_sources`]).
         ShieldsReadSource = 211,
+        /// A card asks how much damage its source was dealt this turn, so each permanent adds up
+        /// what it is dealt ([`crate::Memo::DamageTaken`]).
+        ReadsDamageTaken = 212,
     }
     numbers below Capabilities::BITS;
 }

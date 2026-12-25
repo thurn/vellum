@@ -39,7 +39,7 @@ pub(crate) use gathered::Gathered;
 pub(crate) use in_combat::dealt_in_combat;
 pub(super) use one_gain::counts_life_gains;
 pub(crate) use one_gain::{OneGain, dealt_in_all};
-use records::{note_damaged_by, note_dealt_damage};
+use records::{note_dealt_damage, note_permanent};
 
 /// Deals `amount` damage from `source` to a player or a permanent, combat damage with
 /// `combat` ([CR 120.3](https://yawgatog.com/resources/magic-rules/#R1203)). A permanent that
@@ -268,20 +268,12 @@ fn apply<L: Layout, const GAIN: bool>(
             let Some(permanent) = game.state.permanent(r) else {
                 return Ok((L::Count::ZERO, to, None));
             };
-            // CR 120.8: "If a source would deal 0 damage, it does not deal damage at all."
-            // Only damage left after prevention reaches this point, including infect.
-            if game.table.can(Capability::PermanentDamaged)
-                && !game.state.was_damaged(permanent.slot())
-            {
-                game.state
-                    .remember(permanent.slot(), vellum_kernel::state::Memo::Damaged)?;
-            }
-            if game.table.can(Capability::ReadsDamagedBy) {
-                note_damaged_by(game.state, source, permanent.slot())?;
-            }
+            let stacked = L::Multiplicity::SUPPORTED
+                && combat
+                && game.state.multiplicity(permanent.slot()) > 1;
+            note_permanent(game, source, permanent.slot(), amount, stacked)?;
             battle = game.table.can(Capability::Battles);
-            if L::Multiplicity::SUPPORTED && combat && game.state.multiplicity(permanent.slot()) > 1
-            {
+            if stacked {
                 let (e, tokens, counters) =
                     mark_stacked_blocker_damage(game, source, permanent, amount, combat, keywords)?;
                 taker = Recipient::Permanent(game.state.object_ref(tokens.slot()));
@@ -518,6 +510,9 @@ fn mark_stacked_blocker_damage<L: Layout>(
             .expect("peeled damaged token");
         (damaged, amount)
     };
+    if game.table.can(Capability::ReadsDamageTaken) {
+        (game.state).remember_damage_taken(target.slot(), marked)?;
+    }
     let mut counters = None;
     let mut event = if deals_counters(keywords) {
         counters = Some((target, marked));
@@ -583,8 +578,9 @@ pub(crate) fn source_abilities<L: Layout>(
 /// ([CR 120.2b](https://yawgatog.com/resources/magic-rules/#R1202b)), to each of the players
 /// in turn order, then to each of the permanents in the order they entered the battlefield.
 /// For "any target" ([`Recipients::Both`] of one target) only one of the two is there. The
-/// outcome is the permanents damage was dealt to or for and how much was dealt in all, and it did
-/// something only if it dealt damage to a player, not to a permanent instead, as "If a player is dealt damage this way" asks.
+/// outcome is the permanents that were dealt damage, which a replacement effect may have dealt it
+/// to in place of those named, and how much was dealt in all. A permanent whose damage was all
+/// prevented is not among them. It did something only if it dealt damage to a player, not to a permanent instead, as "If a player is dealt damage this way" asks.
 ///
 /// An ability with no source, such as an emblem's, does nothing here
 /// ([`Resolution::needed_source`](crate::resolution::Resolution::needed_source)).
@@ -608,6 +604,7 @@ pub(crate) fn instruction<L: Layout>(
         for player in run.state().players_in_turn_order(players) {
             let (damage, to) = gain.deal(run.game(), source, Recipient::Player(player), amount)?;
             to_players |= !damage.is_zero() && matches!(to, Recipient::Player(_));
+            note_hit::<L>(&mut damaged, damage, to);
             dealt = dealt
                 .checked_add(u32::try_from(damage.to_u64()).map_err(|_| Full::here())?)
                 .ok_or(Full::here())?;
@@ -616,13 +613,13 @@ pub(crate) fn instruction<L: Layout>(
     let mut excess = excess::Excess::new(run.game().table);
     if let Some(objects) = permanents {
         let mut left = run.permanents(objects);
-        damaged = left.slots();
         while let Some(permanent) = run.state().next_permanent(&mut left) {
             let to = Recipient::Permanent(permanent.into());
             let game = run.game();
             let lethal = gain.lethal(&excess, game, source, to);
             let (damage, to) = gain.deal(game, source, to, amount)?;
             excess.note(lethal, damage, to)?;
+            note_hit::<L>(&mut damaged, damage, to);
             dealt = dealt
                 .checked_add(u32::try_from(damage.to_u64()).map_err(|_| Full::here())?)
                 .ok_or(Full::here())?;
@@ -637,6 +634,17 @@ pub(crate) fn instruction<L: Layout>(
         did: to_players,
         ..Outcome::of(damaged, dealt)?
     })
+}
+
+/// Adds what was dealt `damage` to the permanents an instruction dealt damage to, if it is one
+/// and was dealt some.
+#[inline]
+fn note_hit<L: Layout>(damaged: &mut Bitboard<L::Slot>, damage: L::Count, to: Recipient<L>) {
+    if let Recipient::Permanent(permanent) = to
+        && !damage.is_zero()
+    {
+        damaged.insert(permanent.slot);
+    }
 }
 
 /// The players and the permanents among `to`, the players those a condition holds for where
@@ -712,7 +720,6 @@ fn divided<L: Layout>(
             Recipient::Player(player)
         } else {
             let object = target.as_object().expect("a permanent target");
-            damaged.insert(object.slot);
             Recipient::Permanent(object)
         };
         let game = run.game();
@@ -720,6 +727,7 @@ fn divided<L: Layout>(
         let (damage, to) = gain.deal(game, source, to, share)?;
         to_players |= !damage.is_zero() && matches!(to, Recipient::Player(_));
         excess.note(lethal, damage, to)?;
+        note_hit::<L>(&mut damaged, damage, to);
         dealt = dealt
             .checked_add(u32::try_from(damage.to_u64()).map_err(|_| Full::here())?)
             .ok_or(Full::here())?;

@@ -44,13 +44,37 @@ pub(super) fn note_dealt_damage<L: Layout>(
     Ok(())
 }
 
+/// Notes what a card of the game asks of the damage a permanent was dealt this turn: that it was,
+/// by what, and how much. The tokens split from a `stacked` permanent note the amount themselves.
+#[inline]
+pub(super) fn note_permanent<L: Layout>(
+    game: &mut Game<'_, L>,
+    source: ObjectRef<L>,
+    slot: L::Slot,
+    amount: L::Count,
+    stacked: bool,
+) -> Result<(), Full> {
+    // CR 120.8: "If a source would deal 0 damage, it does not deal damage at all."
+    // Only damage left after prevention reaches this point, including infect.
+    if game.table.can(Capability::PermanentDamaged) && !game.state.was_damaged(slot) {
+        (game.state).remember(slot, vellum_kernel::state::Memo::Damaged)?;
+    }
+    if game.table.can(Capability::ReadsDamagedBy) {
+        note_damaged_by(game.state, source, slot)?;
+    }
+    if !stacked && game.table.can(Capability::ReadsDamageTaken) {
+        game.state.remember_damage_taken(slot, amount)?;
+    }
+    Ok(())
+}
+
 /// Has the permanent in `slot`, dealt damage by `source`, remember it for the turn, for an
 /// ability that triggers as "a creature dealt damage by this creature this turn dies"
 /// ([`vellum_card::Filter::DealtDamageByThisThisTurn`]). A source that is no permanent now, or
 /// that left and returned as a new object (see CR 400.7), has no such ability to trigger.
 #[cold]
 #[inline(never)]
-pub(super) fn note_damaged_by<L: Layout>(
+fn note_damaged_by<L: Layout>(
     s: &mut State<L>,
     source: ObjectRef<L>,
     slot: L::Slot,

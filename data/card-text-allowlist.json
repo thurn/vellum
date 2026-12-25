@@ -2162,5 +2162,16 @@
       "were"
     ],
     "order": "look, exile, play, create, treasure -> exile, look, play, create, treasure"
+  },
+  "Torch the Tower": {
+    "reason": "wording",
+    "note": "The renderer writes the scry as a sentence of its own after the exile, with the same bargained condition, and calls the permanent that was dealt the damage \"it\".",
+    "missing": [
+      "dealt",
+      "permanent",
+      "you"
+    ],
+    "extra": [],
+    "order": "deal, deal, scry 1, exile -> deal, deal, exile, scry 1"
   }
 }

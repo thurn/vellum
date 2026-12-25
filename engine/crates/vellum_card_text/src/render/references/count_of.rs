@@ -189,6 +189,7 @@ impl Ctx {
             other @ (Amount::Greatest(..)
             | Amount::Distinct(..)
             | Amount::ExcessDamage(_)
+            | Amount::DamageTakenThisTurn(_)
             | Amount::UnspentMana(_)
             | Amount::GreatestSharingCreatureType(_)) => {
                 format!("X {plural}, where X is {}", self.amount(other))

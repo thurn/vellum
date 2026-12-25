@@ -175,6 +175,7 @@ impl<L: Layout> Relayout for LastKnown<L> {
             flags: self.flags,
             crewers: self.crewers,
             crewer_kinds: number(self.crewer_kinds),
+            damage_taken: number(self.damage_taken),
             standing: self.standing,
             combat_damaged: self.combat_damaged,
             modes_chosen: self.modes_chosen,

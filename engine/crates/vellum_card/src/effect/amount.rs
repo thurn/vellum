@@ -281,6 +281,14 @@ pub enum Amount {
     /// [CR 608.2i]: https://yawgatog.com/resources/magic-rules/#R6082i
     /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
     CrewersThisTurn,
+    /// "The amount of damage dealt to it this turn": all of it, combat damage or not, added up as
+    /// it was dealt. Damage that was prevented is none, and what became of the damage doesn't
+    /// matter: some was dealt as counters, removed by regeneration, or dealt before the permanent
+    /// was a creature. Of [`Objects::This`] alone, which is read as it last existed once it has
+    /// left ([CR 608.2h]): "the effect uses the object's last known information." Tangled Colony.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    DamageTakenThisTurn(&'static Objects),
     /// "The number of creatures in [player]'s party" ([CR 700.8]): "A player's party consists of
     /// up to one Cleric creature that player controls, up to one Rogue creature they control, up
     /// to one Warrior creature they control, and up to one Wizard creature they control." A
@@ -500,7 +508,8 @@ impl Amount {
             | Amount::GreatestSharingCreatureType(objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects)
-            | Amount::AllCounters(objects) => objects.needs_a_resolution(),
+            | Amount::AllCounters(objects)
+            | Amount::DamageTakenThisTurn(objects) => objects.needs_a_resolution(),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)
@@ -572,7 +581,8 @@ impl Amount {
             | Amount::GreatestSharingCreatureType(objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects)
-            | Amount::AllCounters(objects) => objects.names_paid(),
+            | Amount::AllCounters(objects)
+            | Amount::DamageTakenThisTurn(objects) => objects.names_paid(),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)

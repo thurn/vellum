@@ -1846,5 +1846,12 @@
     "scenario": "Celeborn the Wise counts only cards actually looked at in a 1-card library",
     "cr": "CR 701.22a (https://yawgatog.com/resources/magic-rules/#R70122a): \"To 'scry N' means to look at the top N cards of your library, then put any number of them on the bottom of your library in any order and the rest on top of your library in any order.\"",
     "reason": "XMage passes the instructed scry count (2) instead of the number of cards actually looked at (1) when scrying 2 with a 1-card library, giving Celeborn the Wise +2/+2 instead of +1/+1. Forge agrees with Vellum and the card's ruling."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Torch the Tower",
+    "scenario": "Torch the Tower, bargained, deals a planeswalker 3 damage and exiles it",
+    "cr": "CR 700.4 (https://yawgatog.com/resources/magic-rules/#R7004): \"The term dies means 'is put into a graveyard from the battlefield.'\"",
+    "reason": "XMage's TorchTheTower builds its DamagedByWatcher without planeswalkers, so it doesn't remember that a planeswalker was dealt damage, and puts it into the graveyard. The card says \"a permanent dealt damage\", and a planeswalker put into a graveyard from the battlefield dies too."
   }
 ]

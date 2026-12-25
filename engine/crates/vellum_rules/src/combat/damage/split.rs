@@ -5,7 +5,7 @@
 use vellum_card::{Amount, Objects, Recipients};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use super::{Bitboard, OneGain, Outcome, Recipient, Run, excess, parts};
+use super::{Bitboard, OneGain, Outcome, Recipient, Run, excess, note_hit, parts};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 
@@ -55,7 +55,6 @@ pub(crate) fn instruction<L: Layout>(
         if let Some(objects) = objects {
             let amount = run.scene().amount(amount)?;
             let mut left = run.permanents(objects);
-            damaged |= left.slots();
             while let Some(permanent) = run.state().next_permanent(&mut left) {
                 add::<L>(&mut hits, Recipient::Permanent(permanent.into()), amount)?;
             }
@@ -69,8 +68,9 @@ pub(crate) fn instruction<L: Layout>(
         let lethal = gain.lethal(&excess, game, source, to);
         let (damage, dealt_to) = gain.deal(game, source, to, amount)?;
         excess.note(lethal, damage, dealt_to)?;
+        note_hit::<L>(&mut damaged, damage, dealt_to);
         let damage = u32::try_from(damage.to_u64()).map_err(|_| Full::here())?;
-        to_players |= damage > 0 && matches!(to, Recipient::Player(_));
+        to_players |= damage > 0 && matches!(dealt_to, Recipient::Player(_));
         dealt = dealt.checked_add(damage).ok_or(Full::here())?;
     }
     gain.gain(run.game(), &mut excess)?;

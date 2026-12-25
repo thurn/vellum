@@ -260,6 +260,41 @@ impl<L: Layout> State<L> {
         self.memos.has(Kinds::USED_THIS_TURN, slot, Memo::Damaged)
     }
 
+    /// How much damage this permanent was dealt this turn, in a game with a card that asks
+    /// ([`Memo::DamageTaken`]). With no memo of the turn in the game, one AND.
+    #[inline]
+    pub fn damage_taken(&self, slot: L::Slot) -> L::Count {
+        self.memos
+            .find(Kinds::USED_THIS_TURN, slot, |memo| {
+                if let Memo::DamageTaken(amount) = memo {
+                    Some(amount)
+                } else {
+                    None
+                }
+            })
+            .unwrap_or_default()
+    }
+
+    /// Adds `amount`, more than 0, to the damage the permanent in `slot` was dealt this turn
+    /// ([`Memo::DamageTaken`]).
+    ///
+    /// # Errors
+    ///
+    /// The total or the memo store is full.
+    #[cold]
+    #[inline(never)]
+    pub fn remember_damage_taken(&mut self, slot: L::Slot, amount: L::Count) -> Result<(), Full> {
+        for e in self.memos.entries.as_mut_slice() {
+            if e.slot == slot
+                && let Memo::DamageTaken(total) = &mut e.memo
+            {
+                *total = total.checked_add(amount).ok_or_else(Full::here)?;
+                return Ok(());
+            }
+        }
+        self.remember(slot, Memo::DamageTaken(amount))
+    }
+
     /// The number of resolutions of this ability of this permanent this turn.
     pub fn resolutions(&self, slot: L::Slot, key: u8) -> L::Count {
         self.memos
@@ -514,6 +549,7 @@ impl<L: Layout> State<L> {
                 !matches!(
                     e.memo,
                     Memo::CastFromGraveyard(_)
+                        | Memo::DamageTaken(_)
                         | Memo::Damaged
                         | Memo::Resolutions(..)
                         | Memo::AbilityUsedThisTurn(_)

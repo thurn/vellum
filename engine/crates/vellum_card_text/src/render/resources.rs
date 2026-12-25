@@ -289,6 +289,7 @@ impl Ctx {
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::DamageTakenThisTurn(_)
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
             | Amount::ManaSpentFrom { .. }
@@ -358,6 +359,7 @@ impl Ctx {
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::DamageTakenThisTurn(_)
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
             | Amount::ManaSpentFrom { .. }
@@ -471,6 +473,7 @@ impl Ctx {
                         | Amount::ModesChosen
                         | Amount::TimesReplicated
                         | Amount::TimesKicked
+                        | Amount::DamageTakenThisTurn(_)
                         | Amount::CrewersThisTurn
                         | Amount::ColorsSpent
                         | Amount::ManaSpentFrom { .. }
@@ -713,6 +716,7 @@ impl Ctx {
                 | Amount::ModesChosen
                 | Amount::TimesReplicated
                 | Amount::TimesKicked
+                | Amount::DamageTakenThisTurn(_)
                 | Amount::CrewersThisTurn
                 | Amount::ColorsSpent
                 | Amount::ManaSpentFrom { .. }
@@ -801,6 +805,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::DamageTakenThisTurn(_)
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
             | Amount::ManaSpentFrom { .. }

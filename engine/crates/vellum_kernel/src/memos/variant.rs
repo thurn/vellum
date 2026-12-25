@@ -17,6 +17,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ManaSpent(x)
             | Memo::ColorSpent(_, x)
             | Memo::ManaSpentFrom(_, x)
+            | Memo::DamageTaken(x)
             | Memo::Kicked(x)
             | Memo::Devoured(x) => !x.is_zero(),
             Memo::ClassLevel(level) => level > 1,
@@ -170,6 +171,7 @@ impl<L: Layout> Memo<L> {
             Memo::Prepared(copy) => Memo::Prepared(copy.map(slot)),
             Memo::CastFromGraveyard(card_type) => Memo::CastFromGraveyard(card_type),
             Memo::Damaged => Memo::Damaged,
+            Memo::DamageTaken(amount) => Memo::DamageTaken(number(amount)),
             Memo::Resolutions(k, n) => Memo::Resolutions(k, number(n)),
             Memo::AbilityUsedThisTurn(ability) => Memo::AbilityUsedThisTurn(ability.relayout()),
             Memo::Convoked(link) => Memo::Convoked(link.relayout()),

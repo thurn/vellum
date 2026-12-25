@@ -363,6 +363,7 @@ impl<L: Layout> State<L> {
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::DamageTakenThisTurn(_)
             | Amount::CrewersThisTurn
             | Amount::Difference(..)
             | Amount::ColorsSpent

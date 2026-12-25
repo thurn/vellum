@@ -68,6 +68,9 @@ pub struct LastKnown<L: Layout = Small> {
     pub crewers: u8,
     /// The kinds of creature that had crewed it that turn ([`State::crewer_kinds`]).
     pub crewer_kinds: L::Count,
+    /// How much damage it had been dealt that turn ([`State::damage_taken`]), in a game with a
+    /// card that asks.
+    pub damage_taken: L::Count,
     /// Whether it was attacking, had attacked that combat, was modified and was suspected as it
     /// left, and the zone it was cast from, read with [`LastKnown::was_attacking`],
     /// [`LastKnown::attacked_this_combat`], [`LastKnown::was_modified`],
@@ -151,6 +154,9 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
         if !self.crewer_kinds.is_zero() {
             self.crewer_kinds.hash(h);
         }
+        if !self.damage_taken.is_zero() {
+            self.damage_taken.hash(h);
+        }
     }
 }
 
@@ -192,6 +198,7 @@ impl<L: Layout> LastKnown<L> {
             && self.flags == other.flags
             && self.crewers == other.crewers
             && self.crewer_kinds == other.crewer_kinds
+            && self.damage_taken == other.damage_taken
             && self.standing == other.standing
             && self.combat_damaged == other.combat_damaged
             && self.modes_chosen == other.modes_chosen
@@ -369,6 +376,7 @@ impl<L: Layout> State<L> {
             flags: KnownFlags::when(o.is_token(), KnownFlags::TOKEN).union(self.known_marks(slot)),
             crewers: self.crewers(slot),
             crewer_kinds: self.crewer_kinds(slot),
+            damage_taken: self.damage_taken(slot),
             standing: self.standing(slot),
             combat_damaged: self.combat_damaged(slot),
             modes_chosen: 0,
