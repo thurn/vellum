@@ -20,6 +20,7 @@ was not found and fixed in the same session. Newest first.
   rule changes give. Cast triggers now read both. Guard: the scenario "a spell
   another card gives convoke deals damage"; no type separates a spell's printed
   keywords from all the keywords it has.
+
 - A reflexive ability whose target is compared with a number it carries compared
   it with 0. Halo Forager with 3 paid for X found only a card with mana value 0,
   and Teferi Akosa of Zhalfir's -3 found only tokens and other permanents with
