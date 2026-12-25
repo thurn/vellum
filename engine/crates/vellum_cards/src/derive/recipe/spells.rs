@@ -142,6 +142,12 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
             2,
             names::DEMONIC_TUTOR,
         ),
+        Act::ShuffleLibrary => (
+            "shuffle their library",
+            names::SWAMP,
+            2,
+            names::DEMONIC_TUTOR,
+        ),
         Act::Airbends => ("airbend", names::PLAINS, 3, names::AIRBENDING_LESSON),
         // Its enters ability has it explore, revealing the top card of the library set below.
         Act::ExploresLand => ("explore a land", names::FOREST, 2, EXPLORER),

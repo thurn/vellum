@@ -196,7 +196,7 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "Undercity",
         "ability 8, step 4",
         "Players::EachPlayer",
-        "shuffling the opponent's library as well changes only the order of cards that no action of a scenario can read, and no card in the pool reacts to a shuffle",
+        "shuffling the opponent's library as well changes only the order of cards that no action of a scenario can read, and no scenario of this card has a card that reacts to a shuffle",
     ),
     (
         "Caves of Chaos Adventurer",
@@ -208,7 +208,7 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "Caves of Chaos Adventurer",
         "Undercity: ability 8, step 4",
         "Players::EachPlayer",
-        "shuffling the opponent's library as well changes only the order of cards that no action of a scenario can read, and no card in the pool reacts to a shuffle",
+        "shuffling the opponent's library as well changes only the order of cards that no action of a scenario can read, and no scenario of this card has a card that reacts to a shuffle",
     ),
     (
         "Emrakul, the Aeons Torn",
@@ -217,6 +217,12 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "the shuffle happens while Emrakul is in a graveyard, where it has no controller and \
          \"its controller\" is its owner (CR 108.4); a stolen Emrakul is never in a graveyard \
          under its thief's control, so owner and controller are the same player there",
+    ),
+    (
+        "Alabaster Dragon",
+        "ability 0",
+        "owner of Objects::TriggeredOnIn(Exile)",
+        "\"its owner\" is the same card's owner in whichever zone the card is looked for: where none is found, the rules read the owner of the object the ability triggered on (CR 108.3)",
     ),
     (
         "Dread",
@@ -230,13 +236,13 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "Dread",
         "ability 1",
         "owner of Objects::AttachedTo",
-        "the mutant shuffles no library, so the card goes to its owner's library unshuffled (CR 401.3): only the order of a shuffled library differs, which is random, and no card in the pool reacts to a shuffle",
+        "the mutant shuffles no library, so the card goes to its owner's library unshuffled (CR 401.3): only the order of a shuffled library differs, which is random, and no scenario of this card has a card that reacts to a shuffle",
     ),
     (
         "Green Sun's Zenith",
         "ability 0, step 1",
         "owner of Objects::AttachedTo",
-        "the mutant shuffles no library, so the card goes to its owner's library unshuffled (CR 401.3): only the order of a shuffled library differs, which is random, and no card in the pool reacts to a shuffle",
+        "the mutant shuffles no library, so the card goes to its owner's library unshuffled (CR 401.3): only the order of a shuffled library differs, which is random, and no scenario of this card has a card that reacts to a shuffle",
     ),
     (
         "Living End",

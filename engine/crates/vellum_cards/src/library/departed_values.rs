@@ -16,6 +16,7 @@ const BEARS: &str = names::GRIZZLY_BEARS;
 const BOLT: &str = names::LIGHTNING_BOLT;
 const ISLAND: &str = names::ISLAND;
 const MOUNTAIN: &str = names::MOUNTAIN;
+const SWAMP: &str = names::SWAMP;
 
 /// The mana value of a sacrificed creature. The cards exiled may be played with mana of any type
 /// until the player's next end step, which is this turn's.
@@ -163,6 +164,106 @@ pub const SACRIFICED_TOUGHNESS: &[Scenario] =
             ]),
     ];
 
+const DRAGON: &str = names::ALABASTER_DRAGON;
+const TRICKSTER: &str = names::COSIS_TRICKSTER;
+const CRYPT: &str = names::TORMODS_CRYPT;
+const MURDER: &str = names::MURDER;
+const COUNTERPART: &str = names::CACKLING_COUNTERPART;
+
+/// "Its owner shuffles it into their library" still shuffles once the card has left the
+/// graveyard ([CR 701.24c](https://yawgatog.com/resources/magic-rules/#R70124c)): "that library
+/// is shuffled even if none of those objects are in the zone they're expected to be in". Cosi's
+/// Trickster sees the shuffle. A token has ceased to exist by the time the ability resolves, and
+/// its owner's library is shuffled all the same.
+pub const SHUFFLES_A_DEPARTED_CARD: &[Scenario] = &[
+    Scenario::new("Alabaster Dragon exiled from the graveyard still has its owner shuffle")
+        .interaction(&[TRICKSTER, CRYPT, MURDER])
+        .battlefield(P0, &[DRAGON, CRYPT, SWAMP, SWAMP, SWAMP])
+        .hand(P0, &[MURDER])
+        .battlefield(P1, &[TRICKSTER])
+        .actions(&[
+            ME.casts(MURDER),
+            ME.targets(DRAGON),
+            Resolve,
+            stack(1),
+            ME.activates(CRYPT, 0),
+            ME.targets_player(ME),
+            Resolve,
+            ME.has(Zone::Exile, DRAGON, 1),
+            Resolve,
+            Resolve,
+            THEM.yes(),
+            THEM.pt(TRICKSTER, 2, 2),
+            ME.has(Zone::Exile, DRAGON, 1),
+        ]),
+    Scenario::new("A token Alabaster Dragon has its owner shuffle after it ceases to exist")
+        .interaction(&[TRICKSTER, COUNTERPART, MURDER])
+        .battlefield(P0, &[DRAGON, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, ISLAND, ISLAND, ISLAND])
+        .hand(P0, &[COUNTERPART, MURDER, MURDER])
+        .battlefield(P1, &[TRICKSTER])
+        .actions(&[
+            ME.casts(COUNTERPART),
+            Resolve,
+            ME.casts(MURDER),
+            ME.targets(DRAGON),
+            Resolve,
+            Resolve,
+            Resolve,
+            THEM.yes(),
+            THEM.pt(TRICKSTER, 2, 2),
+            ME.casts(MURDER),
+            ME.targets(DRAGON),
+            Resolve,
+            Resolve,
+            Resolve,
+            THEM.yes(),
+            THEM.pt(TRICKSTER, 3, 3),
+        ]),
+    Scenario::new("A stolen Alabaster Dragon is shuffled by its owner, not its controller")
+        .interaction(&[TRICKSTER, names::CONTROL_MAGIC, MURDER])
+        .battlefield(P0, &[TRICKSTER, SWAMP, SWAMP, SWAMP, ISLAND, ISLAND, ISLAND, ISLAND])
+        .hand(P0, &[names::CONTROL_MAGIC, MURDER])
+        .battlefield(P1, &[DRAGON])
+        .actions(&[
+            ME.casts(names::CONTROL_MAGIC),
+            ME.targets(DRAGON),
+            Resolve,
+            ME.controls(DRAGON, 1),
+            ME.casts(MURDER),
+            ME.targets(DRAGON),
+            Resolve,
+            Resolve,
+            Resolve,
+            ME.yes(),
+            ME.pt(TRICKSTER, 2, 2),
+        ]),
+];
+
+const LEMBAS: &str = names::LEMBAS;
+
+/// [`SHUFFLES_A_DEPARTED_CARD`] of a permanent that went to the graveyard to pay its own cost.
+pub const SHUFFLES_A_DEPARTED_ARTIFACT: &[Scenario] =
+    &[
+        Scenario::new("Lembas exiled from the graveyard still has its owner shuffle")
+            .interaction(&[TRICKSTER, CRYPT])
+            .battlefield(P0, &[LEMBAS, CRYPT, SWAMP, SWAMP])
+            .battlefield(P1, &[TRICKSTER])
+            .actions(&[
+                ME.activates(LEMBAS, 1),
+                stack(2),
+                ME.activates(CRYPT, 0),
+                ME.targets_player(ME),
+                Resolve,
+                ME.has(Zone::Exile, LEMBAS, 1),
+                Resolve,
+                Resolve,
+                THEM.yes(),
+                THEM.pt(TRICKSTER, 2, 2),
+                Resolve,
+                ME.life(23),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -170,4 +271,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (DUPLICATOR, SACRIFICED_SIZED_TOKEN),
     (ELEMENTAL, SACRIFICED_COUNTERS),
     (TRIBUTE, SACRIFICED_TOUGHNESS),
+    (DRAGON, SHUFFLES_A_DEPARTED_CARD),
+    (LEMBAS, SHUFFLES_A_DEPARTED_ARTIFACT),
 ];

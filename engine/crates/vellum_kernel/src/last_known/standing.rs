@@ -4,6 +4,7 @@
 //! Implements: none. Stores snapshots requested by the rules.
 
 use super::LastKnown;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::memos::ObjectMarks;
 use crate::object::ObjectRef;
@@ -14,7 +15,9 @@ use crate::state::{State, Zone};
 /// says only that it is attacking hashes as it did with the `bool`. The high three bits hold the zone
 /// it was cast from ([`Standing::zone_code`]), or 0 for a permanent that remembers none. An object
 /// that was no permanent, a card in a graveyard or a spell, has [`Standing::ELSEWHERE`] in those
-/// bits and its zone's code in the lowest three, since nothing else here can be said of it.
+/// bits and its zone's code in the lowest three, since nothing else here can be said of it. A
+/// token that was not cast remembers no zone, so its row keeps its owner in the high three bits
+/// instead: one more than the owner's seat ([`LastKnown::token_owner`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Standing(u8);
 
@@ -78,6 +81,17 @@ impl Standing {
         }
     }
 
+    /// The same, for a token that `owner` owns.
+    #[inline]
+    #[must_use]
+    const fn token_owned_by(self, owner: Option<Seat>) -> Standing {
+        let low = self.0 & ((1 << Standing::ZONE_SHIFT) - 1);
+        match owner {
+            Some(seat) => Standing(low | (seat.get() + 1) << Standing::ZONE_SHIFT),
+            None => Standing(low),
+        }
+    }
+
     /// What is kept of an object that was not on the battlefield, cast from `zone` if it is a
     /// spell.
     const fn elsewhere(zone: Option<Zone>) -> Standing {
@@ -117,6 +131,9 @@ impl<L: Layout> LastKnown<L> {
     /// cast from the hand of a player who then lost control of the spell.
     #[inline]
     pub fn was_cast_from(&self, zone: Zone) -> bool {
+        if self.is_token() && !self.was_cast() {
+            return false;
+        }
         let code = Standing::zone_code(zone);
         let kept = if self.standing.is_elsewhere() {
             self.standing.0 & 0b111
@@ -124,6 +141,25 @@ impl<L: Layout> LastKnown<L> {
             self.standing.0 >> Standing::ZONE_SHIFT
         };
         code != 0 && kept == code
+    }
+
+    /// The owner of a token permanent, which the token loses as it ceases to exist (see CR
+    /// 704.5d). `None` for a card, whose slot keeps its owner. A token that was cast, as a copy
+    /// of a permanent card is (see CR 608.3f), keeps its zone instead, and its owner is read as
+    /// its controller, the player who cast it. "Its owner shuffles it into their
+    /// library" still asks for a token's owner then (see CR 701.24c).
+    #[inline]
+    pub fn token_owner(&self) -> Option<Seat> {
+        if !self.is_token() || self.standing.is_elsewhere() {
+            return None;
+        }
+        if self.was_cast() {
+            return Some(self.derived.controller);
+        }
+        let code = self.standing.0 >> Standing::ZONE_SHIFT;
+        Seat::ALL
+            .get(usize::from(code).checked_sub(1)?)
+            .copied()
     }
 
     /// Whether it was a permanent, not a card or a spell in another zone.
@@ -173,11 +209,15 @@ impl<L: Layout> State<L> {
         let attacked = marks.contains(ObjectMarks::ATTACKED_THIS_COMBAT);
         let suspected = marks.contains(ObjectMarks::SUSPECTED);
         let tapped = self.object(slot).is_tapped();
-        Standing::when(self.object(slot).is_attacking(), Standing::ATTACKING)
+        let standing = Standing::when(self.object(slot).is_attacking(), Standing::ATTACKING)
             .union(Standing::when(attacked, Standing::ATTACKED_THIS_COMBAT))
             .union(Standing::when(suspected, Standing::SUSPECTED))
-            .union(Standing::when(tapped, Standing::TAPPED))
-            .cast_from(self.known_cast_from(slot))
+            .union(Standing::when(tapped, Standing::TAPPED));
+        if self.object(slot).is_token() && !self.was_cast(slot) {
+            standing.token_owned_by(self.object(slot).owner())
+        } else {
+            standing.cast_from(self.known_cast_from(slot))
+        }
     }
 
     /// Says in the row of `object`, a permanent still on the battlefield, whether it is

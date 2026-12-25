@@ -114,6 +114,13 @@ fn player_acts(acts: Acts, third: bool) -> String {
             "search your library"
         });
     }
+    if acts.has(Act::ShuffleLibrary) {
+        verbs.push(if third {
+            "shuffles their library"
+        } else {
+            "shuffle your library"
+        });
+    }
     if acts.has(Act::ActivatesExhaustMana) {
         verbs.push(if third {
             "activates an exhaust ability"

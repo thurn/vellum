@@ -2105,5 +2105,19 @@
     "scenario": "Tekuthal's cost takes no counter from Tekuthal",
     "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully.\"",
     "reason": "XMage offers the ability when there is another permanent to choose, without counting its counters. The other creature here has two counters and the cost removes three."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Alabaster Dragon",
+    "scenario": "Alabaster Dragon exiled from the graveyard still has its owner shuffle",
+    "cr": "CR 701.24c (https://yawgatog.com/resources/magic-rules/#R70124c): \"If an effect would cause a player to shuffle one or more specific objects into a library, that library is shuffled even if none of those objects are in the zone they're expected to be in or an effect causes all of those objects to be moved to another zone or remain in their current zone.\"",
+    "reason": "XMage's Alabaster Dragon shuffles no library when the card has left the graveyard before the ability resolves."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lembas",
+    "scenario": "Lembas exiled from the graveyard still has its owner shuffle",
+    "cr": "CR 701.24c (https://yawgatog.com/resources/magic-rules/#R70124c): \"If an effect would cause a player to shuffle one or more specific objects into a library, that library is shuffled even if none of those objects are in the zone they're expected to be in or an effect causes all of those objects to be moved to another zone or remain in their current zone.\"",
+    "reason": "XMage's Lembas shuffles no library when the card has left the graveyard before the ability resolves."
   }
 ]

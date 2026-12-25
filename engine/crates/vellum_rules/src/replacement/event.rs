@@ -693,7 +693,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         crate::zones::command::parted(s, sink, parts.as_slice(), place)?;
     }
     if !shufflers.is_empty() {
-        shuffled::shuffle(s, sink, shufflers)?;
+        shuffled::shuffle(s, t, sink, shufflers)?;
     }
     if !sink.chosen.is_empty() {
         remember_chosen(s, sink)?;

@@ -84,7 +84,7 @@ pub(super) fn shuffle_then_put_on_top<L: Layout>(
         zones::library::order_on_top(game, resolution, player, &mut unordered, prompt, None)?;
     }
     let placed = game.state.shuffle_library_under(player, cards)?;
-    game.sink.note(Event::LibraryShuffled { player });
+    shuffle::shuffled(game.state, game.table, game.sink, player)?;
     // Everyone can identify a single revealed card on top. For multiple cards,
     // only the ordering player knows which card is at each position (see CR 401.4).
     if reveal_by.is_some() && placed.sole().is_some() {

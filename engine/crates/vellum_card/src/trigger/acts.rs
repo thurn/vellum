@@ -213,6 +213,13 @@ crate::bit_kinds! {
         ///
         /// [CR 701.34a]: https://yawgatog.com/resources/magic-rules/#R70134a
         Proliferates,
+        /// A player shuffles their library ([CR 701.24e]): "If an effect causes a player to
+        /// shuffle a library containing zero or one cards, abilities that trigger when a library
+        /// is shuffled will still trigger." Cosi's Trickster's "whenever an opponent shuffles
+        /// their library".
+        ///
+        /// [CR 701.24e]: https://yawgatog.com/resources/magic-rules/#R70124e
+        ShuffleLibrary,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u32;
@@ -248,7 +255,8 @@ impl Act {
             | Act::ExploresNonland
             | Act::ExploresNoCard
             | Act::Discovers
-            | Act::Proliferates => None,
+            | Act::Proliferates
+            | Act::ShuffleLibrary => None,
         }
     }
 
@@ -277,6 +285,7 @@ impl Acts {
         .or(Acts::of(Act::SolvesCase))
         .or(Acts::of(Act::Discovers))
         .or(Acts::of(Act::Proliferates))
+        .or(Acts::of(Act::ShuffleLibrary))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =
@@ -349,6 +358,11 @@ impl Trigger {
     /// "Whenever [whose] manifest dread" ([`Act::ManifestsDread`]): Paranormal Analyst's.
     pub const fn manifests_dread(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::ManifestsDread))
+    }
+
+    /// "Whenever [whose] shuffle their library" ([`Act::ShuffleLibrary`]): Cosi's Trickster's.
+    pub const fn shuffles(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::ShuffleLibrary))
     }
 
     /// "Whenever [whose] discover" ([`Act::Discovers`]): Curator of Sun's Creation's. The value
