@@ -10,8 +10,7 @@ use super::words::{colors, list};
 use crate::Join;
 use crate::PlayerDesignation::CitysBlessing;
 use crate::effect::{
-    Amount, Comparison, Condition, Effect, Objects, Players, PutTo, Regeneration, Span, Taken,
-    Tally,
+    Amount, Condition, Effect, Objects, Players, PutTo, Regeneration, Span, Taken, Tally,
 };
 use crate::filter::Filter;
 use crate::ids::TurnStep;
