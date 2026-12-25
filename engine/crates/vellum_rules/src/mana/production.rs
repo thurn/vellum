@@ -483,6 +483,10 @@ pub(super) fn add_fixed<L: Layout>(
         marks,
     };
     for &(color, amount) in made {
+        // An outlet may add as much as a mana value of 0, which is no mana of any color.
+        if amount == 0 {
+            continue;
+        }
         let amount = mana(amount.checked_mul(multiplier).ok_or(Full::here())?)?;
         add(s, sink, source, player, color, amount, (restricted, marks))?;
         production.produced |= 1 << color.index();

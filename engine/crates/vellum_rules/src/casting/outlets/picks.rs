@@ -13,16 +13,16 @@ use crate::decision::Opt;
 use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue as _};
-use crate::mana::Outlet;
+use crate::mana::{Made, Outlet};
 use crate::replacement::event::Sink;
-use crate::state::{CastStep, Casting, OutletPaid, OutletPayment, Pending, State};
+use crate::state::{CastStep, Casting, FirstColors, OutletPaid, OutletPayment, Pending, State};
 use crate::table::GameTable;
 use crate::zones::tokens::stack::split_one;
 use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use super::{
-    Keeps, casting_keeps, choose_color, evidence, kinds, makes, outcome_keeping, paid_whole,
+    Keeps, casting_keeps, choose_color, evidence, kinds, outcome_keeping, paid_whole,
     paid_with_itself, simulate, ways,
 };
 
@@ -92,7 +92,7 @@ pub(super) fn adds_enough<L: Layout>(
     keeps: Keeps<'_, L>,
 ) -> Result<bool, Full> {
     for color in kinds(o) {
-        for made in makes(o, None, color) {
+        for made in Made::completions(o.printed, FirstColors::NONE, color) {
             if outcome_keeping(s, t, o, paid, made, cost, keeps)?.is_some() {
                 return Ok(true);
             }
@@ -223,7 +223,18 @@ fn pick<L: Layout>(
                     continue;
                 }
                 Some(_) => {
-                    return choose_color(s, t, sink, c, slot, ability, paid, None, payment, greedy);
+                    return choose_color(
+                        s,
+                        t,
+                        sink,
+                        c,
+                        slot,
+                        ability,
+                        paid,
+                        FirstColors::NONE,
+                        payment,
+                        greedy,
+                    );
                 }
                 None => {
                     c.step = CastStep::Outlet {
@@ -238,7 +249,18 @@ fn pick<L: Layout>(
             }
         }
         if paid_whole(&ways, paid, false).is_some() {
-            return choose_color(s, t, sink, c, slot, ability, paid, None, payment, greedy);
+            return choose_color(
+                s,
+                t,
+                sink,
+                c,
+                slot,
+                ability,
+                paid,
+                FirstColors::NONE,
+                payment,
+                greedy,
+            );
         }
         let able = takes(
             s,

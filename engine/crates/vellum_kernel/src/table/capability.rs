@@ -393,10 +393,10 @@ vellum_card::bit_kinds! {
         /// so ([`vellum_card::Lends::ActivatedOnceEachTurn`]), so a permanent remembers
         /// which of its abilities were activated this turn.
         AbilityUsedThisTurn = 84,
-        /// A mana ability's cost may exile cards from its controller's graveyard, as "{T},
-        /// Forage" does, so a cost that takes cards from there too is checked together with
-        /// its mana.
-        GraveyardOutlet = 180,
+        /// A mana ability's cost may take cards its controller chooses in their graveyard or hand,
+        /// as "{T}, Forage" and "Discard a card: Add {B}." do, so a cost that takes cards from
+        /// there too is checked together with its mana.
+        CardOutlet = 180,
         /// A trigger fires once for a batch of cards put into a zone at the same time, as "Whenever
         /// one or more cards are put into exile from your library", so zone moves are gathered
         /// into batches before triggers are matched.

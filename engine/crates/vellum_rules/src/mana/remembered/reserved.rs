@@ -1,5 +1,6 @@
 //! What a payment's mana abilities leave for the other costs of the spell: permanents that must
-//! still be untapped, and cards of the payer's graveyard.
+//! still be untapped, and cards of the payer's graveyard
+//! or hand.
 //!
 //! Implements: none. Reads the spell being paid for.
 
@@ -11,9 +12,9 @@ use crate::layout::Layout;
 use crate::state::{State, Zone, ZoneKey};
 use crate::table::GameTable;
 
-/// The cards that no mana ability activated for a payment may exile or reveal, in a game with one
-/// that could: from the payer's graveyard ([`crate::table::Capability::GraveyardOutlet`]) or
-/// their hand ([`crate::table::reveal_mana`]).
+/// The cards that no mana ability activated for a payment may take or reveal, in a game with one that
+/// could: from the payer's graveyard or hand ([`crate::table::Capability::CardOutlet`],
+/// [`crate::table::reveal_mana`]).
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Spared<L: Layout> {
     None,
@@ -39,7 +40,7 @@ impl<L: Layout> Spared<L> {
 }
 
 impl<L: Layout> Paying<L> {
-    /// The cards that no mana ability `player` activates for this payment may exile or reveal.
+    /// The cards that no mana ability `player` activates for this payment may take or reveal.
     #[inline]
     pub(crate) fn spared(self, s: &State<L>, player: Seat) -> Bitboard<L::Slot> {
         match self.spared {

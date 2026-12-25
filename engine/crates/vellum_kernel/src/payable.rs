@@ -30,8 +30,8 @@ pub enum Unpayable {
     /// A part of a cost that no code pays.
     Part(CostPart),
     /// A mana ability whose cost is outside the supported forms: mana other than {X}, life and
-    /// {T}, or any of them, sacrificing or exiling its source with optional {T}, choosing one battlefield
-    /// permanent to sacrifice or tap with optional {T}, removing counters of one kind from its
+    /// {T}, or any of them, sacrificing or exiling its source with optional {T}, choosing the objects
+    /// of an outlet ([`outlets::outlet_part`]), removing counters of one kind from its
     /// source with optional {T}, {T} and energy, or exiling its card from its owner's hand.
     ManaAbility,
     /// An effect or an intervening "if" names what a cost took
@@ -363,11 +363,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
         return Ok(());
     }
     if is_outlet_mana(a) {
-        return if a.names_paid() {
-            Err(Unpayable::Named)
-        } else {
-            Ok(())
-        };
+        return Ok(());
     }
     if a.kind() == AbilityKind::Mana
         && !is_tap_for_mana(a)

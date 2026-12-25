@@ -306,7 +306,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             }
         }
         // CR 601.2h: the player pays the total cost, including any parts funded by earlier parts.
-        let payable = if t.can_either(Capability::UsesPermanentToCast, Capability::GraveyardOutlet)
+        let payable = if t.can_either(Capability::UsesPermanentToCast, Capability::CardOutlet)
             || mana_payment::takes_from_hand(t, face, costs)
         {
             mana_payment::whole_cost_payable(

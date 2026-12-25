@@ -148,7 +148,7 @@ impl<L: Layout> Paying<L> {
     #[inline]
     #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
     pub fn casting(s: &State<L>, t: &GameTable, slot: L::Slot, face: FaceIx) -> Paying<L> {
-        let spared = if t.can(Capability::GraveyardOutlet) {
+        let spared = if t.can(Capability::CardOutlet) {
             Spared::casting(s, t, slot, face)
         } else if t.can(Capability::RemembersMana) {
             Spared::Card(slot)
@@ -250,7 +250,7 @@ impl<L: Layout> Paying<L> {
     ) -> Paying<L> {
         let mut paying = Self::spending(s, t, entry, free)
             .owing_all(crate::casting::owed::after_mana(s, t, entry));
-        if t.can(Capability::GraveyardOutlet)
+        if t.can(Capability::CardOutlet)
             && let StackItem::Spell {
                 object, card, face, ..
             } = entry.item

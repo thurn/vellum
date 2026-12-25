@@ -15,10 +15,10 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
 use crate::state::{Derived, Pending, State};
 use crate::table::{
-    Capability, FaceFacts, GameTable, has_dynamic_kinds, is_bare_mana_price, is_consumed,
-    is_consumed_with_mana_price, is_energy_price, is_instant_mana, is_life_price, is_outlet_mana,
-    is_planned, is_simple, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price,
-    mana_life, removed_counter, reveal_mana,
+    Capability, FaceFacts, GameTable, has_dynamic_kinds, has_price, is_bare_mana_price,
+    is_consumed, is_consumed_with_mana_price, is_energy_price, is_instant_mana, is_life_price,
+    is_outlet_mana, is_planned, is_simple, is_tap_for_mana, is_tap_with_mana_price,
+    is_untap_with_mana_price, mana_life, removed_counter, reveal_mana,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;
@@ -27,7 +27,9 @@ use super::KINDS;
 use super::pay::activate_consuming;
 use super::pool::Funds;
 use super::production::activate_product;
-use super::raised::{can_activate, is_counter_mana_now, is_raised_mana, is_toll_mana_now};
+use super::raised::{
+    can_activate, is_counter_mana_now, is_raised_mana, is_toll_mana_now, outlet_has_price,
+};
 use super::remembered::{self, Paying};
 use super::solver::lowest_kind;
 use super::sources::{
@@ -261,7 +263,6 @@ fn list_instant_options<L: Layout>(
 ) -> Result<(), Full> {
     let has_instant = t.can(Capability::InstantMana);
     let has_priced = t.can(Capability::PricedMana);
-    let taxes = t.can(Capability::ActivationTax);
     let funds = std::cell::OnceCell::new();
     let funds = &funds;
     let instant = |slot: L::Slot| {
@@ -278,21 +279,8 @@ fn list_instant_options<L: Layout>(
             // may be activated now.
             let is_instant = has_instant && is_instant_mana(a);
             let is_outlet = has_priced && is_outlet_mana(a);
-            if !is_instant && !is_outlet {
-                return false;
-            }
-            if taxes && is_raised(s, t, player, slot, a) {
-                return can_activate(s, t, player, slot, (ability, a), funds);
-            }
-            let can_pay_tap =
-                !a.cost().does(CostAction::Tap) || can_tap(s, player, slot, s.derived(slot));
-            if !can_pay_tap
-                || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
-                || super::limits::used_up(s, t, slot, ability, a)
-            {
-                return false;
-            }
-            is_instant || super::outlet::can_pay(s, t, player, slot, ability, a)
+            (is_instant || is_outlet)
+                && can_activate_listed(s, t, player, slot, (ability, a), is_instant, funds)
         })
     };
     let objects = unlocked(s, t, player, |slot, _| instant(slot).next().is_some());
@@ -302,6 +290,29 @@ fn list_instant_options<L: Layout>(
         }
         Ok(())
     })
+}
+
+/// Whether `player` can activate now `ability` of the permanent in `slot`, `a`, an instant-only mana
+/// ability if `is_instant`, or else an outlet.
+#[cold]
+#[inline(never)]
+fn can_activate_listed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    (ability, a): (ObjectAbility, &Ability),
+    is_instant: bool,
+    funds: &std::cell::OnceCell<Option<Funds<L>>>,
+) -> bool {
+    if (!is_instant && has_price(a)) || is_raised(s, t, player, slot, a) {
+        return can_activate(s, t, player, slot, (ability, a), funds);
+    }
+    let can_pay_tap = !a.cost().does(CostAction::Tap) || can_tap(s, player, slot, s.derived(slot));
+    can_pay_tap
+        && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
+        && !super::limits::used_up(s, t, slot, ability, a)
+        && (is_instant || super::outlet::can_pay(s, t, player, slot, ability, a))
 }
 
 /// Activates `ability` of `permanent` on its own at priority. An instant-only ability
@@ -325,7 +336,9 @@ pub(crate) fn begin_instant<L: Layout>(
     // receives priority afterward."
     s.reset_passes();
     super::limits::mark_used(s, t, slot, ability, printed)?;
-    if is_raised(s, t, s.controller(slot), slot, printed) {
+    if is_raised(s, t, s.controller(slot), slot, printed)
+        || (is_outlet_mana(printed) && outlet_has_price(s, t, s.controller(slot), slot, printed))
+    {
         return super::price::begin_priced(s, t, sink, permanent, ability, printed);
     }
     if t.can(Capability::PricedMana) && is_mana_priced(printed) {
@@ -342,8 +355,7 @@ pub(crate) fn begin_instant<L: Layout>(
 }
 
 /// Goes on with an activation at priority once the mana of its cost is paid: pays the rest of its
-/// cost and adds its mana. An outlet and an instant-only ability have such a price only where a
-/// static ability raises their cost, and ask what they ask without one.
+/// cost and adds its mana. An outlet and an instant-only ability ask what they ask without one.
 pub(super) fn activate_paid<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

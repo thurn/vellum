@@ -1,6 +1,7 @@
 //! Mana abilities at priority whose cost a static ability raises, as "Activated abilities of
 //! sources with the chosen name cost {2} more to activate." does: one with no mana in its cost
-//! then has a price, which is paid before the rest of its cost.
+//! then has a price, which is paid before the rest of its cost. An outlet whose own cost has mana,
+//! as "{B}, {T}, Discard a card: Add {B}{B}{B}." has, is offered in the same way.
 //!
 //! Whether one whose cost takes life, energy or counters can be activated now is asked here too.
 //!
@@ -15,7 +16,8 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::State;
 use crate::table::{
-    Capability, GameTable, is_energy_price, is_life_price, is_outlet_mana, removed_counter,
+    Capability, GameTable, has_price, is_energy_price, is_life_price, is_outlet_mana,
+    removed_counter,
 };
 
 use super::limits::used_up;
@@ -24,7 +26,21 @@ use super::pool::Funds;
 use super::priority::mana_price;
 use super::sources::{allowed, can_tap, can_untap};
 
-/// Whether `ability` of the permanent in `slot`, `a`, is a mana ability whose cost is raised that
+/// Whether the outlet `a` of the permanent in `slot` has mana in its cost, printed there or added by
+/// a static ability: `player` pays it first, at priority, and no payment activates it.
+#[inline]
+pub(super) fn outlet_has_price<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    a: &Ability,
+) -> bool {
+    has_price(a) || is_raised(s, t, player, slot, a)
+}
+
+/// Whether `ability` of the permanent in `slot`, `a`, is a mana ability whose cost is raised, or an
+/// outlet with a price ([`outlet_has_price`]), that
 /// `player` can activate now: the source can pay what the ability's cost asks of it, there are
 /// permanents for a cost that takes others, and their funds pay the price.
 #[cold]
@@ -39,7 +55,7 @@ pub(super) fn can_activate<L: Layout>(
 ) -> bool {
     let d = s.derived(slot);
     if a.kind() != AbilityKind::Mana
-        || !is_raised(s, t, player, slot, a)
+        || !(is_raised(s, t, player, slot, a) || (has_price(a) && is_outlet_mana(a)))
         || a.cost().mana.x != 0
         || (a.cost().does(CostAction::Tap) && !can_tap(s, player, slot, d))
         || (a.cost().untaps() && !can_untap(s, t, player, slot, d))
@@ -98,7 +114,8 @@ pub(super) fn is_raised_mana<L: Layout>(
 /// The permanents whose mana may not pay the price of `ability` of the permanent in `slot`: the
 /// source, and where the rest of the cost takes other permanents, those that paying the price
 /// could use up. Tapping one for mana leaves it for a cost that sacrifices it, but not for one
-/// that taps it, and one sacrificed for its mana is left for neither.
+/// that taps it, and one sacrificed for its mana is left for neither. A card of the hand that makes
+/// mana there is exiled for it.
 pub(super) fn kept_from_price<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -108,9 +125,6 @@ pub(super) fn kept_from_price<L: Layout>(
     a: &Ability,
 ) -> Bitboard<L::Slot> {
     let itself = Bitboard::single(slot);
-    if !t.can(Capability::ActivationTax) {
-        return itself;
-    }
     if !is_outlet_mana(a) {
         return itself;
     }
@@ -119,6 +133,8 @@ pub(super) fn kept_from_price<L: Layout>(
     for way in ways(s, t, player, slot, ability, a, Bitboard::EMPTY) {
         let used_up = way.able.filter(|other| {
             way.action == CostAction::Tap
+                || (t.can(Capability::HandMana)
+                    && super::hand::makes(s, t, player, other).is_some())
                 || (way.action == CostAction::Sacrifice
                     && (s.definition(other).facts(t).has_mana_beyond_tap()
                         || super::sources::is_granted_alternative(s, t, other)))

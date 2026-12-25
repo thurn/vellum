@@ -82,10 +82,10 @@ pub(super) struct ActivationPayment<L: Layout> {
     needs_source: bool,
     removal: Option<(ChosenRemoval, Words)>,
     /// The part that exiles cards from the player's graveyard, in a game where a mana ability
-    /// may exile them first ([`Capability::GraveyardOutlet`]).
+    /// may exile them first ([`Capability::CardOutlet`]).
     graveyard: Option<(&'static Chosen, Words)>,
     /// The part that discards chosen cards, in a game where a card in the hand makes mana
-    /// ([`Capability::HandMana`]).
+    /// ([`Capability::HandMana`]) or a mana ability may take it ([`Capability::CardOutlet`]).
     discard: Option<(&'static Chosen, Words)>,
     /// The life and energy the ability's cost still takes once its mana is paid ([`owed`]).
     owes: Toll,
@@ -636,18 +636,18 @@ pub(super) fn has_colored_symbols(
 #[inline]
 pub(super) fn needs_planner(t: &GameTable) -> bool {
     has_rule(t)
-        || t.can_either(Capability::ActivationSacrifice, Capability::GraveyardOutlet)
+        || t.can_either(Capability::ActivationSacrifice, Capability::CardOutlet)
         || t.can(Capability::HandMana)
 }
 
 /// Whether paying `cost` takes objects that a mana ability of the same payment could take
 /// first, so that both must be payable together and the mana is paid first: permanents
-/// ([`Cost::moves_chosen`]), or cards of a graveyard in a game with an outlet that exiles them.
+/// ([`Cost::moves_chosen`]), or cards of a graveyard or hand in a game with a mana ability that takes them.
 #[inline]
 pub(super) fn takes_objects(t: &GameTable, cost: &Cost) -> bool {
     cost.moves_chosen()
-        || (t.can(Capability::GraveyardOutlet) && cost.takes_from_graveyard())
-        || (t.can(Capability::HandMana) && cost.discards_chosen())
+        || (t.can(Capability::CardOutlet) && cost.takes_from_graveyard())
+        || (t.can_either(Capability::HandMana, Capability::CardOutlet) && cost.discards_chosen())
 }
 
 /// An ability may need funding first when the objects it sacrifices can produce that mana.

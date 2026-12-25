@@ -1,5 +1,5 @@
 //! What is chosen so far as an outlet mana ability is activated: the objects its cost takes, and
-//! the first of the two colors of one that adds "two mana in any combination of colors".
+//! the first colors of one that adds mana "in any combination of colors".
 //!
 //! Implements: none. Stores the answers given while an outlet is activated.
 
@@ -18,14 +18,48 @@ pub const MOST_OUTLET_PAID: u8 = 3;
 /// which is at most this ([`crate::table::outlet_part`]).
 pub const MOST_OUTLET_CARDS: u8 = 8;
 
+/// The most colors chosen apart for the mana of one activation of an outlet: Orcish Lumberjack adds
+/// "three mana in any combination of {R} and/or {G}".
+pub const MOST_OUTLET_COLORS: u8 = 3;
+
+/// The colors chosen so far of an outlet that asks for several, while another is still to choose.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FirstColors([Option<ManaColor>; MOST_OUTLET_COLORS as usize - 1]);
+
+impl FirstColors {
+    pub const NONE: FirstColors = FirstColors([None; MOST_OUTLET_COLORS as usize - 1]);
+
+    /// The colors, in the order chosen.
+    pub fn iter(self) -> impl Iterator<Item = ManaColor> {
+        self.0.into_iter().flatten()
+    }
+
+    pub fn count(self) -> usize {
+        self.iter().count()
+    }
+
+    /// The same colors and then `color`.
+    ///
+    /// # Panics
+    ///
+    /// If only the last color was still to choose.
+    #[must_use]
+    pub fn with(mut self, color: ManaColor) -> Self {
+        let place = (self.0.iter_mut().find(|place| place.is_none()))
+            .expect("the last color is never kept");
+        *place = Some(color);
+        self
+    }
+}
+
 /// The objects chosen so far for an outlet's cost, at most [`MOST_OUTLET_CARDS`], and the first
-/// color chosen of an outlet that adds two. A list and not a bitboard, since a
+/// colors chosen of an outlet that adds several. A list and not a bitboard, since a
 /// [`crate::pending::Casting`] has no room for one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OutletPaid<L: Layout> {
     slots: [Option<L::Slot>; MOST_OUTLET_CARDS as usize],
-    /// The first color, once it is chosen and a second is still to choose.
-    pub first: Option<ManaColor>,
+    /// The first colors, once they are chosen and another is still to choose.
+    pub first: FirstColors,
     /// The player has ended the choice of cards that collect evidence.
     pub ended: bool,
 }
@@ -39,7 +73,7 @@ impl<L: Layout> std::hash::Hash for OutletPaid<L> {
         if more.iter().any(Option::is_some) || self.ended {
             (more, self.ended).hash(h);
         }
-        if let Some(first) = self.first {
+        for first in self.first.iter() {
             first.hash(h);
         }
     }
@@ -56,7 +90,7 @@ impl<L: Layout> OutletPaid<L> {
         assert!(slots.next().is_none(), "an outlet takes few objects");
         Self {
             slots: paid,
-            first: None,
+            first: FirstColors::NONE,
             ended: false,
         }
     }
@@ -67,9 +101,9 @@ impl<L: Layout> OutletPaid<L> {
         Self { ended, ..self }
     }
 
-    /// The same objects with `first` as the first color chosen.
+    /// The same objects with `first` as the first colors chosen.
     #[must_use]
-    pub fn after(self, first: Option<ManaColor>) -> Self {
+    pub fn after(self, first: FirstColors) -> Self {
         Self { first, ..self }
     }
 

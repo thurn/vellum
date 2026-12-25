@@ -82,7 +82,7 @@ pub(super) fn affordable<L: Layout>(
     let holds = cards(s, c.player, spell);
     // The mana may need the same cards: delve takes them for it, and a mana ability may exile
     // them.
-    let shared = t.can_either(Capability::GraveyardOutlet, Capability::PaysWithObjects);
+    let shared = t.can_either(Capability::CardOutlet, Capability::PaysWithObjects);
     let mut objects = Bitboard::EMPTY;
     for slot in set.objects.sorted(|slot| slot) {
         let mut targeted = chosen;

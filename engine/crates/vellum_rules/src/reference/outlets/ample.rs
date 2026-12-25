@@ -26,7 +26,8 @@ pub(super) fn could_pay<L: Layout>(
         .flat_map(|(made, only_cost)| made.iter().chain(only_cost));
     let outlets = (permanents.iter())
         .flat_map(|p| &p.outlets)
-        .flat_map(|outlet| outlet.makes.iter().flatten());
+        .flat_map(|outlet| outlet.makes.iter().flat_map(|(_, makes)| makes))
+        .flat_map(|(made, only_cost)| made.iter().chain(only_cost));
     let units: BTreeSet<u8> = pool.iter().chain(own).chain(outlets).copied().collect();
     let each = usize::try_from(cost.total(0)).expect("a cost fits a usize");
     if units.len() * each > UNITS {

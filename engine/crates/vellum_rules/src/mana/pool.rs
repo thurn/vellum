@@ -461,7 +461,7 @@ impl<L: Layout> Funds<L> {
         }
         // A mana ability that exiles cards from a graveyard may not take the card being cast from
         // there, which is on the stack by the time mana is paid (see CR 601.2a).
-        if t.can_either(Capability::RemembersMana, Capability::GraveyardOutlet) {
+        if t.can_either(Capability::RemembersMana, Capability::CardOutlet) {
             return self.pays_for(s, t, cost, Bitboard::EMPTY, paying);
         }
         let none = Bitboard::EMPTY;

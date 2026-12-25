@@ -190,7 +190,9 @@ mod color_for_life;
 pub use color_for_life::ColorForLife;
 mod hash;
 mod outlet;
-pub use outlet::{MOST_OUTLET_CARDS, MOST_OUTLET_PAID, OutletPaid};
+pub use outlet::{
+    FirstColors, MOST_OUTLET_CARDS, MOST_OUTLET_COLORS, MOST_OUTLET_PAID, OutletPaid,
+};
 
 mod mana_action;
 pub use mana_action::{ManaAction, ManaActionStart, ManaProduction, ManaType};
