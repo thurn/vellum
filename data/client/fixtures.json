@@ -128,6 +128,20 @@
       "where": ["opponent's spell on the stack"]
     },
     {
+      "name": "freerunning-return",
+      "board": "freerunning-return",
+      "until": "first priority decision for seat 0",
+      "where": ["step postcombatMain"],
+      "clicks": ["Escape Detection", "Adeline, Resplendent Cathar", "Merfolk of the Pearl Trident", "press confirm"]
+    },
+    {
+      "name": "freerunning-given",
+      "board": "freerunning-given",
+      "until": "first priority decision for seat 0",
+      "where": ["step postcombatMain"],
+      "clicks": ["Achilles Davenport", "press option 3"]
+    },
+    {
       "name": "evidence-payment",
       "board": "evidence-payment",
       "until": "first chooseUpTo decision for seat 0",

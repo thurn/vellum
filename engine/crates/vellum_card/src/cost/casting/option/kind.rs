@@ -89,7 +89,9 @@ impl CastingOption {
             CastingOption::Entwine { .. } => OptionKind::Entwine,
             CastingOption::Multikicker(_) => OptionKind::Multikicker,
             CastingOption::Aftermath => OptionKind::Aftermath,
-            CastingOption::Keyed { keyword, .. } => OptionKind::Keyed(keyword),
+            CastingOption::Keyed { keyword, .. } | CastingOption::KeyedParts { keyword, .. } => {
+                OptionKind::Keyed(keyword)
+            }
             CastingOption::Squad(_) => OptionKind::Squad,
             CastingOption::Conspire => OptionKind::Conspire,
             CastingOption::Evidence(_) => OptionKind::Evidence,

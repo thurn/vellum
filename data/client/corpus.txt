@@ -3813,6 +3813,8 @@ frantic-purification/discarded-is-cast-for-its-madness-cost-no-2
 freerunning-alone
 freerunning-cast
 freerunning-chooser
+freerunning-given
+freerunning-return
 freerunning-stack-opponent
 freerunning-unmet
 freerunning-x

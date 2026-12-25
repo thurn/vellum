@@ -8,7 +8,7 @@ use vellum_card::Objects;
 use vellum_card::definition::Shape;
 use vellum_kernel::reference::Spell;
 
-use crate::card::{AbilityIx, CastingOption, Castings, FaceIx, Flow};
+use crate::card::{AbilityIx, CastingOption, Castings, CostKeyword, FaceIx, Flow};
 use crate::fixed::Full;
 use crate::interpret::Run;
 use crate::layout::{Layout, Queue};
@@ -286,7 +286,7 @@ pub(super) fn begin_graveyard_cast<L: Layout>(
     // ([`super::keyed`], [`super::reduced`]).
     if costs.paid(cast_face, t.keyed_grants()).any(|option| {
         matches!(option, CastingOption::Aftermath)
-            || matches!(option, CastingOption::Keyed { keyword, .. } if keyword.exiles_on_leave())
+            || (option.cost_keyword()).is_some_and(CostKeyword::exiles_on_leave)
             || matches!(option, CastingOption::Reduced { keyword, .. } if keyword.exiles_on_leave())
     }) {
         let goes = Continuous::Move(spell.into(), MoveReplacement::ExileInsteadOfLeaving);

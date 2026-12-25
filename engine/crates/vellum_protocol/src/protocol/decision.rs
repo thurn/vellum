@@ -148,15 +148,17 @@ impl From<CastingOption> for CastingName {
             CastingOption::Additional { .. }
             | CastingOption::AdditionalForFlash { .. }
             | CastingOption::ReducingSacrifice { .. } => CastingName::Additional,
-            CastingOption::Keyed { keyword, .. } => match keyword {
-                CostKeyword::Spectacle => CastingName::Spectacle,
-                CostKeyword::Surge => CastingName::Surge,
-                CostKeyword::WebSlinging => CastingName::WebSlinging,
-                CostKeyword::Sneak => CastingName::Sneak,
-                CostKeyword::JumpStart => CastingName::JumpStart,
-                CostKeyword::Mayhem => CastingName::Mayhem,
-                CostKeyword::Freerunning => CastingName::Freerunning,
-            },
+            CastingOption::Keyed { keyword, .. } | CastingOption::KeyedParts { keyword, .. } => {
+                match keyword {
+                    CostKeyword::Spectacle => CastingName::Spectacle,
+                    CostKeyword::Surge => CastingName::Surge,
+                    CostKeyword::WebSlinging => CastingName::WebSlinging,
+                    CostKeyword::Sneak => CastingName::Sneak,
+                    CostKeyword::JumpStart => CastingName::JumpStart,
+                    CostKeyword::Mayhem => CastingName::Mayhem,
+                    CostKeyword::Freerunning => CastingName::Freerunning,
+                }
+            }
         }
     }
 }

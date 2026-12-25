@@ -211,6 +211,9 @@ impl Ctx {
             Amount::Life(Players::You) if comparison == Comparison::AtMost && n > 0 => {
                 Some(format!("you have {n} or less life"))
             }
+            Amount::Life(Players::ThatPlayer) if comparison == Comparison::AtMost && n > 0 => {
+                Some(format!("that player has {n} or less life"))
+            }
             Amount::Life(Players::You) => Some(format!("you have {many} life")),
             // "As long as you have six or more unspent mana".
             Amount::UnspentMana(Players::You) => Some(format!("you have {many} unspent mana")),

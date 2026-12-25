@@ -90,6 +90,7 @@ fn x_range_with_costs(
                 | CastingOption::Multikicker(_)
                 | CastingOption::Squad(_)
                 | CastingOption::Keyed { .. }
+                | CastingOption::KeyedParts { .. }
                 | CastingOption::Aftermath => 0,
             };
             min = Some(min.map_or(least, |m: u8| m.max(least)));

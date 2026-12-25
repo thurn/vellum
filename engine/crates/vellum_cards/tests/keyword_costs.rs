@@ -3,7 +3,7 @@
 //! position meets would be tested by nothing.
 
 use vellum_cards::{CARDS, derive, names};
-use vellum_engine::card::{CastingOption, Castings, CostKeyword};
+use vellum_engine::card::{Castings, CostKeyword};
 use vellum_scenario::{Action, P0};
 
 /// A card that prints `keyword`.
@@ -24,9 +24,7 @@ fn a_generated_scenario_pays_each_keywords_cost() {
     for wanted in CostKeyword::ALL {
         let def = CARDS.get(card_with(wanted)).unwrap();
         let option = (def.front().casting.iter())
-            .position(|option| {
-                matches!(option, CastingOption::Keyed { keyword, .. } if *keyword == wanted)
-            })
+            .position(|option| option.cost_keyword() == Some(wanted))
             .unwrap_or_else(|| panic!("{} prints {wanted:?}", def.name));
         let paid = Castings::only(u8::try_from(option).unwrap());
         let generated = derive::for_card(def);

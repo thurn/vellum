@@ -1,14 +1,15 @@
-//! The card types and subtypes of the spell a card is or would be, where an effect may make them
+//! The card types and subtypes, and a given freerunning, of the spell a card is or would be, where an effect may make them
 //! differ from those on its face.
 //!
 //! Implements: none. Reads a spell's characteristics for a rule change's filter.
 
-use vellum_card::{Castings, Face, FaceIx, Supertypes, Types};
+use vellum_card::{Castings, CostKeyword, Face, FaceIx, Governed, Supertypes, Types};
 use vellum_kernel::subtypes::GameSubtypes;
 
+use super::accepts_spelled;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::State;
+use crate::state::{RuleKind, State};
 use crate::table::{Capability, GameTable};
 
 /// What a filter reads of a spell in place of its face's types.
@@ -18,6 +19,8 @@ pub(crate) struct Spelled<'a> {
     pub(crate) types: Types,
     pub(crate) supertypes: Supertypes,
     pub(crate) subtypes: GameSubtypes,
+    /// Whether a rule change in force gives the spell freerunning, which its face may not print.
+    pub(crate) given_freerunning: bool,
 }
 
 impl<'a> Spelled<'a> {
@@ -76,7 +79,26 @@ fn changed<'a, L: Layout>(
         types: so_far.types,
         supertypes: so_far.supertypes,
         subtypes: so_far.subtypes,
+        given_freerunning: false,
     };
     crate::casting::types_to_come(s, t, player, slot, at, costs, &mut spelled);
+    spelled.given_freerunning = is_given_freerunning(s, t, player, face, &spelled);
     Some(spelled)
+}
+
+/// Whether a rule change in force gives freerunning to the spell of `face` that `player` casts,
+/// whose types are `spelled`: "Assassin spells you cast have freerunning {B}{B}."
+fn is_given_freerunning<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    face: &Face,
+    spelled: &Spelled,
+) -> bool {
+    let in_force = (s.rules_for(player)).common(t.rules_of(RuleKind::KeyedCost));
+    in_force.iter().any(|id| {
+        matches!(t.rule(id).what, Governed::KeyedCost { spells, keyword, .. }
+            if keyword == CostKeyword::Freerunning
+                && accepts_spelled(spells, face, Some(spelled), 0))
+    })
 }

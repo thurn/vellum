@@ -13,7 +13,7 @@ use vellum_card::{
     ManaCost, ObjectAbility, Players, Purpose, PutTo, Revealed, Types,
 };
 
-use super::cast::{Game, index_of};
+use super::cast::{Game, index_of, object_index};
 use super::{DUAL, LAND};
 use crate::facade::bitboard::Bitboard;
 use crate::facade::ids::Slot;
@@ -64,6 +64,18 @@ static DEVICE: CardDef = CardDef {
                     matches: 1,
                 },
             )),
+            // "Search your library for up to three land cards. Put two of them onto the
+            // battlefield tapped and the other into your hand, then shuffle."
+            Ability::activated(Cost::NONE).effect(&Effect::Search {
+                player: Players::You,
+                filter: Filter::Types(Types::LAND),
+                count: Amount::Fixed(3),
+                found: Found::SplitMany {
+                    count: 2,
+                    first: PutTo::Battlefield { tapped: true },
+                    rest: PutTo::Hand { reveal: false },
+                },
+            }),
         ],
         has_mana_cost: true,
         ..Face::EMPTY
@@ -299,6 +311,52 @@ fn a_split_search_that_finds_one_land_puts_it_onto_the_battlefield_tapped() {
 
     assert!(battlefield(&game).contains(dual));
     assert!(game.s.object(dual).is_tapped());
+    assert!(hand(&game).is_empty());
+}
+
+#[test]
+fn a_split_of_three_puts_the_two_chosen_lands_onto_the_battlefield_and_the_other_into_hand() {
+    let (mut game, device, _) = game();
+    let dual = game.on_top(game.me, DUAL.name);
+    activate(&mut game, device, 3);
+    game.pick(Opt::Object(dual));
+    let lands = [pick_any_object(&mut game), pick_any_object(&mut game)];
+    let d = game.current();
+    assert_eq!((d.prompt.purpose, d.prompt.most), (Purpose::Choose, 2));
+    // The dual stays for the hand.
+    for _ in 0..2 {
+        let d = game.current();
+        let land = lands
+            .into_iter()
+            .find(|&land| object_index(&d, land).is_some());
+        game.pick_object(land.expect("a land offered"));
+    }
+    finish(&mut game);
+
+    let both = Bitboard::single(lands[0]) | Bitboard::single(lands[1]);
+    assert_eq!(battlefield(&game) & both, both);
+    assert!(lands.iter().all(|&land| game.s.object(land).is_tapped()));
+    assert_eq!(hand(&game).sole(), Some(dual));
+}
+
+/// The ruling of a search that finds two cards or fewer: "you'll put them onto the battlefield
+/// tapped. You won't be able to put any of them into your hand, even if you want to."
+#[test]
+fn a_split_of_three_that_finds_two_puts_both_onto_the_battlefield() {
+    let (mut game, device, _) = game();
+    let dual = game.on_top(game.me, DUAL.name);
+    activate(&mut game, device, 3);
+    game.pick(Opt::Object(dual));
+    let land = pick_any_object(&mut game);
+    game.pick(Opt::Done);
+    assert_eq!(
+        game.current().kind,
+        DecisionKind::Priority,
+        "nothing to split"
+    );
+
+    assert!(battlefield(&game).contains(dual) && battlefield(&game).contains(land));
+    assert!(game.s.object(dual).is_tapped() && game.s.object(land).is_tapped());
     assert!(hand(&game).is_empty());
 }
 

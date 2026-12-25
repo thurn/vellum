@@ -169,6 +169,7 @@ impl Ctx {
             | Filter::RingBearer(_)
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::HasFreerunning
             | Filter::HasDisguise
             | Filter::HasUnearth
             | Filter::Modal

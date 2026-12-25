@@ -72,6 +72,7 @@ impl Filter {
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
             | Filter::HasFlashback
+            | Filter::HasFreerunning
             | Filter::HasDisguise
             | Filter::HasUnearth
             | Filter::HasAdventure

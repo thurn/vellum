@@ -81,6 +81,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::HasFreerunning
         | Filter::HasDisguise
         | Filter::HasUnearth
         | Filter::HasAdventure
@@ -194,6 +195,7 @@ pub(super) fn spell_has_chosen(
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::HasFreerunning
         | Filter::HasDisguise
         | Filter::HasUnearth
         | Filter::HasAdventure

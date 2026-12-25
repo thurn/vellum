@@ -16,7 +16,7 @@ use crate::render::render_casting_option;
 /// Temper, Tenacious Underdog, Elder Deep-Fiend, Crabomination, Nyxborn
 /// Courser, Beloved Beggar, Raven's Crime, Torch the Tower, Make Disappear, Capsize, Tooth
 /// and Nail, Everflowing Chalice and Spring // Mind.
-static LINES: [(Types, CastingOption, &str); 24] = [
+static LINES: [(Types, CastingOption, &str); 25] = [
     (
         Types::INSTANT,
         CastingOption::Madness(mana("{R}")),
@@ -130,6 +130,20 @@ static LINES: [(Types, CastingOption, &str); 24] = [
         CastingOption::keyed(CostKeyword::Freerunning, mana("{1}{U}")),
         "Freerunning {1}{U} (You may cast this spell for its freerunning cost if you dealt \
          combat damage to a player this turn with an Assassin or commander.)",
+    ),
+    (
+        Types::INSTANT,
+        CastingOption::keyed_parts(
+            CostKeyword::Freerunning,
+            &[CostPart::return_to_hand(Filter::All(&[
+                Filter::Colors(crate::Colors::BLUE),
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&crate::Players::You),
+            ]))],
+        ),
+        "Freerunning\u{2014}Return a blue creature you control to its owner's hand. (You may cast \
+         this spell for its freerunning cost if you dealt combat damage to a player this turn \
+         with an Assassin or commander.)",
     ),
     (
         Types::SORCERY,

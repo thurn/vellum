@@ -217,6 +217,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::HasFreerunning
         | Filter::HasDisguise
         | Filter::HasUnearth
         | Filter::HasAdventure
@@ -300,6 +301,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::Keywords(_)
         | Filter::FaceDown
         | Filter::HasAdventure
+        | Filter::HasFreerunning
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX => true,
         Filter::Stat {

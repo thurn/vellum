@@ -524,6 +524,14 @@ pub enum Filter {
     ///
     /// [CR 702.34a]: https://yawgatog.com/resources/magic-rules/#R70234a
     HasFlashback,
+    /// Has freerunning ([CR 702.173a]): "Freerunning is a static ability that functions on the
+    /// stack." A card has it when the face that is up prints it, for a mana cost or an action, and
+    /// a spell also while a rule change in force gives it one ([`crate::Governed::KeyedCost`]). A
+    /// face-down object has none. Whether the cost is paid does not matter. Jacob Frye's "card with
+    /// freerunning" and Brotherhood Headquarters' "a spell that has freerunning".
+    ///
+    /// [CR 702.173a]: https://yawgatog.com/resources/magic-rules/#R702173a
+    HasFreerunning,
     /// Has disguise ([CR 702.168a]): "Disguise is a static ability that functions in any zone from
     /// which you could play the card it's on". It is read of the face that is up, so a
     /// face-down permanent passes for nobody, and a permanent that has lost all its abilities has

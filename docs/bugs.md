@@ -28,6 +28,7 @@ was not found and fixed in the same session. Newest first.
   form of mana ability from being left out of the options. Guard:
   `a_treasure_creature_can_still_be_sacrificed_at_priority` in
   `engine/crates/vellum_rules_tests/tests/all/own_color_mana.rs`.
+
 - **A protected player was not asked whether to draw instead.** A player with
   protection from a creature that Sokrates, Athenian Teacher had given its
   ability was never asked which prevention applied to its damage (see CR 616.1):
@@ -37,6 +38,7 @@ was not found and fixed in the same session. Newest first.
   effect to have an object to show. Guard:
   `a_protected_player_chooses_between_protection_and_drawing` in
   `engine/crates/vellum_rules_tests/tests/all/granted_prevention.rs`.
+
 - **A creature that returned itself had no toughness afterwards.** Riders of the
   Mark returned itself to hand and created no Soldier tokens. A departed
   source's last-known information was kept only while its ability was waiting or
@@ -64,6 +66,23 @@ was not found and fixed in the same session. Newest first.
   include carried objects. No type stops a new amount from reading a row that
   nothing keeps. Guard: the carried-bound scenarios in
   `engine/crates/vellum_cards/src/library/checks_and_targeting.rs`.
+- **A spell was not given a keyword cost for a type that an effect gives it.**
+  With Maskwood Nexus, a creature spell is an Assassin, but "Assassin spells you
+  cast have freerunning" passed it by, since `accepts` in
+  `engine/crates/vellum_rules/src/casting/legal/granted.rs` read the subtypes
+  printed on the card's face. It now reads `Spelled`, as costs and restricted
+  mana do. Guard:
+  `a_spell_that_an_effect_makes_an_assassin_is_given_what_assassin_spells_have`
+  in `engine/crates/vellum_rules_tests/tests/all/freerunning_readers.rs`.
+
+- **A search that splits its cards between the battlefield and the hand was not
+  known to put a permanent onto the battlefield.**
+  `Found::may_enter_battlefield` in
+  `engine/crates/vellum_card/src/effect/found.rs` lists the destinations that
+  do, and left out `Found::Split`, so nothing that asks whether an effect may
+  change your permanents counted Cultivate. Guard:
+  `a_split_that_sends_cards_to_the_battlefield_says_so` in that file. The list
+  is a `matches!`, so a new destination can still be left out.
 
 - **A spell's costs and restricted mana ignored the types it had on the stack.**
   A creature spell cast by The Tomb of Aclazotz is a Vampire, but Voldaren

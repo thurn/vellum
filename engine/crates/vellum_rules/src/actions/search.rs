@@ -378,7 +378,12 @@ pub(crate) fn instruction<L: Layout>(
             Found::OntoBattlefieldTapped | Found::DifferentNamesOntoBattlefieldTapped => {
                 zones::put_onto_battlefield_tapped(game, player, cards)?;
             }
-            Found::Split { first, rest } => split(game, resolution, player, cards, first, rest)?,
+            Found::Split { first, rest } => {
+                split(game, resolution, player, cards, 1, (first, rest))?;
+            }
+            Found::SplitMany { count, first, rest } => {
+                split(game, resolution, player, cards, count, (first, rest))?;
+            }
             Found::TappedWithCounters { kind, count } => {
                 zones::put_onto_battlefield_counted(game, player, cards, kind, count)?;
             }

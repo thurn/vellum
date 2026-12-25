@@ -10,7 +10,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{Castings, Face, FaceIx, Governed, GrantedKeyword, Types};
-use crate::continuous::rule_change;
+use crate::continuous::rule_change::{self, Spelled};
 use crate::decision::{OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -45,11 +45,12 @@ fn numbers<L: Layout, const TARGETS: bool>(
     let in_force = s
         .rules_for(now.player)
         .common(t.rules_of(RuleKind::KeyedCost));
+    let spelled = Spelled::of(s, t, now.player, slot, face, Castings::NONE);
     t.keyed_grants().iter().filter_map(move |(number, grant)| {
         let given = in_force.iter().any(|id| {
             let what = t.rule(id).what;
             what.keyed_grant() == Some(grant)
-                && accepts(t, id, face)
+                && accepts(t, id, face, spelled.as_ref())
                 && if let Governed::AlternativeCost {
                     from,
                     once_each_turn,
@@ -85,8 +86,9 @@ fn is_top<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot) -> bool {
     s.library_cards_from_top(player).next() == Some(slot)
 }
 
-/// Whether the rule change `id`, of the kind that gives spells a cost of mana, gives it to `face`.
-fn accepts(t: &GameTable, id: RuleId, face: &Face) -> bool {
+/// Whether the rule change `id`, of the kind that gives spells a cost of mana, gives it to the spell
+/// of `face`, whose types are `spelled` where an effect may make them others.
+fn accepts(t: &GameTable, id: RuleId, face: &Face, spelled: Option<&Spelled>) -> bool {
     let (Governed::KeyedCost { spells, .. }
     | Governed::GrantWarp { cards: spells, .. }
     | Governed::CastFreeOnceEachTurn { spells, .. }
@@ -95,7 +97,7 @@ fn accepts(t: &GameTable, id: RuleId, face: &Face) -> bool {
     else {
         unreachable!("a rule of kind KeyedCost")
     };
-    rule_change::accepts(spells, face, 0)
+    rule_change::accepts_spelled(spells, face, spelled, 0)
 }
 
 /// Whether a rule change that gives `face` of the card in `slot` the cost `costs` pays also lets it
@@ -131,13 +133,14 @@ fn gives_instant<L: Layout>(
         return false;
     }
     let in_force = s.rules_for(player).common(t.rules_of(RuleKind::KeyedCost));
+    let spelled = Spelled::of(s, t, player, slot, face, Castings::NONE);
     in_force.iter().any(|id| {
         let rule = t.rule(id);
         rule.when == When::AsInstant
             && wanted(rule.what.keyed_grant())
             && matches!(rule.what, Governed::AlternativeCost { from, .. }
                 if from.is_none_or(|from| from == s.object(slot).zone()))
-            && accepts(t, id, face)
+            && accepts(t, id, face, spelled.as_ref())
     })
 }
 
@@ -229,7 +232,11 @@ pub(in crate::casting) fn use_once_each_turn<L: Layout>(
     player: Seat,
 ) -> Result<(), Full> {
     let StackItem::Spell {
-        card, face, costs, ..
+        object,
+        card,
+        face,
+        costs,
+        ..
     } = top(s).item
     else {
         return Ok(());
@@ -248,8 +255,11 @@ pub(in crate::casting) fn use_once_each_turn<L: Layout>(
             } | Governed::CastFreeOnceEachTurn { .. }
         )
     };
+    let spelled = Spelled::of(s, t, player, object.slot, face, costs);
     let giving = s.rules_for(player).common(t.rules_of(RuleKind::KeyedCost));
-    let gives = |&id: &RuleId| t.rule(id).what.keyed_grant() == Some(grant) && accepts(t, id, face);
+    let gives = |&id: &RuleId| {
+        t.rule(id).what.keyed_grant() == Some(grant) && accepts(t, id, face, spelled.as_ref())
+    };
     if giving.iter().filter(gives).any(|id| !once(id)) {
         return Ok(());
     }

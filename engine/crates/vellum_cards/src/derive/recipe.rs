@@ -745,12 +745,10 @@ fn small_hand(condition: &Condition) -> Option<u8> {
 /// after an Assassin of theirs may have dealt combat damage.
 fn combat_cost_recipes(face: &vellum_card::Face) -> impl Iterator<Item = Recipe> + '_ {
     let recipe = |(index, option): (usize, &vellum_card::CastingOption)| {
-        let vellum_card::CastingOption::Keyed { keyword, .. } = option else {
-            return None;
-        };
+        let keyword = option.cost_keyword()?;
         let step = if keyword.window().is_some() {
             TurnStep::DeclareBlockers
-        } else if *keyword == vellum_card::CostKeyword::Freerunning {
+        } else if keyword == vellum_card::CostKeyword::Freerunning {
             TurnStep::PostcombatMain
         } else {
             return None;

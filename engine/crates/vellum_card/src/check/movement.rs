@@ -550,6 +550,18 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
             either: true,
             ..
         } => false,
+        // One card to the first place is `Found::Split`, and a search that can find no more than go
+        // there never splits.
+        Effect::Search {
+            found: Found::SplitMany { count: first, .. },
+            count,
+            ..
+        }
+        | Effect::SearchZones {
+            found: Found::SplitMany { count: first, .. },
+            count,
+            ..
+        } => *first < 2 || matches!(count, Amount::Fixed(n) if *n <= *first),
         Effect::SearchZones {
             found:
                 Found::RevealOneOfEachToHand
@@ -602,6 +614,7 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
     if let Effect::Search {
         found:
             Found::Split { first, rest }
+            | Found::SplitMany { first, rest, .. }
             | Found::Sorted {
                 then: first,
                 otherwise: rest,
@@ -615,7 +628,7 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
         ..
     }
     | Effect::SearchZones {
-        found: Found::Split { first, rest },
+        found: Found::Split { first, rest } | Found::SplitMany { first, rest, .. },
         ..
     } = effect
     {

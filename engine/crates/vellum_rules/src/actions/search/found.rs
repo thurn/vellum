@@ -36,6 +36,7 @@ pub(super) const fn purpose(found: Found) -> Purpose {
         | Found::Exile
         | Found::ExileWithThis
         | Found::Split { .. }
+        | Found::SplitMany { .. }
         | Found::Sorted { .. }
         | Found::ByType(_)
         | Found::ExileCounting { .. }

@@ -119,6 +119,7 @@ impl Filter {
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::HasFreerunning
             | Filter::HasDisguise
             | Filter::HasUnearth
             | Filter::HasAdventure
@@ -224,6 +225,7 @@ impl Filter {
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::HasFreerunning
             | Filter::HasDisguise
             | Filter::HasUnearth
             | Filter::HasAdventure
@@ -313,6 +315,7 @@ impl Filter {
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::HasFreerunning
             | Filter::HasDisguise
             | Filter::HasUnearth
             | Filter::HasAdventure
@@ -414,6 +417,7 @@ impl Filter {
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::HasFreerunning
             | Filter::HasDisguise
             | Filter::HasUnearth
             | Filter::HasAdventure
@@ -440,6 +444,7 @@ impl Filter {
 
     /// Whether this means something only a resolving spell or ability has
     /// ([`crate::Objects::needs_a_resolution`]): its X, or players that do.
+    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub const fn needs_a_resolution(&self) -> bool {
         match self {
             Filter::Any
@@ -488,6 +493,7 @@ impl Filter {
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::HasFreerunning
             | Filter::HasDisguise
             | Filter::HasUnearth
             | Filter::HasAdventure

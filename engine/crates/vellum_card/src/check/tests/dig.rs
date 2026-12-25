@@ -64,6 +64,29 @@ fn only_a_look_turns_cards_face_down() {
     assert_eq!(checked(REST), Err(Malformed::Dig));
 }
 
+/// A split that sends one card first is [`Found::Split`], and one that sends as many as the search
+/// can find splits nothing.
+#[test]
+fn a_search_splits_off_two_or_more_of_the_cards_it_may_find() {
+    const fn search(count: u8, most: u8) -> Effect {
+        Effect::Search {
+            player: you(),
+            filter: Filter::Any,
+            count: Amount::Fixed(most),
+            found: Found::SplitMany {
+                count,
+                first: PutTo::Battlefield { tapped: true },
+                rest: PutTo::Hand { reveal: false },
+            },
+        }
+    }
+    const TWO_OF_THREE: &[Ability] = &[Ability::spell().effect(&search(2, 3))];
+    const ONE_OF_THREE: &[Ability] = &[Ability::spell().effect(&search(1, 3))];
+    const ALL_THREE: &[Ability] = &[Ability::spell().effect(&search(3, 3))];
+    assert_eq!(checked(TWO_OF_THREE), Ok(()));
+    assert!(checked(ONE_OF_THREE).is_err() && checked(ALL_THREE).is_err());
+}
+
 /// "Until you exile another card with this creature" is a permission's duration alone.
 #[test]
 fn only_a_permission_lasts_until_another_card_is_exiled() {

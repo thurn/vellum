@@ -99,6 +99,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::OntoBattlefieldTapped
         | Found::OneOfEach(_)
         | Found::Split { .. }
+        | Found::SplitMany { .. }
         | Found::IntoGraveyard
         | Found::OnTopAfterShuffle
         | Found::RevealOnTopAfterShuffle => prompt::Place::None,
@@ -152,7 +153,12 @@ pub(crate) fn zones_instruction<L: Layout>(
             zones::put_onto_battlefield_by(game, searcher, cards)?;
         }
         Found::OntoBattlefieldTapped => zones::put_onto_battlefield_tapped(game, searcher, cards)?,
-        Found::Split { first, rest } => split(game, resolution, searcher, cards, first, rest)?,
+        Found::Split { first, rest } => {
+            split(game, resolution, searcher, cards, 1, (first, rest))?;
+        }
+        Found::SplitMany { count, first, rest } => {
+            split(game, resolution, searcher, cards, count, (first, rest))?;
+        }
         Found::OnTopAfterShuffle | Found::RevealOnTopAfterShuffle => {
             let show = (found == Found::RevealOnTopAfterShuffle).then_some(searcher);
             let placed = shuffle_then_put_on_top(game, resolution, owner, cards, show)?;

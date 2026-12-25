@@ -167,6 +167,7 @@ mod first_time_triggers;
 mod flashback;
 mod floating_triggers;
 mod free_play;
+mod freerunning_readers;
 mod from_among;
 mod game;
 mod game_locks;

@@ -211,14 +211,9 @@ pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     {
         found.push(&HAND_DISCARDED);
     }
-    let keywords =
-        def.faces
-            .iter()
-            .flat_map(|face| face.casting)
-            .filter_map(|option| match *option {
-                CastingOption::Keyed { keyword, .. } => Some(keyword),
-                _ => None,
-            });
+    let keywords = (def.faces.iter())
+        .flat_map(|face| face.casting)
+        .filter_map(|option| option.cost_keyword());
     for keyword in keywords {
         let witness = match keyword {
             CostKeyword::Spectacle | CostKeyword::Surge => &DAMAGED_OPPONENT,

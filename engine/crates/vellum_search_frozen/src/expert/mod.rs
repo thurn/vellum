@@ -1378,6 +1378,8 @@ impl Expert<'_> {
                 | CastingOption::Reduced { cost: c, .. }
                 | CastingOption::Bestow { cost: c, .. }
                 | CastingOption::Disturb(c) => cost = i32::from(c.mana_value()),
+                // An action in place of any mana.
+                CastingOption::KeyedParts { .. } => cost = 0,
                 // Jump-start adds a discard to the mana cost; the other keyed ways replace it.
                 CastingOption::Keyed { keyword, cost: c } => {
                     if keyword.alternative() {

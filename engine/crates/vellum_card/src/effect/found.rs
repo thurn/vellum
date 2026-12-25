@@ -82,6 +82,14 @@ pub enum Found {
     /// tapped and the other into your hand": the searcher chooses which found card goes to
     /// `first`, and the others go to `rest`. One card found goes to `first`.
     Split { first: PutTo, rest: PutTo },
+    /// [`Found::Split`] with the first `count` cards going to `first`, as Viewpoint
+    /// Synchronization's "put two of them onto the battlefield tapped and the other into your
+    /// hand". With no more than `count` cards found, all of them go to `first`, together.
+    SplitMany {
+        count: u8,
+        first: PutTo,
+        rest: PutTo,
+    },
     /// "Exile it face down", as Beseech the Mirror's search does
     /// ([CR 406.3](https://yawgatog.com/resources/magic-rules/#R4063)): "if a player is
     /// instructed to look at a card and then exile it face down, ... that player may continue
@@ -143,6 +151,22 @@ impl Found {
                 | Found::OntoBattlefieldTappedWithoutShuffle
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOntoBattlefieldTapped
+                | Found::Split {
+                    first: PutTo::Battlefield { .. },
+                    ..
+                }
+                | Found::Split {
+                    rest: PutTo::Battlefield { .. },
+                    ..
+                }
+                | Found::SplitMany {
+                    first: PutTo::Battlefield { .. },
+                    ..
+                }
+                | Found::SplitMany {
+                    rest: PutTo::Battlefield { .. },
+                    ..
+                }
                 | Found::Sorted {
                     then: PutTo::Battlefield { .. },
                     ..
@@ -161,5 +185,25 @@ impl Found {
                     }
                 )
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Found, PutTo};
+
+    #[test]
+    fn a_split_that_sends_cards_to_the_battlefield_says_so() {
+        const ONTO: PutTo = PutTo::Battlefield { tapped: true };
+        const HAND: PutTo = PutTo::Hand { reveal: false };
+        for (first, rest, enters) in [(ONTO, HAND, true), (HAND, ONTO, true), (HAND, HAND, false)] {
+            assert_eq!(Found::Split { first, rest }.may_enter_battlefield(), enters);
+            let two = Found::SplitMany {
+                count: 2,
+                first,
+                rest,
+            };
+            assert_eq!(two.may_enter_battlefield(), enters);
+        }
     }
 }

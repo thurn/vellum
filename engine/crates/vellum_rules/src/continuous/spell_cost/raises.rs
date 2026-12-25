@@ -304,6 +304,7 @@ fn targets_match<L: Layout>(
 /// Whether `spells` accepts the spell with `face`, where `targets` answers each question about
 /// its targets ([`Filter::Targets`]), or answers none while that is still open. None if the
 /// open questions decide it.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn verdict(
     spells: Filter,
     face: &Face,
@@ -382,6 +383,7 @@ fn verdict(
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::HasFreerunning
         | Filter::HasDisguise
         | Filter::HasUnearth
         | Filter::HasAdventure

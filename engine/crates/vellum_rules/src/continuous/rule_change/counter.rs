@@ -97,6 +97,7 @@ fn matches_spell<L: Layout>(
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
         | Filter::HasAdventure
+        | Filter::HasFreerunning
         | Filter::Stat {
             stat: Stat::ManaValue,
             cmp: Comparison::AtMost,

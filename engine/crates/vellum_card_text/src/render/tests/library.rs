@@ -5,7 +5,8 @@ use crate::Types;
 use crate::ability::Ability;
 use crate::effect::build::{choose_cards, dig_up_to_top, permanents, put_into_library, you};
 use crate::effect::{
-    Amount, Effect, LibraryOrder, LibraryPosition, LibraryRest, Objects, Players, Taken,
+    Amount, Effect, Found, LibraryOrder, LibraryPosition, LibraryRest, Objects, Players, PutTo,
+    Taken,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -388,5 +389,28 @@ fn a_counter_whose_cost_a_condition_raises_names_the_spell_again() {
     assert!(
         text.ends_with("counter that spell unless its controller pays {4} instead."),
         "{text}"
+    );
+}
+
+/// Viewpoint Synchronization's search.
+#[test]
+fn a_search_split_two_and_one_renders_as_the_card_says() {
+    const SEARCH: Effect = Effect::Search {
+        player: Players::You,
+        filter: Filter::All(&[
+            Filter::Supertypes(crate::Supertypes::BASIC),
+            Filter::Types(Types::LAND),
+        ]),
+        count: Amount::Fixed(3),
+        found: Found::SplitMany {
+            count: 2,
+            first: PutTo::Battlefield { tapped: true },
+            rest: PutTo::Hand { reveal: false },
+        },
+    };
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&SEARCH)),
+        "Search your library for up to three basic land cards, put two of them onto the \
+         battlefield tapped and the other into your hand, then shuffle."
     );
 }

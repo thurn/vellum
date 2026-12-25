@@ -16,7 +16,9 @@ pub(crate) fn casting_facts(bit: usize, option: CastingOption) -> CastingFacts {
         // A keyed or reduced way is named by its keyword (`CostKeyword`, `ReducingKeyword`):
         // "Surge", "JumpStart", "Emerge", "Harmonize".
         keyword: match option {
-            CastingOption::Keyed { keyword, .. } => variant(&keyword),
+            CastingOption::Keyed { keyword, .. } | CastingOption::KeyedParts { keyword, .. } => {
+                variant(&keyword)
+            }
             CastingOption::Reduced { keyword, .. } => variant(&keyword),
             // Overload and cleave are named by their keyword (`RewritingKeyword`).
             CastingOption::Rewritten { keyword, .. } => variant(&keyword),

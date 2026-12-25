@@ -1,17 +1,18 @@
 //! Boards for conditional alternative costs, Channel, named spell costs and Revolt.
 
 use vellum_card_names::names::{
-    ADELINE_RESPLENDENT_CATHAR, AERIAL_FORMATION, AETHER_SPELLBOMB, BITE_DOWN_ON_CRIME, BRAINSTORM,
-    BUSHY_BODYGUARD, CAMELLIA_THE_SEEDMISER, CAPSIZE, CONTROL_MAGIC, COUNTERSPELL,
-    CRUSH_OF_TENTACLES, CUT_RIBBONS, DIRGUR_ISLAND_DRAGON, DISRUPTOR_FLUTE, EAGLE_VISION,
-    ELDRAZI_OBLIGATOR, ELITE_SPELLBINDER, EXTRACT_A_CONFESSION, FABRICATION_FOUNDRY, FATAL_PUSH,
+    ACHILLES_DAVENPORT, ADELINE_RESPLENDENT_CATHAR, AERIAL_FORMATION, AETHER_SPELLBOMB,
+    BITE_DOWN_ON_CRIME, BRAINSTORM, BUSHY_BODYGUARD, CAMELLIA_THE_SEEDMISER, CAPSIZE,
+    CONTROL_MAGIC, COUNTERSPELL, CRUSH_OF_TENTACLES, CUT_RIBBONS, DIRGUR_ISLAND_DRAGON,
+    DISRUPTOR_FLUTE, EAGLE_VISION, ELDRAZI_OBLIGATOR, ELITE_SPELLBINDER, ESCAPE_DETECTION,
+    EXTRACT_A_CONFESSION, EZIO_AUDITORE_DA_FIRENZE, FABRICATION_FOUNDRY, FATAL_PUSH,
     FBLTHP_LOST_ON_THE_RANGE, FEED_THE_CYCLE, FORCE_OF_NEGATION, FORENSIC_RESEARCHER, FOREST,
     GLACIAL_RAY, GOLDEN_EGG, GRIZZLY_BEARS, HILL_GIANT, HOOKBLADE_VETERAN, ISLAND,
     JACE_VRYNS_PRODIGY, KAYAS_ONSLAUGHT, LEONIN_SCIMITAR, LONGHORN_SHARPSHOOTER,
-    MALCOLM_ALLURING_SCOUNDREL, MIND_STONE, MONASTERY_RAID, MOUNTAIN, NOCTURNAL_HUNGER,
-    ONCE_UPON_A_TIME, ORNITHOPTER, OTAWARA_SOARING_CITY, PLAINS, RELIQUARY_TOWER, ROD_OF_RUIN,
-    ROLLING_THUNDER, SKY_SKIFF, SLICKSHOT_SHOW_OFF, SNUFF_OUT, SPIDER_MAN_WEB_SLINGER, STOCK_UP,
-    STRIP_MINE, SWAMP, THORNVAULT_FORAGER, THROUGH_THE_BREACH, UNDERWORLD_BREACH,
+    MALCOLM_ALLURING_SCOUNDREL, MERFOLK_OF_THE_PEARL_TRIDENT, MIND_STONE, MONASTERY_RAID, MOUNTAIN,
+    NOCTURNAL_HUNGER, ONCE_UPON_A_TIME, ORNITHOPTER, OTAWARA_SOARING_CITY, PLAINS, RELIQUARY_TOWER,
+    ROD_OF_RUIN, ROLLING_THUNDER, SKY_SKIFF, SLICKSHOT_SHOW_OFF, SNUFF_OUT, SPIDER_MAN_WEB_SLINGER,
+    STOCK_UP, STRIP_MINE, SWAMP, THORNVAULT_FORAGER, THROUGH_THE_BREACH, UNDERWORLD_BREACH,
     UNYIELDING_GATEKEEPER, WASTESCAPE_BATTLEMAGE,
 };
 use vellum_engine::card::FaceIx;
@@ -106,6 +107,32 @@ const THEY_CAST_FOR_FREERUNNING: &[Action] = &{
     let [attack, main] = assassin_connects(P1);
     [attack, main, cast_with_option(P1, EAGLE_VISION)]
 };
+
+/// The first player's main phase after an Assassin of theirs has dealt the opponent combat damage,
+/// with `cards` in hand and `others` beside the Assassin.
+const fn after_the_assassin(
+    name: &'static str,
+    cards: &'static [&'static str],
+    others: &'static [&'static str],
+) -> Scenario {
+    const ATTACK: &[Action] = &[choose(P0, DecisionKind::Attacker, HOOKBLADE_VETERAN)];
+    const ASSASSIN: &[Permanent] = &[Permanent::new(HOOKBLADE_VETERAN)];
+    // Tapped, so nothing blocks.
+    const THEIRS: &[Permanent] = &[
+        Permanent::new(ADELINE_RESPLENDENT_CATHAR).tapped(),
+        Permanent::new(ISLAND),
+    ];
+    Scenario::new(name)
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, cards)
+        .permanents(P0, ASSASSIN)
+        .battlefield(P0, others)
+        .hand(P1, &[CRUSH_OF_TENTACLES])
+        .permanents(P1, THEIRS)
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(ATTACK)
+}
 
 /// A card with disguise in hand, and `lands` to cast it with.
 const fn disguise(name: &'static str, lands: &'static [&'static str]) -> Scenario {
@@ -276,6 +303,23 @@ pub(super) const COSTS: &[Scenario] = &[
     freerunning("freerunning-unmet", P0, P1, &[ISLAND, ISLAND, MOUNTAIN]),
     freerunning("freerunning-stack-opponent", P1, P0, &[ISLAND, ISLAND])
         .actions(THEY_CAST_FOR_FREERUNNING),
+    // The cost is an action: a blue creature goes back to the hand.
+    after_the_assassin(
+        "freerunning-return",
+        &[ESCAPE_DETECTION, STOCK_UP],
+        &[
+            GRIZZLY_BEARS,
+            JACE_VRYNS_PRODIGY,
+            MERFOLK_OF_THE_PEARL_TRIDENT,
+            PLAINS,
+        ],
+    ),
+    // Freerunning {U}{B} is printed and {B}{B} is given, and the mana cost can be paid too.
+    after_the_assassin(
+        "freerunning-given",
+        &[ACHILLES_DAVENPORT, STOCK_UP],
+        &[EZIO_AUDITORE_DA_FIRENZE, ISLAND, SWAMP, SWAMP, SWAMP],
+    ),
     Scenario::new("evidence-payment")
         .battlefield(P0, &[FORENSIC_RESEARCHER, ISLAND])
         .battlefield(P1, &[ADELINE_RESPLENDENT_CATHAR, ISLAND])

@@ -78,6 +78,7 @@ impl Ctx {
             | Found::ExileWithThis
             | Found::DifferentNamesExileWithThis
             | Found::Split { .. }
+            | Found::SplitMany { .. }
             | Found::Sorted { .. }
             | Found::ByType(_)
             | Found::ExileCounting { .. }

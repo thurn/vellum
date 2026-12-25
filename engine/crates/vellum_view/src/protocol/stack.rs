@@ -54,7 +54,8 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
                     what: (what.split_once(' ')).map_or(what.clone(), |(_, noun)| noun.to_owned()),
                 })
             }
-            CastingOption::Keyed { keyword, .. } => Some(match keyword {
+            CastingOption::Keyed { keyword, .. }
+            | CastingOption::KeyedParts { keyword, .. } => Some(match keyword {
                 CostKeyword::Spectacle => PaidCost::Spectacle,
                 CostKeyword::Surge => PaidCost::Surge,
                 CostKeyword::WebSlinging => PaidCost::WebSlinging,

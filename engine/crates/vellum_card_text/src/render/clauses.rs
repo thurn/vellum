@@ -13,7 +13,7 @@ use crate::PlayerDesignation::CitysBlessing;
 use crate::effect::{Condition, Effect, Objects, Players, PutTo, Regeneration, Taken};
 use crate::filter::Filter;
 use crate::{Duration, Modification};
-use conditionals::trails;
+use conditionals::{trails, trails_payment};
 
 mod any_number;
 mod before_return;
@@ -108,6 +108,7 @@ impl Ctx {
         let state_you = state_you || another_declined(condition, previous);
         let greatest = greatest_power_of_all(condition);
         let trailing = greatest || trails(condition, otherwise);
+        let after_payment = otherwise.is_none() && trails_payment(condition, then);
         // "Create a 1/1 white Cat creature token. Then if you have the city's blessing, ...":
         // a check of the city's blessing after another instruction starts its own sentence
         // with "Then", because that instruction can be what gives the blessing.
@@ -155,6 +156,9 @@ impl Ctx {
         } else if trailing && let [clause] = &mut clauses[..] {
             clause.push_str(" if ");
             clause.push_str(&condition);
+        } else if after_payment && let Some(payment) = clauses.first_mut() {
+            payment.push_str(" if ");
+            payment.push_str(&condition);
         } else {
             let then = if say_then { "then " } else { "" };
             prefix(&mut clauses, &format!("{then}if {condition}, "));
@@ -505,12 +509,14 @@ impl Ctx {
                 Some(Effect::Exile(Objects::Target(n))),
                 Effect::If {
                     condition: crate::Condition::Did,
+                    then,
                     otherwise: None,
-                    ..
                 },
-            ) if (self.targets.get(n.index())).is_some_and(|spec| {
-                spec.kind == crate::TargetKind::GraveyardCard && spec.optional
-            }) =>
+                // "If you do, copy it. You may cast the copy." names the card itself.
+            ) if !matches!(then, Effect::MayCast { copy: true, .. })
+                && (self.targets.get(n.index())).is_some_and(|spec| {
+                    spec.kind == crate::TargetKind::GraveyardCard && spec.optional
+                }) =>
             {
                 let mut clauses = self.effect(effect);
                 if let Some(first) = clauses.first_mut() {

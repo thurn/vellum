@@ -8,6 +8,7 @@ mod adventure;
 mod amounts;
 mod combined;
 mod double_faced;
+mod keyword_cost;
 mod names;
 mod no_abilities;
 mod players;
@@ -15,8 +16,8 @@ mod warp;
 
 pub use vellum_card::Filter;
 use vellum_card::{
-    CardDef, ChosenKind, Colors, Comparison, Face, FaceIx, Keywords, Players, Stat, StatValue,
-    Types, Words, Zone,
+    CardDef, ChosenKind, Colors, Comparison, CostKeyword, Face, FaceIx, Keywords, Players, Stat,
+    StatValue, Types, Words, Zone,
 };
 
 pub use self::activated::prints_one as prints_activated_ability;
@@ -281,6 +282,7 @@ impl Evaluate for Filter {
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::HasFlashback
+            | Filter::HasFreerunning
             | Filter::HasDisguise
             | Filter::HasUnearth
             | Filter::HasAdventure
@@ -516,6 +518,11 @@ fn matches_printed(
                 || back.is_some_and(|f| f.has_mana_cost && f.cost.x > 0)
         }
         Filter::HasFlashback => combined::prints_flashback(front),
+        // A split card has the abilities of both halves (see CR 709.4c).
+        Filter::HasFreerunning => {
+            let prints = |face: &Face| face.prints_keyword(CostKeyword::Freerunning);
+            prints(front) || back.is_some_and(prints)
+        }
         Filter::HasDisguise => combined::prints_disguise(front),
         Filter::HasUnearth => combined::prints_unearth(front),
         Filter::HasAdventure => front.has_adventure,
@@ -752,6 +759,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::HasFreerunning
         | Filter::HasDisguise
         | Filter::HasUnearth
         | Filter::HasAdventure
