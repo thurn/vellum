@@ -3106,5 +3106,11 @@
     "card": "Etrata, Deadly Fugitive",
     "scenario": "Etrata's controller casts the sorcery card that can't turn face up",
     "gap": "XMage asks the player whether to cast the card that Etrata's ability exiled. Vellum's answer is the card itself, and the exporter turns it into no answer to that yes or no."
+  },
+  {
+    "oracle": "forge",
+    "card": "Gravedig",
+    "scenario": "generated 8: cast with options 1 from hand with exclusive partners",
+    "gap": "The Forge script's game ends before it answers the player that the token mode targets, so Forge does not play this scenario."
   }
 ]

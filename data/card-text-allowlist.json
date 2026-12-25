@@ -1875,5 +1875,22 @@
     "missing": [],
     "extra": [],
     "order": "create -> create, create"
+  },
+  "Breathe Your Last": {
+    "reason": "wording",
+    "note": "The life is gained before the destruction, so the colors are read on the battlefield; nothing can happen between the two instructions of the resolving spell, so the result is the same.",
+    "missing": [
+      "1"
+    ],
+    "extra": []
+  },
+  "Ugin's Binding": {
+    "reason": "wording",
+    "note": "The ability functions only from the graveyard, so exiling this card is exiling it from your graveyard.",
+    "missing": [
+      "graveyard",
+      "your"
+    ],
+    "extra": []
   }
 }
