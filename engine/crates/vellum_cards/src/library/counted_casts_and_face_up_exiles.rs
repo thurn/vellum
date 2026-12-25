@@ -1,12 +1,13 @@
 //! A planeswalker that enters with a loyalty counter for each instant and sorcery spell its
 //! controller cast this turn ([CR 614.1c]), a cost reduction that lasts until its player's next
 //! turn ([CR 601.2f]), and a card exiled face down that a later ability turns face up
-//! ([CR 406.3], [CR 607.2a]).
+//! ([CR 406.3], [CR 607.2a]). Also a Case that solves by the same count of spells ([CR 720.3a]).
 //!
 //! [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
 //! [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 //! [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
 //! [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
+//! [CR 720.3a]: https://yawgatog.com/resources/magic-rules/#R7203a
 
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
@@ -19,6 +20,9 @@ const RAL: &str = names::RAL_MONSOON_MAGE;
 const PRODIGY: &str = names::RAL_LEYLINE_PRODIGY;
 const AVACYN: &str = names::THE_CREATION_OF_AVACYN;
 const RESONATOR: &str = names::STRIONIC_RESONATOR;
+const LAB: &str = names::CASE_OF_THE_RANSACKED_LAB;
+/// "Copy target instant or sorcery spell. You may choose new targets for the copy."
+const COPIER: &str = names::REVERBERATE;
 const BOLT: &str = names::LIGHTNING_BOLT;
 const DIVINATION: &str = names::DIVINATION;
 const BEARS: &str = props::GREEN_CREATURE.card;
@@ -103,6 +107,149 @@ pub const COUNTERS_FOR_CASTS: &[Scenario] = &[
             ME.no(),
             ME.life(20),
             ME.creature(RAL, true),
+        ]),
+];
+
+/// "To solve — You've cast four or more instant and sorcery spells this turn." The condition is
+/// asked at its controller's end step ([CR 720.3a]). A spell cast before the Case entered counts,
+/// and so does one that was countered. An opponent's spell, a permanent spell and a copy of a
+/// spell don't ([CR 707.10]): "a copy of a spell isn't cast".
+///
+/// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+/// [CR 720.3a]: https://yawgatog.com/resources/magic-rules/#R7203a
+pub const SOLVED_BY_CASTS: &[Scenario] = &[
+    Scenario::new("A countered spell and one cast before the Case entered help to solve it")
+        .interaction(&[BOLT])
+        .battlefield(
+            P0,
+            &[
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::ISLAND,
+            ],
+        )
+        .hand(P0, &[LAB, BOLT, BOLT, BOLT, BOLT, BOLT])
+        .library(P0, &[names::FOREST; 3])
+        .battlefield(P1, &[names::ISLAND, names::ISLAND])
+        .hand(P1, &[names::COUNTERSPELL])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            ME.passes(),
+            THEM.casts(names::COUNTERSPELL),
+            Resolve,
+            THEM.life(20),
+            ME.casts(LAB),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            stack(1),
+            Resolve,
+            THEM.life(11),
+            advance_to(1, TurnStep::End),
+            stack(1),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            stack(2),
+            Resolve,
+            ME.has(Zone::Hand, names::FOREST, 1),
+        ]),
+    Scenario::new("A copy, a permanent spell and an opponent's spell don't help to solve the Case")
+        .interaction(&[BOLT, COPIER])
+        .battlefield(
+            P0,
+            &[
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::ISLAND,
+            ],
+        )
+        .hand(P0, &[LAB, BOLT, BOLT, COPIER])
+        .library(P0, &[names::FOREST; 3])
+        .battlefield(P1, &[names::ISLAND, names::ISLAND])
+        .hand(P1, &[names::COUNTERSPELL])
+        .actions(&[
+            ME.casts(LAB),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            ME.passes(),
+            THEM.casts(names::COUNTERSPELL),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            ME.casts(COPIER),
+            Resolve,
+            ME.targets_player(THEM),
+            Resolve,
+            Resolve,
+            THEM.life(14),
+            advance_to(1, TurnStep::End),
+            stack(0),
+        ]),
+    Scenario::new("An unsolved Case takes {1} off a sorcery and draws nothing for it")
+        .interaction(&[DIVINATION])
+        .battlefield(P0, &[LAB, names::ISLAND, names::ISLAND])
+        .hand(P0, &[DIVINATION])
+        .library(P0, &[names::FOREST; 4])
+        .actions(&[
+            ME.casts(DIVINATION),
+            ME.tapped(names::ISLAND, 2),
+            stack(1),
+            Resolve,
+            ME.has(Zone::Hand, names::FOREST, 2),
+        ]),
+    Scenario::new("Four spells cast on an opponent's turn never solve the Case")
+        .interaction(&[BOLT])
+        .battlefield(
+            P0,
+            &[
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                LAB,
+            ],
+        )
+        .hand(P0, &[BOLT; 4])
+        .library(P0, &[names::FOREST; 3])
+        .library(P1, &[names::PLAINS; 3])
+        .actions(&[
+            advance_to(2, TurnStep::Upkeep),
+            THEM.passes(),
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            // The first resolves by itself, because neither player can do anything but pass.
+            Resolve,
+            Resolve,
+            Resolve,
+            THEM.life(8),
+            advance_to(2, TurnStep::End),
+            stack(0),
+            advance_to(3, TurnStep::End),
+            stack(0),
         ]),
 ];
 
@@ -366,5 +513,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (RAL, COUNTERS_FOR_CASTS),
     (RAL, CHEAPER_UNTIL_YOUR_NEXT_TURN),
     (RAL, DIVIDED_AND_FREE),
+    (LAB, SOLVED_BY_CASTS),
     (AVACYN, TURNED_UP_IN_EXILE),
 ];

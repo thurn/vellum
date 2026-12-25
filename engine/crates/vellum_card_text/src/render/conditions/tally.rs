@@ -233,7 +233,7 @@ impl Ctx {
             }
             Tally::InstantsAndSorceriesCast => {
                 let cast = has_done(you, span, "cast", "cast");
-                format!("{who}{cast} {many} instant and/or sorcery spells {when}")
+                format!("{who}{cast} {many} instant and sorcery spells {when}")
             }
             Tally::CardsDrawn => {
                 let drew = has_done(you, span, "drew", "drawn");
