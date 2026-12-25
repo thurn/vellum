@@ -32,17 +32,18 @@ pub mod scenarios {
 
     const ENVOY: &str = Card::EnvoyOfTheAncestors;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Envoy of the Ancestors with a counter gives itself lifelink",
-    )
-    .permanents(
-        P0,
-        &[Permanent::new(ENVOY).counters(CounterKind::PlusOne, 1)],
-    )
-    .actions(&[
-        ME.attacks_with(ENVOY),
-        advance_to(1, TurnStep::EndOfCombat),
-        THEM.life(17),
-        ME.life(23),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Envoy of the Ancestors with a counter gives itself lifelink")
+                .permanents(
+                    P0,
+                    &[Permanent::new(ENVOY).counters(CounterKind::PlusOne, 1)],
+                )
+                .actions(&[
+                    ME.attacks_with(ENVOY),
+                    advance_to(1, TurnStep::EndOfCombat),
+                    THEM.life(17),
+                    ME.life(23),
+                ]),
+        ];
 }
