@@ -151,15 +151,15 @@ fn damages_source(live: &Live, ability: &Ability) -> bool {
     let words = seen.words_of(source.slot);
     ability.data_effects().any(|effect| {
         effect.any(&|instruction| match instruction {
-            Effect::DealDamage { to, .. } => match *to {
-                Recipients::Permanents(objects) | Recipients::Both(_, objects) => match objects {
-                    Objects::This => true,
-                    Objects::All {
-                        zone: Zone::Battlefield,
-                        filter,
-                    } => seen.matches(live.table(), &filter, source.slot, &words),
-                    _ => false,
-                },
+            Effect::DealDamage {
+                to: Recipients::Permanents(objects) | Recipients::Both(_, objects),
+                ..
+            } => match *objects {
+                Objects::This => true,
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                } => seen.matches(live.table(), &filter, source.slot, &words),
                 _ => false,
             },
             _ => false,

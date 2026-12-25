@@ -128,51 +128,16 @@ fn spent_kinds_at(
                     openings.push(opening);
                 }
                 if let Filter::AnyOf(parts) = restriction.cast {
-                    for (part_ix, &part) in parts.iter().enumerate() {
-                        if covered.iter().any(|&name| {
-                            CARDS
-                                .get(name)
-                                .is_some_and(|card| matches(part, card, P0, Zone::Hand))
-                        }) {
-                            continue;
-                        }
-                        let part_restriction = ManaRestriction {
-                            cast: part,
-                            ..*restriction
-                        };
-                        let found = (0..=1u8).find_map(|generic| {
-                            ManaColor::ALL.into_iter().find_map(|color| {
-                                if restricted_kinds & ManaSet::one(color).colors == 0 {
-                                    return None;
-                                }
-                                let spell = spell_for_restriction(
-                                    cards,
-                                    def,
-                                    color,
-                                    generic,
-                                    Some(&part_restriction),
-                                )?;
-                                (spell_for(cards, def, color, generic) != Some(spell))
-                                    .then_some((color, generic, spell))
-                            })
-                        });
-                        if let Some((color, generic, spell)) = found {
-                            let mut opening = Opening::new(
-                                def,
-                                place,
-                                format!("spend restricted {color:?} mana (part {part_ix})"),
-                            );
-                            let resources: Vec<Permanent> = std::iter::repeat_n(
-                                Permanent::new(names::WASTES),
-                                usize::from(generic),
-                            )
-                            .collect();
-                            opening.fund(def, &resources);
-                            opening.cast(def, P0, spell);
-                            opening.stimuli.push(Stimulus::Announce);
-                            openings.push(opening);
-                        }
-                    }
+                    append_any_of_parts(
+                        cards,
+                        def,
+                        place,
+                        restriction,
+                        restricted_kinds,
+                        parts,
+                        &covered,
+                        &mut openings,
+                    );
                 }
             }
         }
@@ -192,6 +157,56 @@ fn spent_kinds_at(
         }
     }
     openings
+}
+
+#[allow(clippy::too_many_arguments)]
+fn append_any_of_parts(
+    cards: &CardTable,
+    def: &'static CardDef,
+    place: Place,
+    restriction: &ManaRestriction,
+    restricted_kinds: u8,
+    parts: &[Filter],
+    covered: &[&'static str],
+    openings: &mut Vec<Opening>,
+) {
+    for (part_ix, &part) in parts.iter().enumerate() {
+        if covered.iter().any(|&name| {
+            CARDS
+                .get(name)
+                .is_some_and(|card| matches(part, card, P0, Zone::Hand))
+        }) {
+            continue;
+        }
+        let part_restriction = ManaRestriction {
+            cast: part,
+            ..*restriction
+        };
+        let found = (0..=1u8).find_map(|generic| {
+            ManaColor::ALL.into_iter().find_map(|color| {
+                if restricted_kinds & ManaSet::one(color).colors == 0 {
+                    return None;
+                }
+                let spell =
+                    spell_for_restriction(cards, def, color, generic, Some(&part_restriction))?;
+                (spell_for(cards, def, color, generic) != Some(spell))
+                    .then_some((color, generic, spell))
+            })
+        });
+        if let Some((color, generic, spell)) = found {
+            let mut opening = Opening::new(
+                def,
+                place,
+                format!("spend restricted {color:?} mana (part {part_ix})"),
+            );
+            let resources: Vec<Permanent> =
+                std::iter::repeat_n(Permanent::new(names::WASTES), usize::from(generic)).collect();
+            opening.fund(def, &resources);
+            opening.cast(def, P0, spell);
+            opening.stimuli.push(Stimulus::Announce);
+            openings.push(opening);
+        }
+    }
 }
 
 /// Append openings for modal double-faced cards whose back face is a land with free mana
