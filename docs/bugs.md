@@ -38,6 +38,7 @@ was not found and fixed in the same session. Newest first.
   form of mana ability from being left out of the options. Guard:
   `a_treasure_creature_can_still_be_sacrificed_at_priority` in
   `engine/crates/vellum_rules_tests/tests/all/own_color_mana.rs`.
+
 - **A protected player was not asked whether to draw instead.** A player with
   protection from a creature that Sokrates, Athenian Teacher had given its
   ability was never asked which prevention applied to its damage (see CR 616.1):
@@ -47,6 +48,7 @@ was not found and fixed in the same session. Newest first.
   effect to have an object to show. Guard:
   `a_protected_player_chooses_between_protection_and_drawing` in
   `engine/crates/vellum_rules_tests/tests/all/granted_prevention.rs`.
+
 - **A creature that returned itself had no toughness afterwards.** Riders of the
   Mark returned itself to hand and created no Soldier tokens. A departed
   source's last-known information was kept only while its ability was waiting or
