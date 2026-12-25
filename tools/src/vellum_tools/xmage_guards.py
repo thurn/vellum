@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Sequence
+from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import Cards, Json, Unsupported
@@ -14,7 +15,7 @@ from .payment_trace import turns_face_up
 from . import paths, xmage_classes
 from .xmage_java import ORDER, java_string
 
-CARD_BUGS = paths.REPO / "data" / "oracle-xmage-card-bugs.json"
+CARD_BUGS: Path = paths.REPO / "data" / "oracle-xmage-card-bugs.json"
 
 if TYPE_CHECKING:
     from .xmage import Exporter
