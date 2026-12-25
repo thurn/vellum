@@ -23,7 +23,10 @@ pub static CARD: CardDef = Printed::Gravedig
         ),
         Mode::new(
             &return_to_hand(target()),
-            &[TargetSpec::graveyard_card(Filter::All(&[creature(), yours()]))],
+            &[TargetSpec::graveyard_card(Filter::All(&[
+                creature(),
+                yours(),
+            ]))],
         ),
     ]))])
     .casting(&[CastingOption::Entwine {
