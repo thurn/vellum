@@ -6,12 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- "The exiled cards" left out a card that a search had exiled earlier in the same
-  effect, so an instruction about them, such as Kotose, the Silent Spider's
+- "The exiled cards" left out a card that a search had exiled earlier in the
+  same effect, so an instruction about them, such as Kotose, the Silent Spider's
   permission to play one, would have missed it. Only the exile instructions
   noted what they exiled for `Objects::ExiledThisWay`. Both kinds of search now
   note it too. Guard: `a_card_that_a_search_exiled_may_be_played` in
   `vellum_rules_tests/tests/all/play_limits.rs`.
+
 - When a cost with Phyrexian symbols gained a symbol of another color, such as a
   {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A
   cost kept only how many of its symbols were Phyrexian, and took the first
@@ -19,6 +20,7 @@ was not found and fixed in the same session. Newest first.
   too. Guard: `adding_symbols_of_another_color_keeps_the_color` in
   `vellum_card/src/mana/phyrexian.rs`, and both ways to add two costs take their
   hybrid symbols from `ManaCost::hybrid_plus`.
+
 - A two-player Doomsday game allocated on the heap once, where the search's
   games must allocate nothing. A batch of more than 20 cards is put in order
   with the rules crates' shared sort, `vellum_kernel::sorting`, which built a
