@@ -1,6 +1,6 @@
 //! An Aura or Equipment becoming attached to a permanent, an effect that lasts while it stays
 //! attached, and a card that enters attached to a permanent its controller chooses: Eriette, the
-//! Beguiler and One Last Job.
+//! Beguiler, One Last Job and Magnetic Snuffler.
 
 use vellum_engine::card::Subtype;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
@@ -15,6 +15,8 @@ const PACIFISM: &str = names::PACIFISM;
 const FINESSE: &str = names::AURA_FINESSE;
 const RIPPLE: &str = names::REALITY_RIPPLE;
 const SASH: &str = names::LION_SASH;
+const SNUFFLER: &str = names::MAGNETIC_SNUFFLER;
+const SWORDS: &str = names::SWORDS_TO_PLOWSHARES;
 /// Mana value 2, as Pacifism's is.
 const CHEAP: &str = props::VANILLA.card;
 /// Mana value 3.
@@ -303,7 +305,65 @@ const ENTERS_ATTACHED: &[Scenario] = &[
         ]),
 ];
 
+/// "Return target Equipment card from your graveyard to the battlefield attached to this
+/// creature." The creature is the only host, so no one is asked. If it has left, the Equipment
+/// still returns, attached to nothing ([CR 301.5e]).
+///
+/// [CR 301.5e]: https://yawgatog.com/resources/magic-rules/#R3015e
+const ATTACHED_TO_THIS: &[Scenario] = &[
+    Scenario::new("the returned Equipment is attached to the creature that returned it")
+        .hand(P0, &[SNUFFLER])
+        .battlefield(
+            P0,
+            &[
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                CHEAP,
+            ],
+        )
+        .graveyard(P0, &[EQUIPMENT])
+        .actions(&[
+            ME.casts(SNUFFLER),
+            Resolve,
+            Resolve,
+            ME.pt(SNUFFLER, 5, 5),
+            ME.pt(CHEAP, 2, 1),
+        ]),
+    Scenario::new("the Equipment returns unattached once that creature has left")
+        .interaction(&[SWORDS])
+        .hand(P0, &[SNUFFLER, SWORDS])
+        .battlefield(
+            P0,
+            &[
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                CHEAP,
+            ],
+        )
+        .graveyard(P0, &[EQUIPMENT])
+        .actions(&[
+            ME.casts(SNUFFLER),
+            Resolve,
+            ME.casts(SWORDS),
+            ME.targets(SNUFFLER),
+            Resolve,
+            Resolve,
+            ME.controls(EQUIPMENT, 1),
+            ME.pt(CHEAP, 2, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(ERIETTE, WHILE_ATTACHED), (JOB, ENTERS_ATTACHED)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (ERIETTE, WHILE_ATTACHED),
+    (JOB, ENTERS_ATTACHED),
+    (SNUFFLER, ATTACHED_TO_THIS),
+];

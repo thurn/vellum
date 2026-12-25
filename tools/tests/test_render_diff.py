@@ -500,6 +500,10 @@ def test_drop_additional_counter_reads_it_as_a_counter_on_a_card_put_there() -> 
             "~ costs {X} less to cast, where X is the amount of life each opponent lost "
             "this turn.",
         ),
+        (
+            "Exile target card in a graveyard that was put there from anywhere this turn.",
+            "Exile target card in a graveyard that was put there this turn.",
+        ),
     ],
 )
 def test_phrases_oracle_uses_both_ways_read_alike(oracle: str, rendered: str) -> None:

@@ -64,6 +64,8 @@ PHRASES: list[tuple[str, str]] = [
         r"(\bcounter on it\. )it's (an? \w+ in addition to its other types)\b",
         r"\1it becomes \2",
     ),
+    # A card put into a graveyard this turn may have come from anywhere, said or not.
+    (r"\bput there from anywhere this turn\b", "put there this turn"),
     # A tally of this turn is said in the perfect or the past.
     (r"\byou've gained\b", "you gained"),
     # A second change of size is "additional" or not.

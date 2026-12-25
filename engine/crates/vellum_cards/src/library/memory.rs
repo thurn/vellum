@@ -6,7 +6,7 @@
 //! ([`vellum_card::Players::DealtCombatDamageByThisThisTurn`]).
 
 use vellum_card::{CounterKind, Subtype};
-use vellum_engine::{TurnStep, Zone};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
@@ -18,6 +18,7 @@ const GARNA: &str = names::GARNA_BLOODFIST_OF_KELD;
 const FAMILIAR: &str = names::NINE_LIVES_FAMILIAR;
 const OOZE: &str = names::PREDATOR_OOZE;
 const HELLKITE: &str = names::STEEL_HELLKITE;
+const REENACT: &str = names::REENACT_THE_CRIME;
 
 /// A 2/1 Elk with mana value 2.
 const ELK: &str = props::VANILLA.card;
@@ -335,6 +336,40 @@ pub const DAMAGED_PLAYERS: &[Scenario] = &[
     ]),
 ];
 
+/// "Exile target nonland card in a graveyard that was put there from anywhere this turn. Copy
+/// it. You may cast the copy without paying its mana cost." A card that was there before the
+/// turn began is no target, so the one that resolved this turn is the only one.
+const REENACTED: &[Scenario] =
+    &[
+        Scenario::new("Reenact the Crime casts a copy of the instant that resolved this turn")
+            .interaction(&[BOLT, names::SWORDS_TO_PLOWSHARES])
+            .hand(P0, &[BOLT, REENACT])
+            .battlefield(
+                P0,
+                &[
+                    MOUNTAIN,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                ],
+            )
+            .graveyard(P1, &[names::SWORDS_TO_PLOWSHARES])
+            .actions(&[
+                ME.casts(BOLT),
+                ME.targets_player(THEM),
+                Resolve,
+                ME.casts(REENACT),
+                Resolve,
+                ME.chooses(DecisionKind::CastOffer, BOLT),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(14),
+                ME.has(Zone::Exile, BOLT, 1),
+                THEM.has(Zone::Graveyard, names::SWORDS_TO_PLOWSHARES, 1),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -344,4 +379,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (FAMILIAR, ONE_FEWER),
     (OOZE, DAMAGED_BY_THIS),
     (HELLKITE, DAMAGED_PLAYERS),
+    (REENACT, REENACTED),
 ];
