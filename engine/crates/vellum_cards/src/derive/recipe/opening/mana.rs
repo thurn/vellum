@@ -100,14 +100,7 @@ fn spent_kinds_at(
                 }
             }
             if let Some(restriction) = ability.spend() {
-                append_restricted_openings(
-                    cards,
-                    def,
-                    place,
-                    restriction,
-                    terms,
-                    &mut openings,
-                );
+                append_restricted_openings(cards, def, place, restriction, terms, &mut openings);
             }
         }
         for color in ManaColor::ALL {
