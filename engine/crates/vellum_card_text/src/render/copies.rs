@@ -714,7 +714,12 @@ fn compares_with_another(filter: Filter) -> bool {
     if let Filter::All(parts) = filter {
         return parts.iter().any(|&part| compares_with_another(part));
     }
-    matches!(filter, Filter::SharesNameWithAnother(_))
+    matches!(
+        filter,
+        Filter::SharesNameWithAnother(_)
+            | Filter::SharesCreatureTypeWith(_)
+            | Filter::SharesColorWith(_)
+    )
 }
 
 /// Whether the copies are of each card in exile that a filter accepts.

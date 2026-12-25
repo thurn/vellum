@@ -119,7 +119,10 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::GreatestOfController(..)
+        | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)
+        | Filter::SharesCreatureTypeWith(_)
+        | Filter::SharesColorWith(_)
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
         | Filter::InZone(_)

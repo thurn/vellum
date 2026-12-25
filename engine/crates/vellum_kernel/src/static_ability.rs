@@ -625,7 +625,10 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)
+            | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)
+            | Filter::SharesCreatureTypeWith(_)
+            | Filter::SharesColorWith(_)
         | Filter::Unpaired
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn

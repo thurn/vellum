@@ -259,9 +259,12 @@ impl Evaluate for Filter {
             | Filter::AnyOf(_)
             | Filter::Stat { .. }
             | Filter::GreatestOfController(..)
+            | Filter::LeastOfController(..)
             | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::AttackingPlayer(_)
             | Filter::SharesNameWithAnother(_)
+            | Filter::SharesCreatureTypeWith(_)
+            | Filter::SharesColorWith(_)
             | Filter::Unpaired
             | Filter::HasWarp
             | Filter::Warped
@@ -521,7 +524,10 @@ fn matches_printed(
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)
+            | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)
+            | Filter::SharesCreatureTypeWith(_)
+            | Filter::SharesColorWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -660,7 +666,10 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)
+        | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)
+        | Filter::SharesCreatureTypeWith(_)
+        | Filter::SharesColorWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

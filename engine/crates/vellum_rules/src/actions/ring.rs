@@ -46,11 +46,12 @@ pub fn tempt<L: Layout>(
         let prompt = Prompt::new(Purpose::RingBearer).most(1);
         let bearer = choices::pick(game, resolution, player, creatures, prompt)?;
         game.state.set_ring_bearer(player, bearer)?;
+        // The new Ring-bearer is legendary, which a later instruction of this resolution or a
+        // trigger condition may read of it.
+        layers::refresh(game.state, game.table, game.sink)?;
         Some(game.state.object_ref(bearer))
     };
     if game.table.listens_anywhere().hears(EventKind::RingTempted) {
-        // The new Ring-bearer is legendary, which a trigger condition may read of it.
-        layers::refresh(game.state, game.table, game.sink)?;
         let e = Event::RingTempted { player, bearer };
         crate::stack::trigger::match_event(game.state, game.table, &e)?;
     }

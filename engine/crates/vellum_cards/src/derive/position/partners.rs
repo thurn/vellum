@@ -627,7 +627,10 @@ pub(in crate::derive) fn printed(
         // Another object's colors, the spell's, or the other creatures of its controller.
         Filter::Stat { .. }
         | Filter::GreatestOfController(..)
+            | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)
+            | Filter::SharesCreatureTypeWith(_)
+            | Filter::SharesColorWith(_)
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)

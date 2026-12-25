@@ -62,7 +62,10 @@ impl Filter {
             | Filter::FaceDown
             | Filter::Nameless
             | Filter::GreatestOfController(..)
+            | Filter::LeastOfController(..)
             | Filter::SharesNameWithAnother(_)
+            | Filter::SharesCreatureTypeWith(_)
+            | Filter::SharesColorWith(_)
             | Filter::HasWarp
             | Filter::InZone(_)
             | Filter::Keywords(_)

@@ -3873,5 +3873,11 @@
     "card": "Nahiri, Forged in Fury",
     "scenario": "Nahiri lets an Equipment she exiled be cast without paying its mana cost",
     "gap": "XMage makes every cast of an Equipment exiled this way free and so offers one plain cast. Vellum offers the free cast beside the paid one, as the ruling of 2023-05-12 allows, and the exporter looks for an alternative named 'Cast without paying its mana cost'."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Trailblazer's Boots",
+    "scenario": "generated 10: pay exact targeted cost for ability 1 on the battlefield",
+    "gap": "XMage pays the equip cost with other sources than the scenario's script taps, so Dryad Arbor ends untapped there."
   }
 ]

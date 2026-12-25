@@ -17,6 +17,16 @@ was not found and fixed in the same session. Newest first.
   counters of `Objects::Those` right after a sacrifice
   (`Malformed::ReadsSacrificed`), so such a card does not compile.
 
+- **A new Ring-bearer was not legendary until the spell that chose it had
+  finished.** Unless a card in the game triggered on the Ring tempting, the
+  layers were not recomputed after the choice, so a later instruction of the
+  same spell read the creature's old supertypes, and a debug build stopped on
+  the stale read. `tempt` in `engine/crates/vellum_rules/src/actions/ring.rs`
+  now always recomputes. Guard: the debug assertion on a stale layer read, which
+  Ringsight's scenario in
+  `engine/crates/vellum_cards/src/library/shared_qualities.rs` reaches. No type
+  stops a new mutator from leaving the layers stale.
+
 - **A spell's costs and restricted mana ignored the types it had on the stack.**
   A creature spell cast by The Tomb of Aclazotz is a Vampire, but Voldaren
   Estate's mana for Vampire spells could not pay for it, and cost changes for
@@ -75,6 +85,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/copies.rs` and
   `DAMAGED_BY_YOUR_SPIDER` in
   `engine/crates/vellum_cards/src/library/met_this_turn.rs`.
+
 - **An instruction that creates a Role on each of several creatures created them
   one at a time.** With Marneus Calgar, whose ability draws a card whenever one
   or more tokens enter, Asinine Antics against three creatures drew three cards

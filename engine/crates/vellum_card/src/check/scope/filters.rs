@@ -70,7 +70,8 @@ impl Scope<'_> {
         self.sourced_filter(filter)
     }
 
-    /// Checks the permanents a [`Filter::SharesNameWithAnother`] compares names with. The kernel
+    /// Checks the permanents a [`Filter::SharesNameWithAnother`] compares names with, and
+    /// those [`Filter::SharesCreatureTypeWith`] and [`Filter::SharesColorWith`] compare. The kernel
     /// reads them on the battlefield, with no resolution to name objects or evaluate an amount.
     const fn compared_names(self, other: &Filter) -> Checked {
         if other.needs_a_resolution()
@@ -187,7 +188,9 @@ impl Scope<'_> {
             | Filter::OneOf(objects)
             | Filter::AttachedTo(objects)
             | Filter::InCombatWith(_, objects) => self.objects(objects),
-            Filter::SharesNameWithAnother(other) => self.compared_names(other),
+            Filter::SharesNameWithAnother(other)
+            | Filter::SharesCreatureTypeWith(other)
+            | Filter::SharesColorWith(other) => self.compared_names(other),
             Filter::EquippedWith(equipment) => self.attached_equipment(equipment),
             Filter::DealtDamageByMatchingThisTurn(other)
             | Filter::BlockedOrBlockedByMatchingThisTurn(other) => self.met(other),
@@ -247,6 +250,7 @@ impl Scope<'_> {
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)
+            | Filter::LeastOfController(..)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown

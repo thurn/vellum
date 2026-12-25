@@ -188,6 +188,23 @@ pub enum Filter {
     /// [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     GreatestOfController(Stat, crate::Types),
+    /// [`Filter::GreatestOfController`] with the least value instead of the greatest:
+    /// Witch-king, Bringer of Ruin's "a creature with the least power among creatures they
+    /// control". Tied permanents all pass, so a sacrifice lets their controller choose among
+    /// them.
+    LeastOfController(Stat, crate::Types),
+    /// Shares a creature type with some permanent the inner filter accepts, read for the same
+    /// "you": Radagast the Brown's "a creature card that doesn't share a creature type with a
+    /// creature you control", under [`Filter::Not`]. Creatures and kindreds share their creature
+    /// types (see CR 205.3m), and one in common is enough; a changeling has every creature
+    /// type (see CR 702.73a). The layers don't read it, so a static ability can't have it.
+    SharesCreatureTypeWith(&'static Filter),
+    /// Shares at least one color with some permanent the inner filter accepts, read for the
+    /// same "you": Ringsight's "a card that shares a color with a legendary creature you
+    /// control". There are five colors (see CR 105.1), and colorless is none of them, so a
+    /// colorless object shares a color with nothing. The layers don't read it, so a static
+    /// ability can't have it.
+    SharesColorWith(&'static Filter),
     /// Has a mana value, power or toughness that compares with a number as `cmp` says:
     /// Disdainful Stroke's "spell with mana value 4 or greater", Repeal's "nonland permanent
     /// with mana value X", casualty's "a creature with power N or greater" ([`Stat`],
