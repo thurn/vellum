@@ -488,6 +488,22 @@ fn kinds(
                 }
                 mask = mask | ReplacementKind::Counters;
             }
+            // "If you would get one or more poison counters": the rule its body starts is for the
+            // player who would get them, "you".
+            (
+                Replaced::Counters {
+                    by: None,
+                    only_effects: false,
+                    players: Some(players),
+                    ..
+                },
+                Rewrite::OneThenChangeRule,
+            ) => {
+                if players != Players::You {
+                    return Err(Unreplaced::Players);
+                }
+                mask = mask | ReplacementKind::Counters;
+            }
             (
                 Replaced::None
                 | Replaced::ThisEnters
@@ -539,6 +555,7 @@ fn kinds(
                 | Rewrite::Choose(..)
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
+                | Rewrite::OneThenChangeRule
                 | Rewrite::PlusAmount(_)
                 | Rewrite::AtLeast(_)
                 | Rewrite::PlusToken(_)

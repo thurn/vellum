@@ -36,7 +36,7 @@
 
 use vellum_card::Types;
 
-use super::unattackable::declared_targets;
+use super::unattackable::{cant_be_attacked, declared_targets, keep_room, limits_possible};
 use super::{attack_cost, battles};
 use crate::PlayerSet;
 use crate::continuous::{combat_rules, rule_change};
@@ -182,6 +182,9 @@ pub(super) fn keep_targets<L: Layout>(
     attacker: L::Slot,
     targets: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
+    if limits_possible(t) {
+        keep_room(s, t, attacker, targets);
+    }
     let barred = barred(s, t, attacker);
     if barred.unattackable().is_empty() {
         Ok(())
@@ -225,6 +228,12 @@ pub(super) fn may_join<L: Layout>(
     slot: L::Slot,
     first: L::Slot,
 ) -> bool {
+    if limits_possible(t)
+        && let Some(AttackTarget::Planeswalker(walker)) = s.object(first).attack_target()
+        && cant_be_attacked(s, t, walker)
+    {
+        return false;
+    }
     let barred = barred(s, t, slot);
     if barred.unattackable().is_empty() {
         return true;
@@ -279,8 +288,8 @@ pub(super) fn always_pays<L: Layout>(
     Ok(true)
 }
 
-/// Whether the active player can pay for the creature in `slot`, one that [`always_pays`], to
-/// attack some target it may, with the creatures attacking already.
+/// Whether the active player can pay for the creature in `slot`, one that [`always_pays`] or whose
+/// only free target has room for few attackers, to attack some target it may, with the creatures attacking already.
 #[cold]
 #[inline(never)]
 pub(super) fn payable<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Result<bool, Full> {

@@ -2,11 +2,11 @@
 
 use vellum_card::{
     Ability, AbilitySources, Added, ChosenKind, DamageMatch, Filter, Governed, ManaChange,
-    ManaColor, PlayerRules, Recipients, Replaced, Rewrite, Tapped, TriggerCause, TriggerSources,
-    Types, Zone,
+    ManaColor, PermanentRule, PlayerRules, Recipients, Replaced, Rewrite, Tapped, TriggerCause,
+    TriggerSources, Types, Zone,
 };
 
-use super::{Kind, Neighbours, costs, filters, leak};
+use super::{Kind, Neighbours, costs, filters, leak, objects_of};
 
 pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governed> {
     let bits = [
@@ -450,4 +450,43 @@ pub(super) fn you_control(
         .into_iter()
         .map(move |(name, f)| (name, Rewrite::EntersTappedUnlessYouControl(n, leak(f))));
     counts.chain(filters)
+}
+
+/// The neighbours of a rule about some permanents, or of entries that trigger nothing for some.
+pub(super) fn permanent_rules(what: Governed) -> Neighbours<Governed> {
+    if let Governed::EnteringCausesNoTriggersOf { entering, sources } = what {
+        let of = |entering, sources| Governed::EnteringCausesNoTriggersOf { entering, sources };
+        let mut out: Neighbours<Governed> = (filters(entering).into_iter())
+            .map(|(name, f)| (format!("entering {name}"), of(f, sources)))
+            .collect();
+        out.extend(
+            (filters(sources).into_iter())
+                .map(|(name, f)| (format!("sources {name}"), of(entering, f))),
+        );
+        out.push((
+            "whoever controls the abilities".to_owned(),
+            Governed::EnteringCausesNoTriggers(entering),
+        ));
+        return out;
+    }
+    let Governed::OfPermanents { permanents, rule } = what else {
+        unreachable!("a rule about some permanents");
+    };
+    match rule {
+        PermanentRule::AttackedByAtMost(limit) => costs::unsigned(limit)
+            .map(|limit| {
+                let rule = PermanentRule::AttackedByAtMost(limit);
+                (
+                    format!("attacked by at most {limit}"),
+                    Governed::OfPermanents { permanents, rule },
+                )
+            })
+            .collect(),
+        PermanentRule::ActivateAsThoughHasty | PermanentRule::ActivateLoyaltyTwice => {
+            objects_of(permanents, |permanents| Governed::OfPermanents {
+                permanents,
+                rule,
+            })
+        }
+    }
 }

@@ -538,6 +538,19 @@ pub(crate) fn fire_step<L: Layout>(
     active: Seat,
 ) -> Result<(), Full> {
     let turn = s.turn().number();
+    // "At the beginning of that player's next end step", said of the owner of the card an ability
+    // carries: the others wait. A token has ceased to exist and has no owner, so its ability waits
+    // for nobody.
+    let waiting = s.delayed().iter().filter_map(|d| {
+        let whose = trigger::ability(t, &d.of).trigger()?.whose;
+        let object = d
+            .info
+            .object
+            .filter(|_| whose == Players::OwnerOf(Objects::Carried))?;
+        let owner = s.object(object.slot).owner()?;
+        (owner != active).then_some(object.slot)
+    });
+    let others: Bitboard<L::Slot> = waiting.collect();
     let due = |d: &DelayedTrigger<L>| match trigger::ability(t, &d.of).trigger() {
         Some(trigger) if trigger.delayed => {
             d.turn.is_none_or(|due| {
@@ -549,6 +562,8 @@ pub(crate) fn fire_step<L: Layout>(
             ) && if trigger.whose == Players::ThatPlayer {
                 // "That player's next end step": the player it carries ([`grant`]).
                 active == d.info.player()
+            } else if trigger.whose == Players::OwnerOf(Objects::Carried) {
+                (d.info.object).is_none_or(|carried| !others.contains(carried.slot))
             } else {
                 is_for(&trigger.whose, active, d.of.controller.seat())
             }

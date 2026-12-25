@@ -145,6 +145,9 @@ impl Scope<'_> {
         {
             return self.filter(&filter);
         }
+        if let Governed::EnteringCausesNoTriggersOf { entering, sources } = rule.what {
+            return super::both(self.filter(&entering), self.filter(&sources));
+        }
         // The spells of a turn are counted from the first, by the filter alone: before one is
         // cast, nothing it targets is known.
         if let Governed::SpellCosts {

@@ -164,7 +164,7 @@ pub(crate) fn outlets<L: Layout>(
             // One with a mana price, of its own or that a static ability gives it, is activated at
             // priority alone, where the price is paid first.
             if outlet_has_price(s, t, player, slot, a)
-                || (taps_self && !can_tap(s, player, slot, d))
+                || (taps_self && !can_tap(s, t, player, slot, d))
                 || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
                 || used_up(s, t, slot, ability, a)
             {

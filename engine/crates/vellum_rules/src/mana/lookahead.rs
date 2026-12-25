@@ -99,7 +99,7 @@ fn activations<'s, L: Layout>(
     controlled(s, player)
         .filter(move |&(slot, _)| may_activate(slot))
         .flat_map(move |(slot, d)| {
-            let tappable = can_tap(s, player, slot, d);
+            let tappable = can_tap(s, t, player, slot, d);
             s.abilities(t, slot).filter_map(move |(_, a)| {
                 let taps = a.cost().does(CostAction::Tap);
                 // An ability with {Q} only while its source is tapped (see CR 107.6).
@@ -321,6 +321,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::Plus(_)
+            | Rewrite::OneThenChangeRule
             | Rewrite::EntersUnless { .. }
             | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. } => true,

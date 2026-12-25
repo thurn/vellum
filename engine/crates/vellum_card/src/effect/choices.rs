@@ -47,6 +47,15 @@ pub enum ChoiceEffect {
         among: Filter,
         prompt: Prompt,
     },
+    /// "For each player, choose a creature that player controls": as
+    /// [`ChoiceEffect::ChooseForEachPlayer`], but the controller must choose one of each player who
+    /// controls one. The next instruction acts on them as [`Objects::Those`](super::Objects::Those),
+    /// or on the others. The Eternal Wanderer.
+    ChooseOneForEachPlayer {
+        players: Players,
+        among: Filter,
+        prompt: Prompt,
+    },
     /// "Create your choice of a [token], a [token], or a [token]": the ability's controller
     /// chooses one of `tokens` as the instruction is reached ([CR 608.2d]), and creates one.
     /// The card's text has no "choose one", so the ability is not modal ([CR 700.2]) and

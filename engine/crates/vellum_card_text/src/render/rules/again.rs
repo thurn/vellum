@@ -3,7 +3,7 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use crate::continuous::{TriggerCause, TriggerSources};
+use crate::continuous::{Governed, PermanentRule, TriggerCause, TriggerSources};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -75,5 +75,42 @@ impl Ctx {
     pub(super) fn entering_is_silent(&mut self, filter: Filter) -> String {
         let entering = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
         format!("{entering} entering don't cause abilities to trigger")
+    }
+
+    /// "Permanents entering don't cause abilities of permanents your opponents control to trigger."
+    /// ([`crate::Governed::EnteringCausesNoTriggersOf`]).
+    fn entering_is_silent_to(&mut self, entering: Filter, sources: Filter) -> String {
+        let entering = self.noun(entering, Kind::Permanent).plural(Kind::Permanent);
+        let sources = self.noun(sources, Kind::Permanent).plural(Kind::Permanent);
+        format!("{entering} entering don't cause abilities of {sources} to trigger")
+    }
+
+    /// A rule about some permanents ([`crate::Governed::OfPermanents`]), for `who`, or about entries
+    /// that trigger nothing for some.
+    pub(super) fn permanent_rule(&mut self, what: Governed, who: &str) -> String {
+        if let Governed::EnteringCausesNoTriggersOf { entering, sources } = what {
+            return self.entering_is_silent_to(entering, sources);
+        }
+        let Governed::OfPermanents { permanents, rule } = what else {
+            unreachable!("a rule about some permanents");
+        };
+        match rule {
+            PermanentRule::ActivateAsThoughHasty => format!(
+                "{who} may activate abilities of {} as though those creatures had haste",
+                self.group(permanents)
+            ),
+            PermanentRule::AttackedByAtMost(limit) => {
+                let creatures = if limit == 1 { "creature" } else { "creatures" };
+                format!(
+                    "no more than {} {creatures} can attack {} each combat",
+                    super::super::words::number(limit),
+                    self.objects(permanents)
+                )
+            }
+            PermanentRule::ActivateLoyaltyTwice => format!(
+                "{who} may activate loyalty abilities of {} twice this turn rather than only once",
+                self.objects(permanents)
+            ),
+        }
     }
 }

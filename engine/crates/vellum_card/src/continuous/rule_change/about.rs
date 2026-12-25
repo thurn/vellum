@@ -90,6 +90,10 @@ impl Governed {
 
     /// The objects this is about, if it names some: "this creature" of "This creature can't
     /// block.", "target creature" of "Target creature must be blocked this turn if able."
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one exhaustive match, a line per rule"
+    )]
     pub const fn about(&self) -> Option<Objects> {
         match *self {
             Governed::ActivateLoyaltyAbilities(objects)
@@ -141,6 +145,10 @@ impl Governed {
             | Governed::BecomeSuspected(objects)
             | Governed::UmbraArmor(objects)
             | Governed::IgnoreHexproof(objects)
+            | Governed::OfPermanents {
+                permanents: objects,
+                ..
+            }
             | Governed::TriggerWard(objects) => Some(objects),
             Governed::CastSpells(_)
             | Governed::SpellCap { .. }
@@ -181,6 +189,8 @@ impl Governed {
             | Governed::CastOnceFromGraveyard { .. }
             | Governed::TriggersAgain { .. }
             | Governed::EnteringCausesNoTriggers(_)
+            | Governed::EnteringCausesNoTriggersOf { .. }
+            | Governed::GetCounters(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }
             | Governed::UntapAtMost { .. }

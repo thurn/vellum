@@ -243,6 +243,7 @@ impl Ability {
                 | Rewrite::Choose(..)
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
+                | Rewrite::OneThenChangeRule
                 | Rewrite::PlusToken(_)
                 | Rewrite::PlusTokenTo(..)
                 | Rewrite::WinFlips
@@ -451,6 +452,10 @@ impl crate::RuleChange {
                     filter.walk(visit);
                 }
             }
+            Governed::EnteringCausesNoTriggersOf { entering, sources } => {
+                entering.walk(visit);
+                sources.walk(visit);
+            }
             Governed::CastSpells(filter)
             | Governed::PlayMatchingLandsFrom { lands: filter, .. }
             | Governed::CastFromLibraryTop { spells: filter, .. }
@@ -490,6 +495,10 @@ impl crate::RuleChange {
             | Governed::IgnoreHexproof(objects)
             | Governed::TriggerWard(objects)
             | Governed::BeAttacked(objects)
+            | Governed::OfPermanents {
+                permanents: objects,
+                ..
+            }
             | Governed::StationsWith {
                 creatures: objects, ..
             }
@@ -581,6 +590,7 @@ impl crate::RuleChange {
             | Governed::Goaded
             | Governed::Equip(_)
             | Governed::CombatLimit { .. }
+            | Governed::GetCounters(_)
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)
             | Governed::BlockCost(_)

@@ -74,7 +74,7 @@ impl<'a, L: Layout> SourceScan<'a, L> {
         }
         let restricted = self.reads_restrictions
             && may_have_restricted(s, t, slot)
-            && can_tap(s, player, slot, d)
+            && can_tap(s, t, player, slot, d)
             && !(self.rich_mana && rich::has_extra_mana(s, t, slot));
         Production::Classes {
             plain,
@@ -152,7 +152,7 @@ pub(in crate::mana) fn source_unless_changed<L: Layout>(
     if mana == ManaFace::Not && card_mana() {
         return None;
     }
-    if !can_tap(s, player, slot, d) {
+    if !can_tap(s, t, player, slot, d) {
         return if t.can(Capability::SacrificeAlternative) && d.controller == player {
             sacrifice_without_tap(s, t, player, slot)
                 .map(|(_, made)| (made.colors, made.amount, false, true))

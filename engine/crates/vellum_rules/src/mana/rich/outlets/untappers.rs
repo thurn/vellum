@@ -13,7 +13,7 @@
 use std::collections::BTreeSet;
 
 use crate::bitboard::Bitboard;
-use crate::card::{CostAction, Keywords, ManaCost, ManaSet, Timing, Types};
+use crate::card::{CostAction, ManaCost, ManaSet, Timing};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -58,9 +58,7 @@ pub(super) fn untappers<L: Layout>(
         if !tapped.contains(slot)
             || exclude.contains(slot)
             || !has_untap_ability(s, t, slot)
-            || (d.types.intersects(Types::CREATURE)
-                && s.object(slot).is_summoning_sick()
-                && !d.keywords.contains(Keywords::HASTE))
+            || crate::continuous::rule_change::too_new_to_tap(s, t, slot, d)
         {
             continue;
         }

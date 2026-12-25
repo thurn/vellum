@@ -231,6 +231,10 @@ impl Ctx {
                 return self.triggers_again(sources, cause, spells, another);
             }
             Governed::EnteringCausesNoTriggers(filter) => return self.entering_is_silent(filter),
+            Governed::EnteringCausesNoTriggersOf { .. } | Governed::OfPermanents { .. } => {
+                return self.permanent_rule(rule.what, &who);
+            }
+            Governed::GetCounters(kind) => format!("get additional {} counters", kind.name()),
             // "You may cast cards exiled with Azula and you may cast them as though they had
             // flash." The mana that may be spent is its own sentence ([`Self::static_clauses`]).
             Governed::CastExiledWithThis { flash, lands, .. } => {
@@ -708,6 +712,9 @@ impl Ctx {
             | Governed::UntapDuringUntapStepOf { .. }
             | Governed::TriggersAgain { .. }
             | Governed::EnteringCausesNoTriggers(_)
+            | Governed::EnteringCausesNoTriggersOf { .. }
+            | Governed::OfPermanents { .. }
+            | Governed::GetCounters(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }
             | Governed::CastFromLibraryTop { .. }

@@ -238,7 +238,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     extras: &mut Vec<Extra<L>>,
     activations: &mut Vec<RichActivation<L::Mana>>,
 ) -> Result<bool, Full> {
-    let can_tap = can_tap(s, player, slot, d);
+    let can_tap = can_tap(s, t, player, slot, d);
     // Most tapped permanents have no mana ability without {T}, and none of theirs is read.
     // A {Q} mana ability has a mana price, so PricedMana covers it here. Check
     // whether its source can untap only when we find that cost (see CR 107.6).

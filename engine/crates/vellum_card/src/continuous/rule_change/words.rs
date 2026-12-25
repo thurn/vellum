@@ -1,8 +1,8 @@
 //! [`super::RuleChange::words`]'s phrases for the kinds of rule a card may change.
 
 use super::{
-    Assigns, BlockedBy, CrewPower, EquipRule, Governed, HandSize, PlayerRules, RuleChange,
-    SpellCost, When,
+    Assigns, BlockedBy, CrewPower, EquipRule, Governed, HandSize, PermanentRule, PlayerRules,
+    RuleChange, SpellCost, When,
 };
 use crate::characteristics::{Keywords, Types};
 use crate::filter::Filter;
@@ -235,6 +235,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
         | Governed::EnteringCausesNoTriggers(_)
+        | Governed::EnteringCausesNoTriggersOf { .. }
+        | Governed::OfPermanents { .. }
+        | Governed::GetCounters(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
@@ -681,6 +684,33 @@ impl RuleChange {
             (Governed::EnteringCausesNoTriggers(_), _) => {
                 "with permanents whose entering causes no abilities to trigger".to_owned()
             }
+            (Governed::EnteringCausesNoTriggersOf { .. }, _) => {
+                "with permanents whose entering causes some abilities not to trigger".to_owned()
+            }
+            (Governed::GetCounters(kind), _) => format!("unable to get {} counters", kind.name()),
+            (
+                Governed::OfPermanents {
+                    rule: PermanentRule::ActivateAsThoughHasty,
+                    ..
+                },
+                _,
+            ) => "activating abilities of creatures as though they had haste".to_owned(),
+            (
+                Governed::OfPermanents {
+                    rule: PermanentRule::AttackedByAtMost(limit),
+                    ..
+                },
+                _,
+            ) => {
+                format!("with planeswalkers that at most {limit} creatures can attack each combat")
+            }
+            (
+                Governed::OfPermanents {
+                    rule: PermanentRule::ActivateLoyaltyTwice,
+                    ..
+                },
+                _,
+            ) => "with loyalty abilities they may activate twice each turn".to_owned(),
             (Governed::CastExiledWithThis { .. } | Governed::CastOwnedExiledWithThis { .. }, _) => {
                 "able to cast the cards a permanent exiled".to_owned()
             }

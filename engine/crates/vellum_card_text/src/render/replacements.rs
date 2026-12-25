@@ -286,6 +286,16 @@ impl Ctx {
                     "all damage that would be dealt to {whom} is dealt to {instead} instead"
                 )]
             }
+            // "Instead you get one poison counter and you can't get additional poison counters this
+            // turn": the rule change is the ability's body.
+            (Replaced::Counters { kind, .. }, Rewrite::OneThenChangeRule) => {
+                let kind = kind.map_or("", |kind| kind.name());
+                let change = self.body(ability.body()).join(" and ");
+                vec![format!(
+                    "if you would get one or more {kind} counters, instead you get one {kind} counter \
+                     and {change} this turn"
+                )]
+            }
             (
                 Replaced::Tokens { .. } | Replaced::Counters { .. },
                 Rewrite::Multiply(_) | Rewrite::Plus(_),
@@ -322,6 +332,7 @@ impl Ctx {
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead
                 | Rewrite::Also
+                | Rewrite::OneThenChangeRule
                 | Rewrite::Dredge(_)
                 | Rewrite::Multiply(_)
                 | Rewrite::PlusAmount(_)
@@ -549,7 +560,8 @@ impl Count {
         match rewrite {
             Rewrite::Multiply(n) => Count::Multiply(n),
             Rewrite::Plus(n) => Count::Plus(n),
-            Rewrite::PlusAmount(_)
+            Rewrite::OneThenChangeRule
+            | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::None
             | Rewrite::ToZone(_)

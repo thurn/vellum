@@ -384,8 +384,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
             Ok(())
         }
         // "At the beginning of that player's next end step": the delayed-trigger store compares the
-        // active player with the one the ability carries.
-        Players::ThatPlayer
+        // active player with the one the ability carries, or with the owner of the one object it does.
+        Players::ThatPlayer | Players::OwnerOf(vellum_card::Objects::Carried)
             if matches!(trigger.event, TriggerEvent::Step(_))
                 && trigger.delayed
                 && trigger.until.is_none() =>

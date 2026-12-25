@@ -180,19 +180,9 @@ fn enumerate_attacks<L: Layout>(
         .unwrap_or(u8::MAX) as usize;
 
     let prices = Prices::of(s, t, already)?;
-    let choices: Vec<Vec<ManaCost>> = (eligible.iter())
+    let choices: Vec<Vec<Place<L>>> = (eligible.iter())
         .map(|&slot| prices.choices(s, t, slot))
         .collect::<Option<_>>()?;
-    let paid_for = |mask: usize, chosen: &[L::Slot]| -> Option<bool> {
-        let added = (choices.iter().enumerate()).filter(|&(i, _)| (mask & (1 << i)) != 0);
-        for total in prices.totals(added.map(|(_, choices)| choices))? {
-            if total.is_zero() || pays_to_attack(s, t, chosen, total)? {
-                return Some(true);
-            }
-        }
-        Some(false)
-    };
-
     let is_alone = |slot: L::Slot| {
         combat_rules_on(s, t, slot)
             .common(t.rules_of(RuleKind::Alone))
@@ -201,7 +191,7 @@ fn enumerate_attacks<L: Layout>(
     };
     // A creature that owes a cost wherever it may attack is not required to (see CR 508.1d).
     let reqs = |slot: L::Slot| -> usize {
-        let free = |costs: Vec<ManaCost>| costs.iter().any(|cost| cost.is_zero());
+        let free = |places: Vec<Place<L>>| places.iter().any(|(cost, _)| cost.is_zero());
         if !prices.choices(s, t, slot).is_some_and(free) {
             return 0;
         }
@@ -211,8 +201,28 @@ fn enumerate_attacks<L: Layout>(
             + goad_requirements(s, t, slot, on)
     };
 
+    // Whether the creatures of `mask` can be paid for to attack something, and whether they can with
+    // each that is required to attack doing so for free.
+    let paid_for = |mask: usize, chosen: &[L::Slot]| -> Option<(bool, bool)> {
+        let added = (choices.iter().enumerate())
+            .filter(|&(i, _)| (mask & (1 << i)) != 0)
+            .map(|(i, places)| (places, reqs(eligible[i]) > 0));
+        let (mut paid, mut required_free) = (false, false);
+        for (total, free) in prices.totals::<L>(added)? {
+            if (!paid || (free && !required_free))
+                && (total.is_zero() || pays_to_attack(s, t, chosen, total)?)
+            {
+                paid = true;
+                required_free |= free;
+            }
+        }
+        Some((paid, required_free))
+    };
+
+    // The most requirements a declaration can obey with no creature required to pay (see
+    // CR 508.1d), and each declaration that can be paid for with how many it obeys.
     let mut best: Option<usize> = None;
-    let mut maximal: Vec<u8> = Vec::new();
+    let mut legal: Vec<(u8, usize)> = Vec::new();
     let total_masks = 1usize << eligible.len();
     for mask in 0..total_masks {
         let mut chosen: Vec<L::Slot> = already.to_vec();
@@ -227,30 +237,25 @@ fn enumerate_attacks<L: Layout>(
         if chosen.len() == 1 && is_alone(chosen[0]) {
             continue;
         }
-        if !paid_for(mask, &chosen)? {
+        let (paid, required_free) = paid_for(mask, &chosen)?;
+        if !paid {
             continue;
         }
         let obeyed: usize = chosen.iter().map(|&c| reqs(c)).sum();
-        let mask_u8 = u8::try_from(mask).expect("at most 6 creatures");
-        match best {
-            None => {
-                best = Some(obeyed);
-                maximal.clear();
-                maximal.push(mask_u8);
-            }
-            Some(b) if obeyed > b => {
-                best = Some(obeyed);
-                maximal.clear();
-                maximal.push(mask_u8);
-            }
-            Some(b) if obeyed == b => {
-                maximal.push(mask_u8);
-            }
-            _ => {}
+        legal.push((u8::try_from(mask).expect("at most 6 creatures"), obeyed));
+        if required_free {
+            best = best.max(Some(obeyed));
         }
     }
-    Some(maximal)
+    let maximal = (legal.into_iter())
+        .filter(|&(_, obeyed)| Some(obeyed) >= best)
+        .map(|(mask, _)| mask);
+    Some(maximal.collect())
 }
+
+/// Something a creature may attack: what that costs, and the planeswalker it is if only so many more
+/// creatures can attack it.
+type Place<L> = (ManaCost, Option<(<L as Layout>::Slot, u64)>);
 
 /// What attacking costs, for the creatures of one declaration.
 struct Prices {
@@ -279,18 +284,19 @@ impl Prices {
 
     /// Each different cost the creature in `slot` can owe by attacking something it may: only
     /// nothing if it may attack a planeswalker, a battle or a player for free. The players it
-    /// can't attack, nor their planeswalkers, are left out (see CR 508.1c). `None` where a cost
-    /// can't be said.
+    /// can't attack, nor their planeswalkers, are left out (see CR 508.1c). A planeswalker that few
+    /// creatures can attack is a place of its own. `None` where a cost can't be said.
     fn choices<L: Layout>(
         &self,
         s: &State<L>,
         t: &GameTable,
         slot: L::Slot,
-    ) -> Option<Vec<ManaCost>> {
+    ) -> Option<Vec<Place<L>>> {
         let barred = combat::attackable::barred(s, t, slot);
         let may_attack =
             |player| s.defending_players().contains(player) && !barred.players.contains(player);
         let mut costs: Vec<ManaCost> = Vec::new();
+        let mut limited: Vec<Place<L>> = Vec::new();
         for (slot, d) in s.permanents_with_derived() {
             if d.types.contains(Types::BATTLE) {
                 if combat::battles::attackable(s, slot)
@@ -303,7 +309,9 @@ impl Prices {
                 && !combat::cant_be_attacked(s, t, slot)
             {
                 let cost = attack_cost_of(s, t, AttackTarget::Planeswalker(slot)).ok()?;
-                if !costs.contains(&cost) {
+                if let Some(room) = combat::room(s, t, slot) {
+                    limited.push((cost, Some((slot, room))));
+                } else if !costs.contains(&cost) {
                     costs.push(cost);
                 }
             }
@@ -316,21 +324,37 @@ impl Prices {
             }
         }
         Some(if costs.iter().any(|cost| cost.is_zero()) {
-            vec![ManaCost::NONE]
+            vec![(ManaCost::NONE, None)]
         } else {
-            costs
+            (costs.into_iter().map(|cost| (cost, None)))
+                .chain(limited)
+                .collect()
         })
     }
 
     /// Every total the creatures attacking already and those added can owe, `added` holding the
-    /// [`Prices::choices`] of each creature added. `None` where a total can't be said.
-    fn totals<'a>(&self, added: impl Iterator<Item = &'a Vec<ManaCost>>) -> Option<Vec<ManaCost>> {
-        let mut totals = vec![self.owed];
-        for choices in added {
+    /// [`Prices::choices`] of each creature added and whether it is required to attack, with whether
+    /// each of those attacks for free. `None` where a total can't be said.
+    fn totals<'a, L: Layout>(
+        &self,
+        added: impl Iterator<Item = (&'a Vec<Place<L>>, bool)>,
+    ) -> Option<Vec<(ManaCost, bool)>> {
+        // Each total with the planeswalkers of limited room attacked for it.
+        let mut totals: Vec<(ManaCost, bool, Vec<L::Slot>)> = vec![(self.owed, true, Vec::new())];
+        for (choices, required) in added {
             let mut next = Vec::new();
-            for &sum in &totals {
-                for &cost in choices {
-                    let more = add_checked(sum, cost).ok()?;
+            for (sum, free, taken) in &totals {
+                for &(cost, limited) in choices {
+                    let mut taken = taken.clone();
+                    if let Some((walker, room)) = limited {
+                        let there = taken.iter().filter(|&&other| other == walker).count();
+                        if u64::try_from(there).ok()? >= room {
+                            continue;
+                        }
+                        taken.push(walker);
+                    }
+                    let free = *free && (!required || cost.is_zero());
+                    let more = (add_checked(*sum, cost).ok()?, free, taken);
                     if !next.contains(&more) {
                         next.push(more);
                     }
@@ -338,7 +362,12 @@ impl Prices {
             }
             totals = next;
         }
-        Some(totals)
+        Some(
+            totals
+                .into_iter()
+                .map(|(sum, free, _)| (sum, free))
+                .collect(),
+        )
     }
 }
 

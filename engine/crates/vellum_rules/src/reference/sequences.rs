@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use crate::bitboard::Bitboard;
 #[cfg(test)]
 use crate::card::Amount;
-use crate::card::{AbilityKind, CostAction, CostPart, Keywords, ManaCost, Timing, Types};
+use crate::card::{AbilityKind, CostAction, CostPart, ManaCost, Timing};
 use crate::continuous::ability_cost::is_raised;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -241,9 +241,7 @@ fn activations<L: Layout>(
         if crate::continuous::rule_change::cant_be_sacrificed(s, t, slot) {
             return None;
         }
-        let sick = d.types.intersects(Types::CREATURE)
-            && o.is_summoning_sick()
-            && !d.keywords.contains(Keywords::HASTE);
+        let sick = crate::continuous::rule_change::too_new_to_tap(s, t, slot, d);
         let can_tap = !(o.is_tapped() || sick);
         // A {Q} is paid only by a tapped source (see CR 107.6).
         let can_untap = o.is_tapped() && !sick;

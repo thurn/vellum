@@ -4,7 +4,7 @@
 
 use vellum_card::{
     AbilitySources, Assigns, CostPart, EquipRule, Filter, Governed, GraveyardGrant, Group, Named,
-    Objects, Players, RuleChange, SpellCost, TriggerSources, When,
+    Objects, PermanentRule, Players, RuleChange, SpellCost, TriggerSources, When,
 };
 use vellum_card::{TurnStep, Zone};
 
@@ -309,6 +309,18 @@ impl RuleKind {
                 }
                 for_controller(RuleKind::EnteringCausesNoTriggers)
             }
+            // "Permanents entering don't cause abilities of permanents your opponents control to
+            // trigger.": of what entered and of the permanent with the triggered ability.
+            (Governed::EnteringCausesNoTriggersOf { entering, sources }, When::AsUsual) => {
+                if !of_a_permanent(entering) || !of_a_permanent(sources) {
+                    return Err(Unchecked::Filter);
+                }
+                for_controller(RuleKind::EnteringCausesNoTriggersOf)
+            }
+            (Governed::OfPermanents { permanents, rule }, When::AsUsual) => {
+                of_permanents(permanents, rule).and_then(for_controller)
+            }
+            (Governed::GetCounters(_), When::Never) => for_players(RuleKind::CantGetCounters),
             (Governed::CastExiledWithThis { .. }, When::AsUsual) => {
                 for_controller(RuleKind::CastExiledWithThis)
             }
@@ -606,6 +618,9 @@ impl RuleKind {
                 | Governed::UntapDuringUntapStepOf { .. }
                 | Governed::TriggersAgain { .. }
                 | Governed::EnteringCausesNoTriggers(_)
+                | Governed::EnteringCausesNoTriggersOf { .. }
+                | Governed::OfPermanents { .. }
+                | Governed::GetCounters(_)
                 | Governed::CastExiledWithThis { .. }
                 | Governed::CastOwnedExiledWithThis { .. }
                 | Governed::CastFromLibraryTop { .. }
@@ -633,5 +648,34 @@ impl RuleKind {
                 _,
             ) => Err(Unchecked::Rule),
         }
+    }
+}
+
+/// The kind of a rule about permanents: each is asked where the rules can find what it is about.
+fn of_permanents(permanents: Objects, rule: PermanentRule) -> Result<RuleKind, Unchecked> {
+    match (rule, permanents) {
+        // "Creatures you control": read as an ability of one would be activated.
+        (
+            PermanentRule::ActivateAsThoughHasty,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+        ) => {
+            if of_a_permanent(filter) {
+                Ok(RuleKind::ActivatesAsThoughHasty)
+            } else {
+                Err(Unchecked::Filter)
+            }
+        }
+        // Asked of the planeswalker itself.
+        (PermanentRule::AttackedByAtMost(_), Objects::This) => Ok(RuleKind::AttackersLimited),
+        (PermanentRule::ActivateLoyaltyTwice, Objects::This) => Ok(RuleKind::ActivatesLoyaltyTwice),
+        (
+            PermanentRule::ActivateAsThoughHasty
+            | PermanentRule::AttackedByAtMost(_)
+            | PermanentRule::ActivateLoyaltyTwice,
+            _,
+        ) => Err(Unchecked::Rule),
     }
 }

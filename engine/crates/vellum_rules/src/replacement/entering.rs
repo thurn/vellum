@@ -328,6 +328,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::Plus(_)
+            | Rewrite::OneThenChangeRule
             | Rewrite::MayCreateCopiesOf(_) => continue,
         }
         crate::coverage::hit(ability);
@@ -486,6 +487,7 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::Plus(_)
+            | Rewrite::OneThenChangeRule
             | Rewrite::MayCreateCopiesOf(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::EntersAsForm(_)
@@ -662,6 +664,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::Plus(_)
+            | Rewrite::OneThenChangeRule
             | Rewrite::MayCreateCopiesOf(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::EntersAsForm(_)

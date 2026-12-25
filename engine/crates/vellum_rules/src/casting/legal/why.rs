@@ -207,6 +207,6 @@ fn mana_failure<L: Layout>(
                 .or(Some(Failure::Cost)),
         )
     } else {
-        Ok(activation::tap_failure(s, slot).or(Some(Failure::Cost)))
+        Ok(activation::tap_failure(s, t, slot).or(Some(Failure::Cost)))
     }
 }

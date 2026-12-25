@@ -438,6 +438,23 @@ pub enum RuleKind {
     ///
     /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
     FirstEquipIsFree,
+    /// The permanents one filter accepts cause no ability of the permanents another accepts to
+    /// trigger by entering the battlefield (see CR 603.6a). Asked as
+    /// [`RuleKind::EnteringCausesNoTriggers`] is.
+    EnteringCausesNoTriggersOf,
+    /// The controller of the permanent that says it may activate the abilities of some creatures as
+    /// though they had haste (see CR 302.6). Asked of a creature that summoning sickness would
+    /// keep from paying {T} or {Q}.
+    ActivatesAsThoughHasty,
+    /// No more than a number of creatures can attack the planeswalker with the ability each combat
+    /// (see CR 508.1c). Asked of each planeswalker the declared attackers could attack.
+    AttackersLimited,
+    /// Two loyalty abilities of the permanent this is on may be activated this turn (see
+    /// CR 606.3). Only a resolving effect starts it.
+    ActivatesLoyaltyTwice,
+    /// The players this applies to can't get counters of a kind (see CR 122.1). Asked as an effect
+    /// or damage would give them some.
+    CantGetCounters,
 }
 
 impl RuleKind {
@@ -445,5 +462,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::FirstEquipIsFree as usize + 1;
+    pub(super) const COUNT: usize = Self::CantGetCounters as usize + 1;
 }

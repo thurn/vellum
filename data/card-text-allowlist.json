@@ -2252,5 +2252,34 @@
     "diff": [
       "Rona, Tolarian Obliterator: whenever a source deals damage to ~ , {+exile a card at random from+} that source's [-controller exiles a card from their-] {+controller's+} hand [-at random-] . if it's a land card , you may [-put-] {+return+} it [-onto-] {+to+} the battlefield under your control . otherwise , you may cast that card without paying its mana cost ."
     ]
+  },
+  "Kaito, Dancing Shadow": {
+    "reason": "wording",
+    "note": "The renderer words the choice and the return as two instructions, \"you may choose that card. Return it\", where the card says \"you may return one of them\". The choice is among the creatures that dealt the damage.",
+    "missing": [
+      "1"
+    ],
+    "extra": []
+  },
+  "Melira, the Living Cure": {
+    "reason": "wording",
+    "note": "\"When it's put into a graveyard this turn\" of a permanent is \"when that permanent dies this turn\" (see CR 700.4), which the renderer says.",
+    "missing": [
+      "graveyard"
+    ],
+    "extra": [
+      "die"
+    ]
+  },
+  "Tyvar, Jubilant Brawler": {
+    "reason": "wording",
+    "note": "The renderer words the choice of a card in your graveyard and its return as two instructions. A card in your graveyard is one you own, so \"under its owner's control\" is under yours.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
   }
 }

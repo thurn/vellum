@@ -1,0 +1,112 @@
+//! The rules changed about some permanents ([`PermanentRule`]) and about the counters a player gets:
+//! abilities activated as though a creature had haste, a second loyalty ability in a turn, and "you
+//! can't get additional poison counters this turn".
+//!
+//! Implements: none. Reads rule changes after continuous effects have applied.
+
+use vellum_card::{CounterKind, Governed, Objects, PermanentRule};
+
+use super::makers::makers;
+use crate::card::{Keywords, Types};
+use crate::filter::Evaluate;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::state::{Derived, ObjectMarks, RuleKind, State};
+use crate::table::GameTable;
+
+/// Whether summoning sickness keeps the permanent in `slot`, whose derived characteristics are `d`,
+/// from paying {T} or {Q} (see CR 302.6): it is a creature that its controller hasn't controlled
+/// since their turn began, has no haste (see CR 702.10c), and no rule lets them activate its
+/// abilities as though it had ([`PermanentRule::ActivateAsThoughHasty`]). The last costs one test
+/// of a creature that is new, in a game with no such card.
+// Inline everywhere: every payability check asks it of each permanent its player controls.
+#[allow(clippy::inline_always)]
+#[inline(always)]
+pub(crate) fn too_new_to_tap<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    d: &Derived<L>,
+) -> bool {
+    d.types.intersects(Types::CREATURE)
+        && s.object(slot).is_summoning_sick()
+        && !d.keywords.contains(Keywords::HASTE)
+        && (t.rules_of(RuleKind::ActivatesAsThoughHasty).is_empty()
+            || !said_to_be_hasty(s, t, slot))
+}
+
+/// Whether some permanent of the creature's controller says that they may activate its abilities
+/// as though it had haste.
+#[cold]
+#[inline(never)]
+fn said_to_be_hasty<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    let controller = s.controller(slot);
+    makers(s, t, RuleKind::ActivatesAsThoughHasty).any(|(maker, id, you)| {
+        you == controller
+            && matches!(t.rule(id).what, Governed::OfPermanents {
+                permanents: Objects::All { filter, .. },
+                rule: PermanentRule::ActivateAsThoughHasty,
+            } if filter.matches(s, t, slot, you, &s.words_of(maker)))
+    })
+}
+
+/// Whether one more loyalty ability of the permanent in `slot`, which had one activated this turn,
+/// may be activated: an effect allows two this turn ([`PermanentRule::ActivateLoyaltyTwice`]) and
+/// the second is unused. Two such effects still allow two.
+#[inline]
+pub(crate) fn loyalty_again<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    super::restricted_by_an_effect(s, slot, t.rules_of(RuleKind::ActivatesLoyaltyTwice))
+        && !s.marks(slot).contains(ObjectMarks::LOYALTY_AGAIN)
+}
+
+/// The most creatures that can attack the planeswalker in `slot` each combat, as its own abilities
+/// say ([`PermanentRule::AttackedByAtMost`]), if they do. One that has lost the ability says none.
+/// One test in a game with no such card.
+#[inline]
+pub(crate) fn attackers_allowed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Option<u8> {
+    let of_kind = t.rules_of(RuleKind::AttackersLimited);
+    if of_kind.is_empty() {
+        return None;
+    }
+    least_allowed(s, t, slot)
+}
+
+#[cold]
+#[inline(never)]
+fn least_allowed<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<u8> {
+    let own = super::object_rules(s, t, slot).common(t.rules_of(RuleKind::AttackersLimited));
+    (own.iter())
+        .filter(|&id| super::says_of_itself(s, t, slot, crate::state::Rules::NONE.with(id)))
+        .filter_map(|id| {
+            if let Governed::OfPermanents {
+                rule: PermanentRule::AttackedByAtMost(limit),
+                ..
+            } = t.rule(id).what
+            {
+                Some(limit)
+            } else {
+                None
+            }
+        })
+        .min()
+}
+
+/// Whether a rule change in force keeps `player` from getting counters of `kind`
+/// ([`Governed::GetCounters`]), so that they get none and no replacement applies (see CR 614.17c).
+/// One test in a game with no such card.
+#[inline]
+pub(crate) fn cant_get_counters<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    kind: CounterKind,
+) -> bool {
+    let of_kind = t.rules_of(RuleKind::CantGetCounters);
+    !of_kind.is_empty()
+        && (s.rules_for(player).common(of_kind).iter())
+            .any(|id| matches!(t.rule(id).what, Governed::GetCounters(of) if of == kind))
+}

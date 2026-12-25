@@ -9,6 +9,7 @@ use crate::effect::{
     Amount, Arrival, ChoiceEffect, Comparison, Condition, Effect, Found, Objects, Players,
 };
 use crate::filter::Filter;
+use crate::ids::Zone;
 
 impl Ctx {
     /// "Then secretly choose Human, Merfolk, or Goblin", or "for each player, choose up to one
@@ -27,6 +28,9 @@ impl Ctx {
                 "note a creature type that hasn't been noted for {}",
                 self.this
             ),
+            &ChoiceEffect::ChooseOneForEachPlayer { players, among, .. } => {
+                (self.up_to_one_of_each(players, among, "choose")).replace("up to one", "a")
+            }
             ChoiceEffect::CreateOneOf { tokens } => {
                 let one = |token| self.created_tokens(token, Amount::Fixed(1), Arrival::NONE);
                 let tokens: Vec<String> = tokens.iter().copied().map(one).collect();
@@ -51,6 +55,9 @@ impl Ctx {
     /// destroyed this way, its controller may search their library for a basic land card, put it
     /// onto the battlefield tapped, then shuffle."
     pub(super) fn chosen_for_each_player(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        if let Some(clauses) = self.others_sacrificed(effects) {
+            return Some(clauses);
+        }
         let [
             Effect::Choice(ChoiceEffect::ChooseForEachPlayer { players, among, .. }),
             act,
@@ -112,6 +119,37 @@ impl Ctx {
             _ => return None,
         }
         Some(clauses)
+    }
+}
+
+impl Ctx {
+    /// "For each player, choose a creature that player controls. Each player sacrifices all creatures
+    /// they control not chosen this way."
+    fn others_sacrificed(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Choice(
+                choice @ ChoiceEffect::ChooseOneForEachPlayer {
+                    players: Players::EachPlayer,
+                    among,
+                    ..
+                },
+            ),
+            Effect::Sacrifice(Objects::ExceptThose(Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            })),
+        ] = effects
+        else {
+            return None;
+        };
+        if filter != among {
+            return None;
+        }
+        let permanents = self.noun(*among, Kind::Permanent).plural(Kind::Permanent);
+        Some(vec![
+            self.choice(choice),
+            format!("each player sacrifices all {permanents} they control not chosen this way"),
+        ])
     }
 }
 

@@ -17,7 +17,7 @@ use std::collections::BTreeSet;
 use vellum_card::CounterKind;
 
 use crate::bitboard::Bitboard;
-use crate::card::{AbilityKind, CostAction, Keywords, ManaCost, Timing, Types};
+use crate::card::{AbilityKind, CostAction, ManaCost, Timing};
 use crate::continuous::ability_cost::is_raised;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
@@ -425,10 +425,8 @@ fn permanent<L: Layout>(
     counters: &mut Vec<u8>,
     counter_owners: &mut Vec<(usize, Uses)>,
 ) -> Option<Permanent<L>> {
-    let (d, o) = (s.derived(slot), s.object(slot));
-    let can_tap = !(d.types.intersects(Types::CREATURE)
-        && o.is_summoning_sick()
-        && !d.keywords.contains(Keywords::HASTE));
+    let d = s.derived(slot);
+    let can_tap = !crate::continuous::rule_change::too_new_to_tap(s, t, slot, d);
     let changes = live_mana_changes(s, t, slot)?;
     let intrinsic = s.intrinsic_mana(t, slot);
     let mut own_mana: Vec<_> = intrinsic_activations(intrinsic, &changes)?

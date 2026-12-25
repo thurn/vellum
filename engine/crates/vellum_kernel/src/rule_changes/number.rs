@@ -170,8 +170,10 @@ fn number_for(
         // A lock on the permanents it names is found by the entries of the effects that started
         // it, and a permission for one cast is an entry that the cast uses up.
         (true, _)
-            if kind == RuleKind::CantActivateOn
-                || matches!(rule.what, Governed::CastOnceFromGraveyard { .. }) =>
+            if matches!(
+                kind,
+                RuleKind::CantActivateOn | RuleKind::ActivatesLoyaltyTwice
+            ) || matches!(rule.what, Governed::CastOnceFromGraveyard { .. }) =>
         {
             Err(Unchecked::Rule)
         }

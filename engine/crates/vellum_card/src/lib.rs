@@ -70,9 +70,9 @@ pub use continuous::{
     CANT_BE_COUNTERED, ChosenKind, CostedAbilities, CrewPower, DETAINED, DamageMatch, Draws,
     Duration, EntryAction, EquipRule, ExiledCasts, FlashbackCost, GOADED, Governed, GraveyardCasts,
     Group, HandSize, Layer, LayerSpec, Lends, Lent, LentFrom, MODIFY_PARTS, ManaChange,
-    Modification, NEXT_SPELL_HAS, Named, PlayerRules, Protection, PtSigns, Replaced, Replacement,
-    Rewrite, RuleChange, SparedAuras, SpellCost, Tapped, TriggerCause, TriggerSources, UnspentMana,
-    When, names_maker,
+    Modification, NEXT_SPELL_HAS, Named, PermanentRule, PlayerRules, Protection, PtSigns, Replaced,
+    Replacement, Rewrite, RuleChange, SparedAuras, SpellCost, Tapped, TriggerCause, TriggerSources,
+    UnspentMana, When, names_maker,
 };
 pub use continuous::{AddedToken, SourceBound};
 pub use cost::{
@@ -132,6 +132,7 @@ pub mod prelude {
     pub use crate::CastSubstitute;
     pub use crate::CostKeyword;
     pub use crate::FaceDownWay;
+    pub use crate::PermanentRule;
     pub use crate::SourceBound;
     pub use crate::definition::{doors, halves, room};
     pub use crate::discover;

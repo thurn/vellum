@@ -7,9 +7,11 @@ use vellum_kernel::Number as _;
 use vellum_card::{Amount, Objects, Players};
 
 use crate::bitboard::Bitboard;
+use vellum_kernel::effects::{Continuous, Subject};
 use vellum_kernel::reference::{Permanent, Permanents};
 
 use crate::card::Stop;
+use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -17,7 +19,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue, UnsignedNumber};
 use crate::replacement;
 use crate::replacement::event::{self, CounterAction, Event, Sink};
-use crate::state::{CounterKind, ObjectRef, State, Zone};
+use crate::state::{CounterKind, Duration, ObjectRef, State, Zone};
 use crate::table::GameTable;
 
 pub(crate) mod any;
@@ -741,9 +743,18 @@ pub(crate) fn give_player_counters<L: Layout>(
     count: L::Count,
 ) -> Result<L::Count, Full> {
     debug_assert!(game.table.can(crate::table::Capability::PlayerCounters));
-    let count =
+    // Nothing replaces what can't happen (see CR 614.17c).
+    if rule_change::cant_get_counters(game.state, game.table, player, kind) {
+        return Ok(L::Count::ZERO);
+    }
+    let (count, starts) =
         replacement::player_counters(game.state, game.table, game.sink, player, by, kind, count)?;
     game.state.add_player_counters(player, kind, count)?;
+    if let Some((card, rule)) = starts {
+        let id = (game.table.rule_id(rule)).expect("a rule change its ability names");
+        let change = Continuous::Rule(Subject::Player(player), id);
+        (game.state).start_effect(card, change, Duration::EndOfTurn)?;
+    }
     if !count.is_zero() {
         let total = game.state.player_counters_of(player, kind);
         let got = replacement::event::Event::PlayerCounters {

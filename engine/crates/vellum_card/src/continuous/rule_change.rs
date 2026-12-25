@@ -22,6 +22,7 @@ mod equip;
 mod exiled;
 mod hand_size;
 mod named;
+mod of_permanents;
 mod record;
 mod shared;
 mod spell_cost;
@@ -38,6 +39,7 @@ pub use equip::EquipRule;
 pub use exiled::ExiledCasts;
 pub use hand_size::HandSize;
 pub use named::Named;
+pub use of_permanents::PermanentRule;
 pub use record::RuleChange;
 pub(crate) use shared::next_spell_has_rule;
 pub use shared::{CANT_BE_COUNTERED, DETAINED, GOADED, NEXT_SPELL_HAS};
@@ -614,6 +616,18 @@ pub enum Governed {
     /// [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
     /// [CR 603.6d]: https://yawgatog.com/resources/magic-rules/#R6036d
     EnteringCausesNoTriggers(Filter),
+    /// "Permanents entering don't cause abilities of permanents your opponents control to
+    /// trigger.": [`Governed::EnteringCausesNoTriggers`] for the abilities of the permanents that
+    /// `sources` accepts alone, read for "you" of the permanent with the ability. Elesh Norn.
+    EnteringCausesNoTriggersOf { entering: Filter, sources: Filter },
+    /// What [`PermanentRule`] says of these permanents, for "you", with [`When::AsUsual`].
+    OfPermanents {
+        permanents: Objects,
+        rule: PermanentRule,
+    },
+    /// Getting counters of this kind (see CR 122.1). With [`When::Never`], "you can't get
+    /// additional poison counters this turn", which a resolving effect or a replacement starts.
+    GetCounters(CounterKind),
     /// "You may cast cards exiled with this creature": a permission to cast each card its linked
     /// abilities exiled ([CR 607.2a]), for as long as the card stays in exile, this permanent
     /// stays on the battlefield and the static ability's condition holds. Its terms are on

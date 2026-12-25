@@ -49,6 +49,29 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         }
         // It has no field to change.
         ChoiceEffect::NoteUnnotedCreatureType => {}
+        ChoiceEffect::ChooseOneForEachPlayer {
+            players,
+            among,
+            prompt,
+        } => {
+            let build = |players, among| {
+                Effect::Choice(ChoiceEffect::ChooseOneForEachPlayer {
+                    players,
+                    among,
+                    prompt,
+                })
+            };
+            let (name, others) = if players == Players::EachPlayer {
+                ("each opponent", Players::EachOpponent)
+            } else {
+                ("each player", Players::EachPlayer)
+            };
+            add(Kind::EffectPlayers, name.to_owned(), build(others, among));
+            let valid = |filter: Filter| accepted(build(players, filter));
+            for (name, changed) in filters_matching(among, Scope::Battlefield, &valid) {
+                add(Kind::SearchFilter, name, build(players, changed));
+            }
+        }
         // One token fewer to choose, each in turn.
         ChoiceEffect::CreateOneOf { tokens } => {
             for (i, left_out) in tokens.iter().enumerate() {

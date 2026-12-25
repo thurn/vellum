@@ -243,8 +243,13 @@ fn puts(by: Option<Players>, player: Seat, you: Seat) -> bool {
     by.is_none_or(|by| crate::filter::is_for(&by, player, you))
 }
 
+/// The rule change that a replacement of a player's counters starts for that player this turn
+/// ([`vellum_card::Rewrite::OneThenChangeRule`]), with the card that says it. Two that applied to one
+/// event start the same rule for the same player, so one is enough.
+pub(crate) type Starts<L> = Option<(<L as Layout>::Card, &'static vellum_card::RuleChange)>;
+
 /// Applies the replacement effects of counters to `amount` counters of `kind` that `by` would
-/// give `player`, and returns the number to give. Only a replacement that names players
+/// give `player`, and returns the number to give and the rule one of them starts. Only a replacement that names players
 /// applies, and none of those is limited to what an effect puts. The receiving player chooses
 /// the order ([CR 616.1]): "the affected object's controller (or its owner if it has no
 /// controller) or the affected player chooses one to apply".
@@ -261,13 +266,13 @@ pub(crate) fn player_counters<L: Layout>(
     by: Seat,
     kind: CounterKind,
     amount: L::Count,
-) -> Result<L::Count, Full> {
+) -> Result<(L::Count, Starts<L>), Full> {
     if !s
         .replacing()
         .is_some_and(|r| r.replaces(ReplacementKind::Counters))
         || amount.is_zero()
     {
-        return Ok(amount);
+        return Ok((amount, None));
     }
     replaced_for_player(s, t, sink, player, by, kind, amount)
 }
@@ -284,7 +289,8 @@ fn replaced_for_player<L: Layout>(
     by: Seat,
     kind: CounterKind,
     mut amount: L::Count,
-) -> Result<L::Count, Full> {
+) -> Result<(L::Count, Starts<L>), Full> {
+    let mut starts = None;
     let pick = move |_, a: &Ability, r: &Replacement| match *r {
         Replacement {
             replaces:
@@ -323,8 +329,15 @@ fn replaced_for_player<L: Layout>(
         };
         applied.push(Some(c.from))?;
         amount = c.change.apply(amount)?;
+        if c.change == Change::One
+            && let Origin::Ability(slot, ability) = c.from
+        {
+            starts = (s.abilities(t, slot))
+                .find(|&(at, _)| at == ability)
+                .and_then(|(_, a)| Some((s.definition(slot).record(t).0, a.rule()?)));
+        }
     }
-    Ok(amount)
+    Ok((amount, starts))
 }
 
 /// Whether the filter of a replacement accepts the object in `on`, read for the player who is

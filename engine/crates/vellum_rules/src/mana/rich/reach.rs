@@ -51,7 +51,7 @@ pub(in crate::mana) fn out_of_reach<L: Layout>(
     // The permanents `Sources::of` would collect activations of: those the plain scan left
     // out that may have such an ability. Priced mana includes sources that untap for mana.
     for (slot, d) in controlled(s, player) {
-        if !(alternatives || can_tap(s, player, slot, d)) || !may_have_rich_mana(s, t, slot) {
+        if !(alternatives || can_tap(s, t, player, slot, d)) || !may_have_rich_mana(s, t, slot) {
             continue;
         }
         let Some(made) = most_made(s, t, slot) else {

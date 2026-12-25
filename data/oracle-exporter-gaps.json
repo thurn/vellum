@@ -3879,5 +3879,29 @@
     "card": "What Must Be Done",
     "scenario": "generated 6: cast from hand with exclusive partners",
     "gap": "XMage asks for one more choice when the returned card is Summon: Choco/Mog, a Saga creature that enters with a lore counter and two +1/+1 counters, most likely the order of the two counter effects (CR 616.1), which does not change the result and Vellum does not ask. The exporter has no answer to it. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kaito, Dancing Shadow",
+    "scenario": "After a creature is returned, two loyalty abilities are activated",
+    "gap": "XMage asks for the creature to return as one optional target, and the exporter writes Vellum's yes or no as a choice, so XMage's player has no target to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kaito, Dancing Shadow",
+    "scenario": "With no creature returned, one loyalty ability is activated",
+    "gap": "XMage asks for the creature to return as one optional target, and the exporter writes Vellum's yes or no as a choice, so XMage's player has no target to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kaito, Dancing Shadow",
+    "scenario": "An ability activated before combat leaves one more",
+    "gap": "XMage asks for the creature to return as one optional target, and the exporter writes Vellum's yes or no as a choice, so XMage's player has no target to give."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kaito, Dancing Shadow",
+    "scenario": "After a creature is returned, two loyalty abilities are activated",
+    "gap": "Forge asks which creature to return, if any, in one question, where Vellum asks whether to return one and then which. The harness uses the yes and has no question left for the creature. With one creature to return, Forge plays the ability."
   }
 ]

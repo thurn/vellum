@@ -56,6 +56,7 @@ pub(crate) use departed::{settle_choice, settle_payment};
 use finish::finish_attack;
 pub(crate) use prune::prune;
 pub use unattackable::cant_be_attacked;
+pub(crate) use unattackable::room;
 
 fn has<L: Layout>(s: &State<L>, slot: L::Slot, keyword: Keywords) -> bool {
     s.derived(slot).keywords.contains(keyword)

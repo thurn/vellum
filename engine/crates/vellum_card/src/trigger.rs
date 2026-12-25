@@ -332,7 +332,7 @@ pub enum TriggerEvent {
     /// of one controller that dealt combat damage to one player at the same time, however
     /// many (see [CR 510.2]): "all combat damage that's been assigned is dealt
     /// simultaneously." The player is the controller of those creatures, and the amount how
-    /// many of them did.
+    /// many of them did. [`Objects::Carried`] is those creatures.
     ///
     /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
     CombatDamageBatch,

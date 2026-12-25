@@ -15,11 +15,12 @@
 //! Implements: CR 702.111b
 
 use super::attack_cost::{self, AttackCosts, AttackSource};
+use super::unattackable::{limits_possible, room};
 use super::{attackable, attacks_others, attacks_player, block_cost};
 use super::{banding, can_block, eligible_attackers, eligible_blockers_with};
 use crate::actions::goad;
 use crate::bitboard::Bitboard;
-use crate::continuous::combat_rules::{combat_rules_for, combat_rules_on};
+use crate::continuous::combat_rules::{attack_cost_of, combat_rules_for, combat_rules_on};
 use crate::continuous::rule_change::groups;
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::{collapse, interchangeable};
@@ -135,8 +136,14 @@ pub(super) fn attack_options<L: Layout>(
             let pick = rules(slot)?;
             chosen = chosen.with(pick.required, pick.alone);
         }
+        let free = if costs.is_some() && limits_possible(t) {
+            free_places(s, t)?
+        } else {
+            None
+        };
         let board = AttackBoard {
             declared,
+            free,
             chosen,
             limit,
             paying: costs.map_or(0, |_| attack_cost::attacking_at_a_cost(s, t, declared)),
@@ -172,6 +179,23 @@ pub(super) fn attack_options<L: Layout>(
         }
         (done, kept)
     };
+    let (done, kept) = if costs.is_some() && limits_possible(t) {
+        // A creature counted as attacking a planeswalker for free may find no room there.
+        let mut payable = Bitboard::EMPTY;
+        for slot in s.battlefield().iter().copied() {
+            if kept.contains(slot) && attackable::payable(s, t, slot)? {
+                payable.insert(slot);
+            }
+        }
+        // With no attack left to pay for, what is declared obeys as many requirements as it can.
+        let alone = count == 1 && declared.any(|slot| cant_attack_alone(s, t, slot));
+        (
+            done || (payable.is_empty() && count <= limit && !alone),
+            payable,
+        )
+    } else {
+        (done, kept)
+    };
     if done {
         list.push(Opt::Done)?;
     }
@@ -179,7 +203,9 @@ pub(super) fn attack_options<L: Layout>(
         out.push(Opt::attack(slot))?;
         if L::Multiplicity::SUPPORTED && !has_alone && !has_requirement {
             let mult = s.multiplicity(slot);
+            // A stack may be too many for the one planeswalker that is free to attack.
             if mult > 1
+                && !(costs.is_some() && limits_possible(t))
                 && count.saturating_add(usize::try_from(mult).unwrap_or(usize::MAX)) <= limit
             {
                 let payable = match costs {
@@ -387,6 +413,54 @@ fn must_attack_count<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> R
     Ok(u8::try_from(count).unwrap_or(u8::MAX))
 }
 
+/// How many more creatures can attack for free, while each place to attack that costs nothing is a
+/// planeswalker with room for only so many ([`room`]). `None` if another place is free.
+#[cold]
+#[inline(never)]
+fn free_places<L: Layout>(s: &State<L>, t: &GameTable) -> Result<Option<usize>, Full> {
+    let mut places = 0u64;
+    for &opt in super::unattackable::declared_targets(s, t)?.as_slice() {
+        let place = attack_cost::target_of(s, opt);
+        if !attack_cost_of(s, t, place)?.is_zero() {
+            continue;
+        }
+        let AttackTarget::Planeswalker(walker) = place else {
+            return Ok(None);
+        };
+        let Some(room) = room(s, t, walker) else {
+            return Ok(None);
+        };
+        places = places.saturating_add(room);
+    }
+    Ok(Some(usize::try_from(places).unwrap_or(usize::MAX)))
+}
+
+/// Whether `chosen` attacking `target` would take a free place to attack from a creature that obeys
+/// more requirements by attacking: there are only so many ([`free_places`]), and as many other
+/// creatures obey more. The declaration would obey fewer requirements than it could without paying
+/// (see CR 508.1d). Asked only while attacking costs something.
+#[cold]
+#[inline(never)]
+pub(super) fn leaves_a_requirement<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    chosen: L::Slot,
+    target: AttackTarget<L>,
+) -> Result<bool, Full> {
+    if !attack_cost_of(s, t, target)?.is_zero() {
+        return Ok(false);
+    }
+    let Some(places) = free_places(s, t)? else {
+        return Ok(false);
+    };
+    let own = must_attack_count(s, t, chosen)?;
+    let mut more = 0;
+    for other in eligible_attackers::<L, false>(s, t).filter(|&slot| slot != chosen) {
+        more += usize::from(must_attack_count(s, t, other)? > own);
+    }
+    Ok(more >= places)
+}
+
 /// Whether `slot` cannot attack alone ([CR 508.1c]).
 ///
 /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
@@ -448,6 +522,9 @@ struct AttackBoard<S: SlotId> {
     declared: Bitboard<S>,
     chosen: Chosen,
     limit: usize,
+    /// How many of the eligible creatures can attack for free, if only so many can: no more of them
+    /// are required to attack (see CR 508.1d).
+    free: Option<usize>,
     paying: u64,
     eligible: Vec<AttackPick<S>>,
 }
@@ -482,6 +559,16 @@ impl<S: SlotId> AttackBoard<S> {
             ),
             Some(costs) => {
                 let paying = self.paying + u64::from(extra.is_some() && costs.new_attackers_pay());
+                let mut remaining: Vec<_> = remaining.collect();
+                if let Some(free) = self.free {
+                    vellum_kernel::sorting::by_key(&mut remaining, |pick| {
+                        std::cmp::Reverse(pick.required)
+                    });
+                    for pick in remaining.iter_mut().skip(free) {
+                        pick.required = 0;
+                    }
+                }
+                let remaining = remaining.into_iter();
                 best_paid_attack(
                     s, t, costs, self.limit, chosen, attackers, paying, remaining,
                 )?
