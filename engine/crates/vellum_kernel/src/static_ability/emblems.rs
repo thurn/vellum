@@ -74,16 +74,20 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
             return Err(Unapplied::Unwatched);
         }
     }
-    for rule in emblem
+    for ability in emblem
         .faces
         .iter()
         .flat_map(|face| face.abilities)
         .filter(|ability| ability.kind() == AbilityKind::Static)
-        .filter_map(vellum_card::Ability::rule)
     {
-        // A rule for players, or one about the creatures a filter accepts that the combat
+        let Some(rule) = ability.rule() else {
+            continue;
+        };
+        // A rule for players, one about the creatures a filter accepts that the combat
         // declarations read from the emblems (the Ring's "Your Ring-bearer ... can't be blocked
-        // by creatures with greater power").
+        // by creatures with greater power"), or a spell-cost rule with no condition and a fixed
+        // change ("Artifact spells you cast cost {1} less to cast."), which `spell_cost` reads
+        // from the emblems.
         let about_creatures = matches!(
             rule.what,
             vellum_card::Governed::BlockedBy {
@@ -97,7 +101,22 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
                 ..
             })
         );
+        let spell_cost = ability.condition().is_none()
+            && crate::rule_changes::RuleKind::of(rule)
+                == Ok(crate::rule_changes::RuleKind::SpellCost)
+            && matches!(
+                rule.what,
+                vellum_card::Governed::SpellCosts {
+                    spells,
+                    change: vellum_card::SpellCost::Less(_)
+                        | vellum_card::SpellCost::More(_)
+                        | vellum_card::SpellCost::LessMana(_)
+                        | vellum_card::SpellCost::AtLeast(_),
+                    ..
+                } if !spells.reads_spell_targets() && !spells.reads_chosen()
+            );
         if !about_creatures
+            && !spell_cost
             && !crate::rule_changes::RuleKind::of(rule)
                 .is_ok_and(crate::rule_changes::RuleKind::of_players)
         {

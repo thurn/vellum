@@ -139,6 +139,11 @@ pub(super) fn player_rules<L: Layout>(
                 let Some(id) = t.rule_id(rule) else {
                     continue;
                 };
+                // A spell-cost rule is read from the emblems by `continuous::spell_cost`, not
+                // as a player rule here.
+                if matches!(rule.what, vellum_card::Governed::SpellCosts { .. }) {
+                    continue;
+                }
                 crate::coverage::hit(ability);
                 // A rule about creatures, which the combat declarations read from the emblem,
                 // is no rule for players.

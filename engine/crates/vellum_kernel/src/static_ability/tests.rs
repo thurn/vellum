@@ -686,3 +686,51 @@ fn a_number_more_than_an_amount_is_read_when_the_amount_is() {
     assert!(reads_results(&than(&TALLY)));
     assert!(!reads_results(&than(&THREE)));
 }
+
+#[test]
+fn emblem_accepts_fixed_spell_cost_rules_and_refuses_dynamic_or_conditional_ones() {
+    use vellum_card::{Ability, RuleChange, SpellCost};
+
+    static FIXED: RuleChange = RuleChange::spell_costs(
+        Players::You,
+        Filter::Types(Types::ARTIFACT),
+        SpellCost::Less(1),
+    );
+    static DYNAMIC: RuleChange = RuleChange::spell_costs(
+        Players::You,
+        Filter::Types(Types::ARTIFACT),
+        SpellCost::LessBy(&Amount::X),
+    );
+    static CHOSEN: RuleChange = RuleChange::spell_costs(
+        Players::You,
+        Filter::Chosen(vellum_card::ChosenKind::CreatureType),
+        SpellCost::Less(1),
+    );
+
+    static FIXED_A: &[Ability] = &[Ability::rule_change(&FIXED)];
+    static COND_A: &[Ability] = &[Ability::rule_change(&FIXED).only_if(&HAS_A_TIME_COUNTER)];
+    static DYNAMIC_A: &[Ability] = &[Ability::rule_change(&DYNAMIC)];
+    static CHOSEN_A: &[Ability] = &[Ability::rule_change(&CHOSEN)];
+    static FIXED_F: &[Face] = &[Face::EMPTY.abilities(FIXED_A)];
+    static COND_F: &[Face] = &[Face::EMPTY.abilities(COND_A)];
+    static DYNAMIC_F: &[Face] = &[Face::EMPTY.abilities(DYNAMIC_A)];
+    static CHOSEN_F: &[Face] = &[Face::EMPTY.abilities(CHOSEN_A)];
+
+    let emblem = |faces: &'static [Face]| CardDef {
+        name: "Test Emblem",
+        shape: vellum_card::definition::Shape::Single,
+        faces,
+        tokens: &[],
+    };
+
+    assert_eq!(check_emblem(&emblem(FIXED_F)), Ok(()));
+    assert_eq!(check_emblem(&emblem(COND_F)), Err(Unapplied::EmblemAbility));
+    assert_eq!(
+        check_emblem(&emblem(DYNAMIC_F)),
+        Err(Unapplied::EmblemAbility)
+    );
+    assert_eq!(
+        check_emblem(&emblem(CHOSEN_F)),
+        Err(Unapplied::EmblemAbility)
+    );
+}
