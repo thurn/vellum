@@ -56,13 +56,10 @@ pub mod scenarios {
                 )
                 .actions(&[
                     ME.activates(VAMPIRE, 0),
-                    Resolve,
-                    Resolve,
-                    Resolve,
+        Resolve,
                     ME.counters(VAMPIRE, CounterKind::PlusOne, 2),
                     ME.activates(WOMBAT, 0),
-                    Resolve,
-                    Resolve,
+        Resolve,
                     ME.counters(WOMBAT, CounterKind::PlusOne, 3),
                 ]),
         ];
