@@ -146,6 +146,7 @@ impl<L: Layout> State<L> {
                     | Modification::GrantMayhem
                     | Modification::AddEveryBasicLandType
                     | Modification::GrantFlashback { .. }
+                    | Modification::GrantToCards(_)
                     | Modification::SetName(_)
                     | Modification::ControlBy(_)
                     | Modification::SetBasePower(_)

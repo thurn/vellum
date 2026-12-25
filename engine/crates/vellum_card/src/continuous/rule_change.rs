@@ -240,6 +240,15 @@ pub enum Governed {
     ///
     /// [CR 702.185a]: https://yawgatog.com/resources/magic-rules/#R702185a
     GrantWarp { cards: Filter, cost: ManaCost },
+    /// "Once during each of your turns, you may cast a [spell] from [zones] without paying its mana
+    /// cost." An alternative cost of nothing ([CR 118.9]), so X is 0 (see CR 107.3b) and additional
+    /// costs are still paid. The permanent that says it offers it for one spell on each of its
+    /// controller's turns, spent as a spell is cast for it. A library means its top card. It gives a
+    /// cost and no permission: that card may be cast for it only where another effect lets the
+    /// player cast it. Made with [`When::AsUsual`].
+    ///
+    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    CastFreeOnceEachTurn { spells: Filter, from: ZoneSet },
     /// The spells a filter accepts may be cast by collecting evidence N rather than for their mana
     /// costs, as "You may collect evidence 10 rather than pay the mana cost for spells you cast."
     /// says: an alternative cost ([CR 118.9]): "An alternative cost is a cost listed in a spell's

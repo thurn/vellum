@@ -90,7 +90,7 @@ impl<L: Layout> State<L> {
     /// of [`Keywords`]: none its text prints, and none an effect gives it.
     fn card_has_no_other_abilities(&self, t: &GameTable, slot: L::Slot) -> bool {
         self.abilities(t, slot).next().is_none()
-            && self.card_grant(slot, 0).is_none()
+            && self.card_grant(t, slot, 0).is_none()
             && self.intrinsic_mana(t, slot) == 0
             && !prints_casting_ability(self.definition(slot).face(t))
             && !self.is_given_warp(t, slot)
@@ -122,7 +122,7 @@ impl<L: Layout> State<L> {
     ) -> bool {
         so_far.keywords.is_empty()
             && self.abilities(t, slot).next().is_none()
-            && self.card_grant(slot, 0).is_none()
+            && self.card_grant(t, slot, 0).is_none()
             && {
                 let face = self.definition(slot).face(t);
                 !prints_casting_ability(face) && self.definition(slot).facts(t).land_mana == 0

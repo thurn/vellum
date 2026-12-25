@@ -218,6 +218,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
@@ -352,6 +353,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasUnearth
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn

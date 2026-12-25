@@ -260,6 +260,7 @@ impl Scope<'_> {
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
+            | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal

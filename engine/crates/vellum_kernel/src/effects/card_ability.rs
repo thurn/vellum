@@ -1,7 +1,11 @@
-//! The activated abilities that resolved effects give cards which are not permanents: "Target
-//! creature card in your graveyard gains embalm until end of turn."
+//! The activated abilities that effects give cards which are not permanents.
 //!
-//! Each is one entry on the card, with the payload [`Payload::CardAbility`]. The ability is
+//! A static ability gives one for as long as it applies: "Each artifact card in your graveyard has
+//! unearth {1}{B}{R}." It is read of the card whenever it is asked
+//! ([`vellum_card::Modification::GrantToCards`]), so nothing is stored.
+//!
+//! A resolved effect gives one for a while: "Target creature card in your graveyard gains embalm
+//! until end of turn." Each is one entry on the card, with the payload [`Payload::CardAbility`]. The ability is
 //! printed among the grants of the entry's source card. The entry ends as the turn does, or as the
 //! card moves, for it is then a new object (see CR 400.7).
 //!
@@ -12,13 +16,15 @@ use crate::copiable::Copiable;
 use crate::layout::Layout;
 use crate::object::GrantRef;
 use crate::state::State;
+use crate::table::GameTable;
 
 use super::{Kinds, Payload};
 
 impl<L: Layout> State<L> {
-    /// The grants on the card in `slot`, in the order they began. With none live, one AND.
+    /// The grants resolved effects gave the card in `slot`, in the order they began. With none
+    /// live, one AND.
     #[inline]
-    fn card_grants(&self, slot: L::Slot) -> impl Iterator<Item = GrantRef<L>> + '_ {
+    fn resolved_card_grants(&self, slot: L::Slot) -> impl Iterator<Item = GrantRef<L>> + '_ {
         (self.effects.of(Kinds::CARD_ABILITY).iter()).filter_map(move |e| {
             let of = e.affected.as_object()?;
             let Payload::CardAbility(grant) = e.payload else {
@@ -31,11 +37,22 @@ impl<L: Layout> State<L> {
         })
     }
 
-    /// The `k`th ability effects gave the card in `slot`
+    /// The abilities effects give the card in `slot` now: what resolved effects gave it, then what
+    /// static abilities give it. With neither, one AND and one test of a list's length.
+    pub fn card_grants<'s>(
+        &'s self,
+        t: &'s GameTable,
+        slot: L::Slot,
+    ) -> impl Iterator<Item = GrantRef<L>> + 's {
+        self.resolved_card_grants(slot)
+            .chain(self.static_card_grants(t, slot))
+    }
+
+    /// The `k`th ability effects give the card in `slot`
     /// ([`vellum_card::ObjectAbility::CardGrant`]), if it has one.
     #[inline]
-    pub fn card_grant(&self, slot: L::Slot, k: u8) -> Option<GrantRef<L>> {
-        self.card_grants(slot).nth(k.into())
+    pub fn card_grant(&self, t: &GameTable, slot: L::Slot, k: u8) -> Option<GrantRef<L>> {
+        self.card_grants(t, slot).nth(k.into())
     }
 
     /// The card in `slot` as printed, with its front face up, whatever its object is now.
@@ -44,13 +61,17 @@ impl<L: Layout> State<L> {
         Copiable::of_card(self.object(slot).card)
     }
 
-    /// The cards that have such an ability. With none live, one AND.
+    /// The cards of `among` that have such an ability.
     #[inline]
-    pub fn cards_given_abilities(&self) -> Bitboard<L::Slot> {
-        (self.effects.of(Kinds::CARD_ABILITY).iter())
-            .filter(|e| matches!(e.payload, Payload::CardAbility(_)))
-            .filter_map(|e| e.affected.as_object())
-            .map(|card| card.slot)
-            .collect()
+    pub fn cards_given_abilities(
+        &self,
+        t: &GameTable,
+        among: Bitboard<L::Slot>,
+    ) -> Bitboard<L::Slot> {
+        if self.effects.of(Kinds::CARD_ABILITY).iter().next().is_none() && !self.reaches_elsewhere()
+        {
+            return Bitboard::EMPTY;
+        }
+        among.filter(|slot| self.card_grant(t, slot, 0).is_some())
     }
 }

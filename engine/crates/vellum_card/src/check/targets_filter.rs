@@ -13,6 +13,7 @@ impl Scope<'_> {
     /// Checks `filter` where it is read of a spell being cast or on the stack, with its
     /// source passed to it: a spell target's filter or the spells of a rule that changes spell
     /// costs. A [`Filter::Targets`] is allowed here and nowhere [`Scope::filter`] is asked.
+    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub(super) const fn spell_filter(self, filter: &Filter) -> Checked {
         match filter {
             Filter::Targets { what, .. } => what_read(what),
@@ -95,6 +96,7 @@ impl Scope<'_> {
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
+            | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
@@ -293,6 +295,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal

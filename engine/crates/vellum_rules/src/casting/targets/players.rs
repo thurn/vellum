@@ -8,6 +8,7 @@ use crate::ids::Seat;
 
 /// Whether a target spec can choose `player`: "target player" and "target opponent" ask the
 /// filter, and "any target" may choose every player, since its filter is for permanents.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool {
     match spec.kind {
         TargetKind::Player => match spec.filter {
@@ -67,6 +68,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::DealtDamageByThisThisTurn
             | Filter::HasFlashback
             | Filter::HasDisguise
+            | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal

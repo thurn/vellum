@@ -443,6 +443,17 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
             && matches!(rule.players, crate::Players::You)
             && cost.x == 0
     } else if let Some(rule) = rule
+        && let crate::Governed::CastFreeOnceEachTurn { from, .. } = rule.what
+    {
+        // The zones a card is offered in for its own cost: a cast from a graveyard is offered apart.
+        matches!(rule.when, crate::When::AsUsual)
+            && matches!(rule.players, crate::Players::You)
+            && !from.is_empty()
+            && crate::ZoneSet::HAND
+                .union(crate::ZoneSet::LIBRARY)
+                .union(crate::ZoneSet::EXILE)
+                .includes(from)
+    } else if let Some(rule) = rule
         && let crate::Governed::CollectEvidenceInstead { evidence, .. } = rule.what
     {
         // Evidence 0 would be a free cast in other words.

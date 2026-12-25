@@ -282,6 +282,7 @@ impl Evaluate for Filter {
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::HasFlashback
             | Filter::HasDisguise
+            | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
@@ -516,6 +517,7 @@ fn matches_printed(
         }
         Filter::HasFlashback => combined::prints_flashback(front),
         Filter::HasDisguise => combined::prints_disguise(front),
+        Filter::HasUnearth => combined::prints_unearth(front),
         Filter::HasAdventure => front.has_adventure,
         Filter::DoubleFaced => double_faced,
         Filter::Modal => combined::is_modal(front) || back.is_some_and(combined::is_modal),
@@ -751,6 +753,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal

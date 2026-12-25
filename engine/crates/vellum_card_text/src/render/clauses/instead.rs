@@ -450,10 +450,42 @@ impl Ctx {
         Some(clauses)
     }
 
+    /// "Return target permanent you control to its owner's hand. If it has unearth, instead exile
+    /// it, then return that card to its owner's hand."
+    fn instead_exile_then_return(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        instruction: &Effect,
+    ) -> Option<Vec<String>> {
+        let (
+            Effect::Sequence(
+                [
+                    Effect::Exile(Objects::Target(exiled)),
+                    Effect::ReturnToHand(Objects::Those),
+                ],
+            ),
+            Effect::ReturnToHand(Objects::Target(returned)),
+        ) = (then, instruction)
+        else {
+            return None;
+        };
+        if exiled != returned || self.target_is_plural(*returned) {
+            return None;
+        }
+        let mut clauses = self.effect(instruction);
+        let condition = self.condition(condition);
+        clauses.push(format!(
+            "if {condition}, instead exile it, then return that card to its owner's hand"
+        ));
+        Some(clauses)
+    }
+
     /// "[Instruction]. If [condition], [alternative] instead." of "if [condition],
     /// [alternative], otherwise [instruction]", where the two differ only in their numbers:
     /// the same base power and toughness, or twice the damage. Or in the flashback cost they give
     /// ([`Ctx::flashback_instead_if`]).
+    #[allow(clippy::too_many_lines, reason = "one arm per wording")]
     pub(super) fn instead_of_same(
         &mut self,
         condition: Condition,
@@ -461,6 +493,9 @@ impl Ctx {
         otherwise: Option<&Effect>,
     ) -> Option<Vec<String>> {
         let instruction = otherwise?;
+        if let Some(clauses) = self.instead_exile_then_return(condition, then, instruction) {
+            return Some(clauses);
+        }
         match (then, instruction) {
             // "[Search ..., reveal it, then shuffle and put that card on top.] If you control a
             // Dragon, put that card onto the battlefield tapped instead."

@@ -206,8 +206,10 @@ const fn check_abilities(
             return Err(Malformed::EquipQuality);
         }
         // Unearth names its delayed exile by index, which must be unearth's own.
+        // One given to cards names an ability of the face that gives it.
         if let Some(exile) = abilities[i].unearth_exile_index()
-            && !(exile.index() < abilities.len() && abilities[exile.index()].is_unearth_exile())
+            && !(exile.index() < face.abilities.len()
+                && face.abilities[exile.index()].is_unearth_exile())
         {
             return Err(Malformed::Delayed);
         }

@@ -8,6 +8,7 @@ use crate::filter::Filter;
 use vellum_card::{Players, Stat, StatValue, Subtype};
 
 /// [`super::accepts`], for a filter made of others: out of line, as it calls itself.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn accepts_composed(
     filter: Filter,
     face: &Face,
@@ -103,6 +104,7 @@ pub(super) fn accepts_composed(
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasUnearth
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn

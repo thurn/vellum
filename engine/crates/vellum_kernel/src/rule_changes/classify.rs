@@ -79,7 +79,8 @@ impl RuleKind {
                 Governed::AlternativeCost {
                     once_each_turn: true,
                     ..
-                },
+                }
+                | Governed::CastFreeOnceEachTurn { .. },
                 _,
             ) if !matches!(rule.players, Players::You) => Err(Unchecked::Players),
             (
@@ -92,6 +93,7 @@ impl RuleKind {
             (
                 Governed::KeyedCost { spells, .. }
                 | Governed::GrantWarp { cards: spells, .. }
+                | Governed::CastFreeOnceEachTurn { spells, .. }
                 | Governed::CollectEvidenceInstead { spells, .. },
                 When::AsUsual,
             ) => {
@@ -588,6 +590,7 @@ impl RuleKind {
                 | Governed::SpellCosts { .. }
                 | Governed::AlternativeCost { .. }
                 | Governed::GrantWarp { .. }
+                | Governed::CastFreeOnceEachTurn { .. }
                 | Governed::CollectEvidenceInstead { .. }
                 | Governed::KeyedCost { .. }
                 | Governed::GrantPayment { .. }

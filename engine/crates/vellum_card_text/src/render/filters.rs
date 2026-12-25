@@ -500,6 +500,7 @@ impl Ctx {
             Filter::Saddled => noun.adjectives.push("saddled".to_owned()),
             Filter::HasFlashback => noun.suffix("with flashback".to_owned()),
             Filter::HasDisguise => noun.suffix("with disguise".to_owned()),
+            Filter::HasUnearth => noun.suffix("with unearth".to_owned()),
             Filter::HasAdventure => noun.numbered_suffix(
                 "that has an Adventure".to_owned(),
                 "that have an Adventure".to_owned(),

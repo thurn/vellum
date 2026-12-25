@@ -324,6 +324,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::GrantFlashback { .. }
+            | Modification::GrantToCards(_)
             | Modification::SetName(_)
             | Modification::AddEveryCreatureType
             | Modification::Lend(_)

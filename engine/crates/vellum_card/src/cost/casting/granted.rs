@@ -22,6 +22,9 @@ pub enum GrantedKeyword {
     Cost,
     /// The same, for spells cast from this zone.
     CostFrom(crate::ids::Zone),
+    /// No keyword, and nothing to pay: one spell on each of a player's turns, cast from one of
+    /// these zones ([`crate::Governed::CastFreeOnceEachTurn`]).
+    FreeFrom(crate::ids::ZoneSet),
     /// No keyword, and no mana: collecting this evidence
     /// ([`crate::Governed::CollectEvidenceInstead`]).
     Evidence(u8),
@@ -54,7 +57,7 @@ impl KeyedGrant {
         match self.keyword {
             GrantedKeyword::Keyed(keyword) => CastingOption::keyed(keyword, self.cost),
             GrantedKeyword::Warp => CastingOption::warp(self.cost),
-            GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) => {
+            GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) | GrantedKeyword::FreeFrom(_) => {
                 CastingOption::alternative(self.cost, self.parts)
             }
             GrantedKeyword::Evidence(n) => {
@@ -69,9 +72,10 @@ impl KeyedGrant {
         match self.keyword {
             GrantedKeyword::Keyed(keyword) => keyword.kind(),
             GrantedKeyword::Warp => Some(CastingKind::Warp),
-            GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) | GrantedKeyword::Evidence(_) => {
-                None
-            }
+            GrantedKeyword::Cost
+            | GrantedKeyword::CostFrom(_)
+            | GrantedKeyword::FreeFrom(_)
+            | GrantedKeyword::Evidence(_) => None,
         }
     }
 
@@ -82,8 +86,14 @@ impl KeyedGrant {
             GrantedKeyword::Warp
             | GrantedKeyword::Cost
             | GrantedKeyword::CostFrom(_)
+            | GrantedKeyword::FreeFrom(_)
             | GrantedKeyword::Evidence(_) => None,
         }
+    }
+
+    /// Whether a cast for it is one "without paying its mana cost" rather than for a cost.
+    pub const fn is_free(self) -> bool {
+        matches!(self.keyword, GrantedKeyword::FreeFrom(_))
     }
 
     /// Whether a spell may be cast for it from a graveyard, under a permission or for a retrace
@@ -105,7 +115,9 @@ impl KeyedGrant {
             GrantedKeyword::Keyed(_) => [0, 2, 3, 1],
             GrantedKeyword::Cost => [2, 0, 3, 1],
             GrantedKeyword::Warp => [1, 3, 2, 0],
-            GrantedKeyword::CostFrom(_) | GrantedKeyword::Evidence(_) => [3, 1, 2, 0],
+            GrantedKeyword::CostFrom(_)
+            | GrantedKeyword::FreeFrom(_)
+            | GrantedKeyword::Evidence(_) => [3, 1, 2, 0],
         }
     }
 }
@@ -154,7 +166,7 @@ impl GraveyardGrant {
 
 /// The distinct [`KeyedGrant`]s of a game's cards, by number: 0 is a keyword of the
 /// [`CostKeyword`] table, 1 is warp, 2 is a cost with no keyword and 3 is one of spells cast from
-/// a named zone, or evidence collected. A second grant of one sort takes a number that is still
+/// a named zone, a free one, or evidence collected. A second grant of one sort takes a number that is still
 /// free, so a game may have Leyline of Mutation's cost and another that no keyword names. A game's
 /// card table finds them once, so a cast says which it pays by its number alone and its cost is
 /// read without the rule change, which may end before it is paid: the permanent that makes it may

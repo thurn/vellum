@@ -1433,8 +1433,8 @@ fn an_aura_makes_a_vehicle_artifact_with_crew_and_crewing_makes_it_a_creature() 
         granted(&s, bear),
         vec![(ObjectAbility::Granted(0), AbilityKind::Activated)]
     );
-    assert!(s.has(bear, ObjectAbility::Granted(0)));
-    assert!(!s.has(bear, ObjectAbility::Granted(1)));
+    assert!(s.has(&t, bear, ObjectAbility::Granted(0)));
+    assert!(!s.has(&t, bear, ObjectAbility::Granted(1)));
     // A land loses its land types with its land type (CR 205.1a), and keeps the Vehicle.
     let land = put(&t, &mut s, &mut x, p, "Test Land");
     s.board().attach(aura, land);
@@ -1446,7 +1446,7 @@ fn an_aura_makes_a_vehicle_artifact_with_crew_and_crewing_makes_it_a_creature() 
     );
     assert_eq!(types(&s, bear), Types::CREATURE, "no longer enchanted");
     assert_eq!(granted(&s, bear), vec![], "no longer granted crew");
-    assert!(!s.has(bear, ObjectAbility::Granted(0)));
+    assert!(!s.has(&t, bear, ObjectAbility::Granted(0)));
     s.board().attach(aura, bear);
     crate::facade::continuous::layers::refresh(&mut s, &t, &mut x.events).unwrap();
     // Crewed: an artifact creature until end of turn, by a later timestamp.

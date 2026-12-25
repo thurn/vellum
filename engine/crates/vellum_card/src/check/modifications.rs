@@ -360,6 +360,7 @@ impl Scope<'_> {
                 | Modification::GrantMayhem
                 | Modification::AddEveryBasicLandType
                 | Modification::GrantFlashback { .. }
+                | Modification::GrantToCards(_)
                 | Modification::SetBasePower(_)
                 | Modification::SetBaseToughness(_)
                 | Modification::AddEveryCreatureType
@@ -375,7 +376,13 @@ impl Scope<'_> {
     /// the face's grants and an activated ability of a card in a graveyard, which is the one kind
     /// the engine offers there.
     pub(super) const fn card_grant(self, grant: &crate::effect::CardGrant) -> Checked {
-        let index = grant.grant.index();
+        self.given_to_cards(grant.grant)
+    }
+
+    /// [`Scope::card_grant`] of the ability `grant` names, which a static ability may give cards
+    /// too ([`Modification::GrantToCards`]).
+    const fn given_to_cards(self, grant: crate::GrantIx) -> Checked {
+        let index = grant.index();
         if index >= self.face.grants.len() {
             return Err(Malformed::NotYet(CARD_GRANT));
         }
@@ -501,6 +508,7 @@ impl Scope<'_> {
             | Modification::AddEveryBasicLandType
             | Modification::GrantFlashback { .. }
             | Modification::AddEveryCreatureType => Ok(()),
+            Modification::GrantToCards(grant) => self.given_to_cards(*grant),
             Modification::Chosen { .. } => Err(Malformed::ChosenColor),
         }
     }

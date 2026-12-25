@@ -90,6 +90,7 @@ impl Governed {
 
     /// The objects this is about, if it names some: "this creature" of "This creature can't
     /// block.", "target creature" of "Target creature must be blocked this turn if able."
+    #[allow(clippy::too_many_lines, reason = "one arm per rule")]
     pub const fn about(&self) -> Option<Objects> {
         match *self {
             Governed::ActivateLoyaltyAbilities(objects)
@@ -158,6 +159,7 @@ impl Governed {
             | Governed::UnlockCosts(_)
             | Governed::AlternativeCost { .. }
             | Governed::GrantWarp { .. }
+            | Governed::CastFreeOnceEachTurn { .. }
             | Governed::CollectEvidenceInstead { .. }
             | Governed::KeyedCost { .. }
             | Governed::GrantPayment { .. }

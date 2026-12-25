@@ -152,8 +152,8 @@ fn five_grants_on_one_permanent_stay_in_small() {
         granted(&g, grunt),
         (0..5).map(ObjectAbility::Granted).collect::<Vec<_>>()
     );
-    assert!(g.s.has(grunt, ObjectAbility::Granted(4)));
-    assert!(!g.s.has(grunt, ObjectAbility::Granted(5)));
+    assert!(g.s.has(&g.t, grunt, ObjectAbility::Granted(4)));
+    assert!(!g.s.has(&g.t, grunt, ObjectAbility::Granted(5)));
 }
 
 /// A seventeenth row has no place in a `Small` table, and the recompute says so for the
@@ -171,7 +171,7 @@ fn seventeen_rows_are_full_in_small_and_fit_in_large() {
     reference::check_references(&large, &g.t).unwrap();
     assert_eq!(large.grant_rows().len(), 17);
     let grunt: <Large as Layout>::Slot = SlotId::to(grunt).unwrap();
-    assert!(large.has(grunt, ObjectAbility::Granted(16)));
+    assert!(large.has(&g.t, grunt, ObjectAbility::Granted(16)));
 }
 
 /// Two effects that grant the same ability give two instances of it (see [CR 113.2c]): "If an

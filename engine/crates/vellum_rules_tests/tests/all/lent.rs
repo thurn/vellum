@@ -568,7 +568,7 @@ fn seventeen_lent_rows_are_full_in_small_and_widened_equals_large() {
     reference::check_references(&large, &g.t).unwrap();
     assert_eq!(large.grant_rows().len(), 17);
     let borrower_large: <Large as Layout>::Slot = SlotId::to(borrower).unwrap();
-    assert!(large.has(borrower_large, ObjectAbility::Lent(16, 0)));
+    assert!(large.has(&g.t, borrower_large, ObjectAbility::Lent(16, 0)));
 
     // Also verify widening a Small state with active lent rows equals Large after refresh.
     let mut g2 = Game::with(&CARDS, DECK, Profile::EXACT);

@@ -2411,5 +2411,17 @@
       "most",
       "when-done"
     ]
+  },
+  "One with the Multiverse": {
+    "reason": "wording",
+    "note": "To play the top card is to play it as a land or cast it as a spell, so \"play the top card of your library\" is \"play lands and cast spells from the top of your library\".",
+    "missing": [
+      "cast",
+      "land",
+      "spell"
+    ],
+    "extra": [
+      "card"
+    ]
   }
 }

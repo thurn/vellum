@@ -2,8 +2,8 @@
 
 use vellum_card::{
     AbilityKind, Amount, CardDef, CastingOption, Castings, Comparison, Condition, FaceIx, Filter,
-    LayerSpec, ManaCost, Modification, Node, Objects, Players, Subject, TargetKind, Trigger,
-    TriggerEvent, Types,
+    LayerSpec, ManaCost, Modification, Node, ObjectAbility, Objects, Players, Subject, TargetKind,
+    Trigger, TriggerEvent, Types,
 };
 use vellum_engine::{Seat, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Scenario};
@@ -15,7 +15,8 @@ use crate::derive::position::{LAST_TURN, Place, with_filter_partners};
 use crate::{CARDS, names, props};
 
 /// The recipes of a static ability's parts that give cards in a graveyard a way to be cast
-/// from there: escape, retrace, mayhem and flashback; or a way back to the hand: dredge.
+/// from there: escape, retrace, mayhem and flashback; a way back to the hand: dredge; or an activated
+/// ability.
 #[expect(
     clippy::wildcard_enum_match_arm,
     reason = "every other modification grants no way to cast"
@@ -32,6 +33,10 @@ pub(super) fn graveyard_grants(layer: &LayerSpec) -> impl Iterator<Item = Recipe
             Modification::GrantDredge(_) => Some(Recipe::Dredge),
             Modification::GrantFlashback { .. } => match affected {
                 Objects::Everywhere(filter) => Some(Recipe::Flashback(filter)),
+                _ => None,
+            },
+            Modification::GrantToCards(_) => match affected {
+                Objects::Everywhere(filter) => Some(Recipe::GivenToCards(filter)),
                 _ => None,
             },
             _ => None,
@@ -89,6 +94,9 @@ pub(super) fn granted(
         Recipe::Mayhem => new("discard a card and cast it with granted mayhem").granted_mayhem(),
         Recipe::Dredge => new("draw with granted dredge").granted_dredge(def),
         Recipe::Flashback(of) => new("cast with granted flashback").granted_flashback(def, of)?,
+        Recipe::GivenToCards(of) => {
+            new("activate an ability given to a card").given_to_cards(def, of)?
+        }
         _ => return None,
     })
 }
@@ -204,6 +212,24 @@ impl Opening {
         self.start.setup.players[P0.index()].graveyard = Vec::leak(vec![card]);
         self.stimuli
             .push(Stimulus::CastFrom(P0, card, Zone::Graveyard));
+        Some(self)
+    }
+
+    /// P0 activates, on their own turn, the ability the source gives a card in their graveyard that
+    /// `filter` accepts, and then lets the turn end.
+    fn given_to_cards(mut self, def: &CardDef, filter: Filter) -> Option<Self> {
+        let card = (props::ALL.iter().filter_map(|prop| CARDS.get(prop.card)))
+            .find(|card| card.name != def.name && matches(filter, card, P0, Zone::Graveyard))?
+            .name;
+        self.start.setup.players[P0.index()].graveyard = Vec::leak(vec![card]);
+        self.stimuli.extend([
+            Stimulus::Try(Action::Activate {
+                player: P0,
+                card,
+                ability: ObjectAbility::CardGrant(0),
+            }),
+            Stimulus::Keep,
+        ]);
         Some(self)
     }
 

@@ -682,7 +682,7 @@ fn activation_options_for<L: Layout, const TARGETS: bool, const CHECK_EXTRAS: bo
             let ability = ObjectAbility::Own(i);
             let a = face.ability(FaceAbility::Own(i));
             debug_assert_eq!(a.kind(), AbilityKind::Activated);
-            if (!lost || s.has(slot, ability))
+            if (!lost || s.has(t, slot, ability))
                 && activation_failure::<L, TARGETS, CHECK_EXTRAS>(s, t, now, slot, ability, a)
                     .is_none()
                 && !(prunes && has_no_effect(s, t, slot, ability, a))
@@ -750,7 +750,7 @@ fn extra_activation_options<L: Layout, const TARGETS: bool>(
         let legal = if let Some(a) = printed {
             activation_failure::<L, TARGETS, true>(s, t, now, slot, ability, a).is_none()
         } else {
-            (!lost || s.has(slot, ability)) && activatable(s, t, now, slot, ability)
+            (!lost || s.has(t, slot, ability)) && activatable(s, t, now, slot, ability)
         };
         if legal
             && !(prunes

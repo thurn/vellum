@@ -5,8 +5,8 @@ use crate::continuous::{LayerSpec, Modification};
 use crate::effect::{Condition, Players};
 
 /// Whether every one of `modifications` changes card types, subtypes or colors, grants
-/// keywords, or grants escape, retrace, dredge, mayhem or flashback from a graveyard: the changes
-/// an effect on objects in every zone may make ([`Malformed::Everywhere`]).
+/// keywords, or grants escape, retrace, dredge, mayhem, flashback or an activated ability to cards in
+/// a graveyard: the changes an effect on objects in every zone may make ([`Malformed::Everywhere`]).
 const fn reaches_every_zone(modifications: &[Modification]) -> bool {
     let mut i = 0;
     while i < modifications.len() {
@@ -34,6 +34,7 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
                 | Modification::GrantDredge(_)
                 | Modification::GrantMayhem
                 | Modification::GrantFlashback { .. }
+                | Modification::GrantToCards(_)
                 | Modification::AddEveryCreatureType
                 | Modification::GrantOthers
         ) {
@@ -45,8 +46,8 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
 }
 
 /// Whether every one of `modifications` grants a way to cast a card from a graveyard: escape,
-/// retrace, mayhem or flashback, which the casting rules read of the card as it could be cast, so a condition on
-/// them is read then too.
+/// retrace, mayhem or flashback, or an ability to activate there. The rules read these of the card
+/// as it could be cast or activated, so a condition on them is read then too.
 const fn grants_graveyard_casts(modifications: &[Modification]) -> bool {
     let mut i = 0;
     while i < modifications.len() {
@@ -57,6 +58,7 @@ const fn grants_graveyard_casts(modifications: &[Modification]) -> bool {
                 | Modification::GrantJumpStart
                 | Modification::GrantMayhem
                 | Modification::GrantFlashback { .. }
+                | Modification::GrantToCards(_)
         ) {
             return false;
         }
@@ -82,7 +84,7 @@ const fn asks_turn(condition: &Condition) -> bool {
 
 /// Whether the check admits `layer`, an effect on objects in every zone: its changes are ones
 /// such an effect may make, and its condition, if any, asks only whose turn it is of an effect
-/// that grants a way to cast from a graveyard.
+/// that grants a way to cast from a graveyard or an ability to activate there.
 pub(super) const fn admits_everywhere(layer: &LayerSpec) -> bool {
     reaches_every_zone(layer.modifications)
         && match &layer.condition {

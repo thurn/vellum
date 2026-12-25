@@ -330,6 +330,26 @@ fn a_free_cast_rule_is_a_player_rule() {
     assert_eq!(RuleKind::of(&tapped), Err(Unchecked::Filter));
 }
 
+/// A free cast offered once on each of a player's turns names its cost as a cost of mana does, and is
+/// for "you" alone, since each permanent remembers its own use.
+#[test]
+fn a_free_cast_once_each_turn_is_a_keyed_cost() {
+    let rule = RuleChange::cast_free_once_each_turn(Filter::Any, vellum_card::ZoneSet::HAND);
+    assert_eq!(RuleKind::of(&rule), Ok(RuleKind::KeyedCost));
+    assert!(
+        rule.what
+            .keyed_grant()
+            .is_some_and(vellum_card::KeyedGrant::is_free)
+    );
+    let everyone = RuleChange {
+        players: Players::EachPlayer,
+        ..rule
+    };
+    assert_eq!(RuleKind::of(&everyone), Err(Unchecked::Players));
+    let tapped = RuleChange::cast_free_once_each_turn(Filter::Tapped, vellum_card::ZoneSet::HAND);
+    assert_eq!(RuleKind::of(&tapped), Err(Unchecked::Filter));
+}
+
 /// A keyword cost a rule gives spells is a rule of players, refused where its filter reads more
 /// than a spell's own characteristics, and a game's cards give no more different ones than a
 /// cast can name.

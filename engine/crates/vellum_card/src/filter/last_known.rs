@@ -73,6 +73,7 @@ impl Filter {
             | Filter::ManaCostHasX
             | Filter::HasFlashback
             | Filter::HasDisguise
+            | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal

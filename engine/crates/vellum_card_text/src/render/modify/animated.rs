@@ -140,6 +140,7 @@ impl Ctx {
                 | Modification::GrantDredge(_)
                 | Modification::GrantMayhem
                 | Modification::GrantFlashback { .. }
+                | Modification::GrantToCards(_)
                 | Modification::SetName(_)
                 | Modification::ControlBy(_)
                 | Modification::SetBasePower(_)

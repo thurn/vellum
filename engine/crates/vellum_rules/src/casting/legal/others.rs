@@ -134,5 +134,5 @@ pub(super) fn has_others_derived<L: Layout>(
     let extra = rows.activated | rows.lent;
     (extra != 0 && granted.bits() & extra != 0)
         || (t.can(crate::table::Capability::Merges)
-            && s.has(slot, ObjectAbility::Merged(0, AbilityIx::new(0))))
+            && s.has(t, slot, ObjectAbility::Merged(0, AbilityIx::new(0))))
 }

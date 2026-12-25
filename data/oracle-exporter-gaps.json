@@ -37,6 +37,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "One with the Multiverse",
+    "scenario": "a card below the top of a searched library isn't cast without paying",
+    "gap": "XMage asks whether to cast a card from the library even when the player cannot pay for it. The exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
     "card": "Panglacial Wurm",
     "scenario": "Six mana cannot cast the Wurm during the search",
     "gap": "XMage asks whether to cast a card from the library even when the player cannot pay for it. The exporter has no answer to this extra choice."
@@ -3840,12 +3846,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Eriette's Tempting Apple",
-    "scenario": "generated 52: pay exact targeted cost for ability 2 on the battlefield",
-    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for the Apple's \"{2}, {T}, Sacrifice\" abilities, so the script cannot activate them."
-  },
-  {
-    "oracle": "xmage",
     "card": "Connecting the Dots",
     "scenario": "Connecting the Dots pays with an empty hand and leaves another's pile alone",
     "gap": "Two enchantments with the same name each exile a card, and one of them is then sacrificed for its card. The script can name neither the one whose trigger resolves first nor the one that is sacrificed, and XMage takes the other one."
@@ -3933,5 +3933,11 @@
     "card": "Grishn\u00e1kh, Brash Instigator",
     "scenario": "the amassed Army's last power still counts once it has died",
     "gap": "The exported test queues the Orc Army token as the target of the opponent's Lightning Bolt and XMage never takes it, so XMage cannot be made to kill the amassed Army in response. Vellum and Forge play the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eriette's Tempting Apple",
+    "scenario": "generated 52: pay exact targeted cost for ability 2 on the battlefield",
+    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for the Apple's \"{2}, {T}, Sacrifice\" abilities, so the script cannot activate them."
   }
 ]
