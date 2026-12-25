@@ -232,6 +232,19 @@ def test_moves_of_other_zones_are_rejected(name: str, kind: str) -> None:
             1,
         ),
         ("conservator", 0, "prevent_next_damage(Recipients::Players(you()), 2)", 0),
+        (
+            "samite alchemist",
+            0,
+            "prevent_next_damage(Recipients::Permanents(target()), 4)",
+            1,
+        ),
+        (
+            "decorated griffin",
+            0,
+            "prevent_damage(Recipients::Players(Players::You), Prevention::Next(1), "
+            "None, PreventSide::To, true)",
+            0,
+        ),
     ],
 )
 def test_prevent_the_next_damage(
@@ -246,9 +259,7 @@ def test_prevent_the_next_damage(
     ("name", "index", "kind"),
     [
         ("abuna acolyte", 1, "target"),  # "target artifact creature"
-        ("samite alchemist", 0, "target"),  # "target creature you control"
         ("collector protector", 0, "target"),  # "you or this creature"
-        ("decorated griffin", 0, "scope"),  # combat damage only
         ("cephalid illusionist", 0, "description"),  # both to and by a target
     ],
 )
