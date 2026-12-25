@@ -579,11 +579,7 @@ fn deleting_hard_linked_artifacts_does_not_end_profile_cleanup_early() {
     date_profile(&artifacts, 2);
     let clippy = t.0.join("engine/target/clippy/debug");
     built_profile(&clippy, &[".cargo-build-lock", ".cargo-lock"], 3);
-    let dirs = [
-        t.0.join("target"),
-        artifacts,
-        t.0.join("engine/target"),
-    ];
+    let dirs = [t.0.join("target"), artifacts, t.0.join("engine/target")];
     let mut stages = Vec::new();
     super::clean(
         &dirs,
