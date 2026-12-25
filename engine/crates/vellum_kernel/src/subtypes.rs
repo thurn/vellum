@@ -285,6 +285,12 @@ impl GameSubtypes {
         Self([self.0[0] | other.0[0], self.0[1] | other.0[1]])
     }
 
+    /// Whether the sets have a member in common, every creature type being one member.
+    #[inline]
+    pub const fn intersects(self, other: Self) -> bool {
+        (self.0[0] & other.0[0]) | (self.0[1] & other.0[1]) != 0
+    }
+
     /// The set with `subtype` added.
     ///
     /// # Panics

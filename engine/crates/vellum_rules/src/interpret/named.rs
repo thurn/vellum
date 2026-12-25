@@ -286,6 +286,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesLandTypeWith(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -300,6 +301,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
+            | Filter::CastFromOwnersHand
             | Filter::CrewedByThisThisTurn
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified

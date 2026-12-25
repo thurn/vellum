@@ -220,6 +220,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -234,6 +235,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn
@@ -374,6 +376,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::Saddled
@@ -382,6 +385,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::HasDisturb
         | Filter::HasUnearth
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn

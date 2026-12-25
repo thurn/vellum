@@ -12,11 +12,12 @@ const DAMAGED_PLAYERS: Malformed =
     Malformed::NotYet("the players dealt combat damage by this outside an instruction's set");
 
 /// Checks the players of [`Filter::AttackingPlayer`], whose readers compare the player attacked
-/// with the filter's "you" alone.
+/// with the filter's "you", or with the player the Aura a static ability is on enchants, which the
+/// card table admits only there (`vellum_kernel::filter::reads_players_of`).
 const fn attacked(players: &Players) -> Checked {
     if matches!(
         players,
-        Players::You | Players::EachOpponent | Players::EachPlayer
+        Players::You | Players::EachOpponent | Players::EachPlayer | Players::Enchanted
     ) {
         Ok(())
     } else {
@@ -70,9 +71,10 @@ impl Scope<'_> {
         self.sourced_filter(filter)
     }
 
-    /// Checks the permanents a [`Filter::SharesNameWithAnother`] compares names with, and
-    /// those [`Filter::SharesCreatureTypeWith`] and [`Filter::SharesColorWith`] compare. The kernel
-    /// reads them on the battlefield, with no resolution to name objects or evaluate an amount.
+    /// Checks the permanents a [`Filter::SharesNameWithAnother`] compares names with, and those
+    /// [`Filter::SharesCreatureTypeWith`], [`Filter::SharesColorWith`] and
+    /// [`Filter::SharesLandTypeWith`] compare. The kernel reads them on the battlefield, with no
+    /// resolution to name objects or evaluate an amount.
     const fn compared_names(self, other: &Filter) -> Checked {
         if other.needs_a_resolution()
             || other.compares_names()
@@ -194,7 +196,8 @@ impl Scope<'_> {
             | Filter::InCombatWith(_, objects) => self.objects(objects),
             Filter::SharesNameWithAnother(other)
             | Filter::SharesCreatureTypeWith(other)
-            | Filter::SharesColorWith(other) => self.compared_names(other),
+            | Filter::SharesColorWith(other)
+            | Filter::SharesLandTypeWith(other) => self.compared_names(other),
             Filter::EquippedWith(equipment) => self.attached_equipment(equipment),
             Filter::DealtDamageByMatchingThisTurn(other)
             | Filter::BlockedOrBlockedByMatchingThisTurn(other) => self.met(other),
@@ -275,6 +278,7 @@ impl Scope<'_> {
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
+            | Filter::CastFromOwnersHand
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }

@@ -62,6 +62,7 @@ mod takes;
 mod tally;
 mod terms;
 mod tone;
+mod transformed_attached;
 mod traversal;
 
 pub use amount::{Amount, DividedTotal, Quality};
@@ -94,6 +95,7 @@ pub use terms::{
 };
 pub use terms::{Choose, PutTo, Revealed};
 pub(crate) use tone::{attached_face_tone, attaches_this_to};
+pub use transformed_attached::TransformedAttached;
 pub(crate) use traversal::Branches;
 
 impl Effect {

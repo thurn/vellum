@@ -347,6 +347,10 @@ impl Ctx {
             Filter::AttackingYouOrYourPlaneswalkers => {
                 noun.suffix(ATTACKING_YOU.to_owned());
             }
+            // "Creatures attacking enchanted player".
+            Filter::AttackingPlayer(Players::Enchanted) => {
+                noun.suffix("attacking enchanted player".to_owned());
+            }
             Filter::AttackingPlayer(players) => {
                 noun.suffix(format!("that's attacking {}", combat::attacked(*players)));
             }
@@ -434,24 +438,15 @@ impl Ctx {
                 let that = self.same_name_as(*objects);
                 noun.suffix(format!("with the same name as {that}"));
             }
-            Filter::SharesCreatureTypeWith(other) => {
-                let other = self
-                    .noun(*other, Kind::Permanent)
-                    .indefinite(Kind::Permanent);
-                noun.numbered_suffix(
-                    format!("that shares a creature type with {other}"),
-                    format!("that share a creature type with {other}"),
-                );
+            Filter::SharesCreatureTypeWith(_)
+            | Filter::SharesColorWith(_)
+            | Filter::SharesLandTypeWith(_) => {
+                self.shares_with(noun, filter, ("shares", "share"));
             }
-            Filter::SharesColorWith(other) => {
-                let other = self
-                    .noun(*other, Kind::Permanent)
-                    .indefinite(Kind::Permanent);
-                noun.numbered_suffix(
-                    format!("that shares a color with {other}"),
-                    format!("that share a color with {other}"),
-                );
-            }
+            Filter::CastFromOwnersHand => noun.numbered_suffix(
+                "that was cast from its owner's hand".to_owned(),
+                "that were cast from their owners' hands".to_owned(),
+            ),
             Filter::SharesNameWithAnother(other) => {
                 noun.suffix(format!(
                     "with the same name as {}",

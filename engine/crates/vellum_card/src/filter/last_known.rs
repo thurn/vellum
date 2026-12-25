@@ -72,6 +72,7 @@ impl Filter {
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesLandTypeWith(_)
             | Filter::HasWarp
             | Filter::InZone(_)
             | Filter::Keywords(_)
@@ -85,6 +86,7 @@ impl Filter {
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
+            | Filter::CastFromOwnersHand
             | Filter::Modified
             | Filter::Multicolored
             | Filter::ColorCount(_)

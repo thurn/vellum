@@ -217,6 +217,34 @@ pub(crate) enum Attaches {
     Neither,
 }
 
+/// What the object in `slot` is, entering the battlefield as `entry` says, and whether it may be
+/// attached to `host`, the one player or permanent the effect that puts it there names
+/// ([`may_enter_attached`]). It may be attached to nothing if the effect names none.
+#[cold]
+#[inline(never)]
+pub(crate) fn may_enter_attached_to<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &Sink<L>,
+    slot: L::Slot,
+    entry: Entry<L>,
+    host: Option<Attachment<L::Slot>>,
+) -> Result<(Attaches, bool), Full> {
+    let among = match host {
+        Some(Attachment::Object(host)) => Bitboard::single(host),
+        Some(Attachment::Player(_)) | None => Bitboard::EMPTY,
+    };
+    let (attaches, hosts) = may_enter_attached(s, t, sink, slot, entry, among)?;
+    if let (Attaches::Aura, Some(Attachment::Player(player))) = (attaches, host) {
+        let copied = selected_copy(sink, slot);
+        let allowed = layers::entered(s, t, slot, entry, copied, |copy| {
+            attach::may_enchant_player(copy, t, slot, player)
+        })?;
+        return Ok((attaches, allowed));
+    }
+    Ok((attaches, !hosts.is_empty()))
+}
+
 /// What the object in `slot` is, entering the battlefield as `entry` says, and which of the
 /// permanents `among` it may be attached to, asked of it as it would exist on the battlefield
 /// ([`layers::entered`]): those its enchant abilities allow for an Aura, and those it may equip

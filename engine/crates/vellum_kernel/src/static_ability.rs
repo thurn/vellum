@@ -648,6 +648,8 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesLandTypeWith(_)
+        | Filter::CastFromOwnersHand
         | Filter::Unpaired
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn

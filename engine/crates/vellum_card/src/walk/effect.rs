@@ -97,6 +97,7 @@ impl Effect {
                 | Effect::PutIntoGraveyard(_)
                 | Effect::ReturnToBattlefield(_)
                 | Effect::ReturnTransformed { .. }
+                | Effect::ReturnTransformedAttached(_)
                 | Effect::Transform(_)
                 | Effect::Meld(_)
                 | Effect::Flip(_)
@@ -307,6 +308,7 @@ impl Effect {
             | Effect::Regenerate(_)
             | Effect::PutOntoBattlefield(_)
             | Effect::PutOntoAttached { .. }
+            | Effect::ReturnTransformedAttached(_)
             | Effect::Tap(_)
             | Effect::Untap(_)
             | Effect::SkipNextUntap(_)

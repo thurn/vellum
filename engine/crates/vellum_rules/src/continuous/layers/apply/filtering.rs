@@ -69,7 +69,14 @@ pub(super) fn passes<L: Layout>(
         Filter::Tapped => s.object(s.battlefield()[i]).is_tapped(),
         Filter::Attacking => s.object(s.battlefield()[i]).is_attacking(),
         Filter::AttackingPlayer(players) => {
-            filter::attacks_one_of(s.object(s.battlefield()[i]), players, by.you)
+            // "Creatures attacking enchanted player" (see CR 303.4b): the Aura is the permanent
+            // with the ability, and attaching it to another player makes the results stale.
+            let x = if matches!(players, vellum_card::Players::Enchanted) {
+                (by.at).map_or(0, |at| filter::enchanted_as_x(s, s.battlefield()[at]))
+            } else {
+                0
+            };
+            filter::attacks_one_of(s.object(s.battlefield()[i]), players, by.you, x)
         }
         // A permanent is face down until it is turned face up (see CR 708.2).
         Filter::FaceDown => s.object(s.battlefield()[i]).face().is_face_down(),
@@ -162,6 +169,7 @@ pub(super) fn passes<L: Layout>(
         Filter::AnyOf(filters) => filters.iter().any(|&filter| passes(s, t, filter, i, by)),
         Filter::Stat { .. }
         | Filter::ChosenNumberIs(_)
+        | Filter::CastFromOwnersHand
         | Filter::HasDisguise
         | Filter::HasDisturb
         | Filter::ProtectedBy(_)
@@ -177,6 +185,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
@@ -318,6 +327,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::FaceDown
         | Filter::Transformed
@@ -350,6 +360,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::InZone(_) => Characteristics::NONE,
         // Layer 6 gives and takes keywords, and takes disguise, disturb and unearth with the
         // other abilities.

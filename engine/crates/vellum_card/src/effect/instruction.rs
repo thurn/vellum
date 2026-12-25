@@ -198,20 +198,20 @@ pub enum Effect {
     ReturnToBattlefield(Objects),
     /// [`PutOnto`]: [`super::build::put_onto_battlefield`].
     PutOntoBattlefield(&'static PutOnto),
-    /// "Return [an Aura or Equipment card] to the battlefield attached to [a host]":
-    /// [`super::build::put_onto_attached`].
+    /// "... attached to [a host]" its controller chooses: [`super::build::put_onto_attached`].
     PutOntoAttached {
         put: &'static PutOnto,
         host: &'static Filter,
     },
-    /// "Return [cards] to the battlefield transformed" ([`super::build::return_transformed`]),
-    /// under `under`'s or their owners' control (see CR 110.2a), with `counters`, or `tapped`.
+    /// "Return [cards] to the battlefield transformed": [`super::build::return_transformed`].
     ReturnTransformed {
         cards: Objects,
         tapped: bool,
         under: Option<Players>,
         counters: Option<(CounterKind, u8)>,
     },
+    /// "... attached to [a host]" it names: [`super::build::return_transformed_attached`].
+    ReturnTransformedAttached(super::TransformedAttached),
     /// Turns a transforming permanent to its other face in place (CR 701.27a).
     Transform(Objects),
     /// "Exile them, then meld them into [result]": exiles this permanent and one permanent the

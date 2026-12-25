@@ -1,12 +1,14 @@
 //! Whether an instruction helps or harms what a target chose, read from the card vocabulary.
 
 use super::{Effect, KeywordEffect, Objects, Players, Recipients};
-use crate::Face;
 use crate::Keywords;
 use crate::continuous::{Governed, Modification, PtSigns, RuleChange, When};
 use crate::counter::CounterKind;
 use crate::index::SpecIx;
 use crate::target::{TargetKind, TargetTone};
+
+mod attached;
+pub(crate) use attached::{attached_face_tone, attaches_this_to};
 
 /// Accumulator for combining tone signals across sub-effects or modifications.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -96,6 +98,7 @@ impl Effect {
                     ToneAcc::None
                 }
             }
+            Effect::ReturnTransformedAttached(how) => attached::returned(how, target),
             Effect::ReturnToBattlefield(objects)
             | Effect::ReturnTransformed { cards: objects, .. }
             | Effect::Untap(objects)
@@ -475,33 +478,6 @@ impl Effect {
             | Effect::AdditionalPhases { .. } => ToneAcc::None,
         }
     }
-}
-
-/// Whether `effect` is attaching `Objects::This` to `Objects::Target(target)` (e.g., Equip).
-pub(crate) const fn attaches_this_to(effect: &Effect, target: SpecIx) -> bool {
-    matches!(
-        *effect,
-        Effect::Attach {
-            objects: Objects::This,
-            to,
-        } if is_target_obj(to, target)
-    )
-}
-
-/// Tone of an Aura or Equipment `face`'s static abilities affecting what it is attached to.
-pub(crate) fn attached_face_tone(face: &Face) -> Option<TargetTone> {
-    let mut acc = ToneAcc::None;
-    for ability in face.abilities {
-        if let Some(layer) = ability.layer()
-            && matches!(layer.affected, Objects::AttachedTo)
-        {
-            acc = acc.merge(modifications_tone(layer.modifications));
-        }
-        if let Some(rule) = ability.rule() {
-            acc = acc.merge(rule_change_tone(rule, None));
-        }
-    }
-    acc.finish()
 }
 
 fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {

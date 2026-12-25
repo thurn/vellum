@@ -15,6 +15,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::SharesNameWithAnother(f)
         | Filter::SharesCreatureTypeWith(f)
         | Filter::SharesColorWith(f)
+        | Filter::SharesLandTypeWith(f)
         | Filter::EquippedWith(f) => depends_on_you(*f),
         // What a spell targets is read for its controller, and an Aura "you control" is one
         // of the reader's.
@@ -79,6 +80,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn

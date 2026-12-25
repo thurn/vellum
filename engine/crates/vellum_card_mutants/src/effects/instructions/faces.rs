@@ -1,8 +1,10 @@
 //! Neighbouring values of instructions that turn a card or permanent to another face.
 
-use vellum_card::{DoorChange, Effect, Objects};
+use vellum_card::{DoorChange, Effect, Objects, Recipients, TransformedAttached};
 
-use super::super::super::operands::{counters, objects_of, single_in};
+use super::super::super::operands::{
+    counters, objects_in, objects_of, recipient_players, recipients, single_in,
+};
 use super::Kind;
 
 /// A transform becomes a flip, and a flip or a turn face up a transform; a turn
@@ -91,4 +93,40 @@ pub(super) fn return_transformed(effect: &Effect, add: &mut impl FnMut(Kind, Str
             );
         }
     }
+}
+
+/// Returns other cards, under another player's control, or attached to another player or permanent,
+/// or, where nothing says what it is attached to, to a host its controller chooses.
+pub(super) fn return_attached(
+    how: TransformedAttached,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let build = |cards, under, to| {
+        Effect::ReturnTransformedAttached(TransformedAttached { cards, under, to })
+    };
+    let TransformedAttached { cards, under, to } = how;
+    objects_of(cards, |cards| build(cards, under, to), add);
+    for (name, changed) in single_in(under, |p| build(cards, p, to)) {
+        add(Kind::PutController, name, changed);
+    }
+    for (name, to) in recipient_players(to, recipients) {
+        add(Kind::EffectPlayers, name, build(cards, under, to));
+    }
+    if let Recipients::Permanents(host) = to {
+        let hosts = objects_in(host, &|o| build(cards, under, Recipients::Permanents(o)));
+        for (name, host) in hosts {
+            let changed = build(cards, under, Recipients::Permanents(host));
+            add(Kind::EffectObjects, name, changed);
+        }
+    }
+    add(
+        Kind::EffectPlayers,
+        "a chosen host".to_owned(),
+        Effect::ReturnTransformed {
+            cards,
+            tapped: false,
+            under: Some(under),
+            counters: None,
+        },
+    );
 }

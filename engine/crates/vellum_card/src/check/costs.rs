@@ -233,6 +233,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         exiled_instead,
         bottomed_instead,
         colorless_any_color,
+        any_color,
         costs_more,
         lands_tapped,
         played,
@@ -250,6 +251,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
     if (free && counters_for_mana_value.is_some())
         || costs_more > 0
         || colorless_any_color
+        || any_color
         || lands_tapped
         || played
         || later_turns

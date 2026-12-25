@@ -1,0 +1,108 @@
+//! What an object shares with another: a creature type or a land type, and the permanents that a
+//! filter compares it with.
+//!
+//! Implements: none. Reads the subtypes of objects for the filters of its parent module.
+
+use vellum_card::Words;
+
+use super::{Evaluate, Filter};
+use crate::ids::{Seat, SlotId as _};
+use crate::layout::Layout;
+use crate::state::State;
+use crate::table::GameTable;
+
+/// Whether some permanent that `other` accepts, for the player, words and X the whole filter is
+/// read with, `shares` what [`Filter::SharesCreatureTypeWith`], [`Filter::SharesColorWith`]
+/// or [`Filter::SharesLandTypeWith`] compares. Out of line: only a game with such a card comes here.
+#[cold]
+#[inline(never)]
+pub(super) fn compared<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    other: &Filter,
+    (you, words, wide): (Seat, &Words, u64),
+    shares: impl Fn(L::Slot) -> bool,
+) -> bool {
+    s.battlefield()
+        .iter()
+        .any(|&p| other.matches_wide(s, t, p, you, words, wide) && shares(p))
+}
+
+/// Whether the object in `slot` shares a creature type with the filter's source, whose slot
+/// plus one is `x` ([`Filter::SharesCreatureTypeWithThis`]), as amplify asks (see [CR 702.38a]):
+/// "reveal any number of cards from your hand that share a creature type with it". Each object
+/// has the creature types of the zone it is in ([`creature_types`]), and a changeling has every
+/// one (see [CR 702.73a]): "“Changeling” means “This object is every creature type.”" With `x` 0
+/// there is no source, and nothing passes. Out of line: only a game with amplify comes here.
+///
+/// [CR 702.38a]: https://yawgatog.com/resources/magic-rules/#R70238a
+/// [CR 702.73a]: https://yawgatog.com/resources/magic-rules/#R70273a
+#[cold]
+#[inline(never)]
+pub(super) fn shares_creature_type<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    x: u32,
+) -> bool {
+    let Some(source) = x
+        .checked_sub(1)
+        .and_then(|index| usize::try_from(index).ok())
+        .map(L::Slot::from_index)
+    else {
+        return false;
+    };
+    share_creature_type(s, t, slot, source)
+}
+
+/// Whether the objects in two slots have a creature type in common (see CR 205.3m), each with
+/// the creature types of the zone it is in.
+pub(super) fn share_creature_type<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    one: L::Slot,
+    two: L::Slot,
+) -> bool {
+    subtypes_share_creature_type(t, creature_types(s, t, one), creature_types(s, t, two))
+}
+
+/// Whether two sets of subtypes have a creature type in common (see CR 205.3m).
+pub fn subtypes_share_creature_type(
+    t: &GameTable,
+    mine: crate::subtypes::GameSubtypes,
+    theirs: crate::subtypes::GameSubtypes,
+) -> bool {
+    (mine.every_creature_type() && theirs.every_creature_type())
+        || t.subtypes()
+            .creature_types()
+            .any(|(n, _)| mine.has_creature_type(n) && theirs.has_creature_type(n))
+}
+
+/// The land types of the object in `slot` (see [CR 205.3i]): "Lands have their own unique set of
+/// subtypes; these subtypes are called land types."
+///
+/// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
+pub(super) fn land_types<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> crate::subtypes::GameSubtypes {
+    creature_types(s, t, slot).of_types(t.subtypes(), vellum_card::Types::LAND)
+}
+
+/// The subtypes of the object in `slot` by the game's numbers: a permanent's after the layers,
+/// and elsewhere its face's, through the effects that reach other zones where the game has one.
+pub fn creature_types<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> crate::subtypes::GameSubtypes {
+    if s.object(slot).on_battlefield() {
+        s.derived(slot).subtypes
+    } else if s.reaches_elsewhere() || t.can(crate::table::Capability::OtherZoneCharacteristics) {
+        s.elsewhere(t, slot).subtypes
+    } else {
+        let face = s.definition(slot).face(t);
+        t.subtypes().of(face.subtypes.read(&s.words_of(slot)))
+    }
+}

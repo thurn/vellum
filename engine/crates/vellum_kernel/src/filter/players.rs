@@ -2,14 +2,13 @@
 //!
 //! Implements: CR 102.2
 
-use vellum_card::{Players, Zone};
+use vellum_card::{
+    CardDef, Filter, LayerSpec, Node, Objects, Players, Replaced, Replacement, Rewrite, Zone,
+};
 
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
-
-#[cfg(doc)]
-use super::Filter;
 
 /// Whether the engine reads `players` where no spell or ability is resolving: in a filter, a
 /// trigger or a rule a static ability changes. It reads "you", "each opponent" and "each
@@ -74,16 +73,30 @@ pub(super) fn owned_by_all<L: Layout>(
 
 /// [`is_for`] for a filter's [`Filter::Whose`] or [`Filter::Owned`], which also reads
 /// [`Players::Chosen`] against the chosen player's seat passed as `x`
-/// ([`crate::chosen::ChosenValue::x`]), and [`Players::DefendingPlayer`] and
+/// ([`crate::chosen::ChosenValue::x`]), [`Players::Enchanted`] against that of the player the
+/// filter's source enchants ([`enchanted_as_x`]), and [`Players::DefendingPlayer`] and
 /// [`Players::ThatPlayer`] against the seat of the player a triggered ability carries, plus one.
 #[inline]
 pub(super) fn is_for_x(players: &Players, player: Seat, you: Seat, x: u32) -> bool {
-    if let Players::Chosen | Players::DefendingPlayer | Players::ThatPlayer = players {
+    if let Players::Chosen | Players::DefendingPlayer | Players::ThatPlayer | Players::Enchanted =
+        players
+    {
         x.checked_sub(1)
             .is_some_and(|seat| u32::from(player.get()) == seat)
     } else {
         is_for(players, player, you)
     }
+}
+
+/// The value of X by which a filter's reader names the player the Aura in `slot` enchants, for
+/// [`Players::Enchanted`]: that player's seat plus one, or zero, which names nobody, for an object
+/// attached to no player (see [CR 303.4b]): "The object or player an Aura is attached to is called
+/// enchanted."
+///
+/// [CR 303.4b]: https://yawgatog.com/resources/magic-rules/#R3034b
+#[inline]
+pub fn enchanted_as_x<L: Layout>(s: &State<L>, slot: L::Slot) -> u32 {
+    (s.object(slot).enchanted_player()).map_or(0, |player| u32::from(player.get()) + 1)
 }
 
 /// Whether `player` is one of the players `players` names, read for `you`. Every reading of
@@ -136,6 +149,44 @@ pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
 #[inline]
 pub fn is_an_opponent(player: Seat, you: Seat) -> bool {
     player != you
+}
+
+/// How many filters of `def` name "enchanted player" where a reader passes the player the Aura
+/// enchants ([`enchanted_as_x`]): [`Filter::AttackingPlayer`] in the set of permanents a static
+/// ability affects, which the layers read, and [`Filter::Whose`] of what "enters tapped".
+pub(super) fn enchanted_in_statics(def: &CardDef) -> usize {
+    let mut found = 0;
+    for ability in def.faces.iter().flat_map(|face| face.abilities) {
+        if let Some(LayerSpec {
+            affected: Objects::All { filter, .. },
+            ..
+        }) = ability.layer()
+        {
+            filter.walk(&mut |node| {
+                found += usize::from(matches!(
+                    node,
+                    Node::Filter(Filter::AttackingPlayer(Players::Enchanted))
+                ));
+            });
+        }
+        if let Some(Replacement {
+            replaces:
+                Replaced::Enters {
+                    objects,
+                    not_cast: false,
+                },
+            rewrite: Rewrite::EntersTapped,
+        }) = ability.replacement()
+        {
+            objects.walk(&mut |node| {
+                found += usize::from(matches!(
+                    node,
+                    Node::Filter(Filter::Whose(Players::Enchanted))
+                ));
+            });
+        }
+    }
+    found
 }
 
 #[cfg(test)]

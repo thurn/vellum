@@ -317,7 +317,7 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
                 walked.set(walked.get() | Capability::PaysWithObjects.bit());
             }
             let any_mana = Capabilities::when(
-                terms.any_mana || terms.colorless_any_color,
+                terms.any_mana || terms.any_color || terms.colorless_any_color,
                 Capability::AnyTypeMana,
             );
             let until = Capabilities::when(

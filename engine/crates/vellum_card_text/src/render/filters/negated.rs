@@ -117,24 +117,15 @@ impl Ctx {
             Filter::Keywords(set) if keywords(set).len() == 1 => {
                 noun.before_opponents(format!("without {}", keywords(set)[0]));
             }
-            Filter::SharesCreatureTypeWith(other) => {
-                let other = self
-                    .noun(*other, Kind::Permanent)
-                    .indefinite(Kind::Permanent);
-                noun.numbered_suffix(
-                    format!("that doesn't share a creature type with {other}"),
-                    format!("that don't share a creature type with {other}"),
-                );
+            Filter::SharesCreatureTypeWith(_)
+            | Filter::SharesColorWith(_)
+            | Filter::SharesLandTypeWith(_) => {
+                self.shares_with(noun, filter, ("doesn't share", "don't share"));
             }
-            Filter::SharesColorWith(other) => {
-                let other = self
-                    .noun(*other, Kind::Permanent)
-                    .indefinite(Kind::Permanent);
-                noun.numbered_suffix(
-                    format!("that doesn't share a color with {other}"),
-                    format!("that don't share a color with {other}"),
-                );
-            }
+            Filter::CastFromOwnersHand => noun.numbered_suffix(
+                "that wasn't cast from its owner's hand".to_owned(),
+                "that weren't cast from their owners' hands".to_owned(),
+            ),
             Filter::SharesNameWithAnother(other) => noun.suffix(format!(
                 "that doesn't have the same name as {}",
                 self.another_named(*other)
@@ -231,5 +222,21 @@ impl Ctx {
                 noun.suffix(format!("that isn't {}", inner.indefinite(kind)));
             }
         }
+    }
+
+    /// "That shares a color with a creature you control", or "that doesn't share a land type with a
+    /// land you control", with `verb` for one object and for several.
+    pub(super) fn shares_with(&mut self, noun: &mut Noun, filter: Filter, verb: (&str, &str)) {
+        let (quality, other) = match filter {
+            Filter::SharesCreatureTypeWith(other) => ("creature type", other),
+            Filter::SharesColorWith(other) => ("color", other),
+            Filter::SharesLandTypeWith(other) => ("land type", other),
+            _ => unreachable!("only a filter that compares with another permanent shares with it"),
+        };
+        let other = (self.noun(*other, Kind::Permanent)).indefinite(Kind::Permanent);
+        noun.numbered_suffix(
+            format!("that {} a {quality} with {other}", verb.0),
+            format!("that {} a {quality} with {other}", verb.1),
+        );
     }
 }

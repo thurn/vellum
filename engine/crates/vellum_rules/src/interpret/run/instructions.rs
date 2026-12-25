@@ -312,6 +312,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 under,
                 counters,
             } => transform::return_instruction(self, cards, tapped, under, counters)?,
+            Effect::ReturnTransformedAttached(how) => transform::attached::instruction(self, how)?,
             Effect::PutIntoLibrary { objects, position } => {
                 library::put_instruction(self, objects, position)?
             }

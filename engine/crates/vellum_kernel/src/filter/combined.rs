@@ -19,6 +19,9 @@ use crate::query::zone_characteristics::SoFar;
 use crate::state::State;
 use crate::table::GameTable;
 
+use super::shared::{compared, land_types, share_creature_type, shares_creature_type};
+pub use super::shared::{creature_types, subtypes_share_creature_type};
+
 impl<L: Layout> State<L> {
     /// The characteristic used by a stat filter, including the announced X of a spell
     /// on the stack (see [CR 202.3e]): "X is treated as the number chosen for it while
@@ -123,13 +126,23 @@ pub(super) fn combined<L: Layout>(
         Filter::SharesColorWith(other) => compared(s, t, other, (you, words, wide), |p| {
             s.colors(t, slot).0 & s.colors(t, p).0 != 0
         }),
+        Filter::SharesLandTypeWith(other) => {
+            let mine = land_types(s, t, slot);
+            compared(s, t, other, (you, words, wide), |p| {
+                mine.intersects(land_types(s, t, p))
+            })
+        }
+        // A copy was not cast, so it keeps no zone ([`State::cast_from`]).
+        Filter::CastFromOwnersHand => {
+            s.object(slot).zone == Zone::Stack && s.cast_from(slot) == Some(Zone::Hand)
+        }
         Filter::AttackingYouOrYourPlaneswalkers => attacks_you_or_yours(s, slot, you),
         // See CR 310.9e: "the player who protects a battle ... means the player who is that
         // battle's protector." The memo ends with its permanent.
         Filter::ProtectedBy(players) => s
             .protector(slot)
             .is_some_and(|player| super::is_for_x(players, player, you, x)),
-        Filter::AttackingPlayer(players) => attacks_one_of(s.object(slot), players, you),
+        Filter::AttackingPlayer(players) => attacks_one_of(s.object(slot), players, you, x),
         Filter::SharesNameWithAnother(other) => {
             super::names::shares_with_another(s, t, slot, other, (you, words, wide))
         }
@@ -284,7 +297,8 @@ pub(super) fn combined<L: Layout>(
     }
 }
 
-/// Whether `object` is attacking one of `players` as `you` names them, and not a planeswalker or a
+/// Whether `object` is attacking one of `players` as `you` names them, with `x` the player its
+/// reader passes ([`super::enchanted_as_x`]) for [`Players::Enchanted`], and not a planeswalker or a
 /// battle (see [CR 508.1b]): each attacker attacks a "player, planeswalker, or battle". One whose
 /// planeswalker or battle was removed from combat attacks no player (see [CR 506.4c]): "It
 /// continues to be an attacking creature, although it is not attacking any player, planeswalker,
@@ -294,8 +308,8 @@ pub(super) fn combined<L: Layout>(
 /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
 #[cold]
 #[inline(never)]
-pub fn attacks_one_of<L: Layout>(object: &Object<L>, players: &Players, you: Seat) -> bool {
-    matches!(object.attack_target(), Some(AttackTarget::Player(player)) if is_for(players, player, you))
+pub fn attacks_one_of<L: Layout>(object: &Object<L>, players: &Players, you: Seat, x: u32) -> bool {
+    matches!(object.attack_target(), Some(AttackTarget::Player(player)) if super::is_for_x(players, player, you, x))
 }
 
 /// Whether the creature in `slot` is attacking `you` or a planeswalker `you` control (see
@@ -354,80 +368,6 @@ fn extreme_of_controller<L: Layout>(
             || s.controller(other) != controller
             || s.filter_stat(t, other, stat).cmp(&value) != beyond
     })
-}
-
-/// Whether some permanent that `other` accepts, for the player, words and X the whole filter is
-/// read with, `shares` what [`Filter::SharesCreatureTypeWith`] or [`Filter::SharesColorWith`]
-/// compares. Out of line: only a game with such a card comes here.
-#[cold]
-#[inline(never)]
-fn compared<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    other: &Filter,
-    (you, words, wide): (Seat, &Words, u64),
-    shares: impl Fn(L::Slot) -> bool,
-) -> bool {
-    s.battlefield()
-        .iter()
-        .any(|&p| other.matches_wide(s, t, p, you, words, wide) && shares(p))
-}
-
-/// Whether the object in `slot` shares a creature type with the filter's source, whose slot
-/// plus one is `x` ([`Filter::SharesCreatureTypeWithThis`]), as amplify asks (see [CR 702.38a]):
-/// "reveal any number of cards from your hand that share a creature type with it". Each object
-/// has the creature types of the zone it is in ([`creature_types`]), and a changeling has every
-/// one (see [CR 702.73a]): "“Changeling” means “This object is every creature type.”" With `x` 0
-/// there is no source, and nothing passes. Out of line: only a game with amplify comes here.
-///
-/// [CR 702.38a]: https://yawgatog.com/resources/magic-rules/#R70238a
-/// [CR 702.73a]: https://yawgatog.com/resources/magic-rules/#R70273a
-#[cold]
-#[inline(never)]
-fn shares_creature_type<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, x: u32) -> bool {
-    let Some(source) = x
-        .checked_sub(1)
-        .and_then(|index| usize::try_from(index).ok())
-        .map(L::Slot::from_index)
-    else {
-        return false;
-    };
-    share_creature_type(s, t, slot, source)
-}
-
-/// Whether the objects in two slots have a creature type in common (see CR 205.3m), each with
-/// the creature types of the zone it is in.
-fn share_creature_type<L: Layout>(s: &State<L>, t: &GameTable, one: L::Slot, two: L::Slot) -> bool {
-    subtypes_share_creature_type(t, creature_types(s, t, one), creature_types(s, t, two))
-}
-
-/// Whether two sets of subtypes have a creature type in common (see CR 205.3m).
-pub fn subtypes_share_creature_type(
-    t: &GameTable,
-    mine: crate::subtypes::GameSubtypes,
-    theirs: crate::subtypes::GameSubtypes,
-) -> bool {
-    (mine.every_creature_type() && theirs.every_creature_type())
-        || t.subtypes()
-            .creature_types()
-            .any(|(n, _)| mine.has_creature_type(n) && theirs.has_creature_type(n))
-}
-
-/// The subtypes of the object in `slot` by the game's numbers: a permanent's after the layers,
-/// and elsewhere its face's, through the effects that reach other zones where the game has one.
-pub fn creature_types<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-) -> crate::subtypes::GameSubtypes {
-    if s.object(slot).on_battlefield() {
-        s.derived(slot).subtypes
-    } else if s.reaches_elsewhere() || t.can(crate::table::Capability::OtherZoneCharacteristics) {
-        s.elsewhere(t, slot).subtypes
-    } else {
-        let face = s.definition(slot).face(t);
-        t.subtypes().of(face.subtypes.read(&s.words_of(slot)))
-    }
 }
 
 /// Whether the spell or ability in `slot` targets what `what` names ([CR 115.9b]): "An object
@@ -554,6 +494,10 @@ fn targeted_is<L: Layout>(
 /// apart from [`Evaluate::matches_x`]: only a game with such an effect comes here.
 #[cold]
 #[inline(never)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match, a line per filter"
+)]
 pub(crate) fn passes_so_far<L: Layout>(
     filter: &Filter,
     s: &State<L>,
@@ -629,6 +573,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -643,6 +588,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn

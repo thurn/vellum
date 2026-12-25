@@ -356,6 +356,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::DoubleFaced
         | Filter::Transformed
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn
@@ -377,6 +378,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::Not(_)

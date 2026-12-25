@@ -375,7 +375,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
                 classified,
                 ClassifiedTrigger::Step(_)
                     | ClassifiedTrigger::DealtDamage {
-                        to: DamageTaker::Player,
+                        to: DamageTaker::Player | DamageTaker::PlayerBySource,
                         ..
                     }
             ) && !trigger.delayed

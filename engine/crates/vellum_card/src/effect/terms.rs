@@ -10,6 +10,7 @@ use crate::filter::Filter;
 use crate::mana::ManaCost;
 use crate::words::ColorWords;
 
+mod any_color;
 mod arrival;
 mod attacking;
 mod copy_change;
@@ -229,6 +230,10 @@ pub struct CastTerms {
     ///
     /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
     pub colorless_any_color: bool,
+    /// "You may spend mana as though it were mana of any color to cast that spell": each colored
+    /// and hybrid symbol of the cost can be paid with one mana of any type, while `{C}` still asks
+    /// for colorless mana (see CR 107.4c). Curse of Hospitality.
+    pub any_color: bool,
     /// Whether the card is plotted, foretold or warped while the permission lasts, as plot,
     /// foretell and warp make it ([`PermitStatus`]).
     pub status: PermitStatus,
@@ -279,6 +284,7 @@ impl CastTerms {
         waterbends_mana_value: false,
         during_your_turn: false,
         any_mana: false,
+        any_color: false,
         colorless_any_color: false,
         status: PermitStatus::None,
         worded_this_turn: false,

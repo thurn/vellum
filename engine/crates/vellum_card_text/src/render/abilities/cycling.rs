@@ -44,6 +44,10 @@ impl Ctx {
 /// The search reads each subtype through the same text changes ([CR 612.1]).
 ///
 /// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match, a line per filter"
+)]
 fn typecycling_type(filter: Filter, words: &Words) -> String {
     match filter {
         Filter::SubtypeWord(word) => word.read(words).name().to_owned(),
@@ -102,6 +106,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -116,6 +121,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn

@@ -68,6 +68,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -82,6 +83,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn
@@ -143,6 +145,7 @@ impl Effect {
             | Effect::PutOntoBattlefield(_)
             | Effect::PutOntoAttached { .. }
             | Effect::ReturnTransformed { .. }
+            | Effect::ReturnTransformedAttached(_)
             | Effect::Meld(_)
             | Effect::CreateCopies { .. }
             // A subgame or a restarted game plays out whatever its cards do.

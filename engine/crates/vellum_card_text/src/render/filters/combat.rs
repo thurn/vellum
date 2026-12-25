@@ -35,6 +35,7 @@ pub(super) fn attacked(players: Players) -> &'static str {
     match players {
         Players::You => "you",
         Players::EachOpponent => "one of your opponents",
+        Players::Enchanted => "enchanted player",
         _ => "a player",
     }
 }

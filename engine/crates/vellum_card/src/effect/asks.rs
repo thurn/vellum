@@ -193,6 +193,7 @@ impl Effect {
             | Effect::ReturnToBattlefield(_)
             | Effect::PutOntoBattlefield(_)
             | Effect::ReturnTransformed { .. }
+            | Effect::ReturnTransformedAttached(_)
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::Flip(_)
@@ -377,6 +378,7 @@ impl Effect {
             | Effect::PutOntoBattlefield(_)
             | Effect::PutOntoAttached { .. }
             | Effect::ReturnTransformed { .. }
+            | Effect::ReturnTransformedAttached(_)
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::Flip(_)

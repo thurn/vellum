@@ -37,6 +37,8 @@ pub struct Operands<'a> {
     pub parts: &'a [(Recipients, Amount)],
 }
 
+mod attached;
+
 impl<'a> Operands<'a> {
     pub(crate) const NONE: Operands<'static> = Operands {
         players: None,
@@ -126,21 +128,6 @@ impl<'a> Operands<'a> {
             i += 1;
         }
         players || others || objects || amount || condition || parts
-    }
-}
-
-impl Recipients {
-    /// The players and the permanents it names.
-    pub const fn operands(&self) -> Operands<'_> {
-        match self {
-            Recipients::Players(players) => Operands::of_players(players),
-            Recipients::Permanents(objects) => Operands::of_objects(objects),
-            Recipients::Both(players, objects) => Operands::of_players(players).objects(objects),
-            Recipients::PlayersWho(players, condition) => Operands {
-                condition: Some(condition),
-                ..Operands::of_players(players)
-            },
-        }
     }
 }
 
@@ -359,6 +346,7 @@ impl Effect {
                 others: under.as_ref(),
                 ..Operands::of_objects(objects)
             },
+            Effect::ReturnTransformedAttached(attached) => attached.operands(),
             Effect::PutOntoAttached {
                 put: PutOnto { objects, under, .. },
                 host,

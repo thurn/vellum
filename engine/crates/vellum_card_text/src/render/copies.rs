@@ -792,6 +792,7 @@ fn compares_with_another(filter: Filter) -> bool {
         Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesLandTypeWith(_)
     )
 }
 
