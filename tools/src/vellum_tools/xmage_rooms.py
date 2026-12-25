@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 from .card_facts import Json, UNLOCKED_DOORS, Unsupported, setup_face
 
 
@@ -20,3 +22,15 @@ def room_card(who: str, name: str, permanent: Json, step: str) -> list[str]:
             f"doorsAtStart(playerA, {who}, PhaseStep.{step}, {name}, {doors});"
         )
     return lines
+
+
+def chosen_name(setup: Json, seat: int, card: str) -> str:
+    """The name XMage gives `card` on the battlefield when a player chooses it. A Room has the
+    names of its unlocked doors alone (CR 709.5)."""
+    permanents = cast(list[Json], setup["players"])[seat]["battlefield"]
+    for permanent in cast(list[Json], permanents):
+        if permanent["card"] == card and " // " in card:
+            left, right = UNLOCKED_DOORS[setup_face(permanent)]
+            if left != right:
+                return card.split(" // ")[0 if left else 1]
+    return card

@@ -1755,5 +1755,26 @@
     "scenario": "one of your own becomes a Treasure that adds any color and is sacrificed",
     "cr": "CR 205.1a (https://yawgatog.com/resources/magic-rules/#R2051a): \"Some effects set an object's card type. In most such cases, the new card type(s) replaces any existing card types. However, an object with either the instant or sorcery card type retains that type. Counters, stickers, effects, and damage marked on the object remain with it, even if they are meaningless to the new card type. Similarly, when an effect sets one or more of an object's subtypes, the new subtype(s) replaces any existing subtypes from the appropriate set (creature types, land types, artifact types, enchantment types, planeswalker types, or spell types). If an object's card type is removed, the subtypes correlated with that card type will remain if they are also the subtypes of a card type the object currently has; otherwise, they are also removed for the entire time the object's card type is removed. Removing an object's subtype doesn't affect its card types at all.\"",
     "reason": "Forge keeps the Equipment subtype beside Treasure. Both are artifact types, so the new subtype replaces the old one, as the card's ruling says."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Serah Farron",
+    "scenario": "generated 33: cast a matching spell on the battlefield",
+    "cr": "CR 712.6c (https://yawgatog.com/resources/magic-rules/#R7126c): \"While a double-faced permanent has its front face up, it has only the characteristics of its front face.\"",
+    "reason": "XMage gives the cost reduction to Serah Farron from both of its faces at once, so the first legendary creature spell costs {4} less. Only the face that is up has its ability, so the spell costs {2} less. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Serah Farron",
+    "scenario": "generated 38: cast a matching spell on the battlefield transformed",
+    "cr": "CR 712.6d (https://yawgatog.com/resources/magic-rules/#R7126d): \"While a nonmodal double-faced permanent has its back face up, it has only the characteristics of its back face. However, its mana value is calculated using the mana cost of its front face. If a permanent is copying the back face of a nonmodal double-faced permanent (even if the object representing that copy is itself a double-faced permanent), the mana value of that permanent is 0. See rule 202.3b.\"",
+    "reason": "XMage gives the cost reduction to Serah Farron from both of its faces at once, so the first legendary creature spell costs {4} less. Only the face that is up has its ability, so the spell costs {2} less. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Glarb, Calamity's Augur",
+    "scenario": "Glarb casts no creature face down from the top",
+    "cr": "CR 708.4 (https://yawgatog.com/resources/magic-rules/#R7084): \"Objects that are cast face down are turned face down before they are put onto the stack, so effects that care about the characteristics of a spell will see only the face-down spell's characteristics. Any effects or prohibitions that would apply to casting an object with these characteristics (and not the face-up object's characteristics) are applied to casting this object. The permanent the spell becomes will be a face-down permanent.\"",
+    "reason": "XMage lets Glarb's controller cast Battering Craghorn face down from the library, because the card there has mana value 4. The face-down spell has mana value 0, so Glarb does not allow it."
   }
 ]

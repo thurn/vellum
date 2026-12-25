@@ -34,7 +34,9 @@ from vellum_tools import (
     xmage_order,
     xmage_payment,
     xmage_retarget,
+    xmage_rooms,
     xmage_stack,
+    xmage_start,
     xmage_take,
     xmage_trace,
     xmage_trample,
@@ -1120,26 +1122,38 @@ def test_upkeep_payment_granted_to_creatures_is_unsupported_in_turn_1() -> None:
     assert name in export.unsupported
 
 
-def test_cumulative_upkeep_of_player_b_is_unsupported_after_its_first_upkeep() -> None:
-    # XMage plays player B's turn 2 upkeep before a scenario that starts in turn 3, and asks
-    # whether to pay the cumulative upkeep there, a choice the exporter cannot script.
+@pytest.mark.parametrize(
+    ("name", "oracle"),
+    [
+        ("Mystic Remora", "Cumulative upkeep {1}"),
+        (
+            "Phantasmal Forces",
+            "Flying\nAt the beginning of your upkeep, sacrifice this creature unless you pay {U}.",
+        ),
+    ],
+)
+@pytest.mark.parametrize("seat", [0, 1])
+def test_an_upkeep_payment_before_the_start_is_asked_of_the_active_player_alone(
+    seat: int, name: str, oracle: str
+) -> None:
+    # XMage's turn 1 is the turn the scenario starts in, so it plays the upkeep of the player
+    # whose turn it is and asks whether to pay, a choice the exporter cannot script there. The
+    # other player has had no upkeep yet.
     dump = json.loads(FIXTURE.read_text())
     entry = next(
         e
         for e in dump
         if e["name"] == "Mana Crypt's flip lost: 3 damage to its controller"
     )
-    name = "Mystic Remora"
-    entry["setup"]["turn"] = 3
     entry["setup"]["step"] = "PrecombatMain"
-    entry["setup"]["players"][1]["battlefield"].append(
+    entry["setup"]["players"][seat]["battlefield"].append(
         {"card": name, "tapped": False, "face": 0, "counters": None}
     )
     faces = fixture_faces()
-    faces.oracle[name] = "Cumulative upkeep {1}"
+    faces.oracle[name] = oracle
     export = xmage_export.export_one(entry, 1, faces, XMAGE_CARDS | {name})
-    assert export.unsupported is not None
-    assert name in export.unsupported
+    refused = export.unsupported is not None and name in export.unsupported
+    assert refused is (seat == entry["setup"]["active"])
 
 
 def test_xmages_unless_pays_question_is_answered_no_where_vellum_does_not_ask() -> None:
@@ -4714,3 +4728,32 @@ def test_declining_a_siege_cast_is_unsupported() -> None:
         xmage_guards.refuse_declined_siege_cast(writer, "Invasion")
     # Other offers to cast are declined as XMage asks them.
     xmage_guards.refuse_declined_siege_cast(writer, "Lantern")
+
+
+@pytest.mark.parametrize(
+    ("oracle", "asks"),
+    [
+        (
+            "Flying\nAt the beginning of your upkeep, sacrifice this creature unless you pay {U}.",
+            True,
+        ),
+        (
+            "At the beginning of your upkeep, you may sacrifice a nonartifact creature. If you do,"
+            " put a +1/+1 counter on this creature. If you don't, tap this creature.",
+            True,
+        ),
+        ("At the beginning of your upkeep, you may sacrifice a land.", False),
+        ("At the beginning of your upkeep, draw a card.", False),
+    ],
+)
+def test_an_upkeep_choice_before_the_start_is_found(oracle: str, asks: bool) -> None:
+    assert xmage_start.pays_at_upkeep(oracle) is asks
+
+
+@pytest.mark.parametrize(
+    ("face", "name"), [(0, "Attic"), (1, "Cellar"), (2, "Attic // Cellar")]
+)
+def test_a_room_is_chosen_by_its_unlocked_doors(face: int, name: str) -> None:
+    permanent: card_facts.Json = {"card": "Attic // Cellar", "face": face}
+    setup: card_facts.Json = {"players": [{"battlefield": [permanent]}]}
+    assert xmage_rooms.chosen_name(setup, 0, "Attic // Cellar") == name

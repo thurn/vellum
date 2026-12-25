@@ -3422,5 +3422,29 @@
     "card": "Vitu-Ghazi Inspector",
     "scenario": "generated 10: cast with options 1 from hand with one mana value short of the evidence it collects",
     "gap": "Forge moves past the optional collect evidence cost without the script's answers, so the game ends before the script's target answer is used."
+  },
+  {
+    "oracle": "forge",
+    "card": "Glarb, Calamity's Augur",
+    "scenario": "Glarb casts no creature face down from the top",
+    "gap": "Forge checks the mana value of a spell cast by this permission once the spell is on the stack, so the harness's test of whether a cast is available, which puts nothing on the stack, says yes."
+  },
+  {
+    "oracle": "forge",
+    "card": "Agency Outfitter",
+    "scenario": "Agency Outfitter searches the hand and graveyard and leaves the library alone",
+    "gap": "Forge shuffles the library after this search although the answer left the library out, and the exporter has no way to script the order a shuffle gives."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plaguebearer",
+    "scenario": "generated 9: activate ability 0 on the battlefield with regeneration shields",
+    "gap": "Vellum taps Dryad Arbor for the last mana. Its mana ability comes from its land type and not from its text, so the scenario's card facts have no ability to name, and the exporter leaves the tap out."
+  },
+  {
+    "oracle": "forge",
+    "card": "Plaguebearer",
+    "scenario": "generated 9: activate ability 0 on the battlefield with regeneration shields",
+    "gap": "Vellum taps Dryad Arbor for the last mana. Its mana ability comes from its land type and not from its text, so the scenario's card facts have no ability to name, and the exporter leaves the tap out."
   }
 ]

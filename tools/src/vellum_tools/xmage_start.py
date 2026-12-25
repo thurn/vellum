@@ -171,6 +171,21 @@ def decline_start_triggers(
     ]
 
 
+def pays_at_upkeep(oracle: str) -> bool:
+    """Whether a permanent's own upkeep trigger sacrifices or taps it unless its controller
+    pays or gives something up, as Phantasmal Forces' does. XMage plays the upkeep that Vellum's
+    setup has passed, where nothing scripted answers it, so the permanent would be lost.
+    """
+    return bool(
+        re.search(
+            r"^At the beginning of your upkeep, (?:sacrifice this [^\n]*unless you pay"
+            r"|you may sacrifice [^\n]*If you don't, tap this)",
+            oracle,
+            re.M,
+        )
+    )
+
+
 def declined_transforms(
     setup: Json, player: Callable[[int], str], cards: Cards
 ) -> list[str]:

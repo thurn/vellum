@@ -442,31 +442,29 @@ class Exporter:
             )
             if flips and who == "playerA" and start not in ("Untap", "Upkeep"):
                 self.emit(f"setFlipCoinResult({who}, true);")
-            # The same holds for cumulative upkeep: XMage plays every upkeep before Vellum's
-            # start and asks whether to pay at each one, a choice the exporter cannot script
-            # there, where Vellum's setup has already passed those upkeeps. A player's first
-            # upkeep is in turn 1 for player A and turn 2 for player B, so the permanent
-            # asks unless the scenario starts at or before it.
+            # The same holds for cumulative upkeep, and for a permanent that is sacrificed or
+            # tapped unless its controller pays: XMage asks at the upkeep before Vellum's
+            # start, where the exporter cannot script the answer.
             for perm in cast(list[Json], setup["battlefield"]):
                 card = cast(str, perm["card"])
-                if self.upkeep_passed(seat) and re.search(
-                    r"^Cumulative upkeep", self.cards.oracle.get(card, ""), re.M
-                ):
-                    raise Unsupported(f"{card}'s cumulative upkeep before the start")
-            # A permanent that gives every creature an upkeep payment (The Tabernacle at
-            # Pendrell Vale) asks the same question at an upkeep once its controller has a
-            # creature. The granting permanent may be on either player's battlefield.
-            if self.upkeep_passed(seat):
-                for perm in cast(list[Json], setup["battlefield"]):
-                    card = cast(str, perm["card"])
-                    if re.search(
-                        r'^[^"\n]*have "At the beginning of your upkeep, [^"\n]*unless you pay',
-                        self.cards.oracle.get(card, ""),
-                        re.M,
-                    ):
+                oracle = self.cards.oracle.get(card, "")
+                if self.upkeep_passed(seat):
+                    if re.search(r"^Cumulative upkeep", oracle, re.M):
                         raise Unsupported(
-                            f"{card}'s upkeep payment for creatures before the start"
+                            f"{card}'s cumulative upkeep before the start"
                         )
+                    if xmage_start.pays_at_upkeep(oracle):
+                        raise Unsupported(f"{card}'s upkeep choice before the start")
+                # A permanent that gives every creature an upkeep payment (The Tabernacle at
+                # Pendrell Vale) asks the player whose turn it is, whoever controls it.
+                if self.upkeep_passed(self.active) and re.search(
+                    r'^[^"\n]*have "At the beginning of your upkeep, [^"\n]*unless you pay',
+                    oracle,
+                    re.M,
+                ):
+                    raise Unsupported(
+                        f"{card}'s upkeep payment for creatures before the start"
+                    )
         self.lines.extend(
             xmage_commander.setup_lines(
                 self.setup,
@@ -477,11 +475,10 @@ class Exporter:
         self.emit("setStrictChooseMode(true);")
 
     def upkeep_passed(self, seat: int) -> bool:
-        """Whether XMage plays a first upkeep of player `seat` that Vellum's setup has passed."""
-        turn = cast(int, self.setup["turn"])
-        first = seat + 1
-        step = cast(str, self.setup["step"])
-        return turn > first or (turn == first and step not in ("Untap", "Upkeep"))
+        """Whether XMage plays an upkeep of player `seat` that Vellum's setup has passed. XMage's
+        turn 1 is the turn the setup starts in (`turn`), so only the player whose turn it is
+        has had one."""
+        return seat == self.active and self.setup["step"] not in ("Untap", "Upkeep")
 
     def permanent(self, who: str, permanent: Json, start: str, index: int) -> None:
         xmage_guards.refuse_untapped_vault(self, who, permanent)

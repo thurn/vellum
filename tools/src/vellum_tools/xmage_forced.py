@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, cast
 from .card_facts import KEEP_BY_TYPE, SEARCH_PURPOSES, Json, Unsupported
 from .xmage_guards import refuse_declined_siege_cast
 from .xmage_java import STEPS, java_string
+from .xmage_rooms import chosen_name
 from .xmage_take import (
     chooses_creature,
     chooses_to_counter,
@@ -164,7 +165,13 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
             return
         turn = exporter.turn(cast(int, answer["turn"]))
         step = STEPS[cast(str, answer["step"])]
-        card = java_string(cast(str, pick["card"]))
+        name = cast(str, pick["card"])
+        if (
+            answer.get("purpose") == "sacrifice"
+            and exporter.cards.shapes.get(name) == "Room"
+        ):
+            name = chosen_name(exporter.setup, cast(int, answer["player"]), name)
+        card = java_string(name)
         exporter.emit(f"setOptionalChoice({who}, {turn}, PhaseStep.{step}, {card});")
 
 

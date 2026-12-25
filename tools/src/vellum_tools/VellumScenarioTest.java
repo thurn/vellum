@@ -283,7 +283,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             if (separator < 0) {
                 return super.hasAbilityTargetNameOrAlias(game, ability, selector);
             }
-            return hasObjectTargetNameOrAlias(ability.getSourceObject(game), selector.substring(0, separator))
+            // A mana ability is tapped by `tapSource`, so "{T}:" alone names the other ability.
+            return !ability.isManaAbility()
+                    && hasObjectTargetNameOrAlias(ability.getSourceObject(game), selector.substring(0, separator))
                     && super.hasAbilityTargetNameOrAlias(game, ability, selector.substring(separator + 1));
         }
 

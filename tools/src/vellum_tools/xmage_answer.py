@@ -209,6 +209,14 @@ def queue_answer(
         != "madness"
     ):
         exporter.hand_cards.unoffered_madness.append(who)
+    if (
+        purpose == "madness"
+        and what == "Yes"
+        and exporter.actions[exporter.index - 1]["action"] == "Cast"
+    ):
+        # The trigger of a card discarded for the spell's cost, which Vellum resolved without
+        # giving a player priority.
+        exporter.emit(f"resolveTop({exporter.at(p)}, {who});")
     if purpose in ("dungeon", "room") and what == "Named":
         exporter.emit(
             dungeon_choice(who, cast(str, pick["name"]), room=purpose == "room")
