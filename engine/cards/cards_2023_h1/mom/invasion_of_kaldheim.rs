@@ -68,30 +68,33 @@ pub mod scenarios {
 
     const SIEGE: &str = Card::InvasionOfKaldheim;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "it exiles the hand, draws that many, and the exiled cards may be played",
-    )
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            Card::Mountain,
-            Card::Mountain,
-            Card::Mountain,
-            Card::Mountain,
-        ],
-    )
-    .hand(P0, &[SIEGE, Card::Forest, Card::Swamp])
-    .library(P0, &[Card::Island, Card::Plains, Card::Island])
-    .actions(&[
-        ME.casts(SIEGE),
-        Resolve,
-        Resolve,
-        ME.has(Zone::Exile, Card::Forest, 1),
-        ME.has(Zone::Exile, Card::Swamp, 1),
-        ME.has(Zone::Hand, Card::Island, 1),
-        ME.has(Zone::Hand, Card::Plains, 1),
-        ME.has(Zone::Library, Card::Island, 1),
-        ME.plays(Card::Forest),
-        ME.controls(Card::Forest, 1),
-    ])];
+            Scenario::new(
+                "it exiles the hand, draws that many, and the exiled cards may be played",
+            )
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .hand(P0, &[SIEGE, Card::Forest, Card::Swamp])
+            .library(P0, &[Card::Island, Card::Plains, Card::Island])
+            .actions(&[
+                ME.casts(SIEGE),
+                Resolve,
+                Resolve,
+                ME.has(Zone::Exile, Card::Forest, 1),
+                ME.has(Zone::Exile, Card::Swamp, 1),
+                ME.has(Zone::Hand, Card::Island, 1),
+                ME.has(Zone::Hand, Card::Plains, 1),
+                ME.has(Zone::Library, Card::Island, 1),
+                ME.plays(Card::Forest),
+                ME.controls(Card::Forest, 1),
+            ]),
+        ];
 }
