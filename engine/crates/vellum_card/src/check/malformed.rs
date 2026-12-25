@@ -276,6 +276,9 @@ pub enum Malformed {
     /// creature types, or a cost that reveals such a choice ([`crate::CostAction::RevealChoice`])
     /// on a face with no ability that makes one.
     SecretChoice,
+    /// A [`crate::ChoiceEffect::CreateOneOf`] of fewer than two tokens, or of two with the same
+    /// name.
+    TokenChoice,
     /// [`crate::Duration::EndOfTheirNextTurn`] on an instruction other than an
     /// [`crate::Effect::PermitCast`] to one player: only that permission has a player for "their"
     /// to be.

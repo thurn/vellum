@@ -2161,8 +2161,10 @@ public final class VellumForgeHarness {
 
             @Override
             public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
+                // "+WithDifferentNames" is no property of a card: `scriptedCostCards` reads it.
+                String type = getType().replace(DIFFERENT_NAMES, "");
                 CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(ZoneType.Battlefield),
-                        getType().split(";"), payer, ability.getHostCard(), ability);
+                        type.split(";"), payer, ability.getHostCard(), ability);
                 candidates = CardLists.filter(candidates, CardPredicates.canBeSacrificedBy(ability, effect));
                 return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
             }
@@ -2291,6 +2293,9 @@ public final class VellumForgeHarness {
             spell.setPayCosts(payment);
         }
 
+        /** How Forge's scripts say that no two cards of a cost share a name. */
+        private static final String DIFFERENT_NAMES = "+WithDifferentNames";
+
         PaymentDecision scriptedCostCards(CostPartWithList cost, SpellAbility ability, CardCollection candidates,
                 ArrayDeque<JsonObject> picks) {
             CardCollection chosen = new CardCollection();
@@ -2307,6 +2312,9 @@ public final class VellumForgeHarness {
                 }
                 Card card = (Card) resolvePick(pick, List.copyOf(candidates));
                 candidates.remove(card);
+                if (cost.getType().contains(DIFFERENT_NAMES)) {
+                    candidates = CardLists.filter(candidates, other -> !other.sharesNameWith(card));
+                }
                 chosen.add(card);
             }
             return PaymentDecision.card(chosen);
@@ -4063,6 +4071,14 @@ public final class VellumForgeHarness {
             JsonObject form = run.takeFollowingFor(player, "form");
             if (form != null) {
                 return List.of(spells.get(form.get("n").getAsInt()));
+            }
+            // "Create your choice of a Blood token, a Clue token, or a Food token": an ability named
+            // by each token.
+            JsonObject token = run.takeFollowingFor(player, "create-token-kind");
+            if (token != null) {
+                String chosen = token.get("name").getAsString();
+                return List.of(spells.stream().filter(spell -> chosen.equals(spell.getDescription())).findFirst()
+                        .orElseThrow(() -> new StepFailed("token " + chosen + " among " + spells)));
             }
             // "As this enchantment enters, choose Sultai or Abzan": an ability named by each word.
             JsonObject anchor = sa.hasParam("SetChosenMode") ? run.takeFollowingFor(player, "anchor") : null;

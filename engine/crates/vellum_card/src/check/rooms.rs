@@ -41,7 +41,7 @@ const fn has_room(abilities: &[Ability], name: &str) -> bool {
 }
 
 /// Whether two names are the same, byte for byte. `str`'s `==` is not for a `const fn`.
-const fn same_name(a: &str, b: &str) -> bool {
+pub(super) const fn same_name(a: &str, b: &str) -> bool {
     let (a, b) = (a.as_bytes(), b.as_bytes());
     if a.len() != b.len() {
         return false;

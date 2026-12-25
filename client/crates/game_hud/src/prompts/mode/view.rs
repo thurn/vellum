@@ -109,7 +109,7 @@ fn centered_controls(
 }
 
 /// The face each option of `selection` shows: a modal spell's face with that mode's text, or
-/// a venture's dungeon card ([`venture_card`]).
+/// a venture's dungeon card ([`venture_card`]), or the card of the token it creates.
 pub(in crate::prompts) fn modal_faces(
     prompt: &PromptView,
     selection: &ModeSelection,
@@ -125,6 +125,9 @@ pub(in crate::prompts) fn modal_faces(
         .iter()
         .map(|option| {
             let faces = input.faces?;
+            if let Some(token) = option.token_printing.as_deref() {
+                return faces.find(token);
+            }
             match venture_card(prompt, option, input) {
                 Some((dungeon, _)) => faces.find(dungeon),
                 None => faces.mode_face(input.view?, prompt, source?, option, input.words),

@@ -314,6 +314,7 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         Measure::CardTypes(n) => Some((n, Measure::CardTypes)),
         Measure::TotalManaValue(n) => Some((n, Measure::TotalManaValue)),
         Measure::AtLeast(n) => Some((n, Measure::AtLeast)),
+        Measure::DifferentNames(n) => Some((n, Measure::DifferentNames)),
         // The X announced is no number of the card's. No printed cost has the others: convoke's
         // part is the rules', not a face's, and harmonize's "up to one" is its keyword's.
         Measure::ForGenericX
@@ -337,6 +338,12 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
                 ),
             )
         }));
+        // As many, with no word of their names.
+        if let Measure::DifferentNames(n) = chosen.measure {
+            let measure = Measure::Count(n);
+            let any = vellum_card::Chosen { measure, ..chosen };
+            out.push(("any names".to_owned(), CostPart::Chosen(action, any)));
+        }
         if chosen.zone == Zone::Battlefield {
             let other = match action {
                 CostAction::Tap if matches!(chosen.measure, Measure::Count(_)) => {

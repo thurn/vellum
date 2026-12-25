@@ -1,16 +1,19 @@
 //! Templates for the choices of [`ChoiceEffect`]: one made in secret, and one permanent for each
-//! player with what happens to them.
+//! player with what happens to them, or a token to create.
 
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{list, with_article};
 use crate::characteristics::Types;
-use crate::effect::{Amount, ChoiceEffect, Comparison, Condition, Effect, Found, Objects, Players};
+use crate::effect::{
+    Amount, Arrival, ChoiceEffect, Comparison, Condition, Effect, Found, Objects, Players,
+};
 use crate::filter::Filter;
 
 impl Ctx {
     /// "Then secretly choose Human, Merfolk, or Goblin", or "for each player, choose up to one
-    /// nonbasic land that player controls".
+    /// nonbasic land that player controls", or "create your choice of a Blood token, a Clue token,
+    /// or a Food token".
     pub(super) fn choice(&mut self, choice: &ChoiceEffect) -> String {
         match choice {
             ChoiceEffect::ChooseSecretly { among, .. } => {
@@ -19,6 +22,11 @@ impl Ctx {
             }
             &ChoiceEffect::ChooseForEachPlayer { players, among, .. } => {
                 self.up_to_one_of_each(players, among, "choose")
+            }
+            ChoiceEffect::CreateOneOf { tokens } => {
+                let one = |token| self.created_tokens(token, Amount::Fixed(1), Arrival::NONE);
+                let tokens: Vec<String> = tokens.iter().copied().map(one).collect();
+                format!("create your choice of {}", list(&tokens, "or"))
             }
         }
     }

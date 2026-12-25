@@ -49,7 +49,10 @@ impl ChosenRemoval {
         let counts = |chosen: &Chosen| {
             matches!(
                 chosen.measure,
-                Measure::Count(_) | Measure::AtLeast(_) | Measure::TotalManaValueX
+                Measure::Count(_)
+                    | Measure::AtLeast(_)
+                    | Measure::DifferentNames(_)
+                    | Measure::TotalManaValueX
             ) && !chosen.filter.reads_tapped_or_size()
         };
         match self {

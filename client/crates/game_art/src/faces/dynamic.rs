@@ -342,7 +342,9 @@ impl FaceList {
             && let Some(object) = view.objects.iter().find(|o| o.slot == *slot)
             && let Some(base) = self.find_printed_object(object)
         {
-            for option in &selection.options {
+            // An option that creates a token shows the token's own card.
+            let own = |option: &&ModeOption| option.token_printing.is_none();
+            for option in selection.options.iter().filter(own) {
                 if let Some((triggered, rules)) =
                     answer_plate(view, &decision.prompt, option, words)
                 {

@@ -14,8 +14,8 @@
 use std::cell::Cell;
 
 use vellum_engine::card::{
-    AbilityKind, Amount, Behavior, CardDef, Choose, Effect, Face, Filter, Found, Modification,
-    Objects, Players, PutTo, Recipients, Taken, TriggerEvent, Types,
+    AbilityKind, Amount, Behavior, CardDef, ChoiceEffect, Choose, Effect, Face, Filter, Found,
+    Modification, Objects, Players, PutTo, Recipients, Taken, TriggerEvent, Types,
 };
 use vellum_engine::{TurnPhase, Zone};
 
@@ -239,6 +239,9 @@ impl Effects {
                 count,
                 ..
             } => e.tokens = amount(count) * creature_body(token),
+            Effect::Choice(ChoiceEffect::CreateOneOf { tokens }) => {
+                e.tokens = (tokens.iter().copied().map(creature_body).max()).unwrap_or(0);
+            }
             Effect::CreateCopies {
                 player: Players::You,
                 count,

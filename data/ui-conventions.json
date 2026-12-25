@@ -5053,6 +5053,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Choosing a token to create",
+      "rule": "An ability that creates the player's choice of several tokens, as \"create your choice of a Blood token, a Clue token, or a Food token\", opens the choose-one chooser as it resolves, with each token's own card side by side. The heading is Choose One. One press on a card creates that token. There is no Cancel, since the ability is resolving. The other player sees nothing until the token is created."
+    },
+    {
+      "kind": "not-seen",
       "name": "Choosing among cards drawn this turn",
       "rule": "Sylvan Library's choice of two cards in your hand drawn this turn opens over the hand under \"Choose Two\": the cards drawn this turn are outlined as eligible and \"Submit\" counts the picks. Then each chosen card in turn is held up over the shaded table under \"Pay 4 life?\", answered \"Pay 4 Life\", which keeps it, or \"Put on Top\", which puts it back on top of your library. The other player sees the trigger on the stack with its line to its controller, the drawn cards arrive in their hand face down, a card put back flies face down to their library, and their life total falls by what they paid. Arena's recordings show only the opponent's Sylvan Library, whose questions are not on the other player's screen.",
       "arena": {

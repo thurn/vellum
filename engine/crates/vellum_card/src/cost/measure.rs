@@ -87,6 +87,14 @@ pub enum Measure {
     ///
     /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
     TotalManaValueX,
+    /// Exactly this many, no two with the same name, as Transmutation Font's "Sacrifice three
+    /// artifact tokens with different names" ([CR 201.2b]): "Those objects have different names
+    /// only if each of them has at least one name and no two objects in that group have a name
+    /// in common." Only a sacrifice in an activated ability's cost has it
+    /// ([`CostPart::sacrifice_different_names`]).
+    ///
+    /// [CR 201.2b]: https://yawgatog.com/resources/magic-rules/#R2012b
+    DifferentNames(u8),
 }
 
 impl CostPart {

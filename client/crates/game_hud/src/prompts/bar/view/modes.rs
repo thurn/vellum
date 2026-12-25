@@ -205,7 +205,12 @@ fn with_actions(panel: Panel, lines: Element, actions: Vec<Element>) -> Element 
 fn lights_legal(purpose: Purpose) -> bool {
     matches!(
         purpose,
-        Purpose::Modes | Purpose::Fabricate | Purpose::Endure | Purpose::Anchor | Purpose::Form
+        Purpose::Modes
+            | Purpose::Fabricate
+            | Purpose::Endure
+            | Purpose::Anchor
+            | Purpose::Form
+            | Purpose::CreateTokenKind
     )
 }
 

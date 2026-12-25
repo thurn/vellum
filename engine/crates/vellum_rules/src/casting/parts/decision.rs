@@ -68,6 +68,10 @@ pub(super) fn choices<L: Layout>(
     if super::among::removes(action).is_some() {
         return Ok(able);
     }
+    if let Measure::DifferentNames(_) = chosen.measure {
+        let able = super::different_names::next(s, t, able, picked, left);
+        return Ok(collapse(s, able));
+    }
     let completable = moving::completable_choices(s, t, entry, c.player, &paying, able)?;
     let completable = if action == CostAction::Tap
         && c.kind == CastKind::Activation
@@ -240,7 +244,7 @@ pub(in crate::casting) fn decision<L: Layout>(
         }
         // Blight's prompt carries how many counters the creature gets. The X cards an ability
         // exiles from a graveyard are asked for as any number of them is.
-        Measure::Count(_) | Measure::ExactlyX | Measure::UpTo(_) => (
+        Measure::Count(_) | Measure::DifferentNames(_) | Measure::ExactlyX | Measure::UpTo(_) => (
             DecisionKind::ChooseObject,
             Candidates::Objects(choices(s, t, entry, c)?),
             if let CostAction::PutCounters(_, n) = action {

@@ -518,6 +518,7 @@ impl Effect {
                     | Effect::CreateSizedTokens(_)
                     | Effect::CreateTokensWithCounters(_)
                     | Effect::Amass { .. }
+                    | Effect::Choice(crate::ChoiceEffect::CreateOneOf { .. })
             )
             || matches!(
                 self,

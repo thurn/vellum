@@ -135,6 +135,18 @@ impl Limit {
                         .collect(),
                 )
             }
+            // "Sacrifice three artifact tokens with different names."
+            Purpose::Sacrifice
+                if vellum_engine::chosen_cost_being_paid(s, table.t).is_some_and(
+                    |(_, chosen, _)| matches!(chosen.measure, Measure::DifferentNames(_)),
+                ) =>
+            {
+                Self::Names(
+                    cards
+                        .map(|(id, slot)| (id, s.copiable(slot).names(table.t)))
+                        .collect(),
+                )
+            }
             Purpose::SearchDifferentNames => Self::Names(
                 cards
                     .map(|(id, slot)| (id, s.copiable(slot).names(table.t)))

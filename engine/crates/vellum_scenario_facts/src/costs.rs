@@ -66,6 +66,10 @@ pub struct PartFacts {
     /// Chosen objects, this many or more, as Radiant Lotus's "Sacrifice one or more artifacts".
     #[serde(skip_serializing_if = "Option::is_none")]
     pub at_least: Option<u8>,
+    /// Chosen objects, exactly this many and no two with the same name, as Transmutation Font's
+    /// "Sacrifice three artifact tokens with different names".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub different_names: Option<u8>,
     /// Chosen objects, any number up to this many, none included, as harmonize's tap.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub up_to: Option<u8>,
@@ -136,6 +140,7 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             match chosen.measure {
                 Measure::Count(n) => out.count = Some(n),
                 Measure::AtLeast(n) => out.at_least = Some(n),
+                Measure::DifferentNames(n) => out.different_names = Some(n),
                 Measure::TotalPower(n) => out.total_power = Some(n),
                 Measure::CardTypes(n) => out.card_types = Some(n),
                 Measure::TotalManaValue(n) => out.total_mana_value = Some(n),

@@ -27,6 +27,7 @@ impl Ctx {
             | Measure::ExactlyX
             | Measure::TotalManaValue(_)
             | Measure::TotalManaValueX
+            | Measure::DifferentNames(_)
             | Measure::TargetsManaValue => return None,
         };
         let named = without_permanents(named);

@@ -59,6 +59,7 @@ impl Total {
             | Measure::ForGenericX
             | Measure::ForMana
             | Measure::AtLeast(_)
+            | Measure::DifferentNames(_)
             | Measure::UpTo(_)
             | Measure::ExactlyX
             | Measure::TotalManaValueX

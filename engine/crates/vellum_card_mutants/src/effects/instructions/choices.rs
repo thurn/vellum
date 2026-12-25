@@ -1,5 +1,6 @@
 //! Neighbours of the choices an instruction makes ([`ChoiceEffect`]): what may be chosen in
-//! secret, and for which players a permanent is chosen and which permanents.
+//! secret, for which players a permanent is chosen and which permanents, and which tokens may be
+//! created.
 
 use vellum_card::{ChoiceEffect, Effect, Filter, Players};
 
@@ -44,6 +45,22 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             let valid = |filter: Filter| accepted(build(players, filter));
             for (name, changed) in filters_matching(among, Scope::Battlefield, &valid) {
                 add(Kind::SearchFilter, name, build(players, changed));
+            }
+        }
+        // One token fewer to choose, each in turn.
+        ChoiceEffect::CreateOneOf { tokens } => {
+            for (i, left_out) in tokens.iter().enumerate() {
+                let mut tokens = tokens.to_vec();
+                tokens.remove(i);
+                let tokens = leak_slice(tokens);
+                let fewer = Effect::Choice(ChoiceEffect::CreateOneOf { tokens });
+                if accepted(fewer) {
+                    add(
+                        Kind::SearchFilter,
+                        format!("without {}", left_out.name),
+                        fewer,
+                    );
+                }
             }
         }
     }

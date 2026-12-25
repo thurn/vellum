@@ -10,6 +10,7 @@ use crate::mana::ManaCost;
 mod action;
 mod casting;
 mod counter_parts;
+mod different_names;
 mod granted;
 mod measure;
 mod parts;

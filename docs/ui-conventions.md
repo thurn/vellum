@@ -2585,6 +2585,12 @@ recordings do not show them.
 - **Choosing a sideboard card during a game.** The catalog shows eligible card
   names to the player making the choice. Done leaves every card in the
   sideboard. The chosen card is revealed and appears in its owner's hand.
+- **Choosing a token to create.** An ability that creates the player's choice of
+  several tokens, as "create your choice of a Blood token, a Clue token, or a
+  Food token", opens the choose-one chooser as it resolves, with each token's
+  own card side by side. The heading is Choose One. One press on a card creates
+  that token. There is no Cancel, since the ability is resolving. The other
+  player sees nothing until the token is created.
 - **Choosing among cards drawn this turn.** Sylvan Library's choice of two cards
   in your hand drawn this turn opens over the hand under "Choose Two": the cards
   drawn this turn are outlined as eligible and "Submit" counts the picks. Then

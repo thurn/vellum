@@ -1,15 +1,17 @@
 //! Choices made as an instruction is reached ([`ChoiceEffect`]), and the cost that reveals one of
 //! them ([`crate::CostAction::RevealChoice`]).
 
+use super::rooms::same_name;
 use super::{Checked, Malformed};
 use crate::ability::{Ability, Behavior};
 use crate::continuous::ChosenKind;
 use crate::cost::{Cost, CostAction, CostPart};
+use crate::definition::CardDef;
 use crate::effect::{Branches, ChoiceEffect, Effect};
 use crate::prompt::Shape;
 
-/// Whether `choice` is one the engine asks: a secret choice among two or more creature types, or
-/// one pick for each player.
+/// Whether `choice` is one the engine asks: a secret choice among two or more creature types,
+/// one pick for each player, or one of two or more tokens.
 pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
     match choice {
         ChoiceEffect::ChooseSecretly { kind, among } => {
@@ -26,7 +28,30 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Err(Malformed::Chosen)
             }
         }
+        ChoiceEffect::CreateOneOf { tokens } => {
+            if tokens.len() > 1 && all_different(tokens) {
+                Ok(())
+            } else {
+                Err(Malformed::TokenChoice)
+            }
+        }
     }
+}
+
+/// Whether no two of `tokens` have the same name, by which a player tells them apart.
+const fn all_different(tokens: &[&'static CardDef]) -> bool {
+    let mut i = 0;
+    while i < tokens.len() {
+        let mut j = i + 1;
+        while j < tokens.len() {
+            if same_name(tokens[i].name, tokens[j].name) {
+                return false;
+            }
+            j += 1;
+        }
+        i += 1;
+    }
+    true
 }
 
 /// Whether each cost that reveals a secret choice is on a face with an ability that makes one

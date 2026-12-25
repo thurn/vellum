@@ -461,6 +461,10 @@ purposes! {
     /// lifelink, or +1/+1 counter on it" (CR 608.2d). Each option is a kind's index into
     /// [`CounterKind::ALL`](crate::CounterKind::ALL) as a number option, in the card's order.
     AddCounterKind = "add-counter-kind" => Mode,
+    /// Which token to create, of those an instruction offers, as "create your choice of a Blood
+    /// token, a Clue token, or a Food token" (CR 608.2d). Each option is the number the game
+    /// table gives the token's definition, in the card's order.
+    CreateTokenKind = "create-token-kind" => Mode,
     /// How many times to pay a creature spell's squad cost as it is cast
     /// ([CR 702.157a](https://yawgatog.com/resources/magic-rules/#R702157a)): "As an additional
     /// cost to cast this spell, you may pay [cost] any number of times". The prompt's cost is

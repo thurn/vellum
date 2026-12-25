@@ -1,9 +1,13 @@
 //! The choices of [`vellum_card::ChoiceEffect`]: a creature type chosen in secret, which the
-//! source remembers and a cost reveals later, and up to one permanent for each player.
+//! source remembers and a cost reveals later, up to one permanent for each player, and which token
+//! to create.
 //!
 //! Implements: none. The rule on choices made on resolution belongs to the choices module.
 
-use vellum_card::{ChoiceEffect, ChosenKind, CostAction, Filter, Players, Prompt, Subtype};
+use vellum_card::{
+    Amount, Arrival, CardDef, ChoiceEffect, ChosenKind, CostAction, Filter, Players, Prompt,
+    Purpose, Subtype,
+};
 use vellum_kernel::chosen::ChosenValue;
 
 use crate::bitboard::Bitboard;
@@ -12,6 +16,7 @@ use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::state::StackEntry;
 use crate::table::GameTable;
+use crate::zones::tokens;
 
 /// Carries out an [`Effect::Choice`](vellum_card::Effect::Choice). Out of line: a game without a
 /// card that chooses so never comes here.
@@ -28,6 +33,7 @@ pub(super) fn instruction<L: Layout>(
             among,
             prompt,
         } => for_each_player(run, players, among, prompt),
+        ChoiceEffect::CreateOneOf { tokens } => create_one_of(run, tokens),
     }
 }
 
@@ -86,6 +92,29 @@ fn for_each_player<L: Layout>(
         }
     }
     Ok(Outcome::acted_on(run.state(), chosen))
+}
+
+/// "Create your choice of a Blood token, a Clue token, or a Food token." The ability's controller
+/// chooses as the instruction is reached (see [CR 608.2d]): "the player announces these while
+/// applying the effect." Each option is the token's number in the game table. The token is then
+/// created as any other is, so a replacement of what is created applies to it.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+fn create_one_of<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    offered: &'static [&'static CardDef],
+) -> Result<Outcome<L>, Stop> {
+    let you = run.you();
+    let (game, resolution) = run.resolving();
+    let t = game.table;
+    let numbers = (offered.iter()).map(|&token| {
+        t.token_choice_number(token)
+            .expect("the table numbers each token its cards offer")
+    });
+    let prompt = Prompt::new(Purpose::CreateTokenKind);
+    let chosen = choices::number_among(game, resolution, you, numbers, prompt)?;
+    let (_, token) = (t.token_choice::<L::Card>(chosen)).expect("a number that was offered");
+    tokens::create_instruction(run, Players::You, token, Amount::Fixed(1), Arrival::NONE)
 }
 
 /// The value the cost of the activated ability `entry` revealed

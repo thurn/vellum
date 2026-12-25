@@ -563,6 +563,7 @@ impl Ctx {
             | Measure::ForGenericX
             | Measure::ForMana
             | Measure::AtLeast(_)
+            | Measure::DifferentNames(_)
             | Measure::UpTo(_)
             | Measure::ExactlyX
             // Only evidence of a spell's targets has it, whose words are above.
@@ -650,7 +651,8 @@ impl Ctx {
     fn chosen_nouns(chosen: Chosen, noun: &Noun, kind: Kind) -> Option<String> {
         Some(match chosen.measure {
             Measure::Count(1) if chosen.other => format!("another {}", noun.singular(kind)),
-            Measure::Count(1) => noun.indefinite(kind),
+            // The last left to choose of several with different names is one like any other.
+            Measure::Count(1) | Measure::DifferentNames(1) => noun.indefinite(kind),
             Measure::Count(n) if chosen.other => {
                 format!("{} other {}", number(n), noun.plural(kind))
             }
@@ -669,6 +671,9 @@ impl Ctx {
             }
             Measure::AtLeast(0) => format!("any number of {}", noun.plural(kind)),
             Measure::AtLeast(n) => format!("{} or more {}", number(n), noun.plural(kind)),
+            Measure::DifferentNames(n) => {
+                format!("{} {} with different names", number(n), noun.plural(kind))
+            }
             Measure::TotalManaValueX => format!(
                 "one or more {}{}",
                 if chosen.other { "other " } else { "" },

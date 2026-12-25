@@ -569,6 +569,10 @@ pub struct ModeOption {
     /// The pawprints printed before this mode, which a pick of it spends.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pawprints: Option<u8>,
+    /// The key of the card record of the token this option creates, whose card the chooser shows
+    /// as the option (as [`crate::protocol::ObjectView::token_printing`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub token_printing: Option<Box<str>>,
 }
 
 impl ModeOption {
