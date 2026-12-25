@@ -24,14 +24,18 @@ pub(super) const fn restricted_mana(effect: &crate::Effect) -> Checked {
     }
 }
 
-/// Whether `filter` asks of what a cost took only its card types, its subtypes and whether it
-/// was modified or suspected, which are read from its last-known information once it has left
-/// ([`Objects::Paid`]): "if the sacrificed permanent was a Vehicle", "if the modified
-/// creature was sacrificed".
+/// Whether `filter` asks of what a cost took only its card types, supertypes, subtypes and
+/// whether it was modified or suspected, which are read from its last-known information once it
+/// has left ([`Objects::Paid`]): "if the sacrificed permanent was a Vehicle", "if the
+/// sacrificed creature was legendary" (see CR 608.2h).
 pub(super) const fn paid_kind(filter: &Filter) -> Checked {
     if matches!(
         filter,
-        Filter::Types(_) | Filter::SubtypeWord(_) | Filter::Modified | Filter::Suspected
+        Filter::Types(_)
+            | Filter::Supertypes(_)
+            | Filter::SubtypeWord(_)
+            | Filter::Modified
+            | Filter::Suspected
     ) {
         return Ok(());
     }
@@ -40,7 +44,7 @@ pub(super) const fn paid_kind(filter: &Filter) -> Checked {
     }
     let (Filter::All(filters) | Filter::AnyOf(filters)) = filter else {
         return Err(Malformed::NotYet(
-            "a condition on what a cost took other than its card types, subtypes and whether it was modified or suspected",
+            "a condition on what a cost took other than its card types, supertypes, subtypes and whether it was modified or suspected",
         ));
     };
     let mut i = 0;
@@ -70,7 +74,8 @@ pub(super) const fn no_mana(cost: &Cost) -> bool {
 /// N of the payer's own counters or an amount of them, collecting evidence N, foraging, or
 /// tapping or sacrificing N permanents, each with no mana, exiling N cards from the payer's
 /// graveyard, alone or with mana, or a choice between discarding a card and paying mana
-/// ([`Cost::discard_or_mana`]).
+/// ([`Cost::discard_or_mana`]) or between a sacrifice and paying mana
+/// ([`Cost::sacrifice_or_mana`]).
 pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
     let no_mana = no_mana(cost);
     match cost.parts() {
@@ -81,7 +86,7 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
         [CostPart::PayCountersFor(..)] if no_mana => Ok(()),
         [part] if no_mana && matches!(part.evidence(), Some(1..)) => Ok(()),
         [part] if no_mana && part.is_forage() => Ok(()),
-        [_] if cost.discard_or_mana().is_some() => Ok(()),
+        [_] if cost.discard_or_mana().is_some() || cost.sacrifice_or_mana().is_some() => Ok(()),
         [
             CostPart::Chosen(
                 CostAction::Tap,

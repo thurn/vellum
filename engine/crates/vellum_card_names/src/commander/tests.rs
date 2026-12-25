@@ -241,3 +241,17 @@ fn a_deck_has_one_or_two_different_commanders() {
     let three = [ravos, "Tana, the Bloodsower", "Ishai, Ojutai Dragonspeaker"];
     assert_eq!(led_by(&three, 97, "Wastes"), ["702.124g"]);
 }
+
+#[test]
+fn a_card_that_says_so_may_be_in_a_deck_up_to_nine_times() {
+    let with = |nazgul: u8| {
+        let list = [(nazgul, names::NAZGUL), (99 - nazgul, names::SWAMP)];
+        validate_commander(&Deck {
+            commanders: &[names::GRIMA_WORMTONGUE],
+            list: &list,
+            companion: None,
+        })
+    };
+    assert_eq!(with(9), Ok(()));
+    assert_eq!(rules(with(10)), ["903.5b"]);
+}

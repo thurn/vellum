@@ -119,6 +119,8 @@ impl Ctx {
             format!("{named} other than {that}")
         } else if spec.owned_by_target.is_some() {
             format!("{named} from their graveyard")
+        } else if spec.controlled_by_target.is_some() {
+            format!("{named} that player controls")
         } else if let Some(of) = spec.attached_to_target {
             format!("{named} attached to that {}", self.host_noun(of))
         } else if spec.kind == TargetKind::GraveyardCard && spec.same_owner {

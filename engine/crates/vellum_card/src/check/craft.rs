@@ -27,6 +27,11 @@ pub(super) const fn face(face: &Face) -> Checked {
         if !names_every_color(ability) {
             return Err(Malformed::EachExiledColor);
         }
+        if !super::target_amounts::graveyard_kinds_printed(ability) {
+            return Err(Malformed::NotYet(
+                "mana of the colors of graveyard cards picked by more than their type line",
+            ));
+        }
         i += 1;
     }
     Ok(())

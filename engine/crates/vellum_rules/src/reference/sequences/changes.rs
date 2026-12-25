@@ -252,6 +252,9 @@ pub(in crate::reference) fn activation_on<L: Layout>(
                 reference_exiled_colors(s, t, slot) & (1 << color.index())
             }
             vellum_card::Kinds::CommanderIdentity => t.commander_identity(s.controller(slot)),
+            vellum_card::Kinds::ColorsOfMatchingInGraveyard(filter) => {
+                s.graveyard_colors(t, s.controller(slot), *filter, &words)
+            }
             vellum_card::Kinds::Chosen => {
                 crate::mana::chosen_color(s, slot).map_or(0, |c| 1 << c.index())
             }

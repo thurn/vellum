@@ -14,9 +14,9 @@ use crate::card::Ability;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::EventKind;
-use crate::state::{ObjectRef, State, Zone};
+use crate::state::{ObjectRef, StackEntry, State, Zone};
 use crate::table::{Capability, GameTable};
-use vellum_card::{Amount, Node, Objects, Players};
+use vellum_card::{Amount, Node, Objects, Players, SpecIx};
 
 /// Keeps the row of each of `leaving`, a permanent with the zone it goes to, that an ability of
 /// this game may read once it has left.
@@ -320,6 +320,17 @@ fn keep_causes<L: Layout>(
     Ok(())
 }
 
+/// Whether a later spec of `entry`'s ability says "that player controls" of the target of the
+/// spec `ix`, whose controller is then read after it has left.
+fn followed<L: Layout>(t: &GameTable, entry: &StackEntry<L>, ix: SpecIx) -> bool {
+    let specs = entry.ability_in(t).map(Ability::targets);
+    specs.is_some_and(|specs| {
+        specs
+            .iter()
+            .any(|spec| spec.controlled_by_target.map(usize::from) == Some(ix.index()))
+    })
+}
+
 /// Keeps the last-known information of each departing target of an ability on the stack whose
 /// targets must share a creature type ([`vellum_card::TargetSpec::sharing`]) or have different
 /// controllers ([`vellum_card::TargetSpec::different`]): the other target is legal while it has
@@ -339,10 +350,12 @@ fn keep_sharing_targets<L: Layout>(
         if s.stack().iter().any(|entry| {
             entry.targets.iter().any(|target| {
                 target.as_object() == object
-                    && crate::casting::target_spec(s, t, entry, target.spec()).is_some_and(|spec| {
-                        spec.sharing.is_some()
-                            || spec.different == Some(vellum_card::Quality::Controller)
-                    })
+                    && (crate::casting::target_spec(s, t, entry, target.spec()).is_some_and(
+                        |spec| {
+                            spec.sharing.is_some()
+                                || spec.different == Some(vellum_card::Quality::Controller)
+                        },
+                    ) || followed(t, entry, target.spec()))
             })
         }) {
             s.record_last_known(permanent)?;
@@ -410,9 +423,9 @@ fn reads_triggering_object(ability: &Ability) -> bool {
             node,
             Node::Players(Players::ControllerOf(Objects::TriggeredOn))
                 | Node::Amount(
-                    Amount::Power(Objects::TriggeredOn)
+                    Amount::Power(Objects::TriggeredOn | Objects::Carried)
                         | Amount::Toughness(Objects::TriggeredOn)
-                        | Amount::ManaValue(Objects::TriggeredOn)
+                        | Amount::ManaValue(Objects::TriggeredOn | Objects::Carried)
                         | Amount::AllCounters(Objects::TriggeredOn)
                         | Amount::Counters(Objects::TriggeredOn, _)
                 )

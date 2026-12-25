@@ -2007,5 +2007,12 @@
     "scenario": "generated 43: become a creature type after having another on the battlefield",
     "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
     "reason": "Restless Cottage says it is still a land, so a creature type it already had stays beside Horror. XMage replaces it with Horror."
+  },
+  {
+    "oracle": "forge",
+    "card": "Saruman of Many Colors",
+    "scenario": "a countered second spell still bounds what Saruman exiles by its mana value",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "reason": "Forge offers no card once the second spell has been countered, although the ability uses that spell's last known mana value; XMage and the rules agree with Vellum."
   }
 ]

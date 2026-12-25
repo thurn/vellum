@@ -608,13 +608,20 @@ pub(super) fn dynamic_kinds<L: Layout>(
         | Kinds::ColorsOfThis
         | Kinds::IfExiledWithThis(_)
         | Kinds::CommanderIdentity
-        | Kinds::Chosen => own_kinds(s, t, slot, term.kinds),
+        | Kinds::ColorsOfMatchingInGraveyard(_)
+        | Kinds::Chosen => own_kinds(s, t, slot, term.kinds, &|| *words),
     }
 }
 
 /// The kinds of mana of `kinds` for the permanent in `slot`, but for [`Kinds::CouldProduce`],
 /// which reads other permanents: none here.
-fn own_kinds<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, kinds: Kinds) -> u8 {
+fn own_kinds<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    kinds: Kinds,
+    words: &dyn Fn() -> Words,
+) -> u8 {
     match kinds {
         Kinds::Fixed(bits) => bits,
         Kinds::ColorsOfExiledWithThis => exiled_colors(s, t, s.object_ref(slot)),
@@ -623,6 +630,9 @@ fn own_kinds<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, kinds: Kinds
             exiled_colors(s, t, s.object_ref(slot)) & (1 << color.index())
         }
         Kinds::CommanderIdentity => t.commander_identity(s.controller(slot)),
+        Kinds::ColorsOfMatchingInGraveyard(filter) => {
+            s.graveyard_colors(t, s.controller(slot), *filter, &words())
+        }
         Kinds::Chosen => super::chosen_color(s, slot).map_or(0, |c| 1 << c.index()),
         Kinds::CouldProduce(_) => 0,
     }
@@ -673,7 +683,8 @@ pub(super) fn could_produce<L: Layout>(
                     continue;
                 }
                 has_dynamic |= matches!(term.kinds, Kinds::CouldProduce(_));
-                kinds |= own_kinds(s, t, slot, term.kinds);
+                let words = || s.ability_words(t, slot, ability);
+                kinds |= own_kinds(s, t, slot, term.kinds, &words);
             }
         }
         known[i] = kinds;

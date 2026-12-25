@@ -3879,5 +3879,11 @@
     "card": "What Must Be Done",
     "scenario": "generated 6: cast from hand with exclusive partners",
     "gap": "XMage asks for one more choice when the returned card is Summon: Choco/Mog, a Saga creature that enters with a lore counter and two +1/+1 counters, most likely the order of the two counter effects (CR 616.1), which does not change the result and Vellum does not ask. The exporter has no answer to it. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Grishn\u00e1kh, Brash Instigator",
+    "scenario": "the amassed Army's last power still counts once it has died",
+    "gap": "The exported test queues the Orc Army token as the target of the opponent's Lightning Bolt and XMage never takes it, so XMage cannot be made to kill the amassed Army in response. Vellum and Forge play the scenario."
   }
 ]

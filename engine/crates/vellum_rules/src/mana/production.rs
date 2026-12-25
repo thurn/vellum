@@ -317,6 +317,9 @@ fn product_amount<L: Layout>(
             Kinds::ColorsOfThis => super::colors_of_source(s, t, source),
             Kinds::IfExiledWithThis(color) => linked_colors & (1 << color.index()),
             Kinds::CommanderIdentity => t.commander_identity(player),
+            Kinds::ColorsOfMatchingInGraveyard(filter) => {
+                s.graveyard_colors(t, player, *filter, &words)
+            }
             Kinds::Chosen => s
                 .is_current(source)
                 .then(|| super::chosen_color(s, source.slot))
@@ -358,6 +361,9 @@ fn continue_product<L: Layout>(
             Kinds::ColorsOfThis => super::colors_of_source(s, t, source),
             Kinds::IfExiledWithThis(color) => production.exiled_colors & (1 << color.index()),
             Kinds::CommanderIdentity => t.commander_identity(player),
+            Kinds::ColorsOfMatchingInGraveyard(filter) => {
+                s.graveyard_colors(t, player, *filter, &words)
+            }
             Kinds::Chosen => s
                 .is_current(source)
                 .then(|| super::chosen_color(s, source.slot))

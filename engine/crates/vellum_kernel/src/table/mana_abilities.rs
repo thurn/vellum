@@ -66,7 +66,8 @@ pub fn has_dynamic_kinds(a: &Ability) -> bool {
                     | vellum_card::Kinds::ColorsOfExiledWithThis
                     | vellum_card::Kinds::ColorsOfThis
                     | vellum_card::Kinds::CommanderIdentity
-                    | vellum_card::Kinds::Chosen,
+                    | vellum_card::Kinds::Chosen
+                    | vellum_card::Kinds::ColorsOfMatchingInGraveyard(_),
                 amount: vellum_card::Amount::Fixed(1),
                 ..
             }]

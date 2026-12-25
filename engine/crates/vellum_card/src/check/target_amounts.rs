@@ -5,6 +5,7 @@
 use crate::effect::{Amount, Comparison, Objects, Players};
 use crate::filter::{Filter, StatValue};
 use crate::ids::Zone;
+use crate::mana::Kinds;
 
 use super::{Checked, Malformed, Scope};
 
@@ -19,11 +20,19 @@ impl Scope<'_> {
     ///   with a source.
     /// - "With mana value less than or equal to the number of permanent cards in your
     ///   graveyard": a count of your own graveyard, by printed characteristics.
+    /// - "With power less than or equal to the amassed Army's power" or "with equal or lesser
+    ///   mana value than that spell", in a reflexive or delayed ability that carries the number
+    ///   or the object ([`Amount::Carried`], [`Objects::Carried`]; see CR 603.12).
     pub(super) const fn bounds_targets(self, amount: &Amount) -> bool {
         if matches!(amount, Amount::ManaSpent(Objects::This)) {
             self.ability.triggers_as_this_enters()
         } else if matches!(amount, Amount::ManaValue(Objects::TriggeredOn)) {
             self.objects(&Objects::TriggeredOn).is_ok()
+        } else if matches!(
+            amount,
+            Amount::Carried | Amount::ManaValue(Objects::Carried) | Amount::Power(Objects::Carried)
+        ) {
+            self.amount(amount).is_ok()
         } else if let Amount::Count(Objects::InZoneOf {
             zone: Zone::Graveyard,
             players: Players::You,
@@ -73,8 +82,34 @@ impl Scope<'_> {
 
 /// Whether `filter` asks only for what is printed on a card's type line.
 const fn printed_only(filter: &Filter) -> bool {
+    if let Filter::All(filters) = filter {
+        let mut i = 0;
+        while i < filters.len() {
+            if !printed_only(&filters[i]) {
+                return false;
+            }
+            i += 1;
+        }
+        return true;
+    }
     matches!(
         filter,
         Filter::Types(_) | Filter::Supertypes(_) | Filter::SubtypeWord(_)
     )
+}
+
+/// Whether every [`Kinds::ColorsOfMatchingInGraveyard`] term of `ability` asks only for what is
+/// printed on a card's type line, which is what the rules read of a card in a graveyard.
+pub(super) const fn graveyard_kinds_printed(ability: &crate::Ability) -> bool {
+    let terms = ability.product();
+    let mut i = 0;
+    while i < terms.len() {
+        if let Kinds::ColorsOfMatchingInGraveyard(filter) = terms[i].kinds
+            && !printed_only(filter)
+        {
+            return false;
+        }
+        i += 1;
+    }
+    true
 }

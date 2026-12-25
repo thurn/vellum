@@ -123,6 +123,19 @@ pub(crate) fn add_product_instruction<L: Layout>(
                 debug_assert!(bits & (1 << chosen.index()) != 0);
                 chosen
             }
+            vellum_card::Kinds::ColorsOfMatchingInGraveyard(filter) => {
+                let controller = run.resolution().entry.controller();
+                let words = run.scene().words();
+                let g = run.game();
+                let bits = g
+                    .state
+                    .graveyard_colors(g.table, controller, *filter, &words);
+                if bits == 0 {
+                    continue;
+                }
+                debug_assert!(bits & (1 << chosen.index()) != 0);
+                chosen
+            }
             vellum_card::Kinds::IfExiledWithThis(color) => {
                 let g = run.game();
                 let bits = source.map_or(0, |source| {

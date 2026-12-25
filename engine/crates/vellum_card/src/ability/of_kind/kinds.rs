@@ -105,6 +105,8 @@ pub(in crate::ability) enum OfKind {
     Commander(super::super::commander::CommanderKeyword),
     /// "A deck can have any number of cards named [this]" ([`Ability::ANY_NUMBER_IN_DECK`]).
     AnyNumberInDeck,
+    /// "A deck can have up to [n] cards named [this]" ([`Ability::up_to_in_deck`]).
+    UpToInDeck(u8),
     /// Activated abilities: one of reconfigure's two abilities ([`Ability::reconfigure_attach`]
     /// and [`Ability::reconfigure_unattach`]), which no rule calls an equip ability.
     Reconfigure,

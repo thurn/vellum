@@ -96,6 +96,7 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -4196,7 +4197,16 @@ public final class VellumForgeHarness {
                     payingUnless = way;
                     return List.of(spells.get(0));
                 }
-                SpellAbility chosen = sa.getAdditionalAbilityList("Choices").get(way.get("n").getAsInt());
+                // A script may list the ways in another order than the text, as Nimble Hobbit's does.
+                String text = sa.getHostCard().getOracleText().toLowerCase(Locale.ROOT);
+                List<SpellAbility> printed = new ArrayList<>(sa.getAdditionalAbilityList("Choices"));
+                printed.sort(Comparator.comparingInt(choice -> {
+                    String cost = choice.getParamOrDefault("UnlessCost", "");
+                    String verb = cost.startsWith("Sac<") ? "sacrifice"
+                            : cost.startsWith("Discard<") ? "discard" : "pay ";
+                    return text.indexOf(verb);
+                }));
+                SpellAbility chosen = printed.get(way.get("n").getAsInt());
                 if (!spells.contains(chosen)) {
                     throw new StepFailed("paying " + chosen + " among " + spells);
                 }

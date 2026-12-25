@@ -163,7 +163,10 @@ fn abilities_watched(event: TriggerEvent) -> Capabilities {
 /// Whether `spec` compares its targets in a way that still reads one that has left: by creature
 /// type or by controller.
 fn compares_kept_targets(spec: &vellum_card::TargetSpec) -> bool {
-    spec.sharing.is_some() || spec.different == Some(vellum_card::Quality::Controller)
+    spec.sharing.is_some()
+        || spec.different == Some(vellum_card::Quality::Controller)
+        // "That player" is read of a first target that has left.
+        || spec.controlled_by_target.is_some()
 }
 
 /// Whether a trigger says "one or more" of the objects that change zones together, or of the
@@ -400,13 +403,14 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         | Node::Players(Players::Chosen) => Capability::ReadsChosen.bit(),
         Node::Players(Players::ControllerOf(Objects::TriggeredOn))
         | Node::Amount(
-            Amount::Power(Objects::TriggeredOn)
+            // A reflexive ability's carried object is the one it names as triggered on.
+            Amount::Power(Objects::TriggeredOn | Objects::Carried)
             | Amount::Toughness(Objects::TriggeredOn)
             | Amount::AllCounters(Objects::TriggeredOn)
             | Amount::Counters(Objects::TriggeredOn, _),
         ) => Capability::ReadsTriggeringController.bit(),
         // "Its mana value" of a permanent or a spell that left before the ability resolved.
-        Node::Amount(Amount::ManaValue(Objects::TriggeredOn)) => {
+        Node::Amount(Amount::ManaValue(Objects::TriggeredOn | Objects::Carried)) => {
             Capability::ReadsTriggeringController.bit()
                 | Capability::ReadsDepartedTriggeringSpell.bit()
         }

@@ -92,7 +92,9 @@ impl Ability {
         }
         // What a mana ability makes: an amount a term counts, or a filter whose kinds it reads.
         for term in self.product() {
-            if let crate::mana::Kinds::CouldProduce(filter) = term.kinds {
+            if let crate::mana::Kinds::CouldProduce(filter)
+            | crate::mana::Kinds::ColorsOfMatchingInGraveyard(filter) = term.kinds
+            {
                 filter.walk(visit);
             }
             term.amount.walk(visit);

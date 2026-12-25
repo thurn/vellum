@@ -29,6 +29,19 @@ was not found and fixed in the same session. Newest first.
   `a_treasure_creature_can_still_be_sacrificed_at_priority` in
   `engine/crates/vellum_rules_tests/tests/all/own_color_mana.rs`.
 
+- **A target bound by "that spell" or "the amassed Army" lost its number once
+  the object had left.** A countered second spell left Saruman of Many Colors
+  with no card to exile, a destroyed Army left Grishnákh with no creature to
+  take, a copy of either ability was offered no new target, and Breaking of the
+  Fellowship's "that player" stopped applying once its first target had left.
+  Each target filter read an object that had left, and nothing kept its
+  last-known row or looked at the departed spell's. The bound now reads
+  `mana_value_of` in
+  `engine/crates/vellum_rules/src/casting/targets/amounts.rs`, and the kept rows
+  include carried objects. No type stops a new amount from reading a row that
+  nothing keeps. Guard: the carried-bound scenarios in
+  `engine/crates/vellum_cards/src/library/checks_and_targeting.rs`.
+
 - **A spell's costs and restricted mana ignored the types it had on the stack.**
   A creature spell cast by The Tomb of Aclazotz is a Vampire, but Voldaren
   Estate's mana for Vampire spells could not pay for it, and cost changes for

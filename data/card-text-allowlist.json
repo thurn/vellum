@@ -2223,5 +2223,29 @@
       "type"
     ],
     "order": "lose -> lose, lose"
+  },
+  "Grishnákh, Brash Instigator": {
+    "reason": "wording",
+    "note": "\"That card's power\" is the power of the one object the reflexive ability carries, which is the amassed Army.",
+    "missing": [
+      "amassed",
+      "army"
+    ],
+    "extra": []
+  },
+  "Saruman of Many Colors": {
+    "reason": "wording",
+    "note": "\"When you do\" after milling triggers once, only if a card was milled, and \"that card\" is the carried spell, so \"less than or equal to\" its mana value is \"equal or lesser mana value than that spell\".",
+    "missing": [
+      "1",
+      "exiled",
+      "least",
+      "lesser",
+      "milled"
+    ],
+    "extra": [
+      "most",
+      "when-done"
+    ]
   }
 }

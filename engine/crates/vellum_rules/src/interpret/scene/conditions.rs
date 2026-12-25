@@ -539,11 +539,13 @@ impl<L: Layout> Scene<'_, L> {
         self.was_kind(row, filter)
     }
 
-    /// Whether `row` says of its permanent what `filter` asks: its card types and subtypes,
-    /// and whether it was modified or suspected.
+    /// Whether `row` says of its permanent what `filter` asks: its card types, supertypes and
+    /// subtypes, and whether it was modified or suspected.
     fn was_kind(&self, row: &vellum_kernel::state::LastKnown<L>, filter: Filter) -> bool {
         if let Filter::Types(types) = filter {
             row.derived.types.intersects(types)
+        } else if let Filter::Supertypes(supertypes) = filter {
+            row.derived.supertypes.intersects(supertypes)
         } else if let Filter::SubtypeWord(word) = filter {
             (row.derived.subtypes).contains(self.t.subtypes(), word.read(&self.words()))
         } else if matches!(filter, Filter::Modified) {
