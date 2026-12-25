@@ -2,7 +2,7 @@
 
 use vellum_card::{
     CastFace, CastTerms, Duration, Effect, FlashbackCost, GraveyardKeyword, ManaCost, Objects,
-    Players, StackEffect, TargetChange,
+    StackEffect, TargetChange,
 };
 
 use super::super::super::here;
@@ -395,13 +395,16 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
 }
 
 /// [`Effect::MayCastUpTo`]: one cast more and one fewer, and no offer at all.
-pub(super) fn may_cast_up_to(
-    player: Players,
-    cards: Objects,
-    terms: &'static CastTerms,
-    max: u8,
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
+pub(super) fn may_cast_up_to(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let Effect::MayCastUpTo {
+        player,
+        cards,
+        terms,
+        max,
+    } = effect
+    else {
+        return;
+    };
     for max in [max.saturating_add(1), max.saturating_sub(1)] {
         let effect = Effect::MayCastUpTo {
             player,

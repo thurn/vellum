@@ -103,12 +103,15 @@ pub(super) fn distributed(
 
 /// [`Effect::DistributeCountersBy`]: other permanents, another kind, and one counter in place of
 /// the number counted.
-pub(super) fn distributed_by(
-    which: Objects,
-    kind: CounterKind,
-    count: Amount,
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
+pub(super) fn distributed_by(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let Effect::DistributeCountersBy {
+        objects: which,
+        kind,
+        count,
+    } = effect
+    else {
+        return;
+    };
     let build = |objects, kind| Effect::DistributeCountersBy {
         objects,
         kind,
