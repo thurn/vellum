@@ -135,6 +135,7 @@ impl ZoneSet {
     pub const NONE: ZoneSet = ZoneSet(0);
     pub const BATTLEFIELD: ZoneSet = ZoneSet::of(Zone::Battlefield);
     pub const STACK: ZoneSet = ZoneSet::of(Zone::Stack);
+    pub const LIBRARY: ZoneSet = ZoneSet::of(Zone::Library);
     pub const HAND: ZoneSet = ZoneSet::of(Zone::Hand);
     pub const GRAVEYARD: ZoneSet = ZoneSet::of(Zone::Graveyard);
     pub const EXILE: ZoneSet = ZoneSet::of(Zone::Exile);

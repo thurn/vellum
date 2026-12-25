@@ -349,12 +349,16 @@ pub enum TriggerEvent {
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     LeavesGraveyard,
     /// "Whenever one or more [subject] are put into exile from [zones]", cards that move there
-    /// together from a graveyard, from the battlefield or from both. It looks back in time
+    /// together from any of the zones. The player is the owner of the library or graveyard: "from
+    /// your library and/or your graveyard", whoever exiles them. It looks back in time
     /// ([CR 603.10a]): "Some zone-change triggers look back in time. These are
     /// leaves-the-battlefield abilities, ... abilities that trigger when a card leaves a
     /// graveyard", so it is matched before they move, and a permanent exiled among them sees
-    /// the others. A token is no card ([CR 111.6]), so exiling only tokens triggers nothing.
-    /// `check` accepts it only batched and from those two zones. Ketramose, the New Dawn's.
+    /// the others. The rule names no cards leaving a library, which are matched with the rest
+    /// because one event may take cards from both. A token is no card ([CR 111.6]), so exiling only tokens triggers nothing.
+    /// `check` accepts it only batched and from a library, a graveyard or the battlefield, and
+    /// for one player only without the battlefield. Ketramose, the New Dawn's, and Laelia, the
+    /// Blade Reforged's.
     ///
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116

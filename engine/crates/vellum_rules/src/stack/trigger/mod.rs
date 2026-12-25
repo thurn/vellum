@@ -47,6 +47,7 @@ mod step;
 mod subject;
 mod times;
 mod total_power;
+mod unchosen;
 mod waiting;
 pub(crate) mod zone_batch;
 

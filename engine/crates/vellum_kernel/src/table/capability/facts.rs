@@ -70,6 +70,9 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if let Some(trigger) = ability.trigger() {
         found |= abilities_watched(trigger.event);
     }
+    if ability.modes().is_some_and(|modal| modal.choose.unchosen) {
+        found |= Capability::RemembersModes.bit();
+    }
     if ability.copies_permanent_source() {
         found |= Capability::CopiesPermanentSource.bit();
     }

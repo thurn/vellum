@@ -643,9 +643,9 @@ pub fn change_rule_about<L: Layout>(
 /// token takes the token's X, which sizes it ([`sized_x`](crate::zones::tokens::sized_x)).
 /// What it copies is the first permanent `of` names, or a target an instruction before moved, as
 /// it last was on the battlefield (see [CR 608.2h]), as "Exile target creature. Shards you control
-/// become copies of it" does, or a target card in exile, as "target creature card exiled with it"
-/// names one. With none of them, nothing happens. The
-/// exception at `except` of the resolving ability's face goes after the values it copies
+/// become copies of it" does, or a target card in exile or in a graveyard, as "target creature
+/// card exiled with it" and "target permanent card in your graveyard" name one. With none of them,
+/// nothing happens. The exception at `except` of the resolving ability's face goes after the values it copies
 /// (see [CR 707.9b]), so a copy of the copy has it too. The outcome is the permanents that became
 /// copies.
 ///
@@ -671,8 +671,10 @@ pub(crate) fn become_copy_instruction<L: Layout>(
         if let Some(moved) = moved {
             moved
         } else if matches!(of, Objects::Target(_)) {
-            let exiled = scene.objects(of) & run.state().in_zone(crate::state::Zone::Exile);
-            let Some(&card) = run.in_game_order(exiled)?.iter().next() else {
+            use crate::state::Zone;
+            let s = run.state();
+            let cards = scene.objects(of) & (s.in_zone(Zone::Exile) | s.in_zone(Zone::Graveyard));
+            let Some(&card) = run.in_game_order(cards)?.iter().next() else {
                 return Ok(Outcome::NOTHING);
             };
             of_object(run.state(), card)

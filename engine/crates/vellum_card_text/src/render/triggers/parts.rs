@@ -214,18 +214,27 @@ impl Ctx {
     }
 
     /// "Whenever one or more cards are put into exile from graveyards and/or the battlefield"
-    /// ([`TriggerEvent::PutIntoExile`]).
+    /// or "from your library and/or your graveyard" ([`TriggerEvent::PutIntoExile`]).
     pub(super) fn exile_trigger_text(&mut self, trigger: &Trigger, from: ZoneSet) -> String {
         let cards = self
             .batched_subject(trigger, Kind::Card(None))
             .unwrap_or_else(|| "a card".to_owned());
+        let anyones = trigger.whose == Players::EachPlayer;
+        let whose = self.zone_owner(trigger.whose);
         let zones: Vec<String> = [
-            (Zone::Graveyard, "graveyards"),
-            (Zone::Battlefield, "the battlefield"),
+            (Zone::Library, "library", "libraries"),
+            (Zone::Graveyard, "graveyard", "graveyards"),
+            (Zone::Battlefield, "the battlefield", "the battlefield"),
         ]
         .into_iter()
-        .filter(|&(zone, _)| from.contains(zone))
-        .map(|(_, name)| name.to_owned())
+        .filter(|&(zone, ..)| from.contains(zone))
+        .map(|(_, one, all)| {
+            if anyones {
+                all.to_owned()
+            } else {
+                format!("{whose} {one}")
+            }
+        })
         .collect();
         format!(
             "whenever {cards} are put into exile from {}",

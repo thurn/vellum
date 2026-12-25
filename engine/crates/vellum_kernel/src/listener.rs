@@ -163,9 +163,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         ),
         // The permanents tapped, or the creatures dealt excess damage, any player's.
         ClassifiedTrigger::TappedTogether | ClassifiedTrigger::ExcessDamage
-        // The cards put into exile together, whoever owns them.
-        | ClassifiedTrigger::Attack(AttackTrigger::AbilityTriggers)
-        | ClassifiedTrigger::PutIntoExile { .. } => (About::Filtered, false),
+        | ClassifiedTrigger::Attack(AttackTrigger::AbilityTriggers) => (About::Filtered, false),
         ClassifiedTrigger::Attack(AttackTrigger::Attacks)
         | ClassifiedTrigger::Block
         | ClassifiedTrigger::CountersRemoved(_)
@@ -190,6 +188,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::CastOrCopy
         // The permanents untapped, and the player who untapped them.
         | ClassifiedTrigger::UntappedInStep
+        // The cards put into exile together, and whose library or graveyard they left.
+        | ClassifiedTrigger::PutIntoExile { .. }
         // The land or the spell, and who played it.
         | ClassifiedTrigger::PlaysFrom(_) => (About::Filtered, true),
         // The player who acts.

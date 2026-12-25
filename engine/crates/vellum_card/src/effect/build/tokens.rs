@@ -99,7 +99,8 @@ pub const fn create_copies_arriving(
 }
 
 /// [`Effect::BecomeCopy`] with no exceptions, lasting for `duration`: "[objects] becomes a copy
-/// of [of] [duration]" (Shapesharer, Mirrorweave).
+/// of [of] [duration]" (Shapesharer, Mirrorweave). `of` may be a target card in a graveyard or in
+/// exile (Shifting Woodland).
 ///
 /// Each permanent takes the copiable values of the one it copies ([CR 707.2]): "When copying an
 /// object, the copy acquires the copiable values of the original object's characteristics".

@@ -1615,5 +1615,19 @@
     "scenario": "A creature that becomes a copy of Corrupted Shapeshifter has its form",
     "cr": "CR 707.2 (https://yawgatog.com/resources/magic-rules/#R7072): \"When copying an object, the copy acquires the copiable values of the original object's characteristics and, when copying a spell, choices made when casting or activating it (modes, targets, the value of X, whether it was kicked, how it will affect multiple targets, and so on). The copiable values are the values derived from the text printed on the object (that text being name, mana cost, color indicator, card type, subtype, supertype, rules text, power, toughness, loyalty, and/or defense), as modified by other copy effects, by its face-down status, and by 'as . . . enters' and 'as . . . is turned face up' abilities that set power and toughness (and may also set additional characteristics). Other effects (including type-changing and text-changing effects), status, counters, and stickers are not copied.\"",
     "reason": "XMage sets the form's power and toughness with an effect that a copy doesn't take, so the Shapesharer becomes a 0/0 and dies. The ruling says that an object that becomes a copy has the values the Shapeshifter chose."
+  },
+  {
+    "oracle": "forge",
+    "card": "Laelia, the Blade Reforged",
+    "scenario": "Cards exiled together from a library and a graveyard are one event",
+    "cr": "CR 603.2c (https://yawgatog.com/resources/magic-rules/#R6032c): \"An ability triggers only once each time its trigger event occurs. However, it can trigger repeatedly if one event contains multiple occurrences.\"",
+    "reason": "Surgical Extraction exiles the cards it finds in the graveyard and the library together, which is one event. Forge moves the cards of each zone separately, so Laelia triggers twice. XMage plays it as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Genku, Future Shaper",
+    "scenario": "Genku destroyed with others remembers a mode chosen earlier in the turn",
+    "cr": "CR 603.10a (https://yawgatog.com/resources/magic-rules/#R60310a): \"Some zone-change triggers look back in time. These are leaves-the-battlefield abilities, abilities that trigger when a player sacrifices a permanent, abilities that trigger when a card leaves a graveyard, and abilities that trigger when an object that all players can see is put into a hand or library.\"",
+    "reason": "The waiting triggers are of the Genku that was on the battlefield, for which a mode had been chosen this turn. XMage looks the chosen modes up by the source's current zone change counter, which is new once Genku is in the graveyard, so it offers the mode chosen earlier again. Genku's ruling says that a mode can't be chosen twice for one Genku in a turn."
   }
 ]

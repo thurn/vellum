@@ -151,7 +151,8 @@ impl Trigger {
     }
 
     /// "Whenever one or more cards that `card` accepts are put into exile from `from`"
-    /// ([`TriggerEvent::PutIntoExile`]).
+    /// ([`TriggerEvent::PutIntoExile`]), whoever owns the zones. With [`Trigger::whose`], "from
+    /// your library and/or your graveyard".
     pub const fn put_into_exile(from: ZoneSet, card: Filter) -> Trigger {
         Trigger::of(TriggerEvent::PutIntoExile { from }, Subject::A(card)).batched()
     }

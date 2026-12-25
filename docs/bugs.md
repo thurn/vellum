@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A permanent destroyed together with others forgot which modes it had
+  chosen.** "Choose one that hasn't been chosen this turn" is remembered by the
+  permanent that has the ability, so once Genku, Future Shaper had died with two
+  other permanents, both of its triggers could choose the same token, and a mode
+  chosen earlier in the turn could be chosen again. The last known information
+  of such a permanent now keeps its modes (`LastKnown::modes_chosen`), and the
+  triggers that still wait read and extend them. Guard: the scenarios of Genku
+  in `engine/crates/vellum_cards/src/library/combat_and_exile.rs`.
+
 - **A second reflexive ability did not see the coin flip the first one saw.** In
   "flip a coin. When you win the flip, ... When you lose the flip, ...", a won
   flip triggered both abilities, because the first reflexive instruction cleared

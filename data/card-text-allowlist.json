@@ -1742,5 +1742,14 @@
       "control",
       "owner"
     ]
+  },
+  "Genku, Future Shaper": {
+    "reason": "wording",
+    "note": "The card says once, before its modes, that it creates a creature token, and each mode lists only the token's characteristics. The renderer says \"create\" in each mode. Either way the chosen mode creates that one token.",
+    "missing": [
+      "characteristic"
+    ],
+    "extra": [],
+    "order": "create -> create, create, create"
   }
 }
