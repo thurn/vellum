@@ -146,6 +146,15 @@ impl Ctx {
             player == Players::You && matches!(count, Amount::Count(cards) if *cards == hand);
         let clause = if whole_hand {
             self.clause(player, ("discard", "discards"), |_| "your hand".to_owned())
+        } else if matches!(
+            count,
+            Amount::Count(&Objects::InZoneOf {
+                zone: Zone::Hand,
+                players,
+                filter: Filter::Any,
+            }) if *players == player
+        ) {
+            self.clause(player, ("discard", "discards"), |_| "their hand".to_owned())
         } else if let Some(direction) = half_of_their_hand(player, count) {
             let whose = if player == Players::You {
                 "your"

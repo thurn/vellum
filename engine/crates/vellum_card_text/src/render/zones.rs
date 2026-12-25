@@ -329,7 +329,13 @@ impl Ctx {
             let whose = c.possessive(player);
             if let Some(count) = count {
                 let cards = c.count_of(count, "card", "cards");
-                format!("{cards} from {whose} hand on top of {whose} library in any order")
+                // One card has no order to choose.
+                let order = if count == Amount::Fixed(1) {
+                    ""
+                } else {
+                    " in any order"
+                };
+                format!("{cards} from {whose} hand on top of {whose} library{order}")
             } else {
                 format!("any number of cards from {whose} hand on the bottom of {whose} library")
             }

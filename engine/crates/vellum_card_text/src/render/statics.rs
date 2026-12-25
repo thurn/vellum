@@ -160,10 +160,13 @@ impl Ctx {
                 return vec![text];
             }
             let text = self.creature_with_base_pt(layer);
-            (
-                layer.condition,
-                text.unwrap_or_else(|| self.layered_of(layer)),
-            )
+            let mut text = text.unwrap_or_else(|| self.layered_of(layer));
+            // "Equipped creature gets +1/+1. It gets an additional +1/+1 as long as equipped
+            // creature is a Human."
+            if layer.condition.is_some() && self.pumped_already(layer) {
+                text = text.replacen(" gets +", " gets an additional +", 1);
+            }
+            (layer.condition, text)
         } else if let Some(rule) = ability.rule()
             && ability.condition().is_none()
             && ability.zones().contains(Zone::Battlefield)
@@ -388,6 +391,25 @@ impl Ctx {
         Some(super::words::sentence(&format!(
             "as long as {condition}, {first} and{has}"
         )))
+    }
+
+    /// Whether another ability of the card changes the power and toughness of what `layer`
+    /// affects whatever the state of the game.
+    fn pumped_already(&self, layer: &LayerSpec) -> bool {
+        let pumps = |modifications: &[Modification]| {
+            (modifications.iter()).any(|one| matches!(one, Modification::ModifyPt(..)))
+        };
+        pumps(layer.modifications)
+            && self.face.is_some_and(|face| {
+                face.abilities.iter().any(|other| {
+                    other.condition().is_none()
+                        && other.layer().is_some_and(|base| {
+                            base.condition.is_none()
+                                && base.affected == layer.affected
+                                && pumps(base.modifications)
+                        })
+                })
+            })
     }
 
     /// `text` of a static ability with the condition it holds under: "as long as you control an
