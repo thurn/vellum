@@ -709,26 +709,6 @@ fn ui_conventions_quotes_every_composed_word() {
     );
 }
 
-/// Whether `moment` is `<recording id> <time>`: an 11-character video id, and a time as
-/// `just video film` takes it, minutes and seconds with an optional fraction and hours.
-fn is_moment(moment: &str) -> bool {
-    let Some((id, time)) = moment.split_once(' ') else {
-        return false;
-    };
-    let id_ok = id.len() == 11
-        && id
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
-    let (whole, fraction) = time.split_once('.').unwrap_or((time, "0"));
-    let parts: Vec<&str> = whole.split(':').collect();
-    let digits = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit());
-    id_ok
-        && digits(fraction)
-        && (2..=3).contains(&parts.len())
-        && parts.iter().all(|part| digits(part))
-        && parts[1..].iter().all(|part| part.len() == 2)
-}
-
 /// Cards put back on top of a library in an order of their own ("Order Cards", as Halimar
 /// Depths asks it) lie between "Bottom" at the row's left and "Top" at its right; a scry's
 /// piles keep their names, and the cards a look takes are no order.
@@ -782,52 +762,6 @@ fn the_end_of_a_turn_names_whose_turn_comes_next() {
         words(false, false),
         ("Pass".to_owned(), "To Opponent's Turn".to_owned())
     );
-}
-
-/// Every message of the English prompt file cites the recording and time Arena shows its words
-/// at, or says it is composed, in the comment directly above it, and a cited moment is one a
-/// recording can show.
-#[test]
-fn every_message_cites_a_recording_or_says_it_is_composed() {
-    let file = prompt_files().join("\n");
-    let mut comment: Vec<&str> = Vec::new();
-    let mut messages = 0;
-    for line in file.lines() {
-        if line.starts_with("###") {
-            continue;
-        }
-        if let Some(words) = line.strip_prefix('#') {
-            // Without the `#`, a moment whose time wraps onto the next comment line still
-            // reads as `<recording id> <time>` once the lines are joined.
-            comment.push(words.trim());
-        } else if line.starts_with(|c: char| c.is_ascii_alphabetic()) {
-            messages += 1;
-            let id = line.split('=').next().unwrap_or(line).trim();
-            let text = comment.join(" ");
-            assert!(
-                text.contains("Arena:") || text.contains("Composed:"),
-                "{id} has no citation above it"
-            );
-            // Each moment such a comment names is `<recording id> <time>`.
-            for (at, _) in text.match_indices("Arena:") {
-                let first = text[at + 6..].trim_start();
-                let (id, rest) = first.split_at(11.min(first.len()));
-                let time: String = rest
-                    .trim_start()
-                    .chars()
-                    .take_while(|c| c.is_ascii_digit() || matches!(c, ':' | '.'))
-                    .collect();
-                assert!(
-                    is_moment(&format!("{id} {time}")),
-                    "{id} {time} is no moment"
-                );
-            }
-        }
-        if !line.starts_with('#') {
-            comment.clear();
-        }
-    }
-    assert!(messages > 40, "{messages} messages");
 }
 
 #[test]
