@@ -1698,5 +1698,30 @@
       "{e}",
       "{e}"
     ]
+  },
+  "Breaker of Creation": {
+    "reason": "wording",
+    "note": "The renderer lists hexproof from each of the five colors, which is what \"hexproof from each color\" gives.",
+    "missing": [
+      "color"
+    ],
+    "extra": [
+      "black",
+      "blue",
+      "green",
+      "red",
+      "white"
+    ]
+  },
+  "Kozilek's Unsealing": {
+    "reason": "wording",
+    "note": "\"Mana value 4 or greater and 6 or less\" accepts exactly the mana values 4, 5 and 6.",
+    "missing": [
+      "5"
+    ],
+    "extra": [
+      "greater",
+      "most"
+    ]
   }
 }

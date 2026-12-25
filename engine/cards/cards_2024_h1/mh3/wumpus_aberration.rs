@@ -9,6 +9,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::SpecIx;
 
 const CREATURE_FROM_HAND: PutOnto = PutOnto {
     objects: those(),

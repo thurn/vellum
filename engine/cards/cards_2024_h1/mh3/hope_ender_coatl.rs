@@ -9,6 +9,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::SpecIx;
 
 static COUNTER: Effect = Effect::Counter(target());
 
