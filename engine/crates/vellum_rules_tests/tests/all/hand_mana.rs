@@ -517,8 +517,11 @@ static PETAL: CardDef = vellum_card::definition::card(
 static CHANNEL: CardDef = vellum_card::definition::card(
     "Test Channel",
     &[Face::EMPTY.types(Types::LAND).abilities(&[
-        Ability::mana(Cost::of_parts(&[CostPart::TAP]), ManaSet::one(ManaColor::Red))
-            .only_if(&vellum_card::Condition::HasAnotherActivatedAbility),
+        Ability::mana(
+            Cost::of_parts(&[CostPart::TAP]),
+            ManaSet::one(ManaColor::Red),
+        )
+        .only_if(&vellum_card::Condition::HasAnotherActivatedAbility),
         Ability::activated(Cost::of_parts(&[CostPart::This(CostAction::Discard)]))
             .in_hand()
             .effect(&vellum_card::effect::build::gain_life(
