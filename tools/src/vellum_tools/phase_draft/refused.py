@@ -34,6 +34,36 @@ def calls(expression: str, opening: str) -> Iterator[str]:
         yield expression[found.end() : end - 1]
 
 
+# Shapes of a whole ability that the engine refuses, each a pattern, why, and the kind.
+SHAPES: tuple[tuple[str, str, str], ...] = (
+    (
+        r"sacrifice\(this\(\)\).*Counters\(Objects::This\b",
+        "amount: nothing reads a permanent after the effect that moved it",
+        "amount@moved",
+    ),
+    (
+        r"^(?!Ability::triggered\().*\bTimesResolvedThisTurn\b",
+        "amount: only a triggered ability counts its resolutions",
+        "qty:TimesResolvedThisTurn@ability",
+    ),
+    (
+        r"^Ability::mana_change\(.*\.triggers_while\(",
+        "static: only a triggered ability triggers while something holds",
+        "condition@mana_change",
+    ),
+    (
+        r"changed: &\[[^\]]*Modification::(Add|Set)Colors\b",
+        "effect: a permanent cannot enter with its colors changed",
+        "enter_changed:Colors",
+    ),
+    (
+        r"(?=.*TargetSpec::up_to\()(?!.*for_each_object\().*\bput_onto_attached\(",
+        "effect: one card at a time is put onto the battlefield attached",
+        "attach@many",
+    ),
+)
+
+
 def check(expression: str) -> None:
     """Raises `Unsupported` for an ability that `check` refuses where it stands."""
     if (
@@ -49,6 +79,9 @@ def check(expression: str) -> None:
             "objects: `Objects::InZoneOf` holds no cards of exile or the stack",
             "set:InZoneOf@zone",
         )
+    for pattern, why, kind in SHAPES:
+        if re.search(pattern, expression, re.DOTALL):
+            raise Unsupported(why, kind)
     for spec in calls(expression, r"\bTargetSpec::\w+\("):
         if AMOUNT_LIMIT.search(spec):
             raise Unsupported(
@@ -56,6 +89,11 @@ def check(expression: str) -> None:
                 "target:StatValue.Amount",
             )
     for mode in calls(expression, r"\bMode::new\("):
+        if "create_role(" in mode and "that_card()" in mode:
+            raise Unsupported(
+                "modal: a mode cannot name the permanent that triggered the ability",
+                "modal.mode@TriggeredOn",
+            )
         if "TargetSpec::exactly_x(" in mode:
             raise Unsupported(
                 "modal: nothing limits a mode's X to the legal targets",

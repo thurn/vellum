@@ -330,7 +330,7 @@ def one_of_each(node: Node, links: list[Json], build: Build) -> tuple[str, int]:
     if (
         not isinstance(kinds, list)
         or value != {"type": "Or", "filters": kinds}
-        or not 2 <= len(cast(list[object], kinds)) <= 5
+        or not 2 <= len(cast(list[object], kinds)) <= 3
     ):
         raise reject("SearchLibrary.selection_constraint")
     number = len(cast(list[object], kinds))
