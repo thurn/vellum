@@ -105,7 +105,6 @@ macro_rules! counter_field {
 macro_rules! counter_fields {
     ($($(#[$doc:meta])* $kind:ident = $name:literal),* $(,)?) => {
         impl<L: Layout> Counters<L> {
-            #[inline]
             fn field_mut(&mut self, kind: CounterKind) -> Option<&mut L::Count> {
                 match kind {
                     $(CounterKind::$kind => counter_field!(self, $kind)),*

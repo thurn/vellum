@@ -570,9 +570,9 @@ fn best_paid_attack<L: Layout>(
         // Given a count to exclude from the funds, take the attackers that obey the most
         // requirements. At least one attacker already attacks the player, so none of these
         // creatures would attack alone.
-        class
-            .members
-            .sort_unstable_by_key(|&(_, required)| std::cmp::Reverse(required));
+        vellum_kernel::sorting::by_key(&mut class.members, |&(_, required)| {
+            std::cmp::Reverse(required)
+        });
     }
     classes.sort_unstable_by_key(|class| std::cmp::Reverse(class.members[0].1));
     let search = PaidAttackSearch {
@@ -680,7 +680,7 @@ fn best_of(limit: usize, chosen: Chosen, mut optional: Vec<(u8, bool)>) -> Optio
     // k >= 2 attackers: no creature attacks alone, so any subset up to `limit` is legal.
     if limit >= 2 && chosen.count + optional.len() >= 2 {
         let take = (limit - chosen.count).min(optional.len());
-        optional.sort_unstable_by_key(|a| std::cmp::Reverse(a.0));
+        vellum_kernel::sorting::by_key(&mut optional, |a| std::cmp::Reverse(a.0));
         let added: u16 = optional.iter().take(take).map(|&(r, _)| u16::from(r)).sum();
         consider(chosen.obeyed + added);
     }

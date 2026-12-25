@@ -53,6 +53,7 @@ pub fn pay<L: Layout>(
     plan: PlanRef<'_, L>,
     paying: Paying<L>,
 ) -> Result<[L::Mana; KINDS], Full> {
+    let cost = L::payment_cost(cost);
     let sources = Sources::of(s, t, player, exclude, paying)?;
     pay_from_sources(s, t, sink, player, cost, &sources, plan, paying)
 }
@@ -70,6 +71,7 @@ pub(crate) fn pay_from_sources<L: Layout>(
     plan: PlanRef<'_, L>,
     paying: Paying<L>,
 ) -> Result<[L::Mana; KINDS], Full> {
+    let cost = L::payment_cost(cost);
     sink.together();
     let paid = pay_whole(s, t, sink, player, cost, sources, plan, paying);
     sink.apart();
@@ -413,8 +415,9 @@ pub(super) fn human_taps<L: Layout>(
     n: u8,
 ) -> Result<L::Queue<L::Slot, 64>, Full> {
     let mut v = s.mana_payment_sources(members, count)?;
-    v.as_mut_slice()
-        .sort_by_key(|&m| s.derived(m).types.intersects(Types::CREATURE));
+    vellum_kernel::sorting::by_key(v.as_mut_slice(), |&m| {
+        s.derived(m).types.intersects(Types::CREATURE)
+    });
     while v.len() > usize::from(n) {
         v.pop();
     }

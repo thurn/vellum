@@ -211,7 +211,7 @@ pub fn defender_stops<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> 
 #[cold]
 #[inline(never)]
 fn ignores_defender<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, of_kind: Rules) -> bool {
-    any_rule_in_force(s, t, slot, of_kind, |_, _, _| true)
+    any_rule_in_force(s, t, slot, of_kind, &mut |_, _, _| true)
 }
 
 /// Whether `visit` says yes of any rule of `of_kind` in force on `creature`, with the player
@@ -227,7 +227,7 @@ pub(crate) fn any_rule_in_force<L: Layout>(
     t: &GameTable,
     creature: L::Slot,
     of_kind: Rules,
-    mut visit: impl FnMut(Governed, Seat, &Words) -> bool,
+    visit: &mut dyn FnMut(Governed, Seat, &Words) -> bool,
 ) -> bool {
     let own = combat_rules_on(s, t, creature).common(of_kind);
     if !own.is_empty() {

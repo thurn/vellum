@@ -77,7 +77,7 @@ pub(super) fn refusal<L: Layout>(
             costs,
             From::Priority,
             0,
-            || *prohibited = true,
+            prohibited,
         ) else {
             return Ok(None);
         };

@@ -116,7 +116,7 @@ pub(super) fn list_static<L: Layout>(
         // layer applies is named by the ability that says it. The card table refuses a
         // granted ability with one (`Unapplied::GrantedAmount`).
         Ok(
-            match LayerChange::resolve(modification, t, you, &words, || s.chosen(slot))? {
+            match LayerChange::resolve(modification, t, you, &words, &|| s.chosen(slot))? {
                 vellum_kernel::effects::Resolved::Apply(LayerChange::Grant(index, words)) => {
                     let grant = crate::state::GrantRef::<L>::on_face(t, on.source, on.face, index);
                     Some(LayerChange::Grant(grant.grant, words))

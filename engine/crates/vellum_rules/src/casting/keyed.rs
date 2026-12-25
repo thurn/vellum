@@ -53,7 +53,7 @@ pub(super) fn offered<const GRAVEYARD: bool>(
     keyword: CostKeyword,
     face: &Face,
     alternative: bool,
-    meets_condition: impl Fn(&crate::card::Condition) -> bool,
+    meets_condition: &dyn Fn(&crate::card::Condition) -> bool,
 ) -> bool {
     let zone_holds = match keyword.zone() {
         // Jump-start: "if the resulting spell is an instant or sorcery spell". Mayhem casts

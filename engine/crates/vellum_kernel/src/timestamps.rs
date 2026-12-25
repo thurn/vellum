@@ -44,7 +44,7 @@ impl<L: Layout> State<L> {
             debug_assert_eq!(self.object(slot).zone, crate::state::Zone::Battlefield);
             *timestamp = self.object(slot).timestamp;
         }
-        timestamps.sort_unstable();
+        crate::sorting::sort(timestamps);
         for (&timestamp, &slot) in timestamps.iter().zip(order) {
             self.object_mut(slot).timestamp = timestamp;
         }
@@ -68,7 +68,7 @@ impl<L: Layout> State<L> {
         live.extend(self.counters.timestamps_mut().map(|t| *t));
         // A source holds its effects by their timestamps, which are numbered with them.
         live.extend(self.memos.held_timestamps_mut().map(|t| t.get()));
-        live.sort_unstable();
+        crate::sorting::sort(&mut live);
         live.dedup();
         let rank = |timestamp: u16| {
             u16::try_from(live.partition_point(|&t| t < timestamp))

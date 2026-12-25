@@ -183,7 +183,7 @@ fn adjusted_hand<L: Layout>(
             ordered.push((effect.timestamp, id, 1, None));
         }
     }
-    ordered.sort_by_key(|&(timestamp, ..)| timestamp);
+    vellum_kernel::sorting::by_key(&mut ordered, |&(timestamp, ..)| timestamp);
     // None while there is no maximum.
     let mut size = Some(i128::from(normal));
     for (_, id, copies, source) in ordered {

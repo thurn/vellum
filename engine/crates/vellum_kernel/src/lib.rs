@@ -767,6 +767,7 @@ pub mod rng;
 pub mod rule_changes;
 mod seating;
 mod sideboard;
+pub mod sorting;
 mod stack;
 pub mod stacks;
 pub mod state;

@@ -37,7 +37,7 @@ pub(crate) fn match_control_changes<L: Layout>(
             s,
             t,
             EventKind::ControlChanged,
-            |s, trigger, mut of, words| {
+            &mut |s, trigger, mut of, words| {
                 let before = changes
                     .iter()
                     .find(|(changed, ..)| of.source == Some(*changed));

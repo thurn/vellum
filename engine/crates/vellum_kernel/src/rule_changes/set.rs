@@ -64,14 +64,27 @@ impl Rules {
 
     /// Its rule changes, in the order the game numbered them.
     #[inline]
-    pub fn iter(self) -> impl Iterator<Item = RuleId> {
-        let mut left = self.0;
-        std::iter::from_fn(move || {
-            (left != 0).then(|| {
-                let id = u8::try_from(left.trailing_zeros()).expect("a rule bit fits in u8");
-                left &= left - 1;
-                RuleId(id)
-            })
-        })
+    pub fn iter(self) -> RuleIds {
+        RuleIds(self)
+    }
+}
+
+/// The rule changes of a [`Rules`], in the order the game numbered them. A named type rather
+/// than a closure, so that the adapters over it are named by it alone and compile sooner.
+#[derive(Clone)]
+pub struct RuleIds(Rules);
+
+impl Iterator for RuleIds {
+    type Item = RuleId;
+
+    #[inline]
+    fn next(&mut self) -> Option<RuleId> {
+        let left = self.0.0;
+        if left == 0 {
+            return None;
+        }
+        let id = u8::try_from(left.trailing_zeros()).expect("a rule bit fits in u8");
+        self.0.0 = left & (left - 1);
+        Some(RuleId(id))
     }
 }

@@ -16,6 +16,7 @@ pub use vellum_kernel::event::{
 
 pub use crate::replacement::entry_choice::EntryChange;
 pub use crate::zones::tokens::TokenEntry;
+use vellum_kernel::stacks::TokenMultiplicity;
 use vellum_kernel::{Attachment, mutate::Arrival, reference::Permanent};
 
 use crate::bitboard::Bitboard;
@@ -407,8 +408,14 @@ fn move_batch_with_reasons<L: Layout, const SHARED: bool>(
     if !SHARED && cfg!(debug_assertions) {
         assert_none_taken(s, objects);
     }
-    // Moving one object needs neither sorting nor scratch space for a full batch.
-    if let Some(slot) = objects.sole() {
+    // Moving one object needs neither sorting nor scratch space for a full batch. Only a game
+    // with a shared library moves with `SHARED`, so there one object goes the way a batch does,
+    // which saves compiling the pipeline once more for each layout.
+    // A `Large` game's queues have no fixed room to save, so it goes that way too.
+    if !SHARED
+        && !L::Multiplicity::SUPPORTED
+        && let Some(slot) = objects.sole()
+    {
         return move_ordered::<L, 1, SHARED>(s, t, sink, &[slot], to, place, reasons, entry);
     }
     let ordered = s.in_game_order(t, objects)?;
@@ -560,6 +567,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         Ok(prepared)
     };
     if N > 1
+        && ordered.len() > 1
         && to == Zone::Battlefield
         && entry.controller.is_none()
         && t.can(Capability::ChoosesAsEnters)

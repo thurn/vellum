@@ -262,12 +262,11 @@ impl Castings {
     }
 
     /// The options `face` lists that it has, in the face's order, and none an effect gives.
-    pub fn listed(self, face: &Face) -> impl Iterator<Item = CastingOption> + use<'_> {
-        face.casting
-            .iter()
-            .enumerate()
-            .filter(move |&(i, _)| i < Castings::MOST && self.0 & (1 << i) != 0)
-            .map(|(_, &o)| o)
+    pub fn listed(self, face: &Face) -> Listed<'_> {
+        Listed {
+            costs: self,
+            options: face.casting.iter().take(Castings::MOST).enumerate(),
+        }
     }
 
     /// Everything the cast pays: the options `face` lists ([`Castings::listed`]), and then
@@ -278,15 +277,15 @@ impl Castings {
     /// ([`KeyedGrant::option`]),
     /// one of `grants`, the game's.
     #[inline]
-    pub fn paid<'a>(
-        self,
-        face: &'a Face,
-        grants: &'a KeyedGrants,
-    ) -> impl Iterator<Item = CastingOption> + use<'a> {
-        // Nearly every cast pays no given option, so its iterator only finds this range empty.
-        let given = if self.pays_given() { 2 } else { 0 };
-        self.listed(face)
-            .chain((0..given).filter_map(move |i| self.given(i, face, grants)))
+    pub fn paid<'a>(self, face: &'a Face, grants: &'a KeyedGrants) -> Paid<'a> {
+        Paid {
+            listed: self.listed(face),
+            // Nearly every cast pays no given option, so its iterator only finds this range
+            // empty.
+            given: 0..if self.pays_given() { 2 } else { 0 },
+            face,
+            grants,
+        }
     }
 
     /// The options an effect gives the cast, by place: the granted escape, mayhem, harmonize,
@@ -376,6 +375,55 @@ impl Castings {
             kinds = kinds.with(kind);
         }
         kinds
+    }
+}
+
+/// The options of a face that a cast has ([`Castings::listed`]).
+#[derive(Clone)]
+pub struct Listed<'a> {
+    costs: Castings,
+    options: std::iter::Enumerate<std::iter::Take<std::slice::Iter<'a, CastingOption>>>,
+}
+
+impl Iterator for Listed<'_> {
+    type Item = CastingOption;
+
+    #[inline]
+    fn next(&mut self) -> Option<CastingOption> {
+        for (i, &option) in self.options.by_ref() {
+            if self.costs.0 & (1 << i) != 0 {
+                return Some(option);
+            }
+        }
+        None
+    }
+}
+
+/// Everything a cast pays ([`Castings::paid`]).
+#[derive(Clone)]
+pub struct Paid<'a> {
+    listed: Listed<'a>,
+    /// The places of the options an effect gives that are not yet read ([`Castings::given`]).
+    given: std::ops::Range<u8>,
+    face: &'a Face,
+    grants: &'a KeyedGrants,
+}
+
+impl Iterator for Paid<'_> {
+    type Item = CastingOption;
+
+    #[inline]
+    fn next(&mut self) -> Option<CastingOption> {
+        if let Some(option) = self.listed.next() {
+            return Some(option);
+        }
+        for place in self.given.by_ref() {
+            let given = self.listed.costs.given(place, self.face, self.grants);
+            if given.is_some() {
+                return given;
+            }
+        }
+        None
     }
 }
 

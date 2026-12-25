@@ -98,7 +98,7 @@ fn parts<'a, L: Layout>(
                         s.chosen(slot)
                             .map(vellum_kernel::chosen::ChosenValue::relayout)
                     };
-                    let change = match LayerChange::resolve(modification, t, you, &words, chosen) {
+                    let change = match LayerChange::resolve(modification, t, you, &words, &chosen) {
                         Ok(vellum_kernel::effects::Resolved::Apply(change)) => change,
                         Ok(vellum_kernel::effects::Resolved::ReadInLayers) | Err(_) => {
                             let ability = AbilityIx::new(n);

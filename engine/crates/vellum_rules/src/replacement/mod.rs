@@ -434,12 +434,23 @@ pub(crate) fn statics<'a, L: Layout, T>(
     p: L::Slot,
     mut pick: impl FnMut(&'static Ability, &'static Replacement) -> Option<T> + 'a,
 ) -> impl Iterator<Item = (ObjectAbility, &'static Ability, T)> + 'a {
-    s.abilities(t, p).filter_map(move |(ability, a)| {
+    statics_unread(s, t, p).filter_map(move |(ability, a, r)| {
+        let picked = pick(a, r)?;
+        interpret::static_condition_holds(s, t, p, ability, a).then_some((ability, a, picked))
+    })
+}
+
+/// The replacement abilities [`statics`] reads, before their conditions are asked.
+fn statics_unread<'a, L: Layout>(
+    s: &'a State<L>,
+    t: &'a GameTable,
+    p: L::Slot,
+) -> impl Iterator<Item = (ObjectAbility, &'static Ability, &'static Replacement)> + 'a {
+    s.abilities(t, p).filter_map(|(ability, a)| {
         if matches!(ability, ObjectAbility::Granted(_)) {
             return None;
         }
-        let picked = pick(a, a.replacement()?)?;
-        interpret::static_condition_holds(s, t, p, ability, a).then_some((ability, a, picked))
+        Some((ability, a, a.replacement()?))
     })
 }
 
@@ -485,14 +496,28 @@ pub(crate) fn replacements<'a, L: Layout, T: 'a>(
     kind: ReplacementKind,
     pick: impl Fn(L::Slot, &'static Ability, &'static Replacement) -> Option<T> + Copy + 'a,
 ) -> impl Iterator<Item = (L::Slot, ObjectAbility, &'static Ability, T)> + 'a {
-    s.battlefield()
+    let printed = s
+        .battlefield()
         .iter()
-        .copied()
-        .filter(move |&p| may_replace(s, t, p, kind))
-        .flat_map(move |p| {
-            statics(s, t, p, move |a, r| pick(p, a, r))
-                .map(move |(ability, a, picked)| (p, ability, a, picked))
-        })
+        .filter(move |&&p| may_replace(s, t, p, kind))
+        .flat_map(move |&p| statics_unread(s, t, p).map(move |(ability, a, r)| (p, ability, a, r)));
+    OneAtATime(printed).filter_map(move |(p, ability, a, r)| {
+        let picked = pick(p, a, r)?;
+        interpret::static_condition_holds(s, t, p, ability, a).then_some((p, ability, a, picked))
+    })
+}
+
+/// An iterator that offers only `next` of the one it holds. The standard library's adapters
+/// compile their loops again for every closure passed to them, through every adapter inside.
+/// Behind this type the inner adapters are compiled once for all callers.
+struct OneAtATime<I>(I);
+
+impl<I: Iterator> Iterator for OneAtATime<I> {
+    type Item = I::Item;
+
+    fn next(&mut self) -> Option<I::Item> {
+        self.0.next()
+    }
 }
 
 /// Whether `spell`, about to move to `to`, is exiled instead by an entry of the Effects store

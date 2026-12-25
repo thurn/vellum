@@ -457,7 +457,7 @@ pub(in crate::mana) fn amount_alternatives<L: Layout>(
     if more || groups[1].1 == 0 {
         return None;
     }
-    groups.sort_by_key(|g| g.1);
+    vellum_kernel::sorting::by_key(&mut groups, |g| g.1);
     Some(groups)
 }
 

@@ -1036,11 +1036,11 @@ fn a_fixed_base_power_above_i8_max_widens_instead_of_clamping() {
     let change = Modification::SetBasePt(&Amount::Fixed(200), &Amount::Fixed(1));
     let words = &Words::NONE;
     assert_eq!(
-        LayerChange::<crate::facade::layout::Small>::resolve(change, &t, Seat::P0, words, || None),
+        LayerChange::<crate::facade::layout::Small>::resolve(change, &t, Seat::P0, words, &|| None),
         Err(Full::here())
     );
     assert_eq!(
-        LayerChange::<Large>::resolve(change, &t, Seat::P0, words, || None),
+        LayerChange::<Large>::resolve(change, &t, Seat::P0, words, &|| None),
         Ok(Resolved::Apply(LayerChange::SetBasePt(200, 1)))
     );
 }

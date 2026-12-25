@@ -141,7 +141,7 @@ pub(in crate::mana) fn manual_can_spend_after<
             )?)
     };
     let mut rest = remaining;
-    let paid = pay_unit_keeping(&mut rest, color.index(), keeps)?;
+    let paid = pay_unit_keeping(&mut rest, color.index(), &mut { keeps })?;
     debug_assert!(paid, "the unit helps, so it pays part of the cost");
     keeps(rest)
 }

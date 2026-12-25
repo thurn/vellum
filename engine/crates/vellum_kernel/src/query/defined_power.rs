@@ -28,6 +28,9 @@ use crate::state::{ObjectRef, State, ZoneKey};
 use crate::static_ability::{GraveyardScope, HandScope, exiled_you_own, graveyard_cards};
 use crate::table::{Capability, GameTable};
 
+/// Reads an amount for the card in a slot, for a player if it names one, through text changes.
+type CardAmount<'a, L> = &'a dyn Fn(<L as Layout>::Slot, &Amount, Option<Seat>, &Words) -> usize;
+
 impl<L: Layout> State<L> {
     /// The power and toughness of the object in `slot`, which is not a permanent: its
     /// copiable values ([`State::copiable_pt`]), then what its characteristic-defining
@@ -40,7 +43,7 @@ impl<L: Layout> State<L> {
     #[inline]
     pub(crate) fn pt_elsewhere(&self, t: &GameTable, slot: L::Slot) -> (L::Pt, L::Pt) {
         if t.can(Capability::DefinesPt) {
-            self.trace_pt(t, slot, |_, _, _| {})
+            self.trace_pt(t, slot, &mut |_, _, _| {})
         } else {
             let (power, toughness) = self.copiable_pt(t, slot);
             (L::Pt::from(power), L::Pt::from(toughness))
@@ -55,11 +58,11 @@ impl<L: Layout> State<L> {
         &self,
         t: &GameTable,
         slot: L::Slot,
-        record: impl FnMut(vellum_card::Layer, L::Pt, L::Pt),
+        record: &mut dyn FnMut(vellum_card::Layer, L::Pt, L::Pt),
     ) -> (L::Pt, L::Pt) {
         let defined =
             |amount: &Amount, you, words: &Words| self.defined(t, slot, amount, you, words);
-        self.trace_pt_by(t, slot, defined, record)
+        self.trace_pt_by(t, slot, &defined, record)
     }
 
     /// [`State::trace_pt`] with each amount read by `defined`, for the object's owner through
@@ -68,8 +71,8 @@ impl<L: Layout> State<L> {
         &self,
         t: &GameTable,
         slot: L::Slot,
-        defined: impl Fn(&Amount, Option<Seat>, &Words) -> usize,
-        mut record: impl FnMut(vellum_card::Layer, L::Pt, L::Pt),
+        defined: &dyn Fn(&Amount, Option<Seat>, &Words) -> usize,
+        record: &mut dyn FnMut(vellum_card::Layer, L::Pt, L::Pt),
     ) -> (L::Pt, L::Pt) {
         let (power, toughness) = self.copiable_pt(t, slot);
         let (mut power, mut toughness) = (L::Pt::from(power), L::Pt::from(toughness));
@@ -384,7 +387,7 @@ impl<L: Layout> State<L> {
             .map(|slot| self.permanent_name(t, slot))
             .filter(|name| !name.is_empty())
             .collect();
-        names.sort_unstable();
+        crate::sorting::sort(&mut names);
         names.dedup();
         names.len()
     }
@@ -662,7 +665,7 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn exiled_power(&self, t: &GameTable, source: ObjectRef<L>) -> usize {
-        self.exiled_power_by(t, source, |slot, amount, you, words| {
+        self.exiled_power_by(t, source, &|slot, amount, you, words| {
             self.defined(t, slot, amount, you, words)
         })
     }
@@ -673,14 +676,16 @@ impl<L: Layout> State<L> {
         &self,
         t: &GameTable,
         source: ObjectRef<L>,
-        defined: impl Fn(L::Slot, &Amount, Option<Seat>, &Words) -> usize,
+        defined: CardAmount<'_, L>,
     ) -> usize {
         use crate::layout::Number as _;
         let total = (self.exiled_with(source).iter())
             .filter(|&slot| !self.object(slot).is_token())
             .map(|slot| {
                 let read = |amount: &Amount, you, words: &Words| defined(slot, amount, you, words);
-                self.trace_pt_by(t, slot, read, |_, _, _| {}).0.to_i64()
+                self.trace_pt_by(t, slot, &read, &mut |_, _, _| {})
+                    .0
+                    .to_i64()
             })
             .fold(0, i64::saturating_add);
         usize::try_from(total).unwrap_or(0)

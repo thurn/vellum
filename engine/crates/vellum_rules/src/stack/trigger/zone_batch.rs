@@ -38,7 +38,7 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
         s,
         t,
         EventKind::PutIntoGraveyard,
-        |s, trigger, of, words| {
+        &mut |s, trigger, of, words| {
             if !trigger.batched {
                 return Ok(());
             }
@@ -155,7 +155,7 @@ pub(crate) fn match_batched_entering<L: Layout>(
     t: &GameTable,
     arrived: &(impl Iterator<Item = (L::Slot, Zone)> + Clone),
 ) -> Result<(), Full> {
-    visit_kind(s, t, EventKind::Enters, |s, trigger, of, words| {
+    visit_kind(s, t, EventKind::Enters, &mut |s, trigger, of, words| {
         if !trigger.is_batched_entry() {
             return Ok(());
         }

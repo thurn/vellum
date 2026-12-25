@@ -64,7 +64,7 @@ pub(in crate::mana) fn plans<L: Layout>(
         Paying<L>,
     ),
     (greedy, by_outcome): (bool, bool),
-    accepted: &mut impl FnMut(PlanRef<'_, L>) -> bool,
+    accepted: &mut dyn FnMut(PlanRef<'_, L>) -> bool,
     sources: &Sources<L>,
     out: &mut RankedPlans<L>,
 ) -> Result<(), Full> {
@@ -175,7 +175,7 @@ pub(in crate::mana) fn each_plan<L: Layout>(
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
     sources: &Sources<L>,
     (by_outcome, has_plan): (bool, bool),
-    on_plan: &mut impl FnMut(Plan<L>, Sequence<L::Mana>) -> bool,
+    on_plan: &mut dyn FnMut(Plan<L>, Sequence<L::Mana>) -> bool,
 ) -> Result<(), Full> {
     let init_pool = s.player(player).mana().amounts();
     run_search(
@@ -219,7 +219,7 @@ fn run_search<L: Layout>(
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
     sources: &Sources<L>,
     (by_outcome, tap_alternatives, has_plan): (bool, bool, bool),
-    on_plan: &mut impl FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &mut bool) -> bool,
+    on_plan: OnPlan<'_, L>,
 ) -> Result<(), Full> {
     if sources.extras.is_empty() || !pays_as_counted(s, player, cost, sources)? {
         return Ok(());
@@ -292,12 +292,19 @@ fn run_search<L: Layout>(
     if ctx.full { Err(Full::here()) } else { Ok(()) }
 }
 
+/// What a search does with each candidate: the plan, its sequence, what it taps of the extras, and
+/// whether the results are full and whether to stop, which it sets. It says whether the candidate
+/// was accepted. A `dyn` function, so that the search is compiled once for each layout.
+type OnPlan<'a, L> = &'a mut dyn FnMut(
+    Plan<L>,
+    &mut Sequence<<L as Layout>::Mana>,
+    &Taps<L>,
+    &mut bool,
+    &mut bool,
+) -> bool;
+
 #[allow(clippy::struct_excessive_bools)] // Each is one independent fact about the search.
-struct PlanSearch<
-    'a,
-    L: Layout,
-    F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &mut bool) -> bool,
-> {
+struct PlanSearch<'a, L: Layout> {
     board: (&'a State<L>, &'a GameTable, Seat),
     /// Whether each candidate is tried on a copy of the board ([`recount::applies`]).
     recounts: bool,
@@ -309,7 +316,7 @@ struct PlanSearch<
     // The callback takes this sequence only when it accepts the candidate. The next
     // candidate can reuse the allocations of a rejected sequence.
     sequence: Sequence<L::Mana>,
-    on_plan: &'a mut F,
+    on_plan: OnPlan<'a, L>,
     /// Whether the walk may tap a class of a source's larger amount ([`Walk::new`]).
     tap_alternatives: bool,
     /// The most activations of each extra the payment has a use for ([`unlimited::counts`]).
@@ -364,9 +371,7 @@ fn judged_key<L: Layout>(key: &mut Vec<u64>, ch: &Chosen<L>, left: &[L::Mana; KI
     }
 }
 
-impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &mut bool) -> bool>
-    PlanSearch<'_, L, F>
-{
+impl<L: Layout> PlanSearch<'_, L> {
     fn done(&self) -> bool {
         self.stop || self.full
     }

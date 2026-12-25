@@ -225,7 +225,7 @@ fn cheapest_first<L: Layout>(
     spendable: Bitboard<L::Slot>,
 ) -> Vec<L::Slot> {
     let mut order: Vec<L::Slot> = spendable.sorted(|slot| slot).into_iter().collect();
-    order.sort_by_key(|&slot| {
+    vellum_kernel::sorting::by_key(&mut order, |&slot| {
         let mut moving = s
             .abilities(t, slot)
             .filter(|(_, a)| moves_its_source(a))
@@ -632,7 +632,7 @@ pub(super) fn decision<L: Layout>(
         .into_iter()
         .map(|slot| (amount(s, t, keyword, slot), slot))
         .collect();
-    by_power.sort_by_key(|&(power, _)| std::cmp::Reverse(power));
+    vellum_kernel::sorting::by_key(&mut by_power, |&(power, _)| std::cmp::Reverse(power));
     for (_, slot) in by_power {
         list.push(Opt::Object(slot))?;
     }

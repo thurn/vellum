@@ -509,7 +509,7 @@ pub(crate) fn pay_unit<N: UnsignedNumber, S: SymbolCount>(
 pub(super) fn pay_unit_keeping<N: UnsignedNumber, S: SymbolCount>(
     remaining: &mut ManaCost<N, S>,
     kind: usize,
-    keeps: impl FnMut(ManaCost<N, S>) -> Result<bool, Full>,
+    keeps: &mut dyn FnMut(ManaCost<N, S>) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     if colorless::may_take(remaining, kind) {
         return pay_colored_keeping(remaining, kind, keeps);
@@ -523,7 +523,7 @@ pub(super) fn pay_unit_keeping<N: UnsignedNumber, S: SymbolCount>(
 fn pay_colored_keeping<N: UnsignedNumber, S: SymbolCount>(
     remaining: &mut ManaCost<N, S>,
     kind: usize,
-    mut keeps: impl FnMut(ManaCost<N, S>) -> Result<bool, Full>,
+    keeps: &mut dyn FnMut(ManaCost<N, S>) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     for left in colorless::taking_one(*remaining) {
         if keeps(left)? {

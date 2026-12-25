@@ -49,7 +49,7 @@ pub(in crate::mana) fn pays_through_outlets<L: Layout>(
     paying: Paying<L>,
 ) -> Result<bool, Full> {
     if cost.has_other_ways() {
-        return crate::mana::monocolored::any(cost, |cost| {
+        return crate::mana::monocolored::any(cost, &mut |cost| {
             pays_through_outlets(s, t, player, cost, exclude, paying)
         });
     }

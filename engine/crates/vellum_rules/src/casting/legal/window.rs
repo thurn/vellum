@@ -14,7 +14,8 @@ use crate::table::{Capability, GameTable};
 use super::super::costs::{From, window_sets};
 use super::super::keyed::window_open;
 use super::copies::castable_def;
-use super::{Situation, Ways, refused_on_face};
+use super::refusal::refused_apart;
+use super::{Situation, Ways};
 
 /// Whether a priority decision of `player` may offer a sneak cast: a game with a sneak card,
 /// in the player's own declare blockers step. Inline, as every priority decision asks it.
@@ -89,7 +90,7 @@ pub(super) fn options<L: Layout, const TARGETS: bool>(
     let holds = |condition: &_| crate::interpret::holds_for(s, t, slot, player, condition);
     for costs in window_sets(face, in_own_hand, holds) {
         if ways.permitted(s, t, player, slot, face, costs)
-            && refused_on_face(
+            && refused_apart(
                 s,
                 t,
                 now,
@@ -100,7 +101,7 @@ pub(super) fn options<L: Layout, const TARGETS: bool>(
                 From::Priority,
                 ways.increase,
                 true,
-                || {},
+                &mut false,
             )
             .is_none()
         {
@@ -141,7 +142,7 @@ pub(super) fn refusal<L: Layout, const TARGETS: bool>(
         if !ways.permitted(s, t, player, slot, face, costs) {
             continue;
         }
-        let refused = refused_on_face(
+        let refused = refused_apart(
             s,
             t,
             now,
@@ -152,7 +153,7 @@ pub(super) fn refusal<L: Layout, const TARGETS: bool>(
             From::Priority,
             ways.increase,
             true,
-            || *prohibited = true,
+            prohibited,
         );
         // One cast that may be made is no refusal.
         super::keep_furthest(&mut most, refused?);

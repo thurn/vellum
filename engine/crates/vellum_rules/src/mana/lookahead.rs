@@ -494,7 +494,7 @@ pub(super) fn looking_ahead<L: Layout>(
     sources: &Sources<L>,
     kept: &mut Plans<L>,
     by_outcome: bool,
-    mut accepted: impl FnMut(PlanRef<'_, L>) -> bool,
+    accepted: &mut dyn FnMut(PlanRef<'_, L>) -> bool,
 ) -> Result<(), Full> {
     let ahead = ahead(s, t, player);
     let mut creatures: Taps<L> = Table::filled(0);

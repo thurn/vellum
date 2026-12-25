@@ -212,7 +212,7 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
         }
         let mut groups = self.groups(at, chosen);
         // The cheapest first, so that a payable choice is found soon.
-        groups.sort_by_key(|group| group.raise);
+        vellum_kernel::sorting::by_key(&mut groups, |group| group.raise);
         self.choose(at, &groups, need.left.into(), 0, chosen)
     }
 

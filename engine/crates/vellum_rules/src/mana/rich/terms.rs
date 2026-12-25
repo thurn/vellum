@@ -391,7 +391,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     // Of two abilities that make the same mana, a plan takes the first, so the one that takes
     // less life goes first.
     if special && activations.iter().any(|a| a.life != 0) {
-        activations.sort_by_key(|a| a.life);
+        vellum_kernel::sorting::by_key(activations, |a| a.life);
     }
     let key = s.definition(slot).key();
     // Permanents of one card with the same activations are one extra, though an effect such as

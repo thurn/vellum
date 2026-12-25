@@ -233,7 +233,7 @@ impl State<Large> {
             .map(|&slot| self.objects[slot.index()].timestamp)
             .chain(self.effects().iter().map(|e| e.timestamp))
             .collect();
-        live.sort_unstable();
+        crate::sorting::sort(&mut live);
         live.dedup();
         let _canonical = Canonical::begin(Names { incarnations, live });
         let mut h = WordHasher::new();

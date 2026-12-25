@@ -344,7 +344,7 @@ fn mono_capacity<L: Layout>(
 pub(super) fn each_pool_payment<N: UnsignedNumber>(
     pool: [N; KINDS],
     price: ManaCost,
-    f: &mut impl FnMut([u32; KINDS], [N; KINDS]) -> Result<bool, Full>,
+    f: &mut dyn FnMut([u32; KINDS], [N; KINDS]) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     let total = u32::try_from(price.total(0)).expect("printed price fits in u32");
     if total == 0 {
@@ -360,7 +360,7 @@ fn choose_pool_payment<N: UnsignedNumber>(
     left: u32,
     price: ManaCost,
     spend: &mut [u32; KINDS],
-    f: &mut impl FnMut([u32; KINDS], [N; KINDS]) -> Result<bool, Full>,
+    f: &mut dyn FnMut([u32; KINDS], [N; KINDS]) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     if left == 0 {
         if !amounts_pay(*spend, price) {

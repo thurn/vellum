@@ -277,6 +277,7 @@ impl<L: Layout> Funds<L> {
         cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
         exclude: Bitboard<L::Slot>,
     ) -> bool {
+        let cost = L::payment_cost(cost);
         debug_assert_eq!(cost.x, 0, "X is announced before payment");
         let excluded = exclude & self.slots;
         let pays = if excluded.is_empty() {
@@ -413,6 +414,7 @@ impl<L: Layout> Funds<L> {
         exclude: Bitboard<L::Slot>,
         paying: Paying<L>,
     ) -> bool {
+        let cost = L::payment_cost(cost);
         self.pays(s, t, cost, exclude)
             || (paying.reads_restrictions(t) && self.pays_restricted(s, t, cost, exclude, paying))
             || (self.may_have_rich
@@ -432,6 +434,7 @@ impl<L: Layout> Funds<L> {
         exclude: Bitboard<L::Slot>,
         paying: Paying<L>,
     ) -> bool {
+        let cost = L::payment_cost(cost);
         self.pays(s, t, cost, exclude)
             || (paying.reads_restrictions(t) && self.pays_restricted(s, t, cost, exclude, paying))
             || (self.may_have_rich
@@ -650,13 +653,14 @@ impl<L: Layout> Funds<L> {
         exclude: Bitboard<L::Slot>,
         paying: Paying<L>,
         objects: Bitboard<L::Slot>,
-        kinds: impl Fn(L::Slot) -> u8,
+        kinds: &dyn Fn(L::Slot) -> u8,
     ) -> bool {
+        let cost = L::payment_cost(cost);
         // Under Mana Flare, or with priced mana abilities, the units below cannot say what the
         // sources make: the rich path tries the payment in sequence.
         let rich = || {
             let player = self.player;
-            super::rich::pays_with_objects(s, t, player, cost, exclude, paying, objects, &kinds)
+            super::rich::pays_with_objects(s, t, player, cost, exclude, paying, objects, kinds)
         };
         // More restricted sources than a small layout holds, as in [`Funds::pays_restricted`].
         // In a game whose cards make no restricted mana the list is empty.

@@ -365,9 +365,17 @@ pub(super) fn life_refusal<L: Layout>(
     for costs in option_sets::<false>(def_face, true, || false, |_| false) {
         let costs = costs.with_free();
         let from = From::PriorityFree;
-        let refusal = checked(s, t, now, slot, face, costs, from, ways.increase, || {
-            *prohibited = true;
-        })?;
+        let refusal = checked(
+            s,
+            t,
+            now,
+            slot,
+            face,
+            costs,
+            from,
+            ways.increase,
+            prohibited,
+        )?;
         keep_furthest(&mut most, refusal);
     }
     most

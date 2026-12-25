@@ -348,7 +348,7 @@ pub(super) fn payable_with_substitutes<L: Layout>(
     t.can_either(Capability::PricedMana, Capability::ManaChanges)
         && mana::most_generic(cost) <= u64::from(most)
         && !(objects & s.in_zone(Zone::Battlefield)).is_empty()
-        && funds.pays_with_objects(s, t, cost, exclude, paying, objects, |_| 0)
+        && funds.pays_with_objects(s, t, cost, exclude, paying, objects, &|_| 0)
 }
 
 #[allow(clippy::too_many_arguments)]

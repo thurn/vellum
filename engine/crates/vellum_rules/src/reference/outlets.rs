@@ -615,9 +615,9 @@ fn outcome_matches(pool: &[u8], spare: &[u8], cost: ManaCost, target: &Outcome) 
         return reference_pays(pool, combined);
     }
     let mut sorted_pool = pool.to_vec();
-    sorted_pool.sort_unstable();
+    vellum_kernel::sorting::sort(&mut sorted_pool);
     let mut sorted_spare = spare.to_vec();
-    sorted_spare.sort_unstable();
+    vellum_kernel::sorting::sort(&mut sorted_spare);
     let pool_left_cost = ManaCost::new(0, target.pool);
     let spare_left_cost = ManaCost::new(0, target.spare);
     for left_pool in payments(&sorted_pool, pool_left_cost) {
@@ -663,8 +663,8 @@ impl<L: Layout> Brute<'_, L> {
         } else if reference_pays(&[pool.as_slice(), &spare].concat(), self.cost) {
             return Some(true);
         }
-        pool.sort_unstable();
-        spare.sort_unstable();
+        vellum_kernel::sorting::sort(&mut pool);
+        vellum_kernel::sorting::sort(&mut spare);
         if !self.seen.insert((
             status.to_vec(),
             counters.to_vec(),

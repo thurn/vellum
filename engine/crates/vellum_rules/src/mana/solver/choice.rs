@@ -241,7 +241,7 @@ impl<L: Layout> RankedPlans<L> {
     pub(super) fn rating(
         &mut self,
         index: usize,
-        rate: &mut impl FnMut(PlanRef<'_, L>) -> Rating,
+        rate: &mut dyn FnMut(PlanRef<'_, L>) -> Rating,
     ) -> Rating {
         *self.ratings.as_mut_slice()[index]
             .get_or_insert_with(|| rate(PlanRef::plain(&self.plans.entries.as_slice()[index])))
@@ -249,7 +249,7 @@ impl<L: Layout> RankedPlans<L> {
 
     pub(super) fn plain_ratings_saturated(
         &mut self,
-        rate: &mut impl FnMut(PlanRef<'_, L>) -> Rating,
+        rate: &mut dyn FnMut(PlanRef<'_, L>) -> Rating,
     ) -> bool {
         let plans = self.plans.entries.iter();
         plans
@@ -261,7 +261,7 @@ impl<L: Layout> RankedPlans<L> {
             })
     }
 
-    pub(super) fn rate_all(&mut self, rate: &mut impl FnMut(PlanRef<'_, L>) -> Rating) {
+    pub(super) fn rate_all(&mut self, rate: &mut dyn FnMut(PlanRef<'_, L>) -> Rating) {
         for (entry, rating) in self.plans.iter().zip(self.ratings.as_mut_slice()) {
             rating.get_or_insert_with(|| rate(entry));
         }

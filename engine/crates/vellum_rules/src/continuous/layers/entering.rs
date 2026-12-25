@@ -50,10 +50,26 @@ pub(crate) fn entered<L: Layout, R>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
-    mut entry: Entry<L>,
+    entry: Entry<L>,
     copied: Option<Copiable<L>>,
     read: impl FnOnce(&State<L>) -> R,
 ) -> Result<R, Full> {
+    let (mut read, mut found) = (Some(read), None);
+    with_entered(s, t, slot, entry, copied, &mut |copy| {
+        found = read.take().map(|read| read(copy));
+    })?;
+    Ok(found.expect("the copy is read once"))
+}
+
+/// [`entered`], compiled once for each layout and not for each `read`. It calls `read` once.
+fn with_entered<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    mut entry: Entry<L>,
+    copied: Option<Copiable<L>>,
+    read: &mut dyn FnMut(&State<L>),
+) -> Result<(), Full> {
     let mut copy = s.clone();
     let mut sink = Sink::off();
     if !copy.has_owner(slot) {
@@ -72,7 +88,8 @@ pub(crate) fn entered<L: Layout, R>(
         copy.enter_as_copy(permanent, values, Duration::Indefinite)?;
     }
     super::refresh(&mut copy, t, &mut sink)?;
-    Ok(read(&copy))
+    read(&copy);
+    Ok(())
 }
 
 /// The abilities of `face` that the object in `slot` would not have if it entered as

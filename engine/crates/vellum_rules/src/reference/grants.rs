@@ -65,8 +65,8 @@ pub(super) fn check_grants<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(),
             "granted abilities or their wording differ from the effects that grant them",
             Some(At::Slot(slot.index())),
         )?;
-        expected_lent.sort_unstable();
-        found_lent.sort_unstable();
+        vellum_kernel::sorting::sort(&mut expected_lent);
+        vellum_kernel::sorting::sort(&mut found_lent);
         check(
             found_lent == expected_lent,
             "lent abilities differ from the static abilities that lend them",

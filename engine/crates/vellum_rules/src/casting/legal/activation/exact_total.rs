@@ -57,7 +57,7 @@ pub(super) fn failure<L: Layout, const TARGETS: bool>(
             continue;
         }
         let aimed = (by_x.as_ref())
-            .is_none_or(|targets| targets.allows(x, &probe, |_| Ok(true)).unwrap_or(true));
+            .is_none_or(|targets| targets.allows(x, &probe, &mut |_| Ok(true)).unwrap_or(true));
         if !aimed {
             failure = Failure::Target;
         } else if activation_payable(s, t, now, slot, ability, a, x) {

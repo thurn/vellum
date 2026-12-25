@@ -100,6 +100,16 @@ Each of these checks explains itself when it fails.
   cast, the face a card enters with, a token's definition) carries
   `#[allow(clippy::disallowed_methods, reason = "...")]` on its function.
 
+## Keeping the engine quick to compile
+
+`vellum_engine` compiles the generic code of `vellum_kernel` and `vellum_rules`
+for both layouts, and it is the slowest crate to build. A function that takes
+`impl Fn` or `impl FnMut` is compiled again for every closure passed to it, with
+everything it passes that closure to. Take `&dyn Fn` or `&mut dyn FnMut` unless
+the count gate shows that the call is on the search's main path. Sort with
+`vellum_kernel::sorting`, which compiles much less code than the standard
+library's sorts do.
+
 ## Testing rules and cards
 
 - `just test-rust` runs the engine's tests: the workspace less the client's

@@ -118,7 +118,7 @@ fn gain<L: Layout>(
     let duration = lasting(duration, player);
     for &modification in modifications {
         if let Resolved::Apply(change) =
-            LayerChange::resolve(modification, t, player, &Words::NONE, || None)?
+            LayerChange::resolve(modification, t, player, &Words::NONE, &|| None)?
         {
             s.start_layer_on_spell(source, spell, change, duration)?;
         }

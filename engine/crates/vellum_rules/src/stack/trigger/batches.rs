@@ -80,7 +80,7 @@ pub(crate) fn dealt_excess<L: Layout>(
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 fn match_once<L: Layout>(s: &mut State<L>, t: &GameTable, e: &MatchedEvent<L>) -> Result<(), Full> {
     let mut visited = Vec::new();
-    visit_kind(s, t, e.kind(), |s, trigger, of, words| {
+    visit_kind(s, t, e.kind(), &mut |s, trigger, of, words| {
         visited.push(of);
         let alike = visited.iter().filter(|&seen| *seen == of).count();
         if s.fired_together(&of) >= alike

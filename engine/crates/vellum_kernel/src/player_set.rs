@@ -151,8 +151,8 @@ impl PlayerSet {
     /// order they come in, with a comment that says why. Players who act in turn take
     /// [`crate::State::players_in_turn_order`].
     #[inline]
-    pub fn in_seat_order(self) -> impl Iterator<Item = Seat> + Clone {
-        Members(u16::from(self.0)).map(|i| Seat::ALL[i])
+    pub fn in_seat_order(self) -> Seats {
+        Seats(Members(u16::from(self.0)))
     }
 
     /// Feeds `h` what an array of one flag for each of the first two seats fed, then the set
@@ -182,6 +182,19 @@ impl Iterator for Members {
         let i = self.0.trailing_zeros() as usize;
         self.0 &= self.0 - 1;
         Some(i)
+    }
+}
+
+/// The members of a [`PlayerSet`] by seat ([`PlayerSet::in_seat_order`]).
+#[derive(Clone)]
+pub struct Seats(Members);
+
+impl Iterator for Seats {
+    type Item = Seat;
+
+    #[inline]
+    fn next(&mut self) -> Option<Seat> {
+        self.0.next().map(|i| Seat::ALL[i])
     }
 }
 

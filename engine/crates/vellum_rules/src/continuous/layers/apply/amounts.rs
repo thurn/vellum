@@ -43,17 +43,18 @@ pub(super) fn defined<L: Layout>(
         // whose own ability defines its power counts what the layers so far have left.
         Amount::Power(Objects::ExiledWithThis) => {
             let full = std::cell::Cell::new(None);
-            let power = s.exiled_power_by(t, exiling(s, by, member), |card, amount, you, words| {
-                let owner = Reader {
-                    you: you.expect("a card in exile has an owner"),
-                    words: *words,
-                    at: None,
-                };
-                defined(s, t, amount, owner, Some(card)).unwrap_or_else(|error| {
-                    full.set(Some(error));
-                    0
-                })
-            });
+            let power =
+                s.exiled_power_by(t, exiling(s, by, member), &|card, amount, you, words| {
+                    let owner = Reader {
+                        you: you.expect("a card in exile has an owner"),
+                        words: *words,
+                        at: None,
+                    };
+                    defined(s, t, amount, owner, Some(card)).unwrap_or_else(|error| {
+                        full.set(Some(error));
+                        0
+                    })
+                });
             full.get().map_or(Ok(power), Err)?
         }
         Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis) => {

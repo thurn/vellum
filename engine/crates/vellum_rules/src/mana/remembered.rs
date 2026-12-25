@@ -496,7 +496,7 @@ fn restricted_ability<L: Layout>(
     player: Seat,
     slot: L::Slot,
     d: &Derived<L>,
-    wanted: impl Fn(ObjectAbility, &vellum_card::Ability) -> bool,
+    wanted: &dyn Fn(ObjectAbility, &vellum_card::Ability) -> bool,
 ) -> Option<(ObjectAbility, &'static vellum_card::Ability)> {
     if !may_have_restricted(s, t, slot) || !can_tap(s, player, slot, d) {
         return None;
@@ -534,7 +534,7 @@ pub(super) fn restricted_kinds<L: Layout>(
 ) -> u8 {
     let kinds = std::cell::Cell::new(0);
     // Accepts none, so that every ability is asked.
-    let none = restricted_ability(s, t, player, slot, d, |_, a| {
+    let none = restricted_ability(s, t, player, slot, d, &|_, a| {
         kinds.set(kinds.get() | a.produces().colors);
         false
     });
@@ -551,7 +551,7 @@ fn paying_ability<L: Layout>(
     slot: L::Slot,
     d: &Derived<L>,
     paying: &Paying<L>,
-    wanted: impl Fn(&vellum_card::Ability) -> bool,
+    wanted: &dyn Fn(&vellum_card::Ability) -> bool,
 ) -> Option<(ObjectAbility, &'static vellum_card::Ability)> {
     if t.can(Capability::SeveralRestrictedAbilities) {
         let accepted = |_: ObjectAbility, a: &vellum_card::Ability| {
@@ -559,11 +559,11 @@ fn paying_ability<L: Layout>(
                 && (a.spend().and_then(|r| t.restriction_id(r)))
                     .is_some_and(|id| paying.accepts(s, t, id, chosen_type(s, slot)))
         };
-        if let Some(found) = restricted_ability(s, t, player, slot, d, accepted) {
+        if let Some(found) = restricted_ability(s, t, player, slot, d, &accepted) {
             return Some(found);
         }
     }
-    restricted_ability(s, t, player, slot, d, |_, a| wanted(a))
+    restricted_ability(s, t, player, slot, d, &|_, a| wanted(a))
 }
 
 /// The sources of restricted mana a [`Small`] payment considers. One past it is [`Full`].
@@ -580,7 +580,7 @@ pub(super) fn restricted_of_slot<L: Layout>(
     d: &Derived<L>,
     paying: &Paying<L>,
 ) -> Option<Restricted<L>> {
-    let (_, a) = paying_ability(s, t, player, slot, d, paying, |_| true)?;
+    let (_, a) = paying_ability(s, t, player, slot, d, paying, &|_| true)?;
     Some(restricted_info(s, t, slot, a))
 }
 
@@ -618,7 +618,7 @@ pub(crate) fn restricted_sources<L: Layout>(
         if !may_have_restricted(s, t, slot) || locked.stops(slot, d) {
             continue;
         }
-        let Some((first, a)) = restricted_ability(s, t, player, slot, d, |_, _| true) else {
+        let Some((first, a)) = restricted_ability(s, t, player, slot, d, &|_, _| true) else {
             continue;
         };
         out.push(restricted_info(s, t, slot, a))?;
@@ -649,7 +649,7 @@ fn several_more<L: Layout>(
                 .skip(1)
                 .any(|(later, _)| later == ability)
         };
-        let Some((ability, a)) = restricted_ability(s, t, player, slot, d, after) else {
+        let Some((ability, a)) = restricted_ability(s, t, player, slot, d, &after) else {
             return Ok(());
         };
         out.push(restricted_info(s, t, slot, a))?;
@@ -698,7 +698,7 @@ pub(super) fn makes<L: Layout>(
     }
     let slot = permanent.slot();
     let player = s.controller(slot);
-    paying_ability(s, t, player, slot, s.derived(slot), paying, |a| {
+    paying_ability(s, t, player, slot, s.derived(slot), paying, &|a| {
         a.produces().includes(color)
     })
 }
@@ -715,7 +715,7 @@ pub(super) fn taps_beside_sacrifice<L: Layout>(
     paying: Option<&Paying<L>>,
 ) -> bool {
     restricted_beside_sacrifice(s, t, slot)
-        && restricted_ability(s, t, s.controller(slot), slot, s.derived(slot), |_, a| {
+        && restricted_ability(s, t, s.controller(slot), slot, s.derived(slot), &|_, a| {
             a.produces().includes(color)
                 && paying.is_none_or(|paying| {
                     (a.spend().and_then(|r| t.restriction_id(r)))

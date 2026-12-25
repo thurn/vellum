@@ -131,7 +131,7 @@ impl<'a, L: Layout> XTargets<'a, L> {
         {
             starts.extend(least + 1..=last);
         }
-        starts.sort_unstable();
+        vellum_kernel::sorting::sort(&mut starts);
         starts.dedup();
         starts
     }
@@ -143,11 +143,11 @@ impl<'a, L: Layout> XTargets<'a, L> {
         &self,
         least: u8,
         probe: &CastProbe,
-        mut refused: impl FnMut(u64, Raise) -> Option<Refusal<L>>,
+        refused: &mut dyn FnMut(u64, Raise) -> Option<Refusal<L>>,
     ) -> Option<Refusal<L>> {
         let mut reason = Refusal::Target;
         for x in self.boundaries(u64::from(least)) {
-            match self.allows(x, probe, |raise| {
+            match self.allows(x, probe, &mut |raise| {
                 if let Some(failure) = refused(x, raise) {
                     reason = failure;
                     return Ok(false);
@@ -171,7 +171,7 @@ impl<'a, L: Layout> XTargets<'a, L> {
         &self,
         x: u64,
         probe: &CastProbe,
-        mut pays: impl FnMut(Raise) -> Result<bool, Full>,
+        pays: &mut dyn FnMut(Raise) -> Result<bool, Full>,
     ) -> Result<bool, Full> {
         let Self {
             s,
@@ -199,7 +199,7 @@ impl<'a, L: Layout> XTargets<'a, L> {
             return Ok(false);
         }
         if self.priced {
-            costs::some_payable(s, t, Some(ability), face, player, itself, x, &mut pays)
+            costs::some_payable(s, t, Some(ability), face, player, itself, x, pays)
         } else {
             pays(Raise::NONE)
         }

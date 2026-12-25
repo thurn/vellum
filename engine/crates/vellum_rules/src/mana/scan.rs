@@ -52,6 +52,7 @@ impl<'a, L: Layout> Scan<'a, L> {
         &self,
         cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
     ) -> Result<bool, Full> {
+        let cost = L::payment_cost(cost);
         payable_from(
             &self.sources,
             self.s,
@@ -69,10 +70,11 @@ impl<'a, L: Layout> Scan<'a, L> {
         cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
         greedy: bool,
     ) -> Result<Plans<L>, Full> {
+        let cost = L::payment_cost(cost);
         let (s, t, player) = (self.s, self.t, self.player);
         let (none, paying) = (Bitboard::EMPTY, self.paying);
         super::plans_matching(s, t, player, &mut { cost }, none, paying, |cost| {
-            plans_from::<L, false, false>(
+            plans_from(
                 &self.sources,
                 s,
                 t,
@@ -82,7 +84,8 @@ impl<'a, L: Layout> Scan<'a, L> {
                 none,
                 greedy,
                 paying,
-                |_, _| Ok(true),
+                (false, false),
+                &mut |_, _| Ok(true),
             )
         })
     }
@@ -109,6 +112,7 @@ pub fn plans<L: Layout>(
     greedy: bool,
     paying: Paying<L>,
 ) -> Result<Plans<L>, Full> {
+    let cost = L::payment_cost(cost);
     plans_accepting::<L, false, false>(s, t, sink, player, cost, exclude, greedy, paying, |_, _| {
         Ok(true)
     })
@@ -128,10 +132,21 @@ pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: boo
     exclude: Bitboard<L::Slot>,
     greedy: bool,
     paying: Paying<L>,
-    accept: impl FnMut(&Sources<L>, PlanRef<'_, L>) -> Result<bool, Full>,
+    mut accept: impl FnMut(&Sources<L>, PlanRef<'_, L>) -> Result<bool, Full>,
 ) -> Result<Plans<L>, Full> {
+    let cost = L::payment_cost(cost);
     let sources = Sources::of(s, t, player, exclude, paying)?;
-    plans_from::<L, CHECK, CHECK_ALL>(
-        &sources, s, t, sink, player, cost, exclude, greedy, paying, accept,
+    plans_from(
+        &sources,
+        s,
+        t,
+        sink,
+        player,
+        cost,
+        exclude,
+        greedy,
+        paying,
+        (CHECK, CHECK_ALL),
+        &mut accept,
     )
 }

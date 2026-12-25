@@ -189,7 +189,7 @@ pub(super) fn creatures_pay<L: Layout>(
     spent: Bitboard<L::Slot>,
     paying: mana::Paying<L>,
 ) -> bool {
-    funds.pays_with_objects(s, t, cost, spent, paying, able & !spent, |_| ANY_COLOR)
+    funds.pays_with_objects(s, t, cost, spent, paying, able & !spent, &|_| ANY_COLOR)
 }
 
 /// Whether `player` can pay `cost` for casting the card in `slot` as its face `face`, a spell
@@ -212,7 +212,7 @@ pub(super) fn convoke_pays<L: Layout>(
         return supply.pays(cost);
     }
     let paying = mana::Paying::casting(s, t, slot, face);
-    funds.pays_with_objects(s, t, cost, Bitboard::EMPTY, paying, objects, kinds)
+    funds.pays_with_objects(s, t, cost, Bitboard::EMPTY, paying, objects, &kinds)
 }
 
 /// Whether these creatures or artifacts can pay the rest without mana.
@@ -388,7 +388,7 @@ pub(super) fn options<L: Layout>(
                 spent | Bitboard::single(slot),
                 paying,
                 able,
-                kinds,
+                &kinds,
             )
         }
     };

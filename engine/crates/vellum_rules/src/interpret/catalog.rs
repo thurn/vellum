@@ -51,18 +51,18 @@ pub(crate) fn entering_page<L: Layout>(
             player,
             kind,
             (Prompt::new(kind.purpose()), about),
-            |_| true,
+            &|_| true,
             start,
         ),
         Some(&filter) if kind == ChosenKind::CardType => {
             let prompt = Prompt::new(kind.purpose());
             let keep = |n| card_type_passes(filter, CARD_TYPES[usize::from(n)].0);
-            page(t, player, kind, (prompt, about), keep, start)
+            page(t, player, kind, (prompt, about), &keep, start)
         }
         Some(&filter) => {
             let prompt = Prompt::new(Purpose::CardNameOfKind);
             let keep = |n| crate::interpret::named::card_kind_passes(t, filter, n, player);
-            page(t, player, kind, (prompt, about), keep, start)
+            page(t, player, kind, (prompt, about), &keep, start)
         }
     }
 }
@@ -81,6 +81,37 @@ pub(crate) fn card_type_passes(filter: Filter, card_type: Types) -> bool {
     }
 }
 
+/// The numbers of the values a question offers, in the order it lists them. No catalog has more
+/// than one value for each number, and [`ANOTHER`] is the last of a catalog that has it. The
+/// iterator that lists a catalog is compiled here alone, once for both layouts.
+struct Values {
+    numbers: [u8; 1 << u8::BITS],
+    len: usize,
+}
+
+impl Values {
+    /// The values of `kind` in the game of `t` that `keep` takes
+    /// ([`vellum_kernel::chosen::numbers`]).
+    #[inline(never)]
+    fn kept(t: &GameTable, kind: ChosenKind, keep: &dyn Fn(u8) -> bool) -> Self {
+        let mut values = Values {
+            numbers: [0; 1 << u8::BITS],
+            len: 0,
+        };
+        for n in vellum_kernel::chosen::numbers(t, kind) {
+            if keep(n) {
+                values.numbers[values.len] = n;
+                values.len += 1;
+            }
+        }
+        values
+    }
+
+    fn all(&self) -> &[u8] {
+        &self.numbers[..self.len]
+    }
+}
+
 /// The question that asks `player` for one of the values of `kind` that `keep` takes, by
 /// number, with `prompt`, about the objects `about`.
 pub(crate) fn decision_among<L: Layout>(
@@ -92,7 +123,7 @@ pub(crate) fn decision_among<L: Layout>(
     keep: impl Fn(u8) -> bool,
 ) -> Result<Decision<L>, Full> {
     let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    for n in ChosenValue::<L>::candidates(t, kind).filter(|&n| keep(n)) {
+    for &n in Values::kept(t, kind, &keep).all() {
         options.push(Opt::Number(L::Count::from(n)))?;
     }
     Ok(Decision::options(player, DecisionKind::ChooseObject, options, prompt).about(about))
@@ -115,24 +146,26 @@ pub(crate) fn page<L: Layout>(
     player: Seat,
     kind: ChosenKind,
     (prompt, about): (Prompt, Bitboard<L::Slot>),
-    keep: impl Fn(u8) -> bool,
+    keep: &dyn Fn(u8) -> bool,
     start: usize,
 ) -> Result<(Decision<L>, bool), Full> {
-    let values = || ChosenValue::<L>::candidates(t, kind).filter(|&n| n != ANOTHER && keep(n));
-    let another = ChosenValue::<L>::candidates(t, kind).any(|n| n == ANOTHER) && keep(ANOTHER);
-    let left = values().skip(start).count();
-    let more = another && left + 1 > OPTIONS;
+    let values = Values::kept(t, kind, keep);
+    let (values, another) = match values.all().split_last() {
+        Some((&ANOTHER, before)) => (before, true),
+        _ => (values.all(), false),
+    };
+    let left = values.get(start..).unwrap_or_default();
+    let more = another && left.len() + 1 > OPTIONS;
     if more && kind == ChosenKind::CardName {
-        let mut names = values().skip(start);
-        let offered = std::array::from_fn(|_| names.next().expect("a full catalog page"));
-        let page = CatalogPage::new(offered, names);
+        let (offered, names) = left.split_first_chunk().expect("a full catalog page");
+        let page = CatalogPage::new(*offered, names.iter().copied());
         return Ok((
             Decision::catalog_page(player, prompt, page).about(about),
             true,
         ));
     }
     let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    for n in values().skip(start).take(if more { PAGE } else { left }) {
+    for &n in &left[..if more { PAGE } else { left.len() }] {
         options.push(Opt::Number(L::Count::from(n)))?;
     }
     if another {

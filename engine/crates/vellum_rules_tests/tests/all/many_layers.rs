@@ -125,7 +125,7 @@ fn elk(t: &GameTable, s: &mut State, slot: Slot) {
         .iter()
         .map(|&m| {
             let vellum_kernel::effects::Resolved::Apply(change) =
-                LayerChange::resolve(m, t, you, &crate::facade::card::Words::NONE, || None)
+                LayerChange::resolve(m, t, you, &crate::facade::card::Words::NONE, &|| None)
                     .unwrap()
             else {
                 panic!("Elk modification resolves directly");

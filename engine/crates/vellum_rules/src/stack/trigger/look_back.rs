@@ -220,7 +220,7 @@ fn match_batched_leaving<L: Layout>(
         {
             continue;
         }
-        super::visit_kind(s, t, kind, |s, trigger, of, words| {
+        super::visit_kind(s, t, kind, &mut |s, trigger, of, words| {
             if !trigger.batched {
                 return Ok(());
             }
@@ -768,36 +768,41 @@ fn match_batched_leaving_graveyards<L: Layout>(
     if leaving.clone().next().is_none() {
         return Ok(());
     }
-    super::visit_kind(s, t, EventKind::LeavesGraveyard, |s, trigger, of, words| {
-        if !trigger.batched {
-            return Ok(());
-        }
-        let source = of.source.map(|source| source.slot);
-        for (slot, ..) in leaving.clone() {
-            let subject = MatchSubject {
-                state: s,
-                table: t,
-                subject: &trigger.subject,
-                source,
-                controller: of.controller.seat(),
-            };
-            let object = s.object_ref(slot);
-            let info = super::graveyard::departure(s, object, &trigger.whose, &subject, || {
-                words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
-            });
-            if let Some(info) = info
-                && super::zone_batch::queue_batched_zone_trigger(
-                    s,
-                    t,
-                    of,
-                    info,
-                    words,
-                    Caused::Otherwise,
-                )?
-            {
-                break;
+    super::visit_kind(
+        s,
+        t,
+        EventKind::LeavesGraveyard,
+        &mut |s, trigger, of, words| {
+            if !trigger.batched {
+                return Ok(());
             }
-        }
-        Ok(())
-    })
+            let source = of.source.map(|source| source.slot);
+            for (slot, ..) in leaving.clone() {
+                let subject = MatchSubject {
+                    state: s,
+                    table: t,
+                    subject: &trigger.subject,
+                    source,
+                    controller: of.controller.seat(),
+                };
+                let object = s.object_ref(slot);
+                let info = super::graveyard::departure(s, object, &trigger.whose, &subject, || {
+                    words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
+                });
+                if let Some(info) = info
+                    && super::zone_batch::queue_batched_zone_trigger(
+                        s,
+                        t,
+                        of,
+                        info,
+                        words,
+                        Caused::Otherwise,
+                    )?
+                {
+                    break;
+                }
+            }
+            Ok(())
+        },
+    )
 }

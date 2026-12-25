@@ -50,13 +50,31 @@ impl TargetPlace {
 /// Each of `targets`, a stack entry's, with its place, in the order they were chosen
 /// (see CR 601.2c).
 #[inline]
-pub fn placed<L: Layout>(
-    targets: &[Target<L>],
-) -> impl Iterator<Item = (TargetPlace, Target<L>)> + '_ {
-    targets
-        .iter()
-        .enumerate()
-        .map(|(i, &target)| (TargetPlace::new(i), target))
+pub fn placed<L: Layout>(targets: &[Target<L>]) -> Placed<'_, L> {
+    Placed {
+        targets: targets.iter().enumerate(),
+    }
+}
+
+/// A stack entry's targets with their places ([`placed`]).
+#[derive(Clone)]
+pub struct Placed<'a, L: Layout> {
+    targets: std::iter::Enumerate<std::slice::Iter<'a, Target<L>>>,
+}
+
+impl<L: Layout> Iterator for Placed<'_, L> {
+    type Item = (TargetPlace, Target<L>);
+
+    #[inline]
+    fn next(&mut self) -> Option<Self::Item> {
+        let (i, &target) = self.targets.next()?;
+        Some((TargetPlace::new(i), target))
+    }
+
+    #[inline]
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        self.targets.size_hint()
+    }
 }
 
 /// A set of the places of one stack entry's targets. It has no order of its own;

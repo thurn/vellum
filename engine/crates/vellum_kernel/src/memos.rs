@@ -116,6 +116,11 @@ impl<L: Layout> Memos<L> {
     /// Ends the entries `keep` refuses and says what that changed.
     #[inline]
     pub(crate) fn end(&mut self, keep: impl Fn(&Remembered<L>) -> bool) -> Ended {
+        self.end_refused(&keep)
+    }
+
+    /// [`Memos::end`], compiled once for each layout and not for each caller's `keep`.
+    fn end_refused(&mut self, keep: &dyn Fn(&Remembered<L>) -> bool) -> Ended {
         let mut done = Ended::default();
         let mut kinds = 0;
         self.entries.retain(|e| {

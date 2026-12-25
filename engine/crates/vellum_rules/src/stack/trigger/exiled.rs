@@ -45,71 +45,76 @@ pub(super) fn match_batched_exiles<L: Layout>(
     if exiled.clone().next().is_none() {
         return Ok(());
     }
-    super::visit_kind(s, t, EventKind::PutIntoExile, |s, trigger, of, words| {
-        let (TriggerEvent::PutIntoExile { from: zones }
-        | TriggerEvent::PermanentOrCardPutIntoExile { from: zones }) = trigger.event
-        else {
-            return Ok(());
-        };
-        let tokens = matches!(
-            trigger.event,
-            TriggerEvent::PermanentOrCardPutIntoExile { .. }
-        );
-        let source = of.source.map(|source| source.slot);
-        let matching = |s: &State<L>, slot: L::Slot, from: Zone| {
-            let subject = MatchSubject {
-                state: s,
-                table: t,
-                subject: &trigger.subject,
-                source,
-                controller: of.controller.seat(),
+    super::visit_kind(
+        s,
+        t,
+        EventKind::PutIntoExile,
+        &mut |s, trigger, of, words| {
+            let (TriggerEvent::PutIntoExile { from: zones }
+            | TriggerEvent::PermanentOrCardPutIntoExile { from: zones }) = trigger.event
+            else {
+                return Ok(());
             };
-            let (object, you) = (s.object_ref(slot), of.controller.seat());
-            zones.contains(from)
-                && (tokens || cards_of(s, slot).next().is_some())
-                && super::graveyard::owner(s, object, you, true)
-                    .is_some_and(|owner| is_for(&trigger.whose, owner, you))
-                && subject.matches(object, || {
-                    words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
-                })
-        };
-        let names_batch = super::ability(t, &of).names_exiled_batch();
-        for (slot, from) in exiled.clone() {
-            if !matching(s, slot, from) {
-                continue;
-            }
-            let object = s.object_ref(slot);
-            let mut info = TriggerInfo::new(Some(object), s.controller(slot), L::Count::ZERO);
-            if names_batch {
-                let mut cards = Bitboard::EMPTY;
-                for (slot, from) in exiled.clone() {
-                    if matching(s, slot, from) {
-                        cards_of(s, slot).for_each(|card| cards.insert(card));
-                    }
+            let tokens = matches!(
+                trigger.event,
+                TriggerEvent::PermanentOrCardPutIntoExile { .. }
+            );
+            let source = of.source.map(|source| source.slot);
+            let matching = |s: &State<L>, slot: L::Slot, from: Zone| {
+                let subject = MatchSubject {
+                    state: s,
+                    table: t,
+                    subject: &trigger.subject,
+                    source,
+                    controller: of.controller.seat(),
+                };
+                let (object, you) = (s.object_ref(slot), of.controller.seat());
+                zones.contains(from)
+                    && (tokens || cards_of(s, slot).next().is_some())
+                    && super::graveyard::owner(s, object, you, true)
+                        .is_some_and(|owner| is_for(&trigger.whose, owner, you))
+                    && subject.matches(object, || {
+                        words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
+                    })
+            };
+            let names_batch = super::ability(t, &of).names_exiled_batch();
+            for (slot, from) in exiled.clone() {
+                if !matching(s, slot, from) {
+                    continue;
                 }
-                // A group nothing comes to name, where the ability does not trigger after all,
-                // is forgotten at the next priority.
-                info = s.carry_arriving(info, cards)?;
+                let object = s.object_ref(slot);
+                let mut info = TriggerInfo::new(Some(object), s.controller(slot), L::Count::ZERO);
+                if names_batch {
+                    let mut cards = Bitboard::EMPTY;
+                    for (slot, from) in exiled.clone() {
+                        if matching(s, slot, from) {
+                            cards_of(s, slot).for_each(|card| cards.insert(card));
+                        }
+                    }
+                    // A group nothing comes to name, where the ability does not trigger after all,
+                    // is forgotten at the next priority.
+                    info = s.carry_arriving(info, cards)?;
+                }
+                let triggered = super::zone_batch::queue_batched_zone_trigger(
+                    s,
+                    t,
+                    of,
+                    info,
+                    words,
+                    Caused::Otherwise,
+                )?;
+                if triggered && let Some(permanent) = s.permanent(object) {
+                    s.record_last_known(permanent)?;
+                }
+                // Whether it triggers depends on nothing of the one object that matched, but an
+                // ability that carries the batch has claimed all of it already.
+                if triggered || names_batch {
+                    break;
+                }
             }
-            let triggered = super::zone_batch::queue_batched_zone_trigger(
-                s,
-                t,
-                of,
-                info,
-                words,
-                Caused::Otherwise,
-            )?;
-            if triggered && let Some(permanent) = s.permanent(object) {
-                s.record_last_known(permanent)?;
-            }
-            // Whether it triggers depends on nothing of the one object that matched, but an
-            // ability that carries the batch has claimed all of it already.
-            if triggered || names_batch {
-                break;
-            }
-        }
-        Ok(())
-    })
+            Ok(())
+        },
+    )
 }
 
 /// The cards that represent the object in `slot`: its own, and those under a merged permanent.

@@ -95,9 +95,7 @@ pub(super) fn cast<L: Layout>(
     let in_own_hand = zone == Zone::Hand && s.object(slot).owner() == Some(player);
     let mut most = land;
     let check = |face, costs, from, increase, banned: &mut bool| {
-        checked(s, t, now, slot, face, costs, from, increase, || {
-            *banned = true;
-        })
+        checked(s, t, now, slot, face, costs, from, increase, banned)
     };
     let meets_condition = |condition: &crate::card::Condition| {
         crate::interpret::holds_for(s, t, slot, player, condition)
@@ -233,7 +231,7 @@ pub(super) fn checked<L: Layout, const TARGETS: bool>(
     costs: Castings,
     from: From,
     increase: u8,
-    prohibited: impl FnOnce(),
+    prohibited: &mut bool,
 ) -> Option<Refusal<L>> {
     let face = s.copiable(slot).turned(t, face_index).face(t);
     // The free cost and its flash permission must come from the same rule (see CR 118.9a).
@@ -242,7 +240,7 @@ pub(super) fn checked<L: Layout, const TARGETS: bool>(
         && !face.types.intersects(Types::LAND)
         && free_as_instant(s, t, now.player, slot, face)
         && !rule_change::cast_only_as_sorcery(s, t, now.player, face);
-    refused_on_face(
+    refused_apart(
         s,
         t,
         now,
@@ -306,10 +304,41 @@ fn foretold_refusal<L: Layout, const TARGETS: bool>(
     }) {
         keep_furthest(
             &mut most,
-            checked(s, t, now, slot, f, costs, from, ways.increase, || {
-                *prohibited = true;
-            })?,
+            checked(s, t, now, slot, f, costs, from, ways.increase, prohibited)?,
         );
     }
     most
+}
+
+/// [`refused_on_face`] out of line, one copy for every caller but the priority decision's casts.
+/// It is inlined with everything it calls, so each caller that names it compiles the whole check
+/// again.
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+pub(super) fn refused_apart<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    slot: L::Slot,
+    face_index: FaceIx,
+    face: &'static Face,
+    costs: Castings,
+    from: From,
+    increase: u8,
+    timing_checked: bool,
+    prohibited: &mut bool,
+) -> Option<Refusal<L>> {
+    refused_on_face(
+        s,
+        t,
+        now,
+        slot,
+        face_index,
+        face,
+        costs,
+        from,
+        increase,
+        timing_checked,
+        prohibited,
+    )
 }

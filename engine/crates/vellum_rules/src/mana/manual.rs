@@ -136,6 +136,7 @@ pub fn manual_options<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCoun
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<L::Queue<ManualOption<L>, OPTIONS>, Full> {
+    let remaining = L::payment_cost(remaining);
     let options = list(
         s,
         t,
@@ -175,6 +176,7 @@ pub(crate) fn manual_candidates<L: Layout, N: vellum_kernel::UnsignedNumber, S: 
     paying: Paying<L>,
     prefer: Bitboard<L::Slot>,
 ) -> Result<L::Queue<ManualOption<L>, OPTIONS>, Full> {
+    let remaining = L::payment_cost(remaining);
     list(
         s,
         t,
@@ -241,7 +243,7 @@ fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
                 }
             };
             let mut rest = remaining;
-            let pays = pay_unit_keeping(&mut rest, kind, |rest| {
+            let pays = pay_unit_keeping(&mut rest, kind, &mut |rest| {
                 let mut after = pool;
                 after[kind] = after[kind]
                     .checked_add((c.amount - 1).into())
@@ -466,7 +468,7 @@ fn list_pool_options<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount
                     )?))
         };
         let mut rest = remaining;
-        let ok = !filtered || (pay_unit_keeping(&mut rest, kind, keeps)? && keeps(rest)?);
+        let ok = !filtered || (pay_unit_keeping(&mut rest, kind, &mut { keeps })? && keeps(rest)?);
         if ok {
             out.push(ManualOption::Pool(ManaColor::ALL[kind]))?;
         }
@@ -501,16 +503,11 @@ pub fn manual_pay<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     option: ManualOption<L>,
     paying: Paying<L>,
 ) -> Result<(ManaCost<N, S>, Option<ManaColor>), Full> {
-    manual_step::<L, N, S, true>(
-        s,
-        t,
-        sink,
-        player,
-        remaining,
-        option,
-        Bitboard::EMPTY,
-        paying,
-    )
+    let remaining = L::payment_cost(remaining);
+    let exclude = Bitboard::EMPTY;
+    let (left, color) =
+        manual_step::<L, _, _, true>(s, t, sink, player, remaining, option, exclude, paying)?;
+    Ok((L::unpaid_cost(left), color))
 }
 
 /// Pays a step of a standalone mana ability's price, keeping its own source unavailable
@@ -526,8 +523,9 @@ pub(super) fn manual_pay_price<L: Layout>(
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<ManaCost, Full> {
-    manual_step::<L, u8, u8, true>(s, t, sink, player, remaining, option, exclude, paying)
-        .map(|(left, _)| left)
+    let remaining = L::payment_cost(remaining);
+    manual_step::<L, _, _, true>(s, t, sink, player, remaining, option, exclude, paying)
+        .map(|(left, _)| L::unpaid_cost(left))
 }
 
 /// Activates the named source, keeping all of its mana in the pool until the cost is paid.
@@ -538,12 +536,12 @@ pub(crate) fn manual_float<L: Layout>(
     player: Seat,
     option: ManualOption<L>,
 ) -> Result<(), Full> {
-    manual_step::<L, u8, u8, false>(
+    manual_step::<L, _, _, false>(
         s,
         t,
         sink,
         player,
-        ManaCost::NONE,
+        L::payment_cost(ManaCost::NONE),
         option,
         Bitboard::EMPTY,
         Paying::NOTHING,
@@ -697,7 +695,7 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
         remembered::spend(s, t, player, usize::from(at), paying)?;
     }
     super::unspent::settle_unspent(s, t, sink)?;
-    let paid = pay_unit_keeping(&mut remaining, color.index(), |rest| {
+    let paid = pay_unit_keeping(&mut remaining, color.index(), &mut |rest| {
         payable(s, t, player, rest, exclude, paying)
     })?;
     debug_assert!(paid, "the unit helps, so it pays part of the cost");

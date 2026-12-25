@@ -187,14 +187,13 @@ impl<L: Layout> LayerChange<L> {
     /// does not fit returns [`Full`]. Every caller that turns a part of an effect into a
     /// change calls this, so that the layers, the reach into other zones and the order of
     /// permanents entering together never disagree about a part.
-    #[inline]
     #[allow(clippy::too_many_lines, reason = "one arm per modification")]
     pub fn resolve(
         modification: Modification,
         t: &GameTable,
         you: Seat,
         words: &Words,
-        chosen: impl FnOnce() -> Option<ChosenValue<L>>,
+        chosen: &dyn Fn() -> Option<ChosenValue<L>>,
     ) -> Result<Resolved<L>, Full> {
         Ok(Resolved::Apply(match modification {
             Modification::Control => LayerChange::Control(you),

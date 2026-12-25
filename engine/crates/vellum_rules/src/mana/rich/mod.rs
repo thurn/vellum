@@ -329,7 +329,7 @@ fn pays_from_units_with<L: Layout>(
     memo: Option<(&mut PaysMemo, usize)>,
 ) -> Result<bool, Full> {
     if cost.has_other_ways() {
-        return super::monocolored::any(cost, |cost| {
+        return super::monocolored::any(cost, &mut |cost| {
             pays_from_units_with(base, sources, taps, rem_used, extra_used, cost, spare, None)
         });
     }
@@ -635,7 +635,7 @@ fn add_units(a: &RichSupply, b: &RichSupply) -> RichSupply {
 fn each_units_payment<N: Number>(
     pool: &Units<N>,
     price: ManaCost,
-    f: &mut impl FnMut(Units<N>) -> Result<bool, Full>,
+    f: &mut dyn FnMut(Units<N>) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     each_payment(pool, price, false, f)
 }
@@ -651,7 +651,7 @@ fn each_units_payment<N: Number>(
 fn each_least_units_payment<N: Number>(
     pool: &Units<N>,
     price: ManaCost,
-    f: &mut impl FnMut(Units<N>) -> Result<bool, Full>,
+    f: &mut dyn FnMut(Units<N>) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     each_payment(pool, price, prune::generic_only(price), f)
 }
@@ -660,7 +660,7 @@ fn each_payment<N: Number>(
     pool: &Units<N>,
     price: ManaCost,
     least: bool,
-    f: &mut impl FnMut(Units<N>) -> Result<bool, Full>,
+    f: &mut dyn FnMut(Units<N>) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     let total = u32::try_from(price.total(0)).expect("printed price fits in u32");
     if total == 0 {
@@ -692,7 +692,7 @@ fn choose_units_payment<N: Number>(
     at: usize,
     left: u32,
     counts: &mut [N],
-    f: &mut impl FnMut(Units<N>) -> Result<bool, Full>,
+    f: &mut dyn FnMut(Units<N>) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     let buckets = payment.buckets;
     if left == 0 {

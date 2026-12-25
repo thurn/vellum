@@ -243,7 +243,7 @@ pub(super) fn best_block<L: Layout>(
             // Order tracked attackers by the most requirements a block obeys first, for
             // tighter pruning.
             let gain = |i: usize| tracked_attackers[i].mb + pairs[i] + required;
-            tracked.sort_unstable_by(|&a, &b| {
+            vellum_kernel::sorting::by(&mut tracked, |&a, &b| {
                 gain(b)
                     .cmp(&gain(a))
                     .then_with(|| tracked_attackers[b].mbb.cmp(&tracked_attackers[a].mbb))

@@ -26,6 +26,15 @@ use vellum_card::PlayerDesignation;
 use vellum_kernel::listener;
 use vellum_kernel::memos::ObjectMarks;
 
+/// What [`super::visit_kind`] does with each ability that listens. A `dyn` function, so that the
+/// visitors here are compiled once for each layout and not once for each event matched.
+pub(super) type Visit<'a, L> = &'a mut dyn FnMut(
+    &mut State<L>,
+    &Trigger,
+    AbilityRef<L, TriggeredAbility>,
+    Option<Words>,
+) -> Result<(), Full>;
+
 /// Visits the listeners of kind `k` among the triggered abilities that copy exceptions give
 /// the permanents that are copies ([`Copiable::given_abilities`]), in the order of the
 /// battlefield (see [CR 707.9a]): "This ability becomes part of the copiable values for the copy,
@@ -55,12 +64,7 @@ pub(super) fn match_given<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     k: EventKind,
-    visit: &mut impl FnMut(
-        &mut State<L>,
-        &Trigger,
-        AbilityRef<L, TriggeredAbility>,
-        Option<Words>,
-    ) -> Result<(), Full>,
+    visit: Visit<'_, L>,
 ) -> Result<(), Full> {
     for i in 0..s.battlefield().len() {
         let slot = s.battlefield()[i];
@@ -117,12 +121,7 @@ pub(super) fn match_granted<L: Layout>(
     t: &GameTable,
     k: EventKind,
     e: Option<&MatchedEvent<L>>,
-    visit: &mut impl FnMut(
-        &mut State<L>,
-        &Trigger,
-        AbilityRef<L, TriggeredAbility>,
-        Option<Words>,
-    ) -> Result<(), Full>,
+    visit: Visit<'_, L>,
 ) -> Result<(), Full> {
     let mut listening = 0;
     for (i, row) in s.grant_rows().iter().enumerate() {
@@ -238,12 +237,7 @@ fn match_lent<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     k: EventKind,
-    visit: &mut impl FnMut(
-        &mut State<L>,
-        &Trigger,
-        AbilityRef<L, TriggeredAbility>,
-        Option<Words>,
-    ) -> Result<(), Full>,
+    visit: Visit<'_, L>,
 ) -> Result<(), Full> {
     if t.can(Capability::LendsTriggers) {
         for (of, trigger) in lent(s, t, k)? {
@@ -383,12 +377,7 @@ pub(super) fn match_away<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     k: EventKind,
-    visit: &mut impl FnMut(
-        &mut State<L>,
-        &Trigger,
-        AbilityRef<L, TriggeredAbility>,
-        Option<Words>,
-    ) -> Result<(), Full>,
+    visit: Visit<'_, L>,
 ) -> Result<(), Full> {
     for &slot in s.in_game_order(t, away(s, t))?.iter() {
         let zone = s.object(slot).zone();
@@ -429,12 +418,7 @@ fn visit_given_suspend<L: Layout>(
     k: EventKind,
     source: Option<ObjectRef<L>>,
     controller: AbilityController<L>,
-    visit: &mut impl FnMut(
-        &mut State<L>,
-        &Trigger,
-        AbilityRef<L, TriggeredAbility>,
-        Option<Words>,
-    ) -> Result<(), Full>,
+    visit: Visit<'_, L>,
 ) -> Result<(), Full> {
     let card = t
         .suspend_card()
@@ -559,12 +543,7 @@ pub(super) fn visit_designations<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     k: EventKind,
-    visit: &mut impl FnMut(
-        &mut State<L>,
-        &Trigger,
-        AbilityRef<L, TriggeredAbility>,
-        Option<Words>,
-    ) -> Result<(), Full>,
+    visit: Visit<'_, L>,
 ) -> Result<(), Full> {
     for designation in PlayerDesignation::ALL {
         if let Some((holder, card)) = designations::held(s, t, designation) {
@@ -584,12 +563,7 @@ pub(super) fn visit_emblem<L: Layout>(
     k: EventKind,
     controller: Seat,
     index: usize,
-    visit: &mut impl FnMut(
-        &mut State<L>,
-        &Trigger,
-        AbilityRef<L, TriggeredAbility>,
-        Option<Words>,
-    ) -> Result<(), Full>,
+    visit: Visit<'_, L>,
 ) -> Result<(), Full> {
     let card = s.player(controller).emblems()[index];
     if !Copiable::<L>::of_card(card).may_listen(t).hears(k) {
@@ -608,12 +582,7 @@ fn visit_of<L: Layout>(
     controller: Seat,
     card: L::Card,
     source: Option<ObjectRef<L>>,
-    visit: &mut impl FnMut(
-        &mut State<L>,
-        &Trigger,
-        AbilityRef<L, TriggeredAbility>,
-        Option<Words>,
-    ) -> Result<(), Full>,
+    visit: Visit<'_, L>,
 ) -> Result<(), Full> {
     if !Copiable::<L>::of_card(card).may_listen(t).hears(k) {
         return Ok(());

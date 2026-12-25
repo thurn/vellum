@@ -484,7 +484,7 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
                 .filter(|&(i, _)| (mask & (1 << i)) != 0)
                 .map(|(i, _)| classes[i])
                 .collect();
-            decl.sort_unstable();
+            vellum_kernel::sorting::sort(&mut decl);
             expected.insert(decl);
         }
 
@@ -508,7 +508,7 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
                         .filter(|&(_, &slot)| cur.object(slot).is_attacking())
                         .map(|(i, _)| classes[i])
                         .collect();
-                    decl.sort_unstable();
+                    vellum_kernel::sorting::sort(&mut decl);
                     assert!(
                         expected.contains(&decl),
                         "reached illegal or non-maximal attack declaration: {decl:?}, expected one of {expected:?}"
@@ -560,7 +560,7 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
                     }
                 }
             }
-            pairs.sort_unstable();
+            vellum_kernel::sorting::sort(&mut pairs);
             expected.insert(pairs);
         }
 
@@ -587,7 +587,7 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
                             }
                         }
                     }
-                    pairs.sort_unstable();
+                    vellum_kernel::sorting::sort(&mut pairs);
                     assert!(
                         expected.contains(&pairs),
                         "reached illegal or non-maximal block declaration: {pairs:?}, expected one of {expected:?}"
@@ -622,7 +622,7 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
                                 }
                             }
                         }
-                        key.sort_unstable();
+                        vellum_kernel::sorting::sort(&mut key);
                         if visited.insert(key) {
                             stack.push(next);
                         }

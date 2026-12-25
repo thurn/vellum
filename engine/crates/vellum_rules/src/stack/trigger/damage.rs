@@ -232,15 +232,20 @@ pub(super) fn dealt_damage<L: Layout>(
     let MatchedEvent::DealtDamage { combat, .. } = matched else {
         return Ok(());
     };
-    visit_kind(s, t, EventKind::DealtDamage, |s, trigger, of, words| {
-        match taker(trigger.event) {
-            Some(DamageTaker::PlayerBySource) => {}
-            Some(DamageTaker::Permanent | DamageTaker::Player) if !combat && !s.deals_at_once() => {
+    visit_kind(
+        s,
+        t,
+        EventKind::DealtDamage,
+        &mut |s, trigger, of, words| {
+            match taker(trigger.event) {
+                Some(DamageTaker::PlayerBySource) => {}
+                Some(DamageTaker::Permanent | DamageTaker::Player)
+                    if !combat && !s.deals_at_once() => {}
+                Some(DamageTaker::Permanent | DamageTaker::Player) | None => return Ok(()),
             }
-            Some(DamageTaker::Permanent | DamageTaker::Player) | None => return Ok(()),
-        }
-        fire_through(s, t, trigger, of, &matched, words)
-    })
+            fire_through(s, t, trigger, of, &matched, words)
+        },
+    )
 }
 
 /// One recipient of a step's combat damage, with the damage dealt to it after prevention and
@@ -455,7 +460,7 @@ fn match_totals<L: Layout>(
             s,
             t,
             EventKind::DealtDamage,
-            |s, trigger, of, words| match taker(trigger.event) {
+            &mut |s, trigger, of, words| match taker(trigger.event) {
                 Some(DamageTaker::Permanent | DamageTaker::Player) => {
                     fire_through(s, t, trigger, of, &matched, words)
                 }

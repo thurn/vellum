@@ -359,7 +359,7 @@ pub(super) fn enough_candidates<L: Layout>(
     itself: Itself<L>,
     x: u64,
     source: Option<ObjectRef<L>>,
-    words: impl FnOnce() -> Words,
+    words: &dyn Fn() -> Words,
 ) -> bool {
     if spec.sharing.is_some() {
         let set = candidates_through(s, t, spec, you, itself, x, source, words());
@@ -460,7 +460,7 @@ pub(super) fn targetable<L: Layout>(
         Ok(specs) => {
             specs.iter().all(|spec| {
                 paid::required(s, t, spec, itself, x) == 0
-                    || enough_candidates(s, t, spec, you, itself, x, source, || {
+                    || enough_candidates(s, t, spec, you, itself, x, source, &|| {
                         printed_on(s, itself, source)
                     })
             }) && distinct::linked(specs).is_none_or(|n| {

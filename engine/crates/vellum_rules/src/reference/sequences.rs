@@ -552,7 +552,7 @@ fn sequences_pay_with(
         return None;
     }
     let mut init_spare = spare.to_vec();
-    init_spare.sort_unstable();
+    vellum_kernel::sorting::sort(&mut init_spare);
     let mut starts: BTreeSet<(Vec<u8>, Vec<u8>)> = BTreeSet::from([(pool.to_vec(), init_spare)]);
     for options in plain {
         let makes: Vec<&(Vec<u8>, Vec<u8>)> = options.iter().flat_map(|a| &a.makes).collect();
@@ -571,9 +571,9 @@ fn sequences_pay_with(
                 ways.iter().map(move |(made_u, made_r)| {
                     let (mut u, mut r) = (start_u.clone(), start_r.clone());
                     u.extend(made_u);
-                    u.sort_unstable();
+                    vellum_kernel::sorting::sort(&mut u);
                     r.extend(made_r);
-                    r.sort_unstable();
+                    vellum_kernel::sorting::sort(&mut r);
                     (u, r)
                 })
             })
@@ -619,9 +619,9 @@ fn search(
     if paid {
         return Some(true);
     }
-    pool.sort_unstable();
+    vellum_kernel::sorting::sort(&mut pool);
     let mut sorted_spare = spare.to_vec();
-    sorted_spare.sort_unstable();
+    vellum_kernel::sorting::sort(&mut sorted_spare);
     if !seen.insert(((used, gone), life, pool.clone(), sorted_spare)) {
         return Some(false);
     }

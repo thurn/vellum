@@ -298,7 +298,7 @@ fn change_spell<L: Layout>(
     let source = (s.rule_effect_source(player, rule)).expect("a permission in force");
     for &modification in changed {
         // The definition check holds these to added card types and subtypes, which read nothing.
-        let change = LayerChange::resolve(modification, t, player, &Words::NONE, || None)?;
+        let change = LayerChange::resolve(modification, t, player, &Words::NONE, &|| None)?;
         if let Resolved::Apply(change) = change {
             s.start_layer_on_spell(source, spell, change, Duration::Indefinite)?;
         }

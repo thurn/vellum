@@ -46,7 +46,7 @@ pub(super) fn equivalents<N: UnsignedNumber, S: SymbolCount>(
 /// `pays` says yes to.
 pub(super) fn any<N: UnsignedNumber, S: SymbolCount>(
     cost: ManaCost<N, S>,
-    mut pays: impl FnMut(ManaCost<N, S>) -> Result<bool, Full>,
+    pays: &mut dyn FnMut(ManaCost<N, S>) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     for as_paid in equivalents(cost) {
         if pays(as_paid)? {
@@ -232,7 +232,7 @@ mod tests {
             "{costs:?}"
         );
         assert_eq!(costs[0], expected[0]);
-        assert!(any(mana("{2/W}"), |cost| Ok(cost == mana("{2}"))).unwrap());
+        assert!(any(mana("{2/W}"), &mut |cost| Ok(cost == mana("{2}"))).unwrap());
     }
 
     #[test]

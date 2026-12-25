@@ -283,7 +283,7 @@ impl<L: Layout> LayerReport<L> {
             }
         });
         if t.can(Capability::DefinesPt) {
-            s.trace_pt(t, slot, |layer, power, toughness| {
+            s.trace_pt(t, slot, &mut |layer, power, toughness| {
                 let after = Derived {
                     power,
                     toughness,

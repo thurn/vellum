@@ -441,7 +441,7 @@ fn a_resolved_grant_keeps_the_words_the_effect_started_with() {
         .unwrap();
     let words = vellum_card::Words::NONE.changing(change);
     let vellum_kernel::effects::Resolved::Apply(effect) =
-        LayerChange::resolve(Modification::grant(1), &g.t, g.me, &words, || None).unwrap()
+        LayerChange::resolve(Modification::grant(1), &g.t, g.me, &words, &|| None).unwrap()
     else {
         panic!("a grant needs no additional inputs");
     };

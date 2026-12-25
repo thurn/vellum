@@ -217,7 +217,7 @@ impl<S: SlotId> Bitboard<S> {
     /// The mapped values in sorted order, retaining repeated values.
     pub fn sorted<T: Ord>(self, map: impl Fn(S) -> T) -> Vec<T> {
         let mut values: Vec<_> = self.iter().map(map).collect();
-        values.sort_unstable();
+        crate::sorting::by(&mut values, Ord::cmp);
         values
     }
 

@@ -45,7 +45,7 @@ pub(in crate::mana) fn pays_with_sources<L: Layout>(
     sources: &Sources<L>,
 ) -> Result<bool, Full> {
     if cost.has_other_ways() {
-        return crate::mana::monocolored::any(cost, |cost| {
+        return crate::mana::monocolored::any(cost, &mut |cost| {
             pays_with_sources(s, t, player, cost, sources)
         });
     }

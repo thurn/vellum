@@ -520,7 +520,7 @@ impl<L: Layout> State<L> {
         }
         if !self.restarted() {
             let list = self.pile_of(player);
-            self.zones.library.list_mut(list)[previous_top..].sort_unstable();
+            crate::sorting::sort(&mut self.zones.library.list_mut(list)[previous_top..]);
         }
         Ok(())
     }

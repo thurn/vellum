@@ -290,7 +290,7 @@ impl Ways {
         face: &'a Face,
         grants: &'a KeyedGrants,
         in_own_hand: bool,
-        meets_condition: &'a impl Fn(&crate::card::Condition) -> bool,
+        meets_condition: &'a dyn Fn(&crate::card::Condition) -> bool,
     ) -> impl Iterator<Item = (Castings, u8, bool)> + 'a {
         let plain = self.plain.then(|| {
             option_sets::<false>(face, self.alternative, move || in_own_hand, meets_condition)
@@ -320,7 +320,7 @@ impl Ways {
         self,
         face: &'a Face,
         grants: &'a KeyedGrants,
-        meets_condition: &'a impl Fn(&crate::card::Condition) -> bool,
+        meets_condition: &'a dyn Fn(&crate::card::Condition) -> bool,
     ) -> impl Iterator<Item = Castings> + 'a {
         let granted = self.granted_escape.then(|| {
             option_sets::<false>(face, true, || false, |_| false).map(Castings::with_escape)

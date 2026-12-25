@@ -428,7 +428,7 @@ pub(super) fn ability_triggered<L: Layout>(
         return Ok(());
     }
     let place = s.stack().len() - 1;
-    super::visit_kind(s, t, EventKind::Attack, |s, trigger, of, words| {
+    super::visit_kind(s, t, EventKind::Attack, &mut |s, trigger, of, words| {
         if !matches!(
             trigger.event,
             TriggerEvent::AbilityTriggers {

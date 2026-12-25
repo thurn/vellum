@@ -161,7 +161,9 @@ fn refused<L: Layout, const TARGETS: bool>(
     from: From,
     increase: u8,
 ) -> Option<Refusal<L>> {
-    refusal::checked(s, t, now, slot, face_index, costs, from, increase, || {})
+    refusal::checked(
+        s, t, now, slot, face_index, costs, from, increase, &mut false,
+    )
 }
 
 /// Why `player` may not cast the card in `slot` with this face and these casting options:
@@ -193,7 +195,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     from: From,
     increase: u8,
     timing_checked: bool,
-    prohibited: impl FnOnce(),
+    prohibited: &mut bool,
 ) -> Option<Refusal<L>> {
     let player = now.player;
     // A rule change that prohibits the cast (CR 601.3 above) is told as a timing refusal.
@@ -215,7 +217,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         return Some(Refusal::Timing { by: None });
     }
     if prohibits_cast(s, t, player, slot, spell, face, min_x, &now.probe) {
-        prohibited();
+        *prohibited = true;
         return Some(Refusal::Timing { by: None });
     }
     // Share one capability test for the restrictions on the face. A permission
@@ -410,7 +412,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             Itself::casting(slot, face_index, costs),
         )
     {
-        return targets.refusal(least, &now.probe, raised_refusal);
+        return targets.refusal(least, &now.probe, &mut { raised_refusal });
     }
     // A spell that costs less for some targets may be payable with those alone, which the check
     // of its targets below finds.
@@ -559,7 +561,7 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
                             from,
                             ways.increase,
                             timing_checked,
-                            || {},
+                            &mut false,
                         )
                         .is_none()
                     {

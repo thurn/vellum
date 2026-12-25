@@ -332,7 +332,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::Lend(_)) => {
                 // The definition check refuses `Modification::Chosen` in a resolving effect.
                 let chosen = || unreachable!("a resolving effect with a chosen modification");
-                match LayerChange::resolve(modification, run.game().table, you, &words, chosen)? {
+                match LayerChange::resolve(modification, run.game().table, you, &words, &chosen)? {
                     vellum_kernel::effects::Resolved::Apply(change) => change,
                     vellum_kernel::effects::Resolved::Skip => continue,
                     vellum_kernel::effects::Resolved::ReadInLayers => no_primitive(&modification),
@@ -465,7 +465,7 @@ fn on_spells<L: Layout>(
                 continue;
             }
             if let vellum_kernel::effects::Resolved::Apply(change) =
-                LayerChange::resolve(modification, game.table, you, &words, || None)?
+                LayerChange::resolve(modification, game.table, you, &words, &|| None)?
             {
                 (game.state).start_layer_on_spell(card, spell, change, duration)?;
             }

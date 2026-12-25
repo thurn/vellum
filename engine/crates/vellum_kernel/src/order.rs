@@ -62,8 +62,7 @@ impl<L: Layout> State<L> {
                 hand.push_bounded(slot); // Every card the player can own, as above.
             }
         }
-        hand.as_mut_slice()
-            .sort_by_key(|&slot| self.definition(slot).key());
+        crate::sorting::by_key(hand.as_mut_slice(), |&slot| self.definition(slot).key());
         hand
     }
 
@@ -114,7 +113,8 @@ impl<L: Layout> State<L> {
         }
         // Copies of a card alike but for their slots are interchangeable wherever they go.
         if ordered.as_slice().len() - first > 1 {
-            ordered.as_mut_slice()[first..].sort_by_key(|&slot| self.definition_name(t, slot));
+            let named = &mut ordered.as_mut_slice()[first..];
+            crate::sorting::by_key(named, |&slot| self.definition_name(t, slot));
         }
         Ok(ordered)
     }
@@ -142,7 +142,7 @@ impl<L: Layout> State<L> {
         }
         if sources.len() > 1 {
             // A permanent's place in the battlefield list is unique, so no two keys tie.
-            sources.as_mut_slice().sort_unstable_by_key(|&slot| {
+            crate::sorting::by_key(sources.as_mut_slice(), |&slot| {
                 (
                     self.definition(slot).key(),
                     self.object(slot).battlefield_index,

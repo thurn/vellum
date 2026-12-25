@@ -306,7 +306,7 @@ fn some_x_has_targets<L: Layout, const TARGETS: bool>(
     let probe = CastProbe::new();
     (targets.boundaries(least).into_iter()).any(|x| {
         targets
-            .allows(x, &probe, |_| Ok(payable(x)))
+            .allows(x, &probe, &mut |_| Ok(payable(x)))
             .unwrap_or(true)
     })
 }

@@ -148,10 +148,6 @@ pub(in crate::casting) fn window_sets<'a>(
 /// [`option_sets`], with `FORETOLD` saying whether the card is cast under a foretold
 /// permission ([`foretold_sets`]) and `WINDOW` whether in a keyword's window
 /// ([`window_sets`]): consts, so that the sets of other casts compile without them.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm for each casting option, so that every option is decided in one place"
-)]
 pub(super) fn option_sets_for<
     'a,
     const GRAVEYARD: bool,
@@ -173,20 +169,43 @@ pub(super) fn option_sets_for<
                 && (face.has_mana_cost || alternative)
                 && !face.is_aftermath_half();
         }
-        let mut alternatives = 0;
-        let mut prototyped = false;
-        let mut bestowed = false;
-        let mut from_graveyard = false;
-        let mut foretelling = false;
-        let mut windowed = false;
-        for option in costs.listed(face) {
-            // A face's permission to cast its card from a graveyard using one of its options,
-            // as "You may cast this card from your graveyard using its blitz ability.", makes
-            // that option a way to cast it from there.
-            if GRAVEYARD && face.casts_self_using(Zone::Graveyard, option.option_kind()) {
-                from_graveyard = true;
-            }
-            match option {
+        pays_together::<GRAVEYARD, FORETOLD, WINDOW>(
+            face,
+            alternative,
+            costs,
+            &in_own_hand,
+            &meets_condition,
+        )
+    })
+}
+
+/// Whether [`option_sets_for`] offers the set `costs`, which is not empty. Apart from it, with
+/// `dyn` questions, so that it is compiled once and not for each caller's closures.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one arm for each casting option, so that every option is decided in one place"
+)]
+fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool>(
+    face: &Face,
+    alternative: bool,
+    costs: Castings,
+    in_own_hand: &dyn Fn() -> bool,
+    meets_condition: &dyn Fn(&crate::card::Condition) -> bool,
+) -> bool {
+    let mut alternatives = 0;
+    let mut prototyped = false;
+    let mut bestowed = false;
+    let mut from_graveyard = false;
+    let mut foretelling = false;
+    let mut windowed = false;
+    for option in costs.listed(face) {
+        // A face's permission to cast its card from a graveyard using one of its options,
+        // as "You may cast this card from your graveyard using its blitz ability.", makes
+        // that option a way to cast it from there.
+        if GRAVEYARD && face.casts_self_using(Zone::Graveyard, option.option_kind()) {
+            from_graveyard = true;
+        }
+        match option {
                 // Only miracle's and madness's triggered abilities offer their costs
                 // ([`only_sets`]), and
                 // replicate, multikicker and squad are chosen during casting
@@ -222,7 +241,7 @@ pub(super) fn option_sets_for<
                         keyword,
                         face,
                         alternative,
-                        &meets_condition,
+                        meets_condition,
                     ) {
                         return false;
                     }
@@ -291,15 +310,14 @@ pub(super) fn option_sets_for<
                 | CastingOption::Blitz { .. }
                 | CastingOption::Reduced { .. } => {}
             }
-            alternatives += usize::from(option.is_alternative());
-        }
-        alternatives <= usize::from(!alternative)
-            && foretelling == FORETOLD
-            && windowed == WINDOW
-            && prototyped == face.is_prototyped()
-            && bestowed == face.is_bestowed()
-            && from_graveyard == GRAVEYARD
-            && (face.has_mana_cost || alternative || alternatives > 0)
-            && (GRAVEYARD || !face.is_aftermath_half())
-    })
+        alternatives += usize::from(option.is_alternative());
+    }
+    alternatives <= usize::from(!alternative)
+        && foretelling == FORETOLD
+        && windowed == WINDOW
+        && prototyped == face.is_prototyped()
+        && bestowed == face.is_bestowed()
+        && from_graveyard == GRAVEYARD
+        && (face.has_mana_cost || alternative || alternatives > 0)
+        && (GRAVEYARD || !face.is_aftermath_half())
 }

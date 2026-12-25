@@ -25,6 +25,7 @@ pub fn payable<L: Layout>(
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<bool, Full> {
+    let cost = L::payment_cost(cost);
     payable_counting(s, t, player, cost, exclude, paying, Outlets::Count)
 }
 
@@ -37,6 +38,7 @@ pub(crate) fn payable_without_outlets<L: Layout>(
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<bool, Full> {
+    let cost = L::payment_cost(cost);
     payable_counting(s, t, player, cost, exclude, paying, Outlets::Skip)
 }
 
@@ -63,6 +65,7 @@ pub(crate) fn payable_from<L: Layout>(
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<bool, Full> {
+    let cost = L::payment_cost(cost);
     pays_from(sources, s, t, player, cost, exclude, paying, Outlets::Count)
 }
 

@@ -113,7 +113,7 @@ fn any_in_force<L: Layout>(
     of_kind: Rules,
     mut visit: impl FnMut(BlockedBy, Seat, &Words) -> bool,
 ) -> bool {
-    any_rule_in_force(s, t, attacker, of_kind, |what, you, words| {
+    any_rule_in_force(s, t, attacker, of_kind, &mut |what, you, words| {
         let Governed::BlockedBy { by, .. } = what else {
             unreachable!("a rule of kind `BlockedBy`");
         };

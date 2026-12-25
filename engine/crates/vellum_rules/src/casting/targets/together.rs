@@ -144,7 +144,7 @@ fn numbers<L: Layout>(
             copies.min(most),
         ));
     }
-    numbers.sort_unstable();
+    vellum_kernel::sorting::sort(&mut numbers);
     numbers
 }
 

@@ -52,7 +52,7 @@ pub(in crate::mana) fn pays_with_objects<L: Layout>(
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
     objects: Bitboard<L::Slot>,
-    kinds: impl Fn(L::Slot) -> u8,
+    kinds: &dyn Fn(L::Slot) -> u8,
 ) -> bool {
     // More classes than a small layout holds: say it may be paid, so that the payment's own
     // scan finds the layout full and the game goes on in a larger one.

@@ -51,7 +51,7 @@ pub(super) fn list<L: Layout>(
                 // "You" is the emblem's holder: an emblem is owned and controlled by the
                 // player who got it (see CR 114.2).
                 let change =
-                    match LayerChange::resolve(modification, t, player, &Words::NONE, || None)? {
+                    match LayerChange::resolve(modification, t, player, &Words::NONE, &|| None)? {
                         vellum_kernel::effects::Resolved::Apply(change) => change,
                         vellum_kernel::effects::Resolved::Skip => continue,
                         vellum_kernel::effects::Resolved::ReadInLayers => {

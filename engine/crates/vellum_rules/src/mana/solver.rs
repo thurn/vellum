@@ -8,7 +8,7 @@ mod floating;
 mod spread;
 
 use vellum_card::mana::SymbolCount;
-use vellum_kernel::{Number as _, UnsignedNumber};
+use vellum_kernel::{Number as _, UnsignedNumber, sorting};
 
 use std::cell::Cell;
 
@@ -329,7 +329,7 @@ fn offer<L: Layout, const MEMORY: bool, const COLORS: bool>(
     sources: &Sources<L>,
     out: &mut RankedPlans<L>,
     outcomes: &mut L::Queue<u16, 64>,
-    rate: &mut impl FnMut(PlanRef<'_, L>) -> Rating,
+    rate: &mut dyn FnMut(PlanRef<'_, L>) -> Rating,
     p: &Plan<L>,
 ) -> bool {
     // The sacrifice count fits below the high bit because Large has 1,024 object slots.
@@ -386,8 +386,8 @@ fn offer_colors<L: Layout>(
     sources: &Sources<L>,
     out: &mut RankedPlans<L>,
     outcomes: &mut L::Queue<u16, 64>,
-    rate: &mut impl FnMut(PlanRef<'_, L>) -> Rating,
-    mut accepted: impl FnMut(PlanRef<'_, L>) -> bool,
+    rate: &mut dyn FnMut(PlanRef<'_, L>) -> Rating,
+    accepted: &mut dyn FnMut(PlanRef<'_, L>) -> bool,
 ) -> Result<bool, Full> {
     let mut full = false;
     let mut failed = false;
@@ -413,15 +413,15 @@ fn offer_colors<L: Layout>(
     if failed { Err(Full::here()) } else { Ok(full) }
 }
 
+/// Whether a payment takes a plan, given the scan the plan was found in.
+type Accept<'a, L> = &'a mut dyn FnMut(&Sources<L>, PlanRef<'_, L>) -> Result<bool, Full>;
+
 /// [`plans_accepting`](super::plans_accepting) from `sources`, the scan of `player`'s sources
-/// for this payment.
+/// for this payment. `check` and `check_all` are its `CHECK` and `CHECK_ALL`. They and `accept`
+/// are values, not generic parameters, because the searches, sorts and closures below are
+/// compiled again for each set of generic arguments.
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
-#[allow(
-    clippy::inline_always,
-    reason = "its one caller in play scans the sources and does nothing else"
-)]
-#[inline(always)]
-pub(super) fn plans_from<L: Layout, const CHECK: bool, const CHECK_ALL: bool>(
+pub(super) fn plans_from<L: Layout>(
     sources: &Sources<L>,
     s: &State<L>,
     t: &GameTable,
@@ -431,14 +431,15 @@ pub(super) fn plans_from<L: Layout, const CHECK: bool, const CHECK_ALL: bool>(
     exclude: Bitboard<L::Slot>,
     greedy: bool,
     paying: Paying<L>,
-    mut accept: impl FnMut(&Sources<L>, PlanRef<'_, L>) -> Result<bool, Full>,
+    (check, check_all): (bool, bool),
+    accept: Accept<'_, L>,
 ) -> Result<Plans<L>, Full> {
     sink.work.solver_runs += 1;
     let failed = Cell::new(false);
     // See CR 118.3: "a permanent that's already tapped can't be tapped to pay a cost".
-    let check_all = CHECK_ALL || (CHECK && paying.tap_cost.is_some());
+    let check_all = check_all || (check && paying.tap_cost.is_some());
     let mut accepted = |p: PlanRef<'_, L>| {
-        if !check_all && (!CHECK || (sources.sacrificed(p) == 0 && !sources.untaps(p))) {
+        if !check_all && (!check || (sources.sacrificed(p) == 0 && !sources.untaps(p))) {
             return true;
         }
         if let Ok(allowed) = accept(sources, p) {
@@ -451,7 +452,7 @@ pub(super) fn plans_from<L: Layout, const CHECK: bool, const CHECK_ALL: bool>(
     let pool = s.player(player).mana().amounts();
     let rich = t.can_either(Capability::PricedMana, Capability::ManaChanges);
     // A mandatory tap can distinguish plans with identical mana and sacrifices.
-    let by_outcome = || !check_all && (!CHECK || (!sources.has_consumed && !sources.has_untap));
+    let by_outcome = || !check_all && (!check || (!sources.has_consumed && !sources.has_untap));
     // A spell that reads the colors spent offers a plan for each set of colors: a greedy
     // payment takes the first of them, the most colors.
     let colors = paying.reads_colors();
@@ -644,7 +645,7 @@ pub(super) fn plans_from<L: Layout, const CHECK: bool, const CHECK_ALL: bool>(
     if sources.has_memory() {
         // A rider first among plans alike but for it: the spell gets it at no cost but the
         // restricted mana.
-        kept.entries.as_mut_slice().sort_by_key(|p| {
+        sorting::by_key(kept.entries.as_mut_slice(), |p| {
             let p = PlanRef::resolve(p, sequences);
             let rides = std::cmp::Reverse(sources.rides(p));
             (
@@ -656,7 +657,7 @@ pub(super) fn plans_from<L: Layout, const CHECK: bool, const CHECK_ALL: bool>(
             )
         });
     } else {
-        kept.entries.as_mut_slice().sort_by_key(|p| {
+        sorting::by_key(kept.entries.as_mut_slice(), |p| {
             let sacrificed = sources.sacrificed(PlanRef::resolve(p, sequences));
             (sacrificed, floating(p), p.left)
         });
@@ -667,7 +668,7 @@ pub(super) fn plans_from<L: Layout, const CHECK: bool, const CHECK_ALL: bool>(
     if watching {
         // More of the mana the spell counts first, but no more sacrificed for it.
         let sequences = &kept.sequences;
-        kept.entries.as_mut_slice().sort_by_key(|p| {
+        sorting::by_key(kept.entries.as_mut_slice(), |p| {
             let p = PlanRef::resolve(p, sequences);
             let counted = std::cmp::Reverse(sources.counted(p, cost.total(0)));
             (sources.price(p).0, sources.sacrificed(p), counted)
@@ -676,14 +677,25 @@ pub(super) fn plans_from<L: Layout, const CHECK: bool, const CHECK_ALL: bool>(
     if colors {
         // More colors first, which is what a player paying for converge mostly wants.
         let slice = kept.entries.as_mut_slice();
-        slice.sort_by_key(|p| std::cmp::Reverse((p.colors & colors::COLORS).count_ones()));
+        sorting::by_key(slice, |p| {
+            std::cmp::Reverse((p.colors & colors::COLORS).count_ones())
+        });
     }
     while greedy && kept.entries.len() > 1 {
         kept.entries.pop();
     }
     if s.profile().taps_mana.contains(player) {
         let by_outcome = by_outcome();
-        looking_ahead(s, t, player, cost, sources, &mut kept, by_outcome, accepted)?;
+        looking_ahead(
+            s,
+            t,
+            player,
+            cost,
+            sources,
+            &mut kept,
+            by_outcome,
+            &mut accepted,
+        )?;
         if failed.get() {
             return Err(Full::here());
         }

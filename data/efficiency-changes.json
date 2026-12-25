@@ -3920,5 +3920,10 @@
     "label": "A landing's gate runs `clippy`, `client-clippy` and `pyre` beside its listing, and a failure of one ends the listing builds and refuses the landing. In the 48 hours to 10:40 PM Pacific on December 24, 2026, 26 of 124 refused landings on cygnus and jarvis failed one of these. They ran for 406 minutes, 139 of them listing, and spent 166 CPU-minutes on builds that only the listing needed. Judge it after 10 such refusals by the mean minutes of a landing refused for a lint (16 now). Landings an hour (21) and the median and ninth in ten of all landings (20 and 141 minutes, in the 6 hours to 10:30 PM that day) must not get worse.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "Compiling `vellum_engine` takes about a quarter less CPU. Rules code that took a closure as a generic parameter was compiled again for every caller and both layouts, and the largest such functions now take a `dyn` closure, so they are compiled once for each layout. A large game also pays every cost in one integer width instead of three, and short lists share one sort. On one Mac a non-incremental compile fell from a mean of 178 to 131 CPU-seconds over three alternating pairs. Baseline on December 24, 2026 (Pacific): 169 CPU-seconds for one compile on the fleet and 252 in the cloud. Judge it by those two figures, and by the median and ninth in ten of all landings (18 and 86 minutes that day), which must not rise.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

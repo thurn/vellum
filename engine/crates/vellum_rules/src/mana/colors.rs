@@ -65,7 +65,7 @@ fn group_units(units: &[(u8, u32)]) -> Vec<(GroupSpec, Vec<usize>)> {
         })
         .collect();
     // Single-kind groups have one split and add fixed amounts before any branching group runs.
-    groups.sort_by_key(|(spec, _)| spec.kind_count);
+    vellum_kernel::sorting::by_key(&mut groups, |(spec, _)| spec.kind_count);
     groups
 }
 

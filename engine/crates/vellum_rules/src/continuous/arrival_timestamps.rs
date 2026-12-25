@@ -102,7 +102,10 @@ pub(crate) fn pick<L: Layout>(
             order.push(slot)?;
         }
     }
-    order.as_mut_slice()[1..].sort_unstable_by_key(|&slot| s.object(slot).timestamp());
+    // No two permanents have one timestamp, so no two keys tie.
+    vellum_kernel::sorting::by_key(&mut order.as_mut_slice()[1..], |&slot| {
+        s.object(slot).timestamp()
+    });
     s.order_timestamps(order.as_slice());
     let mut left = group;
     left.remove(picked);

@@ -37,7 +37,7 @@ impl Sources<Large> {
                 });
             }
         }
-        out.classes.sort_by_key(|class| class.rank);
+        vellum_kernel::sorting::by_key(&mut out.classes, |class| class.rank);
         out
     }
 }

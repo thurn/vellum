@@ -652,7 +652,7 @@ pub(crate) fn changed_as_entered<L: Layout>(
         } else {
             // The definition check holds the others to modifications that read nothing.
             let chosen = || unreachable!("an entry change with a chosen modification");
-            let resolved = LayerChange::resolve(modification, t, you, &Words::NONE, chosen)?;
+            let resolved = LayerChange::resolve(modification, t, you, &Words::NONE, &chosen)?;
             let Resolved::Apply(change) = resolved else {
                 unreachable!("an entry change that resolves to no layer change")
             };

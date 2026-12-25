@@ -108,6 +108,43 @@ impl<L: Layout> Default for ChosenValue<L> {
     }
 }
 
+/// The numbers of the values of `kind` a player may choose in the game of `t`, in the
+/// order a prompt lists them: the five colors; the creature types the game numbers, then
+/// [`ANOTHER`]; the names of the game's cards in game order, then [`ANOTHER`]; the ten
+/// words of [`TextWord`]; the five basic land types; the nine card types; the anchor words of
+/// every card of the game. A player is no
+/// catalog, and offers none here ([`ChosenValue::players`]). It reads nothing of a state, so it is
+/// no function of the layout, and is compiled once for both.
+pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_ {
+    // One chain of the four catalogs, all but one empty: a boxed iterator would allocate
+    // at every question, on the hot path.
+    let colors = (kind == ChosenKind::Color).then_some(0..5);
+    let words = match kind {
+        ChosenKind::Word => Some(0..TextWord::COUNT),
+        ChosenKind::BasicLandType => Some(0..BASIC_LAND_TYPE_COUNT),
+        ChosenKind::CardType => Some(0..CARD_TYPE_COUNT),
+        ChosenKind::Parity => Some(0..PARITY_COUNT),
+        ChosenKind::Anchor => Some(0..t.anchor_count()),
+        ChosenKind::Color
+        | ChosenKind::CreatureType
+        | ChosenKind::CardName
+        | ChosenKind::Player
+        | ChosenKind::Opponent => None,
+    };
+    let creature_types =
+        (kind == ChosenKind::CreatureType).then(|| t.subtypes().creature_types().map(|(n, _)| n));
+    // The prompt uses byte values and reserves ANOTHER for the generic choice.
+    let names = (kind == ChosenKind::CardName)
+        .then(|| (t.names().iter()).filter_map(|&i| u8::try_from(i).ok().filter(|&n| n < ANOTHER)));
+    let another =
+        matches!(kind, ChosenKind::CreatureType | ChosenKind::CardName).then_some(ANOTHER);
+    (colors.into_iter().flatten())
+        .chain(words.into_iter().flatten())
+        .chain(creature_types.into_iter().flatten())
+        .chain(names.into_iter().flatten())
+        .chain(another)
+}
+
 impl<L: Layout> ChosenValue<L> {
     /// The kind of value it is.
     #[inline]
@@ -125,41 +162,9 @@ impl<L: Layout> ChosenValue<L> {
         }
     }
 
-    /// The numbers of the values of `kind` a player may choose in the game of `t`, in the
-    /// order a prompt lists them: the five colors; the creature types the game numbers, then
-    /// [`ANOTHER`]; the names of the game's cards in game order, then [`ANOTHER`]; the ten
-    /// words of [`TextWord`]; the five basic land types; the nine card types; the anchor words of
-    /// every card of the game. A player is no
-    /// catalog, and offers none here ([`ChosenValue::players`]).
+    /// The numbers of the values of `kind` a player may choose in the game of `t` ([`numbers`]).
     pub fn candidates(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_ {
-        // One chain of the four catalogs, all but one empty: a boxed iterator would allocate
-        // at every question, on the hot path.
-        let colors = (kind == ChosenKind::Color).then_some(0..5);
-        let words = match kind {
-            ChosenKind::Word => Some(0..TextWord::COUNT),
-            ChosenKind::BasicLandType => Some(0..BASIC_LAND_TYPE_COUNT),
-            ChosenKind::CardType => Some(0..CARD_TYPE_COUNT),
-            ChosenKind::Parity => Some(0..PARITY_COUNT),
-            ChosenKind::Anchor => Some(0..t.anchor_count()),
-            ChosenKind::Color
-            | ChosenKind::CreatureType
-            | ChosenKind::CardName
-            | ChosenKind::Player
-            | ChosenKind::Opponent => None,
-        };
-        let creature_types = (kind == ChosenKind::CreatureType)
-            .then(|| t.subtypes().creature_types().map(|(n, _)| n));
-        // The prompt uses byte values and reserves ANOTHER for the generic choice.
-        let names = (kind == ChosenKind::CardName).then(|| {
-            (t.names().iter()).filter_map(|&i| u8::try_from(i).ok().filter(|&n| n < ANOTHER))
-        });
-        let another =
-            matches!(kind, ChosenKind::CreatureType | ChosenKind::CardName).then_some(ANOTHER);
-        (colors.into_iter().flatten())
-            .chain(words.into_iter().flatten())
-            .chain(creature_types.into_iter().flatten())
-            .chain(names.into_iter().flatten())
-            .chain(another)
+        numbers(t, kind)
     }
 
     /// The players `chooser` may choose for `kind` in the game of `s`, in turn order from the

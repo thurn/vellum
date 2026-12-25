@@ -347,7 +347,7 @@ fn match_also<L: Layout>(
         && k == EventKind::Transformed
         && let Some(transformed) = e.matched()
     {
-        visit_kind(s, t, EventKind::Enters, |s, trigger, of, words| {
+        visit_kind(s, t, EventKind::Enters, &mut |s, trigger, of, words| {
             if trigger.event == TriggerEvent::EntersOrTransformsInto {
                 fire_through(s, t, trigger, of, &transformed, words)?;
             }
@@ -399,17 +399,13 @@ pub(super) fn match_kind<L: Layout>(
 }
 
 /// Visits the listeners of one event kind, including distinct instances of a granted ability.
-#[inline]
+/// Compiled once for each layout, for the events matched less often than [`match_kind`]'s.
+#[inline(never)]
 fn visit_kind<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     k: EventKind,
-    visit: impl FnMut(
-        &mut State<L>,
-        &Trigger,
-        AbilityRef<L, TriggeredAbility>,
-        Option<Words>,
-    ) -> Result<(), Full>,
+    visit: other_zones::Visit<'_, L>,
 ) -> Result<(), Full> {
     visit_kind_for(s, t, k, None, visit)
 }

@@ -187,7 +187,7 @@ pub(super) fn pays<L: Layout>(
     };
     let able = own | bending;
     match funds {
-        Some(funds) => funds.pays_with_objects(s, t, cost, used, paying, able, kinds),
+        Some(funds) => funds.pays_with_objects(s, t, cost, used, paying, able, &kinds),
         None => FreeSubstitutes::objects_only(s, able, kinds).pays(cost),
     }
 }

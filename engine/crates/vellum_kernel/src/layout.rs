@@ -11,6 +11,9 @@ use std::fmt::Debug;
 use std::hash::Hash;
 use std::ops::{Index, IndexMut};
 
+use vellum_card::ManaCost;
+use vellum_card::mana::SymbolCount;
+
 use crate::bitboard::Bitboard;
 use crate::copiable::additions::{Addition, AdditionList};
 use crate::fixed::{Fixed, Full};
@@ -190,6 +193,11 @@ pub trait Layout: Copy + Debug + Default + Eq + Hash + Send + Sync + 'static {
     const NO_TALLIES: Self::TallyPlaces;
     /// Unspent mana of one kind in a player's mana pool (`u8` in [`Small`], `u64` in [`Large`]).
     type Mana: UnsignedNumber + vellum_card::mana::SymbolCount;
+    /// The types in which this layout works out a payment of a cost in `N` and `S`, from
+    /// [`Layout::payment_cost`]: the same in [`Small`], and the widest in [`Large`], where a
+    /// printed cost and a calculated one would otherwise each compile the whole payment code.
+    type PaymentGeneric<N: UnsignedNumber>: UnsignedNumber;
+    type PaymentSymbols<S: SymbolCount>: SymbolCount;
     /// Scratch counts of mana across the pool and all available sources, by payment kind.
     type ManaSupply: Number + From<u16> + From<u8>;
     /// A player's life total (`i16` in [`Small`], `i64` in [`Large`]).
@@ -247,6 +255,17 @@ pub trait Layout: Copy + Debug + Default + Eq + Hash + Send + Sync + 'static {
         Self::ManaSupply::saturating_from_i64(amount.to_i64())
     }
 
+    /// `cost` in the types this layout pays it in. The functions that start a payment call it.
+    fn payment_cost<N: UnsignedNumber, S: SymbolCount>(
+        cost: ManaCost<N, S>,
+    ) -> ManaCost<Self::PaymentGeneric<N>, Self::PaymentSymbols<S>>;
+
+    /// What is left of a cost after part of it was paid, in the types the cost came in: the
+    /// inverse of [`Layout::payment_cost`], for a cost no larger than the one given to it.
+    fn unpaid_cost<N: UnsignedNumber, S: SymbolCount>(
+        left: ManaCost<Self::PaymentGeneric<N>, Self::PaymentSymbols<S>>,
+    ) -> ManaCost<N, S>;
+
     /// A copy of `state`: for [`Small`], one `memcpy`.
     fn clone_state(state: &State<Self>) -> State<Self>;
 
@@ -278,6 +297,8 @@ impl Layout for Small {
     type TallyPlaces = [u8; crate::trackers::SMALL_PLACES];
     const NO_TALLIES: Self::TallyPlaces = [0; crate::trackers::SMALL_PLACES];
     type Mana = u8;
+    type PaymentGeneric<N: UnsignedNumber> = N;
+    type PaymentSymbols<S: SymbolCount> = S;
     type ManaSupply = u16;
     type Life = i16;
     type Queue<T: Item + Default, const N: usize> = Fixed<T, N>;
@@ -307,6 +328,16 @@ impl Layout for Small {
         }
         Bitboard(words)
     };
+
+    #[inline]
+    fn payment_cost<N: UnsignedNumber, S: SymbolCount>(cost: ManaCost<N, S>) -> ManaCost<N, S> {
+        cost
+    }
+
+    #[inline]
+    fn unpaid_cost<N: UnsignedNumber, S: SymbolCount>(left: ManaCost<N, S>) -> ManaCost<N, S> {
+        left
+    }
 
     #[inline]
     fn clone_state(state: &State<Self>) -> State<Self> {
@@ -351,6 +382,8 @@ impl Layout for Large {
     type TallyPlaces = [u64; crate::trackers::LARGE_PLACES];
     const NO_TALLIES: Self::TallyPlaces = [0; crate::trackers::LARGE_PLACES];
     type Mana = u64;
+    type PaymentGeneric<N: UnsignedNumber> = u64;
+    type PaymentSymbols<S: SymbolCount> = u64;
     type ManaSupply = i64;
     type Life = i64;
     type Queue<T: Item + Default, const N: usize> = Vec<T>;
@@ -382,6 +415,18 @@ impl Layout for Large {
         }
         Bitboard(words)
     };
+
+    fn payment_cost<N: UnsignedNumber, S: SymbolCount>(cost: ManaCost<N, S>) -> ManaCost<u64, u64> {
+        cost.map_generic(UnsignedNumber::to_u64)
+            .try_map_symbols()
+            .expect("every count of symbols fits in a u64")
+    }
+
+    fn unpaid_cost<N: UnsignedNumber, S: SymbolCount>(left: ManaCost<u64, u64>) -> ManaCost<N, S> {
+        left.map_generic(|n| N::try_from_u64(n).expect("part of a cost is no larger than it"))
+            .try_map_symbols()
+            .expect("part of a cost is no larger than it")
+    }
 
     fn clone_state(state: &State<Self>) -> State<Self> {
         let State {

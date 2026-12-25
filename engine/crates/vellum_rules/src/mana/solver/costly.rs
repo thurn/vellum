@@ -44,5 +44,7 @@ pub(super) fn drop_costlier<L: Layout>(sources: &Sources<L>, kept: &mut Plans<L>
 #[inline(never)]
 pub(super) fn costliest_last<L: Layout>(sources: &Sources<L>, kept: &mut Plans<L>) {
     let sequences = &kept.sequences;
-    (kept.entries.as_mut_slice()).sort_by_key(|p| sources.price(PlanRef::resolve(p, sequences)));
+    vellum_kernel::sorting::by_key(kept.entries.as_mut_slice(), |p| {
+        sources.price(PlanRef::resolve(p, sequences))
+    });
 }

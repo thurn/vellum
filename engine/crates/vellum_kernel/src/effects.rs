@@ -456,6 +456,11 @@ impl<L: Layout> Effects<L> {
     /// what that changed.
     #[inline]
     pub(crate) fn end(&mut self, keep: impl Fn(&ContinuousEffect<L>) -> bool) -> Ended {
+        self.end_refused(&keep)
+    }
+
+    /// [`Effects::end`], compiled once for each layout and not for each caller's `keep`.
+    fn end_refused(&mut self, keep: &dyn Fn(&ContinuousEffect<L>) -> bool) -> Ended {
         let mut done = Ended::default();
         let mut kinds = 0;
         let mut rules: L::PerPlayer<Rules> = Table::filled(Rules::NONE);

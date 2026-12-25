@@ -21,9 +21,9 @@ use crate::table::{Capability, GameTable};
 
 use super::super::costs::{From, option_sets};
 use super::super::steps::top;
-use super::refusal::checked;
+use super::refusal::{checked, refused_apart};
 use super::ways::free_by_rule;
-use super::{Situation, Ways, cast_condition_holds, copies, keep_furthest, refused_on_face};
+use super::{Situation, Ways, cast_condition_holds, copies, keep_furthest};
 use vellum_card::{KeyedGrant, When};
 use vellum_kernel::memos::AbilityKey;
 
@@ -403,7 +403,7 @@ fn offer<L: Layout, const TARGETS: bool>(
         ways,
         in_own_hand,
         &mut |costs, increase| {
-            let refused = refused_on_face(
+            let refused = refused_apart(
                 s,
                 t,
                 now,
@@ -414,7 +414,7 @@ fn offer<L: Layout, const TARGETS: bool>(
                 from,
                 increase,
                 timing_given(s, t, now.player, slot, face, costs),
-                || {},
+                &mut false,
             );
             if refused.is_none() {
                 out.push(Opt::Cast {
@@ -454,9 +454,7 @@ pub(super) fn castable<L: Layout, const TARGETS: bool>(
                 continue;
             }
             let free = from.without_paying();
-            let refused = checked(s, t, now, slot, f, costs, free, ways.increase, || {
-                *prohibited = true;
-            });
+            let refused = checked(s, t, now, slot, f, costs, free, ways.increase, prohibited);
             let Some(r) = refused else {
                 return Ok(true);
             };
@@ -477,7 +475,7 @@ pub(super) fn castable<L: Layout, const TARGETS: bool>(
         &|| in_own_hand,
         &mut |costs, increase| {
             let from = From::Priority;
-            let refused = refused_on_face(
+            let refused = refused_apart(
                 s,
                 t,
                 now,
@@ -488,9 +486,7 @@ pub(super) fn castable<L: Layout, const TARGETS: bool>(
                 from,
                 increase,
                 timing_given(s, t, now.player, slot, face, costs),
-                || {
-                    *prohibited = true;
-                },
+                prohibited,
             );
             match refused {
                 None => castable = true,

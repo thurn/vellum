@@ -100,7 +100,7 @@ pub fn fixed_payment(
             members.push(slot.index());
             members
         });
-        members.sort_by_key(|&source| (sources[source].creature, source));
+        vellum_kernel::sorting::by_key(&mut members, |&source| (sources[source].creature, source));
         let mut rest = spent[index];
         for (offset, source) in (0..count).zip(members) {
             let later = u32::from(count - offset - 1);

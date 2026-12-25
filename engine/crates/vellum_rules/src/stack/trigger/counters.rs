@@ -67,12 +67,17 @@ pub(crate) fn match_apart<L: Layout>(
         return Ok(());
     };
     debug_assert_eq!(m.kind(), EventKind::CountersPut);
-    visit_kind(s, t, EventKind::CountersPut, |s, trigger, of, words| {
-        if trigger.batched {
-            return Ok(());
-        }
-        fire_through(s, t, trigger, of, &m, words)
-    })
+    visit_kind(
+        s,
+        t,
+        EventKind::CountersPut,
+        &mut |s, trigger, of, words| {
+            if trigger.batched {
+                return Ok(());
+            }
+            fire_through(s, t, trigger, of, &m, words)
+        },
+    )
 }
 
 /// Matches each "one or more counters are put on [a permanent]" listener against all the
@@ -93,45 +98,50 @@ pub(crate) fn match_batched_counters<L: Layout>(
     if placed.is_empty() {
         return Ok(());
     }
-    visit_kind(s, t, EventKind::CountersPut, |s, trigger, mut of, words| {
-        if !trigger.batched {
-            return Ok(());
-        }
-        for (i, &(object, ..)) in placed.iter().flatten().enumerate() {
-            let same = |&&(other, ..): &&Placement<L>| other == object;
-            if placed.iter().flatten().take(i).any(|p| same(&p)) {
-                continue;
+    visit_kind(
+        s,
+        t,
+        EventKind::CountersPut,
+        &mut |s, trigger, mut of, words| {
+            if !trigger.batched {
+                return Ok(());
             }
-            let mut all: Option<TriggerInfo<L>> = None;
-            for &(object, kind, count, by) in placed.iter().flatten().skip(i).filter(same) {
-                let e = MatchedEvent::CountersPut {
-                    object,
-                    kind,
-                    count,
-                    by,
-                };
-                let Some(info) = fires(s, t, trigger, &mut of, &e, words)? else {
+            for (i, &(object, ..)) in placed.iter().flatten().enumerate() {
+                let same = |&&(other, ..): &&Placement<L>| other == object;
+                if placed.iter().flatten().take(i).any(|p| same(&p)) {
                     continue;
-                };
-                all = Some(match all {
-                    Some(sum) => TriggerInfo {
-                        amount: sum.amount.checked_add(info.amount).ok_or(Full::here())?,
-                        ..sum
-                    },
-                    None => info,
-                });
+                }
+                let mut all: Option<TriggerInfo<L>> = None;
+                for &(object, kind, count, by) in placed.iter().flatten().skip(i).filter(same) {
+                    let e = MatchedEvent::CountersPut {
+                        object,
+                        kind,
+                        count,
+                        by,
+                    };
+                    let Some(info) = fires(s, t, trigger, &mut of, &e, words)? else {
+                        continue;
+                    };
+                    all = Some(match all {
+                        Some(sum) => TriggerInfo {
+                            amount: sum.amount.checked_add(info.amount).ok_or(Full::here())?,
+                            ..sum
+                        },
+                        None => info,
+                    });
+                }
+                if let Some(info) = all {
+                    zone_batch::queue_batched_zone_trigger(
+                        s,
+                        t,
+                        of,
+                        info,
+                        words,
+                        super::times::Caused::Otherwise,
+                    )?;
+                }
             }
-            if let Some(info) = all {
-                zone_batch::queue_batched_zone_trigger(
-                    s,
-                    t,
-                    of,
-                    info,
-                    words,
-                    super::times::Caused::Otherwise,
-                )?;
-            }
-        }
-        Ok(())
-    })
+            Ok(())
+        },
+    )
 }

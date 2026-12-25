@@ -294,7 +294,7 @@ pub(super) fn legal_modes<L: Layout>(
         .fold(0, |legal, (index, mode)| {
             let available = mode.targets.iter().all(|spec| {
                 paid::required(s, t, spec, itself, x) == 0
-                    || enough_candidates(s, t, spec, player, itself, x, source, || {
+                    || enough_candidates(s, t, spec, player, itself, x, source, &|| {
                         printed_on(s, itself, source)
                     })
             }) && distinct::linked(mode.targets).is_none_or(|n| {

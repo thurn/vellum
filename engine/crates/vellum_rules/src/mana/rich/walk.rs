@@ -49,7 +49,7 @@ impl<M: UnsignedNumber> Free<M> {
                     made_by.push((key, outcome.activation));
                 }
             })?;
-            made_by.sort_unstable();
+            vellum_kernel::sorting::sort(&mut made_by);
             let consumed = extra.activations.iter().any(|a| a.consumed);
             let acts: Vec<usize> = made_by.iter().map(|&(_, a)| a).collect();
             let member = (u16::try_from(ei).expect("fits u16"), acts);
@@ -142,6 +142,10 @@ pub(super) struct Walk<'a, L: Layout> {
     tap_alternatives: bool,
 }
 
+/// What a walk does with the sources it chose and the unrestricted pool they leave. `None` says
+/// that no order of activations pays, so the walk adds sources; `Some(false)` ends the walk.
+type OnChoice<'a, L> = &'a mut dyn FnMut(&Chosen<L>, [<L as Layout>::Mana; KINDS]) -> Option<bool>;
+
 impl<'a, L: Layout> Walk<'a, L> {
     pub(super) fn new(
         cost: WalkCost,
@@ -162,11 +166,7 @@ impl<'a, L: Layout> Walk<'a, L> {
     /// Calls `f` with each choice whose mana pays the cost and the unrestricted pool the
     /// choice produced. Where `f` returns `None`, no order of activations pays, so the walk
     /// goes on adding sources. `Some(false)` ends the walk.
-    pub(super) fn each(
-        &self,
-        extra_used: Taps<L>,
-        f: &mut impl FnMut(&Chosen<L>, [L::Mana; KINDS]) -> Option<bool>,
-    ) {
+    pub(super) fn each(&self, extra_used: Taps<L>, f: OnChoice<'_, L>) {
         let mut ch = Chosen {
             rem_used: 0,
             taps: crate::layout::Table::filled(0),
@@ -219,7 +219,7 @@ impl<'a, L: Layout> Walk<'a, L> {
         remaining: u64,
         fresh: bool,
         ch: &mut Chosen<L>,
-        f: &mut impl FnMut(&Chosen<L>, [L::Mana; KINDS]) -> Option<bool>,
+        f: OnChoice<'_, L>,
     ) -> bool {
         if have_max + remaining < self.cost.exact_total {
             return true;
@@ -293,7 +293,7 @@ impl<'a, L: Layout> Walk<'a, L> {
         have_max: u64,
         remaining: u64,
         ch: &mut Chosen<L>,
-        f: &mut impl FnMut(&Chosen<L>, [L::Mana; KINDS]) -> Option<bool>,
+        f: OnChoice<'_, L>,
     ) -> bool {
         let c = &self.sources.classes()[ci];
         let avail = if self.sources.waits_for_part(ci, &ch.taps) {
@@ -478,7 +478,7 @@ fn choose_class_colors<L: Layout>(
     from: usize,
     left: u8,
     ch: &mut Chosen<L>,
-    f: &mut impl FnMut(&mut Chosen<L>) -> bool,
+    f: &mut dyn FnMut(&mut Chosen<L>) -> bool,
 ) -> bool {
     if left == 0 {
         return f(ch);
@@ -517,7 +517,7 @@ fn choose_outcomes<L: Layout>(
     from: usize,
     left: u8,
     ch: &mut Chosen<L>,
-    f: &mut impl FnMut(&mut Chosen<L>) -> bool,
+    f: &mut dyn FnMut(&mut Chosen<L>) -> bool,
 ) -> bool {
     if left == 0 {
         return f(ch);

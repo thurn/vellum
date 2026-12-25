@@ -310,7 +310,7 @@ fn exact_total_options<L: Layout>(
     let mut values = Vec::new();
     for x in parts::exact_totals(s, t, able) {
         let aimed = match &targets {
-            Some(targets) => targets.allows(x, &probe, |_| Ok(true))?,
+            Some(targets) => targets.allows(x, &probe, &mut |_| Ok(true))?,
             None => true,
         };
         if x >= least && aimed && can_pay(x)? {
@@ -403,7 +403,7 @@ fn targeted_x_options<L: Layout>(
     pay_at: impl Fn(u64, Raise) -> Result<bool, Full>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let probe = rule_change::CastProbe::new();
-    let legal = |x| targets.allows(x, &probe, |raise| pay_at(x, raise));
+    let legal = |x| targets.allows(x, &probe, &mut |raise| pay_at(x, raise));
     let starts = targets.boundaries(least);
     let mut values = Vec::new();
     let mut highest = None;
@@ -629,7 +629,7 @@ fn canonical_x_values(least: u64, max_x: u64) -> Vec<u64> {
     if max_x > least {
         values.push(max_x);
     }
-    values.sort_unstable();
+    vellum_kernel::sorting::sort(&mut values);
     values.dedup();
 
     let mut pow2 = Vec::new();
@@ -652,7 +652,7 @@ fn canonical_x_values(least: u64, max_x: u64) -> Vec<u64> {
             values.push(pow2[idx]);
         }
     }
-    values.sort_unstable();
+    vellum_kernel::sorting::sort(&mut values);
     values.dedup();
     debug_assert!(values.len() <= OPTIONS);
     values
