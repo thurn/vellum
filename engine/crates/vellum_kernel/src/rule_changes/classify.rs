@@ -128,10 +128,10 @@ impl RuleKind {
             (
                 Governed::Block(
                     Objects::This
-                        | Objects::AttachedTo
-                        | Objects::Target(_)
-                        | Objects::Those
-                        | Objects::ExceptThose(Objects::Target(_)),
+                    | Objects::AttachedTo
+                    | Objects::Target(_)
+                    | Objects::Those
+                    | Objects::ExceptThose(Objects::Target(_)),
                 ),
                 When::Never,
             ) => for_controller(RuleKind::CantBlock),

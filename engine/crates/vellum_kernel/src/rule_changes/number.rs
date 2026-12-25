@@ -257,9 +257,7 @@ fn number_for(
             if matches!(
                 rule.what,
                 Governed::Block(
-                    Objects::Target(_)
-                        | Objects::Those
-                        | Objects::ExceptThose(Objects::Target(_))
+                    Objects::Target(_) | Objects::Those | Objects::ExceptThose(Objects::Target(_))
                 )
             ) {
                 Ok(Replaces::NONE)
