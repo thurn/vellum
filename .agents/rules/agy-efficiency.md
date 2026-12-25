@@ -29,7 +29,13 @@ cost across the rest of the session, so keep context small and cache warm.
 
 - When you need to survey more than ~5 unfamiliar files, trace behavior across
   several crates, or scan long docs just to find which few files to edit, call
-  `invoke_subagent` with `TypeName="research"` and `Model="flash"`.
+  `invoke_subagent` with `TypeName="research"` and
+  `Model="Gemini Helium (Medium)"`.
+- On Gemini in Antigravity, pass `Model="Gemini Helium (Medium)"` for all
+  subagents (including multi-subagent fan-outs where `AGENTS.md` or a skill
+  says "Sonnet"). Do not pass `Model="flash"` (which resolves to
+  `gemini-4-hydrogen-tiered-high`) or omit `Model` (which inherits the parent
+  model).
 - Ask the subagent for exact file paths, line ranges, symbol names, and a brief
   summary, then read only those narrow ranges in your own turn.
 - Keep small, targeted lookups (1–3 known files) in your own turn.

@@ -4000,5 +4000,10 @@
     "label": "Cloud landings are protected from rebase conflicts as fleet landings are (the hub pushes the commit that a container cannot), and four landings are protected at a time instead of one, in the order they asked. In the 24 hours to 6:35 AM Pacific on December 25, 2026, 98 landings that took over an hour spent 43.5 hours between their attempts after conflicts, 35 of them in cloud sessions. The third and later conflicts of cloud tickets cost 12 hours between attempts and 13 in them. Protection makes the other landing resolve the conflict, so keep it only if the landings that lose more than two attempts to conflicts fall and the landings an hour do not. The wait cause land:protected-landing (2.3 hours in the first 10) says what it costs.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "Antigravity Gemini sessions now pass `Model=\"Gemini Helium (Medium)\"` to `invoke_subagent` instead of `Model=\"flash\"` or inheriting the parent model. Previously, `.agents/rules/agy-efficiency.md` specified `Model=\"flash\"`, which resolved to `gemini-4-hydrogen-tiered-high`, and skills referencing Sonnet subagents fell back to `inherit` (`gemini-4-neon-medium`). Between 10:00 PM Pacific on December 24 and 9:15 AM Pacific on December 25, 2026, zero `agy-gemini` subagents ran on `gemini-helium-medium`: 58 ran on `gemini-4-hydrogen-tiered-high` ($72.11 across 2,152 requests, averaging 178.4k context) and 17 ran on `gemini-4-neon-medium` ($10.42 across 260 requests). Judge it by the share of `agy-gemini` subagent sessions running on `gemini-helium-medium` and by `bead.dollars[provider=agy-gemini]`.",
+    "metric": "bead.dollars[provider=agy-gemini]",
+    "expect": "down"
   }
 ]
