@@ -1832,5 +1832,17 @@
     "extra": [
       "not"
     ]
+  },
+  "Geyser Drake": {
+    "reason": "wording",
+    "note": "\"During turns other than yours, X\" and \"X as long as it isn't your turn\" apply the same cost reduction on exactly the turns that are not yours.",
+    "missing": [
+      "during",
+      "other"
+    ],
+    "extra": [
+      "long",
+      "not"
+    ]
   }
 }
