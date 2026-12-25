@@ -1,4 +1,5 @@
-//! Constructors for triggers on tapping a permanent for mana ([`TriggerEvent::TappedForMana`]).
+//! Constructors for triggers on tapping a permanent for mana ([`TriggerEvent::TappedForMana`]) and
+//! on its mana abilities resolving ([`TriggerEvent::ManaAbilityResolves`]).
 
 use super::{Subject, Trigger, TriggerEvent};
 use crate::effect::Players;
@@ -14,5 +15,12 @@ impl Trigger {
     /// creature for mana").
     pub const fn tapped_for_mana(subject: Subject, whose: Players) -> Trigger {
         Trigger::of(TriggerEvent::TappedForMana, subject).whose(whose)
+    }
+
+    /// "Whenever a mana ability of [subject] resolves" ([`TriggerEvent::ManaAbilityResolves`]).
+    /// "The amount of mana this creature produced" is [`crate::Amount::Carried`] in its effect.
+    /// Tyvar the Bellicose.
+    pub const fn mana_ability_resolves(subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::ManaAbilityResolves, subject)
     }
 }

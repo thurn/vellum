@@ -151,6 +151,10 @@ pub(super) fn fires<L: Layout>(
                 EntersTrigger::EntersUntapped => (!s.object(object.slot).is_tapped()
                     && subject.matches(object, words))
                 .then(|| info(Some(object), you, s.x_of(object.slot))),
+                // As it enters, before anything can take it out of combat (see CR 508.4).
+                EntersTrigger::EntersAttacking => (s.object(object.slot).is_attacking()
+                    && subject.matches(object, words))
+                .then(|| info(Some(object), you, L::Count::ZERO)),
             }
         }
         MatchedEvent::Attack { player, attackers } => {
@@ -625,6 +629,14 @@ pub(super) fn fires<L: Layout>(
             let amount = amount.to_layout::<L::Count>().ok_or_else(Full::here)?;
             Some(info(None, player, amount))
         }
+        // One of the players that the trigger is about together, so it names none of them.
+        MatchedEvent::LifeLostExactly { player, amount } => {
+            let ClassifiedTrigger::LifeLostExactly(n) = classified else {
+                return Ok(None);
+            };
+            (whose(player) && amount.to_i64() == i64::from(n))
+                .then(|| info(None, you, L::Count::from(n)))
+        }
         // "The chosen player" is the one this permanent remembers choosing.
         MatchedEvent::PlayerLost { player } => {
             let ClassifiedTrigger::PlayerLost = classified else {
@@ -702,6 +714,13 @@ pub(super) fn fires<L: Layout>(
             };
             (whose(player) && subject.matches(object, words))
                 .then(|| info(Some(object), player, L::Count::ZERO))
+        }
+        // The permanent, and how much mana its ability produced.
+        MatchedEvent::ManaAbilityResolved { object, amount } => {
+            let ClassifiedTrigger::ManaAbilityResolved = classified else {
+                return Ok(None);
+            };
+            (subject.matches(object, words)).then(|| info(Some(object), you, amount))
         }
         // The permanent and the player who gained control of it, from a player the trigger
         // names. "That Equipment" of a delayed trigger is the one it carries, which the store

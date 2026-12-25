@@ -5,7 +5,7 @@ use super::super::filters::names_noncreatures;
 use super::super::words::{number, plural, with_article};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Objects, Players};
-use crate::trigger::Subject;
+use crate::trigger::{Subject, TriggerEvent};
 use crate::{Filter, Zone};
 
 impl Ctx {
@@ -54,6 +54,17 @@ impl Ctx {
                 &format!("{name} counters"),
             )
         };
+        // "Put a number of +1/+1 counters on it equal to the amount of mana this creature produced."
+        let mut equal = String::new();
+        let counters = if count == Amount::Carried
+            && (self.ability.and_then(|ability| ability.trigger()))
+                .is_some_and(|t| t.event == TriggerEvent::ManaAbilityResolves)
+        {
+            equal = format!(" equal to {}", self.amount(count));
+            format!("a number of {name} counters")
+        } else {
+            counters
+        };
         let (verb, word) = if on {
             (("put", "puts"), "on")
         } else {
@@ -66,7 +77,7 @@ impl Ctx {
             Some((one, each)) if matches!(count, Amount::Tally(..)) => {
                 format!("{one} {on_what} for each {each}")
             }
-            _ => format!("{counters} {on_what}"),
+            _ => format!("{counters} {on_what}{equal}"),
         };
         vec![self.clause(Players::You, verb, |_| rest.clone())]
     }

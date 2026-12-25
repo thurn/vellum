@@ -18,6 +18,7 @@ use super::super::pay::{
     activate_consuming, activate_restricted, human_taps, payment_members, tapped_source,
 };
 use super::super::remembered::{self, Paying};
+use super::super::resolved;
 use super::super::solver::Plan;
 use super::super::sources::{Sources, allowed};
 use super::super::{KINDS, hand};
@@ -396,6 +397,7 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
         (trigger, a, s.ability_words(t, slot, id))
     });
     let tapped = ability.is_none_or(|a| a.cost().does(crate::card::CostAction::Tap));
+    let watched = resolved::begin(s, t, player, slot, tapped);
     if tapped {
         event::set_tapped(s, t, sink, permanent, true)?;
         sink.note_mana_tap_payment(permanent.into(), price_spend);
@@ -470,6 +472,18 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
     let produced = made.iter().chain(&restricted_made).any(|n| !n.is_zero());
     if tapped && produced && t.listens_anywhere().hears(event::EventKind::TappedForMana) {
         crate::stack::trigger::tapped_for_mana(s, t, source, player)?;
+    }
+    if let Some(watched) = watched {
+        // What the ability made itself, without what other effects added to it.
+        // It may make more than was planned, where its amount is counted as it resolves.
+        let total = made
+            .iter()
+            .chain(&restricted_made)
+            .fold(0_u64, |n, made| n.saturating_add(made.to_u64()));
+        let kinds = (0..KINDS)
+            .filter(|&k| !made[k].is_zero() || !restricted_made[k].is_zero())
+            .fold(0, |kinds, k| kinds | 1 << k);
+        watched.finish_with_total(s, t, source, total.saturating_sub(act.added()), kinds)?;
     }
     if let Some((trigger, ability, words)) = follow_up {
         crate::interpret::after_mana(s, t, sink, trigger, ability, Some(words))

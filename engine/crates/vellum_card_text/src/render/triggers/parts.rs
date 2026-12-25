@@ -32,6 +32,17 @@ impl Ctx {
         Some(format!("whenever {who} {verbs} life"))
     }
 
+    /// "Whenever one or more opponents each lose exactly 1 life"
+    /// ([`TriggerEvent::LosesExactLife`]).
+    pub(super) fn loses_exact_life_text(&mut self, trigger: &Trigger, n: u8) -> String {
+        let who = match trigger.whose {
+            Players::EachOpponent => "one or more opponents each".to_owned(),
+            Players::EachPlayer => "one or more players each".to_owned(),
+            other => self.trigger_player(other).0,
+        };
+        format!("whenever {who} lose exactly {n} life")
+    }
+
     /// A player casts a spell, optionally specifying its previous zone.
     pub(in crate::render) fn cast_trigger_text(
         &mut self,

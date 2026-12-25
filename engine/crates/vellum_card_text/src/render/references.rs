@@ -565,6 +565,9 @@ impl Ctx {
                 Some(t) if t.event == crate::TriggerEvent::DealtExcessNoncombatDamage => {
                     "that excess damage".to_owned()
                 }
+                Some(t) if t.event == crate::TriggerEvent::ManaAbilityResolves => {
+                    format!("the amount of mana {} produced", self.this)
+                }
                 _ => "that amount".to_owned(),
             },
             Amount::CountersPaid if let Some((kind, _)) = self.counters_removed() => {

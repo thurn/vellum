@@ -455,7 +455,9 @@ impl Scope<'_> {
                                 | crate::TriggerEvent::DealtExcessNoncombatDamage
                                 | crate::TriggerEvent::UntapsInUntapStep
                                 | crate::TriggerEvent::DiesTotalingPower
-                        ) =>
+                        )
+                        // It is about all the players who lost life.
+                        || matches!(trigger.event, crate::TriggerEvent::LosesExactLife(_)) =>
                 {
                     Err(Malformed::TriggeredOn)
                 }

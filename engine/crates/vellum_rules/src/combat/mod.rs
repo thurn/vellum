@@ -24,6 +24,7 @@ use vellum_card::Span;
 use vellum_kernel::reference::Permanent;
 
 mod assignment;
+pub(crate) use assignment::life_lost;
 pub(crate) mod attack_choices;
 pub(crate) mod attack_cost;
 pub(crate) mod attackable;

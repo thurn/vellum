@@ -78,6 +78,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Without "untapped", a permanent that enters tapped triggers it too. A Room that enters
         // unlocks no door of its own unless it was cast.
         Event::EntersUntapped
+        // Attacking or not.
+        | Event::EntersAttacking
         | Event::EntersFrom(_)
         | Event::EntersFromOrCastFrom(_)
         | Event::UnlocksDoor
@@ -236,8 +238,15 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::LosesLife | Event::GetsCounters(_) => Event::GainsLife,
         // Losing any life, instead of the game.
         Event::PlayerLoses => Event::LosesLife,
+        // One life more than the ability asks for.
+        Event::LosesExactLife(n) => Event::LosesExactLife(n.saturating_add(1)),
         // Another event about a player and a permanent that names the player.
         Event::TappedForMana => Event::PlaysLand,
+        // The other event about one permanent that says how much of something there was.
+        Event::ManaAbilityResolves => Event::IsDealtDamage {
+            to: vellum_card::DamageTaker::Permanent,
+            combat: false,
+        },
         // Control lost by the other side.
         Event::ControlChanges { from: Players::You } => Event::ControlChanges {
             from: Players::EachOpponent,

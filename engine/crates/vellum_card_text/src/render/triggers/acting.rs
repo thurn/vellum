@@ -183,6 +183,7 @@ const fn happens_again(event: TriggerEvent) -> bool {
             | TriggerEvent::BecomesAttached { .. }
             | TriggerEvent::Transforms
             | TriggerEvent::EntersOrTransformsInto
+            | TriggerEvent::EntersAttacking
             | TriggerEvent::Acts(_)
     )
 }

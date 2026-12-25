@@ -10,6 +10,7 @@ use vellum_card::{Chosen, Prompt, Purpose};
 use super::changes::{self, MatchingChanges, Product};
 use super::production::add_fixed;
 use super::remembered::{self, Paying};
+use super::resolved;
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, CostAction, ManaColor, ObjectAbility};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
@@ -138,9 +139,13 @@ pub(super) fn activate<L: Layout>(
     for &card in picked.iter() {
         s.reveal(sink, player, card);
     }
+    let watched = resolved::begin(s, t, player, slot, true);
     event::set_tapped(s, t, sink, permanent, true)?;
     crate::coverage::hit(printed);
     if picked.is_empty() {
+        if let Some(watched) = watched {
+            watched.finish(s, t, source)?;
+        }
         return crate::continuous::layers::refresh(s, t, sink);
     }
     let made = u64::from(reveals.each) * picked.len() as u64;
@@ -156,6 +161,10 @@ pub(super) fn activate<L: Layout>(
         .mana
         .map_or((reveals.kind, made), |m| (m.colors, u64::from(m.amount)));
     let color = ManaColor::ALL[super::solver::lowest_kind(kind)];
+    if let Some(watched) = watched {
+        let total = made.checked_mul(product.multiplier.max(1));
+        watched.begin_product(s, t, source, total.ok_or(Full::here())?, 0)?;
+    }
     // Replacing or multiplying the ability's mana leaves the restriction on it (see CR 106.6).
     let restricted = remembered::made_by(s, t, slot, printed);
     let words = s.ability_words(t, slot, ability);

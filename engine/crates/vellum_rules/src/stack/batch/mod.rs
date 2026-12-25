@@ -235,7 +235,11 @@ fn resolve_linear<L: Layout>(
         }
 
         Effect::LoseLife { player, amount } => {
-            if !amount_is_invariant(&amount) {
+            // Each copy has the players lose life in an event of its own, so what they lose to
+            // all of them is no amount that an ability may ask for exactly.
+            if !amount_is_invariant(&amount)
+                || t.listens_anywhere().hears(EventKind::LifeLostExactly)
+            {
                 return Ok(BatchOutcome::PeelOne);
             }
             let (players, a) = with_run(s, t, sink, entry, ability, legal, |run| {
@@ -303,6 +307,7 @@ fn resolve_linear<L: Layout>(
                 || t.listens_anywhere().hears(EventKind::DealtDamage)
                 || t.listens_anywhere().hears(EventKind::ExcessDamage)
                 || t.listens_anywhere().hears(EventKind::LifeGained)
+                || t.listens_anywhere().hears(EventKind::LifeLostExactly)
             {
                 return Ok(BatchOutcome::PeelOne);
             }

@@ -1,9 +1,11 @@
 //! Trigger matching for tapping a permanent for mana ([`crate::card::TriggerEvent::TappedForMana`]),
-//! and queueing what triggers as a spell is cast with a permanent's mana.
+//! for a mana ability resolving ([`crate::card::TriggerEvent::ManaAbilityResolves`]), and queueing what triggers as a spell is cast with a permanent's mana.
 //!
 //! Implements: none. Matches tapping a permanent for mana against listeners (see CR 106.12).
 
 use super::match_kind;
+use vellum_kernel::Number as _;
+
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -29,6 +31,20 @@ pub(crate) fn tapped_for_mana<L: Layout>(
     player: Seat,
 ) -> Result<(), Full> {
     match_kind(s, t, &MatchedEvent::TappedForMana { object, player })
+}
+
+/// Matches a mana ability of `object`, a permanent, resolving and producing `amount` mana.
+/// Callers test `t.listens_anywhere().hears(EventKind::ManaAbilityResolved)` first.
+#[cold]
+#[inline(never)]
+pub(crate) fn mana_ability_resolved<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    object: ObjectRef<L>,
+    amount: u64,
+) -> Result<(), Full> {
+    let amount = L::Count::try_from_u64(amount).ok_or(Full::here())?;
+    match_kind(s, t, &MatchedEvent::ManaAbilityResolved { object, amount })
 }
 
 /// Queues `pending`, an ability of a permanent that triggered as a spell was cast with that

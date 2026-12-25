@@ -143,7 +143,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     };
     let kind = classified.kind();
     let (about, has_player) = match classified {
-        ClassifiedTrigger::Enters(EntersTrigger::Enters | EntersTrigger::EntersFrom(_) | EntersTrigger::EntersFromOrCastFrom(_) | EntersTrigger::EntersUntapped | EntersTrigger::EntersTransformed)
+        ClassifiedTrigger::Enters(EntersTrigger::Enters | EntersTrigger::EntersFrom(_) | EntersTrigger::EntersFromOrCastFrom(_) | EntersTrigger::EntersUntapped | EntersTrigger::EntersTransformed | EntersTrigger::EntersAttacking)
         // The permanent tapped or untapped, any player's.
         | ClassifiedTrigger::Tapped
         | ClassifiedTrigger::Untapped
@@ -157,6 +157,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::DealtDamageAtLeast(_)
         // The permanent as it is after it transformed: into the face with the ability for "this".
         | ClassifiedTrigger::Transformed
+        // The permanent whose mana ability resolved.
+        | ClassifiedTrigger::ManaAbilityResolved
         // Each blocking pair is an event of its own, so a filter may say which attacker.
         | ClassifiedTrigger::Blocked(_) => (About::Either, false),
         // The player who controls the permanent as it leaves: of "one or more" of them, and of the
@@ -247,6 +249,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::DesignationTaken(_)
         | ClassifiedTrigger::LifeGained
         | ClassifiedTrigger::LifeLost
+        | ClassifiedTrigger::LifeLostExactly(_)
         | ClassifiedTrigger::PlayerLost
         // The player who got the counters.
         | ClassifiedTrigger::CountersGotten(_)
@@ -555,6 +558,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::Untapped
         | EventKind::LifeGained
         | EventKind::LifeLost
+        | EventKind::LifeLostExactly
         | EventKind::PlayerLost
         | EventKind::Sacrificed
         | EventKind::Cycled
@@ -566,6 +570,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::RingTempted
         | EventKind::Acted
         | EventKind::TappedForMana
+        | EventKind::ManaAbilityResolved
         | EventKind::DealtTotal
         | EventKind::DiscardBatch
         | EventKind::ControlChanged

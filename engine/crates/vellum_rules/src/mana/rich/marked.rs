@@ -13,6 +13,15 @@ use super::{Extra, Sequence};
 use crate::layout::Layout;
 
 impl<M: UnsignedNumber> RichActivation<M> {
+    /// How much of the unrestricted mana that one activation makes comes from other effects, which
+    /// add it as its source is tapped.
+    #[cold]
+    pub(super) fn added(&self) -> u64 {
+        (self.extra_terms().iter()).fold(self.type_produced.to_u64(), |n, term| {
+            n.saturating_add(term.amount.to_u64())
+        })
+    }
+
     /// What of `made`, the unrestricted mana one activation made, its own ability made and not
     /// an effect that adds mana as its source is tapped: all of it but the kinds and amounts of
     /// those additions.

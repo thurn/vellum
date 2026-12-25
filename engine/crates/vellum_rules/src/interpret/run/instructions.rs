@@ -402,9 +402,17 @@ impl<L: Layout> Run<'_, '_, L> {
                 sides,
                 results,
             }) => dice::instruction(self, *player, sides, results)?,
-            Effect::DealDamage { to, amount } => damage::instruction(self, to, amount)?,
+            Effect::DealDamage { to, amount } => {
+                let lost = self.sum_life_lost();
+                let dealt = damage::instruction(self, to, amount)?;
+                self.match_life_lost(lost)?;
+                dealt
+            }
             Effect::DealDamageExcess { to, amount } => {
-                damage::split::excess_to_controller(self, to, amount)?
+                let lost = self.sum_life_lost();
+                let dealt = damage::split::excess_to_controller(self, to, amount)?;
+                self.match_life_lost(lost)?;
+                dealt
             }
             Effect::GainLife { player, amount } => life::gain_instruction(self, player, amount)?,
             Effect::LoseLife { player, amount } => life::lose_instruction(self, player, amount)?,
@@ -572,12 +580,23 @@ impl<L: Layout> Run<'_, '_, L> {
             }
             Effect::ExchangeLife { with } => life::exchange_instruction(self, with)?,
             Effect::DealDamageSplit { from, parts } => {
-                damage::split::instruction(self, from, parts)?
+                let lost = self.sum_life_lost();
+                let dealt = damage::split::instruction(self, from, parts)?;
+                self.match_life_lost(lost)?;
+                dealt
             }
             Effect::DealDamageFrom { from, to, amount } => {
-                fight::deal_from(self, from, to, amount)?
+                let lost = self.sum_life_lost();
+                let dealt = fight::deal_from(self, from, to, amount)?;
+                self.match_life_lost(lost)?;
+                dealt
             }
-            Effect::Fight(first, second) => fight::instruction(self, first, second)?,
+            Effect::Fight(first, second) => {
+                let lost = self.sum_life_lost();
+                let dealt = fight::instruction(self, first, second)?;
+                self.match_life_lost(lost)?;
+                dealt
+            }
             Effect::ChangeRule { rule, duration } => {
                 continuous::change_rule_instruction(self, rule, duration)?
             }

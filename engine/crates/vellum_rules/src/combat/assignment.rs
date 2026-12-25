@@ -37,7 +37,7 @@ mod batch;
 mod departed;
 mod divide_among;
 mod exact_damage;
-mod life_lost;
+pub(crate) mod life_lost;
 
 pub use amount::assigned;
 pub(crate) use amount::may_ask as damage_may_ask;
@@ -670,7 +670,7 @@ fn deal_keeping<L: Layout>(
     }
     tally.offer(s, t)?;
     if let Some(before) = lost_before {
-        life_lost::announce(s, t, &before)?;
+        life_lost::announce_alone(s, t, &before)?;
     }
     if batches {
         batch::announce(s, t, sink, &dealt_to)?;

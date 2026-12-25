@@ -36,6 +36,7 @@ use super::KINDS;
 use super::changes::{self, Product};
 use super::pay::printed::resolve_changed;
 use super::production;
+use super::resolved;
 use super::solver::lowest_kind;
 
 /// Whether the permanent in `slot` may have to make its mana before an outlet is activated in
@@ -705,6 +706,7 @@ fn activate_outlet_whole<L: Layout>(
     } else {
         None
     };
+    let mut watched = resolved::begin(s, t, controller, slot, tapped);
     if tapped {
         event::tap_together(s, t, sink, permanent)?;
     }
@@ -730,6 +732,15 @@ fn activate_outlet_whole<L: Layout>(
         crate::coverage::hit(printed);
         let altered = changed.unwrap_or_default();
         let to = (source, controller);
+        if let Some(watched) = watched {
+            let made = units
+                .iter()
+                .fold(0, |sum: u64, &(_, n)| sum.saturating_add(n));
+            let total = made.checked_mul(altered.1.multiplier.max(1));
+            let kinds = (units.iter().filter(|&&(_, n)| n > 0))
+                .fold(0, |kinds, &(color, _)| kinds | 1 << color.index());
+            watched.begin_product(s, t, source, total.ok_or(Full::here())?, kinds)?;
+        }
         return production::add_fixed(s, t, sink, to, &units, restricted, words, tapped, altered);
     }
     if let Some((changes, product)) = changed {
@@ -743,9 +754,13 @@ fn activate_outlet_whole<L: Layout>(
             Some(words),
             &changes,
             product,
+            watched.as_deref_mut(),
         )?;
     } else {
         crate::interpret::mana_ability(s, t, sink, activation, printed, color, Some(words))?;
+    }
+    if let Some(watched) = watched {
+        watched.finish(s, t, source)?;
     }
     if tapped && t.listens_anywhere().hears(event::EventKind::TappedForMana) {
         crate::stack::trigger::tapped_for_mana(s, t, source, controller)?;

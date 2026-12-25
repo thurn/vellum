@@ -22,6 +22,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::changes::{self, MatchingChanges};
 use super::remembered;
+use super::resolved;
 use super::solver::lowest_kind;
 use super::toll::Toll;
 
@@ -63,6 +64,7 @@ pub(super) fn activate_product<L: Layout>(
         None => None,
     };
     let removed = counted.map(|(_, n)| n.to_u64());
+    let watched = resolved::begin(s, t, player, slot, tapped);
     if tapped {
         event::set_tapped(s, t, sink, permanent, true)?;
     } else if printed.cost().untaps() {
@@ -127,6 +129,19 @@ pub(super) fn activate_product<L: Layout>(
             multiplier: changes.multiplier,
         }
     };
+    // How much it makes is known now, though its player may still have to choose the kinds.
+    if let Some(watched) = watched {
+        let (total, kinds) = if let Some(mana) = product.mana {
+            (u64::from(mana.amount), mana.colors)
+        } else {
+            let numbers = (x, removed);
+            let total =
+                product_amount(s, t, source, player, (terms, numbers), words, linked_colors)?;
+            (total, certain_kinds(terms))
+        };
+        let total = total.checked_mul(product.multiplier).ok_or(Full::here())?;
+        watched.begin_product(s, t, source, total, kinds)?;
+    }
     let (terms, produced) = if let Some(mana) = product.mana {
         add(
             s,
@@ -299,6 +314,19 @@ fn term_amount<L: Layout>(
     }
 }
 
+/// The kinds of mana that `terms` make without a choice.
+fn certain_kinds(terms: &[vellum_card::Term]) -> u8 {
+    let mut kinds = 0;
+    for term in terms {
+        if let Kinds::Fixed(bits) = term.kinds
+            && bits.is_power_of_two()
+        {
+            kinds |= bits;
+        }
+    }
+    kinds
+}
+
 fn product_amount<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -423,6 +451,9 @@ fn finish_product<L: Layout>(
             .hears(crate::replacement::event::EventKind::TappedForMana)
         {
             crate::stack::trigger::tapped_for_mana(s, t, source, player)?;
+        }
+        if resolved::heard(t) {
+            resolved::additions_of_kinds(s, t, source, kinds)?;
         }
     }
     let mut extra = production.fixed.map(vellum_kernel::UnsignedNumber::to_u64);

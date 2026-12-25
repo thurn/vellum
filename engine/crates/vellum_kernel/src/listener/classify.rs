@@ -22,6 +22,8 @@ pub enum EntersTrigger {
     /// Entered from the zone, or was cast from it ([`TriggerEvent::EntersFromOrCastFrom`]).
     EntersFromOrCastFrom(Zone),
     EntersUntapped,
+    /// Entered attacking ([`TriggerEvent::EntersAttacking`]).
+    EntersAttacking,
     PlaysLand,
     /// "Enters or transforms into [this face]": matched against an entry and against a
     /// transform ([`crate::event::Event::Transformed`]).
@@ -235,6 +237,8 @@ pub enum ClassifiedTrigger {
     RingBearerChosen,
     /// A player loses life ([`TriggerEvent::LosesLife`]).
     LifeLost,
+    /// One or more players each lose exactly this much life ([`TriggerEvent::LosesExactLife`]).
+    LifeLostExactly(u8),
     /// A player loses the game ([`TriggerEvent::PlayerLoses`]).
     PlayerLost,
     /// Counters of a kind, or any with `None`, are put on a permanent
@@ -263,6 +267,8 @@ pub enum ClassifiedTrigger {
     PlaysFrom(ZoneSet),
     /// A player taps a permanent for mana ([`TriggerEvent::TappedForMana`]).
     TappedForMana,
+    /// A mana ability of a permanent resolves ([`TriggerEvent::ManaAbilityResolves`]).
+    ManaAbilityResolved,
     /// A permanent comes under another player's control, from one of these players
     /// ([`TriggerEvent::ControlChanges`]).
     ControlChanged {
@@ -289,6 +295,7 @@ impl ClassifiedTrigger {
             }
             TriggerEvent::Enters => Self::Enters(EntersTrigger::Enters),
             TriggerEvent::EntersUntapped => Self::Enters(EntersTrigger::EntersUntapped),
+            TriggerEvent::EntersAttacking => Self::Enters(EntersTrigger::EntersAttacking),
             TriggerEvent::PlaysLand => Self::Enters(EntersTrigger::PlaysLand),
             TriggerEvent::Dies | TriggerEvent::DiesTotalingPower => Self::Dies,
             TriggerEvent::DiesOrExiled => Self::DiesOrExiled,
@@ -388,6 +395,7 @@ impl ClassifiedTrigger {
             TriggerEvent::GainsLife => Self::LifeGained,
             TriggerEvent::GetsCounters(kind) => Self::CountersGotten(kind),
             TriggerEvent::LosesLife => Self::LifeLost,
+            TriggerEvent::LosesExactLife(n) => Self::LifeLostExactly(n),
             TriggerEvent::PlayerLoses => Self::PlayerLost,
             TriggerEvent::CountersPut(kind) | TriggerEvent::CountersPutOnAny(kind) => {
                 Self::CountersPut(kind)
@@ -401,6 +409,7 @@ impl ClassifiedTrigger {
             TriggerEvent::Acts(acts) => Self::Acted(acts),
             TriggerEvent::Expends(n) => Self::Expended(n),
             TriggerEvent::TappedForMana => Self::TappedForMana,
+            TriggerEvent::ManaAbilityResolves => Self::ManaAbilityResolved,
             TriggerEvent::ControlChanges { from } => Self::ControlChanged { from },
             TriggerEvent::BecomesAttached {
                 to,
@@ -472,6 +481,7 @@ impl ClassifiedTrigger {
             Self::LifeGained => EventKind::LifeGained,
             Self::CountersGotten(_) => EventKind::PlayerCounters,
             Self::LifeLost => EventKind::LifeLost,
+            Self::LifeLostExactly(_) => EventKind::LifeLostExactly,
             Self::PlayerLost => EventKind::PlayerLost,
             Self::CountersPut(_) => EventKind::CountersPut,
             Self::Transformed => EventKind::Transformed,
@@ -479,6 +489,7 @@ impl ClassifiedTrigger {
             Self::Cycled => EventKind::Cycled,
             Self::Acted(_) | Self::Expended(_) => EventKind::Acted,
             Self::TappedForMana => EventKind::TappedForMana,
+            Self::ManaAbilityResolved => EventKind::ManaAbilityResolved,
             Self::ControlChanged { .. } => EventKind::ControlChanged,
             Self::BecomesAttached { .. } => EventKind::BecomesAttached,
         }

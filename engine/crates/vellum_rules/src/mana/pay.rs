@@ -21,6 +21,7 @@ use vellum_kernel::reference::Permanent;
 use super::KINDS;
 use super::colors;
 use super::remembered::{self, Paying, spend_counted};
+use super::resolved;
 use super::solver::{Plan, PlanRef, lowest_kind, spent_by_class};
 use super::sources::{Class, Sources};
 use super::units::fixed_units;
@@ -692,8 +693,12 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
         } else {
             (color, base_amount, [0; KINDS], 0)
         };
+        let watched = resolved::begin(s, t, controller, slot, true);
         event::set_tapped(s, t, sink, permanent, true)?;
         remembered::add_amount(s, t, sink, permanent, ability, color, amount)?;
+        if let Some(watched) = watched {
+            watched.finish(s, t, permanent.into())?;
+        }
         if amount > 0 && t.listens_anywhere().hears(event::EventKind::TappedForMana) {
             crate::stack::trigger::tapped_for_mana(s, t, permanent.into(), controller)?;
         }
@@ -742,6 +747,7 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
     } else {
         None
     };
+    let mut watched = resolved::begin(s, t, controller, slot, tapped);
     if tapped {
         event::set_tapped(s, t, sink, permanent, true)?;
     }
@@ -763,10 +769,22 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
     };
     if let Some((changes, product)) = changed {
         printed::resolve_changed(
-            s, t, sink, activation, ability, color, words, &changes, product,
+            s,
+            t,
+            sink,
+            activation,
+            ability,
+            color,
+            words,
+            &changes,
+            product,
+            watched.as_deref_mut(),
         )?;
     } else {
         crate::interpret::mana_ability(s, t, sink, activation, ability, color, words)?;
+    }
+    if let Some(watched) = watched {
+        watched.finish(s, t, source)?;
     }
     if tapped && t.listens_anywhere().hears(event::EventKind::TappedForMana) {
         crate::stack::trigger::tapped_for_mana(s, t, source, controller)?;

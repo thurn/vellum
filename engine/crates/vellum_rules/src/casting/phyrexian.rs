@@ -235,7 +235,7 @@ fn lose_target_life<L: Layout>(
     sink: &mut Sink<L>,
     c: &Casting<L>,
 ) -> Result<(), Full> {
-    life::lose(
+    life::lose_alone(
         &mut Game::new(s, t, sink),
         c.player,
         L::Life::from(c.target_life),

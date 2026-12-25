@@ -11,7 +11,7 @@ use crate::state::{State, TriggeredAbility};
 use crate::table::{Capability, GameTable, is_consumed, is_instant_mana, is_simple};
 use vellum_kernel::Number as _;
 
-use super::super::{changes, sources::allowed};
+use super::super::{changes, resolved::Resolving, sources::allowed};
 
 /// The card, face, index and ability of `ability`, an ability of a card under the merged
 /// permanent in `slot` ([`ObjectAbility::Merged`]), if it is a mana ability that makes
@@ -120,6 +120,7 @@ pub(in crate::mana) fn resolve_changed<L: Layout>(
     words: Option<crate::card::Words>,
     changes: &changes::MatchingChanges<L::Slot>,
     product: changes::Product,
+    watched: Option<&mut Resolving<L>>,
 ) -> Result<(), Full> {
     let activation = activation();
     let (source, player) = (activation.of.source, activation.of.controller.seat());
@@ -153,6 +154,9 @@ pub(in crate::mana) fn resolve_changed<L: Layout>(
         color
     };
     let source = source.expect("a mana source");
+    if let Some(watched) = watched {
+        watched.produced(s);
+    }
     changes::add_extra(
         s,
         sink,
