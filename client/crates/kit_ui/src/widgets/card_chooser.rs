@@ -2,7 +2,7 @@
 
 use glam::Vec2;
 use kit_base::geometry::Rect;
-use kit_base::tokens::{color, ratio, shadow, size, space, type_style};
+use kit_base::tokens::{badge, color, ratio, shadow, size, space, type_style};
 use kit_base::typography::TypeStyle;
 use kit_frame::frame::Role;
 
@@ -34,6 +34,8 @@ pub struct Choice<'a> {
     /// face's width and height from its top left corner: a dungeon's room, when every room of
     /// the dungeon shows the same card.
     pub mark: Option<Rect>,
+    /// A number badge on the face's left edge, under its name: the evidence a card collects.
+    pub corner: Option<&'a str>,
 }
 
 /// How much room a choice and its captions have, in logical points.
@@ -107,6 +109,7 @@ pub fn card_button<'a>(
         name,
         ring,
         mark,
+        corner,
     } = choice;
     let Tile {
         width,
@@ -119,7 +122,10 @@ pub fn card_button<'a>(
         hover,
     } = tile;
     let height = width * aspect;
-    let face = face.map(|face| face_element(face, tile, ring, enabled, mark));
+    let face = face.map(|face| {
+        face_element(face, tile, ring, enabled, mark)
+            .children(corner.map(|label| corner_badge(label, width, least)))
+    });
     let caption_below = captions.is_none().then(|| {
         column()
             .align_items(Align::Center)
@@ -174,6 +180,32 @@ pub fn card_button<'a>(
         .children(face)
         .children(caption_below)
         .enabled(enabled)
+}
+
+/// A badge that says `label` over the left edge of a card face `width` points wide, just under
+/// its name bar, in type of at least `least` points. It lets presses through to the face.
+#[must_use]
+pub fn corner_badge(label: &str, width: f32, least: f32) -> Element {
+    // The numerals of a badge on a table card are this share of the card's width too.
+    let style = TypeStyle {
+        size: (ratio::CORNER_BADGE_TEXT * width).max(least),
+        ..type_style::WAY_CAPTION
+    };
+    Element::new(Role::Region)
+        .name("number badge")
+        .padding(style.size * ratio::CORNER_BADGE_PADDING)
+        .radius(style.size)
+        .background(badge::COUNTER)
+        .border((color::METAL_BRIGHT, size::MENU_BORDER))
+        .position(Position::Absolute)
+        .inset([
+            Some(ratio::CORNER_BADGE_TOP * width),
+            None,
+            None,
+            Some(ratio::CORNER_BADGE_LEFT * width),
+        ])
+        .passes(true)
+        .child(text(label).style(style).color(color::TYPE).passes(true))
 }
 
 /// The gold ring a selected face wears, drawn around `mark`'s part of a face `width` by

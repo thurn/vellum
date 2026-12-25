@@ -215,7 +215,7 @@ const LAST: [Artwork; SYMBOLS.len() + super::speed::ALL.len() + TABLE_MARKS.len(
     &TABLE_MARKS,
 );
 
-const TABLE_MARKS: [Artwork; 2] = [
+const TABLE_MARKS: [Artwork; 3] = [
     // The keyhole over a locked half of a Room (`table::doors`): a round hole over a flared slot.
     Artwork {
         icon: KEYHOLE,
@@ -224,6 +224,7 @@ const TABLE_MARKS: [Artwork; 2] = [
         shapes: &[filled("M6.1 8.4 A3.9 3.9 0 1 1 9.9 8.4 L11.6 15 H4.4 Z")],
     },
     super::corner::LAMP_LIT,
+    super::corner::SUSPECT,
 ];
 
 /// The widgets' icons before the corner badges of [`super::corner`], in ID order.

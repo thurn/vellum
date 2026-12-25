@@ -554,9 +554,11 @@ impl FaceList {
             return None;
         };
         let (base, type_line) = self.cast_choice_base(object, face)?;
-        let cost = casting_costs
-            .iter()
-            .find(|cost| cost.kind == CastingName::Alternative);
+        let cost = casting_costs.iter().find(|cost| {
+            cost.kind == CastingName::Alternative
+                    // Collecting evidence can change what the whole spell costs.
+                    || cost.kind == CastingName::Evidence && !cost.mana.is_empty()
+        });
         let cost = cost.map(|cost| {
             if cost.mana.is_empty() {
                 "{0}"

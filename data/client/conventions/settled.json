@@ -824,6 +824,20 @@
       "at": "step:15.1.0",
       "still": false,
       "shows": "card \"Snapcaster Mage\" battlefield.yours.creatures interactive moving"
+    },
+    "Collect evidence": {
+      "recording": "evidence-payment",
+      "at": "end",
+      "do": [
+        "press card \"Brainstorm\"",
+        "press card \"Counterspell\""
+      ],
+      "shows": "button \"Submit 3\""
+    },
+    "Suspected creatures": {
+      "recording": "suspected",
+      "at": "end",
+      "shows": "card \"Darksteel Colossus\""
     }
   }
 }

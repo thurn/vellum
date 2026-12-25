@@ -17,6 +17,9 @@ impl Objects {
         if let Some(total) = (self.together.as_ref()).and_then(|all| all.submit(&self.picked)) {
             return total;
         }
+        if let Some(evidence) = &self.evidence {
+            return evidence.submit(&self.picked);
+        }
         // A browser of one zone at a time may have words of its own.
         if let Some(words) = (self.tabs.as_ref()).and_then(|tabs| tabs.confirm(picked, self.most)) {
             return words;

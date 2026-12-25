@@ -16,7 +16,7 @@ use crate::protocol::{
     Candidate, CandidateView, CastingCost, CastingName, DecisionView, ObjectView, PassTo, Side,
     hand_face, hand_face_down, own_activated,
 };
-use crate::protocol::{HandKeyword, ObjectId};
+use crate::protocol::{HandKeyword, ObjectId, evidence};
 use crate::script::{Mark, Subject};
 
 /// What the player may do with their priority, or at a halt, where passing is all.
@@ -207,7 +207,7 @@ impl Priority {
             word: decision.prompt.words.decline.clone(),
             buttons: Vec::new(),
             base: (*decision.prompt).clone(),
-            offered: decision.candidates.iter().map(Offered::from).collect(),
+            offered: offered_ways(table, decision),
             acting: None,
         };
         priority.reword(decision);
@@ -395,6 +395,19 @@ impl Priority {
             aim: None,
         };
     }
+}
+
+/// What the priority offers, each with the evidence it collects as its cost.
+fn offered_ways<L: Layout>(table: &Table<'_, L>, decision: &DecisionView) -> Vec<Offered> {
+    let offered = decision.candidates.iter();
+    let Some(d) = table.d else {
+        return offered.map(Offered::from).collect();
+    };
+    let mut scratch = Scratch::new();
+    let obs = observe(table.shown, table.t, &mut scratch, d.decider);
+    offered
+        .map(|way| Offered::from(way).collecting(evidence::of_way(table.t, obs, &way.option)))
+        .collect()
 }
 
 /// Puts the ways that cast the Adventure or Omen of the card in `slot` before those that cast it
@@ -662,6 +675,16 @@ fn in_face_order<L: Layout>(
                 label: ability.label.clone(),
                 level: ability.level,
                 keyword: ability.keyword,
+                evidence: evidence::of_way(
+                    table.t,
+                    obs,
+                    &Candidate::Activate {
+                        slot,
+                        ability: ability.ability,
+                        granted: false,
+                        merged: None,
+                    },
+                ),
             });
         }
     }

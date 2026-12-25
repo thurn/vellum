@@ -837,6 +837,9 @@ vellum_card::bit_kinds! {
         /// suspected source of an ability waiting or on the stack keeps its last-known
         /// information as it leaves ([`crate::state::LastKnown::was_suspected`]).
         ReadsSuspected = 205,
+        /// A card's cost collects evidence ([`vellum_card::CostPart::evidence`]), so views count
+        /// its player's graveyard.
+        CollectsEvidence = 206,
     }
     numbers below Capabilities::BITS;
 }

@@ -20,6 +20,7 @@ use crate::hud::players::face_centre;
 use crate::prompts::{
     bar, clear_of_badges, clear_of_log, feature::Details, modal_selection, shade, ways,
 };
+use game_art::badges::evidence_text;
 use game_table::faces::FaceList;
 use game_table::words::Words;
 use kit_base::tokens::{ratio, size, space, type_style};
@@ -196,6 +197,8 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
                 button: way.id,
                 captions: vec![caption],
                 level: None,
+                evidence: None,
+                label_below: false,
             });
         }
     }
@@ -203,16 +206,27 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
     // option already needs space above its card, put plain labels in that space too.
     if displays.iter().any(|display| !display.captions.is_empty()) {
         for way in &ways {
-            if !displays.iter().any(|display| display.button == way.id) {
-                displays.to_mut().push(WayDisplay {
+            let captions = || {
+                vec![WayCaption {
+                    heading: Msg::default(),
+                    name: way.label.clone(),
+                    casting: None,
+                }]
+            };
+            match displays.iter().position(|display| display.button == way.id) {
+                None => displays.to_mut().push(WayDisplay {
                     button: way.id,
-                    captions: vec![WayCaption {
-                        heading: Msg::default(),
-                        name: way.label.clone(),
-                        casting: None,
-                    }],
+                    captions: captions(),
                     level: None,
-                });
+                    evidence: None,
+                    label_below: false,
+                }),
+                Some(at) if displays[at].label_below => {
+                    let display = &mut displays.to_mut()[at];
+                    display.captions = captions();
+                    display.label_below = false;
+                }
+                Some(_) => {}
             }
         }
     }
@@ -233,7 +247,7 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
         .fold(0.0, f32::max);
     let lower = if ways
         .iter()
-        .any(|way| !displays.iter().any(|display| display.button == way.id))
+        .any(|way| !(displays.iter()).any(|shown| shown.button == way.id && !shown.label_below))
     {
         space::M + 2.0 * line_height(type_style::WAY_CAPTION) * input.font_scale
     } else {
@@ -386,9 +400,12 @@ fn draw_way(
     tile: Tile,
     words: &Words,
 ) -> Element {
-    let captions = displays
-        .iter()
-        .find(|display| display.button == way.id)
+    let display = displays.iter().find(|display| display.button == way.id);
+    let evidence = display
+        .and_then(|display| display.evidence)
+        .map(evidence_text);
+    let captions = display
+        .filter(|display| !display.label_below)
         .map(|display| {
             caption_lines(display).map(|(caption, starts_group)| {
                 let name = words.format(&caption.name);
@@ -423,6 +440,7 @@ fn draw_way(
             name: None,
             ring: None,
             mark: None,
+            corner: evidence.as_deref(),
         },
         tile,
         (captions.as_ref()).map(|captions| {

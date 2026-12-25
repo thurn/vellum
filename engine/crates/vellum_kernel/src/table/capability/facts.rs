@@ -96,6 +96,8 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if ability.cost().parts().iter().any(is_counter_payment) {
         found |= Capability::PlayerCounters.bit();
     }
+    let evidence = (ability.cost().parts().iter()).any(|part| part.evidence().is_some());
+    found |= Capabilities::when(evidence, Capability::CollectsEvidence);
     if let Some(condition) = ability.layer().and_then(|layer| layer.condition.as_ref()) {
         condition.walk(&mut |node| {
             if matches!(

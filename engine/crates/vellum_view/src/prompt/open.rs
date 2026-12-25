@@ -108,8 +108,8 @@ pub fn prompt_view<L: Layout>(
     if let Some(need) =
         evidence_needed(d.prompt, obs.shown(), t, obs.resolving_ability(t).is_some())
     {
-        words.title = Msg::prompt_collect_evidence_title(i64::from(need));
-        words.subtitle = Msg::prompt_collect_evidence_progress(0, i64::from(need));
+        words.title = Msg::prompt_collect_evidence_title();
+        words.subtitle = Msg::prompt_collect_evidence_subtitle(i64::from(need));
     }
     // A cost of a total mana value takes any number of permanents, which its words name.
     if d.prompt.purpose == Purpose::ExileCost

@@ -410,6 +410,9 @@ pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool, granter: &str) -> M
             CostPart::This(CostAction::RemoveCounter(Some(kind))) => {
                 parts.push(Msg::prompt_candidate_remove_counter(kind.name()));
             }
+            ref part if let Some(need) = part.evidence() => {
+                parts.push(Msg::prompt_candidate_collect_evidence(i64::from(need)));
+            }
             CostPart::This(CostAction::RemoveCounter(None)) => {
                 parts.push(Msg::prompt_candidate_remove_any_counter());
             }

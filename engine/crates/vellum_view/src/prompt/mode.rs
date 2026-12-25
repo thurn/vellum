@@ -21,7 +21,7 @@ use super::held::{Clicked, Run, Step, Want, labelled};
 use super::wording::{cast_caption, improvise_caption, keyword_caption};
 use super::{ButtonId, ButtonKind, Click, Marked, Pile, PromptButton, PromptView, ShapeBody};
 use crate::protocol::{Candidate, CandidateView, CastingCost, CastingName, DecisionView};
-use crate::protocol::{HandKeyword, ObjectId, Side, mana_text};
+use crate::protocol::{EvidenceView, HandKeyword, ObjectId, Side, mana_text};
 use crate::script::{Mark, Subject};
 use vellum_protocol::prompt::{ModeOption, ModeSelection, WayDisplay};
 
@@ -59,6 +59,8 @@ pub(super) struct Offered {
     /// It unlocks a door of a Room, which a click asks about even where it is the one way to use
     /// the Room: the mana is not spent by a stray click.
     pub(super) unlocks: bool,
+    /// The evidence it collects as its cost.
+    evidence: Option<EvidenceView>,
 }
 
 impl From<&CandidateView> for Offered {
@@ -67,6 +69,7 @@ impl From<&CandidateView> for Offered {
             label: candidate.label.clone(),
             land: matches!(candidate.option, Candidate::PlayLand { .. }),
             unlocks: matches!(candidate.option, Candidate::Unlock { .. }),
+            evidence: None,
             casting: match &candidate.option {
                 Candidate::Cast { casting_costs, .. } => Some(casting_costs.clone()),
                 _ => None,
@@ -76,6 +79,11 @@ impl From<&CandidateView> for Offered {
 }
 
 impl Offered {
+    /// The same way with the badge of the evidence it collects.
+    pub(super) fn collecting(self, evidence: Option<EvidenceView>) -> Self {
+        Self { evidence, ..self }
+    }
+
     /// Whether it casts a spell with its gift promised.
     fn gives(&self) -> bool {
         (self.casting.iter().flatten()).any(|cost| cost.kind == CastingName::Gift)
@@ -103,6 +111,8 @@ pub enum Way {
         label: Msg,
         level: Option<u8>,
         keyword: Option<HandKeyword>,
+        /// The evidence it collects as its cost.
+        evidence: Option<EvidenceView>,
     },
     /// A spell or land face of the card that the priority does not offer now, such as a
     /// creature with cycling selected on the opponent's turn or without enough mana to cast
@@ -120,6 +130,41 @@ impl Way {
     fn keyword(&self) -> Option<HandKeyword> {
         match *self {
             Self::Offered { keyword, .. } | Self::Unusable { keyword, .. } => keyword,
+            Self::UnusableFace { .. } => None,
+        }
+    }
+
+    /// The button that answers with this way, which nothing enables but an offered one.
+    fn button(&self, offered: &[Offered]) -> PromptButton {
+        let (id, label, level) = match *self {
+            Self::Offered { index, level, .. } => (
+                ButtonId::Option { index },
+                &offered[usize::from(index)].label,
+                level,
+            ),
+            Self::Unusable {
+                nth,
+                ref label,
+                level,
+                ..
+            } => (ButtonId::Ability { nth }, label, level),
+            Self::UnusableFace {
+                face, ref label, ..
+            } => (ButtonId::Face { face }, label, None),
+        };
+        let label = level.map_or_else(|| label.clone(), super::wording::class_level);
+        let mut button = labelled(id, label, matches!(id, ButtonId::Option { .. }), false);
+        if matches!(*self, Self::Offered { index, .. } if offered[usize::from(index)].unlocks) {
+            button.kind = ButtonKind::Unlock;
+        }
+        button
+    }
+
+    /// The evidence the way collects as its cost, on a badge over its face.
+    fn evidence(&self, offered: &[Offered]) -> Option<EvidenceView> {
+        match *self {
+            Self::Offered { index, .. } => offered[usize::from(index)].evidence,
+            Self::Unusable { evidence, .. } => evidence,
             Self::UnusableFace { .. } => None,
         }
     }
@@ -271,34 +316,7 @@ impl Mode {
         ways: &[Way],
         cancel: &Msg,
     ) -> Mode {
-        let buttons: Vec<_> = ways
-            .iter()
-            .map(|way| {
-                let (id, label, level) = match *way {
-                    Way::Offered { index, level, .. } => (
-                        ButtonId::Option { index },
-                        &offered[usize::from(index)].label,
-                        level,
-                    ),
-                    Way::Unusable {
-                        nth,
-                        ref label,
-                        level,
-                        ..
-                    } => (ButtonId::Ability { nth }, label, level),
-                    Way::UnusableFace {
-                        face, ref label, ..
-                    } => (ButtonId::Face { face }, label, None),
-                };
-                let label = level.map_or_else(|| label.clone(), super::wording::class_level);
-                let mut button = labelled(id, label, matches!(id, ButtonId::Option { .. }), false);
-                if matches!(*way, Way::Offered { index, .. } if offered[usize::from(index)].unlocks)
-                {
-                    button.kind = ButtonKind::Unlock;
-                }
-                button
-            })
-            .collect();
+        let buttons: Vec<_> = ways.iter().map(|way| way.button(offered)).collect();
         let casts_only = ways.iter().all(|way| match *way {
             Way::Offered { index, .. } => offered[usize::from(index)].casting.is_some(),
             Way::UnusableFace { .. } => true,
@@ -337,27 +355,43 @@ impl Mode {
                             .map(|keyword| keyword_caption(keyword, name))
                             .collect(),
                         level,
+                        evidence: way.evidence(offered),
+                        label_below: false,
                     });
                 }
+                let evidence = way.evidence(offered);
+                let ability = || WayDisplay {
+                    button: button.id,
+                    captions: Vec::new(),
+                    level: None,
+                    evidence,
+                    label_below: true,
+                };
                 let costs = match way {
-                    Way::Offered { index, .. } => {
-                        offered[usize::from(*index)].casting.as_deref()?
-                    }
-                    Way::UnusableFace { cost, .. } => cost.as_slice(),
-                    Way::Unusable { .. } => return None,
+                    Way::Offered { index, .. } => offered[usize::from(*index)].casting.as_deref(),
+                    Way::UnusableFace { cost, .. } => Some(cost.as_slice()),
+                    Way::Unusable { .. } => None,
+                };
+                let Some(costs) = costs else {
+                    return evidence.map(|_| ability());
                 };
                 let captions: Vec<_> = costs.iter().filter_map(cast_caption).collect();
+                // The badge and the line of the face say that a cast collects evidence, so Arena
+                // writes nothing over it (`vYdcbVfqAvQ 29:46`).
+                let evident = costs.iter().all(|cost| cost.kind == CastingName::Evidence);
                 // An option without a known caption still needs its ordinary label when the
                 // cost is the only way to tell it apart.
                 (if costs.is_empty() {
                     casts_only
                 } else {
-                    !captions.is_empty()
+                    !captions.is_empty() || evident
                 })
                 .then_some(WayDisplay {
                     button: button.id,
                     captions,
                     level,
+                    evidence,
+                    label_below: false,
                 })
             })
             .collect();
@@ -445,6 +479,8 @@ impl Mode {
                 button: improvise,
                 captions: vec![improvise_caption()],
                 level: None,
+                evidence: None,
+                label_below: false,
             }],
             question: false,
             buttons: vec![
@@ -514,6 +550,8 @@ impl Mode {
                     matches!(cost.kind, CastingName::Kicker | CastingName::Gift)
                 })
             })
+            // The chooser of a spell that may collect evidence (`vYdcbVfqAvQ 29:46`).
+            || (self.displays.iter()).any(|way| way.evidence.is_some() && !way.label_below)
         {
             view.subtitle = Msg::prompt_way_options();
         }
@@ -643,6 +681,8 @@ fn cast_offer_displays(decision: &DecisionView, buttons: &[PromptButton]) -> Vec
                 button: button.id,
                 captions,
                 level: None,
+                evidence: None,
+                label_below: false,
             })
         })
         .collect()

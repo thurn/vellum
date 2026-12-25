@@ -3151,7 +3151,9 @@ everflowing-chalice/cast-without-kicking-has-no-counters-and-taps-for-no-mana
 everflowing-chalice/kicked-once-has-one-charge-counter-and-taps-for-c
 everflowing-chalice/kicked-twice-has-two-charge-counters-and-taps-for-cc
 everflowing-chalice/kicked-twice-has-two-charge-counters-and-taps-for-cc-0
+evidence-chooser
 evidence-payment
+evidence-short
 exact-total-exile
 exalted-angel/a-countered-morph-goes-to-the-graveyard-revealed
 exalted-angel/a-face-down-creature-attacks-before-it-turns-face-up-1
@@ -3577,6 +3579,8 @@ forensic-researcher/ability-1
 forensic-researcher/bounced
 forensic-researcher/cannot-collect-evidence-from-a-graveyard-of-lands
 forensic-researcher/exiles-two-cards-totaling-mana-value-3
+forensic-researcher/stops-main
+forensic-researcher/stops-their-end
 forensic-researcher/taps-an-opponents-creature-with-a-3-drop-exiled
 forensic-researcher/untaps-another-permanent-you-control
 forest/generated-3-cast-wetland-sambar-paying-beside-island

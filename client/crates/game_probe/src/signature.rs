@@ -484,7 +484,14 @@ fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
         object.designations.contains(&DesignationView::Harnessed),
         object.exhausts_left(),
         object.designations.contains(&DesignationView::Solved),
-        object.designations.contains(&DesignationView::Unsolved)
+        object.designations.contains(&DesignationView::Unsolved),
+        // How wide the evidence badge is, and whether its card has enough.
+        object.evidence.map(|evidence| {
+            (
+                evidence.total.max(1).ilog10(),
+                evidence.total >= u64::from(evidence.need),
+            )
+        })
     ])
 }
 

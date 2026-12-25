@@ -1,9 +1,11 @@
 //! The picture of the inspected card at the top of its panel.
 
+use game_art::badges::evidence_text;
 use kit_base::data::Card;
 use kit_frame::frame::Role;
 use kit_ui::element::{Element, Shown};
 use kit_ui::input::{FaceId, FaceSize};
+use kit_ui::widgets::card_chooser::corner_badge;
 
 use super::view::CardInputs;
 use super::{doors, exhaust};
@@ -16,7 +18,10 @@ pub(super) fn card(input: &CardInputs<'_>, inner: f32) -> Element {
     } else {
         upright(face, "face", inner, input.card)
     };
-    shown.children(exhaust::badge(object, inner, input.data))
+    let evidence = object.evidence.map(evidence_text);
+    shown
+        .children(exhaust::badge(object, inner, input.data))
+        .children(evidence.map(|label| corner_badge(&label, inner, 0.0)))
 }
 
 /// The face `name`, upright and `inner` points wide.

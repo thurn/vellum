@@ -13,15 +13,6 @@
       "at": "end",
       "shows": "button \"stun counter\""
     },
-    "Collect evidence": {
-      "recording": "evidence-payment",
-      "at": "end",
-      "do": [
-        "press card \"Brainstorm\"",
-        "press card \"Counterspell\""
-      ],
-      "shows": "The graveyard picker shows Collect evidence 3 and Mana value 3/3 after Brainstorm and Counterspell are selected."
-    },
     "Exiling permanents for an exact total mana value": {
       "recording": "exact-total-exile",
       "at": "end",
@@ -734,7 +725,7 @@
       "at": "end",
       "shows": "Pressing Kaya's Onslaught in hand opens “Choose One”, with the ordinary cast next to the foretell action, which has the card's name above it."
     },
-    "Suspected and harnessed permanents": {
+    "Harnessed permanents": {
       "recording": "harnessed",
       "at": "end",
       "shows": "card \"The Soul Stone\""
