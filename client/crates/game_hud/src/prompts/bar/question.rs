@@ -238,7 +238,9 @@ pub(super) fn scale_short_dock(dock: Element, profile: Profile) -> Element {
 ///
 /// A dock too tall to stand below the front card of the stack is drawn smaller, about its
 /// bottom-right corner. At 1440x900 the question of Expedition Map's activation stood over
-/// Cancel and three ways to pay, and "Pay {1}." covered the Expedition Map that asked.
+/// Cancel and three ways to pay, and "Pay {1}." covered the Expedition Map that asked. With
+/// four ways to pay at the largest font, the dock at its least size still reached over the card,
+/// so its rows also close up, down to `space::S`.
 pub(super) fn scale_short_dock_clear(
     mut dock: Element,
     profile: Profile,
@@ -289,10 +291,15 @@ pub(super) fn scale_short_dock_clear(
     {
         // Measured with the title's own line, which is shorter than a button.
         let line = type_style::TITLE.size * type_style::TITLE.line_height * input.font_scale;
-        let own = buttons as f32 * (size::BUTTON_HEIGHT + dock.style.gap)
-            + if titled { line } else { 0.0 };
+        let words = if titled { line } else { 0.0 };
+        let own = buttons as f32 * (size::BUTTON_HEIGHT + dock.style.gap) + words;
         let room = (foot - lift - card.bottom() - space::S) / scale;
         fit = (room / own).clamp(size::LEAST_DOCK_FIT, 1.0);
+        // A dock at its least size that is still too tall closes up its rows.
+        if room < own * size::LEAST_DOCK_FIT && buttons > 0 {
+            let gap = (room / size::LEAST_DOCK_FIT - words) / buttons as f32 - size::BUTTON_HEIGHT;
+            dock.style.gap = gap.clamp(space::S.min(dock.style.gap), dock.style.gap);
+        }
     }
     if window.size.height >= size::SHORT_WINDOW_HEIGHT && fit >= 1.0 {
         // A full-height window keeps the dock in the root's layout, offset from its corner.
