@@ -1852,5 +1852,28 @@
       "can't"
     ],
     "extra": []
+  },
+  "Victimize": {
+    "reason": "wording",
+    "note": "\"The chosen cards\" are the two target creature cards in your graveyard, which the renderer names where the card declares them first.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
+  },
+  "Imskir Iron-Eater": {
+    "reason": "wording",
+    "note": "\"Imskir\" is the card's short name for itself.",
+    "missing": [
+      "imskir"
+    ],
+    "extra": []
+  },
+  "Wurmcoil Larva": {
+    "reason": "wording",
+    "note": "The card creates both Wurm tokens with one \"create\"; the renderer says \"create\" for each. Both are created by the same ability as it resolves.",
+    "missing": [],
+    "extra": [],
+    "order": "create -> create, create"
   }
 }
