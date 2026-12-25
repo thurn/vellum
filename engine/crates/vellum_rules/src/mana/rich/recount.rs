@@ -21,7 +21,7 @@ use super::super::solver::Plan;
 use super::super::sources::Sources;
 use super::super::{KINDS, hand};
 use super::carry::{Op, Slots, activate_extra_step, order};
-use super::plans::exact_concrete_spend;
+use super::payability::exact_concrete_spend;
 use super::terms::total_now;
 use super::{Sequence, each_plan, pays_from_state};
 

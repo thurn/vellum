@@ -13,6 +13,7 @@ use super::super::pool::pay_unit;
 use super::super::solver::RememberedSet;
 use super::super::sources::Sources;
 use super::super::{KINDS, Taps};
+use super::waste::Wastes;
 use super::{RichSupply, Step};
 
 /// Extra sources whose mana abilities all lack a price, such as lands under Mana Flare, that
@@ -105,6 +106,8 @@ pub(super) struct Chosen<L: Layout> {
 pub(super) struct WalkCost {
     exact_total: u64,
     minimum_symbols: ManaCost<u32, u64>,
+    /// What the priced activations make in all, and the least of their prices.
+    priced: Option<(u64, u64)>,
 }
 
 impl WalkCost {
@@ -112,12 +115,26 @@ impl WalkCost {
         Self {
             exact_total: cost.total(0),
             minimum_symbols: cost.map_generic(|_| 0),
+            priced: None,
         }
     }
 
-    pub(super) fn add_price(&mut self, price: ManaCost) {
-        self.exact_total = self.exact_total.saturating_add(price.total(0));
+    /// Adds the price of an activation that makes `made` mana.
+    pub(super) fn add_price(&mut self, price: ManaCost, made: u64) {
+        let total = price.total(0);
+        self.exact_total = self.exact_total.saturating_add(total);
         add_symbols(&mut self.minimum_symbols, price);
+        let (all, least) = self.priced.unwrap_or((0, total));
+        self.priced = Some((all.saturating_add(made), least.min(total)));
+    }
+
+    /// The least mana the pool, the chosen sources and the priced activations make together in
+    /// a payment. It covers the cost and the prices, and the activation made first is paid for
+    /// without the mana of any priced activation: beside "{5}, {T}: Add five mana in any
+    /// combination of colors.", other sources make at least five.
+    fn least_made(&self) -> u64 {
+        let first = (self.priced).map_or(0, |(made, least)| made.saturating_add(least));
+        self.exact_total.max(first)
     }
 }
 
@@ -139,12 +156,16 @@ pub(super) fn add_symbols<N>(cost: &mut ManaCost<N, u64>, price: ManaCost) {
 /// the exact payment and tells the walk whether to keep adding sources.
 pub(super) struct Walk<'a, L: Layout> {
     cost: WalkCost,
+    /// [`WalkCost::least_made`].
+    least_made: u64,
     pool: [L::Mana; KINDS],
     sources: &'a Sources<L>,
     free: &'a [Free<L::Mana>],
     /// Whether it may tap a class of the larger amount of a source whose mana abilities make
     /// two amounts (`Class::is_alternative`): without, it taps such a source for its smaller.
     tap_alternatives: bool,
+    /// The sets of sources it adds nothing to, since only wasteful payments tap them.
+    wastes: Option<&'a Wastes<'a, L>>,
 }
 
 /// What a walk does with the sources it chose and the unrestricted pool they leave. `None` says
@@ -158,13 +179,16 @@ impl<'a, L: Layout> Walk<'a, L> {
         sources: &'a Sources<L>,
         free: &'a [Free<L::Mana>],
         tap_alternatives: bool,
+        wastes: Option<&'a Wastes<'a, L>>,
     ) -> Self {
         Walk {
+            least_made: cost.least_made(),
             cost,
             pool,
             sources,
             free,
             tap_alternatives,
+            wastes,
         }
     }
 
@@ -190,7 +214,7 @@ impl<'a, L: Layout> Walk<'a, L> {
         for fr in self.free {
             most += u64::from(self.free_avail(fr, &ch)) * fr.most;
         }
-        if most < self.cost.exact_total {
+        if most < self.least_made {
             return;
         }
         self.walk(0, 0, pool_sum, most - pool_sum, true, &mut ch, f);
@@ -226,14 +250,14 @@ impl<'a, L: Layout> Walk<'a, L> {
         ch: &mut Chosen<L>,
         f: OnChoice<'_, L>,
     ) -> bool {
-        if have_max + remaining < self.cost.exact_total {
+        if have_max + remaining < self.least_made {
             return true;
         }
         let rem_len = self.sources.remembered().len();
         let classes = self.sources.classes();
         let end = rem_len + classes.len() + self.free.len();
         if fresh
-            && have_max >= self.cost.exact_total
+            && have_max >= self.least_made
             && let Some(pool) = self.paying_pool(ch)
         {
             // One more source would be one the payment does not need, unless no order of
@@ -267,8 +291,7 @@ impl<'a, L: Layout> Walk<'a, L> {
         // Every free group makes some mana. Skip the tap counts the next walk would
         // reject before checking payment, even if every later source made its maximum.
         let min_taps = self
-            .cost
-            .exact_total
+            .least_made
             .saturating_sub(have_max + remaining)
             .div_ceil(fr.most);
         let max_taps = u64::from(avail).min(self.cost.exact_total - must);
@@ -322,11 +345,20 @@ impl<'a, L: Layout> Walk<'a, L> {
         for n in 0..=max_taps {
             // Test the total before enumerating color assignments for this many taps.
             let more = have_max + n * amount;
-            if more + remaining < self.cost.exact_total {
+            if more + remaining < self.least_made {
                 continue;
             }
             let n_u8 = u8::try_from(n).expect("fits u8");
             ch.taps[ci] += n_u8;
+            if n > 0
+                && self.wastes.is_some_and(|wastes| {
+                    wastes.all_wasteful(&ch.taps, &ch.extra_used, ch.rem_used)
+                })
+            {
+                // Tapping more of this class would be as wasteful.
+                ch.taps[ci] -= n_u8;
+                break;
+            }
             let ci_u8 = u8::try_from(ci).expect("fits u8");
             let keep_going = choose_class_colors(ci_u8, c.kinds, 0, n_u8, ch, &mut |ch| {
                 self.walk(pos + 1, must + n, more, remaining, n > 0, ch, f)

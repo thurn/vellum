@@ -9,6 +9,7 @@ use crate::card::ManaCost;
 use crate::fixed::Full;
 use crate::layout::{Layout, Table};
 
+use super::super::colors::pay_hybrids;
 use super::super::sources::Sources;
 use super::super::units::symbol_kinds;
 use super::super::{KINDS, Taps, amounts_pay};
@@ -376,7 +377,10 @@ fn choose_pool_payment<N: UnsignedNumber>(
         return Ok(true);
     }
     let max_n = pool[k].to_u32_saturating().min(left);
-    for n in (0..=max_n).rev() {
+    // Spend at least what the later kinds are too few to pay, which rules out no payment.
+    let later =
+        (pool[k + 1..].iter()).fold(0u32, |sum, n| sum.saturating_add(n.to_u32_saturating()));
+    for n in (left.saturating_sub(later)..=max_n).rev() {
         spend[k] = n;
         if !choose_pool_payment(pool, k + 1, left - n, price, spend, f)? {
             spend[k] = 0;
@@ -385,4 +389,49 @@ fn choose_pool_payment<N: UnsignedNumber>(
     }
     spend[k] = 0;
     Ok(true)
+}
+
+/// The mana of each kind that pays `cost` from `avail`, generic mana from the first kinds left.
+/// `None` where `avail` does not pay it.
+pub(super) fn exact_concrete_spend<M: vellum_kernel::UnsignedNumber>(
+    avail: [M; KINDS],
+    cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
+) -> Option<[M; KINDS]> {
+    let mut spend = [0u64; KINDS];
+    let mut left = avail.map(vellum_kernel::UnsignedNumber::to_u64);
+    for (k, &need) in cost.symbols.iter().enumerate() {
+        let need = Into::<u64>::into(need);
+        if left[k] < need {
+            return None;
+        }
+        left[k] -= need;
+        spend[k] += need;
+    }
+    if !cost.hybrid.is_empty() {
+        // A cost has at most one entry for each of the ten pairs, so they fit on the stack.
+        let mut hybrids = [(0u8, 0u64); vellum_card::Hybrid::PAIRS.len()];
+        let mut count = 0;
+        for pair in cost.hybrid.pairs() {
+            hybrids[count] = pair;
+            count += 1;
+        }
+        if !pay_hybrids(&hybrids[..count], 0, &mut left, &mut spend) {
+            return None;
+        }
+    }
+    let mut generic = cost.generic.to_u64();
+    for k in 0..KINDS {
+        let take = left[k].min(generic);
+        left[k] -= take;
+        spend[k] += take;
+        generic -= take;
+    }
+    if generic != 0 {
+        return None;
+    }
+    let mut out = [M::ZERO; KINDS];
+    for (dst, s) in out.iter_mut().zip(spend) {
+        *dst = M::try_from_u64(s)?;
+    }
+    Some(out)
 }

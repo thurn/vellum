@@ -4010,5 +4010,10 @@
     "label": "A refused landing names every failure it can find without another build. After the first confirmed failure the gate goes on for up to 3 minutes with the checks whose products are built, and on a fleet machine only while no command waits for cores. In the 24 hours to 6:35 AM Pacific on December 25, 2026, the changes' own failed checks took 15.2 hours between landing attempts, in 121 gaps of 54 landings, and 32 hours inside the attempts that failed. 34 of the 121 failures came straight after another failure of the same ticket and cost 6.0 hours between attempts and 10.5 hours inside them. In 22 of the 34 a family failed that the refusal before had not named. By the landing records, 10 to 16 of those second faults were already in the first attempt's commit, but most followed a `source` or Clippy failure, after which `rust` and the client are not built, so expect only part of that time back. Judge it by the number of refusals for a failed check that come straight after another one of the same ticket.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The search for payment plans remembers which sets of sources only wasteful payments tap, instead of finding them again for each of the up to 126 combinations of colors that a source such as Cascading Cataracts makes, and skips sets of sources that cannot pay the source's own price. Debug builds repeat that search as a reference check at every 32nd state. `vellum_cli specs-check --digests cascading-cataracts` in a debug build on Linux with 4 cores fell from 293 to 50 s, with the same digests. Judge it by the CPU-hours of checks that play such cards.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
