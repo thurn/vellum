@@ -27,10 +27,16 @@ def draft(
     nodes = cast(list[object], entry[field])
     build = Build(oracle_lines=lines, card_type=entry["card_type"])
     if field == "triggers":
-        found = phase_draft.registry.TRIGGER_LISTS
-        parsed = [phase_draft.Node(node, "trigger") for node in [nodes[index]]]
-        taken = [read(parsed, build) for read in found]
-        ((_, (drafted,)),) = [each for each in taken if each is not None]
+        parsed = [phase_draft.Node(nodes[index], "trigger")]
+        read = [
+            found
+            for reader in phase_draft.registry.TRIGGER_LISTS
+            if (found := reader(parsed, build)) is not None
+        ]
+        if read:
+            ((_, (drafted,)),) = read
+        else:
+            (drafted,) = phase_draft.triggers.abilities(nodes[index], build)
     else:
         drafted = phase_draft.compose.ability(nodes[index], build)
     return drafted.expression(), [*build.delayed, *build.following]
@@ -64,8 +70,15 @@ def test_a_payment_that_the_text_gives_another_player_is_rejected() -> None:
 
 
 def test_a_later_sentence_is_outside_the_may() -> None:
-    drafted, _ = draft("experimental overload", "abilities")
-    assert "return_to_hand(those())]), exile(this())" in drafted
+    drafted, _ = draft("finality", "abilities")
+    assert drafted == (
+        "Ability::spell().effect(&sequence(&[sequence(&[may_choose(you(), "
+        "cards_in(Zone::Battlefield, &you(), Filter::Types(Types::CREATURE)), "
+        "Prompt::new(Purpose::Choose).most(1)), "
+        "add_counters(those(), CounterKind::PlusOne, 2)]), "
+        "modify(permanents(Filter::Types(Types::CREATURE)), "
+        "&[Modification::ModifyPt(-4, -4)], Duration::EndOfTurn)]))"
+    )
 
 
 def test_a_later_sentence_that_needs_the_choice_stays_refused() -> None:

@@ -60,7 +60,7 @@ def unless_pay(value: object, build: Build, link: Link) -> Wrapper:
     if not offered:
         return cast(Wrapper, unless_before(value, build, link))
     required = dataclasses.replace(link, raw={**raw, "optional": False})
-    paid = cast(Wrapper, unless_before(value, build, required))
+    paid: Wrapper = cast(Wrapper, unless_before(value, build, required))
 
     def wrap(expression: str) -> str:
         build.chose_itself = True

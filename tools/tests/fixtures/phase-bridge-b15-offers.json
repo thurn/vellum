@@ -551,202 +551,6 @@
    "ODY"
   ]
  },
- "experimental overload": {
-  "name": "Experimental Overload",
-  "mana_cost": {
-   "type": "Cost",
-   "shards": [
-    "Blue",
-    "Red"
-   ],
-   "generic": 2
-  },
-  "card_type": {
-   "supertypes": [],
-   "core_types": [
-    "Sorcery"
-   ],
-   "subtypes": []
-  },
-  "power": null,
-  "toughness": null,
-  "loyalty": null,
-  "defense": null,
-  "oracle_text": "Create an X/X blue and red Weird creature token, where X is the number of instant and sorcery cards in your graveyard. Then you may return an instant or sorcery card from your graveyard to your hand. Exile Experimental Overload.",
-  "non_ability_text": null,
-  "flavor_name": null,
-  "keywords": [],
-  "abilities": [
-   {
-    "kind": "Spell",
-    "effect": {
-     "type": "Token",
-     "name": "Weird",
-     "power": {
-      "type": "Quantity",
-      "value": {
-       "type": "Ref",
-       "qty": {
-        "type": "ZoneCardCount",
-        "zone": "Graveyard",
-        "card_types": [
-         "Instant",
-         "Sorcery"
-        ],
-        "scope": "Controller"
-       }
-      }
-     },
-     "toughness": {
-      "type": "Quantity",
-      "value": {
-       "type": "Ref",
-       "qty": {
-        "type": "ZoneCardCount",
-        "zone": "Graveyard",
-        "card_types": [
-         "Instant",
-         "Sorcery"
-        ],
-        "scope": "Controller"
-       }
-      }
-     },
-     "types": [
-      "Creature",
-      "Weird"
-     ],
-     "colors": [
-      "Blue",
-      "Red"
-     ],
-     "keywords": [],
-     "tapped": false,
-     "count": {
-      "type": "Fixed",
-      "value": 1
-     },
-     "owner": {
-      "type": "Controller"
-     },
-     "enters_attacking": false
-    },
-    "cost": null,
-    "sub_ability": {
-     "kind": "Spell",
-     "effect": {
-      "type": "ChangeZone",
-      "origin": "Graveyard",
-      "destination": "Hand",
-      "target": {
-       "type": "Or",
-       "filters": [
-        {
-         "type": "Typed",
-         "type_filters": [
-          "Instant"
-         ],
-         "controller": "You",
-         "properties": [
-          {
-           "type": "InZone",
-           "zone": "Graveyard"
-          }
-         ]
-        },
-        {
-         "type": "Typed",
-         "type_filters": [
-          "Sorcery"
-         ],
-         "controller": "You",
-         "properties": [
-          {
-           "type": "InZone",
-           "zone": "Graveyard"
-          }
-         ]
-        }
-       ]
-      },
-      "owner_library": false,
-      "enter_transformed": false,
-      "enter_tapped": false,
-      "enters_attacking": false
-     },
-     "cost": null,
-     "sub_ability": {
-      "kind": "Spell",
-      "effect": {
-       "type": "ChangeZone",
-       "origin": null,
-       "destination": "Exile",
-       "target": {
-        "type": "SelfRef"
-       },
-       "owner_library": false,
-       "enter_transformed": false,
-       "enter_tapped": false,
-       "enters_attacking": false
-      },
-      "cost": null,
-      "sub_ability": null,
-      "duration": null,
-      "description": null,
-      "target_prompt": null,
-      "condition": null,
-      "optional_targeting": false,
-      "optional": false,
-      "forward_result": false,
-      "sub_link": "SequentialSibling"
-     },
-     "duration": null,
-     "description": null,
-     "target_prompt": null,
-     "condition": null,
-     "optional_targeting": false,
-     "optional": true,
-     "target_choice_timing": "Resolution",
-     "forward_result": false,
-     "sub_link": "SequentialSibling"
-    },
-    "duration": null,
-    "description": "Create an X/X blue and red Weird creature token, where X is the number of instant and sorcery cards in your graveyard. Then you may return an instant or sorcery card from your graveyard to your hand. Exile ~.",
-    "target_prompt": null,
-    "condition": null,
-    "optional_targeting": false,
-    "optional": false,
-    "forward_result": false
-   }
-  ],
-  "triggers": [],
-  "static_abilities": [],
-  "replacements": [],
-  "color_override": [
-   "Red",
-   "Blue"
-  ],
-  "color_identity": [
-   "Red",
-   "Blue"
-  ],
-  "scryfall_oracle_id": "7851e4c8-020c-4a3d-88ed-0c97609cdfed",
-  "legalities": {
-   "brawl": "legal",
-   "commander": "legal",
-   "duel": "legal",
-   "historic": "legal",
-   "legacy": "legal",
-   "modern": "legal",
-   "oathbreaker": "legal",
-   "pioneer": "legal",
-   "timeless": "legal",
-   "vintage": "legal"
-  },
-  "printings": [
-   "M21"
-  ]
- },
  "death charmer": {
   "name": "Death Charmer",
   "mana_cost": {
@@ -1029,6 +833,123 @@
    "PBFZ",
    "PLST",
    "ZNC"
+  ]
+ },
+ "finality": {
+  "name": "Finality",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Green"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "You may put two +1/+1 counters on a creature you control. Then all creatures get -4/-4 until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "PutCounter",
+     "counter_type": "P1P1",
+     "count": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PumpAll",
+      "power": {
+       "type": "Fixed",
+       "value": -4
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": -4
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "You may put two +1/+1 counters on a creature you control. Then all creatures get -4/-4 until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": true,
+    "target_choice_timing": "Resolution",
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black",
+   "Green"
+  ],
+  "scryfall_oracle_id": "212af747-2ac1-4d33-9456-8b3cc8988f5d",
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "C20",
+   "GRN",
+   "M3C",
+   "PGRN",
+   "PIP",
+   "RVR"
   ]
  }
 }
