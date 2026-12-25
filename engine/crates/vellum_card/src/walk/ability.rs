@@ -84,6 +84,9 @@ impl Ability {
         if let Some(amount) = self.cost_reduction() {
             amount.walk(visit);
         }
+        if let Some(play) = self.graveyard_play() {
+            play.spells.walk(visit);
+        }
         if let Some(reduction) = self.mana_reduction() {
             reduction.condition.walk(visit);
         }
@@ -507,6 +510,7 @@ impl crate::RuleChange {
             | Governed::LegendRule(objects)
             | Governed::RemoveDamageInCleanup(objects)
             | Governed::BeSacrificed(objects)
+            | Governed::CantPhaseIn(objects)
             | Governed::BecomeSuspected(objects)
             | Governed::UmbraArmor(objects)
             | Governed::TurnFaceUp(objects)

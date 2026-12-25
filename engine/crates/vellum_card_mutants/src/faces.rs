@@ -261,6 +261,7 @@ fn other_entering_counters(
     }
 }
 
+#[allow(clippy::too_many_lines, reason = "one arm per casting option")]
 fn casting_option_parts(
     face: &Face,
     index: usize,
@@ -308,6 +309,12 @@ fn casting_option_parts(
         }
         CastingOption::Escape { cost, parts } => {
             push_parts(parts, &|parts| CastingOption::Escape { cost, parts });
+        }
+        CastingOption::FromGraveyardAlt { cost, parts } => {
+            push_parts(parts, &|parts| CastingOption::FromGraveyardAlt {
+                cost,
+                parts,
+            });
         }
         CastingOption::Flashback { cost, parts } => {
             push_parts(parts, &|parts| CastingOption::Flashback { cost, parts });

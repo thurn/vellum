@@ -71,6 +71,7 @@ impl OfKind {
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
             | OfKind::PlayFromGraveyardEachType
+            | OfKind::PlayFromGraveyard(_)
             | OfKind::BandsWithOther(_)
             | OfKind::SpecialAction
             | OfKind::Splice(_)
@@ -142,6 +143,7 @@ impl Ability {
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
             | OfKind::PlayFromGraveyardEachType
+            | OfKind::PlayFromGraveyard(_)
             | OfKind::BandsWithOther(_)
             | OfKind::SpecialAction
             | OfKind::Splice(_)
@@ -249,6 +251,7 @@ impl Ability {
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
             | OfKind::PlayFromGraveyardEachType
+            | OfKind::PlayFromGraveyard(_)
             | OfKind::BandsWithOther(_)
             | OfKind::SpecialAction
             | OfKind::Splice(_)
@@ -355,6 +358,7 @@ impl Ability {
             | OfKind::Reconfigure
             | OfKind::CastFromGraveyard(_)
             | OfKind::PlayFromGraveyardEachType
+            | OfKind::PlayFromGraveyard(_)
             | OfKind::BandsWithOther(_)
             | OfKind::SpecialAction
             | OfKind::Splice(_)
@@ -402,10 +406,11 @@ impl Ability {
     }
 
     /// The spells a permission to cast from a graveyard once each turn accepts
-    /// ([`Ability::cast_from_graveyard_each_turn`]).
+    /// ([`Ability::cast_from_graveyard_each_turn`], [`Ability::play_from_graveyard_each_turn`]).
     pub const fn graveyard_cast(&self) -> Option<&'static Filter> {
         match self.of_kind {
             OfKind::CastFromGraveyard(spells) => Some(spells),
+            OfKind::PlayFromGraveyard(play) => Some(&play.spells),
             OfKind::PlayFromGraveyardEachType
             | OfKind::BandsWithOther(_)
             | OfKind::None
@@ -506,6 +511,7 @@ impl Ability {
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
             | OfKind::PlayFromGraveyardEachType
+            | OfKind::PlayFromGraveyard(_)
             | OfKind::SpecialAction
             | OfKind::Splice(_)
             | OfKind::Rebound
@@ -622,6 +628,7 @@ impl Ability {
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
             | OfKind::PlayFromGraveyardEachType
+            | OfKind::PlayFromGraveyard(_)
             | OfKind::BandsWithOther(_)
             | OfKind::SpecialAction
             | OfKind::Splice(_)
@@ -666,6 +673,7 @@ impl Ability {
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
             | OfKind::PlayFromGraveyardEachType
+            | OfKind::PlayFromGraveyard(_)
             | OfKind::BandsWithOther(_)
             | OfKind::SpecialAction
             | OfKind::Splice(_)
@@ -713,6 +721,7 @@ impl Ability {
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
             | OfKind::PlayFromGraveyardEachType
+            | OfKind::PlayFromGraveyard(_)
             | OfKind::BandsWithOther(_)
             | OfKind::SpecialAction
             | OfKind::Splice(_)
@@ -760,6 +769,7 @@ impl Ability {
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
             | OfKind::PlayFromGraveyardEachType
+            | OfKind::PlayFromGraveyard(_)
             | OfKind::BandsWithOther(_)
             | OfKind::SpecialAction
             | OfKind::Splice(_)

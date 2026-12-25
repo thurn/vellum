@@ -7,7 +7,7 @@ use vellum_engine::{
 };
 
 use super::super::{
-    CommanderDamage, CompanionView, DungeonView, ManaPool, NamedCounter, ObjectId,
+    ActivatedEmblem, CommanderDamage, CompanionView, DungeonView, ManaPool, NamedCounter, ObjectId,
     PlayerDesignation, PlayerState, Side, slots, slots_by_id,
 };
 
@@ -25,6 +25,27 @@ pub(super) fn companion_payer<L: Layout>(moment: super::Moment<'_, L>) -> Option
     opts.iter()
         .any(|opt| matches!(opt, Opt::Companion))
         .then_some(decision.player)
+}
+
+/// The emblems of `p` that have an activated ability, each with the object it is.
+fn activated_emblems<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    p: Seat,
+) -> Vec<ActivatedEmblem> {
+    (obs.player(p).emblems().iter().enumerate())
+        .filter(|&(_, &card)| {
+            (t.def(card).faces.iter().flat_map(|face| face.abilities))
+                .any(|ability| ability.kind() == vellum_card::AbilityKind::Activated)
+        })
+        .filter_map(|(place, _)| {
+            let object = obs.shown().emblem_object(p, place)?;
+            Some(ActivatedEmblem {
+                place: u8::try_from(place).ok()?,
+                slot: ObjectId::of(object.slot),
+            })
+        })
+        .collect()
 }
 
 pub(super) fn player_state<L: Layout>(
@@ -78,6 +99,7 @@ pub(super) fn player_state<L: Layout>(
             .iter()
             .map(|&e| t.def(e).name.to_owned())
             .collect(),
+        activated_emblems: activated_emblems(t, obs, p),
         ring_level: obs.shown().ring_level(t, p),
         speed: obs.shown().speed(p),
         companion: obs.shown().companion(t, p).map(|(_, card)| CompanionView {

@@ -116,6 +116,7 @@ impl Ability {
             | OfKind::Firebending
             | OfKind::CastFromGraveyard(_)
             | OfKind::PlayFromGraveyardEachType
+            | OfKind::PlayFromGraveyard(_)
             | OfKind::BandsWithOther(_)
             | OfKind::SpecialAction
             | OfKind::Splice(_)

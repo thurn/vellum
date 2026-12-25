@@ -188,6 +188,7 @@ impl CastingOption {
             | CastingOption::Reduced { cost, .. }
             | CastingOption::Bestow { cost, .. }
             | CastingOption::Disturb(cost)
+            | CastingOption::FromGraveyardAlt { cost, .. }
             | CastingOption::Buyback(cost)
             | CastingOption::Entwine { cost, .. }
             | CastingOption::Additional { cost, .. }
@@ -241,6 +242,7 @@ impl CastingOption {
             | CastingOption::Additional { parts, .. }
             | CastingOption::AdditionalForFlash { parts, .. }
             | CastingOption::FromGraveyard { parts, .. }
+            | CastingOption::FromGraveyardAlt { parts, .. }
             | CastingOption::Bestow { parts, .. }
             | CastingOption::Kicker { parts, .. }
             | CastingOption::KeyedParts { parts, .. }

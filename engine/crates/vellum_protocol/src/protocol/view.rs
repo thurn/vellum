@@ -7,8 +7,8 @@ use vellum_messages::Msg;
 use crate::card_records::PrintingIx;
 
 use super::{
-    CardType, CommanderDamage, CompanionView, Counter, DecisionView, Declaration, DungeonView,
-    GameEvent, Keyword, LossReason, ManaPool, NamedCounter, OutcomeView, PaidCost,
+    ActivatedEmblem, CardType, CommanderDamage, CompanionView, Counter, DecisionView, Declaration,
+    DungeonView, GameEvent, Keyword, LossReason, ManaPool, NamedCounter, OutcomeView, PaidCost,
     PlayerDesignation, Players, ProposalView, Side, Step, StopsSetting, TargetRef, ZoneName,
 };
 
@@ -318,6 +318,11 @@ pub struct PlayerState {
     pub graveyard: Vec<ObjectId>,
     /// The emblems' names.
     pub emblems: Vec<String>,
+    /// The emblems with an activated ability, by the place of their names among `emblems`, so
+    /// that a candidate that activates one is found from its name. An emblem is no object the
+    /// view shows. Left out when there is none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub activated_emblems: Vec<ActivatedEmblem>,
     /// How many times the Ring has tempted the player, 0 to 4 (CR 701.54c).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub ring_level: u8,

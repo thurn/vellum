@@ -85,6 +85,7 @@ fn x_range_with_costs(
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
+                | CastingOption::FromGraveyardAlt { .. }
                 | CastingOption::Bargain
                 | CastingOption::Gift
                 | CastingOption::Casualty(_)

@@ -1,10 +1,10 @@
-"""Tokens that no Scryfall printing has."""
+"""Tokens and emblems that no Scryfall printing has."""
 
 from __future__ import annotations
 
 Json = dict[str, object]
 
-# Tokens that were never printed, so Scryfall has no record of them, by the name of the card
+# Tokens and emblems that were never printed, so Scryfall has no record of them, by the name of the card
 # that makes them. Each is the record a printing would give, read from the maker's Oracle
 # text, under fixed ids of its own (uuid5 of its name), which name no Scryfall image, so the
 # app draws it without art.
@@ -28,6 +28,29 @@ UNPRINTED_TOKENS: dict[str, list[Json]] = {
                     "power": "1",
                     "toughness": "1",
                     "colors": ["G"],
+                    "side": "front",
+                }
+            ],
+        }
+    ],
+    "Karn, Living Legacy": [
+        {
+            "name": "Karn, Living Legacy Emblem",
+            "oracle_id": "53ba0bcf-3c07-5cf6-aec9-8ebdb05426f7",
+            "scryfall_id": "dfdaaab5-17b9-5572-a039-38873c02977b",
+            "set": "dmu",
+            "collector_number": "",
+            "layout": "emblem",
+            "artist": "",
+            "keywords": [],
+            "faces": [
+                {
+                    "name": "Karn, Living Legacy Emblem",
+                    "mana_cost": "",
+                    "type_line": "Emblem",
+                    "oracle_text": "Tap an untapped artifact you control: This emblem deals 1 "
+                    "damage to any target.",
+                    "colors": [],
                     "side": "front",
                 }
             ],

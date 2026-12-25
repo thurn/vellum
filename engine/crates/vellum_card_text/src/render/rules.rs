@@ -151,6 +151,9 @@ impl Ctx {
                     self.objects(objects)
                 );
             }
+            Governed::CantPhaseIn(objects) => {
+                return format!("{} can't phase in", self.objects(objects));
+            }
             Governed::BeSacrificed(objects) => {
                 return format!("{} can't be sacrificed", self.objects(objects));
             }
@@ -732,6 +735,7 @@ impl Ctx {
             | Governed::LegendRule(_)
             | Governed::RemoveDamageInCleanup(_)
             | Governed::BeSacrificed(_)
+            | Governed::CantPhaseIn(_)
             | Governed::BecomeSuspected(_)
             | Governed::SpellXAtMost(_)
             | Governed::UmbraArmor(_)

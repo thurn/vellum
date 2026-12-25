@@ -4613,5 +4613,65 @@
     "card": "Kethek, Crucible Goliath",
     "scenario": "generated 120: sacrifice 1 of several on the battlefield",
     "gap": "The exporter's answer to which creature to sacrifice does not match the question XMage asks when more than one other creature can be sacrificed."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Karn, Living Legacy",
+    "scenario": "Karn's emblem taps an artifact to deal 1 damage",
+    "gap": "XMage's test player looks for an activated ability among a player's permanents and cards, and an emblem is neither, so the script can't activate the emblem's ability."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Karn, Living Legacy",
+    "scenario": "Karn's emblem is activated in the opponent's turn, and only by its owner",
+    "gap": "XMage's test player looks for an activated ability among a player's permanents and cards, and an emblem is neither, so the script can't activate the emblem's ability."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Karn, Living Legacy",
+    "scenario": "generated 5: activate ability 1 on the battlefield",
+    "gap": "XMage asks for the amount of mana to pay with a prompt of its own, not as the value of X, and the exporter has no answer to it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Karn, Living Legacy",
+    "scenario": "generated 5: activate ability 1 on the battlefield",
+    "gap": "Forge has the player choose any number and then pay that much mana, where Vellum asks for the value of X, and the harness has no answer to the number."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Serra Paragon",
+    "scenario": "Lurrus's permission is used before Serra Paragon's, which is left for a land",
+    "gap": "XMage asks which of the two permissions the spell is cast under. Vellum uses the one for a spell alone without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Serra Paragon",
+    "scenario": "Two Serra Paragons let their controller play a land and cast a spell",
+    "gap": "XMage asks which of the two permissions the spell is cast under. Vellum uses the first without asking, since they are alike, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Serra Paragon",
+    "scenario": "Lurrus's permission is used before Serra Paragon's, which is left for a land",
+    "gap": "Forge's harness casts the spell under the first permission Forge lists, Serra Paragon's, and can't name the other, so no permission is left for the land."
+  },
+  {
+    "oracle": "forge",
+    "card": "Squee, Dubious Monarch",
+    "scenario": "Squee, Dubious Monarch is cast from the graveyard for four other cards",
+    "gap": "Forge gives this alternative cost no name, and the harness picks an unnamed one only for a cast it knows as Alternative or Cleave, while Vellum calls this one FromGraveyard."
+  },
+  {
+    "oracle": "forge",
+    "card": "Karn, Living Legacy",
+    "scenario": "Karn's emblem taps an artifact to deal 1 damage",
+    "gap": "Forge names the emblem \"Emblem \u2014 Karn, Living Legacy\" and keeps it in the command zone as an effect. The harness looks for the source of an activation by the name Vellum gives it, so it finds none."
+  },
+  {
+    "oracle": "forge",
+    "card": "Karn, Living Legacy",
+    "scenario": "Karn's emblem is activated in the opponent's turn, and only by its owner",
+    "gap": "Forge names the emblem \"Emblem \u2014 Karn, Living Legacy\" and keeps it in the command zone as an effect. The harness looks for the source of an activation by the name Vellum gives it, so it finds none."
   }
 ]

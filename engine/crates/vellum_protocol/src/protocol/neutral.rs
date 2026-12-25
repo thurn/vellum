@@ -60,6 +60,7 @@ impl PlayerState {
             library: Vec::new(),
             graveyard: Vec::new(),
             emblems: Vec::new(),
+            activated_emblems: Vec::new(),
             ring_level: 0,
             speed: 0,
             named_counters: Vec::new(),

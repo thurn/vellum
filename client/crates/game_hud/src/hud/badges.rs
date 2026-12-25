@@ -16,7 +16,9 @@
 //! (`0VsYGs88NXA` 57:06.5, `UrGalw_f35w` 29:49.5, `SN9QFe2kM4Y` 1:06:00.5) resolve and leave
 //! nothing beside the avatar or along the edge, so this is the designation badge reused, as
 //! "Not seen in Arena" in `data/ui-conventions.json` lists. Emblems are read from the view at
-//! rest after the last script to end (`HudIn::played`).
+//! rest after the last script to end (`HudIn::played`). While the prompt offers an activated
+//! ability of an emblem, its plate wears the border of a card that can be used, and a press on
+//! it activates the ability (`activation`).
 //!
 //! The initiative (CR 725) gets a badge of the monarch's kind with a banner on it. A dungeon in
 //! its owner's command zone (CR 309.2b) gets a plate after their emblems, showing the dungeon's
@@ -56,9 +58,14 @@ use kit_ui::element::{
 use kit_ui::input::{FaceId, FaceSize};
 use kit_ui::widgets::{hover_tip, tip_label};
 use vellum_messages::Msg;
-use vellum_protocol::protocol::{DayNight, DungeonView, PlayerDesignation, PlayerView, Side};
+use vellum_protocol::prompt::Purpose;
+use vellum_protocol::protocol::{
+    Candidate, DayNight, DecisionId, DungeonView, ObjectId, PlayerDesignation, PlayerState,
+    PlayerView, Side, Status,
+};
 
 use super::HudIn;
+use super::companion::Message;
 use game_table::table::PerSide;
 use place::badge_area;
 
@@ -173,6 +180,56 @@ fn emblems(view: &PlayerView, side: Side) -> Vec<(&str, usize)> {
         }
     }
     named
+}
+
+/// The emblems of `state`'s player named `name` that have an activated ability.
+fn sources<'a>(state: &'a PlayerState, name: &'a str) -> impl Iterator<Item = ObjectId> + 'a {
+    (state.activated_emblems.iter())
+        .filter(move |emblem| {
+            (state.emblems.get(usize::from(emblem.place))).is_some_and(|other| other == name)
+        })
+        .map(|emblem| emblem.slot)
+}
+
+/// The press that activates an ability of one of `side`'s emblems named `name`, if the prompt
+/// offers one now: the first of them, since emblems of one name have the same abilities.
+fn activation(input: &HudIn<'_>, side: Side, name: &str) -> Option<Message> {
+    let view = input.view?;
+    if input.viewing.is_some() || !input.prompt.is_some_and(|p| p.is(Purpose::Priority)) {
+        return None;
+    }
+    let state = view.players.at(side);
+    offered(view, |slot| {
+        sources(state, name).any(|source| source == slot)
+    })
+}
+
+/// The open decision of `view` that offers an ability of an emblem, if it does, so that the
+/// client builds the plates again as that offer begins, moves to another decision or ends.
+#[must_use]
+pub fn activating(view: &PlayerView) -> Option<DecisionId> {
+    let Status::Deciding { decision } = &view.status else {
+        return None;
+    };
+    let emblems = || (view.players.sides()).flat_map(|(_, state)| &state.activated_emblems);
+    // Most games have no such emblem, and look no further.
+    emblems().next()?;
+    offered(view, |slot| emblems().any(|emblem| emblem.slot == slot)).map(|_| decision.id)
+}
+
+/// The press that takes the first candidate of the open decision that activates an ability of an
+/// object `of` accepts, if there is one.
+fn offered(view: &PlayerView, of: impl Fn(ObjectId) -> bool) -> Option<Message> {
+    let Status::Deciding { decision } = &view.status else {
+        return None;
+    };
+    let index = (decision.candidates.iter()).position(
+        |candidate| matches!(candidate.option, Candidate::Activate { slot, .. } if of(slot)),
+    )?;
+    Some(Message::Take {
+        decision: decision.id,
+        index: u16::try_from(index).ok()?,
+    })
 }
 
 /// The commanders that have dealt `side` combat damage in `view`, each with its name and the
@@ -297,11 +354,15 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
     // Each badge is placed in the window by layout rather than anchored, so that the layer
     // slides it when its holder changes (`Style::layout_slide`).
     let window = input.window.size;
+    // The pointer goes through a badge to the table, unless a press on it does something. What a
+    // parent lets through its children let through too, so each badge says so for itself.
+    for badge in &mut badges {
+        badge.style.passes = badge.press.is_none();
+    }
     let mut stage = holder()
         .name("designations")
         .width(window.width)
         .height(window.height)
-        .passes(true)
         .children(badges);
     stage.anchor = Some(Anchor::Point(Vec2::ZERO, Vec2::ZERO));
     Some(stage)
@@ -454,6 +515,19 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
     if matches!(shows, Shows::Commander(hit) if hit.amount >= WARN_DAMAGE) {
         plate.style.border = Some((color::STAT_DOWN, size::MENU_BORDER).into());
     }
+    if let Shows::Emblem(title, _) = shows
+        && input.played.is_some_and(|view| {
+            let state = view.players.at(side);
+            sources(state, title).next().is_some()
+        })
+    {
+        // A button also while its ability can't be used, so that it stays the same element.
+        plate.role = Role::Button;
+        if let Some(message) = activation(input, side, title) {
+            plate.style.border = Some((color::GOLD, size::MENU_BORDER).into());
+            plate = plate.on_press(message);
+        }
+    }
     plate.layer_depth = LayerDepth::AboveCards;
     if snaps {
         // Every element slides by default, so snapping takes a slide of no length.
@@ -470,7 +544,8 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
         _ => None,
     };
     let preview = inspection(input, title, room.as_deref(), face);
-    Some([plate, over(input, &name, preview, side)])
+    let tip = over(input, &name, preview, (side, plate.role));
+    Some([plate, tip])
 }
 
 /// The name of what `shows`, titled `title`, as `side`'s: "Your speed", "Opponent's speed".
@@ -494,17 +569,22 @@ fn owned(input: &HudIn<'_>, shows: Shows<'_>, title: &str, side: Side) -> String
 
 /// The tip of `side`'s badge named `name`, which says `title`.
 fn tip(input: &HudIn<'_>, name: &str, title: &str, side: Side) -> Element {
-    over(input, name, inspection(input, title, None, None), side)
+    over(
+        input,
+        name,
+        inspection(input, title, None, None),
+        (side, Role::Region),
+    )
 }
 
-/// `preview` as the tip of `side`'s badge named `name`.
-fn over(input: &HudIn<'_>, name: &str, preview: Element, side: Side) -> Element {
+/// `preview` as the tip of `side`'s badge named `name`, an element of `role`.
+fn over(input: &HudIn<'_>, name: &str, preview: Element, (side, role): (Side, Role)) -> Element {
     let tip = hover_tip(
         String::new(),
         name,
         input.data.flat.tooltip,
         TipPlacement {
-            target: Role::Region,
+            target: role,
             side: tip_side(side),
         },
     );

@@ -2491,12 +2491,13 @@ recordings do not show them.
   their designation badges, after the monarch's when they hold it, running
   toward the middle of the table. The plate shows the emblem's card and "x2"
   when the player has two of that name. The plate's tip shows the card at full
-  size, which prints the emblem's text. The abilities that make an emblem
-  resolve on Arena's table and leave nothing beside the avatar or along the
-  edge. Kaito's, Gideon's and Chandra's emblem abilities resolve from the stack
-  and nothing appears on the table; Gideon's emblem shows only in the creatures'
-  raised power and toughness (0VsYGs88NXA 57:06.5, UrGalw_f35w 29:49.5,
-  SN9QFe2kM4Y 1:06:00.5).
+  size, which prints the emblem's text. While its owner can activate an ability
+  of the emblem, the plate has a gold border, and a press on it activates the
+  ability. The abilities that make an emblem resolve on Arena's table and leave
+  nothing beside the avatar or along the edge. Kaito's, Gideon's and Chandra's
+  emblem abilities resolve from the stack and nothing appears on the table;
+  Gideon's emblem shows only in the creatures' raised power and toughness
+  (0VsYGs88NXA 57:06.5, UrGalw_f35w 29:49.5, SN9QFe2kM4Y 1:06:00.5).
 - **An exchange of life totals.** "You may exchange life totals" asks "Exchange
   life totals with your opponent?" over both totals, with Take Action and
   Decline, as other optional effects do. Nothing is asked when the totals are

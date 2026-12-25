@@ -215,6 +215,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)
+        | Governed::CantPhaseIn(_)
         | Governed::BecomeSuspected(_)
         | Governed::SpellXAtMost(_)
         | Governed::UmbraArmor(_)

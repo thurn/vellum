@@ -57,6 +57,10 @@ pub(in crate::ability) enum OfKind {
     /// cast a spell of each permanent type from their graveyard
     /// ([`Ability::PLAY_FROM_GRAVEYARD_EACH_TYPE`]).
     PlayFromGraveyardEachType,
+    /// Static abilities: once during each of its controller's turns, permission to play a land or
+    /// cast a spell the filter accepts from their graveyard
+    /// ([`Ability::play_from_graveyard_each_turn`]).
+    PlayFromGraveyard(&'static crate::GraveyardPlay),
     /// Static abilities: "bands with other [creatures `filter` accepts]"
     /// ([`Ability::bands_with_other`]).
     BandsWithOther(&'static Filter),

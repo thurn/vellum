@@ -385,6 +385,7 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::Flashback { .. }
                 | CastingOption::Buyback(_)
                 | CastingOption::FromGraveyard { .. }
+                | CastingOption::FromGraveyardAlt { .. }
                 | CastingOption::Mutate { .. } => 10,
                 // Jump-start: a card back from the graveyard, for a discard.
                 CastingOption::Keyed { keyword, .. } if keyword.exiles_on_leave() => 10,

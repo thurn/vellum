@@ -205,13 +205,20 @@ impl<L: Layout> State<L> {
     /// [CR 502.1]: https://yawgatog.com/resources/magic-rules/#R5021
     /// [CR 702.26g]: https://yawgatog.com/resources/magic-rules/#R70226g
     pub fn phasing_in_for(&self, player: Seat) -> PhasedOut<L> {
+        self.phasing_in_but(player, Bitboard::EMPTY)
+    }
+
+    /// [`State::phasing_in_for`] without the permanents of `held`, which can't phase in now, and
+    /// without what phased out indirectly with one of them.
+    pub fn phasing_in_but(&self, player: Seat, held: Bitboard<L::Slot>) -> PhasedOut<L> {
         let out = self.phased_out;
         if out.is_empty() {
             return PhasedOut(out);
         }
         let direct = out.filter(|slot| {
             let o = self.object(slot);
-            !o.attached_to.is_some_and(|host| out.contains(host))
+            !held.contains(slot)
+                && !o.attached_to.is_some_and(|host| out.contains(host))
                 && self.phased_out_under(slot).unwrap_or(o.base_controller) == player
         });
         PhasedOut(self.with_attached(direct, out))

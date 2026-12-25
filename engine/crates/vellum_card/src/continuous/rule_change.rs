@@ -721,4 +721,13 @@ pub enum Governed {
     ///
     /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
     SpellXAtMost(&'static Amount),
+    /// Phasing in, of these permanents. With [`When::Never`], for "you", "It can't phase in for as
+    /// long as you control The Phasing of Zhalfir.": one that phased out stays phased out through
+    /// its controller's untap step ([CR 502.1]): "all phased-out permanents that the active player
+    /// controlled when they phased out phase in." Only a resolving effect starts it, on each
+    /// permanent it targeted or acted on, before or after it phases that permanent out. What is
+    /// attached to such a permanent waits with it.
+    ///
+    /// [CR 502.1]: https://yawgatog.com/resources/magic-rules/#R5021
+    CantPhaseIn(Objects),
 }

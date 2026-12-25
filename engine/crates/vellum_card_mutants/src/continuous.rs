@@ -599,6 +599,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::LegendRule(o) => objects_of(o, G::LegendRule),
         G::RemoveDamageInCleanup(o) => objects_of(o, G::RemoveDamageInCleanup),
         G::BeSacrificed(o) => objects_of(o, G::BeSacrificed),
+        G::CantPhaseIn(o) => objects_of(o, G::CantPhaseIn),
         G::BecomeSuspected(o) => objects_of(o, G::BecomeSuspected),
         G::UntapAtMost { permanents, limit } => untap_limit_neighbours(permanents, limit),
         G::TurnFaceUp(o) => objects_of(o, G::TurnFaceUp),

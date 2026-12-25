@@ -5,7 +5,9 @@ use crate::cost::casting::{CostKeyword, ReducingKeyword, RewritingKeyword};
 
 /// Which [`CastingOption`] an option is, without its costs: one variant for each, in the same
 /// order, as a protocol message or an ability that names an option says it. Disguise is one kind
-/// whether or not something reduces its cost, and casualty is whether its number is printed or X.
+/// whether or not something reduces its cost, casualty is whether its number is printed or X, and
+/// so is a way to cast a card from a graveyard that no keyword names, whether it is paid beside the
+/// mana cost or instead of it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum OptionKind {
     Kicker,
@@ -99,7 +101,9 @@ impl CastingOption {
             CastingOption::Evidence(_) => OptionKind::Evidence,
             CastingOption::Additional { .. } => OptionKind::Additional,
             CastingOption::AdditionalForFlash { .. } => OptionKind::AdditionalForFlash,
-            CastingOption::FromGraveyard { .. } => OptionKind::FromGraveyard,
+            CastingOption::FromGraveyard { .. } | CastingOption::FromGraveyardAlt { .. } => {
+                OptionKind::FromGraveyard
+            }
             CastingOption::ReducingSacrifice { .. } => OptionKind::ReducingSacrifice,
             CastingOption::ReducingExileFromHand { .. } => OptionKind::ReducingExileFromHand,
             CastingOption::ReducingTap { .. } => OptionKind::ReducingTap,

@@ -200,6 +200,15 @@ pub(super) fn casting_line(
             parts,
             enters_with,
         } => (false, from_graveyard_line(ctx, only_if, parts, enters_with)),
+        CastingOption::FromGraveyardAlt { cost, parts } => {
+            let mut costs = vec![format!("paying {}", mana_text(cost))];
+            costs.extend(ctx.cost_gerunds(Cost::of_parts(parts)));
+            let line = format!(
+                "You may cast this card from your graveyard by {} rather than paying its mana cost.",
+                list(&costs, "and")
+            );
+            (false, line)
+        }
         CastingOption::Bargain => (true, "Bargain".to_owned()),
         CastingOption::Casualty(n) => (true, format!("Casualty {n}")),
         CastingOption::CasualtyX { except } => (true, ctx.casualty_x_line(except)),

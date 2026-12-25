@@ -407,7 +407,11 @@ impl Client {
         let focus = self.show.table().layout().pager.map(|pager| pager.focus);
         let focus_changed = self.features.shown_focus != focus;
         self.features.shown_focus = focus;
-        if badges_changed || speeds_changed || focus_changed {
+        let activating =
+            (self.show.latest()).and_then(|update| game_hud::hud::badges::activating(&update.view));
+        let activating_changed = self.features.shown_activating != activating;
+        self.features.shown_activating = activating;
+        if badges_changed || speeds_changed || focus_changed || activating_changed {
             self.show_screen();
         }
         let views_shown = self.show.views_shown();

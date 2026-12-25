@@ -183,6 +183,11 @@ impl RuleKind {
             (Governed::RemoveDamageInCleanup(Objects::This), When::Never) => {
                 for_controller(RuleKind::KeepsDamage)
             }
+            // "It can't phase in for as long as ..." as a resolved effect on each permanent it names,
+            // asked of each phased-out permanent as an untap step begins.
+            (Governed::CantPhaseIn(Objects::Target(_) | Objects::Those), When::Never) => {
+                for_controller(RuleKind::CantPhaseIn)
+            }
             // "This token can't be sacrificed": asked of the permanent itself wherever one is
             // offered or taken for a sacrifice, and is for "you" or for nobody.
             (Governed::BeSacrificed(Objects::This), When::Never) => {
@@ -649,6 +654,7 @@ impl RuleKind {
                 | Governed::LegendRule(_)
                 | Governed::RemoveDamageInCleanup(_)
                 | Governed::BeSacrificed(_)
+                | Governed::CantPhaseIn(_)
                 | Governed::BecomeSuspected(_)
                 | Governed::SpellXAtMost(_)
                 | Governed::UmbraArmor(_)

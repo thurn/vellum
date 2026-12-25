@@ -661,6 +661,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::Attack(objects)
         | Governed::AttackOrBlock(objects)
         | Governed::UntapInUntapStep(objects)
+        | Governed::CantPhaseIn(objects)
         | Governed::ActivateLoyaltyAbilities(objects)
         | Governed::ActivateAbilitiesOf(objects)
             if restricting && matches_obj(objects) =>
@@ -696,6 +697,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)
+        | Governed::CantPhaseIn(_)
         | Governed::BecomeSuspected(_)
         | Governed::SpellXAtMost(_)
         | Governed::UmbraArmor(_)

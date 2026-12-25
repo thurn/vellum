@@ -455,6 +455,9 @@ pub enum RuleKind {
     /// The players this applies to can't get counters of a kind (see CR 122.1). Asked as an effect
     /// or damage would give them some.
     CantGetCounters,
+    /// The permanent this is on doesn't phase in (see CR 502.1). Only a resolving effect starts
+    /// it, and the untap step asks it of each phased-out permanent.
+    CantPhaseIn,
 }
 
 impl RuleKind {
@@ -462,5 +465,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CantGetCounters as usize + 1;
+    pub(super) const COUNT: usize = Self::CantPhaseIn as usize + 1;
 }

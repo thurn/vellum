@@ -266,6 +266,7 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
                 | CastingOption::Flashback { .. }
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
+                | CastingOption::FromGraveyardAlt { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::Aftermath
                     if !GRAVEYARD =>
@@ -285,6 +286,7 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
                 | CastingOption::Flashback { .. }
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
+                | CastingOption::FromGraveyardAlt { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::Aftermath => {
                     from_graveyard = true;
