@@ -28,11 +28,16 @@ RECIPIENT_FIRST: re.Pattern[str] = re.compile(r"damage to .+ equal to ", re.IGNO
 
 
 # What starts an instruction: a verb, after its subject if the text names one.
-SUBJECT = r"(?:(?:you|that player|they|it|its controller|~) )?(?:may )?"
+SUBJECT = (
+    r"(?:(?:you|that player|they|it|its controller|~|that creature|defending player|"
+    r"target (?:player|opponent)|each (?:opponent|player|other player)|"
+    r"creatures you control) )?(?:may )?"
+)
 VERB = (
     r"(?:draws?|discards?|loses?|gains? (?=[^.]{0,40}?life\b)|gain control|puts?|creates?|scry|surveil|mills?|returns?|exiles?|"
     r"destroys?|sacrifices?|untaps?|taps?|shuffles?|attach|deals?|investigate|proliferate|"
     r"amass|venture|adds?|search|reveals?|chooses?|activate|transform|counters?|removes?|"
+    r"populate|incubate|manifest|blights?|takes? an extra|flips? a coin|gets?(?= (?:\{E|[+-]))|"
     r"(?:\d+|X) damage)\b"
 )
 # The first words of a sentence that carries out a further instruction.
@@ -45,13 +50,23 @@ JOIN: re.Pattern[str] = re.compile(
     rf"|(?P<item>, (?={SUBJECT}{VERB}[^.]*, and {SUBJECT}{VERB}))"
     rf"|(?P<and>,? and (?={SUBJECT}{VERB})"
     # "Put it into your hand" ends the instruction that found the card.
-    rf"(?!put (?:it|them|that card|the rest)\b))",
+    rf"(?!put (?:it|them|that card|the rest)\b))"
+    # "Put a counter on this creature and a counter on that one": one verb for two.
+    r"|(?P<shared> and (?=(?:a|an|one|two|three) (?:[+-]\d/[+-]\d|[a-z]+) counters? on\b))"
+    # What a creature that the first instruction changed can or does next.
+    r"|(?P<also>(?<=until end of turn) and (?=(?:can't|must|can)\b)"
+    r"|,? and (?=(?:it|that creature) (?:gains|loses|can't)\b|it must\b|"
+    r"you may choose new targets\b))",
     re.IGNORECASE,
 )
+# What a shared verb follows: "put a +1/+1 counter on target creature".
+SHARED_BEFORE: re.Pattern[str] = re.compile(r"\bput\b.*\bcounters? on\b", re.IGNORECASE)
 # Sentences that the renderer would run on with "and" or ", then", so that a full stop
 # between them needs recording: a life change, damage or a counter, then what it brings.
 RUN_ON: re.Pattern[str] = re.compile(
-    r"(?:\blife\b|\bdamage\b|\bcounters? on\b)[^.]*\.[ \n](?:you )?(?:gain|draw|create|scry|untap)",
+    r"(?:\blife\b|\bdamage\b|\bcounters? on\b)[^.]*\.[ \n](?:you )?(?:gain|draw|create|scry|untap)"
+    r"|\.[ \n](?:amass|populate|put (?:a|two) [a-z]+ counters? on (?:it|each of them)\b|"
+    r"it doesn't untap|you may choose new targets|exile that card|you lose)",
     re.IGNORECASE,
 )
 # "You draw", starting an instruction.
@@ -66,6 +81,37 @@ YOU_UNSAID: re.Pattern[str] = re.compile(
     r"shuffle|reveal)\b",
     re.IGNORECASE,
 )
+
+
+# The verbs that an instruction of yours may name "you" before.
+YOURS = (
+    r"(?:draw|discard|create|mill|lose|gain|scry|surveil|sacrifice|amass|get|put|destroy|"
+    r"exile|return|search|look|regenerate|tap|untap|choose|shuffle|reveal|counter)"
+)
+# An instruction that names "you" for your part, or says the same without naming you.
+SAID: re.Pattern[str] = re.compile(rf"(?:^|, |: |\. )[Yy]ou {YOURS}\b")
+UNSAID: re.Pattern[str] = re.compile(rf"(?:^|, |: |\. ){YOURS}\b", re.IGNORECASE)
+
+
+def you_marks(text: str, bounds: Sequence[tuple[int, int]]) -> str:
+    """The `Wording` mark for where `text` names "you", whose joins are at `bounds`: every
+    instruction of yours, or those listed."""
+    starts = [0] + [end for _, end in bounds]
+    ends = [start for start, _ in bounds] + [len(text)]
+    said: list[int] = []
+    unsaid = False
+    for n, (start, end) in enumerate(zip(starts, ends, strict=True)):
+        part = text[start:end].strip()
+        if SAID.search(part):
+            said.append(n)
+        elif UNSAID.search(part):
+            unsaid = True
+    after_condition = re.search(r"[Ii]f you do, you ", text) is not None
+    if said and (unsaid or after_condition):
+        return f".says_you_at(&[{', '.join(map(str, said))}])"
+    if YOU_SAID.search(text) and not YOU_UNSAID.search(text):
+        return ".says_you()"
+    return ""
 
 
 # The list of a face's wordings, up to the bracket that ends it: no word in it has one, but
@@ -104,20 +150,33 @@ def join_marks(lines: Sequence[str]) -> str:
     before words that the renderer could otherwise run on."""
     text = "\n".join(body(line) for line in lines)
     joins: list[str] = []
+    bounds: list[tuple[int, int]] = []
     for found in JOIN.finditer(text):
         # "Search your library for a card, then shuffle" is one instruction.
         then_shuffles = text[found.end() :].lower().startswith("shuffle")
         if then_shuffles and "search" in text[: found.start()].lower():
             continue
         kind = found.lastgroup or "stop"
+        if kind == "shared":
+            sentence = text[: found.start()].rsplit(".", 1)[-1]
+            if not SHARED_BEFORE.search(sentence):
+                continue
+        bounds.append(found.span())
         joins.append(
-            {"stop_then": "StopThen", "stop": "Stop", "then": "Then"}.get(kind, "And")
+            {
+                "stop_then": "StopThen",
+                "stop": "Stop",
+                "then": "Then",
+                "shared": "AndSharedVerb",
+            }.get(kind, "And")
         )
-    marks = ""
-    if YOU_SAID.search(text) and not YOU_UNSAID.search(text):
-        marks += ".says_you()"
-    # Full stops alone are what the renderer writes, but for the pairs it runs on.
-    if any(join != "Stop" for join in joins) or (joins and RUN_ON.search(text)):
+    you = you_marks(text, bounds)
+    marks = you
+    # Full stops alone are what the renderer writes, but for the pairs it runs on. A list
+    # of the instructions that say "you" needs the renderer to keep them apart.
+    if any(join != "Stop" for join in joins) or (
+        joins and (RUN_ON.search(text) or "says_you_at" in you)
+    ):
         listed = ", ".join(f"Join::{join}" for join in joins)
         marks += f".joined(&[{listed}])"
     return marks

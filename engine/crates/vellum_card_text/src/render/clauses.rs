@@ -366,9 +366,17 @@ impl Ctx {
             .control_and_haste(effects)
             .or_else(|| self.token_hastes_and_attacks(effects))
             .or_else(|| self.token_attacks_this_combat(effects))
-            .or_else(|| self.tap_and_counters(effects))
+            .or_else(|| {
+                self.records_and_or_nothing(0)
+                    .then(|| self.tap_and_counters(effects))
+                    .flatten()
+            })
             .or_else(|| self.transform_and_attach(effects))
-            .or_else(|| self.tap_and_freeze(effects))
+            .or_else(|| {
+                self.records_and_or_nothing(0)
+                    .then(|| self.tap_and_freeze(effects))
+                    .flatten()
+            })
             .or_else(|| self.chosen_sacrifice(effects))
             .or_else(|| {
                 self.records_and_or_nothing(0)
@@ -446,7 +454,7 @@ impl Ctx {
                 None => previous.is_some_and(|before| continues_with_then(before, effect)),
             };
             let and = match join {
-                Some(join) => join == Join::And,
+                Some(join) => matches!(join, Join::And | Join::AndSharedVerb),
                 None => previous.is_some_and(|before| self.says_and(before, effect, rest)),
             };
             // "Draw three cards. Then discard two cards unless you discard a basic land
@@ -500,7 +508,13 @@ impl Ctx {
             {
                 let added = more.remove(0);
                 if join.is_some() {
-                    let added = self.joined_it(added);
+                    let mut added = self.joined_it(added);
+                    if join == Some(Join::AndSharedVerb)
+                        && let Some(rest) = added.strip_prefix("put ")
+                        && last.contains("put ")
+                    {
+                        added = rest.to_owned();
+                    }
                     self.push_and(last, &added, previous, effect, listed);
                 } else {
                     last.push_str(" and ");

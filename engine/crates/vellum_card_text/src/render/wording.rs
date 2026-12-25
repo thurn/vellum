@@ -9,9 +9,14 @@ use crate::effect::{Effect, Objects};
 impl Ctx {
     /// Whether the card's text names "you" for its controller's instructions.
     pub(super) fn names_you(&self) -> bool {
-        !self.after_if_you_do
-            && (self.wording.is_some_and(|wording| wording.names_you())
-                || self.marked.is_some_and(|ability| ability.names_you()))
+        // A card that lists the instructions that name "you" means those after "if you do"
+        // too.
+        let listed =
+            (self.wording).is_some_and(|wording| wording.names_you_at(self.joins_written));
+        listed
+            || !self.after_if_you_do
+                && (self.wording.is_some_and(|wording| wording.names_you())
+                    || self.marked.is_some_and(|ability| ability.names_you()))
     }
 
     /// Whether the card's text leaves a join to the renderer or makes it with "and", so that

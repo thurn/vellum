@@ -94,3 +94,16 @@ def test_a_keyword_grant_is_no_instruction_of_its_own() -> None:
 def test_a_full_stop_is_recorded_where_the_renderer_would_run_on() -> None:
     drain = "Each opponent loses 1 life. You gain life equal to the life lost this way."
     assert join_marks([drain]) == joins("Stop")
+
+
+def test_you_is_listed_where_only_some_instructions_name_you() -> None:
+    lines = ("Draw a card, then you lose life equal to the number of cards in your hand.",)
+    assert draft_wording.join_marks(lines) == ".says_you_at(&[1]).joined(&[Join::Then])"
+
+
+def test_a_verb_that_two_counters_share_is_recorded() -> None:
+    lines = (
+        "Put a +1/+1 counter on target creature and a +1/+1 counter on up to one "
+        "target Merfolk.",
+    )
+    assert draft_wording.join_marks(lines) == ".joined(&[Join::AndSharedVerb])"
