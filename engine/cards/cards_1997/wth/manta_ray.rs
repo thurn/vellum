@@ -6,7 +6,7 @@
 //! This creature can't be blocked except by blue creatures.
 //! When you control no Islands, sacrifice this creature.
 // End of the generated card header.
-// Provisional (unread 3751357a2c07, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 41b10f05aa6d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -14,12 +14,17 @@ pub static CARD: CardDef = Printed::MantaRay
     .abilities(&[
         Ability::rule_change(&RuleChange {
             players: Players::You,
-            what: Governed::Attack {
-                attackers: Objects::This,
-                unless_defender_controls: Some(Filter::Subtype(Subtype::Island)),
-            },
+            what: Governed::Attack(Objects::This),
             when: When::Never,
-        }),
+        })
+        .only_if(&Condition::Not(&Condition::Compare(
+            Amount::Count(&permanents_controlled_by(
+                &Players::DefendingPlayer,
+                Filter::Subtype(Subtype::Island),
+            )),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ))),
         Ability::rule_change(&blocked_by(
             Objects::This,
             BlockedBy::OnlyMatching(&Filter::Colors(Colors::BLUE)),

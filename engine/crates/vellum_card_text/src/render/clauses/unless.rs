@@ -122,11 +122,7 @@ impl Ctx {
                 rule:
                     RuleChange {
                         players,
-                        what:
-                            Governed::Attack {
-                                attackers,
-                                unless_defender_controls: None,
-                            },
+                        what: Governed::Attack(attackers),
                         when: When::Never,
                     },
                 duration,

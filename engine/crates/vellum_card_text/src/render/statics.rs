@@ -46,12 +46,32 @@ impl Ctx {
         text: String,
     ) -> (Option<Condition>, String) {
         // "This creature can't attack or block unless you control another Giant.": a ban on
-        // attacking or blocking that is lifted while a condition holds.
+        // attacking or blocking that is lifted while a condition holds. "This creature can't be
+        // blocked unless defending player controls three or more creatures ..." is one too.
         if let Some(Condition::Not(lifted)) = condition
-            && rule.when == When::Never
-            && is_combat_ban(rule.what)
+            && (rule.when == When::Never && is_combat_ban(rule.what)
+                || matches!(rule.what, Governed::BeBlocked(_)))
         {
             return (None, format!("{text} unless {}", self.condition(*lifted)));
+        }
+        // "This creature can't block if you control an untapped land.": while a permanent is on
+        // the battlefield, the ban says "if". Its counters and other zones say "as long as".
+        if let Some(asked @ Condition::Compare(Amount::Count(counted), _, Amount::Fixed(_))) =
+            condition
+            && rule.when == When::Never
+            && is_combat_ban(rule.what)
+            && matches!(
+                counted,
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    ..
+                } | Objects::InZoneOf {
+                    zone: Zone::Battlefield,
+                    ..
+                }
+            )
+        {
+            return (None, format!("{text} if {}", self.condition(asked)));
         }
         // "The first creature spell you cast during each of your turns costs {1} less to cast."
         if condition == Some(Condition::TurnOf(Players::You))
@@ -602,16 +622,10 @@ fn creature_description(layer: &LayerSpec, words: &crate::Words) -> Option<Strin
     Some(description)
 }
 
-/// Whether `what` bans a creature from attacking or blocking with no exception of its own, so
-/// that a negated condition on its ability reads "unless".
+/// Whether `what` bans a creature from attacking or blocking, so that a negated condition on its ability reads "unless".
 const fn is_combat_ban(what: Governed) -> bool {
     matches!(
         what,
-        Governed::Block(_)
-            | Governed::AttackOrBlock(_)
-            | Governed::Attack {
-                unless_defender_controls: None,
-                ..
-            }
+        Governed::Block(_) | Governed::AttackOrBlock(_) | Governed::Attack(_)
     )
 }

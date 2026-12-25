@@ -6,7 +6,7 @@
 //! Enchanted creature can't attack.
 //! Prevent all combat damage that would be dealt by enchanted creature.
 // End of the generated card header.
-// Provisional (unread 7c8aef0180ab, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread bcfa2d02174f, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Replaced;
@@ -16,10 +16,7 @@ pub static CARD: CardDef = Printed::DemonicTorment
         Ability::spell().target(&TargetSpec::creature()),
         Ability::rule_change(&RuleChange {
             players: Players::You,
-            what: Governed::Attack {
-                attackers: Objects::AttachedTo,
-                unless_defender_controls: None,
-            },
+            what: Governed::Attack(Objects::AttachedTo),
             when: When::Never,
         }),
         Ability::replacing(&Replacement {

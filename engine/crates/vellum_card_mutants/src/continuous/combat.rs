@@ -39,13 +39,7 @@ pub(super) fn banned_blocker(objects: Objects, is_static: bool) -> Neighbours<Go
 pub(super) fn either_ban(objects: Objects) -> Neighbours<Governed> {
     let mut out = vec![
         ("only can't block".to_owned(), Governed::Block(objects)),
-        (
-            "only can't attack".to_owned(),
-            Governed::Attack {
-                attackers: objects,
-                unless_defender_controls: None,
-            },
-        ),
+        ("only can't attack".to_owned(), Governed::Attack(objects)),
     ];
     out.extend(self_or_attached(objects, Governed::AttackOrBlock));
     out
@@ -56,10 +50,7 @@ pub(super) fn either_ban(objects: Objects) -> Neighbours<Governed> {
 pub(super) fn ban_on_attacking_you(attackers: Objects) -> Neighbours<Governed> {
     let mut out = vec![(
         "can't attack at all".to_owned(),
-        Governed::Attack {
-            attackers,
-            unless_defender_controls: None,
-        },
+        Governed::Attack(attackers),
     )];
     out.extend(objects_of(
         attackers,
@@ -68,12 +59,8 @@ pub(super) fn ban_on_attacking_you(attackers: Objects) -> Neighbours<Governed> {
     out
 }
 
-/// Neighbours of the `attackers` field on [`Governed::Attack`].
-pub(super) fn attack_objects(
-    attackers: Objects,
-    unless_defender_controls: Option<Filter>,
-    is_static: bool,
-) -> Neighbours<Governed> {
+/// Neighbours of the creatures [`Governed::Attack`] bans.
+pub(super) fn attack_objects(attackers: Objects, is_static: bool) -> Neighbours<Governed> {
     if !is_static {
         let others = match attackers {
             Objects::Target(spec) => operands::other_targets(Some(spec)),
@@ -85,29 +72,13 @@ pub(super) fn attack_objects(
         }
         return here("Objects", &attackers, others)
             .into_iter()
-            .map(|(name, attackers)| {
-                (
-                    name,
-                    Governed::Attack {
-                        attackers,
-                        unless_defender_controls,
-                    },
-                )
-            })
+            .map(|(name, attackers)| (name, Governed::Attack(attackers)))
             .collect();
     }
-    if unless_defender_controls.is_some()
-        || matches!(attackers, Objects::This | Objects::AttachedTo)
-    {
-        return self_or_attached(attackers, |attackers| Governed::Attack {
-            attackers,
-            unless_defender_controls: None,
-        });
+    if matches!(attackers, Objects::This | Objects::AttachedTo) {
+        return self_or_attached(attackers, Governed::Attack);
     }
-    objects_of(attackers, |attackers| Governed::Attack {
-        attackers,
-        unless_defender_controls: None,
-    })
+    objects_of(attackers, Governed::Attack)
 }
 
 /// Neighbours of the `Objects` operand on a combat rule that accepts a static battlefield

@@ -109,10 +109,7 @@ static CANT_BLOCK_RULE: RuleChange = RuleChange {
 };
 static CANT_ATTACK_RULE: RuleChange = RuleChange {
     players: Players::You,
-    what: Governed::Attack {
-        attackers: Objects::This,
-        unless_defender_controls: None,
-    },
+    what: Governed::Attack(Objects::This),
     when: When::Never,
 };
 

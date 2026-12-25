@@ -343,6 +343,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Filter::SameNameAs(_)
             | Filter::AttachedTo(_)
             | Filter::OneOf(_)
+            | Filter::Whose(Players::DefendingPlayer)
+            | Filter::Owned(Players::DefendingPlayer)
             | Filter::Chosen(vellum_card::ChosenKind::CardName),
         ) => Capability::SameName.bit(),
         Node::Objects(Objects::Convoked) => Capability::ReadsConvokers.bit(),

@@ -1,8 +1,9 @@
 //! Wording for conditions about who controls a permanent.
 
-use crate::{Condition, Effect, Filter, Objects, Players, SpecIx, Zone};
+use crate::{Comparison, Condition, Effect, Filter, Objects, Players, SpecIx, Zone};
 
 use super::super::filters::Kind;
+use super::super::words::how_many;
 use super::super::words::list;
 use super::Ctx;
 use crate::phrases::YOUR_COMMANDER;
@@ -14,7 +15,7 @@ impl Ctx {
         &mut self,
         condition: Condition,
     ) -> Option<String> {
-        use crate::{Amount, Comparison};
+        use crate::Amount;
         let Condition::Compare(
             Amount::Count(&Objects::ExceptThose(&Objects::Other(&Objects::All {
                 zone: Zone::Battlefield,
@@ -210,6 +211,43 @@ impl Ctx {
         } else {
             None
         }
+    }
+
+    /// "Defending player controls an artifact", "defending player controls no Walls", "defending
+    /// player controls three or more artifacts": how many permanents the player that the creature
+    /// attacks controls (see CR 508.5), or `None` where `objects` are no permanents of theirs.
+    pub(super) fn defender_controls(
+        &mut self,
+        objects: Objects,
+        comparison: Comparison,
+        n: u8,
+    ) -> Option<String> {
+        let one = n == 1 && comparison == Comparison::AtLeast;
+        let (Objects::InZoneOf {
+            zone: Zone::Battlefield,
+            players: Players::DefendingPlayer,
+            filter,
+        }
+        | Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) = objects
+        else {
+            return None;
+        };
+        if matches!(objects, Objects::All { .. }) && !filter.reads_defending_player() {
+            return None;
+        }
+        let noun = self.noun(filter, Kind::Permanent);
+        let said = if one {
+            noun.indefinite(Kind::Permanent)
+        } else {
+            let many = how_many(comparison, n);
+            format!("{many} {}", noun.plural(Kind::Permanent))
+        };
+        // A filter that says whose they are ends with it.
+        let said = (said.strip_suffix(" defending player controls")).unwrap_or(&said);
+        Some(format!("defending player controls {said}"))
     }
 }
 

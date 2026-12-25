@@ -370,10 +370,7 @@ impl Ctx {
             return vec![self.damage_assignment(creatures, by, " this turn")];
         }
         if let (
-            Governed::Attack {
-                attackers: attackers @ (Objects::Target(_) | Objects::All { .. }),
-                unless_defender_controls: None,
-            },
+            Governed::Attack(attackers @ (Objects::Target(_) | Objects::All { .. })),
             Duration::UntilYourNextTurn | Duration::EndOfTurn,
         ) = (rule.what, duration)
             && rule.when == When::Never

@@ -1680,6 +1680,10 @@
     "tools/tests/test_xmage_rooms.py": [
       "data/oracle-token-names.json",
       "tools/src/vellum_tools/xmage_java.py"
+    ],
+    "tools/tests/test_phase_bridge_b15_defending.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b15-defending.json"
     ]
   }
 }

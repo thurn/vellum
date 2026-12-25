@@ -76,7 +76,7 @@ pub(super) fn attack_trigger<L: Layout>(
             // is recorded now for `vellum_card::Players::DefendingPlayer`: see CR 508.5, by which
             // that player stays "the player that creature was attacking before it was removed
             // from combat".
-            let defending = s.defending_player(slot).unwrap_or(you);
+            let defending = defending(s, slot, you);
             // CR 702.121a: "'Melee' means 'Whenever this creature attacks, it gets +1/+1 until
             // end of turn for each opponent you attacked with a creature this combat.'"
             let amount = if ability.is_melee() {
@@ -138,13 +138,13 @@ pub(super) fn attack_trigger<L: Layout>(
                         return Ok(None);
                     };
                     let object = s.object_ref(slot);
-                    return Ok(subject
-                        .matches(object, words)
-                        .then(|| TriggerInfo::new(Some(object), player, L::Count::ZERO)));
+                    return Ok(subject.matches(object, words).then(|| {
+                        TriggerInfo::new(Some(object), defending(s, slot, you), L::Count::ZERO)
+                    }));
                 }
             };
             host.filter(|&slot| attackers.contains(slot))
-                .map(|slot| TriggerInfo::new(Some(s.object_ref(slot)), player, L::Count::ZERO))
+                .map(|slot| of_attacker(s, slot, you))
         }
         // [CR 702.149a]: "'Training' means 'Whenever this creature and at least one other
         // creature with power greater than this creature's power attack, put a +1/+1 counter on
@@ -165,13 +165,30 @@ pub(super) fn attack_trigger<L: Layout>(
                 attackers.contains(slot)
                     && has_other_attacker(subject, slot, attackers, filter, you, &words)
             })
-            .map(|slot| TriggerInfo::new(Some(s.object_ref(slot)), player, L::Count::ZERO))
+            .map(|slot| of_attacker(s, slot, you))
         }
         AttackTrigger::AbilityTriggers
         | AttackTrigger::PlayerAttacks(_)
         | AttackTrigger::AttacksWith(_)
         | AttackTrigger::AttacksWithOther(_) => None,
     })
+}
+
+/// The defending player an ability of `you` that triggered on the attack of the creature in
+/// `slot` records with it (see CR 508.5).
+#[inline]
+fn defending<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat) -> Seat {
+    s.defending_player(slot).unwrap_or(you)
+}
+
+/// What an ability of `you` that triggered on the attack of the creature in `slot` carries.
+#[inline]
+fn of_attacker<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat) -> TriggerInfo<L> {
+    TriggerInfo::new(
+        Some(s.object_ref(slot)),
+        defending(s, slot, you),
+        L::Count::ZERO,
+    )
 }
 
 /// The creatures of `attackers` that `declared` counts for an ability `you` control: every one,

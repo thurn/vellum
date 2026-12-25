@@ -184,6 +184,7 @@ const fn check_abilities(
             ability: &abilities[i],
             for_a_player: abilities[i].replaces_draws(),
             for_an_object: false,
+            part: Part::Whole,
             granted,
             source: if abilities[i].room_of().is_none() {
                 source
@@ -320,6 +321,16 @@ impl Source {
     }
 }
 
+/// Which part of an ability is checked.
+#[derive(Clone, Copy)]
+enum Part {
+    /// Its condition ([`crate::Ability::condition`]), which a static ability alone reads for the
+    /// player its creature attacks.
+    Condition,
+    /// Any part of it.
+    Whole,
+}
+
 /// Where an expression is read: the ability it is part of, on its face.
 #[derive(Clone, Copy)]
 struct Scope<'a> {
@@ -329,6 +340,7 @@ struct Scope<'a> {
     for_a_player: bool,
     /// Within an [`Effect::ForEachObject`].
     for_an_object: bool,
+    part: Part,
     /// Whether it is one of the abilities the face grants ([`Face::grants`]).
     granted: bool,
     source: Source,

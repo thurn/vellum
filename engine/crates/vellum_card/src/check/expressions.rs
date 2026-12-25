@@ -71,8 +71,16 @@ impl Scope<'_> {
                 Some(trigger) if matches!(trigger.event, crate::TriggerEvent::Reflexive) => Ok(()),
                 _ => Err(Malformed::ThatPlayer),
             },
-            Players::DefendingPlayer => match self.ability.trigger() {
-                Some(trigger) if trigger.records_defending_player() => Ok(()),
+            Players::DefendingPlayer => match (self.ability.trigger(), self.ability.rule()) {
+                (Some(trigger), _) if trigger.records_defending_player() => Ok(()),
+                // "Can't be blocked as long as defending player controls an artifact": only the
+                // condition is read for the player this creature attacks.
+                (None, Some(rule))
+                    if matches!(self.part, super::Part::Condition)
+                        && rule.what.is_of_its_own_attack() =>
+                {
+                    Ok(())
+                }
                 _ => Err(Malformed::DefendingPlayer),
             },
         }

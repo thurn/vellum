@@ -14,10 +14,7 @@ use crate::prelude::*;
 /// "Only land creatures can attack during that combat phase."
 static ONLY_LAND_CREATURES: RuleChange = RuleChange {
     players: Players::You,
-    what: Governed::Attack {
-        attackers: permanents(Filter::All(&[creature(), nonland()])),
-        unless_defender_controls: None,
-    },
+    what: Governed::Attack(permanents(Filter::All(&[creature(), nonland()]))),
     when: When::Never,
 };
 

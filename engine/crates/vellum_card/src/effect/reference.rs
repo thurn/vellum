@@ -428,9 +428,14 @@ pub enum Players {
     /// to is the player that creature is attacking, the controller of the planeswalker that
     /// creature is attacking, or the protector of the battle that creature is attacking. If
     /// that creature is no longer attacking, the defending player it's referring to is the
-    /// player that creature was attacking before it was removed from combat". A trigger on its
-    /// attack records that player as it triggers. Annihilator's
-    /// ([`crate::Ability::annihilator`]), and Ulamog's Crusher's and Artisan of Kozilek's with it.
+    /// player that creature was attacking before it was removed from combat". A trigger on one
+    /// creature's attack or block records that player as it triggers
+    /// ([`crate::Trigger::records_defending_player`]): annihilator's
+    /// ([`crate::Ability::annihilator`]), and Leeching Sliver's of another creature. In the
+    /// condition of a static ability about its own creature's attack, it is the player that
+    /// creature attacks as blockers are declared ("can't be blocked as long as defending player
+    /// controls an artifact", Neurok Spy), and each player it could attack as attackers are
+    /// ("can't attack if defending player controls an untapped land", Branded Brawlers).
     DefendingPlayer,
     /// "They", "the chosen player" in a gift's effect ([CR 702.174d]): "“Gift a Food” means
     /// the effect is “The chosen player creates a Food token.”" The opponent chosen as the

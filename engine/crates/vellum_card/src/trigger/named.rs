@@ -26,17 +26,31 @@ impl Trigger {
     /// "Whenever this attacks."
     pub const ATTACKS: Trigger = Trigger::of(TriggerEvent::Attacks, Subject::This);
 
-    /// Whether it triggers on one creature's attack or on becoming blocked, and so records the
-    /// defending player that creature attacks ([CR 508.5]), which [`Players::DefendingPlayer`]
-    /// names in its effect.
+    /// Whether it triggers on one creature's attack ("attacks", "attacks alone", "and at least
+    /// two other creatures attack"), on its becoming blocked or on its not being blocked, and so
+    /// records the player that creature attacks, which [`Players::DefendingPlayer`] names in its
+    /// effect, targets and condition ([CR 508.5a]): "If a spell or ability could apply to
+    /// multiple attacking creatures, the appropriate defending player is individually determined
+    /// for each of those attacking creatures." The creature may be any: Leeching Sliver's
+    /// "Whenever a Sliver you control attacks", Swamp Mosquito's "Whenever this creature attacks
+    /// and isn't blocked". An ability with another event beside it records no such player for
+    /// that event.
     ///
-    /// [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
+    /// [CR 508.5a]: https://yawgatog.com/resources/magic-rules/#R5085a
     pub const fn records_defending_player(&self) -> bool {
         matches!(
             self.event,
-            TriggerEvent::Attacks | TriggerEvent::BecomesBlocked { by: None }
-        ) && matches!(self.subject, Subject::This | Subject::AttachedTo)
+            TriggerEvent::Attacks
+                | TriggerEvent::AttacksWith(_)
+                | TriggerEvent::AttacksWithOther(_)
+                | TriggerEvent::BecomesBlocked { by: None }
+                | TriggerEvent::AttacksAndIsntBlocked
+        ) && !self.batched
             && !self.delayed
+            && match self.alternative {
+                None => true,
+                Some(other) => other.records_defending_player(),
+            }
     }
     /// "Whenever this blocks."
     pub const BLOCKS: Trigger = Trigger::of(TriggerEvent::Blocks { what: None }, Subject::This);

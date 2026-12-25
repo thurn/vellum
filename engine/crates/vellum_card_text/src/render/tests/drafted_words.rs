@@ -37,10 +37,7 @@ fn two_bans_on_one_target_are_said_together() {
             change_rule(
                 &RuleChange {
                     players: Players::You,
-                    what: Governed::Attack {
-                        attackers: target(),
-                        unless_defender_controls: None,
-                    },
+                    what: Governed::Attack(target()),
                     when: When::Never,
                 },
                 Duration::EndOfTurn,

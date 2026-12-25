@@ -17,6 +17,7 @@ mod commander;
 mod countdowns;
 mod counters;
 mod creature_types;
+mod defending;
 mod designations;
 mod dice;
 mod dies_keywords;

@@ -20,10 +20,7 @@ const SILENCED: RuleChange = RuleChange {
 /// "Creatures can't attack this turn."
 const NO_ATTACKS: RuleChange = RuleChange {
     players: Players::You,
-    what: Governed::Attack {
-        attackers: permanents(creature()),
-        unless_defender_controls: None,
-    },
+    what: Governed::Attack(permanents(creature())),
     when: When::Never,
 };
 

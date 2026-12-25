@@ -28,10 +28,7 @@ pub static CARD: CardDef = Printed::PossessionEngine
                 change_rule(
                     &RuleChange {
                         players: Players::You,
-                        what: Governed::Attack {
-                            attackers: target(),
-                            unless_defender_controls: None,
-                        },
+                        what: Governed::Attack(target()),
                         when: When::Never,
                     },
                     WHILE_CONTROLLED,

@@ -20,19 +20,32 @@ impl Governed {
             zone: Zone::Battlefield,
             filter,
         })
-        | Governed::Attack {
-            attackers:
-                Objects::All {
-                    zone: Zone::Battlefield,
-                    filter,
-                },
-            unless_defender_controls: None,
-        } = *self
+        | Governed::Attack(Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) = *self
         {
             Some(filter)
         } else {
             None
         }
+    }
+
+    /// Whether it is about the attack, or the being blocked, of the creature with the static
+    /// ability, so that the ability's condition may ask about the player that creature attacks
+    /// ([`crate::Players::DefendingPlayer`], [CR 508.5]).
+    ///
+    /// [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
+    pub(crate) const fn is_of_its_own_attack(&self) -> bool {
+        matches!(
+            self,
+            Governed::Attack(Objects::This)
+                | Governed::BeBlocked(Objects::This)
+                | Governed::BlockedBy {
+                    attackers: Objects::This,
+                    ..
+                }
+        )
     }
 
     /// The objects this is about, if it names some: "this creature" of "This creature can't
@@ -45,9 +58,7 @@ impl Governed {
             | Governed::UntapInUntapStep(objects)
             | Governed::UntapDuringUntapStepOf { objects, .. }
             | Governed::BlockAnyNumber(objects)
-            | Governed::Attack {
-                attackers: objects, ..
-            }
+            | Governed::Attack(objects)
             | Governed::Counter(objects)
             | Governed::MustBlock(objects)
             | Governed::MustBeBlocked(objects)

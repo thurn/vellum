@@ -4,17 +4,14 @@
 //!
 //! This creature can't attack unless you control an artifact.
 // End of the generated card header.
-// Provisional (unread 8f74bacd5bb7, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread b70e0fc64c2c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DesperateCastaways
     .abilities(&[Ability::rule_change(&RuleChange {
         players: Players::You,
-        what: Governed::Attack {
-            attackers: Objects::This,
-            unless_defender_controls: None,
-        },
+        what: Governed::Attack(Objects::This),
         when: When::Never,
     })
     .only_if(&Condition::Not(&Condition::Compare(

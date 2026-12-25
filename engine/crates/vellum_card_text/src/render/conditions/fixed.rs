@@ -94,6 +94,9 @@ impl Ctx {
                     let owner = self.possessive(players);
                     return Some(format!("{owner} {} has no cards in it", zone_name(zone)));
                 }
+                if let Some(phrase) = self.defender_controls(*objects, comparison, n) {
+                    return Some(phrase);
+                }
                 if n == 1
                     && comparison == Comparison::AtLeast
                     && let Some(phrase) = self.controls_one(*objects)
@@ -145,6 +148,10 @@ impl Ctx {
                 );
                 Some(format!("there are {many} {things}"))
             }
+            // "Defending player controls three or more creatures that share a creature type".
+            Amount::GreatestSharingCreatureType(objects) => self
+                .defender_controls(*objects, comparison, n)
+                .map(|said| format!("{said} that share a creature type")),
             // "There are five colors among permanents you control": five is every color
             // (CR 105.1), so "at least five" goes unsaid.
             Amount::Distinct(Quality::Color, objects)
@@ -257,7 +264,6 @@ impl Ctx {
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)
             | Amount::ExcessDamage(_)
-            | Amount::GreatestSharingCreatureType(_)
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)

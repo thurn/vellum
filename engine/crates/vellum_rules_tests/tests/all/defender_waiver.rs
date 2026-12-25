@@ -64,10 +64,7 @@ static WAIVE_YOURS: RuleChange = attack_despite_defender(Objects::All {
 });
 static CANT_ATTACK_SELF: RuleChange = RuleChange {
     players: Players::You,
-    what: Governed::Attack {
-        attackers: Objects::This,
-        unless_defender_controls: None,
-    },
+    what: Governed::Attack(Objects::This),
     when: When::Never,
 };
 

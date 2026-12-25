@@ -6,7 +6,7 @@
 //! This creature can't attack unless defending player controls an Island.
 //! If this creature was kicked, it enters with four +1/+1 counters on it.
 // End of the generated card header.
-// Provisional (unread a01d4cb97a7e, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 389f2080ff47, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -14,12 +14,17 @@ pub static CARD: CardDef = Printed::VodalianSerpent
     .abilities(&[
         Ability::rule_change(&RuleChange {
             players: Players::You,
-            what: Governed::Attack {
-                attackers: Objects::This,
-                unless_defender_controls: Some(Filter::Subtype(Subtype::Island)),
-            },
+            what: Governed::Attack(Objects::This),
             when: When::Never,
-        }),
+        })
+        .only_if(&Condition::Not(&Condition::Compare(
+            Amount::Count(&permanents_controlled_by(
+                &Players::DefendingPlayer,
+                Filter::Subtype(Subtype::Island),
+            )),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ))),
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::PlusOne,
             &Amount::Fixed(4),

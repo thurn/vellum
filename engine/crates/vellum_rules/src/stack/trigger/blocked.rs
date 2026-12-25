@@ -11,7 +11,7 @@ use vellum_kernel::listener::BlockedTrigger;
 
 use super::subject::MatchSubject;
 use crate::layout::Layout;
-use crate::state::{ObjectRef, TriggerInfo};
+use crate::state::{ObjectRef, State, TriggerInfo};
 
 /// One blocking pair, as an event a trigger may match.
 #[derive(Clone, Copy)]
@@ -23,8 +23,8 @@ pub(super) struct Pair<L: Layout> {
 }
 
 /// What a blocking trigger of the subject's source triggers with on one pair, if it does: the
-/// opposing creature, or for "becomes blocked" with no filter the attacker, as its object and
-/// that object's controller as its player.
+/// opposing creature with its controller as the player, or for "becomes blocked" with no filter the
+/// attacker with the player it attacks.
 ///
 /// A "becomes blocked" ability ([CR 509.3c]) "generally triggers only once each combat for that
 /// creature, even if it's blocked by multiple creatures", so it reads only the attacker's first
@@ -51,16 +51,9 @@ pub(super) fn blocked<L: Layout>(
                 return None;
             }
             if by.is_none() {
-                return pair.first_for_attacker.then(|| {
-                    // See CR 508.5: "If an ability of an attacking creature refers to a defending
-                    // player, ... the defending player it's referring to is the player that
-                    // creature is attacking, the controller of the planeswalker that creature
-                    // is attacking, or the protector of the battle that creature is attacking."
-                    let defending = s
-                        .defending_player(pair.attacker.slot)
-                        .unwrap_or_else(|| s.controller(pair.attacker.slot));
-                    TriggerInfo::new(Some(pair.attacker), defending, L::Count::ZERO)
-                });
+                return pair
+                    .first_for_attacker
+                    .then(|| of_attacker(s, pair.attacker));
             }
             (by, pair.blocker, false)
         }
@@ -93,7 +86,7 @@ pub(super) fn blocked<L: Layout>(
 /// no blocker was declared for ([CR 509.3g]): such an ability "triggers if no creatures are
 /// declared as blockers for that creature. It will trigger even if the creature was never
 /// declared as an attacker (for example, if it entered the battlefield attacking)." The
-/// attacker is its object and its controller the player.
+/// attacker is its object and the player it attacks the player.
 ///
 /// [CR 509.3g]: https://yawgatog.com/resources/magic-rules/#R5093g
 #[cold]
@@ -104,10 +97,19 @@ pub(super) fn unblocked<L: Layout>(
     attacker: ObjectRef<L>,
     words: impl Fn() -> Words,
 ) -> Option<TriggerInfo<L>> {
-    (matches!(kind, BlockedTrigger::Unblocked) && subject.matches(attacker, words)).then(|| {
-        let controller = subject.state.controller(attacker.slot);
-        TriggerInfo::new(Some(attacker), controller, L::Count::ZERO)
-    })
+    (matches!(kind, BlockedTrigger::Unblocked) && subject.matches(attacker, words))
+        .then(|| of_attacker(subject.state, attacker))
+}
+
+/// What a trigger about `attacker` alone carries: that creature, and the player it attacks. See
+/// CR 508.5: "If an ability of an attacking creature refers to a defending player, ... the
+/// defending player it's referring to is the player that creature is attacking, the controller of
+/// the planeswalker that creature is attacking, or the protector of the battle that creature is
+/// attacking."
+fn of_attacker<L: Layout>(s: &State<L>, attacker: ObjectRef<L>) -> TriggerInfo<L> {
+    let defending =
+        (s.defending_player(attacker.slot)).unwrap_or_else(|| s.controller(attacker.slot));
+    TriggerInfo::new(Some(attacker), defending, L::Count::ZERO)
 }
 
 /// Whether the opposing creature of a pair passes the trigger's filter, read for the ability's

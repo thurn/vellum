@@ -84,13 +84,10 @@ static STANDSTILL: CardDef = card(
         .types(Types::ENCHANTMENT)
         .abilities(&[Ability::rule_change(&RuleChange {
             players: Players::You,
-            what: Governed::Attack {
-                attackers: Objects::All {
-                    zone: Zone::Battlefield,
-                    filter: creature_you_control(),
-                },
-                unless_defender_controls: None,
-            },
+            what: Governed::Attack(Objects::All {
+                zone: Zone::Battlefield,
+                filter: creature_you_control(),
+            }),
             when: When::Never,
         })])],
 );

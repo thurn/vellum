@@ -428,7 +428,9 @@ fn in_zone_of_matching(
             .into_iter()
             .collect();
         here("Players", who, found)
-    } else if zone == Zone::Battlefield && *who == Players::ThatPlayer {
+    } else if zone == Zone::Battlefield
+        && matches!(who, Players::ThatPlayer | Players::DefendingPlayer)
+    {
         // In a loop over all players, swapping each for the other
         // still visits every battlefield. Use just the controller's.
         let found = valid(with_who(Players::You))

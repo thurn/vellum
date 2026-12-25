@@ -52,6 +52,7 @@ impl Scope<'_> {
             Some(condition) => Scope {
                 for_a_player: false,
                 for_an_object: false,
+                part: super::Part::Condition,
                 ..self
             }
             .condition(condition),

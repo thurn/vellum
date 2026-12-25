@@ -107,7 +107,7 @@ def creature_rule(
 
 def cant_attack_static(node: Node, build: Build) -> Ability:
     return creature_rule(
-        "Governed::Attack { attackers: {objects}, unless_defender_controls: None }",
+        "Governed::Attack({objects})",
         "Never",
         "CantAttack",
         frozenset({"This", "All"}),
@@ -337,7 +337,7 @@ for _mode, _effect in (
     (
         "CantAttack",
         granted_rule(
-            "Governed::Attack { attackers: {objects}, unless_defender_controls: None }",
+            "Governed::Attack({objects})",
             "Never",
             "CantAttack",
             frozenset({"This", "Target"}),

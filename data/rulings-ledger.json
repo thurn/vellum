@@ -9685,6 +9685,27 @@
       "covered": "KeywordEffect::Connive"
     }
   ],
+  "Leeching Sliver": [
+    {
+      "published_at": "2014-07-18",
+      "hash": "3dcf0aa42b25",
+      "covered": "Two granting Slivers make a third Sliver's enters trigger fire twice"
+    },
+    {
+      "published_at": "2014-07-18",
+      "hash": "01da14e2fe2a",
+      "scenario": [
+        "Leeching Sliver ignores an opponent's attacking Sliver"
+      ]
+    },
+    {
+      "published_at": "2014-07-18",
+      "hash": "7903ceb2894c",
+      "scenario": [
+        "Leeching Sliver as a Coward triggers for another Sliver's attack alone"
+      ]
+    }
+  ],
   "Legion Warboss": [
     {
       "published_at": "2018-10-05",

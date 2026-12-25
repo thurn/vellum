@@ -102,10 +102,6 @@ def test_the_defending_player_of_this_creature() -> None:
     ]
 
 
-def test_the_defending_player_of_another_creature_is_refused() -> None:
-    assert rejection("leeching sliver") == ("target:DefendingPlayer@NotThisAttacking")
-
-
 def test_the_controller_of_the_triggering_object() -> None:
     assert read("dingus egg") == [
         "Ability::triggered(&const { Trigger::of(vellum_card::TriggerEvent::Dies, "

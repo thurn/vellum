@@ -324,27 +324,16 @@ impl RuleKind {
             // Its controller declares the attack (see CR 508.1a), so the change is asked of the
             // creature, and is for "you" or for nobody.
             (
-                Governed::Attack {
-                    attackers: Objects::This,
-                    ..
-                }
-                | Governed::Attack {
-                    attackers: Objects::Target(_) | Objects::AttachedTo,
-                    unless_defender_controls: None,
-                },
+                Governed::Attack(Objects::This | Objects::Target(_) | Objects::AttachedTo),
                 When::Never,
             ) => for_controller(RuleKind::CantAttack),
             // "Creatures you control can't attack": the filter says whose creatures, read for
             // the controller of the permanent with the ability, so the change is for "you".
             (
-                Governed::Attack {
-                    attackers:
-                        Objects::All {
-                            zone: Zone::Battlefield,
-                            ..
-                        },
-                    unless_defender_controls: None,
-                },
+                Governed::Attack(Objects::All {
+                    zone: Zone::Battlefield,
+                    ..
+                }),
                 When::Never,
             ) => for_controller(RuleKind::CreaturesCantAttack),
             // "Each creature that's enchanted by an Aura you control can't attack you or
@@ -551,7 +540,7 @@ impl RuleKind {
                 | Governed::Block(_)
                 | Governed::UntapInUntapStep(_)
                 | Governed::BlockAnyNumber(_)
-                | Governed::Attack { .. }
+                | Governed::Attack(_)
                 | Governed::AttackOrBlock(_)
                 | Governed::AttackYouOrYourPlaneswalkers(_)
                 | Governed::ActivateAbilities { .. }

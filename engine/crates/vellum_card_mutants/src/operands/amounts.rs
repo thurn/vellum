@@ -56,6 +56,8 @@ fn counted_objects(which: Objects) -> Neighbours<Objects> {
                 );
             let others = if same {
                 here("Players", who, Vec::new())
+            } else if zone == Zone::Battlefield && *who == Players::DefendingPlayer {
+                super::alternative(*who, Players::You)
             } else {
                 chooser(*who)
             };

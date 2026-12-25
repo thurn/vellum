@@ -5,7 +5,7 @@
 //! Flying
 //! This creature can't attack unless defending player controls a creature with flying.
 // End of the generated card header.
-// Provisional (unread ef366fe497a3, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread bf87fb41dbdc, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -13,13 +13,18 @@ pub static CARD: CardDef = Printed::LurkingGreenDragon
     .keywords(Keywords::FLYING)
     .abilities(&[Ability::rule_change(&RuleChange {
         players: Players::You,
-        what: Governed::Attack {
-            attackers: Objects::This,
-            unless_defender_controls: Some(Filter::All(&[
+        what: Governed::Attack(Objects::This),
+        when: When::Never,
+    })
+    .only_if(&Condition::Not(&Condition::Compare(
+        Amount::Count(&permanents_controlled_by(
+            &Players::DefendingPlayer,
+            Filter::All(&[
                 Filter::Types(Types::CREATURE),
                 Filter::Keywords(Keywords::FLYING),
-            ])),
-        },
-        when: When::Never,
-    })])
+            ]),
+        )),
+        Comparison::AtLeast,
+        Amount::Fixed(1),
+    )))])
     .card();

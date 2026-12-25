@@ -6,7 +6,7 @@
 //! Enchanted creature can't attack.
 //! {2}{W}: Return this Aura to its owner's hand.
 // End of the generated card header.
-// Provisional (unread c822db1e11fa, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread d991a0b80526, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -15,10 +15,7 @@ pub static CARD: CardDef = Printed::ForcedWorship
         Ability::spell().target(&TargetSpec::creature()),
         Ability::rule_change(&RuleChange {
             players: Players::You,
-            what: Governed::Attack {
-                attackers: Objects::AttachedTo,
-                unless_defender_controls: None,
-            },
+            what: Governed::Attack(Objects::AttachedTo),
             when: When::Never,
         }),
         Ability::activated(Cost::mana(mana("{2}{W}"))).effect(&return_to_hand(this())),

@@ -11,7 +11,7 @@ mean.
   discards a card and you draw a card"), as "that player" never means "you".
 - `DeclaredPlayer`: the player an earlier instruction of the ability targeted.
 - `DefendingPlayer`: in a trigger on the attack of the permanent with the ability, or of the
-  one it is attached to, the only triggers for which Vellum records a defending player.
+  one it is attached to. `b15_defending` reads the triggers on any other creature's.
 - `ParentTargetController`: the controller of the ability's one target, a permanent or a
   spell; or, in a trigger without a target, of the object that triggered it ("that land's
   controller").

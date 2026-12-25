@@ -627,9 +627,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
     let harmful = ToneAcc::One(TargetTone::Harmful);
     match rule.what {
         Governed::Block(objects)
-        | Governed::Attack {
-            attackers: objects, ..
-        }
+        | Governed::Attack(objects)
         | Governed::AttackOrBlock(objects)
         | Governed::UntapInUntapStep(objects)
         | Governed::ActivateLoyaltyAbilities(objects)
@@ -652,7 +650,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         }
         Governed::TakeStep(_) if restricting && matches_player(rule.players) => harmful,
         Governed::Block(_)
-        | Governed::Attack { .. }
+        | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::UntapInUntapStep(_)

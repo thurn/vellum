@@ -591,6 +591,25 @@ fn conditional_dig_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Re
     }
 }
 
+/// What the defending player must control for the ability's ban on attacking not to apply:
+/// "unless defending player controls an Island".
+fn needed_of_the_defender(ability: &Ability) -> Option<Filter> {
+    if let Some(Condition::Not(Condition::Compare(
+        Amount::Count(Objects::InZoneOf {
+            zone: Zone::Battlefield,
+            players: Players::DefendingPlayer,
+            filter,
+        }),
+        Comparison::AtLeast,
+        Amount::Fixed(1),
+    ))) = ability.condition()
+    {
+        Some(*filter)
+    } else {
+        None
+    }
+}
+
 fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Recipe>) {
     // Toxic gives poison counters only when its creature deals combat damage to a player
     // (CR 702.164c), which an unblocked branch of an attack by player 0 does.
@@ -601,10 +620,7 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
         match rule.what {
             // An Aura's ban on the creature it enchants needs the Aura cast on one.
             Governed::Block(Objects::AttachedTo)
-            | Governed::Attack {
-                attackers: Objects::AttachedTo,
-                ..
-            }
+            | Governed::Attack(Objects::AttachedTo)
             | Governed::AttackOrBlock(Objects::AttachedTo) => {
                 recipes.push(Recipe::EnchantThenAttack(P0));
                 recipes.push(Recipe::EnchantThenAttack(P1));
@@ -614,10 +630,7 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
             Governed::Block(_) | Governed::BlockAnyNumber(_) | Governed::BlocksOnly { .. } => {
                 recipes.push(Recipe::Attack(P1));
             }
-            Governed::Attack {
-                unless_defender_controls: Some(filter),
-                ..
-            } => {
+            Governed::Attack(_) if let Some(filter) = needed_of_the_defender(ability) => {
                 recipes.push(Recipe::AttackWithout(filter));
             }
             // A ban on both is seen when its creature's controller attacks and when it blocks.
@@ -625,7 +638,7 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
                 recipes.push(Recipe::Attack(P0));
                 recipes.push(Recipe::Attack(P1));
             }
-            Governed::Attack { .. }
+            Governed::Attack(_)
             | Governed::BlockedBy { .. }
             | Governed::AttackDespiteDefender(_)
             | Governed::AssignsCombatDamage { .. } => {

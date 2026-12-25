@@ -457,6 +457,7 @@ impl crate::RuleChange {
             }
             Governed::ActivateLoyaltyAbilities(objects)
             | Governed::ActivateAbilitiesOf(objects)
+            | Governed::Attack(objects)
             | Governed::Block(objects)
             | Governed::UntapInUntapStep(objects)
             | Governed::LegendRule(objects)
@@ -517,15 +518,6 @@ impl crate::RuleChange {
             } => {
                 blockers.walk(visit);
                 attackers.walk(visit);
-            }
-            Governed::Attack {
-                attackers,
-                unless_defender_controls,
-            } => {
-                attackers.walk(visit);
-                if let Some(filter) = unless_defender_controls {
-                    filter.walk(visit);
-                }
             }
             Governed::ActivateAbilities {
                 sources: AbilitySources::Matching(filter) | AbilitySources::Others(filter),

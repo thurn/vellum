@@ -31,13 +31,10 @@ fn cumulative_upkeep_of_mana_renders_its_cost_and_reminder() {
 fn glacial_chasms_abilities_render_as_oracle_text() {
     static CANT_ATTACK: RuleChange = RuleChange {
         players: Players::You,
-        what: Governed::Attack {
-            attackers: Objects::All {
-                zone: Zone::Battlefield,
-                filter: creature_you_control(),
-            },
-            unless_defender_controls: None,
-        },
+        what: Governed::Attack(Objects::All {
+            zone: Zone::Battlefield,
+            filter: creature_you_control(),
+        }),
         when: When::Never,
     };
     static CHASM: CardDef = one_face(

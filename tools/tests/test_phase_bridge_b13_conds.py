@@ -83,10 +83,12 @@ def test_attacking_and_no_more() -> None:
 def test_the_defending_player_is_asked_as_each_one_is_attacked() -> None:
     assert defender("Armored Galleon") == [
         "Ability::rule_change(&RuleChange { players: Players::You, what: "
-        "Governed::Attack { attackers: Objects::This, unless_defender_controls: "
-        "Some(Filter::Subtype(Subtype::Island)) }, when: When::Never })"
+        "Governed::Attack(Objects::This), when: When::Never }).only_if("
+        "&Condition::Not(&Condition::Compare(Amount::Count(&permanents_controlled_by("
+        "&Players::DefendingPlayer, Filter::Subtype(Subtype::Island))), "
+        "Comparison::AtLeast, Amount::Fixed(1))))"
     ]
-    # "Can't attack if defending player controls" has no vocabulary.
+    # "Can't attack if defending player controls" is `b15_defending`'s.
     assert defender("Branded Brawlers") is None
 
 

@@ -484,10 +484,11 @@ fn cost_rule_holds<L: Layout>(
     lost: bool,
 ) -> bool {
     let holds = if t.rule_conditions_differ(id) {
-        any_maker_holds(s, t, slot, id)
+        any_maker_holds(s, t, slot, id, None)
     } else if !lost {
         t.rule_condition(id).is_none_or(|c| {
-            interpret::without_a_scene(s, slot, c).unwrap_or_else(|| in_a_scene(s, t, slot, id))
+            interpret::without_a_scene(s, slot, c)
+                .unwrap_or_else(|| in_a_scene(s, t, slot, id, None))
         })
     } else if let Some((index, ability)) = maker_of(s, t, slot, id) {
         ability.condition().is_none_or(|c| {

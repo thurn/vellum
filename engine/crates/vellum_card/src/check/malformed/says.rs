@@ -69,7 +69,7 @@ impl Malformed {
                 "`Objects::Each` names no object here: use it only inside `for_each_object(...)`, and otherwise name the objects (`those()`, `Objects::Target(n)`)"
             }
             Malformed::DefendingPlayer => {
-                "`Players::DefendingPlayer` names no player here: use it only in a triggered ability on this creature's or the equipped or enchanted creature's attack (`Trigger::ATTACKS`), which records the player that creature attacks"
+                "`Players::DefendingPlayer` names no player here: use it only in a triggered ability on one creature's attack or block (`Trigger::ATTACKS`, `Trigger::ATTACKS_AND_ISNT_BLOCKED`, `Subject::A(...)` attacking), which records the player that creature attacks, or in the `.only_if(...)` condition of a rule change about this creature's own attack (`Governed::Attack`, `BeBlocked` or `BlockedBy` of `Objects::This`)"
             }
             Malformed::Paid => {
                 "`Condition::Paid` (or `Amount::TimesKicked`) asks about a cost the face cannot be cast with, or the face lists more than two `CastingOption::Kicker` entries: add the matching `CastingOption` to the face's `.casting(...)` (two kickers for `CastingKind::SecondKicker`, `CastingOption::Multikicker` for `Amount::TimesKicked`), or remove the condition"

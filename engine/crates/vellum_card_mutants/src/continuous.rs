@@ -567,13 +567,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::ActivateLoyaltyAbilities(o) => objects_of(o, G::ActivateLoyaltyAbilities),
         G::ActivateAbilitiesOf(o) => objects_of(o, G::ActivateAbilitiesOf),
         G::Block(o) => {
-            let mut out = vec![(
-                "attack".to_owned(),
-                G::Attack {
-                    attackers: o,
-                    unless_defender_controls: None,
-                },
-            )];
+            let mut out = vec![("attack".to_owned(), G::Attack(o))];
             out.extend(combat::banned_blocker(o, is_static));
             out
         }
@@ -641,34 +635,9 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         .into_iter()
         .map(|(name, o)| (name, G::Counter(o)))
         .collect(),
-        G::Attack {
-            attackers,
-            unless_defender_controls,
-        } => {
+        G::Attack(attackers) => {
             let mut out = vec![("block".to_owned(), G::Block(attackers))];
-            if let Some(filter) = unless_defender_controls {
-                out.push((
-                    "no exception".to_owned(),
-                    G::Attack {
-                        attackers,
-                        unless_defender_controls: None,
-                    },
-                ));
-                out.extend(filters(filter).into_iter().map(|(name, f)| {
-                    (
-                        format!("unless defender controls {name}"),
-                        G::Attack {
-                            attackers,
-                            unless_defender_controls: Some(f),
-                        },
-                    )
-                }));
-            }
-            out.extend(combat::attack_objects(
-                attackers,
-                unless_defender_controls,
-                is_static,
-            ));
+            out.extend(combat::attack_objects(attackers, is_static));
             out
         }
         G::ActivateAbilities {

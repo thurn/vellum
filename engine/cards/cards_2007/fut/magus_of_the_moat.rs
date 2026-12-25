@@ -10,13 +10,10 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::MagusOfTheMoat
     .abilities(&[Ability::rule_change(&RuleChange {
         players: Players::You,
-        what: Governed::Attack {
-            attackers: permanents(Filter::All(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Not(&Filter::Keywords(Keywords::FLYING)),
-            ])),
-            unless_defender_controls: None,
-        },
+        what: Governed::Attack(permanents(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Not(&Filter::Keywords(Keywords::FLYING)),
+        ]))),
         when: When::Never,
     })])
     .card();
