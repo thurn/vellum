@@ -356,6 +356,7 @@ impl PoolVerb {
                 to,
                 by,
                 only: Vec::new(),
+                spare_seasoned_p1: false,
             };
             ctx.hub.shed(&order)?;
             let target = to.map_or_else(|| "its limit".to_owned(), |n| n.to_string());

@@ -3,7 +3,9 @@
 
 use ignite_core::ids::{SessionId, TicketId};
 use ignite_core::protocol::client::Exit;
-use ignite_core::protocol::hub::shed::{AUTO_SHED_AFTER_S, BuildHoldings, HeldBuild, ShedOrder};
+use ignite_core::protocol::hub::shed::{
+    AUTO_SHED_AFTER_S, BuildHoldings, HeldBuild, SEASONED_P1_AFTER_S, ShedOrder,
+};
 use ignite_core::protocol::hub::{HeartbeatReply, ReleaseCause};
 use ignite_core::time::Timestamp;
 
@@ -30,6 +32,7 @@ fn hold_builds(rig: &Rig, count: usize) -> BuildHoldings {
             )),
             master_blocker: false,
             limit: None,
+            priority: None,
         });
     }
     BuildHoldings { limit: 3, tickets }
@@ -214,6 +217,7 @@ fn an_order_that_names_tickets_takes_back_the_newest_named_one_that_is_not_landi
         to: Some(3),
         by: "ignite-upkeep for T.repair".to_owned(),
         only: ["T.3", "T.2", "T.1"].map(ticket_id).to_vec(),
+        spare_seasoned_p1: false,
     };
     rig.headless_dispatch
         .heard_builds(&rig.ctx, &reply(Some(holdings), Some(order)));
@@ -242,6 +246,7 @@ fn a_worker_blocked_in_wait_is_shed_without_its_help() {
         to: None,
         by: "cli-claude-incident".to_owned(),
         only: Vec::new(),
+        spare_seasoned_p1: false,
     };
     rig.headless_dispatch
         .heard_builds(&rig.ctx, &reply(Some(holdings), Some(order)));
@@ -282,6 +287,7 @@ fn shedding_one_desktop_ticket_leaves_its_sessions_other_tree_and_landing_alone(
                     since: None,
                     master_blocker: false,
                     limit: None,
+                    priority: None,
                 }
             })
             .collect(),
@@ -336,6 +342,7 @@ fn a_persons_own_session_keeps_its_newest_ticket_and_an_older_workers_is_shed() 
             since: Some(Timestamp::from_millis(super::tests::START + 60_000)),
             master_blocker: false,
             limit: None,
+            priority: None,
         },
     );
     lock(&rig.host.verbs).insert(
@@ -402,6 +409,48 @@ fn only_the_operator_and_emergency_holders_shed_and_a_named_machine_gets_an_orde
             to: Some(2),
             by: "the operator".to_owned(),
             only: Vec::new(),
+            spare_seasoned_p1: false,
         }]
     );
+}
+
+/// The four tickets are P1 and claimed within seconds of each other, so an hour later all have
+/// been worked for an hour, except the one claimed again just now.
+#[test]
+fn a_p1_ticket_worked_for_an_hour_is_kept_unless_a_person_or_a_p0_sheds_it() {
+    let rig = rig(&[]);
+    let _pool = cli(&rig, 10);
+    let mut held = hold_builds(&rig, 7);
+    rig.clock.advance(SEASONED_P1_AFTER_S + 10.0);
+    for ticket in &mut held.tickets {
+        ticket.priority = Some(1);
+    }
+    held.tickets[1].since = Some(rig.ctx.clock.now());
+    let mut order = ShedOrder {
+        machine: "m-1".to_owned(),
+        to: Some(3),
+        by: "ignite-upkeep for T.peer".to_owned(),
+        only: Vec::new(),
+        spare_seasoned_p1: true,
+    };
+
+    rig.headless_dispatch
+        .heard_builds(&rig.ctx, &reply(Some(held.clone()), Some(order.clone())));
+    assert_eq!(released(&rig), [ticket_id("T.6")], "only the fresh claim");
+
+    // Shedding by itself keeps them too.
+    for _ in 0..2 {
+        rig.headless_dispatch
+            .heard_builds(&rig.ctx, &reply(Some(held.clone()), None));
+        rig.clock.advance(AUTO_SHED_AFTER_S);
+    }
+    assert_eq!(released(&rig), [ticket_id("T.6")]);
+
+    // An order for a P0 ticket takes the newest.
+    order.spare_seasoned_p1 = false;
+    order.to = Some(5);
+    held.tickets.remove(1);
+    rig.headless_dispatch
+        .heard_builds(&rig.ctx, &reply(Some(held), Some(order)));
+    assert_eq!(released(&rig), [ticket_id("T.6"), ticket_id("T.7")]);
 }

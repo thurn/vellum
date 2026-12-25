@@ -15,6 +15,10 @@
 //! waits for the worker, which is what failed when an incident commander had to tell each
 //! worker to release its ticket and several could not read the order.
 //!
+//! A P1 ticket that its session has worked for an hour is kept too, and counts against the
+//! limit, when the daemon sheds by itself or upkeep makes room for a ticket below P0 that is no
+//! emergency. `ignite pool shed`, a person's own order, takes it like any other.
+//!
 //! Only pool workers' tickets are shed. A person's own session (one that is neither a CLI
 //! worker nor a desktop session in the pool) keeps its ticket, which still counts against the
 //! limit, so an older pool worker's ticket is shed in its place. The hub never handed that
@@ -27,7 +31,9 @@ use std::sync::PoisonError;
 
 use ignite_core::ids::{SessionId, TicketId};
 use ignite_core::protocol::client::{Exit, Reply};
-use ignite_core::protocol::hub::shed::{AUTO_SHED_AFTER_S, BuildHoldings, ShedDone};
+use ignite_core::protocol::hub::shed::{
+    AUTO_SHED_AFTER_S, BuildHoldings, ShedDone, is_seasoned_p1,
+};
 use ignite_core::protocol::hub::{HeartbeatReply, ReleaseCause};
 use ignite_core::traits::{Error, Result};
 
@@ -68,7 +74,8 @@ impl Shed {
         if self.released.is_empty() {
             lines.push(format!(
                 "shed     nothing: no ticket above {} can be shed (a landing, a ticket that \
-                 holds master back, a reservation and a person's own session are kept)",
+                 holds master back, a reservation and a person's own session are kept, and a \
+                 shed nobody ordered by hand may keep a P1 ticket worked for an hour)",
                 self.to
             ));
         }
@@ -99,7 +106,13 @@ impl HeadlessDispatch {
             state.builds = Some(holdings);
         }
         if let Some(order) = &reply.shed {
-            self.shed_and_log(ctx, order.to, &order.only, &order.by);
+            self.shed_and_log(
+                ctx,
+                order.to,
+                &order.only,
+                order.spare_seasoned_p1,
+                &order.by,
+            );
         }
         let due = {
             let mut state = self.state();
@@ -114,12 +127,19 @@ impl HeadlessDispatch {
         if let Some(to) = due {
             // Down to the limit it sheds from, not the current one: a ticket handed out under
             // a limit since lowered for a tip round was within its limit when it started.
-            self.shed_and_log(ctx, to, &[], AUTOMATIC);
+            self.shed_and_log(ctx, to, &[], true, AUTOMATIC);
         }
     }
 
-    fn shed_and_log(&self, ctx: &Context, to: Option<u32>, only: &[TicketId], by: &str) {
-        match self.shed_of(ctx, to, only, by) {
+    fn shed_and_log(
+        &self,
+        ctx: &Context,
+        to: Option<u32>,
+        only: &[TicketId],
+        spare_seasoned_p1: bool,
+        by: &str,
+    ) {
+        match self.shed_of(ctx, to, only, spare_seasoned_p1, by) {
             Ok(shed) => {
                 for line in shed.lines() {
                     eprintln!("ignite: {line}");
@@ -137,11 +157,19 @@ impl HeadlessDispatch {
 
     /// Sheds this machine's build tickets down to `to`, or to its limit when `None`, as `by`.
     pub fn shed(&self, ctx: &Context, to: Option<u32>, by: &str) -> Result<Shed> {
-        self.shed_of(ctx, to, &[], by)
+        self.shed_of(ctx, to, &[], false, by)
     }
 
-    /// As [`Self::shed`], taking back only tickets that `only` names unless it is empty.
-    fn shed_of(&self, ctx: &Context, to: Option<u32>, only: &[TicketId], by: &str) -> Result<Shed> {
+    /// As [`Self::shed`], taking back only tickets that `only` names unless it is empty, and
+    /// with `spare_seasoned_p1` no P1 ticket its session has worked for an hour.
+    fn shed_of(
+        &self,
+        ctx: &Context,
+        to: Option<u32>,
+        only: &[TicketId],
+        spare_seasoned_p1: bool,
+        by: &str,
+    ) -> Result<Shed> {
         let Some(holdings) = self.state().builds.clone() else {
             return Err(Error::NotFound(
                 "no heartbeat reply has counted this machine's build tickets yet; try again in \
@@ -151,14 +179,16 @@ impl HeadlessDispatch {
         };
         let to = to.unwrap_or(holdings.limit);
         let holders = self.host.ticket_holders();
+        let now = ctx.clock.now();
         let picked: Vec<(TicketId, SessionId)> = holdings
             .to_shed(to, only, |held| {
-                held.session.as_ref().is_none_or(|session| {
-                    !self.is_pool_worker(session)
-                        || self
-                            .check_take_back(&holders, session, &held.ticket)
-                            .is_err()
-                })
+                (spare_seasoned_p1 && is_seasoned_p1(held.priority, held.since, now))
+                    || held.session.as_ref().is_none_or(|session| {
+                        !self.is_pool_worker(session)
+                            || self
+                                .check_take_back(&holders, session, &held.ticket)
+                                .is_err()
+                    })
             })
             .into_iter()
             .filter_map(|held| Some((held.ticket.clone(), held.session.clone()?)))

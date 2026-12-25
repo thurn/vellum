@@ -9,7 +9,7 @@ use rusqlite::Connection;
 use ignite_core::dispatch_pressure::{Budget, DispatchPressure};
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::emergency::Emergency;
-use ignite_core::protocol::hub::shed::{BuildHoldings, HeldBuild};
+use ignite_core::protocol::hub::shed::{BuildHoldings, HeldBuild, is_seasoned_p1};
 use ignite_core::shares::priority_band;
 use ignite_core::time::Timestamp;
 use ignite_store::hub::{emergency, fleet, tickets};
@@ -65,12 +65,13 @@ fn ending(conn: &Connection, machine: &str) -> Result<HashSet<String>> {
 
 /// Finds the claimed build tickets on `machine` that cannot land under the current freeze or
 /// hold, using the same build-ticket count and ordering as [`holdings`]. It leaves out a ticket
-/// that is landing and one a person's session holds, because the daemon takes back neither, and
-/// with `keep_p0` every P0 ticket.
+/// that is landing and one a person's session holds, because the daemon takes back neither, with
+/// `keep_p0` every P0 ticket, and with `spare_seasoned_p1` a P1 ticket worked for an hour.
 pub fn stall_shed_candidates(
     conn: &Connection,
     machine: &str,
     keep_p0: bool,
+    spare_seasoned_p1: bool,
     now: Timestamp,
 ) -> Result<Option<StallShedCandidates>> {
     let requirements = Requirements::load(conn)?;
@@ -98,7 +99,7 @@ pub fn stall_shed_candidates(
     builds.sort_by_key(|(_, since, _)| std::cmp::Reverse(*since));
     let ending = ending(conn, machine)?;
     let mut victims = Vec::new();
-    for (id, _, claimed) in builds {
+    for (id, since, claimed) in builds {
         if !claimed {
             continue;
         }
@@ -111,6 +112,8 @@ pub fn stall_shed_candidates(
             .is_none_or(|session| !session.is_cli())
             || ending.contains(&id)
             || (keep_p0 && priority_band(ticket.local_allocation()) == 0)
+            || (spare_seasoned_p1
+                && is_seasoned_p1(Some(priority_band(ticket.local_allocation())), since, now))
         {
             continue;
         }
@@ -150,17 +153,22 @@ pub fn holdings(
     let active_emergency = emergency::in_force(conn, now)?;
     let mut held_builds = Vec::with_capacity(capacity.builds.len());
     for (id, since, claimed) in capacity.builds {
-        let session = if claimed {
-            tickets::load(conn, &id)?.and_then(|ticket| ticket.session)
+        let ticket = if claimed {
+            tickets::load(conn, &id)?
         } else {
             None
         };
+        let priority = ticket
+            .as_ref()
+            .map(|ticket| priority_band(ticket.local_allocation()));
+        let session = ticket.and_then(|ticket| ticket.session);
         held_builds.push(HeldBuild {
             limit: fleet::handoff_limit(conn, machine, &id)?,
             master_blocker: protected_from_stall_shed(conn, &id, active_emergency.as_ref(), now)?,
             ticket: TicketId::new(&id).map_err(|e| StoreError::Invalid(e.to_string()))?,
             session,
             since,
+            priority,
         });
     }
     held_builds.sort_by_key(|held| std::cmp::Reverse(held.since));

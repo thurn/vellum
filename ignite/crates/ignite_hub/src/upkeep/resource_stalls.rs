@@ -10,6 +10,7 @@ use ignite_core::ids::TicketId;
 use ignite_core::protocol::hub::shed::ShedOrder;
 use ignite_core::protocol::machine_state::{MachineSnapshot, PROVIDER_WAIT, StartBlock};
 use ignite_core::protocol::tickets::{BatchRequest, Operation, Status};
+use ignite_core::shares::priority_band;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::format_age;
 use ignite_core::tipround::native::STALL_GRACE_S;
@@ -346,7 +347,12 @@ fn shed_for_stall(
         return Ok(());
     }
     let keep_p0 = train || right == ShedRight::BelowP0;
-    let Some(candidates) = stall_shed_candidates(conn, &machine.id, keep_p0, now)? else {
+    // A P0 ticket or an emergency takes back even an hour's work on a P1 ticket.
+    let spare_seasoned_p1 =
+        right != ShedRight::AnyPriority && priority_band(waiting.local_allocation()) > 0;
+    let Some(candidates) =
+        stall_shed_candidates(conn, &machine.id, keep_p0, spare_seasoned_p1, now)?
+    else {
         return Ok(());
     };
     let victim = &candidates.victims[0];
@@ -364,6 +370,7 @@ fn shed_for_stall(
         to: Some(target),
         by: format!("ignite-upkeep for {waiting_id}"),
         only: candidates.victims.clone(),
+        spare_seasoned_p1,
     };
     shed::order(conn, &machine.id, &order)?;
     shed::record_stall_shed(

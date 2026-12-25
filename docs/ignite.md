@@ -10737,9 +10737,14 @@ has held more than twice its limit for 5 minutes sheds down to the limit by
 itself. `ignite pool shed [--machine <name>] [--to <n>]`, for the operator,
 incident commanders and justiciars, sheds at once: on this machine, or on the
 named one at its next heartbeat. Shedding takes back the newest claims first and
-keeps tickets that are landing or hold master back. Upkeep also orders a shed
-when a ticket that holds `master` back, or a nightly audit that is running out
-of time, finds no build slot (see
+keeps tickets that are landing or hold master back. A P1 ticket that its session
+has held for an hour or more is also kept when the machine sheds by itself, and
+when upkeep sheds for a waiting ticket below P0 that is not a justiciar, an
+incident or the ticket of the emergency in force: taking it back would lose more
+work and context than the slot is worth. `ignite pool shed` is a person's own
+order, so it takes such a ticket like any other. Upkeep also orders a shed when
+a ticket that holds `master` back, or a nightly audit that is running out of
+time, finds no build slot (see
 [Light and heavy tickets](#light-and-heavy-tickets)). That shed takes back no P0
 ticket, unless the waiting ticket is a justiciar, an incident or the ticket of
 the emergency in force, and never one that holds `master` back. A P0 ticket that

@@ -315,7 +315,7 @@ fn stall_shed_candidates_counts_light_tickets_that_hold_build_slots() {
     let holdings_count = reply["build_tickets"]["tickets"].as_array().unwrap().len();
     assert_eq!(holdings_count, 2, "{reply}");
 
-    let candidates = super::stall_shed_candidates(&conn, "m-1", false, at(11.0))
+    let candidates = super::stall_shed_candidates(&conn, "m-1", false, false, at(11.0))
         .unwrap()
         .expect("both build-slot holders are sheddable");
     assert_eq!(candidates.held_count, 2);
@@ -392,4 +392,38 @@ fn stored_admit_cores_enforces_the_build_limit_on_next_and_lane_handoffs() {
     let (status, reply) = post(&mut conn, "/landed", &finish, at(11.0));
     assert_eq!(status, 200, "{reply}");
     assert!(reply["next"].is_null(), "{reply}");
+}
+
+#[test]
+fn a_heartbeat_reports_priority_and_an_hour_of_p1_work_is_no_candidate_for_a_peer() {
+    let mut conn = open();
+    register(&mut conn);
+    let ids = file(&mut conn, &[("seasoned", &[], &[]), ("fresh", &[], &[])]);
+    conn.execute("UPDATE tickets SET allocation = 200", [])
+        .unwrap();
+    for (n, (id, session, claimed)) in [
+        (&ids[0], "cli-claude-00000001", 0.0),
+        (&ids[1], "cli-claude-00000002", 3000.0),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut body = claim(id.as_str(), session);
+        body["tree"] = json!(format!("tree-0{n}"));
+        assert_eq!(post(&mut conn, "/claims", &body, at(claimed)).0, 200);
+    }
+    let reply = beat(&mut conn, &sampled_beat(), 3600.0);
+    assert_eq!(
+        reply["build_tickets"]["tickets"][0]["priority"], 1,
+        "{reply}"
+    );
+
+    let victims = |spare| {
+        super::stall_shed_candidates(&conn, "m-1", false, spare, at(3600.0))
+            .unwrap()
+            .unwrap()
+            .victims
+    };
+    assert_eq!(victims(true), [ids[1].clone()]);
+    assert_eq!(victims(false), [ids[1].clone(), ids[0].clone()]);
 }

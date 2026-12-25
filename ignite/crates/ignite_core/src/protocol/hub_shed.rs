@@ -27,6 +27,10 @@ pub const AUTO_SHED_FACTOR: u32 = 2;
 /// never costs a worker its ticket.
 pub const AUTO_SHED_AFTER_S: f64 = 300.0;
 
+/// How long, in seconds, a session must have held a P1 ticket for a shed to spare it: by then
+/// taking it back loses more work and context than the slot is worth to a P1 or lesser ticket.
+pub const SEASONED_P1_AFTER_S: f64 = 3600.0;
+
 /// One build ticket a machine holds.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HeldBuild {
@@ -46,6 +50,17 @@ pub struct HeldBuild {
     /// claims the reserved cores that raised it (see `crate::dispatch_pressure`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<u32>,
+    /// The ticket's priority band (0 for P0 to 4), or `None` for a reservation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub priority: Option<u8>,
+}
+
+/// Whether a ticket of priority band `priority`, claimed at `since`, is a P1 ticket worked for
+/// [`SEASONED_P1_AFTER_S`]. Only a P0 emergency or a person's own order takes such a ticket back.
+#[must_use]
+pub fn is_seasoned_p1(priority: Option<u8>, since: Option<Timestamp>, now: Timestamp) -> bool {
+    priority == Some(1)
+        && since.is_some_and(|since| now.seconds_since(since) >= SEASONED_P1_AFTER_S)
 }
 
 /// The build tickets a machine holds and its limit, as the hub counts them at hand-off.
@@ -121,6 +136,11 @@ pub struct ShedOrder {
     /// The machine passes over one that is landing, which it knows better than the hub.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub only: Vec<TicketId>,
+    /// Keep a P1 ticket its session has worked for [`SEASONED_P1_AFTER_S`]: set when the shed
+    /// makes room for a ticket that is neither P0 nor an emergency. A person's order leaves it
+    /// unset.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub spare_seasoned_p1: bool,
 }
 
 /// `POST /shed/done`: what a machine shed, or which worker it stopped (see [`super::stop`]),
@@ -142,6 +162,7 @@ mod tests {
             since: None,
             master_blocker,
             limit: None,
+            priority: None,
         }
     }
 
