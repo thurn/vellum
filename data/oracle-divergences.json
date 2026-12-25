@@ -2119,5 +2119,12 @@
     "scenario": "Lembas exiled from the graveyard still has its owner shuffle",
     "cr": "CR 701.24c (https://yawgatog.com/resources/magic-rules/#R70124c): \"If an effect would cause a player to shuffle one or more specific objects into a library, that library is shuffled even if none of those objects are in the zone they're expected to be in or an effect causes all of those objects to be moved to another zone or remain in their current zone.\"",
     "reason": "XMage's Lembas shuffles no library when the card has left the graveyard before the ability resolves."
+  },
+  {
+    "oracle": "xmage",
+    "card": "White Sun's Twilight",
+    "scenario": "generated 15: cast from hand with regeneration shields",
+    "cr": "CR 701.8a (https://yawgatog.com/resources/magic-rules/#R7018a): \"To destroy a permanent, move it from the battlefield to its owner's graveyard.\"",
+    "reason": "XMage leaves the opponent's two unshielded creatures on the battlefield when X is 5 and three other permanents have regeneration shields, though the spell destroys all other creatures. Forge agrees with Vellum."
   }
 ]

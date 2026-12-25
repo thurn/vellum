@@ -3360,5 +3360,58 @@
       "toughness",
       "type"
     ]
+  },
+  "Archfiend of the Dross": {
+    "reason": "wording",
+    "note": "A dead creature's controller is the player that the render names, and 'there are no counters on it' means 'it has no counters on it'.",
+    "missing": [
+      "controller"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
+  "Carnivorous Canopy": {
+    "reason": "wording",
+    "note": "The destroyed permanent is now a card, and its mana value as it last existed is the permanent's.",
+    "missing": [
+      "was"
+    ],
+    "extra": [
+      "card"
+    ]
+  },
+  "Evolved Spinoderm": {
+    "reason": "wording",
+    "note": "'Otherwise' is written as a second static ability that holds while it is not true that there are two or fewer oil counters.",
+    "missing": [
+      "otherwise"
+    ],
+    "extra": [
+      "2",
+      "not",
+      "true"
+    ]
+  },
+  "Expand the Sphere": {
+    "reason": "wording",
+    "note": "The difference is between two and the lands put onto the battlefield this way, which the render calls 'it' and 'them'.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "The Seedcore": {
+    "reason": "wording",
+    "note": "A 1/1 creature is a creature with power 1 and toughness 1.",
+    "missing": [
+      "1/1"
+    ],
+    "extra": [
+      "1",
+      "1",
+      "power",
+      "toughness"
+    ]
   }
 }

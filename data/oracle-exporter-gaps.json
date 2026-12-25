@@ -4433,5 +4433,23 @@
     "card": "Phyrexian Atlas",
     "scenario": "generated 9: spend White mana on the battlefield",
     "gap": "The script taps Phyrexian Atlas for mana before it casts, so XMage puts the becomes-tapped trigger on the stack first and no longer offers the sorcery-speed spell. Under CR 603.3 the trigger of a mana ability activated to pay waits until the spell has been cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Armored Scrapgorger",
+    "scenario": "generated 2: cast Wetland Sambar paying beside Island",
+    "gap": "XMage's test player stops with \"Can't find ability to activate command\" when the script casts a spell with mana from Armored Scrapgorger's tap, whose becomes-tapped ability targets a card in a graveyard. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Armored Scrapgorger",
+    "scenario": "generated 13: spend White mana on the battlefield",
+    "gap": "XMage's test player stops with \"Can't find ability to activate command\" when the script casts a spell with mana from Armored Scrapgorger's tap, whose becomes-tapped ability targets a card in a graveyard. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Expand the Sphere",
+    "scenario": "Expand the Sphere with no land among the six proliferates twice",
+    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks a choice that Vellum skips when none of the six cards is a land, so the script has no answer for it. Forge plays the scenario."
   }
 ]
