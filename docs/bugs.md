@@ -12,6 +12,7 @@ was not found and fixed in the same session. Newest first.
   kept on the permanent alone. It now keeps the player it was started for.
   Guard: `only_the_player_told_so_may_activate_a_second_loyalty_ability`; no
   type says which permissions on a permanent belong to one player.
+
 - A melded planeswalker entered with no loyalty counters and was put into the
   graveyard at once, and Containment Priest would have exiled it as a creature.
   The meld instruction keeps the combined back face aside until the permanent
