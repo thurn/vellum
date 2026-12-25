@@ -98,10 +98,16 @@ impl Flight {
         }
     }
 
-    /// [`Flight::wait`], counted as a request that keeps the build going when the one that
-    /// started it is gone ([`Kept`]).
-    pub(super) fn join(&self, stopped: &dyn Fn() -> bool) -> Option<BuildResult> {
+    /// Counts a request that keeps the build going when the one that started it is gone
+    /// ([`Kept`]). The request calls it while it holds the manager's state, and then
+    /// [`Flight::join`]. When `join` counted it, after the state was released, a build whose
+    /// requester left in between was ended although a request had joined it.
+    pub(super) fn add_waiter(&self) {
         self.waiters.fetch_add(1, Ordering::SeqCst);
+    }
+
+    /// [`Flight::wait`] for a request that [`Flight::add_waiter`] counted.
+    pub(super) fn join(&self, stopped: &dyn Fn() -> bool) -> Option<BuildResult> {
         let result = self.wait(stopped);
         self.waiters.fetch_sub(1, Ordering::SeqCst);
         result

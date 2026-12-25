@@ -119,6 +119,7 @@ impl BuildManager {
             }
             if let Some(flight) = state.flights.get(&flight_key).cloned() {
                 state.joined += 1;
+                flight.add_waiter();
                 drop(state);
                 drop(waiting.take());
                 let blocker = flight.describe(&plan.request);
