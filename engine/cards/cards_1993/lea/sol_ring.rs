@@ -31,6 +31,7 @@ pub mod scenarios {
             .interaction(&[LOTUS, WRATH, LACE])
             .actions(&[
                 ME.casts(WRATH),
+                stack(1),
                 Action::assert(Assertion::ManaPool {
                     player: P0,
                     amounts: [1, 0, 0, 0, 0, 0],
