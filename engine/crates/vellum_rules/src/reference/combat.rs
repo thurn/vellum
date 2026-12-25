@@ -138,7 +138,7 @@ fn goad_requirements<L: Layout>(
     let goaders = (on.common(t.rules_of(RuleKind::Goaded)).iter().next())
         .map_or_else(Default::default, |id| s.goaders(s.object_ref(slot), id));
     let toward = crate::combat::attacks_player::count(t, on);
-    let barred = combat::attackable::barred(s, t, slot).players;
+    let barred = combat::attackable::barred(s, t, slot).unattackable();
     let obeyed = (s.defending_players().in_seat_order())
         .filter(|&p| !barred.contains(p))
         .filter(|&p| attack_cost(s, t, p).is_ok_and(ManaCost::is_zero))
@@ -308,7 +308,9 @@ impl Prices {
                 }
             }
         }
-        for &(_, cost) in self.players.iter().filter(|&&(p, _)| may_attack(p)) {
+        for &(_, cost) in
+            (self.players.iter()).filter(|&&(p, _)| may_attack(p) && !barred.alone.contains(p))
+        {
             if !costs.contains(&cost) {
                 costs.push(cost);
             }

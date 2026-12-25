@@ -200,8 +200,9 @@ pub enum RuleKind {
     /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
     CreaturesCantAttack,
     /// The creatures a filter accepts can't attack the controller of the permanent with the
-    /// ability, nor a planeswalker that player controls (see [CR 508.1c]): "The active player
-    /// checks each creature they control to see whether it's affected by any restrictions". The
+    /// ability, nor a planeswalker that player controls, or a creature can't attack its owner
+    /// ([`vellum_card::Governed::AttackItsOwner`]) (see [CR 508.1c]): "The active player checks
+    /// each creature they control to see whether it's affected by any restrictions". The
     /// declaration of attackers asks it of each creature and each player it could attack.
     ///
     /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c

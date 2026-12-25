@@ -573,6 +573,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         }
         G::AttackOrBlock(o) => combat::either_ban(o),
         G::AttackYouOrYourPlaneswalkers(o) => combat::ban_on_attacking_you(o),
+        G::AttackItsOwner(o) => combat::ban_on_attacking_its_owner(o),
         G::BlockAnyNumber(o) => objects_of(o, G::BlockAnyNumber),
         G::UntapInUntapStep(o) => combat::kept_tapped(o),
         G::LegendRule(o) => objects_of(o, G::LegendRule),
@@ -719,6 +720,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             G::Player(vellum_card::PlayerRules::LIFE_CANT_CHANGE),
         )],
         G::PlayLandsFrom(zone) => lands_from_the_other_zone(zone),
+        G::PlayMatchingLandsFrom { zone, lands } => small::matching_lands(zone, lands),
         G::CastFromLibraryTop { spells, pay_life } => {
             library_top::neighbours(filters(spells), spells, pay_life)
         }

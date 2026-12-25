@@ -46,6 +46,10 @@ pub struct PartFacts {
     /// For "any number of cards with total mana value N or greater", collecting evidence's, N.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub total_mana_value: Option<u8>,
+    /// Only some cards count toward `total_mana_value`, so it isn't "collect evidence" (see
+    /// CR 701.59a), which exiles any: "any number of historic cards".
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub filtered: bool,
     /// For evidence of the total mana value of the permanents the spell targets.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub targets_mana_value: bool,
@@ -162,7 +166,10 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
                 Measure::DifferentNames(n) => out.different_names = Some(n),
                 Measure::TotalPower(n) => out.total_power = Some(n),
                 Measure::CardTypes(n) => out.card_types = Some(n),
-                Measure::TotalManaValue(n) => out.total_mana_value = Some(n),
+                Measure::TotalManaValue(n) => {
+                    out.total_mana_value = Some(n);
+                    out.filtered = chosen.filter != vellum_card::Filter::Any;
+                }
                 Measure::TargetsManaValue => out.targets_mana_value = true,
                 Measure::ForGeneric(n) => out.for_generic = Some(n),
                 Measure::UpTo(n) => out.up_to = Some(n),

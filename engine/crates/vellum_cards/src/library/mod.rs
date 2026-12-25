@@ -148,6 +148,7 @@ mod once_names_and_searches;
 pub mod one_event;
 pub mod one_object;
 pub mod own_costs;
+pub mod owners_emblems_and_relics;
 pub mod paid;
 pub mod paid_instead;
 pub mod pawprints;
@@ -390,6 +391,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     no_abilities::BY_CARD,
     one_object::BY_CARD,
     own_costs::BY_CARD,
+    owners_emblems_and_relics::BY_CARD,
     paid::BY_CARD,
     paid_instead::BY_CARD,
     pawprints::BY_CARD,

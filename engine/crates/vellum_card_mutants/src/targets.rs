@@ -367,6 +367,7 @@ fn parts_with(
         }
         Filter::Targets { what, only } => targets_filter_parts(what, only, scope, rebuild, valid),
         Filter::SharesNameWithAnother(other) => shared_names::parts(other, rebuild, valid),
+        Filter::EquippedWith(equipment) => modified::equipment_parts(equipment, rebuild, valid),
         _ => leaf_parts(filter, scope)
             .into_iter()
             .filter(|(_, changed)| valid(rebuild(*changed)))

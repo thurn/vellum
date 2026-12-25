@@ -57,6 +57,10 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         matches!(
             rule.what,
             Governed::PlayLandsFrom(vellum_card::Zone::Library)
+                | Governed::PlayMatchingLandsFrom {
+                    zone: vellum_card::Zone::Library,
+                    ..
+                }
                 | Governed::CastFromLibraryTop { .. }
                 | Governed::PlotFromLibraryTop
                 | Governed::CastFromLibraryTopOnceEachTurn { .. }

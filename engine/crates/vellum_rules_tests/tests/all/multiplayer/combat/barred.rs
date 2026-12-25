@@ -99,6 +99,35 @@ pub(super) static ISLE: CardDef = vellum_card::card(
         .subtypes(Subtypes::of(&[Subtype::Island]))],
 );
 
+/// "This creature attacks each combat if able and can't attack its owner."
+pub(super) static EXILE: CardDef = vellum_card::card(
+    "Test Exile",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .abilities(&[
+            Ability::rule_change(&RuleChange {
+                players: Players::You,
+                what: Governed::MustAttack(Objects::This),
+                when: When::AsUsual,
+            }),
+            Ability::rule_change(&RuleChange {
+                players: Players::You,
+                what: Governed::AttackItsOwner(Objects::This),
+                when: When::Never,
+            }),
+        ])
+        .power_toughness(4, 4)],
+);
+
+/// The Exile that P1 owns and P0 controls, in a game of `seats` seats.
+fn exile(seats: usize) -> (Pod, Slot) {
+    let mut g = pod(seats);
+    let exile = g.put(Seat::P1, "Test Exile");
+    g.s.board().set_controller(exile, Seat::P0);
+    crate::facade::rederive(&mut g.s, &g.t).unwrap();
+    (g, exile)
+}
+
 /// P0's bear, enchanted by P1's Aura while P1 has the Warder, in a game of `seats` seats.
 fn enchanted_bear(seats: usize) -> (Pod, Slot) {
     let mut g = pod(seats);
@@ -324,5 +353,96 @@ fn a_creature_needing_an_island_joins_only_a_band_it_could_attack_with() {
             band: Some(bander),
         };
         assert_eq!(offered.contains(&joining), joins, "{offered:?}");
+    }
+}
+
+/// CR 508.1c: P1 leaves the list, and P1's planeswalker and the battle they protect stay, with
+/// every other player. Another creature may still attack P1.
+#[test]
+fn a_creature_that_cant_attack_its_owner_attacks_their_planeswalkers_and_battles() {
+    let (mut g, exile) = exile(4);
+    let other = g.put(Seat::P0, "Test Raider");
+    let walker = g.enter(Seat::P1, "Test Walker");
+    let battle = g.enter(Seat::P1, "Test Battle");
+    let d = g.pass_until(DecisionKind::Attacker);
+    verify_all_paths(&g.s, &g.t);
+    assert!(!options(&d).contains(&Opt::Done), "it attacks if able");
+    g.pick(&d, Opt::attack(exile));
+    let aim = g.decide();
+    let offered = options(&aim);
+    for opt in [
+        Opt::AttackPlayer(Seat::P2),
+        Opt::AttackPlayer(Seat::P3),
+        Opt::Defender(Some(walker)),
+        Opt::Defender(Some(battle)),
+    ] {
+        assert!(offered.contains(&opt), "{opt:?} in {offered:?}");
+    }
+    assert_eq!(offered.len(), 4, "{offered:?}");
+    g.pick(&aim, Opt::Defender(Some(walker)));
+    let d = g.decide();
+    g.pick(&d, Opt::attack(other));
+    assert!(options(&g.decide()).contains(&Opt::AttackPlayer(Seat::P1)));
+}
+
+/// CR 508.1d: the requirement counts only as far as it can be obeyed "without disobeying any
+/// restrictions". Against its owner alone the creature stays home, and with a planeswalker or a
+/// battle of its owner's to attack it has to attack that.
+#[test]
+fn a_creature_that_cant_attack_its_owner_stays_home_only_with_nothing_else_to_attack() {
+    for left in [None, Some("Test Walker"), Some("Test Battle")] {
+        let (mut g, exile) = exile(2);
+        let other = g.put(Seat::P0, "Test Raider");
+        let left = left.map(|name| g.enter(Seat::P1, name));
+        let d = g.pass_until(DecisionKind::Attacker);
+        verify_all_paths(&g.s, &g.t);
+        let offered = options(&d);
+        assert!(offered.contains(&Opt::attack(other)), "{offered:?}");
+        assert_eq!(offered.contains(&Opt::attack(exile)), left.is_some());
+        assert_eq!(offered.contains(&Opt::Done), left.is_none());
+        if let Some(left) = left {
+            g.pick(&d, Opt::attack(exile));
+            let d = g.decide();
+            assert_eq!(d.kind, DecisionKind::Attacker, "one target, not asked");
+            let target = g.s.object(exile).attack_target();
+            assert!(
+                target == Some(AttackTarget::Planeswalker(left))
+                    || target == Some(AttackTarget::Battle(left)),
+                "{target:?}"
+            );
+        }
+    }
+}
+
+/// While its owner controls it, it has to attack the other player as any such creature does.
+#[test]
+fn a_creature_that_cant_attack_its_owner_attacks_others_for_its_owner() {
+    let mut g = pod(2);
+    let exile = g.put(Seat::P0, "Test Exile");
+    let other = g.put(Seat::P0, "Test Raider");
+    let d = g.pass_until(DecisionKind::Attacker);
+    verify_all_paths(&g.s, &g.t);
+    let offered = options(&d);
+    assert!(offered.contains(&Opt::attack(exile)), "{offered:?}");
+    assert!(offered.contains(&Opt::attack(other)), "{offered:?}");
+    assert!(!offered.contains(&Opt::Done), "{offered:?}");
+}
+
+/// Goaded by its owner in a game of three, it attacks the third player, and goaded by that
+/// player it does too, since it can attack nobody else.
+#[test]
+fn a_goaded_creature_that_cant_attack_its_owner_attacks_the_player_left() {
+    for by in [Seat::P1, Seat::P2] {
+        let (mut g, exile) = exile(3);
+        let other = g.put(Seat::P0, "Test Raider");
+        let goader = g.put(by, "Test Goader");
+        g.resolve(goader, &GOAD, Some(exile));
+        let d = g.pass_until(DecisionKind::Attacker);
+        verify_all_paths(&g.s, &g.t);
+        assert!(!options(&d).contains(&Opt::Done), "{d:?}");
+        g.pick(&d, Opt::attack(exile));
+        let d = g.decide();
+        assert_eq!(options(&d), [Opt::Done, Opt::attack(other)]);
+        assert_eq!(g.s.defending_player(exile), Some(Seat::P2));
     }
 }

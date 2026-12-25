@@ -48,6 +48,29 @@ const EQUIPPED_CREATURE: Witness = Witness {
     ],
 };
 
+/// Player 0's creature equipped with Shadowspear, a legendary Equipment, which player 0 equips for
+/// {2} before the opening: what "with a legendary Equipment attached to it" asks for, and
+/// [`EQUIPPED_CREATURE`] lacks.
+const LEGENDARY_EQUIPMENT: Witness = Witness {
+    words: "with a creature a legendary Equipment is attached to",
+    mine: &[
+        Permanent::new(names::PLAINS),
+        Permanent::new(names::PLAINS),
+        Permanent::new(names::SHADOWSPEAR),
+        Permanent::new(props::VANILLA.card),
+    ],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[
+        ME.activates(names::SHADOWSPEAR, 2),
+        ME.targets(props::VANILLA.card),
+        Resolve,
+    ],
+};
+
 /// Player 1's creature enchanted by player 0's Holy Strength: enchanted, and not modified, since
 /// the Aura's controller is not the creature's (CR 700.9).
 const OPPONENTS_AURA: Witness = Witness {
@@ -86,9 +109,11 @@ const TWO_COLORS_AND_ONE: Witness = Witness {
 pub(super) fn modified_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     let (mut modified, mut equipped, mut enchanted, mut multicolored) =
         (false, false, false, false);
+    let mut legendary_equipment = false;
     def.walk(&mut |node| match node {
         Node::Filter(Filter::Modified) => modified = true,
         Node::Filter(Filter::Equipped) => equipped = true,
+        Node::Filter(Filter::EquippedWith(_)) => legendary_equipment = true,
         Node::Filter(Filter::Enchanted { .. } | Filter::EnchantedByYou) => enchanted = true,
         Node::Filter(Filter::Multicolored) => multicolored = true,
         _ => {}
@@ -100,6 +125,9 @@ pub(super) fn modified_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     // Only an Aura its controller controls makes a permanent modified.
     if modified || enchanted {
         found.push(&OPPONENTS_AURA);
+    }
+    if legendary_equipment {
+        found.extend([&EQUIPPED_CREATURE, &LEGENDARY_EQUIPMENT]);
     }
     if multicolored {
         found.push(&TWO_COLORS_AND_ONE);

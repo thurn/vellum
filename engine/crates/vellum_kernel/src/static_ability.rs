@@ -647,7 +647,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn => false,
-        Filter::Not(filter) => read_when(*filter, settled),
+        Filter::Not(filter) | Filter::EquippedWith(filter) => read_when(*filter, settled),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().all(|&filter| read_when(filter, settled))
         }

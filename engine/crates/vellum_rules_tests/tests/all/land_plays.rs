@@ -66,6 +66,31 @@ static CRUCIBLE: CardDef = card(
         })])],
 );
 
+/// "You may play historic lands from your graveyard."
+static HISTORIAN: CardDef = card(
+    "Test Historian",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(2, 4)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::PlayMatchingLandsFrom {
+                zone: CardZone::Graveyard,
+                lands: Filter::Historic,
+            },
+            when: When::AsUsual,
+        })])],
+);
+
+/// A legendary land.
+static CASTLE: CardDef = card(
+    "Test Castle",
+    &[Face::EMPTY
+        .types(Types::LAND)
+        .supertypes(vellum_card::Supertypes::LEGENDARY)],
+);
+
 /// "All creatures lose all abilities."
 static HUMBLE: CardDef = card(
     "Test Humble",
@@ -100,6 +125,8 @@ static CARDS: CardTable = CardTable::new(&[
     &DIVER,
     &PONDER,
     &CRUCIBLE,
+    &HISTORIAN,
+    &CASTLE,
     &HUMBLE,
     &CYCLING_LAND,
     &VALE,
@@ -114,6 +141,8 @@ const DECK: &Decklist = &[
     (2, "Test Diver"),
     (2, "Test Ponder"),
     (2, "Test Crucible"),
+    (1, "Test Historian"),
+    (2, "Test Castle"),
     (2, "Test Humble"),
     (2, "Test Cycling Land"),
     (2, VALE.name),
@@ -304,6 +333,27 @@ fn graveyard_lands_may_be_played_and_stack_with_extra_land_plays() {
     let opp_gy = g.give(them, "Test Land", Zone::Graveyard);
     assert!(offered_lands(&mut g).is_empty());
     assert!(!castable_from_graveyard(&g.s, &g.t, them).contains(opp_gy));
+}
+
+/// CR 700.6: "The term historic refers to an object that has the legendary supertype, the artifact
+/// card type, or the Saga subtype." So only the legendary land is offered, it takes the turn's land play
+/// (CR 305.2), and a second permission for any land adds the others.
+#[test]
+fn a_permission_for_some_lands_offers_only_those() {
+    let mut g = game();
+    let me = g.me;
+    let plain = g.give(me, "Test Land", Zone::Graveyard);
+    let castle = g.give(me, "Test Castle", Zone::Graveyard);
+    assert!(offered_lands(&mut g).is_empty());
+    g.give(me, "Test Historian", Zone::Battlefield);
+    assert_eq!(offered_lands(&mut g), [castle]);
+    g.give(me, "Test Explorer", Zone::Battlefield);
+    g.pick(Opt::PlayLand(castle));
+    assert_eq!(g.s.object(castle).zone(), Zone::Battlefield);
+    assert_eq!(g.s.player(me).lands_played(), 1);
+    assert!(offered_lands(&mut g).is_empty());
+    g.give(me, "Test Crucible", Zone::Battlefield);
+    assert_eq!(offered_lands(&mut g), [plain]);
 }
 
 #[test]

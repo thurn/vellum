@@ -53,6 +53,7 @@ impl Filter {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisTurn
             | Filter::Equipped
+            | Filter::EquippedWith(_)
             | Filter::FaceDown
             | Filter::Nameless
             | Filter::GreatestOfController(..)

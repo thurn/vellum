@@ -225,6 +225,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
+        | Governed::AttackItsOwner(_)
         | Governed::ActivateAbilities { .. }
         | Governed::ActivateAbilitiesOf(_)
         | Governed::Counter(_)
@@ -270,6 +271,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::ExtraLandPlays(_)
         | Governed::PayLifeFromLibrary
         | Governed::PlayLandsFrom(_)
+        | Governed::PlayMatchingLandsFrom { .. }
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
         | Governed::EnteringCausesNoTriggers(_)
@@ -344,6 +346,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
+        | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored
@@ -452,8 +455,9 @@ pub(crate) fn cant_attack<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot)
     let barred = attackable::barred_by_permanents(s, t, slot);
     let may_face = |player| !attack_forbidden(s, t, slot, player, of_kind);
     restricted_by_an_effect(s, slot, of_kind)
-        || !((s.defending_players()).any(|player| !barred.contains(player) && may_face(player))
-            || (!barred.is_empty() && attackable::battle_left(s, may_face)))
+        || !((s.defending_players()).any(|player| {
+            may_face(player) && attackable::may_attack_player_or_walker(s, t, barred, player)
+        }) || (!barred.unattackable().is_empty() && attackable::battle_left(s, may_face)))
         || super::combat_rules::forbidden_by_a_permanent(s, t, slot)
         || super::combat_rules::attached_ban(s, t, slot, of_kind)
 }
@@ -504,7 +508,8 @@ pub(crate) fn attack_refusal<L: Layout>(
     if super::combat_rules::forbidden_by_a_permanent(s, t, slot) {
         return Some(crate::decision::Refusal::CantAttack);
     }
-    if !attackable::barred_by_permanents(s, t, slot).is_empty() && cant_attack(s, t, slot) {
+    let barred = attackable::barred_by_permanents(s, t, slot).unattackable();
+    if !barred.is_empty() && cant_attack(s, t, slot) {
         return Some(crate::decision::Refusal::CantAttack);
     }
     let of_kind = t.rules_of(RuleKind::CantAttack);

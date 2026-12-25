@@ -6,6 +6,7 @@
 
 use vellum_card::Filter;
 
+use super::targets::{Scope, filters_matching};
 use super::{Neighbours, leak, leak_slice};
 
 /// The parts of "modified" a filter can name, and the whole.
@@ -14,6 +15,23 @@ const MODIFICATIONS: [(Filter, &str); 3] = [
     (Filter::Equipped, "Filter::Equipped"),
     (Filter::WithCounter(None), "Filter::WithCounter(None)"),
 ];
+
+/// Neighbours of "with [an Equipment] attached to it": equipped with any Equipment, and with
+/// another one.
+pub(super) fn equipment_parts(
+    equipment: &'static Filter,
+    rebuild: &dyn Fn(Filter) -> Filter,
+    valid: &dyn Fn(Filter) -> bool,
+) -> Neighbours<Filter> {
+    let wrap = |equipment| Filter::EquippedWith(leak(equipment));
+    let mut out: Neighbours<Filter> = Vec::new();
+    if valid(rebuild(Filter::Equipped)) {
+        out.push(("equipped with anything".to_owned(), Filter::Equipped));
+    }
+    let others = filters_matching(*equipment, Scope::Battlefield, &|f| valid(rebuild(wrap(f))));
+    out.extend((others.into_iter()).map(|(name, f)| (format!("equipped with {name}"), wrap(f))));
+    out
+}
 
 /// `filter` with "modified" or "equipped" replaced by another modification, or "multicolored"
 /// by "colored", for each one it names.

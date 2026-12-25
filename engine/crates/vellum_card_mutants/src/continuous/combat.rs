@@ -88,6 +88,14 @@ pub(super) fn ban_on_attacking_you(attackers: Objects) -> Neighbours<Governed> {
     out
 }
 
+/// The neighbour of "can't attack its owner": a ban on attacking anyone.
+pub(super) fn ban_on_attacking_its_owner(attackers: Objects) -> Neighbours<Governed> {
+    vec![(
+        "can't attack at all".to_owned(),
+        Governed::Attack(attackers),
+    )]
+}
+
 /// Neighbours of the creatures [`Governed::Attack`] bans.
 pub(super) fn attack_objects(attackers: Objects, is_static: bool) -> Neighbours<Governed> {
     if !is_static {

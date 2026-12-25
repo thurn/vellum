@@ -434,6 +434,14 @@ pub enum Filter {
     ///
     /// [CR 301.5a]: https://yawgatog.com/resources/magic-rules/#R3015a
     Equipped,
+    /// [`Filter::Equipped`] by an Equipment that a filter accepts: "a creature you control with a
+    /// legendary Equipment attached to it". At least one attached Equipment passes, whoever
+    /// controls it ([CR 301.5d]): "An Equipment's controller is separate from the equipped
+    /// creature's controller; the two need not be the same." The filter is read of the Equipment
+    /// alone, so it names no object of a resolution. Kassandra, Eagle Bearer.
+    ///
+    /// [CR 301.5d]: https://yawgatog.com/resources/magic-rules/#R3015d
+    EquippedWith(&'static Filter),
     /// A permanent enchanted by an Aura ([CR 303.4]); with `ours`, by an Aura its own
     /// controller controls, as "modified" asks and Killian, Decisive Mentor's "enchanted by an
     /// Aura you control" says. Without it, any Aura: "enchanted creature".

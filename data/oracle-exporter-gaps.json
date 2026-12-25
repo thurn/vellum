@@ -3807,5 +3807,11 @@
     "card": "Spelunking",
     "scenario": "generated 15: cast from hand with filter partners",
     "gap": "The exporter's choice of the land to put onto the battlefield does not match what XMage asks, so XMage stops with 'Found wrong choice command'."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Alexios, Deimos of Kosmos",
+    "scenario": "generated 12: wait for a step on the battlefield",
+    "gap": "the scenario starts after the upkeep of turn one with Alexios on the battlefield, and XMage still plays that upkeep, so his trigger puts one more +1/+1 counter on him. Forge plays the scenario."
   }
 ]

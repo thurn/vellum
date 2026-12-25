@@ -20,7 +20,7 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
         M::AddColorWords(words) => add(M::SetColorWords(words)),
         M::SetColorWords(words) => add(M::AddColorWords(words)),
         M::Chosen {
-            kind: kind @ (ChosenKind::Color | ChosenKind::BasicLandType),
+            kind: kind @ (ChosenKind::Color | ChosenKind::BasicLandType | ChosenKind::CreatureType),
             set,
         } => add(M::Chosen { kind, set: !set }),
         // A loss beside a "can't have" of the same keywords does nothing, so only this one moves.

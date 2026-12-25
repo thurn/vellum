@@ -168,6 +168,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
+        | Governed::AttackItsOwner(_)
         | Governed::ActivateAbilities { .. }
         | Governed::ActivateAbilitiesOf(_)
         | Governed::Counter(_)
@@ -189,6 +190,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::ExtraLandPlays(_)
         | Governed::PayLifeFromLibrary
         | Governed::PlayLandsFrom(_)
+        | Governed::PlayMatchingLandsFrom { .. }
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
         | Governed::EnteringCausesNoTriggers(_)

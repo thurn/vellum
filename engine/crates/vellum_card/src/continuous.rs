@@ -246,12 +246,14 @@ pub enum Modification {
     /// - [`ChosenKind::Color`]: layer 5 ([CR 613.1e]), adding or setting colors (Painter's
     ///   Servant).
     /// - [`ChosenKind::CreatureType`]: layer 4 ([CR 613.1d]), adding the chosen creature type
-    ///   (Adaptive Automaton, Metallic Mimic).
+    ///   (Adaptive Automaton, Metallic Mimic), or replacing the creature types with it and
+    ///   leaving every other subtype ([CR 205.1a], Conspiracy).
     /// - [`ChosenKind::BasicLandType`]: layer 4 ([CR 613.1d]), adding the basic land type or
     ///   setting it through the [CR 305.7] path (Convincing Mirage).
     ///
     /// With no value chosen, it makes no change.
     ///
+    /// [CR 205.1a]: https://yawgatog.com/resources/magic-rules/#R2051a
     /// [CR 305.7]: https://yawgatog.com/resources/magic-rules/#R3057
     /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
     /// [CR 613.1d]: https://yawgatog.com/resources/magic-rules/#R6131d

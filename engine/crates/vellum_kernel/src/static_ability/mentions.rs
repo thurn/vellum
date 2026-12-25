@@ -9,7 +9,7 @@ use vellum_card::Filter;
 pub(super) fn mentions_tapped(filter: Filter) -> bool {
     match filter {
         Filter::Tapped => true,
-        Filter::Not(filter) => mentions_tapped(*filter),
+        Filter::Not(filter) | Filter::EquippedWith(filter) => mentions_tapped(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().any(|&filter| mentions_tapped(filter))
         }
@@ -87,7 +87,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_) => true,
-        Filter::Not(filter) => mentions_attacking(*filter),
+        Filter::Not(filter) | Filter::EquippedWith(filter) => mentions_attacking(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().any(|&filter| mentions_attacking(filter))
         }
@@ -170,7 +170,7 @@ pub(super) fn mentions_entered(filter: Filter) -> bool {
 pub(super) fn mentions_counter(filter: Filter) -> bool {
     match filter {
         Filter::WithCounter(_) | Filter::Modified => true,
-        Filter::Not(filter) => mentions_counter(*filter),
+        Filter::Not(filter) | Filter::EquippedWith(filter) => mentions_counter(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().any(|&filter| mentions_counter(filter))
         }

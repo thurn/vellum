@@ -321,6 +321,21 @@ pub(super) fn lands_from_the_other_zone(zone: Zone) -> Neighbours<Governed> {
     vec![(format!("from {other:?}"), Governed::PlayLandsFrom(other))]
 }
 
+/// The neighbours of `PlayMatchingLandsFrom`: any land, other lands, and the other zone.
+pub(super) fn matching_lands(zone: Zone, lands: Filter) -> Neighbours<Governed> {
+    let mut out = vec![("any land".to_owned(), Governed::PlayLandsFrom(zone))];
+    out.extend(
+        (filters(lands).into_iter())
+            .map(|(name, lands)| (name, Governed::PlayMatchingLandsFrom { zone, lands })),
+    );
+    for (name, other) in lands_from_the_other_zone(zone) {
+        if let Governed::PlayLandsFrom(zone) = other {
+            out.push((name, Governed::PlayMatchingLandsFrom { zone, lands }));
+        }
+    }
+    out
+}
+
 /// The neighbour of a value a permanent chooses as it enters: of a player, an opponent; of an
 /// opponent, a player; and of a card type among some, any card type at all.
 pub(super) fn chosen_kind(

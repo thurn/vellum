@@ -41,6 +41,7 @@ fn becomes_a_creature_in_play(parts: &[Filter]) -> bool {
 /// on a starting battlefield permanent. Exhaustive over `Filter` and `Players` so a new
 /// runtime, attachment or chosen-value predicate cannot silently drift out of sync with
 /// `printed`.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn printed_outcomes(filter: Filter) -> (bool, bool) {
     match filter {
         Filter::Any | Filter::Unpaired | Filter::OwnedByController => (true, false),
@@ -116,6 +117,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Modal
         | Filter::Modified
         | Filter::Equipped
+        | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Targets { .. }

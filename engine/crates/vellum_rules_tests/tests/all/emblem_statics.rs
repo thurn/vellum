@@ -20,7 +20,7 @@ use crate::facade::continuous::{layers, rule_change};
 use crate::facade::filter::Filter;
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::replacement::event::Sink;
-use crate::facade::state::{Zone, ZoneKey};
+use crate::facade::state::{Continuous, Duration, LayerChange, Zone, ZoneKey};
 use crate::facade::table::Capability;
 use crate::facade::zone::Place;
 use crate::facade::{CardTable, Decklist, GameTable, Profile, Scratch, State};
@@ -83,7 +83,7 @@ static THIS_EMBLEM: CardDef = CardDef {
     tokens: &[],
 };
 
-/// An emblem with "Ninjas you control have base power and toughness 1/1.", which sets a
+/// An emblem with "Ninjas you control have base power and toughness 9/9.", which sets a
 /// value.
 static SET_EMBLEM: CardDef = CardDef {
     name: "Test Set Emblem",
@@ -93,8 +93,28 @@ static SET_EMBLEM: CardDef = CardDef {
             affected: NINJAS_YOU_CONTROL,
             condition: None,
             modifications: &[Modification::SetBasePt(
-                &Amount::Fixed(1),
-                &Amount::Fixed(1),
+                &Amount::Fixed(9),
+                &Amount::Fixed(9),
+            )],
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// An emblem with "Ninjas you control have base power and toughness each equal to the number of
+/// Ninjas you control.", an amount that would have to be read as the layers apply.
+static COUNT_EMBLEM: CardDef = CardDef {
+    name: "Test Count Emblem",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: NINJAS_YOU_CONTROL,
+            condition: None,
+            modifications: &[Modification::SetBasePt(
+                &Amount::Count(&NINJAS_YOU_CONTROL),
+                &Amount::Count(&NINJAS_YOU_CONTROL),
             )],
         })],
         has_mana_cost: true,
@@ -170,6 +190,18 @@ static SET_LAND: CardDef = CardDef {
     tokens: &[&SET_EMBLEM],
 };
 
+/// A land with "When this land enters, you get" the emblem `COUNT_EMBLEM`.
+static COUNT_LAND: CardDef = CardDef {
+    name: "Test Count Land",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::LAND,
+        abilities: &[Ability::triggered(&Trigger::ENTERS).effect(&get_emblem(you(), &COUNT_EMBLEM))],
+        ..Face::EMPTY
+    }],
+    tokens: &[&COUNT_EMBLEM],
+};
+
 /// An emblem with "If an opponent would draw a card, you gain 1 life instead.", a
 /// replacement effect, which nothing reads from the command zone.
 static REPLACING_EMBLEM: CardDef = CardDef {
@@ -233,6 +265,7 @@ static CARDS: CardTable = CardTable::new(&[
     &HAND_LAND,
     &THIS_LAND,
     &SET_LAND,
+    &COUNT_LAND,
     &RULE_LAND,
     &REPLACING_LAND,
     &NINJA,
@@ -241,8 +274,9 @@ static CARDS: CardTable = CardTable::new(&[
 const DECK: &Decklist = &[
     (2, "Test Ninja Land"),
     (1, "Test Hand Land"),
+    (1, "Test Set Land"),
     (2, "Test Ninja"),
-    (15, "Test Land"),
+    (14, "Test Land"),
 ];
 
 /// A game in the starting player's first main phase, with that player. Each player gets a
@@ -305,6 +339,38 @@ fn two_emblems_of_one_player_both_apply() {
     assert_eq!(pt(&s, ninja), (3, 3));
 }
 
+/// "[P]ermanent has base power and toughness 1/1" until the end of the game, begun now.
+fn becomes_one_one(t: &GameTable, s: &mut State, slot: Slot) {
+    let on = s.permanent(s.object_ref(slot)).unwrap();
+    let card = s.copiable(slot).record(t).0;
+    let change = LayerChange::SetBasePt(1, 1);
+    s.start_effect(card, Continuous::Layer(on, change), Duration::Indefinite)
+        .unwrap();
+    layers::refresh(s, t, &mut Sink::off()).unwrap();
+}
+
+/// CR 613.7a: an emblem that sets power and toughness has the timestamp it got as it was made. A
+/// Ninja that became 1/1 before is 9/9, and one that becomes 1/1 later is 1/1 again. A +1/+1
+/// emblem applies after both (CR 613.4c), whichever came first.
+#[test]
+fn an_emblem_that_sets_power_and_toughness_applies_in_timestamp_order() {
+    let (t, mut s, p) = game();
+    let mut x = Scratch::new();
+    arrives(&t, &mut s, &mut x, p, "Test Ninja Land");
+    let ninja = arrives(&t, &mut s, &mut x, p, "Test Ninja");
+    becomes_one_one(&t, &mut s, ninja);
+    assert_eq!(pt(&s, ninja), (2, 2));
+    arrives(&t, &mut s, &mut x, p, "Test Set Land");
+    assert_eq!(pt(&s, ninja), (10, 10));
+    let later = arrives(&t, &mut s, &mut x, p, "Test Ninja");
+    assert_eq!(pt(&s, later), (10, 10));
+    let before = s.canonical_hash();
+    becomes_one_one(&t, &mut s, ninja);
+    assert_eq!(pt(&s, ninja), (2, 2));
+    assert_eq!(pt(&s, later), (10, 10));
+    assert_ne!(s.canonical_hash(), before);
+}
+
 /// The emblem stays and keeps working when the permanent that made it leaves.
 #[test]
 fn an_emblem_outlives_the_permanent_that_made_it() {
@@ -356,8 +422,7 @@ fn an_emblem_with_no_maximum_hand_size_spares_only_its_holder_at_cleanup() {
 }
 
 /// The card table refuses an emblem whose static ability names the emblem itself, which is
-/// no object, sets a value, whose result would depend on the order the layers apply it,
-/// changes a rule that is not for players, or whose ability nothing reads from the command
+/// no object, sets a value that isn't a fixed number, changes a rule that is not for players, or whose ability nothing reads from the command
 /// zone, such as a replacement effect.
 #[test]
 fn a_table_refuses_an_emblem_static_the_layers_cannot_apply() {
@@ -368,8 +433,8 @@ fn a_table_refuses_an_emblem_static_the_layers_cannot_apply() {
             Unapplied::EmblemAffected,
         ),
         (
-            "Test Set Land",
-            "Test Set Emblem",
+            "Test Count Land",
+            "Test Count Emblem",
             Unapplied::EmblemModification,
         ),
         (

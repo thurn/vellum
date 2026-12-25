@@ -1,7 +1,8 @@
 //! Timestamps ([CR 613.7]): "Within a layer or sublayer, determining which order effects are
 //! applied in is usually done using a timestamp system. An effect with an earlier timestamp is
 //! applied before an effect with a later timestamp." A permanent takes one as it enters, turns
-//! face up or becomes attached, and a resolved continuous effect as it begins. The layers
+//! face up or becomes attached, an emblem as a player gets it, and a resolved continuous effect as
+//! it begins. The layers
 //! also order keyword counters by timestamp ([CR 613.7c]): "Each counter receives a timestamp
 //! as it’s put on an object or player."
 //!
@@ -52,16 +53,17 @@ impl<L: Layout> State<L> {
     }
 
     /// Numbers the live timestamps 0, 1, 2 and on in the order they were given: those of
-    /// the permanents, continuous effects and keyword counters the layers compare, and those
-    /// by which a source holds its effects. An object
-    /// off the battlefield keeps its stale timestamp, which nothing reads, and takes a new one
-    /// as it enters. Out of line: a game comes here after some 65,000 timestamps, if ever.
+    /// the permanents, emblems, continuous effects and keyword counters the layers compare, and
+    /// those by which a source holds its effects. Any other object off the battlefield keeps its
+    /// stale timestamp, which nothing reads, and takes a new one as it enters. Out of line: a game comes here after some 65,000 timestamps, if ever.
     #[cold]
     #[inline(never)]
     fn renumber_timestamps(&mut self) {
-        let mut live: Vec<u16> = self
-            .battlefield
-            .iter()
+        let emblems = self.emblem_slots();
+        let objects: Vec<L::Slot> = (self.battlefield.iter().copied())
+            .chain(emblems.iter())
+            .collect();
+        let mut live: Vec<u16> = (objects.iter())
             .map(|&slot| self.object(slot).timestamp)
             .collect();
         live.extend(self.effects.timestamps_mut().map(|t| *t));
@@ -74,8 +76,7 @@ impl<L: Layout> State<L> {
             u16::try_from(live.partition_point(|&t| t < timestamp))
                 .expect("fewer live timestamps than a u16 numbers")
         };
-        for i in 0..self.battlefield.len() {
-            let slot = self.battlefield.as_slice()[i];
+        for &slot in &objects {
             let o = self.object_mut(slot);
             o.timestamp = rank(o.timestamp);
         }
@@ -143,6 +144,28 @@ mod tests {
         );
         s.forget_stored(source.slot());
         assert!(s.effects().is_empty(), "they end with their source");
+    }
+
+    /// An emblem's timestamp orders its effects among the others', so it is numbered again with
+    /// them and keeps its place between an earlier and a later one.
+    #[test]
+    fn an_emblem_keeps_its_place_as_the_timestamps_are_numbered_again() {
+        let mut s: State<Small> = State::empty(Profile::EXACT);
+        s.zones.next_timestamp = u16::MAX - 2;
+        // The emblem takes the first free slot, so the effects are on others.
+        let start = |s: &mut State<Small>, slot: usize| {
+            let on = Permanent::unchecked(s.object_ref(Slot::from_index(slot)));
+            let effect = Continuous::Layer(on, LayerChange::ModifyPt(1, 1));
+            s.start_effect(CardIx::FIRST, effect, Duration::Indefinite)
+                .unwrap();
+        };
+        start(&mut s, 20);
+        s.add_emblem(crate::ids::Seat::P0, CardIx::FIRST).unwrap();
+        start(&mut s, 21);
+        let emblem = s.emblem_object(crate::ids::Seat::P0, 0).unwrap();
+        let effects: Vec<u16> = s.effects().iter().map(|e| e.timestamp).collect();
+        assert_eq!(effects, [0, 2]);
+        assert_eq!(s.object(emblem.slot).timestamp(), 1);
     }
 
     /// Past the memos a small game holds, holding one more effect is `Full`, so the game

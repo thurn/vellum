@@ -111,6 +111,9 @@ impl Ctx {
             Governed::AttackYouOrYourPlaneswalkers(attackers) => {
                 return self.attack_you_restriction(attackers, &who, rule.when);
             }
+            Governed::AttackItsOwner(attackers) => {
+                return format!("{} can't attack its owner", self.objects(attackers));
+            }
             // "You may choose not to untap this artifact during your untap step."
             Governed::UntapInUntapStep(objects) if rule.when == When::Optionally => {
                 return format!(
@@ -427,7 +430,8 @@ impl Ctx {
             }
             // "You may play lands from your graveyard." A library's lands are played from its
             // top: "You may play lands from the top of your library."
-            Governed::PlayLandsFrom(zone) => {
+            Governed::PlayLandsFrom(zone) | Governed::PlayMatchingLandsFrom { zone, .. } => {
+                let lands = self.played_lands(rule.what);
                 let place = match zone {
                     crate::Zone::Exile => "exile".to_owned(),
                     crate::Zone::Library => {
@@ -445,7 +449,7 @@ impl Ctx {
                         super::filters::zone_name(zone)
                     ),
                 };
-                return format!("{who} may play lands from {place}");
+                return format!("{who} may play {lands} from {place}");
             }
             // "You may cast creature spells from the top of your library."
             Governed::CastFromLibraryTop { spells, pay_life } => {
@@ -675,6 +679,7 @@ impl Ctx {
             | Governed::Attack(_)
             | Governed::AttackOrBlock(_)
             | Governed::AttackYouOrYourPlaneswalkers(_)
+            | Governed::AttackItsOwner(_)
             | Governed::ActivateAbilities { .. }
             | Governed::ActivateAbilitiesOf(_)
             | Governed::Counter(_)
@@ -696,6 +701,7 @@ impl Ctx {
             | Governed::ExtraLandPlays(_)
             | Governed::PayLifeFromLibrary
             | Governed::PlayLandsFrom(_)
+            | Governed::PlayMatchingLandsFrom { .. }
             | Governed::UntapDuringUntapStepOf { .. }
             | Governed::TriggersAgain { .. }
             | Governed::EnteringCausesNoTriggers(_)

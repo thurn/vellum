@@ -647,6 +647,10 @@ fn plays_library_top(def: &CardDef) -> bool {
             matches!(
                 rule.what,
                 Governed::PlayLandsFrom(CardZone::Library)
+                    | Governed::PlayMatchingLandsFrom {
+                        zone: CardZone::Library,
+                        ..
+                    }
                     | Governed::CastFromLibraryTop { .. }
                     | Governed::CastFromLibraryTopOnceEachTurn { .. }
                     | Governed::PlotFromLibraryTop
