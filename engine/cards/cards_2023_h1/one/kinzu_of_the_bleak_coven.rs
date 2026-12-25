@@ -7,6 +7,7 @@
 //! create a token that's a copy of that creature, except it's 1/1 and has toxic 1. (Players dealt
 //! combat damage by it also get a poison counter.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
