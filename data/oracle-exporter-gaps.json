@@ -3526,5 +3526,17 @@
     "card": "Wail of the Forgotten",
     "scenario": "generated 11: cast from hand with filter partners",
     "gap": "XMage asks the targeted opponent which card to discard for this mode of the modal spell. The exporter queues that discard where XMage does not look for it, so the choice has no answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bristlebud Farmer",
+    "scenario": "generated 27: sacrifice 1 of several on the battlefield",
+    "gap": "XMage asks which of two identical Foods to sacrifice and Vellum takes one without asking, so the exporter has no answer and XMage does not take the milled card the script names. Forge passes the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fomori Vault",
+    "scenario": "generated 25: activate ability 1 on the battlefield with extra artifacts of your own",
+    "gap": "XMage does not use the choice command the exporter writes for the card taken from the top of the library and reports it as a wrong choice command. Forge passes the scenario."
   }
 ]

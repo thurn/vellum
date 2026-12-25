@@ -2045,5 +2045,14 @@
       "amount",
       "twice"
     ]
+  },
+  "Loot, the Key to Everything": {
+    "reason": "wording",
+    "note": "The renderer writes the count in place of X and as \"until end of turn\" for \"this turn\", so the same number of top cards is exiled and they may be played for the same time.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
   }
 }
