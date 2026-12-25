@@ -69,6 +69,7 @@ was not found and fixed in the same session. Newest first.
   offered every face. The kind of spell is now part of the offer's terms
   (`CastTerms::spell`) and is read of each face. Guard: the scenarios of Kellan,
   the Kid and Omnispell Adept, and the card-mutant that drops the kind of spell.
+
 - **A Clone of Freestrider Commando entered with counters although mana was
   spent to cast it.** A spell records the mana spent on it only when something
   in the game reads it, and a Clone does not read it itself. The game's
