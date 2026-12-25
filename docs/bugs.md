@@ -7518,3 +7518,12 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/mana_riders.rs`, and the scenarios
   of Chromatic Lantern and Urborg in
   `engine/crates/vellum_cards/src/library/mana_riders.rs`.
+
+- A game crashed when an ability asked its controller to pay mana as it
+  resolved, such as Brass Man's upkeep cost, and they controlled an outlet such
+  as Ashnod's Altar while nothing else was on the stack. Listing what the outlet
+  could take read what the mana paid for from the spell on top of the stack.
+  `ways` in `engine/crates/vellum_rules/src/casting/outlets.rs` now takes it as
+  an argument, so the resolving payment passes its own. Guard:
+  `a_sacrifice_outlet_pays_while_nothing_else_is_on_the_stack` in
+  `engine/crates/vellum_cards/tests/outlet_while_resolving.rs`.

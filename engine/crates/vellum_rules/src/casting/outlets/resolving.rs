@@ -38,7 +38,7 @@ pub(super) fn activate_resolving<L: Layout>(
     let mut paid = Bitboard::EMPTY;
     let o = loop {
         let none = Bitboard::EMPTY;
-        let ways = ways(game.state, t, player, slot, ability, paid, none, paying);
+        let ways = ways(game.state, t, player, (slot, ability), paid, none, paying);
         if let Some((o, n)) = evidence::collecting(&ways) {
             let options = evidence::options(game.state, t, player, o, n, paid, remaining, keeps)?;
             let option = if let Some(option) = evidence::forced(options.as_slice(), greedy) {

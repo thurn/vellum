@@ -311,8 +311,7 @@ fn ways<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
-    slot: L::Slot,
-    ability: ObjectAbility,
+    (slot, ability): (L::Slot, ObjectAbility),
     paid: Bitboard<L::Slot>,
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
@@ -338,7 +337,7 @@ fn casting_ways<L: Layout>(
     // What the cost still has to move is no object of an outlet's either.
     let paying = Paying::entry(s, t, top(s), false);
     let exclude = paid_with_itself(s, t);
-    ways(s, t, c.player, slot, ability, paid, exclude, paying)
+    ways(s, t, c.player, (slot, ability), paid, exclude, paying)
 }
 
 /// The way that the objects in `paid` pay, all of them chosen; `None` while one is still to
