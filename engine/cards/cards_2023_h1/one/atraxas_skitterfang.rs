@@ -25,7 +25,7 @@ pub static CARD: CardDef = Printed::AtraxasSkitterfang
         )),
         Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You)).effect(
             &sequence(&[
-                may_pay_cost(you(), Cost::of_parts(&[CostPart::remove(CounterKind::Oil)])),
+                may(you(), &remove_counters(this(), CounterKind::Oil, 1)),
                 reflexive(if_you_do(), 2),
             ]),
         ),
