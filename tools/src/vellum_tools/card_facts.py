@@ -400,6 +400,7 @@ class Cards:
             replaced
             or sacrifice_tap_text(abilities, made)
             or restricted_life_text(abilities, made)
+            or granted_life_text(abilities, made)
         )
 
     def change_land_types(self) -> bool:
@@ -783,6 +784,22 @@ class Cards:
             )
             for choice in choices
         )
+
+    def skipped_enter_choice(self, card: str) -> str | None:
+        """XMage setup choice for a color or type prompt, or None."""
+        text = self.oracle.get(card, "")
+        if self.chooses_as_it_enters(card, "creature type") and "enters with" in text:
+            return "Brushwagg"
+        if self.chooses_as_it_enters(
+            card,
+            "color",
+            "creature type",
+            "planeswalker type",
+            "basic land type",
+            "card type",
+        ):
+            return "[choice_skip]"
+        return None
 
     def mode_chosen_as_it_enters(self, card: str) -> str | None:
         """The first of the two modes `card` chooses between as it enters, such as Barrensteppe

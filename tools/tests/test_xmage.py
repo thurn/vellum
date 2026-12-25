@@ -2480,6 +2480,7 @@ def test_a_copys_new_target_answers_xmages_change_question(
         ("Pithing Needle", "Black Lotus"),
         ("Painter's Servant", "[choice_skip]"),
         ("Cavern of Souls", "Kithkin"),
+        ("Banner of Kinship", "Brushwagg"),
     ],
 )
 def test_setup_answers_as_enters_choices_without_changing_the_game(
@@ -5154,3 +5155,17 @@ def test_a_search_names_a_card_that_is_also_a_face_down_permanent() -> None:
 def test_an_unanswered_surveil_at_the_end_is_unsupported() -> None:
     with pytest.raises(card_facts.Unsupported, match="unanswered surveil"):
         xmage_guards.refuse_unanswered_scry([position(purpose="surveil")])
+
+
+def test_setup_refuses_ixidron_on_the_battlefield() -> None:
+    setup: card_facts.Json = {
+        "players": [
+            {"battlefield": []},
+            {"battlefield": [{"card": "Ixidron"}]},
+        ]
+    }
+    oracle = {
+        "Ixidron": "As this creature enters, turn all other nontoken creatures face down."
+    }
+    with pytest.raises(xmage.Unsupported, match="face down"):
+        xmage_start.refuse_day_made_by_setup(setup, oracle)

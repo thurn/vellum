@@ -5,7 +5,7 @@
 //! {X}, {T}: Tap X target noncreature artifacts.
 //! {X}, {T}: Untap X target noncreature artifacts.
 // End of the generated card header.
-// Provisional (unread e7ab57bda76f, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -31,3 +31,17 @@ pub static CARD: CardDef = Printed::SynodArtificer
             .effect(&Effect::Untap(target())),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const ARTIFICER: &str = Card::SynodArtificer;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("activates with X = 0 when there are no noncreature artifacts")
+                .battlefield(P0, &[ARTIFICER])
+                .actions(&[ME.activates(ARTIFICER, 1), Resolve, ME.tapped(ARTIFICER, 1)]),
+        ];
+}

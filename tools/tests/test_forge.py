@@ -3237,3 +3237,81 @@ def test_forge_taps_for_the_mana_the_game_recorded(
     }
     result = played_in_forge(scenario, tmp_path, monkeypatch)
     assert result["status"] == "pass", result
+
+
+def test_forge_prefers_free_forest_tap_over_pay_life(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    scenario: Json = {
+        "card": "Nettletooth Djinn",
+        "name": "free forest tap over pay life",
+        "seed": 0,
+        "state": "turn=3\nactiveplayer=p0\nactivephase=MAIN1\np0life=20\np1life=20\n"
+        "p0hand=Nettletooth Djinn\n"
+        "p0battlefield=Yavimaya, Cradle of Growth;Nurturing Peatland;Forest;Forest\n"
+        "p0library=Island\np1library=Island",
+        "steps": [
+            {
+                "op": "cast",
+                "player": 0,
+                "card": "Nettletooth Djinn",
+                "taps": [
+                    {"card": "Nurturing Peatland", "color": "G", "restricted": False},
+                    {
+                        "card": "Yavimaya, Cradle of Growth",
+                        "color": "G",
+                        "restricted": False,
+                    },
+                    {"card": "Forest", "color": "G", "restricted": False},
+                    {"card": "Forest", "color": "G", "restricted": False},
+                ],
+                "turn": 3,
+                "phase": "MAIN1",
+                "empty_stack": True,
+            },
+            {"op": "resolve"},
+            {
+                "op": "assert",
+                "assertion": {"assert": "Life", "player": 0, "life": 20},
+            },
+        ],
+    }
+    result = played_in_forge(scenario, tmp_path, monkeypatch)
+    assert result["status"] == "pass", result
+
+
+def test_forge_plays_land_from_library_past_graveyard_copy(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    scenario: Json = {
+        "card": "Glarb, Calamity's Augur",
+        "name": "play land from library with copy in graveyard",
+        "seed": 0,
+        "state": "turn=3\nactiveplayer=p0\nactivephase=MAIN1\np0life=20\np1life=20\n"
+        "p0battlefield=Glarb, Calamity's Augur\n"
+        "p0graveyard=Island\n"
+        "p0library=Island;Island\np1library=Island",
+        "steps": [
+            {
+                "op": "play_land",
+                "player": 0,
+                "card": "Island",
+                "turn": 3,
+                "phase": "MAIN1",
+                "empty_stack": True,
+            },
+            {
+                "op": "assert",
+                "assertion": {
+                    "assert": "Controls",
+                    "player": 0,
+                    "card": "Island",
+                    "count": 1,
+                },
+            },
+        ],
+    }
+    result = played_in_forge(scenario, tmp_path, monkeypatch)
+    assert result["status"] == "pass", result

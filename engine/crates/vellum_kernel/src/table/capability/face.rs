@@ -6,8 +6,8 @@
 
 use vellum_card::definition::Shape;
 use vellum_card::{
-    Ability, AbilityKind, Behavior, CardDef, CostAction, CostPart, Designation, Draws, FACE_DOWN,
-    Face, Modification, Node, Objects, Replaced, Replacement, Rewrite, Subtype, Words, Zone,
+    Ability, AbilityKind, Behavior, CardDef, CostAction, CostPart, Designation, Draws, Face,
+    Modification, Node, Objects, Replaced, Replacement, Rewrite, Subtype, Words, Zone, FACE_DOWN,
 };
 
 use super::body::{body_capabilities, restriction_capabilities};
@@ -16,7 +16,7 @@ use super::facts::{
     is_counter_payment,
 };
 use super::keywords::{counter_capabilities, keyword_capabilities, keyword_grants};
-use super::{Capabilities, Capability, granted_trigger};
+use super::{granted_trigger, Capabilities, Capability};
 use crate::rule_changes::RuleKind;
 use crate::static_ability::Inputs;
 use crate::subtypes::SubtypeNumbers;
@@ -649,6 +649,8 @@ fn keyed_capabilities(keyword: vellum_card::CostKeyword) -> Capabilities {
 /// What a face's own conditions on when it can be cast read: "Cast this spell only ..." and
 /// "If ..., you may cast this spell as though it had flash".
 fn timing_capabilities(face: &Face) -> Capabilities {
+    use vellum_card::{Keywords, Modification, Objects};
+
     let read = |condition: Option<&vellum_card::Condition>, capability: Capability| {
         condition.map_or(Capabilities::NONE, |condition| {
             capability.bit() | facts_read_by_condition(condition)
@@ -659,9 +661,25 @@ fn timing_capabilities(face: &Face) -> Capabilities {
     } else {
         Capabilities::NONE
     };
+    let mut static_flash = Capabilities::NONE;
+    for layer in face.abilities.iter().filter_map(Ability::layer) {
+        let adds_flash = layer.affected == Objects::This
+            && layer
+                .modifications
+                .iter()
+                .any(|m| matches!(m, Modification::AddKeywords(k) if k.contains(Keywords::FLASH)));
+        if adds_flash {
+            static_flash |= Capability::FlashConditions.bit()
+                | layer
+                    .condition
+                    .as_ref()
+                    .map_or(Capabilities::NONE, facts_read_by_condition);
+        }
+    }
     legendary
         | read(face.cast_condition, Capability::CastConditions)
         | read(face.flash_if, Capability::FlashConditions)
+        | static_flash
 }
 
 /// The capabilities that come from a face's casting options, costs and permissions.

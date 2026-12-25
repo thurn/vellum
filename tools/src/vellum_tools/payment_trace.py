@@ -36,6 +36,7 @@ def payment_position(
     taps: Sequence[Sequence[str]],
     index: int,
     source: str | None = None,
+    paying_objects: Sequence[bool] | None = None,
 ) -> int | None:
     """Finds the trace position where a cast or activation pays its mana cost.
 
@@ -66,6 +67,12 @@ def payment_position(
                 actions[after]["action"] == "Answer"
                 and (
                     actions[after]["kind"] in (*CAST_CHOICES, "PaymentPlan")
+                    or (
+                        actions[after]["kind"] == "ChooseObject"
+                        and paying_objects is not None
+                        and after < len(paying_objects)
+                        and paying_objects[after]
+                    )
                     # A waterbend cost left to mana (CR 701.67a): no permanent is tapped.
                     or actions[after]["kind"] == "ManaPayment"
                     and cast(Json, actions[after]["pick"])["pick"] == "Done"
@@ -92,7 +99,12 @@ def paying_position(
     picked, which the harness taps as it answers that question.
     """
     taps = [cast(list[str], t.get("taps", [])) for t in trace]
-    at = payment_position(actions, taps, index)
+    at = payment_position(
+        actions,
+        taps,
+        index,
+        paying_objects=[bool(t.get("paying_objects")) for t in trace],
+    )
     if at is None:
         return None
     if trace[at].get("purpose") != "waterbend":

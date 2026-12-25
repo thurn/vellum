@@ -636,40 +636,30 @@ def battlefield_card(
         lines.append(
             f"sickAtStart(playerA, {who}, PhaseStep.{STEPS[start]}, {quoted});"
         )
-    if "enters, look at an opponent's hand" in cards.oracle.get(name, ""):
+    oracle = cards.oracle.get(name, "")
+    if "enters, look at an opponent's hand" in oracle:
         # XMage asks which opponent, then for an OK once their hand is seen.
         opponent = "PlayerB" if who == "playerA" else "PlayerA"
         lines.append(f"setChoice({who}, {java_string(opponent)});")
         lines.append(f"setChoice({who}, true);")
     if cards.chooses_as_it_enters(name, "card name", "nonland card name"):
         lines.append(f"setChoice({who}, {java_string(ANOTHER_CARD)});")
-    elif "cast a creature spell of the chosen type" in cards.oracle.get(name, ""):
+    elif "cast a creature spell of the chosen type" in oracle:
         # Vellum's setup chooses no type, which pays as a type no card names does: changelings.
         lines.append(f'setChoice({who}, "Kithkin");')  # As `creature_type` does.
-    elif cards.chooses_as_it_enters(
-        name,
-        "color",
-        "creature type",
-        "planeswalker type",
-        "basic land type",
-        "card type",
-    ):
-        lines.append(f'setChoice({who}, "[choice_skip]");')
+    elif choice := cards.skipped_enter_choice(name):
+        lines.append(f"setChoice({who}, {java_string(choice)});")
     elif mode := cards.mode_chosen_as_it_enters(name):
         # XMage asks for one of the two modes; Vellum's setup chooses neither, so the test
         # player forgets the answer before any mode can do something.
         lines.append(f"setChoice({who}, {java_string(mode)});")
         lines.append(f"clearModeAtStart({who}, {quoted});")
     elif cards.enters_as_copy(name):
-        # The scenario starts with the printed card already on the battlefield.
         lines.append(f"setChoice({who}, false);")
-    elif re.search(r"(?m)^Tribute \d+\b", cards.oracle.get(name, "")):
-        # XMage's setup asks the opponent for tribute; Vellum's gives only the scenario's counters.
+    elif re.search(r"(?m)^Tribute \d+\b", oracle):
         opponent = "playerB" if who == "playerA" else "playerA"
         lines.append(f"setChoice({opponent}, false);")
-    elif re.search(r"(?m)^Unleash\b", cards.oracle.get(name, "")):
-        # XMage's setup applies unleash and asks whether to add the counter; Vellum's puts the
-        # permanent with only the counters the scenario gives it.
+    elif re.search(r"(?m)^Unleash\b", oracle):
         lines.append(f"setChoice({who}, false);")
     if riot:
         # XMage applies riot as it places a setup permanent. Choose the counter so the creature

@@ -21,23 +21,44 @@ static A_DESERT: Condition = Condition::Compare(
 );
 
 pub static CARD: CardDef = Printed::ColossalRattlewurm
-    .flash_if(&A_DESERT)
     .keywords(Keywords::TRAMPLE)
-    .abilities(&[Ability::activated(Cost::of(
-        mana("{1}{G}"),
-        &[CostPart::This(CostAction::Exile)],
-    ))
-    .in_graveyard()
-    .effect(&search(
-        you(),
-        Filter::Subtype(Subtype::Desert),
-        Found::OntoBattlefieldTapped,
-    ))])
+    .abilities(&[
+        Ability::static_ability(&LayerSpec {
+            affected: this(),
+            condition: Some(A_DESERT),
+            modifications: &[Modification::AddKeywords(Keywords::FLASH)],
+        }),
+        Ability::activated(Cost::of(
+            mana("{1}{G}"),
+            &[CostPart::This(CostAction::Exile)],
+        ))
+        .in_graveyard()
+        .effect(&search(
+            you(),
+            Filter::Subtype(Subtype::Desert),
+            Found::OntoBattlefieldTapped,
+        )),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const WURM: &str = Card::ColossalRattlewurm;
+    const DESERT: &str = Card::LushOasis;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("has flash on the battlefield while you control a Desert")
+            .battlefield(P0, &[WURM, DESERT])
+            .actions(&[ME.controls(WURM, 1)]),
+        Scenario::new("has no flash on the battlefield without a Desert")
+            .battlefield(P0, &[WURM, Card::Forest])
+            .actions(&[ME.controls(WURM, 1)]),
+        Scenario::new("casts at instant speed while you control a Desert")
+            .at(2, P1, TurnStep::PrecombatMain)
+            .hand(P0, &[WURM])
+            .battlefield(P0, &[DESERT, Card::Forest, Card::Forest, Card::Forest])
+            .actions(&[ME.casts(WURM), Resolve, ME.controls(WURM, 1)]),
+    ];
 }

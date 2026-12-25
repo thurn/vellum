@@ -44,6 +44,7 @@ import forge.game.cost.CostExile;
 import forge.game.cost.CostForage;
 import forge.game.cost.CostPayment;
 import forge.game.cost.CostPayEnergy;
+import forge.game.cost.CostPayLife;
 import forge.game.cost.CostPart;
 import forge.game.cost.CostPartMana;
 import forge.game.cost.CostPartWithList;
@@ -1608,16 +1609,36 @@ public final class VellumForgeHarness {
         SpellAbility landPlay(Player player, JsonObject step) {
             // A permission can allow a land play from exile, including from another player's exile.
             // A static rule change can also allow a land play from a graveyard or the top of a
-            // library.
-            Card card = find(player, step.get("card").getAsString(), true,
-                    ZoneType.Hand, ZoneType.Exile, ZoneType.Graveyard, ZoneType.Library);
-            for (SpellAbility sa : card.getAllPossibleAbilities(player, true)) {
-                if (sa.isLandAbility() && sa.canPlay()) {
-                    sa.setActivatingPlayer(player);
-                    return sa;
+            // library. Check every matching card across zones so an unplayable copy in an earlier
+            // zone (such as an Island surveiled into the graveyard while Glarb plays one from the
+            // library) does not hide a playable one.
+            String name = step.get("card").getAsString();
+            Card found = null;
+            for (ZoneType zone : new ZoneType[] {
+                    ZoneType.Hand, ZoneType.Exile, ZoneType.Graveyard, ZoneType.Library}) {
+                for (Card card : game.getCardsIn(zone)) {
+                    if (!named(card, name)) {
+                        continue;
+                    }
+                    Player holder = zone == ZoneType.Battlefield ? card.getController() : card.getOwner();
+                    if (holder != player && zone != ZoneType.Exile) {
+                        continue;
+                    }
+                    if (found == null && holder == player) {
+                        found = card;
+                    }
+                    for (SpellAbility sa : card.getAllPossibleAbilities(player, true)) {
+                        if (sa.isLandAbility() && sa.canPlay()) {
+                            sa.setActivatingPlayer(player);
+                            return sa;
+                        }
+                    }
                 }
             }
-            throw new StepFailed("Forge offers no land play for " + card);
+            if (found == null) {
+                throw new StepFailed("p" + seat(player) + " has no " + name);
+            }
+            throw new StepFailed("Forge offers no land play for " + found);
         }
 
         /** Forge puts each spell on its own card state, with separate abilities for these casting modes. */
@@ -3721,47 +3742,54 @@ public final class VellumForgeHarness {
             // Cryptolith Rite's makes any color too, but Forge gives it only to the permanents it
             // applies to. So where no other ability makes the mana, one that sacrifices does.
             for (boolean sacrificing : made.has("sacrifice") ? new boolean[] {true} : new boolean[] {false, true}) {
-                Map.Entry<SpellAbility, String> other = null;
-                for (Map.Entry<SpellAbility, String> option : options) {
-                    SpellAbility ability = option.getKey();
-                    forge.game.spellability.AbilityManaPart part = ability.getManaPart();
-                    boolean sacrifice = ability.getPayCosts().getCostParts().stream()
-                            .anyMatch(cost -> cost instanceof CostSacrifice && cost.payCostFromSource());
-                    if (sacrifice != sacrificing) {
-                        continue;
-                    }
-                    // "Add {G} for each creature you control" with none adds nothing, while
-                    // the type another effect gives the land still adds {G}.
-                    if (forge.game.ability.AbilityUtils.calculateAmount(
-                            card, ability.getParamOrDefault("Amount", "1"), ability) == 0) {
-                        continue;
-                    }
-                    if (sacrifice && (ability.getPayCosts().getCostParts().size() != 2
-                            || !ability.getPayCosts().hasSpecificCostType(CostTap.class)
-                            || !ability.getParamOrDefault("Amount", "1").equals(made.has("amount") ? made.get("amount").getAsString() : "1"))) {
-                        continue;
-                    }
-                    boolean kind = Run.remembers(part) == restricted;
-                    // An ability that makes two of a color offers it as "U U".
-                    List<String> product = List.of(option.getValue().split(" "));
-                    boolean ofColor = product.stream().allMatch(color::equals);
-                    // "Add {R}{G}." offers "R G", and the trace names one of its colors.
-                    if (kind && !ofColor && other == null && product.contains(color)) {
-                        other = Map.entry(option.getKey(), color);
-                    }
-                    if (kind && (ofColor || part.isAnyMana() && !color.equals("C"))) {
-                        // Prefer the ability that makes as much mana as was recorded.
-                        if (!made.has("units")
-                                || part.getOrigProduced().split(" ").length == made.get("units").getAsInt()) {
-                            return Map.entry(option.getKey(), color);
+                // Prefer an ability that pays no life (such as a Forest tap from Yavimaya) over
+                // one that costs life (such as Nurturing Peatland's own {T}, Pay 1 life).
+                for (boolean payingLife : new boolean[] {false, true}) {
+                    Map.Entry<SpellAbility, String> other = null;
+                    for (Map.Entry<SpellAbility, String> option : options) {
+                        SpellAbility ability = option.getKey();
+                        forge.game.spellability.AbilityManaPart part = ability.getManaPart();
+                        boolean sacrifice = ability.getPayCosts().getCostParts().stream()
+                                .anyMatch(cost -> cost instanceof CostSacrifice && cost.payCostFromSource());
+                        if (sacrifice != sacrificing) {
+                            continue;
                         }
-                        if (other == null) {
+                        if (ability.getPayCosts().hasSpecificCostType(CostPayLife.class) != payingLife) {
+                            continue;
+                        }
+                        // "Add {G} for each creature you control" with none adds nothing, while
+                        // the type another effect gives the land still adds {G}.
+                        if (forge.game.ability.AbilityUtils.calculateAmount(
+                                card, ability.getParamOrDefault("Amount", "1"), ability) == 0) {
+                            continue;
+                        }
+                        if (sacrifice && (ability.getPayCosts().getCostParts().size() != 2
+                                || !ability.getPayCosts().hasSpecificCostType(CostTap.class)
+                                || !ability.getParamOrDefault("Amount", "1").equals(made.has("amount") ? made.get("amount").getAsString() : "1"))) {
+                            continue;
+                        }
+                        boolean kind = Run.remembers(part) == restricted;
+                        // An ability that makes two of a color offers it as "U U".
+                        List<String> product = List.of(option.getValue().split(" "));
+                        boolean ofColor = product.stream().allMatch(color::equals);
+                        // "Add {R}{G}." offers "R G", and the trace names one of its colors.
+                        if (kind && !ofColor && other == null && product.contains(color)) {
                             other = Map.entry(option.getKey(), color);
                         }
+                        if (kind && (ofColor || part.isAnyMana() && !color.equals("C"))) {
+                            // Prefer the ability that makes as much mana as was recorded.
+                            if (!made.has("units")
+                                    || part.getOrigProduced().split(" ").length == made.get("units").getAsInt()) {
+                                return Map.entry(option.getKey(), color);
+                            }
+                            if (other == null) {
+                                other = Map.entry(option.getKey(), color);
+                            }
+                        }
                     }
-                }
-                if (other != null) {
-                    return other;
+                    if (other != null) {
+                        return other;
+                    }
                 }
             }
             if (!made.has("sacrifice")) {

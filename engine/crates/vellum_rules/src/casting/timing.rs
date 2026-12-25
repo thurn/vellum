@@ -3,7 +3,10 @@
 //!
 //! Implements: CR 307.1
 
-use crate::card::{CastingOption, Castings, Face, FaceAbility, Keywords, ObjectAbility, Types};
+use crate::card::{
+    CastingOption, Castings, Face, FaceAbility, Keywords, Modification, ObjectAbility, Objects,
+    Types,
+};
 use crate::continuous::rule_change;
 use crate::definition::Definition;
 use crate::ids::Seat;
@@ -185,8 +188,9 @@ pub(crate) fn others_give_instant_speed<L: Layout>(
 
 /// Whether the card in `slot` may be cast as `face` as though it had flash, for what the face
 /// says of itself while its condition holds ("If there are three or more Lesson cards in your
-/// graveyard, you may cast this spell as though it had flash."), read in whatever zone it is
-/// cast from, or for the permanent that exiled the card and says so of it
+/// graveyard, you may cast this spell as though it had flash." or "Colossal Rattlewurm has
+/// flash as long as you control a Desert.", see CR 113.6b), read in whatever zone it is cast
+/// from, or for the permanent that exiled the card and says so of it
 /// ([`super::exiled::permission`]). Out of line: only a game with such a card comes here.
 #[cold]
 #[inline(never)]
@@ -199,5 +203,20 @@ fn flash_of_its_own<L: Layout>(
 ) -> bool {
     face.flash_if
         .is_some_and(|condition| crate::interpret::holds_for(s, t, slot, player, condition))
+        || face.abilities.iter().any(|ability| {
+            let Some(layer) = ability.layer() else {
+                return false;
+            };
+            layer.affected == Objects::This
+                && layer.modifications.iter().any(|modification| {
+                    matches!(
+                        modification,
+                        Modification::AddKeywords(keywords) if keywords.contains(Keywords::FLASH)
+                    )
+                })
+                && layer.condition.as_ref().is_none_or(|condition| {
+                    crate::interpret::holds_for(s, t, slot, player, condition)
+                })
+        })
         || super::exiled::permission(s, t, player, slot).is_some_and(|p| p.flash)
 }

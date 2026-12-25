@@ -31,6 +31,12 @@ def refuse_day_made_by_setup(setup: Json, oracle: Mapping[str, str]) -> None:
                 raise Unsupported(
                     f"{name} starts on the battlefield, which makes it day in XMage"
                 )
+            if "enters, turn all other nontoken creatures face down" in oracle.get(
+                name, ""
+            ):
+                raise Unsupported(
+                    f"{name} starts on the battlefield, which turns other creatures face down in XMage"
+                )
 
 
 def day_night_setup(setup: Json, first_turn: int) -> list[str]:

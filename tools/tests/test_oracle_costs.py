@@ -404,3 +404,48 @@ def test_setup_untaps_either_players_land_and_names_a_caverns_type() -> None:
 
     assert 'setChoice(playerA, "Kithkin");' in setup("Cavern")
     assert "untapAtStart(playerA, playerA" in setup("Thicket")
+
+
+def test_a_payment_names_unrestricted_pay_life_mana_abilities() -> None:
+    pay_life: Json = {
+        "kind": "Mana",
+        "cost": {
+            "parts": [
+                {"action": "Tap", "of": "This"},
+                {"action": "Life", "amount": 1},
+            ]
+        },
+        "produces": {"colors": ["Black"], "amount": 1},
+    }
+    facts = cards("Ifnir Deadlands", "{T}, Pay 1 life: Add {B}.", pay_life)
+    mana: list[Json] = [
+        {
+            "source": "Ifnir Deadlands",
+            "color": "Black",
+            "amount": 1,
+            "restricted": False,
+        }
+    ]
+    lines = Payments(facts).as_made_taps("playerA", "X", ["Ifnir Deadlands"], mana)
+    assert (
+        'tapSource(X, playerA, "Ifnir Deadlands", "{T}, Pay 1 life: Add {B}");' in lines
+    )
+
+
+def test_payment_position_steps_past_discard_cost_choice() -> None:
+    from vellum_tools.payment_trace import paying_position
+
+    actions: list[Json] = [
+        {"action": "Activate", "player": 0, "card": "Stalking Bloodsucker"},
+        {"action": "Answer", "player": 0, "kind": "ChooseObject"},
+        {"action": "Resolve"},
+    ]
+    trace: list[Json] = [
+        {"taps": [], "paying_objects": False},
+        {"taps": [], "paying_objects": True},
+        {"taps": ["Gateway Plaza", "Caves of Koilos"], "paying_objects": False},
+    ]
+    found = paying_position(actions, trace, 0)
+    assert found is not None
+    assert found[0] == 2
+    assert found[1]["taps"] == ["Gateway Plaza", "Caves of Koilos"]

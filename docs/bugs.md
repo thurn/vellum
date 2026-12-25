@@ -8084,3 +8084,17 @@ was not found and fixed in the same session. Newest first.
   now records only the result that counts. Guard:
   `a_long_chain_of_rolls_with_advantage_stays_in_play` in
   `engine/crates/vellum_rules_tests/tests/all/dice.rs`.
+
+- Colossal Rattlewurm lacked flash on the battlefield while its controller
+  controlled a Desert, because its definition used `Face::flash_if` (casting
+  permission only) instead of a static ability granting `Keywords::FLASH`, and
+  casting timing (`flash_of_its_own` in
+  `engine/crates/vellum_rules/src/casting/timing.rs`) did not check static
+  abilities that grant flash to `Objects::This`. `flash_of_its_own` and
+  `timing_capabilities` in
+  `engine/crates/vellum_kernel/src/table/capability/face.rs` now recognize
+  static abilities that grant `Keywords::FLASH` to `Objects::This`, and Colossal
+  Rattlewurm uses a conditional static ability. Guard: the battlefield and
+  instant-speed casting scenarios in
+  `engine/cards/cards_2024_h1/otj/colossal_rattlewurm.rs`, verified against
+  XMage and Forge.
