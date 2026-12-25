@@ -425,12 +425,12 @@ fn reads_triggering_object(ability: &Ability) -> bool {
                 Players::ControllerOf(Objects::TriggeredOn)
                     | Players::OwnerOf(Objects::TriggeredOn | Objects::TriggeredOnIn(_))
             ) | Node::Amount(
-                    Amount::Power(Objects::TriggeredOn | Objects::Carried)
-                        | Amount::Toughness(Objects::TriggeredOn)
-                        | Amount::ManaValue(Objects::TriggeredOn | Objects::Carried)
-                        | Amount::AllCounters(Objects::TriggeredOn)
-                        | Amount::Counters(Objects::TriggeredOn, _)
-                )
+                Amount::Power(Objects::TriggeredOn | Objects::Carried)
+                    | Amount::Toughness(Objects::TriggeredOn)
+                    | Amount::ManaValue(Objects::TriggeredOn | Objects::Carried)
+                    | Amount::AllCounters(Objects::TriggeredOn)
+                    | Amount::Counters(Objects::TriggeredOn, _)
+            )
         );
     });
     reads
