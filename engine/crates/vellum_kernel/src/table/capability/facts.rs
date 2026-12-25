@@ -339,6 +339,13 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::AttachedTo(Objects::TriggeredOn)) => {
             Capability::SameName.bit() | Capability::ReadsFormerAttachments.bit()
         }
+        // A filter that has a resolution's objects in it is read by the interpreter, and a target's
+        // is compared with its source as X.
+        Node::Filter(Filter::InCombatWith(..)) => {
+            Capability::SameName.bit()
+                | Capability::ManaValueAmount.bit()
+                | Capability::ReadsBlocks.bit()
+        }
         Node::Filter(
             Filter::SameNameAs(_)
             | Filter::AttachedTo(_)

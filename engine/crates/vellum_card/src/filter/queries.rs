@@ -83,6 +83,7 @@ impl Filter {
             | Filter::Named(_)
             | Filter::SameNameAs(_)
             | Filter::AttachedTo(_)
+            | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
@@ -175,6 +176,7 @@ impl Filter {
             | Filter::Named(_)
             | Filter::SameNameAs(_)
             | Filter::AttachedTo(_)
+            | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
@@ -247,6 +249,7 @@ impl Filter {
             | Filter::Named(_)
             | Filter::SameNameAs(_)
             | Filter::AttachedTo(_)
+            | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::Stat { .. }
@@ -295,6 +298,7 @@ impl Filter {
             Filter::SameNameAs(_)
             | Filter::OneOf(_)
             | Filter::AttachedTo(_)
+            | Filter::InCombatWith(..)
             | Filter::Chosen(ChosenKind::CardName) => true,
             Filter::Not(filter) => filter.compares_names(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
@@ -438,9 +442,10 @@ impl Filter {
             // A chosen name is offered and compared only by a resolution; every other chosen
             // value is remembered by the permanent too, and read where the filter is.
             Filter::Chosen(kind) => matches!(kind, ChosenKind::CardName),
-            Filter::SameNameAs(objects) | Filter::OneOf(objects) | Filter::AttachedTo(objects) => {
-                objects.needs_a_resolution()
-            }
+            Filter::SameNameAs(objects)
+            | Filter::OneOf(objects)
+            | Filter::AttachedTo(objects)
+            | Filter::InCombatWith(_, objects) => objects.needs_a_resolution(),
             Filter::Stat { value, .. } => match value {
                 StatValue::X | StatValue::XPlus(_) => true,
                 StatValue::Amount(amount) => amount.needs_a_resolution(),
@@ -540,6 +545,7 @@ impl Filter {
             | Filter::Named(_)
             | Filter::SameNameAs(_)
             | Filter::AttachedTo(_)
+            | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
@@ -624,6 +630,7 @@ impl Filter {
             | Filter::Named(_)
             | Filter::SameNameAs(_)
             | Filter::AttachedTo(_)
+            | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
@@ -711,6 +718,7 @@ impl Filter {
             | Filter::Named(_)
             | Filter::SameNameAs(_)
             | Filter::AttachedTo(_)
+            | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
@@ -798,6 +806,7 @@ impl Filter {
             | Filter::Named(_)
             | Filter::SameNameAs(_)
             | Filter::AttachedTo(_)
+            | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)

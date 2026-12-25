@@ -10,13 +10,13 @@
 //! The instruction and the condition apply rules that other modules own: choosing a card
 //! name (`vellum_kernel`'s table of names) and mill. A filter that compares names with an
 //! object the resolution names ([`Filter::SameNameAs`]), or asks for such an object itself
-//! ([`Filter::OneOf`]) or for what is attached to one ([`Filter::AttachedTo`]), is read here
-//! too.
+//! ([`Filter::OneOf`]), for what is attached to one ([`Filter::AttachedTo`]) or for what is in a
+//! block with one ([`Filter::InCombatWith`]), is read here too.
 //!
 //! Implements: none. It carries out rules that other modules implement.
 
 use vellum_card::StatValue;
-use vellum_card::{ChosenKind, Filter, Objects, Players, Words};
+use vellum_card::{ChosenKind, CombatSide, Filter, Objects, Players, Words};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
@@ -166,11 +166,33 @@ impl<L: Layout> Scene<'_, L> {
                     .is_some_and(|host| self.s.linked(LinkKind::WasAttachedTo, host).contains(slot))
     }
 
+    /// Whether the permanent in `slot` is on `side` of a block with one of `others`. The source
+    /// of the ability, and the object it triggered on, are read as they last were once they have
+    /// left the battlefield (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses
+    /// the object's last known information." Abu Ja'far's ability triggers as it dies, and still
+    /// finds what blocked it.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    fn is_in_combat_with(&self, side: CombatSide, others: Objects, slot: L::Slot) -> bool {
+        let this = self.s.object_ref(slot);
+        let with = |other| self.s.in_combat_with(this, side, other);
+        if others == Objects::This {
+            self.subject.of.source.is_some_and(with)
+        } else if others == Objects::TriggeredOn {
+            self.subject.info.object.is_some_and(with)
+        } else {
+            self.objects(others)
+                .any(|other| with(self.s.object_ref(other)))
+        }
+    }
+
+    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     fn passes_by_name(&self, filter: Filter, slot: L::Slot, words: &Words) -> bool {
         match filter {
             Filter::SameNameAs(others) => self.shares_a_name(slot, *others),
             Filter::OneOf(objects) => self.objects(*objects).contains(slot),
             Filter::AttachedTo(objects) => self.is_attached_to(*objects, slot),
+            Filter::InCombatWith(side, objects) => self.is_in_combat_with(side, *objects, slot),
             // "It" is the ability's source, even one that has left (see CR 113.7a).
             Filter::CrewedOrSaddledThisThisTurn => self.subject.of.source.is_some_and(|mount| {
                 let x = crate::filter::object_as_x(mount);

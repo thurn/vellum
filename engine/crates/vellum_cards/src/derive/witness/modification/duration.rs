@@ -41,7 +41,10 @@ fn has_eot_modify(ability: &Ability) -> bool {
 fn filter_has_blocking(filter: Filter) -> bool {
     let mut found = false;
     filter.walk(&mut |node| {
-        if matches!(node, Node::Filter(Filter::Blocking)) {
+        if matches!(
+            node,
+            Node::Filter(Filter::Blocking | Filter::InCombatWith(..))
+        ) {
             found = true;
         }
     });

@@ -54,6 +54,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face) -> bool {
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
@@ -152,6 +153,7 @@ pub(super) fn spell_has_chosen(
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)

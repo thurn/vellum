@@ -168,6 +168,11 @@ pub(super) fn combined<L: Layout>(
         Filter::SharesCreatureTypeWithThis => shares_creature_type(s, t, slot, x),
         // X is the ability's source as `super::object_as_x` writes it.
         Filter::CrewedOrSaddledThisThisTurn => s.mounted(slot, x),
+        // Only a resolution names another object, and its interpreter reads that itself.
+        Filter::InCombatWith(side, Objects::This) => {
+            s.in_combat_with_x(s.object_ref(slot), side, x)
+        }
+        Filter::InCombatWith(..) => false,
         Filter::NoAbilities => s.has_no_abilities(t, slot),
         Filter::HasActivatedAbility => s.has_activated_ability(t, slot),
         // X is the slot of the ability's source plus one, which a trigger's matcher passes.
@@ -527,6 +532,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::SharesColorWithThis => filter.matches(s, t, slot, you, words),

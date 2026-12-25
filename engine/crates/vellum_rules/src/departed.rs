@@ -11,14 +11,8 @@ use crate::layout::Layout;
 use crate::state::{LastKnown, ObjectRef, State};
 use crate::table::GameTable;
 
-/// Whether `filter` accepts a source that has left, in `slot` and as `row` says it last
-/// existed (see [CR 608.2h]): "if it's no longer in that zone, or if the effect has moved it
-/// from a public zone to a hidden zone, the effect uses the object's last known information."
-/// What a row does not keep is read from the card where it is now.
-///
-/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-#[cold]
-#[inline(never)]
+/// [`departed_matches_x`] with an X of 0, for a filter that reads none.
+#[inline]
 pub(crate) fn departed_matches<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -27,9 +21,29 @@ pub(crate) fn departed_matches<L: Layout>(
     you: Seat,
     words: &Words,
 ) -> bool {
+    departed_matches_x(s, t, filter, source, you, words, 0)
+}
+
+/// Whether `filter` accepts a source that has left, in `slot` and as `row` says it last
+/// existed (see [CR 608.2h]): "if it's no longer in that zone, or if the effect has moved it
+/// from a public zone to a hidden zone, the effect uses the object's last known information."
+/// What a row does not keep is read from the card where it is now.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+pub(crate) fn departed_matches_x<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    filter: Filter,
+    source: (L::Slot, &LastKnown<L>),
+    you: Seat,
+    words: &Words,
+    x: u32,
+) -> bool {
     let (slot, row) = source;
     let known = &row.derived;
-    let each = |&f: &Filter| departed_matches(s, t, f, source, you, words);
+    let each = |&f: &Filter| departed_matches_x(s, t, f, source, you, words, x);
     match filter {
         Filter::All(filters) => filters.iter().all(each),
         Filter::AnyOf(filters) => filters.iter().any(each),
@@ -38,6 +52,10 @@ pub(crate) fn departed_matches<L: Layout>(
         Filter::Token => row.is_token(),
         // The record names the source as it was when it dealt the damage.
         Filter::DealtDamageAsSourceThisTurn => s.was_damage_source(row.object()),
+        // "It", which the caller passes as X, remembers what it was in a block with.
+        Filter::InCombatWith(side, vellum_card::Objects::This) => {
+            s.in_combat_with_x(row.object(), side, x)
+        }
         // Kept only of what a cost sacrificed (`casting::parts::record_paid`).
         Filter::Modified => row.was_modified(),
         Filter::Whose(players) => crate::filter::is_for(players, known.controller, you),
@@ -68,6 +86,7 @@ pub(crate) fn departed_matches<L: Layout>(
         | Filter::SameNameAs(_)
         | Filter::OneOf(_)
         | Filter::AttachedTo(_)
+        | Filter::InCombatWith(..)
         | Filter::GreatestOfController(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::Stat { .. }

@@ -61,6 +61,7 @@ pub(in crate::derive) fn effect_openings(def: &'static CardDef) -> Vec<Opening> 
     super::damage::damage_openings(def, &mut out);
     super::library::library_openings(def, &mut out);
     super::regeneration::dies_destroy_shield_openings(def, &mut out);
+    super::blocks::openings(def, &mut out);
     out
 }
 
@@ -245,7 +246,12 @@ fn large_combat_target_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
         let (mut combat, mut flying) = (false, false);
         for target in ability.targets() {
             target.filter.walk(&mut |node| match node {
-                Node::Filter(Filter::Attacking | Filter::Blocking | Filter::Blocked) => {
+                Node::Filter(
+                    Filter::Attacking
+                    | Filter::Blocking
+                    | Filter::Blocked
+                    | Filter::InCombatWith(..),
+                ) => {
                     combat = true;
                 }
                 Node::Filter(Filter::Keywords(k)) if k.contains(Keywords::FLYING) => {

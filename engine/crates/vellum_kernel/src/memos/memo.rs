@@ -456,6 +456,17 @@ pub enum Memo<L: Layout = Small> {
     /// This card in exile was exiled to pay the cost of a craft ability (see CR 702.167c),
     /// beside the [`Memo::ExiledWith`] that names the permanent.
     CraftMaterial,
+    /// This creature was blocking the attacking creature the link names as that creature left
+    /// the battlefield ([`vellum_card::Filter::InCombatWith`]; see [CR 608.2h]): "if it's no
+    /// longer in that zone ... the effect uses the object's last known information." Written
+    /// only in a game with a card that asks ([`crate::Capability::ReadsBlocks`]), and removed at
+    /// cleanup.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    WasBlocking(Link<L>),
+    /// This creature was blocked by the creature the link names as that creature left the
+    /// battlefield, kept as [`Memo::WasBlocking`] is.
+    WasBlockedBy(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -511,6 +522,8 @@ impl<L: Layout> Memo<L> {
             | Memo::Mounted(_)
             | Memo::DamagedBy(_)
             | Memo::SoleTarget(_)
+            | Memo::WasBlocking(_)
+            | Memo::WasBlockedBy(_)
             | Memo::WasAttachedTo(_)
             | Memo::BuriedWith(_)
             | Memo::ReducedWith(_) => Kinds::CONVOKED,
@@ -558,6 +571,8 @@ impl<L: Layout> Memo<L> {
             | Memo::CrewedByKinds(_)
             | Memo::Mounted(_)
             | Memo::DamagedBy(_)
+            | Memo::WasBlocking(_)
+            | Memo::WasBlockedBy(_)
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
             | Memo::ManaSpentFrom(_, _)
@@ -676,6 +691,8 @@ impl<L: Layout> Memo<L> {
             | Memo::Mounted(_)
             | Memo::DamagedBy(_)
             | Memo::SoleTarget(_)
+            | Memo::WasBlocking(_)
+            | Memo::WasBlockedBy(_)
             | Memo::Modes(_)
             | Memo::ColorsSpent(_)
             | Memo::ManaSpent(_)
@@ -794,6 +811,8 @@ impl<L: Layout> Memo<L> {
             | Memo::Mounted(link)
             | Memo::DamagedBy(link)
             | Memo::SoleTarget(link)
+            | Memo::WasBlocking(link)
+            | Memo::WasBlockedBy(link)
             | Memo::CostAttackedPlaneswalker(link)
             | Memo::PairedWith(link)
             | Memo::ReducedWith(link) => Some(link.slot),

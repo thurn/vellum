@@ -913,6 +913,7 @@ mod annihilator;
 mod assignments;
 mod attack_cost;
 mod block_cost;
+mod block_partners;
 mod combat_roles;
 mod creature_planeswalkers;
 mod damage_assignment;

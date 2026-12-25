@@ -142,6 +142,7 @@ impl Ctx {
             | Filter::Suspected
             | Filter::GreatestOfController(..)
             | Filter::AttachedTo(_)
+            | Filter::InCombatWith(..)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::Saddled

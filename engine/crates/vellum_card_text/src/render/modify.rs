@@ -164,9 +164,11 @@ impl Ctx {
                 format!("control of {}", c.objects(objects))
             });
         }
-        let who = self.modified_objects(objects);
+        let in_block = self.each_in_block(objects);
+        let one_at_a_time = in_block.is_some();
+        let who = in_block.unwrap_or_else(|| self.modified_objects(objects));
         // "Other creatures" are said together, where "each other creature" is one at a time.
-        let plural = self.is_plural(objects)
+        let plural = !one_at_a_time && self.is_plural(objects)
             || (matches!(objects, Objects::Other(_))
                 && (who.starts_with("other ") || who.starts_with("all other ")));
         let becoming = becomes_one_thing(modifications);

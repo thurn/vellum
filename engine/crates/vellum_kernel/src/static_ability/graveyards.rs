@@ -261,6 +261,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Targets { .. }

@@ -26,6 +26,7 @@ use crate::{names, props};
 
 pub(in crate::derive) mod aggregates;
 mod aura;
+mod blocks;
 mod combat;
 pub(in crate::derive) mod crews;
 pub(in crate::derive) mod damage;

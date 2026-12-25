@@ -354,6 +354,8 @@ impl Ctx {
                 Kind::Source
             };
             let source = self.noun(matching.source, kind).plural(kind);
+            // "By creatures it's blocking".
+            let source = source.replacen("blocked by it", "it's blocking", 1);
             format!(" by {source}")
         };
         format!("prevent all {damage} that would be dealt to {to}{by}")

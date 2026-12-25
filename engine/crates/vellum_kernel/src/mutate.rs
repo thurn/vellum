@@ -573,6 +573,15 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Marks the layer results stale while a static ability on the battlefield asks which
+    /// creatures block which ([`Inputs::BLOCKS`]).
+    #[inline]
+    fn blocks_changed(&mut self) {
+        if self.layer_inputs.contains(Inputs::BLOCKS) {
+            self.flags.derived_dirty = true;
+        }
+    }
+
     /// Sets the target that a creature attacks (see [CR 506.2]): "that player, planeswalkers
     /// they control, and battles they protect may be attacked." When a planeswalker stops
     /// being attacked, set the target to [`AttackTarget::Removed`] (see [CR 506.4]): "A
@@ -624,6 +633,7 @@ impl<L: Layout> State<L> {
             unreachable!("a creature blocked that is not attacking");
         };
         *blocked = true;
+        self.blocks_changed();
         Ok(())
     }
 
@@ -655,6 +665,7 @@ impl<L: Layout> State<L> {
         self.forget_combat_bands(Some(slot));
         self.object_mut(slot).combat = CombatRole::None;
         self.attackers_changed();
+        self.blocks_changed();
         for i in 0..self.battlefield.len() {
             let other = self.battlefield.as_slice()[i];
             self.object_mut(other).combat.forget(slot);
@@ -674,6 +685,7 @@ impl<L: Layout> State<L> {
     pub fn end_combat(&mut self) {
         self.turn.attacked = false;
         self.attackers_changed();
+        self.blocks_changed();
         self.release_combat_control();
         self.forget_combat_bands(None);
         for i in 0..self.battlefield.len() {

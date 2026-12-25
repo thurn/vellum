@@ -178,7 +178,7 @@ fn attacking_or_blocking_target(ability: &Ability) -> Option<Filter> {
     let (mut attacking, mut blocking) = (false, false);
     target.filter.walk(&mut |node| match node {
         Node::Filter(Filter::Attacking) => attacking = true,
-        Node::Filter(Filter::Blocking) => blocking = true,
+        Node::Filter(Filter::Blocking | Filter::InCombatWith(..)) => blocking = true,
         _ => {}
     });
     (target.kind == TargetKind::Permanent && attacking && blocking).then_some(target.filter)

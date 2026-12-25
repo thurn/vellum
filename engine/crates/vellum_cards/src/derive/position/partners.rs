@@ -625,6 +625,7 @@ pub(in crate::derive) fn printed(
         | Filter::SharesNameWithAnother(_)
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::SharesColorWithThis
         | Filter::Chosen(_)

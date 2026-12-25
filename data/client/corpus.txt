@@ -58,6 +58,8 @@ abomination/blocking-a-white-creature-destroys-it-at-end-of-combat
 abomination/destroys-a-green-blocker-that-became-black-after-blocking
 abomination/removed-after-blocking-still-destroys-the-attacker
 abomination/s-destruction-can-be-regenerated
+abu-jafar/destroys-what-it-blocked-although-it-died-before-damage
+abu-jafar/spares-a-creature-that-was-removed-from-combat
 abundant-countryside/a-changeling-becomes-only-a-coward-until-the-turn-ends
 abundant-countryside/a-changeling-spell-qualifies-for-cavern-of-souls-mana-before-it-enters
 abundant-countryside/a-creature-payment-can-leave-abundant-countryside-untapped
@@ -1036,6 +1038,7 @@ batterskull/returns-to-its-owners-hand-and-its-germ-dies-pass
 batterskull/stops-main
 batterskull/stops-their-end
 batterskull/under-doubling-season-attaches-to-one-of-two-germs
+battle-scarred-goblin/kills-both-blockers-and-stays-blocked
 battlegrowth/generated-1-cast-from-hand
 battlegrowth/generated-1-cast-from-hand-0
 battlegrowth/generated-2-cast-from-hand

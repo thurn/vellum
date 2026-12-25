@@ -13,6 +13,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         Filter::Chosen(_)
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Targets { .. }
         | Filter::SharesColorWithThis
@@ -166,6 +167,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Targets { .. }

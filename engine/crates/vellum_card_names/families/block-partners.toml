@@ -1,0 +1,9 @@
+# Cards that ask which creatures are in a block with one creature: what is blocking it, and what
+# it was blocking or blocked by as it died. The other two are a removal spell for a creature in
+# combat and a shield that takes one out of it.
+cards = [
+    "Battle-Scarred Goblin",
+    "Abu Ja'far",
+    "Lightning Bolt",
+    "Reknit",
+]

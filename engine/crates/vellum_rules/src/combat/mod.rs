@@ -10,7 +10,7 @@
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{Keywords, Part, Prompt, Purpose, Types};
-use crate::continuous::{combat_rules, rule_change};
+use crate::continuous::{combat_rules, layers, rule_change};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::engine::{collapse, interchangeable};
 use crate::fixed::Full;
@@ -763,6 +763,9 @@ pub fn block_attacker<L: Layout>(
     if t.can(Capability::Banding) && !t.can(Capability::CombatRequirements) {
         banding::spread_block(s, blocker, attacker)?;
     }
+    // The next creature may block unasked, before the engine's loop refreshes: a static ability
+    // of "creatures blocking this creature" applies from this block on.
+    layers::refresh(s, t, sink)?;
     s.ask(Pending::DeclareBlockers {
         blocker: None,
         done,

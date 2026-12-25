@@ -67,6 +67,7 @@ impl Scope<'_> {
             | Filter::Named(_)
             | Filter::SameNameAs(_)
             | Filter::AttachedTo(_)
+            | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::Stat { .. }
@@ -141,7 +142,7 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
     }
     // Only the matcher of a permanent about to die passes the source that dealt the damage, as
     // X, so nothing else in the filter may read X.
-    if filter.reads_damaged_by()
+    if (filter.reads_damaged_by() || filter.reads_block())
         && (!matches!(
             (trigger.event, trigger.subject),
             (TriggerEvent::Dies, Subject::A(_) | Subject::Another(_))
@@ -149,10 +150,12 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
             || trigger.batched
             || filter.chosen_values() > 0
             || filter.stat_values() > 0
-            || filter.reads_spell_targets())
+            || filter.reads_spell_targets()
+            || filter.reads_block_of_another()
+            || (filter.reads_damaged_by() && filter.reads_block()))
     {
         return Err(Malformed::NotYet(
-            "a creature dealt damage by this in a trigger other than \"dies\"",
+            "a creature dealt damage by this or in a block with it in a trigger other than \"dies\"",
         ));
     }
     // The matchers of these events alone read a permanent that cannot have left, and nothing keeps
@@ -250,6 +253,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Stat { .. }

@@ -40,7 +40,6 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
-        | Amount::Blockers { .. }
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)

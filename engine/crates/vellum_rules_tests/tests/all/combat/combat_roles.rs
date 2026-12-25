@@ -24,8 +24,8 @@ static BLOCKING_CREATURE: TargetSpec = TargetSpec::permanent(Filter::All(&[
 ]));
 
 /// A land that taps to destroy target blocking creature, or to gain control of target
-/// creature until end of turn.
-static LAND: CardDef = vellum_card::card(
+/// creature until end of turn, or to destroy target creature.
+pub(super) static LAND: CardDef = vellum_card::card(
     "Test Combat Role Land",
     &[Face::EMPTY.types(Types::LAND).abilities(&[
         Ability::activated(Cost::TAP)
@@ -38,6 +38,9 @@ static LAND: CardDef = vellum_card::card(
                 &[Modification::Control],
                 Duration::EndOfTurn,
             )),
+        Ability::activated(Cost::TAP)
+            .target(&TargetSpec::creature())
+            .effect(&destroy(target())),
     ])],
 );
 
@@ -59,6 +62,17 @@ fn passes(g: &Game, filter: Filter, slot: Slot) -> bool {
 /// if there is one. The game stops at the active player's priority in `step`.
 fn combat(attacker: &str, blocker: Option<&str>, bystander: &str, step: TurnStep) -> Fight {
     let table = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK, DECK]).unwrap();
+    combat_of(table, attacker, blocker, bystander, step)
+}
+
+/// [`combat`] with the cards of `table`, whose decks hold [`LAND`].
+pub(super) fn combat_of(
+    table: GameTable,
+    attacker: &str,
+    blocker: Option<&str>,
+    bystander: &str,
+    step: TurnStep,
+) -> Fight {
     let mut g = Game::with_table(table, 1);
     let lands = [g.put(g.attacker, LAND.name), g.put(g.attacker, LAND.name)];
     let attacker = g.put(g.attacker, attacker);
@@ -96,18 +110,18 @@ fn pass_until(g: &mut Game, kind: DecisionKind) {
     g.expect(kind);
 }
 
-struct Fight {
-    g: Game,
+pub(super) struct Fight {
+    pub(super) g: Game,
     lands: [Slot; 2],
-    attacker: Slot,
-    blocker: Option<Slot>,
-    bystander: Slot,
+    pub(super) attacker: Slot,
+    pub(super) blocker: Option<Slot>,
+    pub(super) bystander: Slot,
 }
 
 impl Fight {
     /// Activates `ability` of an untapped land, targeting `slot`, and leaves it on the stack.
     /// The two lands are alike, so the priority decision offers one of them.
-    fn activate(&mut self, ability: u8, slot: Slot) {
+    pub(super) fn activate(&mut self, ability: u8, slot: Slot) {
         let d = self.g.expect(DecisionKind::Priority);
         let land = (options(&d).into_iter())
             .find_map(|opt| match opt {
@@ -132,7 +146,7 @@ impl Fight {
     }
 
     /// Passes priority until the stack is empty.
-    fn resolve_all(&mut self) {
+    pub(super) fn resolve_all(&mut self) {
         loop {
             self.g.expect(DecisionKind::Priority);
             if self.g.s.stack().is_empty() {

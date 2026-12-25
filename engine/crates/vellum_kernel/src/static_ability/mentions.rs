@@ -74,6 +74,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::SharesCreatureTypeWithThis
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Targets { .. }
@@ -149,12 +150,18 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Targets { .. }
         | Filter::InZone(_)
         | Filter::ManaCostHasX => false,
     }
+}
+
+/// Whether `filter` asks which creatures are in a block with one.
+pub(super) fn mentions_block(filter: Filter) -> bool {
+    filter.reads_block()
 }
 
 /// Whether `filter` asks if a permanent entered this turn.
@@ -230,6 +237,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Targets { .. }

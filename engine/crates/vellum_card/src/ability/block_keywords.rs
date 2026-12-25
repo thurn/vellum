@@ -5,7 +5,8 @@ use crate::characteristics::{Keywords, Types};
 use crate::continuous::{Duration, Governed, Modification, RuleChange, When};
 use crate::effect::build::{may, target};
 use crate::effect::{Amount, Effect, Objects, Players};
-use crate::filter::Filter;
+use crate::filter::{CombatSide, Filter};
+use crate::ids::Zone;
 use crate::target::TargetSpec;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
@@ -82,10 +83,16 @@ static BECOMES_BLOCKED: Trigger =
 pub const RAMPAGE_MOST: u8 = 6;
 
 /// "Each creature blocking it beyond the first" (CR 702.23a).
-static BLOCKERS_BEYOND_THE_FIRST: Amount = Amount::Blockers {
-    of: Objects::This,
-    beyond: 1,
-};
+static BLOCKERS_BEYOND_THE_FIRST: Amount = Amount::Difference(
+    &Amount::Count(&Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::InCombatWith(CombatSide::Blocking, &Objects::This),
+        ]),
+    }),
+    &Amount::Fixed(1),
+);
 
 /// Rampage's "+N/+N for each creature blocking it beyond the first", by N; the entry at 0 is
 /// never used.

@@ -6,7 +6,7 @@
 use super::{Candidate, Change, Damage, Key, affected};
 use crate::card::{Ability, AbilityKind, Replaced, Replacement, Rewrite};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
-use crate::departed::departed_matches;
+use crate::departed::departed_matches_x;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -127,7 +127,15 @@ fn accepts<L: Layout>(
             return false;
         }
     } else if matching.source != Filter::Any
-        && !accepts_source(s, t, matching.source, p.source, you, &words)
+        && !accepts_source_x(
+            s,
+            t,
+            matching.source,
+            p.source,
+            you,
+            &words,
+            it(s, matching, slot),
+        )
     {
         return false;
     }
@@ -157,8 +165,19 @@ fn accepts<L: Layout>(
     }
 }
 
-/// Whether `filter`, read for `you`, accepts `source` as a source of damage: as it last existed
-/// where it has left and a row says how ([`departed_matches`]), and otherwise where it is now.
+/// What the source filter of `matching`, an ability of the permanent in `slot`, reads as X: that
+/// permanent for "creatures blocking it" ([`Filter::InCombatWith`]), and nothing for any other.
+#[inline]
+fn it<L: Layout>(s: &State<L>, matching: &DamageMatch, slot: L::Slot) -> u32 {
+    if matching.source.reads_block() {
+        crate::filter::object_as_x(s.object_ref(slot))
+    } else {
+        0
+    }
+}
+
+/// [`accepts_source_x`] with an X of 0, for a filter that reads none.
+#[inline]
 pub(crate) fn accepts_source<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -167,12 +186,28 @@ pub(crate) fn accepts_source<L: Layout>(
     you: Seat,
     words: &Words,
 ) -> bool {
+    accepts_source_x(s, t, filter, source, you, words, 0)
+}
+
+/// Whether `filter`, read for `you`, accepts `source` as a source of damage: as it last existed
+/// where it has left and a row says how ([`departed_matches_x`]), and otherwise where it is now.
+/// `x` is what the filter reads as X: the permanent with the ability, for one that asks what is
+/// in a block with it.
+fn accepts_source_x<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    filter: Filter,
+    source: ObjectRef<L>,
+    you: Seat,
+    words: &Words,
+    x: u32,
+) -> bool {
     let row = (!s.is_current(source))
         .then(|| s.last_known(source))
         .flatten();
     match row {
-        Some(row) => departed_matches(s, t, filter, (source.slot, row), you, words),
-        None => filter.matches(s, t, source.slot, you, words),
+        Some(row) => departed_matches_x(s, t, filter, (source.slot, row), you, words, x),
+        None => filter.matches_x(s, t, source.slot, you, words, x),
     }
 }
 

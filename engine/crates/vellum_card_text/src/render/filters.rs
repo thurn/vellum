@@ -16,6 +16,7 @@ mod adventure;
 mod alternatives;
 mod card_types;
 mod combat;
+pub(super) use combat::are_blocking;
 mod divided;
 mod factored;
 mod modified;
@@ -389,6 +390,7 @@ impl Ctx {
                 let host = self.objects(*objects);
                 noun.suffix(format!("attached to {host}"));
             }
+            Filter::InCombatWith(side, objects) => noun.suffix(self.in_block(side, *objects)),
             // "With the greatest power among creatures that player controls".
             Filter::GreatestOfController(stat, types) => {
                 let stat = match stat {

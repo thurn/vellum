@@ -6,6 +6,7 @@ use crate::ability::Ability;
 use crate::characteristics::Keywords;
 use crate::continuous::Modification;
 use crate::definition::Face;
+use crate::effect::{Amount, Objects};
 
 /// Flanking's, bushido's, rampage's or provoke's whole ability as its keyword, with Oracle's reminder text when
 /// `reminder` is set: "Bushido 2 (Whenever this creature blocks or becomes blocked, it gets
@@ -86,15 +87,46 @@ impl Ctx {
     }
 }
 
-impl Ctx {
-    /// "Blocking it", with what [`crate::Amount::Blockers`] leaves out of its count: nothing,
-    /// " beyond the first" or " beyond the first two".
-    pub(super) fn blocking(&mut self, of: crate::effect::Objects, beyond: u8) -> String {
-        let of = self.objects(of);
-        match beyond {
-            0 => format!("blocking {of}"),
-            1 => format!("blocking {of} beyond the first"),
-            n => format!("blocking {of} beyond the first {}", super::words::number(n)),
-        }
+/// What a count leaves out of what it counts: "beyond the first" or "beyond the first two".
+pub(super) fn beyond(left_out: u8) -> String {
+    if left_out == 1 {
+        "beyond the first".to_owned()
+    } else {
+        format!("beyond the first {}", super::words::number(left_out))
     }
+}
+
+/// Power and toughness that each change by a number for each of the same objects.
+pub(super) struct ForEach {
+    /// How much each object changes power and toughness by.
+    pub(super) by: (u8, u8),
+    pub(super) objects: Objects,
+    /// How many of the objects change nothing: 1 for "beyond the first".
+    pub(super) left_out: u8,
+}
+
+/// The change by `power` and `toughness` as a number for each of the same objects, where the two
+/// numbers differ or some objects are left out: "+2/+1 for each creature blocking it" and "+1/+1
+/// for each creature blocking it beyond the first".
+pub(super) fn for_each(power: Amount, toughness: Amount) -> Option<ForEach> {
+    let side = |amount: Amount| {
+        let (by, counted) = if let Amount::Times(n, of) = amount {
+            (n, *of)
+        } else {
+            (1, amount)
+        };
+        match counted {
+            Amount::Count(objects) => Some((by, *objects, 0)),
+            Amount::Difference(Amount::Count(objects), &Amount::Fixed(n)) => {
+                Some((by, **objects, n))
+            }
+            _ => None,
+        }
+    };
+    let ((p, objects, left_out), (t, others, out)) = (side(power)?, side(toughness)?);
+    ((objects, left_out) == (others, out) && (p != t || left_out > 0)).then_some(ForEach {
+        by: (p, t),
+        objects,
+        left_out,
+    })
 }

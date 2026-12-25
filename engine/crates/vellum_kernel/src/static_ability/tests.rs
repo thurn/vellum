@@ -138,6 +138,26 @@ fn an_ability_that_asks_which_creatures_attack_reads_the_attackers() {
     }
 }
 
+/// "Creatures blocking or blocked by this creature have flying": the layers read which creatures
+/// block which, and nothing of the attackers a game without blocks would pay for.
+#[test]
+fn an_ability_that_asks_what_is_in_a_block_with_it_reads_the_blocks() {
+    static SPEC: LayerSpec = LayerSpec {
+        affected: Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::InCombatWith(vellum_card::CombatSide::Either, &Objects::This),
+        },
+        condition: None,
+        modifications: &[GAINS_FLYING],
+    };
+    static ABILITIES: &[vellum_card::Ability] = &[vellum_card::Ability::static_ability(&SPEC)];
+    assert_eq!(applied(&SPEC), Ok(()));
+    assert_eq!(
+        Inputs::of(&Face::EMPTY.abilities(ABILITIES)),
+        Inputs::BLOCKS
+    );
+}
+
 /// A creature that starts or stops attacking marks the layer results stale for the abilities
 /// that permanents have, granted ones among them, so an emblem's can't ask it.
 #[test]

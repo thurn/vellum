@@ -12,7 +12,9 @@ use crate::state::State;
 use crate::table::GameTable;
 
 use super::condition::inputs_read;
-use super::mentions::{mentions_attacking, mentions_counter, mentions_entered, mentions_tapped};
+use super::mentions::{
+    mentions_attacking, mentions_block, mentions_counter, mentions_entered, mentions_tapped,
+};
 use super::{
     GraveyardScope, HandScope, exiled_you_own, graveyard_cards, reads_counters, state_condition,
 };
@@ -95,6 +97,10 @@ impl Inputs {
     /// The number of cards in the controller's library, which an "as long as" compares: "as long
     /// as there are no cards in your library".
     pub const LIBRARY: Inputs = Inputs(4096);
+    /// Which creatures block which, which a filter asks
+    /// ([`vellum_card::Filter::InCombatWith`]): "creatures blocking or blocked by this creature
+    /// have lifelink".
+    pub const BLOCKS: Inputs = Inputs(8192);
 
     /// Both sets' inputs.
     #[inline]
@@ -246,6 +252,9 @@ impl Inputs {
         if reads_attackers(spec) {
             inputs = inputs.union(Inputs::ATTACKERS);
         }
+        if reads_blocks(spec) {
+            inputs = inputs.union(Inputs::BLOCKS);
+        }
         if reads_entries(spec) {
             inputs = inputs.union(Inputs::TURN);
         }
@@ -276,6 +285,19 @@ fn reads_attackers(spec: &vellum_card::LayerSpec) -> bool {
             .flat_map(|(power, toughness)| [power, toughness])
             .flatten()
             .any(|amount| amount_mentions(amount, mentions_attacking))
+}
+
+/// Whether the layers read which creatures block which as they apply `spec`: to find what it
+/// affects, for its "as long as" or for an amount.
+fn reads_blocks(spec: &vellum_card::LayerSpec) -> bool {
+    affected_mentions(spec.affected, mentions_block)
+        || (spec.condition.as_ref())
+            .is_some_and(|condition| inputs_read(condition).contains(Inputs::BLOCKS))
+        || (spec.modifications.iter())
+            .filter_map(|m| m.pt_amounts())
+            .flat_map(|(power, toughness)| [power, toughness])
+            .flatten()
+            .any(|amount| amount_mentions(amount, mentions_block))
 }
 
 /// Whether the layers read which permanents entered this turn as they apply `spec`: to find what
@@ -379,7 +401,6 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::Distinct(..)
             | Amount::Party(_)
             | Amount::Devoured(_)
-            | Amount::Blockers { .. }
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)
@@ -457,7 +478,6 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
-        | Amount::Blockers { .. }
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
@@ -519,7 +539,6 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
-        | Amount::Blockers { .. }
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
@@ -584,7 +603,6 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
-        | Amount::Blockers { .. }
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)

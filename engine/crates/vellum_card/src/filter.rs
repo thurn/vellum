@@ -351,9 +351,9 @@ pub enum Filter {
     /// A blocking creature ([CR 509.1g]): "Each chosen creature still controlled by the
     /// defending player becomes a blocking creature. ... It remains a blocking creature until
     /// it's removed from combat or the combat phase ends, whichever comes first."
-    /// Righteousness's "target blocking creature", Eiganjo, Seat of the Empire's "attacking or
-    /// blocking creature" (with [`Filter::Attacking`] in an [`Filter::AnyOf`]), and rampage's
-    /// "for each creature blocking it".
+    /// Righteousness's "target blocking creature" and Eiganjo, Seat of the Empire's "attacking or
+    /// blocking creature" (with [`Filter::Attacking`] in an [`Filter::AnyOf`]). A creature
+    /// blocking one creature in particular is [`Filter::InCombatWith`].
     ///
     /// [CR 509.1g]: https://yawgatog.com/resources/magic-rules/#R5091g
     Blocking,
@@ -536,16 +536,41 @@ pub enum Filter {
     ///
     /// [CR 700.6]: https://yawgatog.com/resources/magic-rules/#R7006
     Historic,
+    /// Is on this side of a block with one of these objects, as blockers were declared
+    /// ([CR 509.1a]): "The defending player chooses which creatures they control, if any, will
+    /// block. ... For each of the chosen creatures, the defending player chooses one creature for
+    /// it to block". Battle-Scarred Goblin's "each creature blocking it", Whip Vine's "target
+    /// creature with flying blocked by this creature" and Cromat's "target creature blocking or
+    /// blocked by Cromat" ([`CombatSide`]).
+    ///
+    /// The relation ends as either creature is removed from combat ([CR 506.4]): "A creature
+    /// that's removed from combat stops being an attacking, blocking, blocked, and/or unblocked
+    /// creature." When one of them leaves the battlefield instead, an ability that asks about it
+    /// reads what it was as it left ([CR 608.2h]): "if it's no longer in that zone ... the effect
+    /// uses the object's last known information." So Abu Ja'far, whose ability triggers as it
+    /// dies, destroys what was blocking it or blocked by it then, and spares a creature that had
+    /// already been removed from combat.
+    ///
+    /// A target, the subject of a "dies" trigger, the source of damage and a static ability read
+    /// it of [`crate::Objects::This`] alone. The instructions of a resolving spell or ability read
+    /// it of any object they name, as they read [`Filter::OneOf`] ([`Filter::compares_names`]).
+    ///
+    /// [CR 506.4]: https://yawgatog.com/resources/magic-rules/#R5064
+    /// [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    InCombatWith(CombatSide, &'static crate::Objects),
 }
 
 mod cast;
 mod colors;
+mod combat_side;
 mod crewed;
 mod damaged;
 mod last_known;
 mod queries;
 pub mod stat;
 
+pub use combat_side::CombatSide;
 pub use stat::{Stat, StatValue};
 
 // A `Filter` is held by value in slices of every card's targets and effects, so a variant that
