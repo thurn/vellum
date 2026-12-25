@@ -1,5 +1,8 @@
 //! Whether an instruction helps or harms what a target chose, read from the card vocabulary.
 
+mod counters;
+use counters::counter_tone;
+
 use super::{Effect, KeywordEffect, Objects, Players, Recipients};
 use crate::Face;
 use crate::Keywords;
@@ -779,29 +782,6 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CastFromAnyGraveyard { .. }
         | Governed::BlocksIfAble { .. }
         | Governed::AssignsCombatDamage { .. } => ToneAcc::None,
-    }
-}
-
-fn counter_tone(kind: CounterKind, removing: bool) -> ToneAcc {
-    let base = match kind.name() {
-        "-0/-1" | "-0/-2" | "-1/-0" | "-1/-1" | "-2/-1" | "-2/-2" | "blight" | "corruption"
-        | "death" | "decayed" | "depletion" | "despair" | "doom" | "dread" | "fade"
-        | "finality" | "pain" | "petrification" | "plague" | "poison" | "rad" | "rust"
-        | "slumber" | "stun" | "trap" | "void" => Some(TargetTone::Harmful),
-        "+1/+1" | "shield" | "loyalty" | "energy" | "experience" | "charge" | "divinity" => {
-            Some(TargetTone::Beneficial)
-        }
-        _ if kind.is_keyword() => Some(TargetTone::Beneficial),
-        _ => None,
-    };
-    match (base, removing) {
-        (Some(TargetTone::Harmful), false) | (Some(TargetTone::Beneficial), true) => {
-            ToneAcc::One(TargetTone::Harmful)
-        }
-        (Some(TargetTone::Beneficial), false) | (Some(TargetTone::Harmful), true) => {
-            ToneAcc::One(TargetTone::Beneficial)
-        }
-        (None, _) => ToneAcc::None,
     }
 }
 

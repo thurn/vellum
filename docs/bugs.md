@@ -80,6 +80,7 @@ was not found and fixed in the same session. Newest first.
   card every spell now records and carries them, as it does the total mana
   spent. Guard: none; the reader is found by the face being cast at two sites,
   and no type ties them to a reader that arrives by copying.
+
 - A game with Eater of Virtue would have crashed as soon as any effect removed
   abilities, such as Humility's. "The same is true for ... protection" is read
   of the exiled cards as its layer applies, by a function of its own
