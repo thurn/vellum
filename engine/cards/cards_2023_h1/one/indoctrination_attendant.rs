@@ -28,7 +28,7 @@ pub static CARD: CardDef = Printed::IndoctrinationAttendant
             sequence(&[
                 may_choose(
                     you(),
-                    Objects::Other(&cards_in(Zone::Battlefield, &you(), Filter::Any)),
+                    Objects::Other(&permanents(Filter::Whose(&Players::You))),
                     Prompt::new(Purpose::Choose)
                         .most(1)
                         .places(Place::Hand, Place::None),

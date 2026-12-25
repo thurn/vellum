@@ -4445,5 +4445,23 @@
     "card": "Gix's Command",
     "scenario": "generated 56: cast and on to the next upkeep from hand with regeneration shields",
     "gap": "XMage asks a TARGET prompt for Gix's Command's non-targeting modal choice on resolution that the exporter does not emit (Forge agrees with Vellum)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Indoctrination Attendant",
+    "scenario": "generated 13: play it from hand and defend with Phyrexian Mite Token",
+    "gap": "XMage treats returning another permanent as a cost paid inside the trigger and asks for it as a choice the exporter does not queue."
+  },
+  {
+    "oracle": "forge",
+    "card": "Indoctrination Attendant",
+    "scenario": "generated 13: play it from hand and defend with Phyrexian Mite Token",
+    "gap": "Forge does not ask the yes or no and then the permanent to return as Vellum does, so the script ends before its choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Karumonix, the Rat King",
+    "scenario": "generated 17: take the last of 5 cards looked at from hand",
+    "gap": "XMage is left with a queued target skip that it never asks for, so the script cannot end its choice of Rat cards as Vellum does."
   }
 ]
