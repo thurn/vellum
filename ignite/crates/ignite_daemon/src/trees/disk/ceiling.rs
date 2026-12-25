@@ -244,13 +244,13 @@ impl Pass {
         }
     }
 
-    /// Cleans every directory, whose outputs take `before` bytes, towards `target` bytes.
+    /// Cleans every directory, whose outputs take `before` bytes, towards `target` bytes
+    /// (`(before, target)`).
     fn clean<E: From<io::Error>>(
         self,
         dirs: &[PathBuf],
         used: &BTreeSet<PathBuf>,
-        before: u64,
-        target: u64,
+        (before, target): (u64, u64),
         size: Size,
         eviction: Eviction,
         before_delete: &mut impl FnMut() -> Result<(), E>,
@@ -384,8 +384,7 @@ pub(in crate::trees) fn clean<E: From<io::Error>>(
         let result = pass.clean(
             dirs,
             used,
-            before,
-            target,
+            (before, target),
             size,
             eviction,
             &mut before_delete,
@@ -427,7 +426,7 @@ pub(in crate::trees) fn reclaim(
         if before <= target {
             break;
         }
-        let result = pass.clean(dirs, used, before, target, size, eviction, &mut noop);
+        let result = pass.clean(dirs, used, (before, target), size, eviction, &mut noop);
         let after = size.measure(dirs)?;
         if after < before || !matches!(result, Ok(false)) {
             log(pass.label(), before.saturating_sub(after));
