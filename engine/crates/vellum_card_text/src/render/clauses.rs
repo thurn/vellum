@@ -284,6 +284,7 @@ impl Ctx {
         }
         let cast_trigger = self.trigger.is_some_and(|trigger| trigger.event.is_cast());
         let did = matches!(condition, Condition::Did);
+        let or_else = super::words::or_else(condition);
         // After a clause about another player, the outcome of a condition about a card says
         // who acts: "If a card with the chosen name was milled this way, you draw two cards."
         // "If they do, you create a Lander token": another player paid, so "you" is said.
@@ -346,7 +347,7 @@ impl Ctx {
         if let Some(otherwise) = otherwise {
             self.state_you = state_you;
             let mut more = self.effect(otherwise);
-            prefix(&mut more, "otherwise, ");
+            prefix(&mut more, or_else);
             clauses.extend(more);
         }
         self.state_you = false;

@@ -89,6 +89,7 @@ impl Ctx {
             Objects::ThisIn(_) => "this card".to_owned(),
             // The granting card names itself (see CR 201.5a).
             Objects::Granter => self.name.clone(),
+            Objects::ExiledWithThis if self.searches_into_exile() => "the exiled card".to_owned(),
             Objects::ExiledWithThis => self.exiled_with_this("it"),
             // Soulbond's "each of those creatures": the creature and the one it is paired with.
             Objects::Pair => "each of those creatures".to_owned(),
@@ -617,6 +618,10 @@ impl Ctx {
             // loses life equal to the discarded card's mana value".
             Amount::ManaValue(Objects::Those) if self.discarded == Some(false) => {
                 "the discarded card's mana value".to_owned()
+            }
+            // "If it's a creature card, you lose life equal to its mana value."
+            Amount::ManaValue(Objects::ExiledWithThis) if self.searches_into_exile() => {
+                "its mana value".to_owned()
             }
             Amount::ManaValue(objects) => {
                 format!("{} mana value", self.objects_possessive(objects))

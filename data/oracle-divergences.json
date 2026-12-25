@@ -1559,5 +1559,12 @@
     "scenario": "Seedglaive Mentor triggers for each player who controls it in one turn",
     "cr": "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): \"Whenever a game event or game state matches a triggered ability's trigger event, that ability automatically triggers. The ability doesn't do anything at this point.\"",
     "reason": "XMage's watcher counts every spell and ability that targets the creature in a turn, whoever controls it. The trigger event is \"the target of a spell or ability you control for the first time each turn\", so the first spell of the player who has regained the creature triggers it, though its earlier controller targeted it that turn too. XMage puts no second counter on it (Forge and Vellum agree)."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Creation of Avacyn",
+    "scenario": "The Creation of Avacyn returns a card its countered chapter left face down",
+    "cr": "CR 406.3a (https://yawgatog.com/resources/magic-rules/#R4063a): \"A card exiled face down has no characteristics, but the spell or ability that exiled it may allow it to be played from exile. Unless that card is being cast face down (see rule 708.4), the card is turned face up just before the player announces that they are playing the card (see rule 601.2).\"",
+    "reason": "Forge takes the card that is still face down in exile for a creature card and puts it onto the battlefield. It has no card types while face down, so chapter III puts it into its owner's hand. XMage agrees with Vellum."
   }
 ]

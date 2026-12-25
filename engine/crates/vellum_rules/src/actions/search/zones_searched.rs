@@ -5,7 +5,7 @@
 
 use vellum_card::{Amount, Found, Players, prompt};
 
-use super::found::exile_with_source;
+use super::found::{exile_face_down_with_source, exile_with_source};
 use super::placed::{exile_counting, shuffle_then_put_on_top, split};
 use super::{each_fills_a_place, searched};
 use crate::actions::{reveal, shuffle};
@@ -130,7 +130,7 @@ pub(crate) fn zones_instruction<L: Layout>(
             return exile_counting(game, (searcher, owner), library, cards, from);
         }
         Found::ExileFaceDown => {
-            zones::exile_face_down_by(game, searcher, cards, Reason::Effect)?;
+            exile_face_down_with_source(game, resolution, searcher, cards)?;
         }
         Found::IntoGraveyard => {
             zones::move_all_by(game, searcher, cards, Zone::Graveyard, Reason::Effect)?;

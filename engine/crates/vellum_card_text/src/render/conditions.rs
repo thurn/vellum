@@ -624,14 +624,12 @@ impl Ctx {
             Amount::Devoured(objects) if n == 1 && comparison == Comparison::AtLeast => {
                 Some(format!("{} devoured a creature", self.objects(objects)))
             }
-            // "If a card is exiled with Ugin's Labyrinth".
-            Amount::Count(Objects::ExiledWithThis)
-                if n == 1 && comparison == Comparison::AtLeast =>
+            Amount::Count(objects)
+                if n == 1
+                    && comparison == Comparison::AtLeast
+                    && let Some(said) = self.one_is_exiled_with_this(*objects) =>
             {
-                Some(format!(
-                    "a card is exiled with {}",
-                    self.objects(Objects::This)
-                ))
+                Some(said)
             }
             // "If two or more of those creatures are attacking you and/or planeswalkers you
             // control": of the attackers a declaration's trigger carries.

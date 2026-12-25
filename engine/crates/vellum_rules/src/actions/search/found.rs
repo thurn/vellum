@@ -60,6 +60,30 @@ pub(super) fn exile_with_source<L: Layout>(
     cards: Bitboard<L::Slot>,
 ) -> Result<(), Stop> {
     zones::move_all_by(game, player, cards, Zone::Exile, Reason::Effect)?;
+    link_exiled(game, resolution, cards)
+}
+
+/// [`Found::ExileFaceDown`]: the cards found are exiled face down, seen by the searcher alone
+/// (see CR 406.3), and linked to the ability's source as [`exile_with_source`] links them, so
+/// that "the exiled card" of its other abilities is this one.
+#[cold]
+#[inline(never)]
+pub(super) fn exile_face_down_with_source<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &Resolution<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+) -> Result<(), Stop> {
+    zones::exile_face_down_by(game, player, cards, Reason::Effect)?;
+    link_exiled(game, resolution, cards)
+}
+
+/// Links those of `cards` that reached exile to the source of the resolving ability.
+fn link_exiled<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &Resolution<'_, L>,
+    cards: Bitboard<L::Slot>,
+) -> Result<(), Stop> {
     if let Some(source) = resolution.source() {
         let exiled = cards & game.state.in_zone(Zone::Exile);
         linked::link(game, exiled, source, LinkKind::ExiledWith)?;

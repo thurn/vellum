@@ -258,6 +258,33 @@ impl Ctx {
         self.copies_of_exiled(previous, effect)
     }
 
+    /// "You may cast instant and sorcery spells from among them this turn without paying their mana
+    /// costs": those of the cards just moved that a filter accepts, each as its own spell.
+    pub(super) fn spells_from_among_them(
+        &mut self,
+        cards: Objects,
+        duration: crate::Duration,
+        terms: CastTerms,
+    ) -> Option<String> {
+        let Objects::Matching(&Objects::Those, filter) = cards else {
+            return None;
+        };
+        if duration != crate::Duration::EndOfTurn
+            || terms != CastTerms::PLAIN.free().worded_this_turn()
+        {
+            return None;
+        }
+        let spells = (self.noun(filter, Kind::Spell).plural(Kind::Spell)).replacen(
+            "instant or sorcery",
+            "instant and sorcery",
+            1,
+        );
+        self.may = true;
+        Some(format!(
+            "{spells} from among them this turn without paying their mana costs"
+        ))
+    }
+
     /// "For each of those cards, its owner may play it for as long as it remains exiled."
     pub(super) fn owner_may_play(objects: Objects, effect: &Effect) -> Option<String> {
         let Effect::PermitCast {

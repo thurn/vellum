@@ -1618,5 +1618,13 @@
       "many"
     ],
     "extra": []
+  },
+  "The Creation of Avacyn": {
+    "reason": "wording",
+    "note": "The renderer says \"put the exiled card into its owner's hand\" with no \"if you don't put it onto the battlefield\": a card that was put onto the battlefield is no longer exiled, so the instruction names only one that was not.",
+    "missing": [
+      "otherwise"
+    ],
+    "extra": []
   }
 }

@@ -283,8 +283,9 @@ impl Ctx {
         exiles.get() > 1
     }
 
-    /// Whether a search of the face exiles a card with this object ([`Found::ExileWithThis`]).
-    fn searches_into_exile(&self) -> bool {
+    /// Whether a search of the face exiles a card with this object ([`Found::ExileWithThis`],
+    /// or [`Found::ExileFaceDown`]).
+    pub(in crate::render) fn searches_into_exile(&self) -> bool {
         let mut abilities = self.face.into_iter().flat_map(|face| face.abilities);
         abilities.any(|ability| {
             matches!(ability.body(), crate::Behavior::Data(effect) if effect.any(&exiles_by_search))
@@ -793,10 +794,10 @@ fn exiles_by_search(instruction: &Effect) -> bool {
     matches!(
         instruction,
         Effect::Search {
-            found: Found::ExileWithThis,
+            found: Found::ExileWithThis | Found::ExileFaceDown,
             ..
         } | Effect::SearchZones {
-            found: Found::ExileWithThis,
+            found: Found::ExileWithThis | Found::ExileFaceDown,
             ..
         }
     )

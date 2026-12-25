@@ -1,9 +1,9 @@
-//! Who knows a card that was cloaked from a look or exiled face down. The oracles compare no
+//! Who knows a card that was cloaked from a look, exiled face down or turned face up in exile. The oracles compare no
 //! knowledge, so these are tests here and not scenarios of the rules library.
 
 use vellum_engine::{Seat, Slot, State, TurnStep, Zone};
 use vellum_scenario::prelude::{ME, Resolve, THEM, advance_to};
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario::{P0, P1, Permanent, Scenario};
 
 use crate::{CARDS, names, props};
 
@@ -90,4 +90,104 @@ fn only_their_controller_knows_the_cards_cloaked_from_a_look() {
         .filter(|&slot| s.object(slot).face().is_face_down())
         .collect();
     assert_eq!(known(&s, &cloaked), [(true, false); 2]);
+}
+
+/// The Creation of Avacyn's first chapter lets only the searcher see the card it exiles
+/// ([CR 406.3]): "that player may continue to look at that card until it leaves the exile zone".
+/// Once its second chapter has turned the card face up, every player sees it.
+///
+/// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
+#[test]
+fn every_player_knows_the_card_the_creation_of_avacyn_turned_up() {
+    const SAGA: Scenario = Scenario::setup()
+        .battlefield(P0, &[names::SWAMP; 3])
+        .hand(P0, &[names::THE_CREATION_OF_AVACYN])
+        .library(P0, &[CREATURE, names::PLAINS, names::PLAINS])
+        .library(P1, &[names::PLAINS; 2]);
+    const FOUND: Scenario = SAGA
+        .titled("The Creation of Avacyn exiles a card only its controller sees")
+        .actions(&[
+            ME.casts(names::THE_CREATION_OF_AVACYN),
+            Resolve,
+            Resolve,
+            ME.picks(CREATURE),
+            THEM.passes(),
+        ]);
+    const TURNED_UP: Scenario = SAGA
+        .titled("The Creation of Avacyn turns up a card every player sees")
+        .actions(&[
+            ME.casts(names::THE_CREATION_OF_AVACYN),
+            Resolve,
+            Resolve,
+            ME.picks(CREATURE),
+            advance_to(3, TurnStep::PrecombatMain),
+            Resolve,
+            ME.passes(),
+        ]);
+    let s = before_the_last_action(&FOUND);
+    assert_eq!(known(&s, &in_zone(&s, Zone::Exile)), [(true, false)]);
+    let s = before_the_last_action(&TURNED_UP);
+    assert_eq!(known(&s, &in_zone(&s, Zone::Exile)), [(true, true)]);
+}
+
+/// Proliferate puts the second lore counter on The Creation of Avacyn while its first chapter
+/// ability waits, so the card which that ability exiles is still face down as the third chapter
+/// puts the exiled cards onto the battlefield. It is an instant card ([CR 400.4a]): "If an instant
+/// or sorcery card would enter the battlefield, it remains in its previous zone." XMage can't
+/// play the scenario, and Forge does not put the instant into the hand, so it is no scenario of
+/// the rules library.
+///
+/// [CR 400.4a]: https://yawgatog.com/resources/magic-rules/#R4004a
+#[test]
+fn a_face_down_instant_stays_off_the_battlefield() {
+    const SCENARIO: Scenario =
+        Scenario::new("The Creation of Avacyn keeps a face-down instant off the battlefield")
+            .interaction(&[
+                names::LIGHTNING_BOLT,
+                names::STRIONIC_RESONATOR,
+                names::VOLT_CHARGE,
+            ])
+            .battlefield(P0, &[names::SWAMP; 5])
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(names::MOUNTAIN),
+                    Permanent::new(names::MOUNTAIN),
+                    Permanent::new(names::MOUNTAIN),
+                    Permanent::new(names::STRIONIC_RESONATOR),
+                ],
+            )
+            .hand(P0, &[names::THE_CREATION_OF_AVACYN, names::VOLT_CHARGE])
+            .library(
+                P0,
+                &[
+                    CREATURE,
+                    names::LIGHTNING_BOLT,
+                    names::PLAINS,
+                    names::PLAINS,
+                ],
+            )
+            .library(P1, &[names::PLAINS; 4])
+            .actions(&[
+                ME.casts(names::THE_CREATION_OF_AVACYN),
+                Resolve,
+                ME.activates(names::STRIONIC_RESONATOR, 0),
+                Resolve,
+                Resolve,
+                ME.picks(CREATURE),
+                ME.casts(names::VOLT_CHARGE),
+                ME.targets_player(THEM),
+                Resolve,
+                ME.picks_up_to(names::THE_CREATION_OF_AVACYN),
+                Resolve,
+                ME.life(18),
+                Resolve,
+                ME.picks(names::LIGHTNING_BOLT),
+                advance_to(3, TurnStep::PrecombatMain),
+                Resolve,
+                ME.yes(),
+                ME.controls(CREATURE, 1),
+                ME.has(Zone::Hand, names::LIGHTNING_BOLT, 1),
+            ]);
+    vellum_scenario::visit(&CARDS, &SCENARIO, |_, _, _| ()).unwrap();
 }

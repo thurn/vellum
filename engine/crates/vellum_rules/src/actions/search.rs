@@ -27,7 +27,7 @@ mod found;
 mod placed;
 mod zones_searched;
 
-use found::{exile_with_source, purpose};
+use found::{exile_face_down_with_source, exile_with_source, purpose};
 use placed::{by_type, shuffle_then_put_on_top, split};
 pub(crate) use zones_searched::zones_instruction;
 
@@ -395,7 +395,7 @@ pub(crate) fn instruction<L: Layout>(
             }
             Found::ExileWithThis => exile_with_source(game, resolution, player, cards)?,
             Found::ExileFaceDown => {
-                zones::exile_face_down_by(game, player, cards, Reason::Effect)?;
+                exile_face_down_with_source(game, resolution, player, cards)?;
             }
             Found::OnTopAfterShuffle | Found::RevealOnTopAfterShuffle => {
                 let show = (found == Found::RevealOnTopAfterShuffle).then_some(player);

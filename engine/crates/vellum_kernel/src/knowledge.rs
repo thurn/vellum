@@ -197,6 +197,21 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Turns the face-down card in `slot`, which is in exile, face up, as an effect of `by` says
+    /// ("Turn the exiled card face up."). It has its characteristics again, those of its front
+    /// face, and every player sees it from now on ([CR 406.3]): "Exiled cards are, by default,
+    /// kept face up and may be examined by any player at any time." It stays the same object, so
+    /// what refers to it still does.
+    ///
+    /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
+    pub fn turn_face_up_in_exile(&mut self, sink: &mut Sink<L>, by: Seat, slot: L::Slot) {
+        debug_assert_eq!(self.object(slot).zone, crate::state::Zone::Exile);
+        self.object_mut(slot).face = FaceIx::FRONT;
+        self.reveal(sink, by, slot);
+        // A static ability may count the cards in exile by what they are.
+        self.flags.derived_dirty = true;
+    }
+
     /// Gives each player back what they knew at an earlier moment, for
     /// [`State::resume_resolution`]. Returns the cards some player knew beyond that: what the
     /// earlier runs revealed, which chance must not count as revealed again ([`chance`]).

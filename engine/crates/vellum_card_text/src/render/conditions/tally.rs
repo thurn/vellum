@@ -231,6 +231,10 @@ impl Ctx {
                     whose(who, you)
                 )
             }
+            Tally::InstantsAndSorceriesCast => {
+                let cast = has_done(you, span, "cast", "cast");
+                format!("{who}{cast} {many} instant and/or sorcery spells {when}")
+            }
             Tally::CardsDrawn => {
                 let drew = has_done(you, span, "drew", "drawn");
                 format!("{who}{drew} {many} cards {when}")
@@ -358,6 +362,10 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
             has_done(you, span, "cast", "cast"),
             whose(who, you)
         ),
+        Tally::InstantsAndSorceriesCast => format!(
+            "{who}{} an instant or sorcery spell {when}",
+            has_done(you, span, "cast", "cast")
+        ),
         Tally::SpellsCastMatching(_) => format!(
             "{who}{} one of those spells {when}",
             has_done(you, span, "cast", "cast")
@@ -457,6 +465,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
     Some(match tally {
         Tally::SpellsCast => "cast a spell",
         Tally::SpellsCastFromHand => "cast a spell from hand",
+        Tally::InstantsAndSorceriesCast => "cast an instant or sorcery spell",
         Tally::CardsDrawn => "draw a card",
         Tally::AttackersDeclared => "attack",
         Tally::LifeLost => "lose life",

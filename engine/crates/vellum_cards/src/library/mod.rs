@@ -40,6 +40,7 @@ pub mod control_changes;
 pub mod copies;
 pub mod cost_took;
 pub mod costs;
+pub mod counted_casts_and_face_up_exiles;
 pub mod counter_clauses;
 pub mod counter_costs;
 pub mod counters;
@@ -265,6 +266,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     expend::BY_CARD,
     face_down::BY_CARD,
     cloaks_and_exiles::BY_CARD,
+    counted_casts_and_face_up_exiles::BY_CARD,
     first_of_turn::BY_CARD,
     first_time::BY_CARD,
     forage::BY_CARD,

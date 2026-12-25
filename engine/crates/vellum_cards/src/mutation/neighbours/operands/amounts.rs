@@ -471,9 +471,10 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 // A land that left, and a spell cast for its mana cost, from anywhere or of
                 // any kind.
                 Tally::NonlandsLeft => Some(Tally::PermanentsLeft),
-                Tally::SpellsWarped | Tally::SpellsCastFromHand | Tally::SpellsCastMatching(_) => {
-                    Some(Tally::SpellsCast)
-                }
+                Tally::SpellsWarped
+                | Tally::SpellsCastFromHand
+                | Tally::InstantsAndSorceriesCast
+                | Tally::SpellsCastMatching(_) => Some(Tally::SpellsCast),
                 // A permanent card that arrived in the graveyard, and one that left it.
                 Tally::CardsLeftGraveyard => Some(Tally::Descended),
                 // A creature that was exiled, or left for any zone, and one that died.

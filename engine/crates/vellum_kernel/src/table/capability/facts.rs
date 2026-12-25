@@ -405,7 +405,7 @@ fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
     }
     if matches!(
         tally,
-        Tally::SpellsCastFromHand | Tally::SpellsCastMatching(_)
+        Tally::SpellsCastFromHand | Tally::SpellsCastMatching(_) | Tally::InstantsAndSorceriesCast
     ) {
         return Capability::TracksSpellCasts.bit();
     }

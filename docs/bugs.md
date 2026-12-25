@@ -6896,3 +6896,11 @@ was not found and fixed in the same session. Newest first.
   `one_mana_is_left_beside_a_phyrexian_symbol_paid_with_life` and
   `one_mana_is_left_of_a_power_up_cost_in_the_turn_its_creature_entered` in
   `engine/crates/vellum_rules_tests/tests/all/reduced_costs.rs`.
+
+- An instant or sorcery card exiled face down could be put onto the battlefield,
+  because a face-down card in exile shows no card types to the test that keeps
+  such cards out. Only The Creation of Avacyn, written in the same change, can
+  meet one. `onto_battlefield` in `engine/crates/vellum_rules/src/zones/mod.rs`
+  now asks the card itself (`hides_instant_or_sorcery`). Guard:
+  `a_face_down_instant_stays_off_the_battlefield` in
+  `engine/crates/vellum_cards/src/tests/face_down.rs`.

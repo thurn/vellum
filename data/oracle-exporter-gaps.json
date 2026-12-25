@@ -2998,5 +2998,11 @@
     "card": "Thraben Charm",
     "scenario": "generated 11: cast from hand with a shield counter",
     "gap": "XMage asks for a target that the exporter has no answer to ('Missing TARGET def') when the charm's damage meets a shield counter."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ral, Monsoon Mage",
+    "scenario": "Ral's -8 lets a sorcery be cast for nothing and leaves the other cards exiled",
+    "gap": "The harness finds no castable spell for a card of the player's own that an effect lets them cast from exile without paying its mana cost, because Forge offers that cast as another spell of the card, which the harness takes only for an opponent's card."
   }
 ]
