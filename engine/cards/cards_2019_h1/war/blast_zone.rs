@@ -26,18 +26,16 @@ pub static CARD: CardDef = Printed::BlastZone
                 count: Amount::X,
             },
         ),
-        Ability::activated(Cost::of(
-            mana("{3}"),
-            &[CostPart::TAP, CostPart::SACRIFICE],
-        ))
-        .effect(&destroy(permanents(Filter::All(&[
-            nonland(),
-            Filter::stat(
-                Stat::ManaValue,
-                Comparison::Equal,
-                StatValue::Amount(&Amount::Counters(Objects::This, CounterKind::Charge)),
-            ),
-        ])))),
+        Ability::activated(Cost::of(mana("{3}"), &[CostPart::TAP, CostPart::SACRIFICE])).effect(
+            &destroy(permanents(Filter::All(&[
+                nonland(),
+                Filter::stat(
+                    Stat::ManaValue,
+                    Comparison::Equal,
+                    StatValue::Amount(&Amount::Counters(Objects::This, CounterKind::Charge)),
+                ),
+            ]))),
+        ),
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card();
