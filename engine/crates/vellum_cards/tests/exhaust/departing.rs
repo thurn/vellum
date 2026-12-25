@@ -8,7 +8,9 @@
 //! the ability's source in the other, so that both spend the same cards and mana, then the
 //! ability resolves alone and the two positions are compared.
 
-use vellum_card::{Ability, AbilityKind, Amount, CardDef, CounterKind, Effect, Node, Objects};
+use vellum_card::{
+    Ability, AbilityKind, Amount, CardDef, CounterKind, Effect, Node, Objects, Recipients,
+};
 use vellum_cards::{CARDS, derive, names};
 use vellum_engine::state::StackEntry;
 use vellum_engine::{DecisionKind, Number as _, Observation, Step, TurnStep, Zone};
@@ -134,6 +136,23 @@ fn deals_damage(ability: &Ability) -> bool {
     })
 }
 
+/// Whether the ability deals damage to its source, as "3 damage to itself" does. Only a source
+/// that is still there is dealt that damage, so what its lifelink gains correctly differs once
+/// it has left, even where the damage destroys it before the two positions are compared.
+fn damages_source(ability: &Ability) -> bool {
+    ability.data_effects().any(|effect| {
+        effect.any(&|instruction| {
+            matches!(
+                instruction,
+                Effect::DealDamage {
+                    to: Recipients::Permanents(Objects::This),
+                    ..
+                }
+            )
+        })
+    })
+}
+
 fn takes(def: &CardDef, ability: &Ability, variant: Variant) -> bool {
     // Graft moves a counter off its source, so it correctly does nothing once that has left.
     !ability.is_graft_move()
@@ -144,7 +163,9 @@ fn takes(def: &CardDef, ability: &Ability, variant: Variant) -> bool {
         && match variant {
             Variant::Reads => reads_source(ability) && !adds_counters_to_source(ability),
             Variant::Lifelink => {
-                def.front().types.contains(vellum_card::Types::CREATURE) && deals_damage(ability)
+                def.front().types.contains(vellum_card::Types::CREATURE)
+                    && deals_damage(ability)
+                    && !damages_source(ability)
             }
         }
 }

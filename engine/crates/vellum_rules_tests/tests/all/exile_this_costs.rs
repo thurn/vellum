@@ -93,13 +93,13 @@ fn a_modal_ability_needs_a_mode_with_a_legal_target() {
     assert!(offered(&mut g, activation(feather, 0)));
 }
 
+/// See CR 601.2g: "Mana abilities must be activated before costs are paid." Because the ability's
+/// cost only exiles the artifact and does not tap it, tapping it for `{C}` pays the `{1}` first.
 #[test]
 fn the_permanent_is_exiled_once_its_mana_is_paid() {
     let mut g = game();
     let vial = g.give(g.me, VIAL.name, Zone::Battlefield);
-    // Its own mana doesn't pay for the ability it is exiled for, as for a sacrifice.
-    assert!(!offered(&mut g, activation(vial, 1)));
-    g.give(g.me, LAND.name, Zone::Battlefield);
+    assert!(offered(&mut g, activation(vial, 1)));
     g.pick(activation(vial, 1));
     assert_eq!(g.s.object(vial).zone(), Zone::Exile);
     assert_eq!(g.s.stack().len(), 1);
