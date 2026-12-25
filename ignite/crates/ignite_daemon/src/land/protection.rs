@@ -305,10 +305,9 @@ impl Landing {
                     answered = ctx.clock.now();
                     other = ticket;
                 }
-                Ok(None) => return Ok(()),
                 // A hub that is restarting says nothing about the protected landing.
                 Err(_) if ctx.clock.now().seconds_since(answered) < PROTECTION_TTL_S => {}
-                Err(_) => return Ok(()),
+                Ok(None) | Err(_) => return Ok(()),
             }
         }
     }
