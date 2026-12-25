@@ -46,6 +46,14 @@ pub enum Lends {
     /// Every activated ability, including activated mana abilities and level up, and no
     /// static or triggered ability.
     Activated,
+    /// Every activated ability that is no mana ability: "all activated abilities of lands your
+    /// opponents control except mana abilities." The mana ability a basic land type gives a land
+    /// ([CR 305.6]) is not lent either. An ability that costs mana is still one unless it makes
+    /// mana ([CR 605.1a]). Sharkey, Tyrant of the Shire.
+    ///
+    /// [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056
+    /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
+    ActivatedNonMana,
     /// Every activated ability, as [`Lends::Activated`] says, and every triggered ability. An
     /// ability that names the card it is printed on means the permanent that has it
     /// ([CR 201.5]): "Text that refers to the object it’s on by name means just that particular
@@ -69,6 +77,11 @@ impl Lends {
     /// Whether triggered abilities are lent too.
     pub const fn triggered(self) -> bool {
         matches!(self, Lends::ActivatedAndTriggered)
+    }
+
+    /// Whether activated mana abilities are lent too.
+    pub const fn mana(self) -> bool {
+        !matches!(self, Lends::ActivatedNonMana)
     }
 
     /// Whether each ability lent can be activated only once each turn.

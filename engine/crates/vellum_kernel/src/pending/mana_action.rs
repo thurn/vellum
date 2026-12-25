@@ -19,7 +19,7 @@ pub enum ManaActionStart<L: Layout> {
     Casting(Casting<L>),
     ChangingColor(L::Slot, ObjectAbility),
     Outlet(L::Slot, ObjectAbility, OutletPaid<L>),
-    Price(L::Slot, ObjectAbility, ManaCost),
+    Price(L::Slot, ObjectAbility, ManaCost, u8),
     FacingUp(L::Slot, Cost, FaceUpPayment<L>),
     Companion(Seat, ManaCost),
     Attacking(ManaCost<L::Mana>),
@@ -45,7 +45,8 @@ impl<L: Layout> ManaActionStart<L> {
                 slot,
                 ability,
                 remaining,
-            } => Self::Price(slot, ability, remaining),
+                x,
+            } => Self::Price(slot, ability, remaining, x),
             Pending::TurningFaceUp {
                 slot,
                 cost,
@@ -107,10 +108,11 @@ impl<L: Layout> ManaActionStart<L> {
                 ability,
                 paid,
             },
-            &Self::Price(slot, ability, remaining) => Pending::ManaPrice {
+            &Self::Price(slot, ability, remaining, x) => Pending::ManaPrice {
                 slot,
                 ability,
                 remaining,
+                x,
             },
             Self::FacingUp(slot, cost, payment) => Pending::TurningFaceUp {
                 slot: *slot,
@@ -170,6 +172,8 @@ pub struct ManaProduction<L: Layout = Small> {
     /// The marks of the mana the ability's own terms add ([`crate::mana_memory::marks`]). None
     /// for the additions of other effects.
     pub marks: u8,
+    /// The X announced for the ability ([`vellum_card::Amount::X`]), 0 for a cost with no {X}.
+    pub x: u8,
 }
 
 /// A choice among the mana kinds an activated or triggered mana ability can add.

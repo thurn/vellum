@@ -9,7 +9,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::card::{Ability, ManaCost};
 use crate::casting::own_mana_cost;
-use crate::continuous::ability_cost;
+use crate::continuous::{ability_cost, rule_change};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
@@ -29,7 +29,9 @@ pub(super) fn before_reductions<L: Layout>(
     a: &Ability,
 ) -> ManaCost<u64> {
     let mut printed = own_mana_cost::of(s, t, entry.source().map(|o| o.slot), a);
-    if c.cost_choice().is_some() {
+    if c.pays_nothing() {
+        printed = ManaCost::NONE;
+    } else if c.cost_choice().is_some() {
         printed = super::super::cost_choice::with_ability_choice(a.cost(), c, printed);
     }
     if t.can(Capability::AbilityCostReduction)
@@ -252,6 +254,18 @@ pub(in crate::casting) fn lock_aimed_reduction<L: Layout>(
     Ok(())
 }
 
+/// Whether {0} is paid rather than the cost of `ability`, as `player` would activate it now
+/// ([`vellum_card::EquipRule::FirstIsFree`]).
+#[inline]
+pub fn activation_costs_nothing<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    ability: &Ability,
+) -> bool {
+    rule_change::first_equip_is_free(s, t, player, ability)
+}
+
 /// The effective mana cost of an activation before a value for X has been chosen: X stays a
 /// symbol, which the reductions leave.
 #[inline]
@@ -295,7 +309,9 @@ fn changed_mana<L: Layout>(
         cost = super::super::cost_choice::least_ability_cost(s, t, player, slot, ability, cost);
     }
     let reduces = t.can(Capability::AbilityCostReduction);
-    if reduces {
+    if reduces && rule_change::first_equip_is_free(s, t, player, ability) {
+        cost = ManaCost::NONE;
+    } else if reduces {
         cost = super::super::power_up::powered_up(s, t, slot, ability, cost);
     }
     if let Some((x, life)) = with {

@@ -203,6 +203,8 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CastOnceFromGraveyard { .. }
         | Governed::SpendAsAnyColor(_)
         | Governed::SpendAnyTypeToCast(_)
+        | Governed::SpendAnyTypeToActivate(_)
+        | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
         | Governed::PlayFromExile { .. }
         | Governed::LegendRule(_)

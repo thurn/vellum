@@ -554,6 +554,11 @@ impl Ctx {
                     self.objects(*on)
                 )
             }
+            // "X mana in any combination of colors", for the {X} of the ability's cost.
+            (Amount::X, [_, _, ..]) if !term.uniform => format!(
+                "X mana in any combination of {}",
+                combination::choices(&kinds)
+            ),
             // "X mana in any combination of {U} and/or {R}, where X is Vivi Ornitier's power".
             (other, [_, _, ..]) if !term.uniform => format!(
                 "X mana in any combination of {}, where X is {}",

@@ -17,9 +17,10 @@ use crate::state::{Derived, State};
 use crate::table::{
     Capability, GameTable, counted_removal, counted_term, is_bare_mana_price, is_consumed,
     is_consumed_with_mana_price, is_energy_price, is_life_price, is_tap_for_mana,
-    is_tap_with_mana_price, is_untap_with_mana_price, least_removed, removed_counter, reveal_mana,
+    is_tap_with_mana_price, is_untap_with_mana_price, removed_counter, reveal_mana,
 };
 
+use super::super::announced;
 use super::super::changes::{self, MatchingChanges, Product};
 use super::super::limits::ExhaustUse;
 use super::super::remembered::{self, Paying};
@@ -95,6 +96,8 @@ pub(in crate::mana) struct RichActivation<M> {
     /// Whether the source has another activation that removes more counters, and so makes more
     /// of the same mana for the same price: whether a cost is payable asks only that one.
     pub(super) fewer: bool,
+    /// The X announced for it, which its price and its terms count ([`super::super::announced`]).
+    pub(super) x: u8,
     /// The life and energy its cost takes.
     pub(in crate::mana) toll: Toll,
 }
@@ -296,6 +299,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             number: 0,
             spare: 0,
             fewer: false,
+            x: 0,
             toll: Toll::NONE,
         };
         if changes.can_replace() {
@@ -392,7 +396,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
                 &changes,
                 restricted,
                 rider,
-                0,
+                Numbers::default(),
                 &mut own,
             )?;
             if !own.is_empty() {
@@ -418,7 +422,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
                         &changes,
                         restricted,
                         rider,
-                        number,
+                        Numbers { number, x: 0 },
                         &mut own,
                     )?;
                 }
@@ -434,18 +438,20 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
         };
         let before = activations.len();
         for number in numbers {
-            eval_activation(
-                s,
-                t,
-                slot,
-                obj_ability,
-                a,
-                &changes,
-                restricted,
-                rider,
-                number,
-                activations,
-            )?;
+            for x in announced::in_payment(a, &changes) {
+                eval_activation(
+                    s,
+                    t,
+                    slot,
+                    obj_ability,
+                    a,
+                    &changes,
+                    restricted,
+                    rider,
+                    Numbers { number, x },
+                    activations,
+                )?;
+            }
         }
         has_restricted |= restricted && activations.len() != before;
     }
@@ -517,31 +523,12 @@ fn has_planned_cost(a: &Ability) -> bool {
         || is_energy_price(a)
 }
 
-/// [`RichActivation::spare`] and [`RichActivation::fewer`] of an activation of `a` that removes
-/// `number` counters: nothing for an ability that removes no number its controller says, or where
-/// an effect may replace its mana by how much of it there is.
-fn among_numbers<L: Layout>(
-    s: &State<L>,
-    slot: L::Slot,
-    a: &Ability,
-    changes: &MatchingChanges<L::Slot>,
+/// The numbers a payment chooses as it plans an activation: how many cards the cost reveals or
+/// counters it removes, and the X announced, each 0 for an ability that asks for none.
+#[derive(Clone, Copy, Default)]
+struct Numbers {
     number: u8,
-) -> (u64, bool) {
-    let Some(kind) = counted_removal(a) else {
-        return (0, false);
-    };
-    if changes.can_replace() {
-        return (0, false);
-    }
-    let counting = a.product().iter();
-    let each = counting.filter(|term| !matches!(term.amount, Amount::Fixed(_)));
-    let spare = if number > least_removed(a) {
-        each.count() as u64 * changes.multiplier.max(1)
-    } else {
-        0
-    };
-    let more = number < u8::MAX && s.counters_of(slot, kind).to_u64() > number.into();
-    (spare, more)
+    x: u8,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -554,7 +541,7 @@ fn eval_activation<L: Layout>(
     changes: &MatchingChanges<L::Slot>,
     restricted: bool,
     rider: bool,
-    number: u8,
+    Numbers { number, x }: Numbers,
     activations: &mut Vec<RichActivation<L::Mana>>,
 ) -> Result<(), Full> {
     if number == 0 && !has_planned_cost(a) {
@@ -569,6 +556,8 @@ fn eval_activation<L: Layout>(
             u64::from(n)
         } else if removal.is_some() {
             counted_term(term.amount, number.into())
+        } else if let Amount::X = term.amount {
+            u64::from(x)
         } else if number > 0
             && let Some(per_card) = reveal_mana(a)
         {
@@ -602,12 +591,8 @@ fn eval_activation<L: Layout>(
     if count == 0 {
         return Ok(());
     }
-    let mut price =
-        crate::continuous::ability_cost::reduced_mana(s, t, s.controller(slot), slot, a);
-    if crate::continuous::rule_change::spends_as_any_color(s, t, s.controller(slot), slot) {
-        price = price.as_any_color();
-    }
-    let (spare, fewer) = among_numbers(s, slot, a, changes, number);
+    let price = super::super::priority::mana_price(s, t, s.controller(slot), slot, a, x);
+    let (spare, fewer) = counted::among_numbers(s, slot, a, changes, number);
     let act = RichActivation {
         ability: Some(obj_ability),
         intrinsic: 0,
@@ -629,10 +614,13 @@ fn eval_activation<L: Layout>(
         number,
         spare,
         fewer,
-        // The cards it reveals, or the counters it removes, are found as the payment is planned.
+        x,
+        // The cards it reveals, or the counters it removes, are found as the payment is planned,
+        // which chooses X too.
         counted: number == 0
             && removal.is_none()
-            && (a.product().iter()).any(|term| !matches!(term.amount, Amount::Fixed(_))),
+            && (a.product().iter())
+                .any(|term| !matches!(term.amount, Amount::Fixed(_) | Amount::X)),
         toll: Toll::of(a),
     };
     let no_changes = MatchingChanges::default();
@@ -689,7 +677,10 @@ pub(super) fn total_now<L: Layout>(
         &changes,
         act.restricted,
         act.rider,
-        act.number,
+        Numbers {
+            number: act.number,
+            x: act.x,
+        },
         &mut now,
     )?;
     Ok(now

@@ -11,7 +11,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{
     Ability, Chosen, Cost, CostAction, CostPart, ManaColor, ManaCost, Measure, Words,
 };
-use crate::continuous::rule_change;
+use crate::continuous::rule_change::{self, SpendsToActivate};
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -19,7 +19,7 @@ use crate::layout::{Layout, Queue};
 use crate::mana::toll::Toll;
 use crate::mana::{self, Funds, Paying, Plans};
 use crate::replacement::event::Sink;
-use crate::state::{ObjectRef, RuleKind, StackEntry, StackItem, State, Zone};
+use crate::state::{Casting, ObjectRef, RuleKind, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
 
 use super::cost_choice::parts_payable;
@@ -113,15 +113,16 @@ impl<L: Layout> ActivationPayment<L> {
         t: &GameTable,
         entry: &StackEntry<L>,
         cost: PaymentCost<L>,
-        choice: Option<u8>,
+        c: &Casting<L>,
     ) -> Option<Self> {
         let StackItem::Activated { of, .. } = entry.item else {
             return None;
         };
-        if !needs_planner(t) {
+        // With {0} paid for the whole cost, only generic mana is left, which any mana pays.
+        if !needs_planner(t) || c.pays_nothing() {
             return None;
         }
-        Self::for_entry(s, t, entry, of.source?, cost, choice)
+        Self::for_entry(s, t, entry, of.source?, cost, c.cost_choice())
     }
 
     #[cold]
@@ -136,7 +137,7 @@ impl<L: Layout> ActivationPayment<L> {
     ) -> Option<Self> {
         let ability = entry.ability_in(t)?;
         let has_removal = takes_objects(t, ability.cost());
-        if !has_removal && (!has_rule(t) || !has_colored_symbols(cost)) {
+        if !has_removal && (!has_rule(t) || !has_symbols(cost)) {
             return None;
         }
         let mut payment = Self::new(
@@ -256,9 +257,11 @@ impl<L: Layout> ActivationPayment<L> {
     /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
     /// [CR 611.3b]: https://yawgatog.com/resources/magic-rules/#R6113b
     /// [CR 601.2g]: https://yawgatog.com/resources/magic-rules/#R6012g
-    fn permits(&self, s: &State<L>, t: &GameTable) -> bool {
-        s.permanent(self.source).is_some()
-            && rule_change::spends_as_any_color(s, t, self.player, self.source.slot)
+    fn spends(&self, s: &State<L>, t: &GameTable) -> SpendsToActivate {
+        if s.permanent(self.source).is_none() {
+            return SpendsToActivate::AsPrinted;
+        }
+        rule_change::spends_to_activate(s, t, self.player, self.source.slot)
     }
 
     fn matching_cost(
@@ -267,19 +270,20 @@ impl<L: Layout> ActivationPayment<L> {
         t: &GameTable,
         cost: PaymentCost<L>,
     ) -> Result<PaymentCost<L>, Full> {
-        if !self.permits(s, t) {
-            return Ok(cost);
+        let mut symbols = [L::Mana::ZERO; 6];
+        match self.spends(s, t) {
+            SpendsToActivate::AsPrinted => return Ok(cost),
+            SpendsToActivate::AnyColor => symbols[5] = cost.symbols[5],
+            SpendsToActivate::AnyType => {}
         }
-        let colored = i64::try_from(cost.payment_symbols() - cost.symbols[5].to_u64())
+        let any = i64::try_from(cost.payment_symbols() - symbols[5].to_u64())
             .map_err(|_| Full::here())?;
         let generic = cost
             .generic
             .to_i64()
-            .checked_add(colored)
+            .checked_add(any)
             .and_then(L::Mana::try_from_i64)
             .ok_or_else(Full::here)?;
-        let mut symbols = [L::Mana::ZERO; 6];
-        symbols[5] = cost.symbols[5];
         Ok(ManaCost {
             generic,
             symbols,
@@ -367,7 +371,7 @@ impl<L: Layout> ActivationPayment<L> {
                     })?;
                     Ok(self.other_costs_available(&after, t)
                         && (matched == cost
-                            || self.permits(&after, t)
+                            || self.spends(&after, t).is_changed()
                             || mana::amounts_pay(spent, cost)))
                 };
                 if taps_alone {
@@ -635,12 +639,15 @@ pub(super) fn has_rule(t: &GameTable) -> bool {
     !t.rules_of(RuleKind::SpendAsAnyColor).is_empty()
 }
 
-pub(super) fn has_colored_symbols(
+/// Whether `cost` has a symbol that a rule change may let mana of another kind pay: a colored or
+/// hybrid one, or a `{C}` ([`SpendsToActivate::AnyType`]).
+pub(super) fn has_symbols(
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
 ) -> bool {
     cost.hybrid.has_pairs()
         || cost.hybrid.has_monocolored()
-        || cost.symbols[..5]
+        || cost
+            .symbols
             .iter()
             .any(|&n| n != <_ as SymbolCount>::NO_SYMBOLS)
 }
@@ -665,7 +672,7 @@ pub(super) fn takes_objects(t: &GameTable, cost: &Cost) -> bool {
 /// An ability may need funding first when the objects it sacrifices can produce that mana.
 /// Chosen objects that pay a tap cost must still be untapped.
 pub(super) fn mana_before_parts(cost: &Cost) -> bool {
-    has_colored_symbols(cost.mana)
+    has_symbols(cost.mana)
         && (!cost.chooses()
             || matches!(
                 cost.measure(),

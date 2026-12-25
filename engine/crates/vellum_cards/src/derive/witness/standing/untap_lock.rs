@@ -22,7 +22,10 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
                 matches!(rule.what, Governed::UntapInUntapStep(Objects::AttachedTo))
             })
     });
-    if !locks {
+    // An Aura that has the creature lose a counter to untap: one with a counter to lose, and one
+    // with none, which stays tapped.
+    let counter = (front.grants.iter()).find_map(vellum_card::Ability::removes_to_untap);
+    if !locks && counter.is_none() {
         return;
     }
     let host = props::VANILLA.card;
@@ -43,6 +46,18 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
             opening.aim(P0, host);
             next_untap(&mut opening, LAST_TURN);
             out.push(opening);
+            if let Some(kind) = counter {
+                let mut opening =
+                    Opening::new(def, place, "enchant a tapped creature with counters");
+                let host = Permanent::new(host).tapped().counters(kind, 2);
+                board::add(&mut opening, def, P1, host);
+                opening
+                    .stimuli
+                    .push(Stimulus::Try(Action::cast(P0, def.name)));
+                opening.aim(P0, props::VANILLA.card);
+                next_untap(&mut opening, LAST_TURN);
+                out.push(opening);
+            }
         }
         // Only its controller's creature can be equipped, so their own next turn shows it.
         Place::Battlefield(FaceIx::FRONT) if !aura => {

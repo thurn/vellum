@@ -254,14 +254,40 @@ fn plans_mana(a: &Ability) -> bool {
         || a.limit() != Limit::None
 }
 
-/// Whether a mana ability costs a fixed mana price and {T}, with an optional sacrifice of
+/// The most X that a payment announces for a mana ability with {X} in its cost
+/// ([`announces_x`]): as many as the colored symbols of any printed cost, Progenitus's ten. At
+/// priority the ability's controller may announce more.
+pub const MOST_X_IN_PAYMENT: u8 = 10;
+
+/// Whether a mana ability has {X} in its mana price and adds an amount that X says, as "{X}, {T},
+/// Sacrifice this artifact: Add X mana in any combination of colors." does (see [CR 107.3a]). The mana
+/// solver plans one activation for each X up to [`MOST_X_IN_PAYMENT`], and at priority its
+/// controller announces it.
+///
+/// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+#[inline]
+pub fn announces_x(a: &Ability) -> bool {
+    // Tested apart, where it is inlined: few costs have an {X}.
+    a.cost().mana.x == 1 && adds_x(a)
+}
+
+fn adds_x(a: &Ability) -> bool {
+    use vellum_card::Amount;
+    a.kind() == AbilityKind::Mana
+        && (a.product().iter()).all(|term| matches!(term.amount, Amount::Fixed(_) | Amount::X))
+        && (a.product().iter()).any(|term| matches!(term.amount, Amount::X))
+        && a.after_mana().is_empty()
+}
+
+/// Whether a mana ability costs a mana price, fixed but for an {X} that says what it adds
+/// ([`announces_x`]), and {T}, with an optional sacrifice of
 /// its source, payment of life ([`mana_life`]) or exertion of its source, as "{R}, {T}, Exert this
 /// land: Add {R}{R}." says. The rich solver pays the price before tapping or sacrificing the
 /// source.
 pub fn is_tap_with_mana_price(a: &Ability) -> bool {
     a.kind() == AbilityKind::Mana
         && !a.cost().mana.is_zero()
-        && a.cost().mana.x == 0
+        && (a.cost().mana.x == 0 || announces_x(a))
         && (matches!(
             a.cost().parts(),
             [CostPart::TAP] | [CostPart::TAP, CostPart::EXERT] | [CostPart::EXERT, CostPart::TAP]
@@ -284,11 +310,14 @@ pub fn is_consumed_with_mana_price(a: &Ability) -> bool {
 
 /// Whether the mana solver reads `a` from the abilities a permanent has when a continuous effect
 /// grants it, apart from a plain {T} ability ([`is_simple`]): a mana price with {T}
-/// ([`is_tap_with_mana_price`]), as a station symbol gives "{G}, {T}: Add {G} for each creature
-/// you control." Its mana is unrestricted, and it does nothing more than add it: a restriction
+/// ([`is_tap_with_mana_price`]) with no {X}, as a station symbol gives "{G}, {T}: Add {G} for each
+/// creature you control." Its mana is unrestricted, and it does nothing more than add it: a restriction
 /// and a further instruction are found through the card that prints the ability.
 pub fn is_granted_with_mana_price(a: &Ability) -> bool {
-    is_tap_with_mana_price(a) && a.spend().is_none() && a.after_mana().is_empty()
+    is_tap_with_mana_price(a)
+        && a.cost().mana.x == 0
+        && a.spend().is_none()
+        && a.after_mana().is_empty()
 }
 
 /// Whether the mana solver reads `a`, a mana ability whose cost is {T} and a fixed payment of life

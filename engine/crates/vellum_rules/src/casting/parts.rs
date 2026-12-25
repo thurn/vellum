@@ -120,6 +120,9 @@ fn part_paid<L: Layout>(
     c: &Casting<L>,
     index: u8,
 ) -> Option<Paid> {
+    if c.pays_nothing() {
+        return None;
+    }
     let part = part_at(t, entry, index)?;
     Some(if matches!(part, CostPart::OneOf(_)) {
         super::cost_choice::paid_part(part, c).map_or(Paid::Mana, Paid::Part)

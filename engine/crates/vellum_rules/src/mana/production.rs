@@ -28,7 +28,7 @@ use super::toll::Toll;
 /// Pays the tap, any self-sacrifice, counter removal and life costs, then adds the product,
 /// asking for its kinds (see [CR 605.3b]): "Rather, it resolves immediately after it is
 /// activated." A cost that removes counters from the source may have no {T}
-/// ([`crate::table::removed_counter`]).
+/// ([`crate::table::removed_counter`]). `x` is the X announced for it, 0 for a cost with none.
 ///
 /// [CR 605.3b]: https://yawgatog.com/resources/magic-rules/#R6053b
 #[cold]
@@ -41,6 +41,7 @@ pub(super) fn activate_product<L: Layout>(
     permanent: Permanent<L>,
     ability: ObjectAbility,
     printed: &'static Ability,
+    x: u8,
 ) -> Result<(), Full> {
     let permanent = crate::zones::tokens::stack::split_permanent(s, sink, permanent)?;
     let slot = permanent.slot();
@@ -99,7 +100,7 @@ pub(super) fn activate_product<L: Layout>(
     if printed.consumes_permanent() {
         if terms
             .iter()
-            .any(|term| !matches!(term.amount, Amount::Fixed(_)))
+            .any(|term| !matches!(term.amount, Amount::Fixed(_) | Amount::X))
         {
             s.record_last_known(permanent)?;
         }
@@ -117,7 +118,8 @@ pub(super) fn activate_product<L: Layout>(
         *dst = L::Mana::try_from_u64(n).ok_or(Full::here())?;
     }
     let product = if changes.can_replace() {
-        let total = product_amount(s, t, source, player, terms, words, linked_colors, removed)?;
+        let numbers = (x, removed);
+        let total = product_amount(s, t, source, player, (terms, numbers), words, linked_colors)?;
         changes.choose(s, sink, player, total)?
     } else {
         changes::Product {
@@ -182,6 +184,7 @@ pub(super) fn activate_product<L: Layout>(
             tapped,
             restricted,
             marks,
+            x,
         },
         removed,
     )
@@ -274,32 +277,36 @@ pub(super) fn pay_cost_toll<L: Layout>(
     )
 }
 
-/// How much mana a term of `amount` makes, for an ability whose cost removed `removed` counters
-/// where its controller said how many.
+/// How much mana a term of `amount` makes, for a mana ability of `source` that `player` activated
+/// with `x` as its X, or whose cost removed `removed` counters where its controller said how many.
+#[inline]
 fn term_amount<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     (source, player): (ObjectRef<L>, Seat),
     amount: Amount,
+    (x, removed): (u8, Option<u64>),
     words: vellum_card::Words,
-    removed: Option<u64>,
 ) -> Result<L::Mana, Full> {
-    match removed {
-        Some(n) => L::Mana::try_from_u64(counted_term(amount, n)).ok_or(Full::here()),
-        None => crate::interpret::mana_product_amount(s, t, source, player, amount, words),
+    if let Amount::Fixed(n) = amount {
+        Ok(L::Mana::from(n))
+    } else if let Some(n) = removed {
+        L::Mana::try_from_u64(counted_term(amount, n)).ok_or(Full::here())
+    } else if let Amount::X = amount {
+        Ok(L::Mana::from(x))
+    } else {
+        crate::interpret::mana_product_amount(s, t, source, player, amount, words)
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 fn product_amount<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     source: ObjectRef<L>,
     player: Seat,
-    terms: &[vellum_card::Term],
+    (terms, numbers): (&[vellum_card::Term], (u8, Option<u64>)),
     words: vellum_card::Words,
     linked_colors: u8,
-    removed: Option<u64>,
 ) -> Result<u64, Full> {
     let mut total = 0u64;
     for term in terms {
@@ -316,7 +323,7 @@ fn product_amount<L: Layout>(
                 .map_or(0, |c| 1 << c.index()),
         };
         if kinds != 0 {
-            let amount = term_amount(s, t, (source, player), term.amount, words, removed)?;
+            let amount = term_amount(s, t, (source, player), term.amount, numbers, words)?;
             total = total.saturating_add(amount.to_u64());
         }
     }
@@ -338,11 +345,8 @@ fn continue_product<L: Layout>(
     let words = production.words;
     while let Some((term, later)) = production.terms.split_first() {
         production.terms = later;
-        let amount = if let Amount::Fixed(n) = term.amount {
-            L::Mana::from(n)
-        } else {
-            term_amount(s, t, (source, player), term.amount, words, removed)?
-        };
+        let numbers = (production.x, removed);
+        let amount = term_amount(s, t, (source, player), term.amount, numbers, words)?;
         if amount.is_zero() {
             continue;
         }
@@ -514,6 +518,7 @@ pub(super) fn add_fixed<L: Layout>(
         tapped,
         restricted,
         marks,
+        x: 0,
     };
     for &(color, amount) in made {
         // An outlet may add as much as a mana value of 0, which is no mana of any color.

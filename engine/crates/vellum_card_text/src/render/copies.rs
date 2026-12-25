@@ -375,11 +375,10 @@ impl Ctx {
                 | CopyChange::WithoutManaCost
                 | CopyChange::AddKeywords(_) => all,
             });
-        let the_copy = if count == Amount::Fixed(1) {
-            "the copy"
-        } else {
-            "the copies"
-        };
+        // "Copy any number of target ... spells. You may choose new targets for the copies."
+        let single = count == Amount::Fixed(1)
+            && !(matches!(spells, Objects::Target(_)) && self.is_plural(spells));
+        let the_copy = if single { "the copy" } else { "the copies" };
         let mut except = colors.map_or(String::new(), |colors| {
             let words = super::words::colors(colors);
             format!(
@@ -389,11 +388,7 @@ impl Ctx {
         });
         if without.contains(crate::Supertypes::LEGENDARY) {
             except.push_str(", except ");
-            except.push_str(if count == Amount::Fixed(1) {
-                "it"
-            } else {
-                "they"
-            });
+            except.push_str(if single { "it" } else { "they" });
             except.push_str(" isn't legendary if the spell is legendary");
         }
         for &change in changes {
@@ -402,7 +397,7 @@ impl Ctx {
                 CopyChange::AddKeywords(_) | CopyChange::WithSupertypes(_)
             ) {
                 except.push_str(", except ");
-                except.push_str(&self.copy_change(change, count != Amount::Fixed(1)));
+                except.push_str(&self.copy_change(change, !single));
             }
         }
         let rest = format!("{times}{except}");

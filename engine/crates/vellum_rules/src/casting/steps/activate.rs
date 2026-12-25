@@ -61,6 +61,8 @@ pub(crate) fn begin_activate<L: Layout>(
     if s.object(slot).zone() == Zone::Hand && !a.is_special_action() {
         parts::reveal_activation_source(s, sink, player, slot);
     }
+    let pays_nothing = rule_change::first_equip_is_free(s, t, player, a);
+    rule_change::equip_begun(s, t, player, a)?;
     let words = s.ability_words(t, slot, ability);
     let captured = s.capture_ability_words(words)?;
     s.put_on_stack_with_words(
@@ -79,7 +81,9 @@ pub(crate) fn begin_activate<L: Layout>(
         Some(captured),
     )?;
     let mana = own_mana_cost::of(s, t, Some(slot), a);
-    let step = if a.cost().announces_x() || mana.x > 0 {
+    let step = if pays_nothing {
+        CastStep::TargetCount
+    } else if a.cost().announces_x() || mana.x > 0 {
         CastStep::X
     } else if t.can(Capability::XTargets) && a.takes_x_from_cost() {
         CastStep::Reduced
@@ -92,6 +96,9 @@ pub(crate) fn begin_activate<L: Layout>(
         CastStep::TargetCount
     };
     let mut c = Casting::new(player, CastKind::Activation, step);
+    if pays_nothing {
+        c.pay_nothing();
+    }
     if t.can(Capability::AbilityCostReduction) {
         lock_activation_changes(s, t, slot, a, &mut c)?;
     }

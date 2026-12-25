@@ -30,13 +30,13 @@ impl Ctx {
             );
         }
         let which = match lent.which {
-            crate::Lends::Activated | crate::Lends::ActivatedOnceEachTurn => {
-                "all activated abilities"
-            }
+            crate::Lends::Activated
+            | crate::Lends::ActivatedNonMana
+            | crate::Lends::ActivatedOnceEachTurn => "all activated abilities",
             crate::Lends::ActivatedAndTriggered => "all activated and triggered abilities",
         };
         let kind = Kind::Card(None);
-        match lent.from {
+        let from = match lent.from {
             crate::LentFrom::ExiledWithThis(filter) => {
                 let cards = self.noun(filter, kind).plural(kind);
                 format!("{which} of all {cards} exiled with {}", self.this)
@@ -51,6 +51,11 @@ impl Ctx {
                 format!("{which} of {permanents}")
             }
             crate::LentFrom::LastChosen => format!("{which} of the last chosen card"),
+        };
+        if lent.which.mana() {
+            from
+        } else {
+            format!("{from} except mana abilities")
         }
     }
 }

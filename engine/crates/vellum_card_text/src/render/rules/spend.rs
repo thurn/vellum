@@ -46,6 +46,12 @@ impl Ctx {
         }
     }
 
+    /// "Mana of any type can be spent to activate Sharkey's abilities."
+    pub(super) fn spends_any_type_to_activate(&mut self, of: Objects) -> String {
+        let of = self.objects(of);
+        format!("mana of any type can be spent to activate {of}'s abilities")
+    }
+
     /// "If that mana is spent on a Dragon creature spell, it gains haste until end of turn."
     fn gained_as_spent(
         &mut self,

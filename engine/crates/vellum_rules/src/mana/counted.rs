@@ -5,7 +5,7 @@
 //!
 //! Implements: none. Pays the mana abilities that `mana::pay` implements.
 
-use vellum_card::{Ability, CostAction, CounterKind, Prompt, Purpose};
+use vellum_card::{Ability, Amount, CostAction, CounterKind, Prompt, Purpose};
 use vellum_kernel::UnsignedNumber as _;
 
 use crate::casting::affordable_x_options;
@@ -18,6 +18,7 @@ use crate::replacement::event::Sink;
 use crate::state::State;
 use crate::table::{counted_removal, least_removed};
 
+use super::changes::MatchingChanges;
 use super::sources::can_tap;
 
 /// How many counters an activation of `a` of the permanent in `slot` may remove, each number an
@@ -66,4 +67,31 @@ pub(super) fn ask<L: Layout>(
         unreachable!("a number among the numbers offered");
     };
     Ok(n)
+}
+
+/// `spare` and `fewer` ([`super::rich::RichActivation`]) of an activation of `a` that removes
+/// `number` counters: nothing for an ability that removes no number its controller says, or where
+/// an effect may replace its mana by how much of it there is.
+pub(super) fn among_numbers<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    a: &Ability,
+    changes: &MatchingChanges<L::Slot>,
+    number: u8,
+) -> (u64, bool) {
+    let Some(kind) = counted_removal(a) else {
+        return (0, false);
+    };
+    if changes.can_replace() {
+        return (0, false);
+    }
+    let counting = a.product().iter();
+    let each = counting.filter(|term| !matches!(term.amount, Amount::Fixed(_)));
+    let spare = if number > least_removed(a) {
+        each.count() as u64 * changes.multiplier.max(1)
+    } else {
+        0
+    };
+    let more = number < u8::MAX && s.counters_of(slot, kind).to_u64() > number.into();
+    (spare, more)
 }

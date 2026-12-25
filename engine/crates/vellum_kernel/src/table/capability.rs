@@ -734,10 +734,10 @@ vellum_card::bit_kinds! {
         /// ([`vellum_card::Ability::names_attached`]), so that permanent keeps its last-known
         /// information if it leaves while the ability waits ([`crate::State::departed_host`]).
         ReadsDepartedHost = 176,
-        /// A card has abilities that a creature dying caused trigger an additional time
-        /// ([`vellum_card::TriggerCause::CreatureDying`]), so what each dying creature was is
-        /// kept while an ability that triggers on its card in the graveyard is matched.
-        CreaturesDyingAgain = 177,
+        /// A card has abilities that a creature dying, or some permanent leaving, caused trigger an
+        /// additional time ([`vellum_card::Governed::asks_of_leaving`]), so what each was is kept
+        /// while an ability that triggers on its card where it went is matched.
+        LeavingCausesAgain = 177,
         /// A card asks who put a lore counter on a Saga this turn
         /// ([`Condition::PutCounterThisTurn`]), so the Saga and the cards exiled with it
         /// remember each such player for the turn ([`crate::Memo::LorePutBy`]).

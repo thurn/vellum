@@ -1979,5 +1979,12 @@
     "scenario": "The End takes no card with the name a renamed creature had lost",
     "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
     "reason": "Forge compares the cards with the exiled card's own name, Grizzly Bears, instead of the name Witness Protection had set for the permanent, so it exiles every Grizzly Bears. The permanent was last known as Legitimate Businessperson, its only name (CR 612.8). XMage leaves the cards alone, as Vellum does."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bewitching Leechcraft",
+    "scenario": "Two Bewitching Leechcrafts each take a counter before the creature untaps",
+    "cr": "CR 614.5 (https://yawgatog.com/resources/magic-rules/#R6145): \"A replacement effect doesn't invoke itself repeatedly; it gets only one opportunity to affect an event or any modified events that may replace that event.\"",
+    "reason": "Forge applies the ability of only one of the two Auras: it removes one counter and untaps the creature without asking the other ability about that untap. The untap that follows the first removal is a modified event, which the second ability has not had its one opportunity to replace, so it takes a second counter, as in Vellum and XMage."
   }
 ]

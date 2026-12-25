@@ -236,6 +236,13 @@ impl Ctx {
             (Replaced::DrawOfAny(players), Rewrite::Plus(n)) => {
                 return vec![self.replaced_draw_count(ability, players, n)];
             }
+            (Replaced::ThisUntapsInUntapStep, Rewrite::RemoveCounterToUntap(kind)) => {
+                let counter = super::words::with_article(&format!("{} counter", kind.name()));
+                vec![format!(
+                    "if {this} would untap during your untap step, remove {counter} from it \
+                     instead. If you do, untap it"
+                )]
+            }
             (Replaced::BeginTurn, Rewrite::MaySkipTurnToUntap) => vec![format!(
                 "if you would begin your turn while {this} is tapped, you may skip that turn instead. If you do, untap {this}"
             )],
@@ -295,6 +302,7 @@ impl Ctx {
                 | Replaced::DiscardedByOpponent
                 | Replaced::ThisPutInto(_)
                 | Replaced::BeginTurn
+                | Replaced::ThisUntapsInUntapStep
                 | Replaced::Damage(_)
                 | Replaced::DamageTo(_)
                 | Replaced::DamageToThis
@@ -310,6 +318,7 @@ impl Ctx {
                 | Rewrite::ToZoneWithCounter(..)
                 | Rewrite::ExileLinked
                 | Rewrite::MaySkipTurnToUntap
+                | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead
                 | Rewrite::Also
                 | Rewrite::Dredge(_)
@@ -571,6 +580,7 @@ impl Ctx {
             | Replaced::DiscardedByOpponent
             | Replaced::ThisPutInto(_)
             | Replaced::BeginTurn
+            | Replaced::ThisUntapsInUntapStep
             | Replaced::Damage(_)
             | Replaced::DamageTo(_)
             | Replaced::Mill(_)
@@ -795,6 +805,7 @@ impl Count {
             | Rewrite::EntersTappedUnlessPayLife(_)
             | Rewrite::EntersWithCounters(..)
             | Rewrite::MaySkipTurnToUntap
+            | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Instead
             | Rewrite::Also
             | Rewrite::Dredge(_)

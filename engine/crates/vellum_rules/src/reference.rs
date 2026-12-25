@@ -20,6 +20,7 @@
 use crate::bitboard::Bitboard;
 use crate::card::{AbilityKind, ManaCost};
 use crate::continuous::layers;
+use crate::continuous::rule_change::SpendsToActivate;
 use crate::filter::Evaluate;
 use crate::fixed::Fixed;
 use crate::ids::{Seat, SlotId};
@@ -450,11 +451,10 @@ fn check_ability_payments<L: Layout>(
         if s.controller(slot) != player {
             continue;
         }
-        let ref_any = reference_spends_as_any_color(s, t, player, slot);
-        let eng_any = crate::continuous::rule_change::spends_as_any_color(s, t, player, slot);
+        let spends = reference_spends_to_activate(s, t, player, slot);
         check(
-            eng_any == ref_any,
-            "spend-as-any-color disagrees with the reference",
+            crate::continuous::rule_change::spends_to_activate(s, t, player, slot) == spends,
+            "what mana pays for an activation disagrees with the reference",
             at,
         )?;
         for (_, a) in s.abilities(t, slot) {
@@ -465,7 +465,7 @@ fn check_ability_payments<L: Layout>(
                 x: 0,
                 ..a.cost().mana
             };
-            let cost = if ref_any { base.as_any_color() } else { base };
+            let cost = spends.matched(base);
             // Priced mana abilities pay only in sequence, as for a spell above.
             let expected = if rich {
                 match reference_sequences(s, t, player, cost) {
@@ -506,34 +506,44 @@ fn check_ability_payments<L: Layout>(
     Ok(())
 }
 
-/// Whether any permanent on the battlefield has a static ability letting `player` spend mana
-/// as though it were mana of any color to activate abilities of `source`, read directly from
-/// the permanents' abilities without [`State::rules_for`].
-fn reference_spends_as_any_color<L: Layout>(
+/// How the static abilities of the permanents on the battlefield let `player` spend mana to
+/// activate abilities of `source`, read directly from the permanents' abilities without
+/// [`State::rules_for`]: the widest that any of them says.
+fn reference_spends_to_activate<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     source: L::Slot,
-) -> bool {
+) -> SpendsToActivate {
     use crate::filter::Evaluate;
-    s.battlefield().iter().any(|&maker| {
+    let mut widest = SpendsToActivate::AsPrinted;
+    for &maker in s.battlefield() {
         let controller = s.controller(maker);
         let words = s.words_of(maker);
-        s.abilities(t, maker).any(|(_, a)| {
-            if a.kind() != AbilityKind::Static {
-                return false;
-            }
-            let Some(rule) = a.rule() else {
-                return false;
+        for (_, a) in s.abilities(t, maker) {
+            let Some(rule) = a.rule().filter(|_| a.kind() == AbilityKind::Static) else {
+                continue;
             };
-            let vellum_card::Governed::SpendAsAnyColor(filter) = rule.what else {
-                return false;
-            };
-            rule.when == vellum_card::When::AsUsual
-                && crate::filter::is_for(&rule.players, player, controller)
+            let says = if let vellum_card::Governed::SpendAsAnyColor(filter) = rule.what
                 && filter.matches(s, t, source, controller, &words)
-        })
-    })
+            {
+                SpendsToActivate::AnyColor
+            } else if let vellum_card::Governed::SpendAnyTypeToActivate(vellum_card::Objects::This) =
+                rule.what
+                && source == maker
+            {
+                SpendsToActivate::AnyType
+            } else {
+                continue;
+            };
+            if rule.when == vellum_card::When::AsUsual
+                && crate::filter::is_for(&rule.players, player, controller)
+            {
+                widest = widest.max(says);
+            }
+        }
+    }
+    widest
 }
 
 /// The most units of mana the reference matches: the debug builds of `next` and `apply` check

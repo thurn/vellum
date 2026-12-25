@@ -410,6 +410,14 @@ pub(super) fn triggers_again(
             }
             TriggerCause::Any
         }
+        // Of entering alone, and of leaving in any way at all.
+        TriggerCause::PermanentEnteringOrLeaving(filter) => {
+            for (name, filter) in filters(*filter) {
+                let cause = TriggerCause::PermanentEnteringOrLeaving(leak(filter));
+                add(format!("entering or leaving {name}"), sources, cause);
+            }
+            TriggerCause::PermanentEntering(filter)
+        }
         TriggerCause::CreatureDying | TriggerCause::CreatureAttacking => TriggerCause::Any,
     };
     add(format!("cause {other:?}"), sources, other);

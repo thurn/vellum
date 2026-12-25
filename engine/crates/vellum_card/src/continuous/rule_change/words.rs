@@ -1,7 +1,8 @@
 //! [`super::RuleChange::words`]'s phrases for the kinds of rule a card may change.
 
 use super::{
-    Assigns, BlockedBy, CrewPower, Governed, HandSize, PlayerRules, RuleChange, SpellCost, When,
+    Assigns, BlockedBy, CrewPower, EquipRule, Governed, HandSize, PlayerRules, RuleChange,
+    SpellCost, When,
 };
 use crate::characteristics::{Keywords, Types};
 use crate::filter::Filter;
@@ -243,6 +244,8 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CastOnceFromGraveyard { .. }
         | Governed::PlayFromExile { .. }
         | Governed::SpendAnyTypeToCast(_)
+        | Governed::SpendAnyTypeToActivate(_)
+        | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
         | Governed::SpendAsAnyColor(_)
         | Governed::LegendRule(_)
@@ -682,6 +685,15 @@ impl RuleChange {
             (Governed::SpendAsAnyColor(_), _) => {
                 "spending mana as though it were mana of any color to activate some abilities"
                     .to_owned()
+            }
+            (Governed::SpendAnyTypeToActivate(_), _) => {
+                "spending mana of any type to activate some abilities".to_owned()
+            }
+            (Governed::Equip(EquipRule::Timing), _) => {
+                "activating equip abilities at instant speed".to_owned()
+            }
+            (Governed::Equip(EquipRule::FirstIsFree), _) => {
+                "paying {0} for the first equip ability of each of their turns".to_owned()
             }
             (_, When::AsUsual) => "with a rule changed in no way".to_owned(),
             (_, When::Optionally) => "with a rule they may choose not to follow".to_owned(),

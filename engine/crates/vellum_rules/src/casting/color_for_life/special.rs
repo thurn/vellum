@@ -143,6 +143,7 @@ fn choices<L: Layout>(
             slot,
             ability,
             cost,
+            ..
         } => {
             let (paying, kept) = mana::price_terms(s, t, player, slot, ability);
             let beside = paying.owes();
@@ -257,9 +258,10 @@ pub(crate) fn perform<L: Layout>(
             slot,
             ability,
             cost,
+            x,
         } => {
             let permanent = s.permanent_at(slot).expect("the mana source asked about");
-            mana::pay_price(s, t, sink, permanent, ability, paid.left_of(cost))
+            mana::pay_price(s, t, sink, permanent, ability, paid.left_of(cost), x)
         }
     }
 }

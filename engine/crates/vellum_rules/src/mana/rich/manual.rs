@@ -194,10 +194,7 @@ pub(in crate::mana) fn manual_pay_extra<
             }
         }
         let least = least.unwrap_or(1);
-        let removal = (s.abilities(t, slot))
-            .find(|&(id, _)| id == ability)
-            .and_then(|(_, a)| crate::table::counted_removal(a));
-        number = if let Some(kind) = removal {
+        number = if let Some(kind) = removal_of(s, t, slot, ability) {
             // The planner counts no more than a byte holds, and `least` is among its numbers.
             let n = super::super::counted::ask(s, sink, player, slot, kind, least.into())?;
             u8::try_from(vellum_kernel::UnsignedNumber::to_u64(n)).map_err(|_| Full::here())?
@@ -205,7 +202,17 @@ pub(in crate::mana) fn manual_pay_extra<
             super::super::reveal::reveal_picked(s, t, sink, player, slot, ability, least)?
         };
     }
-    let mut activations = of_ability.filter(|a| a.number == number);
+    // The payment announces the least X that leaves the rest payable.
+    let mut x = None;
+    for act in of_ability.clone() {
+        if act.x > 0 && x.is_none_or(|n| act.x < n) && payment(act)?.0 {
+            x = Some(act.x);
+        }
+    }
+    let x = x
+        .or_else(|| of_ability.clone().map(|a| a.x).min())
+        .unwrap_or(0);
+    let mut activations = of_ability.filter(|a| a.number == number && a.x == x);
     let first = activations.next().expect("an offered extra mana ability");
     let (act, (price_spend, made, restricted_made)) = if let Some((base, _)) = first.replacement {
         let mut choices = Vec::new();
@@ -317,4 +324,17 @@ fn payment_after_activation<L: Layout, N: vellum_kernel::UnsignedNumber, S: Symb
         chosen.is_some(),
         chosen.or(first).expect("a pool payment of the price"),
     ))
+}
+
+/// The kind of the counters that `ability` of the permanent in `slot` removes as many of as its
+/// controller says ([`crate::table::counted_removal`]).
+fn removal_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: vellum_card::ObjectAbility,
+) -> Option<vellum_card::CounterKind> {
+    (s.abilities(t, slot))
+        .find(|&(id, _)| id == ability)
+        .and_then(|(_, a)| crate::table::counted_removal(a))
 }

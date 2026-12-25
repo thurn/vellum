@@ -33,6 +33,7 @@ mod composed;
 mod conditions;
 mod counter;
 mod crews;
+mod equip;
 pub(crate) mod groups;
 mod hexproof;
 mod legends;
@@ -56,6 +57,7 @@ pub(super) use conditions::{any_maker_holds, in_a_scene, maker_of, own_condition
 pub(crate) use cast_limit::{CastProbe, prohibits_cast_at_x};
 pub(crate) use counter::protects_abilities;
 pub use crews::crew_power;
+pub(crate) use equip::{equip_begun, equips_as_instant, first_equip_is_free};
 pub(crate) use hexproof::ignores_hexproof;
 pub use hexproof::ward_never_triggers;
 pub(crate) use legends::exempt_legends;
@@ -74,7 +76,7 @@ pub(crate) use player::{
 pub(crate) use player_targets::{filter_player_targets, player_targeting_blocked};
 pub(crate) use sacrifice::{cant_be_sacrificed, cant_turn_face_up, sacrificable, says_of_itself};
 pub(crate) use spelled::Spelled;
-pub use spend::spends_as_any_color;
+pub use spend::{SpendsToActivate, spends_to_activate};
 pub use stations::stations_with_toughness;
 pub(crate) use suspicion::cant_become_suspected;
 pub(crate) use umbra::{has_umbra_armor, umbra_armors};
@@ -247,6 +249,8 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::Player(_)
         | Governed::SpendAsAnyColor(_)
         | Governed::SpendAnyTypeToCast(_)
+        | Governed::SpendAnyTypeToActivate(_)
+        | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
         | Governed::PlayFromExile { .. }
         | Governed::MustBlock(_)
@@ -699,7 +703,8 @@ pub(crate) fn untap_lock_apart<L: Layout>(s: &State<L>, t: &GameTable, slot: L::
 /// more of a player's permanents from untapping."
 pub fn stays_tapped_in_untap<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let kind = t.rules_of(RuleKind::StaysTapped);
-    !kind.is_empty() && (static_untap_lock(s, t, slot) || untap_lock_apart(s, t, slot))
+    crate::turn::lacks_counters_to_untap(s, t, slot)
+        || !kind.is_empty() && (static_untap_lock(s, t, slot) || untap_lock_apart(s, t, slot))
 }
 
 /// The rule changes the static abilities of the permanent in `slot` make: those of the face

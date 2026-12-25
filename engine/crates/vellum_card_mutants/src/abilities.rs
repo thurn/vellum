@@ -129,7 +129,7 @@ fn own_neighbours(
         out.push((format!("{at}, {field}"), kind, name, changed));
     };
     match ability.kind() {
-        AbilityKind::Spell => {}
+        AbilityKind::Spell => copyable_neighbour(ability, &mut add),
         AbilityKind::Activated | AbilityKind::Mana => {
             let generic = ability.kind() == AbilityKind::Activated;
             let found = at_node(&format!("{at}, cost"), || {
@@ -224,6 +224,17 @@ fn own_neighbours(
     }
     out.retain(|(_, kind, name, changed)| !same::same_play(ability, changed, *kind, name, face));
     out
+}
+
+/// A spell that can be copied, for one that says "This spell can't be copied".
+fn copyable_neighbour(
+    ability: &Ability,
+    add: &mut impl FnMut(&'static str, Kind, String, Ability),
+) {
+    if ability.refuses_copies() {
+        let copied = "that can be copied".to_owned();
+        add("spell", Kind::EffectObjects, copied, ability.copyable());
+    }
 }
 
 /// "This ability triggers only once each turn" for an ability that triggers twice.
@@ -478,7 +489,7 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
     if ability.refuses_copies()
         && matches!(
             changed.kind(),
-            AbilityKind::Activated | AbilityKind::Triggered
+            AbilityKind::Activated | AbilityKind::Triggered | AbilityKind::Spell
         )
     {
         changed = changed.cant_be_copied();

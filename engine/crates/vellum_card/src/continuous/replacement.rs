@@ -21,6 +21,7 @@ mod entry_choice;
 mod numbers;
 mod of_ability;
 mod turned_up;
+mod untapping;
 pub use chosen_kind::ChosenKind;
 pub use damage_match::DamageMatch;
 pub use draws::Draws;
@@ -532,6 +533,10 @@ pub enum Replaced {
     ThisTransforms,
     /// "As this creature is turned face up" ([`Replacement::turned_face_up_with_counters`]).
     ThisTurnedFaceUp,
+    /// The permanent with the ability untapping during its controller's untap step
+    /// ([`Replacement::untaps_by_removing`]). An untap an effect makes, or one in another
+    /// player's untap step, is not replaced.
+    ThisUntapsInUntapStep,
 }
 
 /// What a replacement effect has happen instead of the event it replaces.
@@ -578,6 +583,9 @@ pub enum Rewrite {
     EntersWithCounters(CounterKind, &'static Amount),
     /// While this permanent is tapped, its controller may skip the turn to untap it.
     MaySkipTurnToUntap,
+    /// Remove a counter of the kind from the permanent, and untap it if one was removed
+    /// ([`Replacement::untaps_by_removing`]).
+    RemoveCounterToUntap(CounterKind),
     /// The ability's [`body`](crate::Ability::body) happens instead.
     Instead,
     /// Dredge N ([`Replacement::dredge`]): its owner may mill N cards instead of drawing, if

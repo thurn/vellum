@@ -1931,6 +1931,8 @@ mod many_lands;
 
 #[test]
 fn spend_as_any_color_covers_matching_activations_only() {
+    use crate::facade::continuous::rule_change::{SpendsToActivate, spends_to_activate};
+
     use vellum_card::ObjectAbility;
 
     static CARDS: CardTable = CardTable::new(&[
@@ -2027,11 +2029,13 @@ fn spend_as_any_color_covers_matching_activations_only() {
 
     // The opponent's creature gets nothing from `me`'s Cauldron.
     crate::facade::reference::check_references(&s, &t).unwrap();
-    assert!(crate::facade::continuous::rule_change::spends_as_any_color(
-        &s, &t, me, creature
-    ));
-    assert!(
-        !crate::facade::continuous::rule_change::spends_as_any_color(&s, &t, them, opp_creature)
+    assert_eq!(
+        spends_to_activate(&s, &t, me, creature),
+        SpendsToActivate::AnyColor
+    );
+    assert_eq!(
+        spends_to_activate(&s, &t, them, opp_creature),
+        SpendsToActivate::AsPrinted
     );
 }
 

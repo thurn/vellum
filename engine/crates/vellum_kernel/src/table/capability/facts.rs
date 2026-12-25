@@ -4,8 +4,8 @@
 
 use vellum_card::{
     Ability, AbilityKind, Act, Amount, CardDef, CastingOption, Condition, CostPart, DamageTaker,
-    Draws, FaceIx, Filter, Governed, Limit, Node, Objects, Players, Span, StatValue, Subject,
-    Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
+    Draws, EquipRule, FaceIx, Filter, Governed, Limit, Node, Objects, Players, Span, StatValue,
+    Subject, Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
 };
 
 use super::super::TableError;
@@ -519,6 +519,13 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
                 && !reads.contains(&(Count::ManaSpentOnSpells, Span::ThisTurn))
             {
                 reads.push((Count::ManaSpentOnSpells, Span::ThisTurn));
+            }
+            if ability
+                .rule()
+                .is_some_and(|rule| matches!(rule.what, Governed::Equip(EquipRule::FirstIsFree)))
+                && !reads.contains(&(Count::EquipActivations, Span::ThisTurn))
+            {
+                reads.push((Count::EquipActivations, Span::ThisTurn));
             }
             let mut seen = false;
             ability.walk(&mut tally_reader(&mut reads, &mut seen));

@@ -534,6 +534,19 @@ impl Term {
         }
     }
 
+    /// `amount` mana in any combination of colors, each unit's color chosen apart, as "Add X mana
+    /// in any combination of colors." says with [`Amount::X`], the X of the ability's own cost
+    /// (see [CR 107.3a]). Wizard's Rockets.
+    ///
+    /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+    pub const fn any_combination(amount: Amount) -> Term {
+        Term {
+            kinds: Kinds::Fixed(ManaSet::any_color(1).colors),
+            amount,
+            uniform: false,
+        }
+    }
+
     /// One mana of any type that a permanent matching `filter` could produce ([CR 106.7]).
     ///
     /// [CR 106.7]: https://yawgatog.com/resources/magic-rules/#R1067

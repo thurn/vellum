@@ -57,7 +57,7 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::ReadsSourceStats,
         Capability::SharingTargets,
         Capability::ReadsDepartedHost,
-        Capability::CreaturesDyingAgain,
+        Capability::LeavingCausesAgain,
         Capability::LorePutBy,
         Capability::ReadsDamagedPlayers,
         Capability::RemembersModes,
@@ -213,7 +213,7 @@ fn match_batched_leaving<L: Layout>(
             if trigger.event == TriggerEvent::DiesTotalingPower {
                 let dying = leaving.clone().filter(|&one| is_one(s, one));
                 let dying = dying.map(|(slot, ..)| slot);
-                if let Some((info, caused)) = super::total_power::of_dying(s, t, trigger, dying)? {
+                if let Some((info, caused)) = super::total_power::of_dying(s, t, dying)? {
                     super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words, caused)?;
                 }
                 return Ok(());
@@ -225,19 +225,13 @@ fn match_batched_leaving<L: Layout>(
                 let player = s.controller(slot);
                 let object = s.object_ref(slot);
                 let info = TriggerInfo::new(Some(object), player, L::Count::ZERO);
-                // Of all it is about, one creature dying is enough to cause it.
-                let mut caused = Caused::leaving(trigger, object, to);
-                if t.can(Capability::CreaturesDyingAgain)
-                    && let Some((slot, to, _)) = leaving.clone().find(|&one| {
-                        one.1 == Zone::Graveyard
-                            && s.derived(one.0)
-                                .types
-                                .contains(vellum_card::Types::CREATURE)
-                            && is_one(s, one)
-                    })
-                {
-                    caused = Caused::leaving(trigger, s.object_ref(slot), to);
-                }
+                // Of all it is about, any one may be what an effect asks of the cause.
+                let caused = if t.can(Capability::LeavingCausesAgain) {
+                    let matching = leaving.clone().filter(|&one| is_one(s, one));
+                    Caused::leaving_together(trigger, matching.map(|(slot, to, _)| (slot, to)))
+                } else {
+                    Caused::leaving(trigger, object, to)
+                };
                 if super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words, caused)? {
                     if let Some(permanent) = s.permanent(object) {
                         s.record_last_known(permanent)?;

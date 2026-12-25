@@ -17,6 +17,7 @@ mod assigns;
 mod blocked_by;
 mod cause;
 mod crew_power;
+mod equip;
 mod exiled;
 mod hand_size;
 mod named;
@@ -32,6 +33,7 @@ pub use assigns::Assigns;
 pub use blocked_by::BlockedBy;
 pub use cause::{TriggerCause, TriggerSources};
 pub use crew_power::CrewPower;
+pub use equip::EquipRule;
 pub use exiled::ExiledCasts;
 pub use hand_size::HandSize;
 pub use named::Named;
@@ -326,10 +328,14 @@ pub enum Governed {
     /// permanents a filter accepts, as "You may spend mana as though it were mana of any color
     /// to activate abilities of creatures you control." says. Made with [`When::AsUsual`]:
     /// colored and hybrid symbols in those activation costs may be paid with mana of any type,
-    /// while `{C}` symbols still require colorless mana (see [CR 107.4c]).
-    ///
-    /// [CR 107.4c]: https://yawgatog.com/resources/magic-rules/#R1074c
+    /// while `{C}` symbols still require colorless mana (see CR 107.4c).
     SpendAsAnyColor(Filter),
+    /// "Mana of any type can be spent to activate [objects'] abilities.": as
+    /// [`Governed::SpendAsAnyColor`], for `{C}` symbols too (see CR 609.4b). Of the permanent
+    /// with the ability ([`Objects::This`]). Sharkey, Tyrant of the Shire.
+    SpendAnyTypeToActivate(Objects),
+    /// When equip abilities can be activated, or what the first one costs ([`EquipRule`]).
+    Equip(EquipRule),
     /// "You can spend mana of any type to cast creature spells.": each symbol of what a spell the
     /// filter accepts costs, `{C}` too, may be paid with mana of any type, from whatever zone and
     /// for whatever cost it is cast ([CR 609.4b]): "this affects only how the player may pay a
@@ -341,13 +347,9 @@ pub enum Governed {
     SpendAnyTypeToCast(Filter),
     /// "You may spend mana as though it were mana of any color to cast Case spells.": each colored
     /// and hybrid symbol of what a spell the filter accepts costs may be paid with mana of any
-    /// type, while `{C}` symbols still require colorless mana (see [CR 107.4c]). It is
+    /// type, while `{C}` symbols still require colorless mana (see CR 107.4c). It is
     /// [`Governed::SpendAnyTypeToCast`] otherwise: whatever zone and cost the spell is cast from
-    /// and for ([CR 609.4b]): "this affects only how the player may pay a cost." Made with
-    /// [`When::AsUsual`] for "you". Case File Auditor.
-    ///
-    /// [CR 107.4c]: https://yawgatog.com/resources/magic-rules/#R1074c
-    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+    /// and for. Made with [`When::AsUsual`] for "you". Case File Auditor.
     SpendAsAnyColorToCast(Filter),
     /// "All creatures able to block [objects] do so.": each creature able to block one of
     /// these attackers has, for each of them, a requirement to block it ([CR 509.1c]): "The
@@ -643,9 +645,8 @@ pub enum Governed {
     /// These creatures assign combat damage as `by` says rather than equal to their power
     /// ([CR 510.1a]): "Each attacking creature and each blocking creature assigns combat
     /// damage equal to its power." Made with [`When::AsUsual`], for "you". Doran, the Siege
-    /// Tower says it of each creature and Belligerent Brontodon of each creature you control
-    /// (`Objects::All` on the battlefield, read from the permanents that say it), Rhox of
-    /// itself, and Ophidian's trigger of itself for the turn.
+    /// Tower says it of each creature (`Objects::All` on the battlefield, read from the
+    /// permanents that say it), Rhox of itself, and Ophidian's trigger of itself for the turn.
     ///
     /// [CR 510.1a]: https://yawgatog.com/resources/magic-rules/#R5101a
     AssignsCombatDamage { creatures: Objects, by: Assigns },

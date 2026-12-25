@@ -3855,5 +3855,17 @@
     "card": "Smuggler's Surprise",
     "scenario": "generated 127: act on a group with one member from hand and on to the next upkeep",
     "gap": "The first two modes each ask for up to two cards, one from the milled cards and one from the hand. The recorded answers don't say which mode asked, so the exporter takes the second answer of none for a repeat of the first and leaves it out."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Forge Anew",
+    "scenario": "Forge Anew equips for {0} once, and at instant speed, during your turn",
+    "gap": "XMage asks whether to pay {0} for the first equip ability, and without an answer pays the printed cost. Vellum pays {0} without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wizard's Rockets",
+    "scenario": "Wizard's Rockets pays for a spell of two other colors",
+    "gap": "Vellum's payment activates the artifact by itself with an X of 2 and no recorded answers. XMage asks for the X and the colors in the middle of the payment, and the exporter has no answer to these extra choices."
   }
 ]

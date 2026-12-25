@@ -32,11 +32,12 @@ pub enum ColorForLife<L: Layout = Small> {
     /// Attacking with the creatures declared ([`super::Pending::PayingToAttack`]).
     Attacking { cost: ManaCost<L::Mana> },
     /// Activating the mana ability `ability` of the permanent in `slot`
-    /// ([`super::Pending::ManaPrice`]).
+    /// ([`super::Pending::ManaPrice`]), with the `x` announced for it.
     Price {
         slot: L::Slot,
         ability: ObjectAbility,
         cost: ManaCost,
+        x: u8,
     },
 }
 
@@ -86,10 +87,12 @@ impl<L: Layout> ColorForLife<L> {
                 slot,
                 ability,
                 cost,
+                x,
             } => ColorForLife::Price {
                 slot: to_slot(slot),
                 ability,
                 cost,
+                x,
             },
         }
     }

@@ -46,10 +46,10 @@ pub(super) fn keep<L: Layout>(
     if t.can(Capability::SharingTargets) {
         keep_sharing_targets(s, t, leaving.clone())?;
     }
-    if t.can(Capability::CreaturesDyingAgain)
+    if t.can(Capability::LeavingCausesAgain)
         && t.listens_anywhere().hears(EventKind::PutIntoGraveyard)
     {
-        keep_dying_creatures(s, leaving.clone())?;
+        keep_causes(s, t, leaving.clone())?;
     }
     if t.can(Capability::RemembersModes) {
         super::unchosen::keep_sources(s, t, leaving.clone())?;
@@ -297,20 +297,22 @@ fn keep_hosts<L: Layout>(
     Ok(())
 }
 
-/// Keeps what each creature about to die was, for an ability that triggers once it is in the
-/// graveyard and an effect that asks whether a creature dying caused that
-/// ([`vellum_card::TriggerCause::CreatureDying`]). The Masamune's ruling: "Look at each creature
-/// as it exists on the battlefield, taking into account continuous effects".
+/// Keeps what each creature about to die was, and each permanent about to go to a graveyard that an
+/// effect asks about, for an ability that triggers once it is there and an effect that asks
+/// whether it dying caused that ([`vellum_card::Governed::asks_of_leaving`]). The Masamune's
+/// ruling: "Look at each creature as it exists on the battlefield, taking into account continuous
+/// effects".
 #[cold]
 #[inline(never)]
-fn keep_dying_creatures<L: Layout>(
+fn keep_causes<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     leaving: impl Iterator<Item = (L::Slot, Zone)>,
 ) -> Result<(), Full> {
     for (slot, to) in leaving {
         if to == Zone::Graveyard
             && let Some(permanent) = s.permanent_at(slot)
-            && s.derived(slot).types.contains(vellum_card::Types::CREATURE)
+            && super::times::Caused::dying(slot).is_asked_about(s, t)
         {
             s.record_last_known(permanent)?;
         }

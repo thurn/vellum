@@ -50,18 +50,12 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
             let names_batch = names_the_batch(ability(t, &of));
             let mut named = Bitboard::EMPTY;
             let mut first_match = None;
-            // One creature dying among the cards is enough to cause it, so in a game that asks,
-            // the cards of those creatures are matched before the rest.
-            let creatures_first = t.can(Capability::CreaturesDyingAgain);
-            let first = moved.clone().filter(|&(slot, from)| {
-                creatures_first && Caused::arrived(s, slot, from).is_a_creature_dying(s)
-            });
-            let first: Vec<_> = first.collect();
-            for (slot, from) in first.into_iter().chain(moved.clone()) {
+            // What the trigger keeps of one card, if it is about it, and whether the player who put
+            // the card into the shared graveyard has claimed it for the match.
+            let arrival = |s: &mut State<L>, slot: L::Slot, from: Zone| {
                 if origin.is_some_and(|origin| origin != from) {
-                    continue;
+                    return (None, false);
                 }
-                let caused = Caused::arrived(s, slot, from);
                 let object = s.object_ref(slot);
                 // The shared graveyard has no owner. Match with the player who put the card
                 // there, just as ordinary graveyard arrival triggers do.
@@ -71,7 +65,7 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
                     .filter(|_| !s.has_owner(slot));
                 if let Some(player) = putter {
                     if of.source == Some(object) && of.controller.seat() != player {
-                        continue;
+                        return (None, false);
                     }
                     s.claim(slot, player);
                 }
@@ -86,26 +80,48 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
                 let info = graveyard::arrival(s, object, &trigger.whose, &subject, || {
                     words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
                 });
+                (info, putter.is_some())
+            };
+            // Of all it is about, any permanent that died may be what an effect asks of the cause.
+            let mut died = Bitboard::EMPTY;
+            if t.can(Capability::LeavingCausesAgain) {
+                for (slot, _) in moved.clone().filter(|&(_, from)| from == Zone::Battlefield) {
+                    let (info, claimed) = arrival(s, slot, Zone::Battlefield);
+                    if claimed {
+                        s.disown(slot);
+                    }
+                    if info.is_some() {
+                        died.insert(slot);
+                    }
+                }
+            }
+            let caused = if died.is_empty() {
+                Caused::Otherwise
+            } else {
+                Caused::Died(died)
+            };
+            for (slot, from) in moved.clone() {
+                let (info, claimed) = arrival(s, slot, from);
                 if names_batch {
                     if let Some(info) = info {
                         named.insert(slot);
-                        first_match.get_or_insert((info, words, caused));
+                        first_match.get_or_insert(info);
                     }
-                    if putter.is_some() {
+                    if claimed {
                         s.disown(slot);
                     }
                     continue;
                 }
                 let matched =
                     info.map(|info| queue_batched_zone_trigger(s, t, of, info, words, caused));
-                if putter.is_some() {
+                if claimed {
                     s.disown(slot);
                 }
                 if matched.transpose()?.unwrap_or(false) {
                     break;
                 }
             }
-            if let Some((info, words, caused)) = first_match {
+            if let Some(info) = first_match {
                 // A group nothing comes to name, where the ability does not trigger after all,
                 // is forgotten at the next priority.
                 let info = s.carry(info, named)?;

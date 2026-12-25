@@ -293,7 +293,33 @@ pub(crate) fn reduced_mana<L: Layout>(
     source: L::Slot,
     ability: &Ability,
 ) -> ManaCost {
-    let mana = ability.cost().mana;
+    changed_mana(s, t, player, source, ability, ability.cost().mana)
+}
+
+/// [`reduced_mana`] once `x` is announced as the X of the cost, which the reductions of generic
+/// mana take off too (see CR 601.2f).
+#[inline]
+pub(crate) fn reduced_mana_at<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    source: L::Slot,
+    ability: &Ability,
+    x: u8,
+) -> ManaCost {
+    let mana = ability.cost().mana.with_x(x.into());
+    changed_mana(s, t, player, source, ability, mana)
+}
+
+#[inline]
+fn changed_mana<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    source: L::Slot,
+    ability: &Ability,
+    mana: ManaCost,
+) -> ManaCost {
     if (mana.generic == 0 && !t.can(Capability::ActivationTax))
         || t.rules_of(RuleKind::AbilityCost).is_empty()
     {

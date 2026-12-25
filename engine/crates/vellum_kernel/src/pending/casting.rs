@@ -81,7 +81,8 @@ pub struct Casting<L: Layout = Small> {
     /// The colored symbols of the cost that creatures paid for convoke rather than mana
     /// ([`vellum_card::Measure::ForMana`]), three bits a color in W, U, B, R, G order: the
     /// count of color `c` is `(paid_colors >> (3 * c)) & 7`. Generic mana they paid is in
-    /// `substituted`. The steps after that part read it ([`Casting::paid`]).
+    /// `substituted`. The steps after that part read it ([`Casting::paid`]). An activation, which
+    /// nothing convokes, keeps [`Casting::pays_nothing`] in the bit left.
     pub paid_colors: u16,
     /// Which hybrid symbols were paid by tapping creatures for convoke (see CR 702.51a).
     pub paid_hybrid: vellum_card::Hybrid,
@@ -220,6 +221,22 @@ impl<L: Layout> Casting<L> {
     pub fn reduce_mana(&mut self) {
         debug_assert!(matches!(self.kind, CastKind::Activation));
         self.packed |= Self::MANA_REDUCED;
+    }
+
+    const PAYS_NOTHING: u16 = 1 << 15;
+
+    /// Whether {0} is paid rather than the whole cost of the ability being activated, as
+    /// [`vellum_card::EquipRule::FirstIsFree`] says. Determined as the activation begins, and only
+    /// what raises the total is added to it (see CR 601.2f).
+    #[inline]
+    pub fn pays_nothing(&self) -> bool {
+        self.paid_colors & Self::PAYS_NOTHING != 0 && matches!(self.kind, CastKind::Activation)
+    }
+
+    /// Keeps that {0} is paid rather than the activation's cost ([`Casting::pays_nothing`]).
+    pub fn pay_nothing(&mut self) {
+        debug_assert!(matches!(self.kind, CastKind::Activation));
+        self.paid_colors |= Self::PAYS_NOTHING;
     }
 
     /// The spell is cast under a permanent's permission to cast from a graveyard:

@@ -117,7 +117,8 @@ pub enum RuleKind {
     /// controller's untap step.
     StaysTapped,
     /// The affected player may spend mana as though it were mana of any color to activate
-    /// abilities of permanents accepted by the rule's filter.
+    /// abilities of permanents accepted by the rule's filter, or mana of any type to activate
+    /// those of the permanent that says so ([`vellum_card::Governed::SpendAnyTypeToActivate`]).
     SpendAsAnyColor,
     /// The affected player may spend mana of any type to cast the spells accepted by the rule's
     /// filter.
@@ -427,6 +428,16 @@ pub enum RuleKind {
     ///
     /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
     CantBeAttackedWithPlaneswalkers,
+    /// The affected player may activate equip abilities any time they could cast an instant
+    /// (see CR 702.6a, whose "Activate only as a sorcery" it lifts).
+    EquipAsInstant,
+    /// The affected player pays {0} for the first equip ability they activate during each of
+    /// their turns (see [CR 118.9]): "An alternative cost is a cost listed in a spell's text, or
+    /// applied to it from another effect, that its controller may pay rather than paying the
+    /// spell's mana cost."
+    ///
+    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    FirstEquipIsFree,
 }
 
 impl RuleKind {
@@ -434,5 +445,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CantBeAttackedWithPlaneswalkers as usize + 1;
+    pub(super) const COUNT: usize = Self::FirstEquipIsFree as usize + 1;
 }

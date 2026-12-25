@@ -202,6 +202,7 @@ impl Change {
             | Rewrite::EntersTappedUnlessPayLife(_)
             | Rewrite::EntersWithCounters(..)
             | Rewrite::MaySkipTurnToUntap
+            | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Instead
             | Rewrite::Also
             | Rewrite::Dredge(_)
