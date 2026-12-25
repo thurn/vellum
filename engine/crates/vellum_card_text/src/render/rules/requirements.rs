@@ -9,7 +9,7 @@ use crate::effect::{Effect, Objects};
 impl Ctx {
     /// "This creature attacks each combat if able" or "Those tokens attack that player if able",
     /// where `what` is "each combat" or the player.
-    pub(super) fn attacks_if_able(&mut self, objects: Objects, what: &str) -> String {
+    pub(in crate::render) fn attacks_if_able(&mut self, objects: Objects, what: &str) -> String {
         let verb = if self.is_plural(objects) {
             "attack"
         } else {

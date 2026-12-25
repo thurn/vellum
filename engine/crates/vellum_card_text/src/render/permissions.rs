@@ -275,6 +275,22 @@ impl Ctx {
         Some(text)
     }
 
+    /// "Target creature can't attack or block this turn" and "target creature attacks this
+    /// turn if able".
+    fn combat_this_turn(&mut self, rule: &RuleChange, duration: Duration) -> Option<String> {
+        if duration != Duration::EndOfTurn {
+            return None;
+        }
+        match (rule.what, rule.when) {
+            (
+                Governed::AttackOrBlock(_) | Governed::BlockAnyNumber(_),
+                When::Never | When::AsUsual,
+            ) => Some(format!("{} this turn", self.rule_change(rule))),
+            (Governed::MustAttack(objects), _) => Some(self.attacks_if_able(objects, "this turn")),
+            _ => None,
+        }
+    }
+
     /// A rule change from a resolving spell or ability, with how long it lasts: "until end of
     /// turn, ..." ahead of it, or "this turn" after a prevention of all damage.
     pub(super) fn change_rule(&mut self, rule: &RuleChange, duration: Duration) -> Vec<String> {
@@ -303,6 +319,9 @@ impl Ctx {
         if let (Governed::MustBeBlocked(objects), Duration::EndOfTurn) = (rule.what, duration) {
             let attackers = self.objects(objects);
             return vec![format!("{attackers} must be blocked this turn if able")];
+        }
+        if let Some(clause) = self.combat_this_turn(rule, duration) {
+            return vec![clause];
         }
         // "Target creature blocks this turn if able."
         if let (Governed::BlocksAnyIfAble(objects), Duration::EndOfTurn) = (rule.what, duration) {
@@ -508,6 +527,19 @@ impl Ctx {
                 "that card".to_owned(),
                 " this turn".to_owned(),
             ),
+            // "Until end of turn, you may play those cards."
+            Duration::EndOfTurn
+                if cards == Objects::Those
+                    && what == "them"
+                    && terms.played
+                    && !terms.worded_this_turn =>
+            {
+                (
+                    "until end of turn, ".to_owned(),
+                    "those cards".to_owned(),
+                    String::new(),
+                )
+            }
             // "Exile the top X cards of your library ... You may play those cards this turn."
             Duration::EndOfTurn if what == "them" && cards == Objects::Those => (
                 String::new(),

@@ -1397,6 +1397,14 @@
     "tools/tests/test_phase_draft_compile.py": [
       "data/set-groups.json"
     ],
+    "tools/tests/test_phase_bridge_b15_words.py": [
+      "data/card-store.tsv",
+      "data/catalogs.json",
+      "data/set-groups.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/src/vellum_tools/draft.py",
+      "tools/tests/fixtures/phase-bridge-b15-words.json"
+    ],
     "tools/tests/test_phase_bridge_b14_casting.py": [
       "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",

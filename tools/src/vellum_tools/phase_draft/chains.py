@@ -23,6 +23,25 @@ def without_if_you_do(child: object, kind: str = "IfYouDo") -> object:
     return link
 
 
+def without_repeats(child: object) -> object:
+    """A chain under "if you do" without the "if you do" that Phase repeats on the links
+    that follow. It stops at a link that offers a choice or a payment of its own, since a
+    later "if you do" asks about that one."""
+    if not isinstance(child, dict):
+        return child
+    link = dict(cast(Json, child))
+    if link.get("optional") or link.get("unless_pay"):
+        return link
+    effect = link.get("effect")
+    if isinstance(effect, dict) and cast(Json, effect).get("type") == "PayCost":
+        return link
+    condition = link.get("condition")
+    if isinstance(condition, dict) and cast(Json, condition).get("type") == "IfYouDo":
+        link["condition"] = None
+    link["sub_ability"] = without_repeats(link.get("sub_ability"))
+    return link
+
+
 def split(child: object, span: int, condition: object) -> tuple[object, object]:
     """`child` cut after `span` links: the covered links, without their copies of
     `condition`, and the links after them."""

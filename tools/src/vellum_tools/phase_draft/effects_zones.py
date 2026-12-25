@@ -366,6 +366,9 @@ def cast_from_zone(code: Node, build: Build) -> str:
 PLAY_THOSE: re.Pattern[str] = re.compile(
     r"\byou may play (?:that|those|it|them)\b", re.I
 )
+PLAY_UNTIL: re.Pattern[str] = re.compile(
+    r"\buntil (?:the )?end of (?:the )?turn\b", re.I
+)
 # Words of a play permission that `CastTerms::PLAIN.played()` does not say. "Next" is read
 # only by a reader of `PERMISSION_DURATIONS`, which checks the words of its own duration.
 PLAY_OTHER: re.Pattern[str] = re.compile(
@@ -427,10 +430,12 @@ def grant_casting_permission(code: Node, build: Build) -> str:
             "effect: the sentence is not a plain permission to play the exiled cards",
             "GrantCastingPermission.wording",
         )
-    return (
-        "permit_cast(you(), those(), Duration::EndOfTurn, "
-        "CastTerms::PLAIN.played().worded_this_turn())"
-    )
+    terms = "CastTerms::PLAIN.played()"
+    # "Until end of turn, you may play that card" and "you may play that card this turn" are
+    # the same permission in other words, which the flag records.
+    if not PLAY_UNTIL.search(build.description):
+        terms += ".worded_this_turn()"
+    return f"permit_cast(you(), those(), Duration::EndOfTurn, {terms})"
 
 
 EFFECTS.register("RevealTop", reveal_top)

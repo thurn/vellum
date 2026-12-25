@@ -24,7 +24,7 @@ pub static CARD: CardDef = Printed::GlimpseTheImpossible
                 you(),
                 those(),
                 Duration::EndOfTurn,
-                CastTerms::PLAIN.played(),
+                CastTerms::PLAIN.played().worded_this_turn(),
             ),
             delay_with(1, those()),
         ])),

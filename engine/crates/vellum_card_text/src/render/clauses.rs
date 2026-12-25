@@ -391,6 +391,8 @@ impl Ctx {
             .or_else(|| self.any_number_from_milled(effects))
             .or_else(|| self.draw_for_each_who_did_not_discard(effects))
             .or_else(|| self.return_then_if_another(effects))
+            .or_else(|| self.unless_returning(effects))
+            .or_else(|| self.attack_or_block_banned(effects))
         {
             return clauses;
         }
