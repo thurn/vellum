@@ -81,12 +81,7 @@ pub mod verdict_ages;
 pub mod verdicts;
 pub mod write_queue;
 
-use std::path::Path;
-
-use rusqlite::Connection;
-
-use crate::Result;
-use crate::migrate::{self, Migration};
+use crate::migrate::Migration;
 
 /// Append migrations in order. Mark non-additive steps with `-- breaking:` (see `migrate`).
 pub const MIGRATIONS: &[Migration] = &[
@@ -770,29 +765,16 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: include_str!("landing_protection.sql"),
         code: Some(landing_protection::create_trigger),
     },
+    Migration {
+        version: 135,
+        // A cloud session's ID does not name the account that ran it.
+        sql: "ALTER TABLE transcript_sessions ADD COLUMN provider TEXT;",
+        code: None,
+    },
 ];
 
-/// The size, in bytes, the hub's write-ahead log is cut back to after a checkpoint. Without a
-/// limit the log stays at the largest size it ever reached, 1.3 GB on 2026-12-03.
-pub const JOURNAL_SIZE_LIMIT: i64 = 256 * 1024 * 1024;
-
-/// Opens (creating if needed) and migrates the hub's database. Its waits for the write lock
-/// queue in this process (see [`write_queue`]).
-pub fn open(path: &Path) -> Result<Connection> {
-    let mut conn = migrate::open(path, MIGRATIONS)?;
-    conn.pragma_update(None, "journal_size_limit", JOURNAL_SIZE_LIMIT)?;
-    write_queue::install(&conn)?;
-    fix_outcomes::resume_after_rollback(&mut conn)?;
-    Ok(conn)
-}
-
-/// Tools reading a live hub database must leave its schema and journal settings alone.
-pub use crate::migrate::open_read_only;
-
-/// A migrated in-memory hub database, for tests.
-pub fn open_in_memory() -> Result<Connection> {
-    migrate::open_in_memory(MIGRATIONS)
-}
+mod opening;
+pub use opening::{JOURNAL_SIZE_LIMIT, open, open_in_memory, open_read_only};
 
 #[cfg(test)]
 #[path = "schema_tests.rs"]

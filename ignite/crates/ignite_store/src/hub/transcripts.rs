@@ -13,6 +13,7 @@ use ignite_core::protocol::cli::{
     DIGEST_LINE_CHARS, StoredTranscriptLine, TRANSCRIPT_KEEP_DAYS, TranscriptKind, TranscriptLine,
     TranscriptSession,
 };
+use ignite_core::protocol::tickets::cli_provider;
 use ignite_core::time::Timestamp;
 
 use crate::Result;
@@ -183,6 +184,39 @@ pub fn session_run(conn: &Connection, session: &str) -> Result<Option<Transcript
             model,
             effort,
         })
+    }))
+}
+
+/// Records the account, a provider name, that runs `session`. Only a cloud session needs it,
+/// since a local session's ID names its provider.
+pub fn record_account(
+    conn: &Connection,
+    session: &str,
+    provider: &str,
+    now: Timestamp,
+) -> Result<()> {
+    conn.execute(
+        "INSERT INTO transcript_sessions (session, provider, updated_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT (session) DO UPDATE SET
+           provider = excluded.provider, updated_at = excluded.updated_at",
+        params![session, provider, now.to_string()],
+    )?;
+    Ok(())
+}
+
+/// The account that ran `session`: the one recorded for it, or else the provider its ID names.
+/// `None` for a desktop session, and for a cloud session from before accounts were recorded.
+pub fn session_account(conn: &Connection, session: &str) -> Result<Option<String>> {
+    let recorded: Option<Option<String>> = conn
+        .query_row(
+            "SELECT provider FROM transcript_sessions WHERE session = ?1",
+            [session],
+            |row| row.get(0),
+        )
+        .optional()?;
+    Ok(recorded.flatten().or_else(|| {
+        let id = SessionId::new(session).ok()?;
+        cli_provider(&id).map(str::to_owned)
     }))
 }
 
@@ -386,5 +420,34 @@ mod tests {
         let left = after(&conn, "cli-claude-0a1b2c3d", 0).unwrap();
         assert_eq!(left.len(), 1);
         assert_eq!(left[0].line.text, "new");
+    }
+
+    #[test]
+    fn a_sessions_account_is_recorded_or_read_from_its_id() {
+        // A session recorded before the column existed keeps no account.
+        let mut conn = Connection::open_in_memory().unwrap();
+        crate::migrate::apply(&mut conn, &crate::hub::MIGRATIONS[..134]).unwrap();
+        conn.execute(
+            "INSERT INTO transcript_sessions (session, model, updated_at)
+             VALUES ('cse_old', 'claude-opus-5-5', '2026-11-20T12:00:00.000Z')",
+            [],
+        )
+        .unwrap();
+        crate::migrate::apply(&mut conn, crate::hub::MIGRATIONS).unwrap();
+        let account = |conn: &Connection, id| session_account(conn, id).unwrap();
+        assert_eq!(account(&conn, "cse_old"), None);
+        assert_eq!(account(&conn, "local_desktop"), None);
+        let local = account(&conn, "cli-claude-b-0a1b2c3d");
+        assert_eq!(local.as_deref(), Some("claude-b"));
+
+        let now = Timestamp::parse("2026-11-20T12:00:00.000Z").unwrap();
+        record_account(&conn, "cse_new", "claude-b", now).unwrap();
+        let report = TranscriptSession {
+            session: SessionId::new("cse_new").unwrap(),
+            model: Some("claude-opus-5-5".to_owned()),
+            effort: None,
+        };
+        record_sessions(&conn, &[report], now).unwrap();
+        assert_eq!(account(&conn, "cse_new").as_deref(), Some("claude-b"));
     }
 }

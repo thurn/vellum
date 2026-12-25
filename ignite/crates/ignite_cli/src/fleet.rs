@@ -733,6 +733,11 @@ fn cloud_lines(text: &mut String, policy: CloudPolicy, status: &CloudStatus) {
             None if session.is_working() => text.push_str(", preparing its checkout"),
             None => text.push_str(", starting"),
         }
+        if let Some(account) = &session.account
+            && !status.accounts.is_empty()
+        {
+            let _ = write!(text, ", account {account}");
+        }
         if let Some(at) = session.last_post {
             let _ = write!(text, ", last post {at}");
         }

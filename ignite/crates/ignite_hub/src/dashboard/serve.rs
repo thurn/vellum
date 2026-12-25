@@ -565,7 +565,7 @@ fn fleet_options(
                 .actions
                 .filter(|_| site.private)
                 .map(|actions| (actions, site.local_offset_minutes));
-            machines::options(conn, root, seq, now, editor, scheduled)
+            machines::options(conn, root, seq, now, editor, scheduled, site.pool)
         }
         "pool" => pool::options(conn, root, seq, site.private, now, editor),
         "epics" => pool::epics(conn, root, seq, now),
@@ -670,6 +670,7 @@ fn session_reply(
         ticket.as_str(),
         id.as_deref(),
         site.editable,
+        site.pool,
     );
     match built {
         Err(error) => failed(&error),

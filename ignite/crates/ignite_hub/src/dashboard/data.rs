@@ -396,6 +396,8 @@ impl Ordered {
 
 /// Everything a ticket's page shows.
 pub struct TicketData {
+    /// The account of the session that works the ticket, or worked it last once closed.
+    pub account: Option<String>,
     pub ticket: TicketRow,
     pub comments: Vec<CommentRow>,
     pub history: Vec<HistoryRow>,
@@ -688,7 +690,9 @@ pub fn ticket_data(
         .map(|(name, set)| (name, set.members))
         .collect();
     let subtree = super::spend::subtree(conn, &id)?;
+    let sessions = super::session::sessions_of(conn, &id)?;
     Ok(TicketData {
+        account: super::session::ticket_account(conn, &id, &sessions)?,
         comments,
         history,
         commits,
@@ -704,7 +708,7 @@ pub fn ticket_data(
         next_copy: next_copy(conn, &ticket)?,
         releases: ignite_store::hub::releases::of(conn, &id)?,
         attachments: ignite_store::hub::attachments::list(conn, &id)?,
-        sessions: super::session::sessions_of(conn, &id)?,
+        sessions,
         ticket,
     })
 }

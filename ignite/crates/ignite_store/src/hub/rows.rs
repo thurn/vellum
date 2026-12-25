@@ -780,6 +780,7 @@ crate::tables! {
         model: Option<String>,
         effort: Option<String>,
         updated_at: String,
+        provider: Option<String>,
     }
 
     /// One image attached to a ticket; the file is on disk under `sha256`.

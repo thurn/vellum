@@ -398,6 +398,9 @@ pub fn page(
             assignee_view(card.assignee.as_deref(), &card.id, root, private),
         ),
     ];
+    if let Some(account) = &data.account {
+        properties.push(("Account".into(), esc(account)));
+    }
     properties.extend(pin_properties);
     if let Some(work) = forecasts.get(&card.id) {
         properties.push((

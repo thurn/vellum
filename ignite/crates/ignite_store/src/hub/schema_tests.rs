@@ -1,4 +1,5 @@
 use super::*;
+use crate::migrate;
 
 #[test]
 fn a_new_database_is_at_the_last_version() {

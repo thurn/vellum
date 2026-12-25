@@ -798,3 +798,6 @@ fn a_replaced_machine_record_is_not_shown() {
 
 #[path = "dashboard_fleet/scheduled.rs"]
 mod scheduled;
+
+#[path = "dashboard_fleet/accounts.rs"]
+mod accounts;

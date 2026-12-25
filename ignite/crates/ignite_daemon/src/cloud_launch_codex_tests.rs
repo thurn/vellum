@@ -214,6 +214,7 @@ impl Rig {
     /// The hub counts the ticket as open, claimed by the thread.
     pub(super) fn open(&self) {
         lock(&self.hub.status).sessions = vec![OpenCloudSession {
+            account: None,
             ticket: TicketId::new(TICKET).unwrap(),
             provider: CloudProvider::Codex,
             session: Some(THREAD.to_owned()),

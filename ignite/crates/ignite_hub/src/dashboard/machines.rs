@@ -17,6 +17,8 @@ use ignite_store::hub::{capacity, fleet, machine_asks, rows::Machine};
 use crate::routes::fleet::view_in_snapshot;
 
 use super::attention::{MACHINE_SILENT_SECONDS, age, frame, seconds_since};
+use ignite_core::config::PoolConfig;
+
 use super::components::{self as c, PageOptions, Tone, esc};
 use super::data::ReadError;
 use super::references::{display_id, ticket_url};
@@ -362,6 +364,7 @@ pub(crate) fn options(
     now: Timestamp,
     editor_project: Option<&str>,
     scheduled: Option<(&Actions, i32)>,
+    pool: Option<&PoolConfig>,
 ) -> Result<PageOptions, ReadError> {
     let snapshot = conn.unchecked_transaction()?;
     let machines = fleet::machines(&snapshot)?;
@@ -383,7 +386,7 @@ pub(crate) fn options(
     if machines.is_empty() {
         body = c::empty("No machine has registered.");
     }
-    body = fleet_providers::section(&snapshot, &view, &machines, editable)?
+    body = fleet_providers::section(&snapshot, &view, &machines, pool, editable)?
         + &fleet_cloud::section(root, &view, editable, now)
         + &body;
     if let Some((actions, offset)) = scheduled {

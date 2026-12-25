@@ -7481,6 +7481,17 @@ The dashboard is at the hub's root and a ticket's page is at `/<id>` (for
 example `/TBEJE.34`). Only the API is under the project name (`/by/api`). Page
 addresses under `/by/` redirect to the root.
 
+The dashboard names accounts where a machine runs
+[several Claude accounts](#headless-workers): the provider `claude` and every
+other provider of its dialect with an `env`. A ticket's page has an "Account"
+row for the account that works it or, once it is closed, worked it last, and
+leaves the row out when none is known, such as for a desktop session. With one
+account that row is all that changes. With several, the session page and its
+session tabs name the account, the tooltip of a running ticket's model tag does
+too, and the home page's plan usage strip lists every account once one has a
+setting or a usage sample, printing names where two providers have the same
+icon.
+
 The Cards page (`/cards`) shows how many cards are implemented and charts that
 number over the last 6 hours, 24 hours, 7 days or 30 days. `[cards] files` in
 `ignite.toml` holds the git pathspecs that match one file per card. The hub
@@ -8538,7 +8549,9 @@ build, so tickets in the cloud do not share cores. The Fleet page's Cloud
 section shows the policy (editable on the private dashboard), the open sessions
 with their claude.ai links, the latest refusal, and the misroute rate: releases
 from a cloud machine that added a `needs:` label, per 100 cloud claims over 7
-days.
+days. With `[pool.cloud.accounts]` it also counts each account's working and
+starting sessions, with that account's own cap, and each open session names its
+account, as `ignite fleet` does.
 
 `ignite fleet cloud launch <ticket>` starts a cloud session for one named ticket
 whether the cloud is on or off. This is how to try the cloud on a known ticket
@@ -8776,8 +8789,10 @@ raise it when an account is added. The hub reserves cloud tickets one at a time,
 so two loops with free places take turns. `ignite fleet cloud launch` starts its
 session in the first account. Before removing an account's table, set its share
 to 0 and let its sessions end, because only its own loop takes back the ticket
-of a session that goes silent. The Fleet page and the cost reports do not say
-which account a cloud session ran in.
+of a session that goes silent. The hub keeps each session's account with its
+transcript, so the dashboard still names it after the ticket closes. Sessions
+from before the hub did so show none. The cost reports do not say which account
+a cloud session ran in.
 
 A ticket whose Claude session never traded its code is kept for a local worker
 for two hours after it is given back, and dispatch then offers it to the cloud

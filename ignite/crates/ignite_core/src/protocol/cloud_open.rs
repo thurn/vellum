@@ -15,6 +15,10 @@ pub struct OpenCloudSession {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub executable_commit: Option<Commit>,
     pub ticket: TicketId,
+    /// The account, a provider name, that the session runs in. `None` from a hub that does not
+    /// report it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<String>,
     /// The cloud service running this session; defaults to Claude for older payloads.
     #[serde(default, skip_serializing_if = "CloudProvider::is_claude")]
     pub provider: CloudProvider,
@@ -41,6 +45,15 @@ impl CloudStatus {
     /// How many of `provider`'s open sessions are working, and how many are still starting.
     pub fn counts(&self, provider: CloudProvider) -> (usize, usize) {
         let open = self.sessions.iter().filter(|s| s.provider == provider);
+        let (working, starting): (Vec<_>, Vec<_>) = open.partition(|s| s.is_working());
+        (working.len(), starting.len())
+    }
+
+    /// The working and starting sessions of the Claude account `account`.
+    pub fn account_counts(&self, account: &str) -> (usize, usize) {
+        let open = self.sessions.iter().filter(|s| {
+            s.provider == CloudProvider::Claude && s.account.as_deref() == Some(account)
+        });
         let (working, starting): (Vec<_>, Vec<_>) = open.partition(|s| s.is_working());
         (working.len(), starting.len())
     }

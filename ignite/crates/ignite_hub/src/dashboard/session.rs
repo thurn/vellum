@@ -27,14 +27,18 @@
 // the allocation-free forms these lints suggest.
 #![allow(clippy::format_collect, clippy::format_push_string)]
 
+use std::collections::BTreeSet;
+
 use rusqlite::{Connection, OptionalExtension};
 
+use ignite_core::config::PoolConfig;
 use ignite_core::protocol::cli::{StoredTranscriptLine, TELL_NOW_KEY, TranscriptKind};
 use ignite_store::hub::transcripts;
 
 use super::common::brand;
 use super::components::{self as c, PageOptions, Tone, esc};
 use super::data::ReadError;
+use super::quota::claude_accounts;
 use super::references::{display_id, percent_encode, ticket_url};
 use crate::dashboard::common::SITE_ICONS;
 
@@ -106,6 +110,7 @@ pub(crate) fn options(
     ticket: &str,
     session: Option<&str>,
     editable: bool,
+    pool: Option<&PoolConfig>,
 ) -> Result<Option<PageOptions>, ReadError> {
     let sessions = sessions_of(conn, ticket)?;
     let Some(session) = session.map_or_else(
@@ -140,11 +145,21 @@ pub(crate) fn options(
         "",
     );
     let (model, effort) = run_view(conn, session, ticket)?;
-    let others = session_tabs(root, ticket, &sessions, session);
+    let several = !claude_accounts(pool).is_empty();
+    let account = account_of(conn, session)?
+        .filter(|_| several)
+        .map_or_else(String::new, |account| {
+            format!("<span class=\"c-session-account\">{}</span>", esc(&account))
+        });
+    let accounts = sessions
+        .iter()
+        .map(|session| account_of(conn, session))
+        .collect::<Result<Vec<_>, _>>()?;
+    let others = session_tabs(root, ticket, &sessions, &accounts, session);
     let header = format!(
         "<header class=\"c-session-head\"><h1 class=\"c-session-name\">{}</h1>\
          <p class=\"c-session-run\"><span class=\"c-session-model\">{model}</span>\
-         <span class=\"c-session-effort\">{effort}</span></p>\
+         <span class=\"c-session-effort\">{effort}</span>{account}</p>\
          <p class=\"c-session-facts\"><span>{ticket_link}</span><span>{}</span>\
          <span>{turn}</span><span>{}</span></p>{others}</header>",
         c::mono(session),
@@ -191,17 +206,68 @@ pub(crate) fn options(
     }))
 }
 
+/// The account of `session`: the one recorded for it, or else the provider of a ticket it holds.
+fn account_of(conn: &Connection, session: &str) -> Result<Option<String>, ReadError> {
+    if let Some(account) = transcripts::session_account(conn, session)? {
+        return Ok(Some(account));
+    }
+    let held: Option<Option<String>> = conn
+        .query_row(
+            "SELECT provider FROM tickets WHERE assignee = ?1 AND status = 'in_progress' LIMIT 1",
+            [session],
+            |row| row.get(0),
+        )
+        .optional()?;
+    Ok(held.flatten())
+}
+
+/// The account that works `ticket`, or that of the last session that did once it is closed.
+/// `sessions` are the ticket's sessions with a transcript, oldest first.
+pub(crate) fn ticket_account(
+    conn: &Connection,
+    ticket: &str,
+    sessions: &[String],
+) -> Result<Option<String>, ReadError> {
+    let (status, provider, holder): (String, Option<String>, Option<String>) = conn.query_row(
+        "SELECT status, provider, COALESCE(session, assignee) FROM tickets WHERE id = ?1",
+        [ticket],
+        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+    )?;
+    let session = match status.as_str() {
+        "in_progress" if provider.is_some() => return Ok(provider),
+        "in_progress" => holder,
+        "closed" => holder.or_else(|| sessions.last().cloned()),
+        _ => None,
+    };
+    Ok(match session {
+        Some(session) => transcripts::session_account(conn, &session)?,
+        None => None,
+    })
+}
+
 /// Links to each session of `ticket`, oldest first, with `current` marked; nothing when the
-/// ticket has only one.
-fn session_tabs(root: &str, ticket: &str, sessions: &[String], current: &str) -> String {
+/// ticket has only one. Each names its account, from `accounts` in the same order, when the
+/// sessions ran on more than one.
+fn session_tabs(
+    root: &str,
+    ticket: &str,
+    sessions: &[String],
+    accounts: &[Option<String>],
+    current: &str,
+) -> String {
     if sessions.len() < 2 {
         return String::new();
     }
+    let mixed = accounts.iter().flatten().collect::<BTreeSet<_>>().len() > 1;
     let tabs: String = sessions
         .iter()
-        .map(|other| {
+        .zip(accounts)
+        .map(|(other, account)| {
             // `cli-claude-8da43b65` is shown as `8da43b65`.
-            let label = c::mono(other.rsplit('-').next().unwrap_or(other));
+            let mut label = c::mono(other.rsplit('-').next().unwrap_or(other));
+            if let Some(account) = account.as_ref().filter(|_| mixed) {
+                label = format!("{label} · {}", esc(account));
+            }
             if other == current {
                 format!("<span class=\"c-session-tab\" aria-current=\"page\">{label}</span>")
             } else {

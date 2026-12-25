@@ -360,6 +360,7 @@ impl Rig {
     pub(super) fn open(&self, claimed_after: Option<f64>, post: Option<f64>) {
         let at = |seconds: f64| Timestamp::from_millis(START).plus_seconds(seconds);
         lock(&self.hub.status).sessions = vec![OpenCloudSession {
+            account: None,
             ticket: TicketId::new(TICKET).unwrap(),
             provider: CloudProvider::Claude,
             session: claimed_after.map(|_| SESSION.to_owned()),

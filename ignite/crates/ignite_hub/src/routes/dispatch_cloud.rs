@@ -37,6 +37,8 @@
 
 use std::collections::{HashMap, HashSet};
 
+use std::collections::BTreeMap;
+
 use rusqlite::{Connection, params};
 
 use ignite_core::config::{CloudPool, Os};
@@ -53,6 +55,7 @@ use ignite_core::time::Timestamp;
 use ignite_store::hub::{cloud_launches, emergency, fleet, fleet_settings, machine_asks, tickets};
 use ignite_store::{Result, StoreError};
 
+use super::super::cloud_work::account_of_reservation;
 use super::super::families::routing::{CLOUD_MACHINE, Routing};
 
 /// The prefix of the machine a cloud session claims and works as, `cloud-<session>`.
@@ -576,6 +579,7 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
         };
         sessions.push(OpenCloudSession {
             ticket: parse(&ticket)?,
+            account: Some(account_of_reservation(provider.as_deref())),
             provider: CloudProvider::named(provider.as_deref()).unwrap_or(CloudProvider::Claude),
             session: None,
             since: since(&expires, lifetime, launched.as_deref())?,
@@ -599,7 +603,8 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
                  ORDER BY c.created_at DESC LIMIT 1),
                 (SELECT max(c.used_at) FROM cloud_tokens c
                  WHERE c.scope = 'code' AND c.ticket = t.id
-                   AND c.session = substr(t.machine, length(?1) + 1))
+                   AND c.session = substr(t.machine, length(?1) + 1)),
+                t.provider
          FROM tickets t
          WHERE t.status = 'in_progress' AND t.machine LIKE ?1 || '%' AND t.claimed_at IS NOT NULL",
     )?;
@@ -614,16 +619,24 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
                 row.get::<_, Option<String>>(5)?,
                 row.get::<_, Option<String>>(6)?,
                 row.get::<_, Option<String>>(7)?,
+                row.get::<_, Option<String>>(8)?,
             ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    for (ticket, machine, claimed_at, last_post, started, progress, version, traded) in claimed {
+    for row in claimed {
+        let (ticket, machine, claimed_at, last_post, started, progress, version, traded, account) =
+            row;
         let session = machine.strip_prefix(CLOUD_MACHINE_PREFIX);
         let provider = session
             .and_then(|id| CloudSessionId::new(id).ok())
             .map_or(CloudProvider::Claude, |id| CloudProvider::of(&id));
         sessions.push(OpenCloudSession {
             ticket: parse(&ticket)?,
+            account: Some(
+                account
+                    .filter(|name| !name.is_empty())
+                    .unwrap_or_else(|| provider.as_str().to_owned()),
+            ),
             provider,
             session: session.filter(|_| started).map(str::to_owned),
             since: stamp(&claimed_at)?,
@@ -639,13 +652,22 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
 
 /// The cloud's part of the Fleet view, or `None` without a `[pool.cloud]`.
 pub fn status(conn: &Connection, now: Timestamp) -> Result<Option<CloudStatus>> {
-    if Routing::load(conn)?.cloud.is_none() {
+    let Some(cloud) = Routing::load(conn)?.cloud else {
         return Ok(None);
+    };
+    let mut accounts: BTreeMap<String, Option<u32>> = cloud
+        .accounts
+        .into_iter()
+        .map(|(name, account)| (name, account.max_sessions))
+        .collect();
+    if !accounts.is_empty() {
+        accounts.insert(CloudProvider::Claude.as_str().to_owned(), None);
     }
     let refusal =
         machine_asks::latest(conn, CLOUD_MACHINE)?.and_then(|ask| Some((ask.at, ask.nothing?)));
     Ok(Some(CloudStatus {
         sessions: open_sessions(conn, now)?,
+        accounts,
         waiting: cloud_launches::waiting_queue(conn, CLOUD_MACHINE, now)?,
         refusal,
         // Counts over a week change slowly and take two scans of a week of history.

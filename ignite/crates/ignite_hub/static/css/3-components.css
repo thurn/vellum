@@ -730,6 +730,10 @@ a.c-row:hover {
   font-weight: 600;
 }
 
+.c-quota-name {
+  font-size: var(--text-md);
+}
+
 .c-quota-percent {
   color: var(--tone);
   font-weight: 600;

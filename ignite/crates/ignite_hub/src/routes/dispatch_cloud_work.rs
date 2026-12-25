@@ -18,13 +18,13 @@ use serde_json::{Value, json};
 
 use ignite_core::ids::{CloudSessionId, Commit, MachineId, SessionId, TicketId, TreeId};
 use ignite_core::protocol::Class;
-use ignite_core::protocol::cloud::CloudRelease;
+use ignite_core::protocol::cloud::{CloudProvider, CloudRelease};
 use ignite_core::protocol::hub::{
     Claim, Close, DiskObservation, Landed, Record, Release, ReleaseCause,
 };
 use ignite_core::protocol::tickets::{Operation, Status};
 use ignite_core::time::Timestamp;
-use ignite_store::hub::fleet;
+use ignite_store::hub::{fleet, transcripts};
 
 use super::families::routing::CLOUD_MACHINE;
 use super::machines::cloud::CLOUD_MACHINE_PREFIX;
@@ -38,6 +38,14 @@ pub struct CloudWorker {
     pub ticket: TicketId,
     pub machine: MachineId,
     pub session: SessionId,
+}
+
+/// The account a cloud reservation's session runs in; an empty provider means `claude`.
+pub(super) fn account_of_reservation(provider: Option<&str>) -> String {
+    provider
+        .filter(|name| !name.is_empty())
+        .unwrap_or(CloudProvider::Claude.as_str())
+        .to_owned()
 }
 
 /// Claims the worker's ticket in `tree` from the cloud's reservation and answers its
@@ -54,8 +62,12 @@ pub fn claim_for_cloud(
         let ticket = load(conn, id)?;
         let held = ticket.status == Status::InProgress
             && ticket.assignee.as_deref() == Some(worker.session.as_str());
+        let mut account = None;
         let code = match fleet::reservation_of(conn, id).map_err(|e| store_failure(&e))? {
-            Some((machine, code, _)) if machine == CLOUD_MACHINE => Some(code),
+            Some((machine, code, provider)) if machine == CLOUD_MACHINE => {
+                account = Some(account_of_reservation(provider.as_deref()));
+                Some(code)
+            }
             _ if held => None,
             _ => {
                 return Err(conflict(
@@ -83,7 +95,13 @@ pub fn claim_for_cloud(
             tree,
             code,
         };
-        claim_reserved(conn, &claim, CLOUD_MACHINE, now, false)
+        let response = claim_reserved(conn, &claim, CLOUD_MACHINE, now, false)?;
+        // The session claimed before its launch was registered.
+        if let Some(account) = account.filter(|_| !held && response.status == 200) {
+            transcripts::record_account(conn, worker.session.as_str(), &account, now)
+                .map_err(|e| store_failure(&e))?;
+        }
+        Ok(response)
     })();
     answer.unwrap_or_else(|response| response)
 }
@@ -251,6 +269,9 @@ pub fn claim_at_launch(
         _ => return Ok(false),
     };
     fleet::release_reservation(&tx, id).map_err(|e| store_failure(&e))?;
+    let account = account_of_reservation(provider.as_deref());
+    transcripts::record_account(&tx, session.as_str(), &account, now)
+        .map_err(|e| store_failure(&e))?;
     let ops = vec![Operation::Claim { id: id.to_owned() }];
     apply_in(&mut tx, ops, &session_id, &machine, now)?;
     set_columns(

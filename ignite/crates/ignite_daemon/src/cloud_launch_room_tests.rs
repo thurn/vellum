@@ -40,6 +40,7 @@ fn launch(rig: &Rig, first: usize, tickets: &[&str]) {
     let mut status = lock(&rig.hub.status);
     for ticket in tickets {
         status.sessions.push(OpenCloudSession {
+            account: None,
             ticket: TicketId::new(*ticket).unwrap(),
             provider: CloudProvider::Claude,
             session: None,

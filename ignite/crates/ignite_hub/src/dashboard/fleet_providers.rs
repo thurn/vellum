@@ -6,17 +6,20 @@ use std::collections::{BTreeMap, BTreeSet};
 use rusqlite::Connection;
 
 use ignite_core::capacity::ProviderCapacity;
+use ignite_core::config::PoolConfig;
 use ignite_core::fleet::{FleetMachine, FleetView, ProviderSample, ProviderSetting};
 use ignite_core::plan_usage::{Hold, is_monthly, parse_resets_at};
 use ignite_store::hub::rows::Machine;
 
 use super::components::{self as c, esc};
 use super::data::ReadError;
+use super::quota::claude_accounts;
 
 pub(super) fn section(
     conn: &Connection,
     view: &FleetView,
     machines: &[Machine],
+    pool: Option<&PoolConfig>,
     editable: bool,
 ) -> Result<String, ReadError> {
     let mut names = view
@@ -25,6 +28,7 @@ pub(super) fn section(
         .keys()
         .cloned()
         .collect::<BTreeSet<_>>();
+    names.extend(claude_accounts(pool).into_iter().map(str::to_owned));
     for machine in machines {
         let apps: Vec<String> = serde_json::from_str(&machine.cli_apps)
             .map_err(|error| ReadError(error.to_string()))?;

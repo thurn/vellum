@@ -63,19 +63,30 @@ fn controls(policy: CloudPolicy, status: &CloudStatus, editable: bool) -> String
         let (working, starting) = status.counts(provider);
         format!("{working} working, {starting} starting, limit {limit}")
     };
-    c::meta(&[
+    let mut rows = vec![
         ("State".to_owned(), state),
         ("Session cap".to_owned(), cap),
         (
             "Open now".to_owned(),
             counted(CloudProvider::Claude, max_sessions),
         ),
+    ];
+    rows.extend(status.accounts.iter().map(|(account, cap)| {
+        let (working, starting) = status.account_counts(account);
+        let cap = cap.map_or_else(String::new, |cap| format!(", limit {cap}"));
+        (
+            format!("Open in {}", esc(account)),
+            format!("{working} working, {starting} starting{cap}"),
+        )
+    }));
+    rows.extend([
         ("Codex sessions".to_owned(), codex),
         (
             "Codex open".to_owned(),
             counted(CloudProvider::Codex, codex_sessions),
         ),
-    ])
+    ]);
+    c::meta(&rows)
 }
 
 fn sessions(root: &str, status: &CloudStatus, now: Timestamp) -> String {
@@ -105,8 +116,15 @@ fn sessions(root: &str, status: &CloudStatus, now: Timestamp) -> String {
                 || "no post yet".to_owned(),
                 |at| format!("last post {} ago", age(now, Some(&at.to_string()))),
             );
+            let account = session
+                .account
+                .as_deref()
+                .filter(|_| !status.accounts.is_empty())
+                .map_or_else(String::new, |account| {
+                    c::muted(&format!(" · {}", esc(account)))
+                });
             c::row(
-                &(label + &c::muted(" · ") + &link),
+                &(label + &c::muted(" · ") + &link + &account),
                 &esc(&format!("{} old, {post}", age(now, Some(&since)))),
                 None,
             )

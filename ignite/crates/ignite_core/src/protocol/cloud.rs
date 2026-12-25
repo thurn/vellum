@@ -25,6 +25,8 @@
 //! `[pool.cloud.codex]`. The provider is kept on the ticket's cloud reservation, and the hub
 //! refuses to mint a code for or register a session of any other provider.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::ids::{CloudSessionId, Commit, Handle, TicketId, TreeId};
@@ -757,6 +759,10 @@ pub use open::OpenCloudSession;
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CloudStatus {
     pub sessions: Vec<OpenCloudSession>,
+    /// The Claude accounts and each one's own session cap, listed only when
+    /// `[pool.cloud.accounts]` adds one to the first.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub accounts: BTreeMap<String, Option<u32>>,
     /// Manual cloud launches waiting behind the session cap or for the launcher's next round.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub waiting: Vec<WaitingCloudLaunch>,

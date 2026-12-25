@@ -1,11 +1,12 @@
 //! The strip at the top of the home page that shows how much of its plan each provider has used:
 //! the provider's icon and its fullest window's percentage, coloured by how near it is to a hold.
-//! The provider's name appears only in the item's accessible label and in the card shown on
-//! hover, which lists every window with the same rows as the Fleet page's "Plan usage".
+//! The provider's name appears in the item's accessible label and in the card shown on hover,
+//! and beside the percentage only when another provider has the same icon. The card lists every window with the same rows as the Fleet page's "Plan usage".
 #![allow(clippy::format_collect)]
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
+use ignite_core::config::PoolConfig;
 use ignite_core::fleet::{FleetSettings, ProviderSample};
 use ignite_core::plan_usage::{is_five_hour, is_monthly, parse_resets_at};
 use ignite_core::time::Timestamp;
@@ -17,24 +18,56 @@ use super::fleet_providers::usage_row;
 /// The share of a window's stop percentage at which its percentage turns amber.
 const WARN_FRACTION: f64 = 0.8;
 
+/// The Claude accounts of `[pool.cli]` when there are several: the provider `claude`, and each
+/// other provider of its dialect whose `env` signs in to an account of its own. Empty otherwise,
+/// so that pages name accounts only where they differ.
+pub(super) fn claude_accounts(pool: Option<&PoolConfig>) -> Vec<&str> {
+    let accounts: Vec<&str> = pool
+        .into_iter()
+        .flat_map(|pool| &pool.cli)
+        .filter(|(name, program)| {
+            program.dialect(name) == "claude"
+                && (name.as_str() == "claude" || !program.env.is_empty())
+        })
+        .map(|(name, _)| name.as_str())
+        .collect();
+    if accounts.len() > 1 {
+        accounts
+    } else {
+        Vec::new()
+    }
+}
+
 /// The strip, or nothing when no provider is configured or has reported usage.
 pub(super) fn strip(
     reading: &provider_usage::Usage,
     root: &str,
     settings: &FleetSettings,
+    pool: Option<&PoolConfig>,
     now: Timestamp,
 ) -> String {
     let usage = &reading.samples;
     let holds = &reading.holds;
-    let names: BTreeSet<&str> = settings
+    let mut names: BTreeSet<&str> = settings
         .providers
         .iter()
         .filter(|(_, setting)| setting.enabled)
         .map(|(name, _)| name.as_str())
         .chain(usage.iter().map(|sample| sample.provider.as_str()))
         .collect();
+    // One account with a setting or a usage sample brings the others into the strip.
+    let accounts = claude_accounts(pool);
+    if accounts.iter().any(|&account| {
+        settings.providers.contains_key(account) || usage.iter().any(|s| s.provider == account)
+    }) {
+        names.extend(accounts);
+    }
     if names.is_empty() {
         return String::new();
+    }
+    let mut icons: BTreeMap<String, usize> = BTreeMap::new();
+    for name in &names {
+        *icons.entry(icon(name)).or_default() += 1;
     }
     let mut templates = String::new();
     let items: String = names
@@ -86,15 +119,21 @@ pub(super) fn strip(
             ));
             let label = fullest.map_or_else(|| "–".to_owned(), |used| format!("{used:.0}%"));
             let off = if setting.enabled { "" } else { " c-quota-off" };
+            let mark = icon(name);
+            // Providers that draw the same icon are told apart by name.
+            let shown_name = if icons[&mark] > 1 {
+                format!("<span class=\"c-quota-name\">{}</span>", esc(name))
+            } else {
+                String::new()
+            };
             format!(
                 "<a class=\"c-quota c-tone-{tone}{off}\" href=\"{root}fleet#providers\" \
                  data-hovercard=\"{template}\" aria-label=\"{name}: {label} of plan used\">\
-                 {icon}\
+                 {mark}{shown_name}\
                  <span class=\"c-quota-percent\">{label}</span></a>",
                 tone = tone.name(),
                 root = esc(root),
                 name = esc(name),
-                icon = icon(name),
             )
         })
         .collect();

@@ -91,7 +91,7 @@ fn card_tags(ticket: &HomeCard, pool: Option<&PoolConfig>) -> String {
         (None, Some(name)) => tag(&machine_label(name), "Pinned to this machine"),
         (None, None) => String::new(),
     };
-    let model = model(ticket, pool).map_or_else(String::new, |(name, tip)| tag(&name, tip));
+    let model = model(ticket, pool).map_or_else(String::new, |(name, tip)| tag(&name, &tip));
     allocation + &machine + &model
 }
 
@@ -101,15 +101,24 @@ fn card_tags(ticket: &HomeCard, pool: Option<&PoolConfig>) -> String {
 /// the provider's `sonnet` model, as workers do. With no provider the tier is all that is known,
 /// so the tier is named. A desktop session reports no model, so a ticket it works with no tier
 /// and no provider shows none.
-fn model(ticket: &HomeCard, pool: Option<&PoolConfig>) -> Option<(String, &'static str)> {
+fn model(ticket: &HomeCard, pool: Option<&PoolConfig>) -> Option<(String, String)> {
+    // `provider` is set only while the ticket runs.
+    let account = ticket
+        .provider
+        .as_ref()
+        .filter(|_| !quota::claude_accounts(pool).is_empty())
+        .map_or_else(String::new, |account| format!(" · {account}"));
+    let running = format!("Running on this model{account}");
     if let Some(id) = &ticket.model {
-        return Some((model_name(id), "Running on this model"));
+        return Some((model_name(id), running));
     }
     let tier = label(&ticket.labels, "tier:");
     let (provider, tip) = match (&ticket.provider, &ticket.card.pins.provider) {
-        (Some(provider), _) => (provider, "Running on this model"),
-        (None, Some(provider)) => (provider, "Assigned to this model"),
-        (None, None) => return tier.map(|tier| (tier.to_owned(), "Assigned to this tier")),
+        (Some(provider), _) => (provider, running),
+        (None, Some(provider)) => (provider, "Assigned to this model".to_owned()),
+        (None, None) => {
+            return tier.map(|tier| (tier.to_owned(), "Assigned to this tier".to_owned()));
+        }
     };
     let tier = tier.unwrap_or("sonnet");
     let id = pool
@@ -484,7 +493,7 @@ pub(crate) fn options(
     let settings = fleet_settings::settings(conn)?;
     let usage = ignite_store::hub::provider_usage::Usage::read(conn, &settings, now)?;
     let attention_cards = attention::cards(conn, root, now, &settings, &usage)?;
-    let quota = quota::strip(&usage, root, &settings, now);
+    let quota = quota::strip(&usage, root, &settings, pool, now);
     Ok(page(
         root,
         &cards,
