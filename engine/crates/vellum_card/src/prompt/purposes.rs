@@ -623,12 +623,6 @@ purposes! {
     /// ([CR 119.4](https://yawgatog.com/resources/magic-rules/#R1194)). The prompt's count is
     /// the most the player may pay, their life total. An answer is a number from 0 to it.
     PayAnyLife = "pay-any-life" => Number,
-    /// A number chosen in a range as an effect resolves ([CR 608.2d]) or as a permanent enters
-    /// ([CR 614.12a]), such as "choose a number between 0 and 10".
-    ///
-    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
-    /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
-    ChooseNumber = "choose-number" => Number,
     /// Which way to pay "you may discard a card or sacrifice a land" or "you may discard a card
     /// or pay {2}" as an effect resolves (see CR 118.12): the place of one of the costs of its
     /// [`CostPart::OneOf`](crate::CostPart::OneOf), each offered only where it can be paid, or
@@ -661,4 +655,10 @@ purposes! {
     /// ([`crate::Effect::OneOf`]), chosen as it resolves (see CR 608.2d). An answer is the
     /// place of the instruction among those written, and only the possible ones are offered.
     OneOf = "one-of" => Mode,
+    /// A number chosen in a range as an effect resolves ([CR 608.2d]) or as a permanent enters
+    /// ([CR 614.12a]), such as "choose a number between 0 and 10".
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+    ChooseNumber = "choose-number" => Number,
 }

@@ -33,11 +33,13 @@ pub fn render_counters(kind: CounterKind, count: u8) -> String {
     )
 }
 
-/// "Two +1/+1 counters", or "one fewer revival counter" than the number an ability carried
-/// (Nine-Lives Familiar).
+/// "Two +1/+1 counters", "X +1/+1 counters", or "one fewer revival counter" than the number an
+/// ability carried (Nine-Lives Familiar).
 fn counters_of(kind: CounterKind, count: Amount) -> String {
     if let Amount::Fixed(n) = count {
         render_counters(kind, n)
+    } else if count == Amount::X {
+        format!("X {} counters", kind.name())
     } else if count == Amount::Difference(&Amount::Carried, &Amount::Fixed(1)) {
         format!("one fewer {} counter", kind.name())
     } else {
