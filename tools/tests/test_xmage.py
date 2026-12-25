@@ -5040,7 +5040,12 @@ def test_xmage_answers_what_a_setup_permanent_asks_as_it_enters(
     choice there, where XMage's `addCard` enters it and asks."""
     faces = xmage_java.Faces.load(card_store.STORE, [card])
     cards = card_facts.Cards({}, faces.oracle)
-    permanent = {"card": card, "tapped": False, "face": 0, "counters": None}
+    permanent: card_facts.Json = {
+        "card": card,
+        "tapped": False,
+        "face": 0,
+        "counters": None,
+    }
     lines = xmage_java.battlefield_card(
         faces, cards, "playerB", permanent, "PrecombatMain", 0
     )
