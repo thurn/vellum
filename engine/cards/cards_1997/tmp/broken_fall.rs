@@ -1,0 +1,17 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Broken Fall {2}{G}
+//! Enchantment
+//!
+//! Return this enchantment to its owner's hand: Regenerate target creature.
+// End of the generated card header.
+// Provisional (unread f76836ac9c2e, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::BrokenFall
+    .abilities(
+        &[Ability::activated(Cost::of_parts(&[CostPart::RETURN_THIS]))
+            .target(&TargetSpec::creature())
+            .effect(&regenerate(target()))],
+    )
+    .card();
