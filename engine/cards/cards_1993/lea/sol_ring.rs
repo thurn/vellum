@@ -19,7 +19,7 @@ pub mod scenarios {
     const RING: &str = Card::SolRing;
     const LOTUS: &str = Card::GildedLotus;
     const WRATH: &str = Card::WrathOfGod;
-    const SALVE: &str = Card::HealingSalve;
+    const LACE: &str = Card::Purelace;
 
     pub const SCENARIOS: &[Scenario] = &[
         // {2}{W}{W} from three white mana and two colorless leaves one mana floating. The
@@ -27,8 +27,8 @@ pub mod scenarios {
         Scenario::new("Sol Ring pays generic mana before the Lotus's colored mana")
             .battlefield(P0, &[RING, LOTUS])
             // The instant keeps its player at priority, where the floating mana can pay it.
-            .hand(P0, &[WRATH, SALVE])
-            .interaction(&[LOTUS, WRATH, SALVE])
+            .hand(P0, &[WRATH, LACE])
+            .interaction(&[LOTUS, WRATH, LACE])
             .actions(&[
                 ME.casts(WRATH),
                 Action::assert(Assertion::ManaPool {
