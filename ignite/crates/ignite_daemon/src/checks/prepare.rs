@@ -192,6 +192,11 @@ impl Checks {
         // kept listing, so a hub that cannot be reached costs its timeout once, not once per
         // family.
         let hashing = Stopwatch::start(ctx);
+        let names = self.listing_names(ctx, tree, among, options);
+        let among: &[(&str, &Family)] = &among
+            .iter()
+            .map(|&(name, family)| (name, names.get(name).unwrap_or(family)))
+            .collect::<Vec<_>>();
         let mut hashes = self.listing_hashes(ctx, tree, among);
         tree.gate_paths.key(&mut hashes);
         run.slow(ctx, "hashing the families' inputs", hashing);
