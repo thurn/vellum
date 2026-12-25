@@ -3,8 +3,8 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use crate::continuous::Governed;
-use crate::effect::Objects;
+use crate::continuous::{Duration, Governed, RuleChange};
+use crate::effect::{Effect, Objects};
 
 impl Ctx {
     /// "This creature attacks each combat if able" or "Those tokens attack that player if able",
@@ -27,6 +27,44 @@ impl Ctx {
             "blocks"
         };
         format!("{} {verb} {when} if able", self.objects(objects))
+    }
+
+    /// "Target creature attacks or blocks this turn if able": the two requirements, each of which
+    /// applies on the turns when the creature could obey it.
+    pub(in super::super) fn attacks_or_blocks(&mut self, effects: &[Effect]) -> Option<String> {
+        let [
+            Effect::ChangeRule {
+                rule:
+                    RuleChange {
+                        what: Governed::MustAttack(attacker),
+                        ..
+                    },
+                duration: Duration::EndOfTurn,
+            },
+            Effect::ChangeRule {
+                rule:
+                    RuleChange {
+                        what: Governed::BlocksAnyIfAble(blocker),
+                        ..
+                    },
+                duration: Duration::EndOfTurn,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if attacker != blocker {
+            return None;
+        }
+        let verbs = if self.is_plural(*attacker) {
+            "attack or block"
+        } else {
+            "attacks or blocks"
+        };
+        Some(format!(
+            "{} {verbs} this turn if able",
+            self.objects(*attacker)
+        ))
     }
 
     /// "Each creature attacks each combat if able and attacks a player other than you if able",

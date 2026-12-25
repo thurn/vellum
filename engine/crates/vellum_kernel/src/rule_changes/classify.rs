@@ -167,6 +167,20 @@ impl RuleKind {
             (Governed::BeAttacked(Objects::This), When::Never) => {
                 for_controller(RuleKind::CantBeAttacked)
             }
+            // "Permanents your opponents control can't be turned face up": of the permanents a
+            // filter accepts, read for the controller of the one that says it.
+            (
+                Governed::TurnFaceUp(Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                }),
+                When::Never,
+            ) => {
+                if !of_a_permanent(filter) {
+                    return Err(Unchecked::Filter);
+                }
+                for_controller(RuleKind::CantTurnFaceUp)
+            }
             // "The legend rule doesn't apply to Spiders you control": of the permanents a filter
             // accepts on the battlefield, read for the controller of the one that says it.
             (

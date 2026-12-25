@@ -12,7 +12,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
-use crate::layout::{Layout, Queue};
+use crate::layout::{Layout, Queue, Table};
 use crate::replacement::event::{self, Entry, Reason};
 use crate::state::{Memo, RuleKind, Zone};
 use crate::zones::library;
@@ -81,38 +81,56 @@ pub fn manifest<L: Layout>(
     way: FaceDownWay,
     remember: bool,
 ) -> Result<(), Full> {
+    manifest_together(game, Bitboard::single(card), player, way)?;
     let s = &mut *game.state;
-    let knew = s.who_knows(card);
+    let object = s.object(card);
+    if remember && object.zone() == Zone::Battlefield && object.face().is_face_down() {
+        s.remember(card, Memo::Manifested)?;
+    }
+    Ok(())
+}
+
+/// [`manifest`] of several `cards` that enter at once, as those of one pile do, each without
+/// [`Memo::Manifested`].
+pub(super) fn manifest_together<L: Layout>(
+    game: &mut Game<'_, L>,
+    cards: Bitboard<L::Slot>,
+    player: Seat,
+    way: FaceDownWay,
+) -> Result<(), Full> {
+    let s = &mut *game.state;
+    // The cards each player already knew.
+    let knew: L::PerPlayer<Bitboard<L::Slot>> =
+        Table::from_fn(|player| cards.filter(|card| s.knows(Seat::ALL[player], card)));
     let entry = Entry {
         controller: Some(player),
         face: way.face(),
         ..Entry::default()
     };
-    let (cards, to) = (Bitboard::single(card), Zone::Battlefield);
     event::move_batch_by(
         s,
         game.table,
         game.sink,
         player,
         cards,
-        to,
+        Zone::Battlefield,
         Reason::Effect,
         entry,
     )?;
     // A replacement effect may have put it elsewhere, such as exile ("if a nontoken creature
     // would enter and it wasn't cast, exile it instead"): then it is no face-down permanent,
     // and every player saw it go to a public zone.
-    let o = s.object(card);
-    if o.zone() != Zone::Battlefield || !o.face().is_face_down() {
-        return Ok(());
-    }
+    let entered = cards.filter(|card| {
+        let o = s.object(card);
+        o.zone() == Zone::Battlefield && o.face().is_face_down()
+    });
     // Each forgets alone: the result is the same in any order.
-    let others = s.players().filter(|p| !knew.contains(p) && p != player);
-    for p in others.in_seat_order() {
-        s.forget(p, card);
-    }
-    if remember {
-        s.remember(card, Memo::Manifested)?;
+    for p in s.players().filter(|p| p != player).in_seat_order() {
+        let unseen = entered.filter(|card| !knew[p.index()].contains(card));
+        unseen.fold(&mut *s, |s, card| {
+            s.forget(p, card);
+            s
+        });
     }
     Ok(())
 }

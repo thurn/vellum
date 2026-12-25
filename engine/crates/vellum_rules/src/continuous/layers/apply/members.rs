@@ -277,6 +277,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::HasDisguise
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn

@@ -67,6 +67,31 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::ExileFaceDown(_)
         | KeywordEffect::ExileFaceDownLinked(_)
         | KeywordEffect::ExileFaceDownSeenBy { .. } => exiles_face_down(effect, add),
+        KeywordEffect::CloakShuffled(objects) => {
+            // Cloaked with no shuffle, so that every player still knows which is which.
+            let cloak = vellum_card::Manifest {
+                player: Players::You,
+                cards: objects,
+                way: vellum_card::FaceDownWay::Cloak,
+            };
+            add(
+                Kind::Keyword,
+                "cloak in place".to_owned(),
+                Effect::Manifest(cloak),
+            );
+            exile_face_down(objects, KeywordEffect::CloakShuffled, Effect::Exile, add);
+        }
+        KeywordEffect::ReturnFaceDown(objects) => {
+            add(
+                Kind::Keyword,
+                "return face up".to_owned(),
+                Effect::ReturnToBattlefield(objects),
+            );
+            let down = |o| Effect::Keyword(leak(KeywordEffect::ReturnFaceDown(o)));
+            for (name, objects) in objects_in(objects, &down) {
+                add(Kind::EffectObjects, name, down(objects));
+            }
+        }
         KeywordEffect::BecomeRenowned(objects) => {
             status(objects, KeywordEffect::BecomeRenowned, add);
         }

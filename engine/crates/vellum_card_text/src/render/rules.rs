@@ -142,6 +142,10 @@ impl Ctx {
                     number(limit)
                 );
             }
+            // "Permanents your opponents control can't be turned face up."
+            Governed::TurnFaceUp(objects @ Objects::All { .. }) => {
+                return format!("{} can't be turned face up", self.group(objects));
+            }
             // The permanent can be turned face up only while it is face down.
             Governed::TurnFaceUp(objects) => {
                 return format!(

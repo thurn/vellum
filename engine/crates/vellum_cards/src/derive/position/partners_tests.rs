@@ -105,6 +105,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::DealtDamageByThisThisTurn
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasFlashback
+        | Filter::HasDisguise
         | Filter::Modal
         | Filter::Modified
         | Filter::Equipped

@@ -176,6 +176,7 @@ impl Scope<'_> {
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::HasDisguise
             | Filter::Modal
             | Filter::Modified
             | Filter::Equipped

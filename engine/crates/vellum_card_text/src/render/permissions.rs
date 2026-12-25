@@ -371,7 +371,12 @@ impl Ctx {
     fn lasting_change(&mut self, rule: &RuleChange, duration: Duration) -> String {
         let prefix = self.duration_prefix(duration);
         let clause = if let Governed::Player(changes) = rule.what {
-            self.player_rules(rule.players, changes, true)
+            // "Until end of turn, you may look at face-down creatures you don't control any time":
+            // the creatures of your opponents, as a static ability says ("your opponents control").
+            self.player_rules(rule.players, changes, true).replace(
+                "face-down creatures your opponents control",
+                "face-down creatures you don't control",
+            )
         } else {
             self.rule_change(rule)
         };

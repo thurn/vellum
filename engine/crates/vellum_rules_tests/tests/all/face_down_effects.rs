@@ -4,21 +4,23 @@
 //! ([`Governed::TurnFaceUp`]), and the turn remembers who played one
 //! (`Condition::FaceDownPlay`). Tested through decisions with test-only cards.
 
-use vellum_card::card_with_shape;
 use vellum_card::definition::Shape;
+use vellum_card::effect::build::destroy;
 use vellum_card::phrases::ATTACHED_CANT_BE_TURNED_FACE_UP;
 use vellum_card::prelude::{
-    Ability, CardDef, CastingOption, Condition, Cost, Face, Filter, Governed, LayerSpec, ManaCost,
-    Modification, Objects, PlayerRules, Players, RuleChange, Subtype, Subtypes, TargetSpec,
-    Trigger, Types, When, card, gain_life, if_then, target, turn_face_down, turn_face_up, you,
+    Ability, CardDef, CastingOption, Condition, Cost, Duration, Effect, Face, Filter, Governed,
+    KeywordEffect, LayerSpec, ManaCost, Modification, Objects, PlayerRules, Players, RuleChange,
+    Subtype, Subtypes, TargetSpec, Trigger, Types, When, card, change_rule, gain_life, if_then,
+    target, turn_face_down, turn_face_up, you,
 };
+use vellum_card::{Subject, TriggerEvent, TurnStep, card_with_shape};
 
 use super::LAND;
 use super::cast::{Game, cast, index_of};
 use crate::facade::card::{Castings, FaceIx};
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::state::{Memo, Zone};
-use crate::facade::{CardTable, DecisionKind, Opt, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile, turn};
 
 /// "You may look at face-down creatures your opponents control any time."
 static CAMERA: CardDef = card(
@@ -142,6 +144,125 @@ static ASKER: CardDef = card(
     }],
 );
 
+/// "Until end of turn, you may look at face-down creatures your opponents control any time."
+static GLANCE: CardDef = card(
+    "Test Glance",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell().effect(&change_rule(
+            &RuleChange {
+                players: Players::You,
+                what: Governed::Player(PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN),
+                when: When::AsUsual,
+            },
+            Duration::EndOfTurn,
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Exile each creature you control with disguise in a face-down pile, shuffle that pile, then
+/// cloak them."
+static PILE: CardDef = card(
+    "Test Pile",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[
+            Ability::spell().effect(&Effect::Keyword(&KeywordEffect::CloakShuffled(
+                Objects::All {
+                    zone: vellum_card::Zone::Battlefield,
+                    filter: Filter::All(&[Filter::Whose(&Players::You), Filter::HasDisguise]),
+                },
+            ))),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Return each creature card in your graveyard to the battlefield face down under its owner's
+/// control."
+static RETURN: CardDef =
+    card(
+        "Test Return",
+        &[Face {
+            types: Types::INSTANT,
+            abilities: &[Ability::spell().effect(&Effect::Keyword(
+                &KeywordEffect::ReturnFaceDown(Objects::InZoneOf {
+                    zone: vellum_card::Zone::Graveyard,
+                    players: &Players::You,
+                    filter: Filter::Types(Types::CREATURE),
+                }),
+            ))],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+    );
+
+/// "Whenever a face-down creature you control dies, you gain 1 life.", on a creature.
+static MOURNER: CardDef = card(
+    "Test Mourner",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::triggered(&Trigger::of(
+            TriggerEvent::Dies,
+            Subject::A(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::You),
+                Filter::FaceDown,
+            ])),
+        ))
+        .effect(&gain_life(you(), 1))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Destroy all creatures."
+static SWEEP: CardDef = card(
+    "Test Sweep",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell().effect(&destroy(Objects::All {
+            zone: vellum_card::Zone::Battlefield,
+            filter: Filter::Types(Types::CREATURE),
+        }))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// Two creatures with disguise {0}.
+static HIDDEN: CardDef = card("Test Hidden Creature", &[DISGUISED]);
+static MASKED: CardDef = card("Test Masked Creature", &[DISGUISED]);
+const DISGUISED: Face = Face {
+    types: Types::CREATURE,
+    power: Some(4),
+    toughness: Some(4),
+    casting: &[CastingOption::Disguise(Cost::mana(ManaCost::NONE))],
+    has_mana_cost: true,
+    ..Face::EMPTY
+};
+
+/// "Permanents your opponents control can't be turned face up during your turn."
+static GUARD: CardDef = card(
+    "Test Guard",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::TurnFaceUp(Objects::All {
+                zone: vellum_card::Zone::Battlefield,
+                filter: Filter::Whose(&Players::EachOpponent),
+            }),
+            when: When::Never,
+        })
+        .only_if(&Condition::TurnOf(Players::You))])],
+);
+
 /// "Enchanted permanent can't be turned face up", as Unable to Scream says it.
 static LID: CardDef = card(
     "Test Lid",
@@ -155,7 +276,8 @@ static LID: CardDef = card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &CAMERA, &BURIAL, &MORPH, &LIGHT, &ASKER, &LID, &DUSK, &PLAIN, &TWO_FACED,
+    &GLANCE, &MOURNER, &SWEEP, &RETURN, &PILE, &HIDDEN, &MASKED, &GUARD, &LAND, &CAMERA, &BURIAL,
+    &MORPH, &LIGHT, &ASKER, &LID, &DUSK, &PLAIN, &TWO_FACED,
 ]);
 
 fn game() -> Game {
@@ -170,6 +292,14 @@ fn game() -> Game {
         (3, DUSK.name),
         (1, PLAIN.name),
         (1, TWO_FACED.name),
+        (2, GLANCE.name),
+        (1, PILE.name),
+        (1, MOURNER.name),
+        (1, SWEEP.name),
+        (1, RETURN.name),
+        (1, HIDDEN.name),
+        (1, MASKED.name),
+        (1, GUARD.name),
     ];
     let mut g = Game::with(&CARDS, deck, Profile::EXACT);
     let me = g.me;
@@ -409,4 +539,113 @@ fn a_face_down_or_double_faced_permanent_is_not_turned_face_down() {
         (g.s.power(&g.t, two_faced), g.s.toughness(&g.t, two_faced)),
         (1, 1)
     );
+}
+
+/// A look that a resolved ability allows lasts for its turn, and what was seen stays known.
+#[test]
+fn a_player_looks_at_face_down_creatures_until_the_turn_ends() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let theirs = face_down(&mut g, them, MORPH.name);
+    play(&mut g, me, GLANCE.name, None);
+    g.decide();
+    assert!(g.s.knows(me, theirs));
+    g.at(me, TurnStep::End);
+    turn::end_step(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    turn::begin_turn(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    g.s.set_cleanup_check(false);
+    g.main(them);
+    let later = face_down(&mut g, them, LIGHT.name);
+    g.decide();
+    assert!(g.s.knows(me, theirs), "already seen");
+    assert!(!g.s.knows(me, later), "the look ended with the turn");
+}
+
+fn name_of(g: &Game, slot: Slot) -> &'static str {
+    g.s.card_def(&g.t, slot).expect("a card").name
+}
+
+/// Shuffling the pile hides from the opponent which cloaked creature is which card (see
+/// CR 701.24a), and the controller may look at both.
+#[test]
+fn a_shuffled_pile_hides_which_creature_is_which() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let pile = [HIDDEN.name, MASKED.name].map(|name| g.give(me, name, Zone::Battlefield));
+    let cards = pile.map(|slot| name_of(&g, slot));
+    play(&mut g, me, PILE.name, None);
+    for slot in pile {
+        assert_eq!(g.s.object(slot).zone(), Zone::Battlefield);
+        assert_eq!(g.s.object(slot).face(), FaceIx::DOWN_WARD);
+        assert!(g.s.knows(me, slot));
+        assert!(!g.s.knows(them, slot));
+        assert!(cards.contains(&name_of(&g, slot)));
+    }
+    assert_ne!(name_of(&g, pile[0]), name_of(&g, pile[1]));
+}
+
+/// A pile of one card has no order, so the opponent still knows which card it is.
+#[test]
+fn a_pile_of_one_creature_hides_nothing() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let alone = g.give(me, HIDDEN.name, Zone::Battlefield);
+    play(&mut g, me, PILE.name, None);
+    assert!(is_down(&g, alone));
+    assert!(g.s.knows(them, alone));
+}
+
+/// A rule about the opponents' permanents stops an effect and the special action on its
+/// controller's turn, and neither on another player's.
+#[test]
+fn a_rule_keeps_opponents_permanents_face_down_on_one_turn() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    g.give(me, GUARD.name, Zone::Battlefield);
+    let theirs = face_down(&mut g, them, MORPH.name);
+    let mine = face_down(&mut g, me, MORPH.name);
+    play(&mut g, me, LIGHT.name, Some(theirs));
+    assert!(is_down(&g, theirs));
+    play(&mut g, me, LIGHT.name, Some(mine));
+    assert!(!is_down(&g, mine), "its controller's own permanent");
+    g.main(them);
+    g.decide();
+    assert!(index_of(&g.current(), Opt::TurnFaceUp(theirs)).is_some());
+}
+
+/// A card returned face down was neither manifested nor cloaked, so it has no ward and its
+/// controller can't turn it up for its mana cost, only for a morph cost.
+#[test]
+fn a_creature_returned_face_down_is_not_turned_up_for_its_mana_cost() {
+    let mut g = game();
+    let me = g.me;
+    g.give(me, LAND.name, Zone::Battlefield);
+    let plain = g.give(me, PLAIN.name, Zone::Graveyard);
+    let morph = g.give(me, MORPH.name, Zone::Graveyard);
+    play(&mut g, me, RETURN.name, None);
+    assert_eq!(g.s.object(plain).face(), FaceIx::DOWN);
+    assert_eq!(g.s.object(morph).face(), FaceIx::DOWN);
+    let d = g.current();
+    assert!(index_of(&d, Opt::TurnFaceUp(plain)).is_none(), "{d:?}");
+    assert!(index_of(&d, Opt::TurnFaceUp(morph)).is_some(), "{d:?}");
+}
+
+/// An ability sees each face-down creature that dies at the same time as its own permanent, as
+/// all of them were just before they died (see CR 603.10a), and no face-up one.
+#[test]
+fn face_down_creatures_that_die_together_with_the_ability_are_seen() {
+    let mut g = game();
+    let me = g.me;
+    g.give(me, MOURNER.name, Zone::Battlefield);
+    face_down(&mut g, me, MORPH.name);
+    face_down(&mut g, me, PLAIN.name);
+    let life = g.s.player(me).life();
+    play(&mut g, me, SWEEP.name, None);
+    // Their controller puts them on the stack in the order they like.
+    assert_eq!(g.current().kind, DecisionKind::TriggerOrder);
+    g.choose(Choice(0));
+    while !g.s.stack().is_empty() {
+        g.pass_both();
+    }
+    assert_eq!(g.s.player(me).life(), life + 2);
 }

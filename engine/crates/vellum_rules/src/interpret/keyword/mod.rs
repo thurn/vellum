@@ -75,6 +75,12 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::ExileFaceDownSeenBy { cards, viewer } => {
             Ok(exile_face_down_seen_by(run, cards, viewer)?)
         }
+        KeywordEffect::CloakShuffled(objects) => {
+            crate::actions::cloak_pile::instruction(run, objects)
+        }
+        KeywordEffect::ReturnFaceDown(objects) => {
+            crate::actions::return_face_down::instruction(run, objects)
+        }
         KeywordEffect::Connive { objects, count } => connive::instruction(run, objects, count),
         KeywordEffect::Endure {
             objects,

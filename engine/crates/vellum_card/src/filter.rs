@@ -458,6 +458,13 @@ pub enum Filter {
     ///
     /// [CR 702.34a]: https://yawgatog.com/resources/magic-rules/#R70234a
     HasFlashback,
+    /// Has disguise ([CR 702.168a]): "Disguise is a static ability that functions in any zone from
+    /// which you could play the card it's on". It is read of the face that is up, so a
+    /// face-down permanent passes for nobody, and a permanent that has lost all its abilities has
+    /// none. Expose the Culprit's "face-up creatures you control with disguise".
+    ///
+    /// [CR 702.168a]: https://yawgatog.com/resources/magic-rules/#R702168a
+    HasDisguise,
     /// "Modal", of a spell: the spell ability of the face it was cast as has modes
     /// ([CR 700.2]): "A spell or ability is modal if it has two or more options in a bulleted
     /// list preceded by instructions for a player to choose a number of those options". Spree

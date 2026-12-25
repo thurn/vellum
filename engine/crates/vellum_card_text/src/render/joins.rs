@@ -78,6 +78,9 @@ impl Ctx {
     /// your graveyard from anywhere this turn, exile it instead": a rule change and the
     /// replacement that goes with it are one sentence.
     pub(super) fn change_and_replacement(&mut self, effects: &[Effect]) -> Option<String> {
+        if let Some(clause) = self.attacks_or_blocks(effects) {
+            return Some(clause);
+        }
         let [
             change @ Effect::ChangeRule { .. },
             replacement @ Effect::ReplaceUntil { .. },

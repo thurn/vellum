@@ -340,8 +340,8 @@ pub enum RuleKind {
     /// Some players untap no more than a number of the permanents a filter accepts during their
     /// untap steps (see CR 502.3). Asked of the permanents that say it as an untap step begins.
     UntapLimit,
-    /// What the permanent with the ability is attached to can't be turned face up (see
-    /// [CR 101.2]): "the "can't" effect takes precedence." Asked of a face-down permanent
+    /// What the permanent with the ability is attached to, or each permanent a filter accepts,
+    /// can't be turned face up (see [CR 101.2]): "the "can't" effect takes precedence." Asked of a face-down permanent
     /// wherever the special action is offered or an effect would turn it up.
     ///
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012

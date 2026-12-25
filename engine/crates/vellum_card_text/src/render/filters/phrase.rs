@@ -9,6 +9,11 @@ use crate::ids::Zone;
 pub(super) const OPPONENTS_CONTROL: &str = "your opponents control";
 
 impl Noun {
+    /// Leaves out the adjective `word`, which the rest of the sentence already says.
+    pub(in crate::render) fn leave_unsaid(&mut self, word: &str) {
+        self.adjectives.retain(|adjective| adjective != word);
+    }
+
     /// Its adjectives alone, when it says nothing else of what it describes: "untapped", as
     /// "as long as this artifact is untapped" says it.
     pub(in crate::render) fn adjectives_only(&self) -> Option<String> {
