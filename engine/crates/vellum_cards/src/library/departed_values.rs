@@ -198,7 +198,12 @@ pub const SHUFFLES_A_DEPARTED_CARD: &[Scenario] = &[
         ]),
     Scenario::new("A token Alabaster Dragon has its owner shuffle after it ceases to exist")
         .interaction(&[TRICKSTER, COUNTERPART, MURDER])
-        .battlefield(P0, &[DRAGON, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, ISLAND, ISLAND, ISLAND])
+        .battlefield(
+            P0,
+            &[
+                DRAGON, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, ISLAND, ISLAND, ISLAND,
+            ],
+        )
         .hand(P0, &[COUNTERPART, MURDER, MURDER])
         .battlefield(P1, &[TRICKSTER])
         .actions(&[
@@ -221,7 +226,12 @@ pub const SHUFFLES_A_DEPARTED_CARD: &[Scenario] = &[
         ]),
     Scenario::new("A stolen Alabaster Dragon is shuffled by its owner, not its controller")
         .interaction(&[TRICKSTER, names::CONTROL_MAGIC, MURDER])
-        .battlefield(P0, &[TRICKSTER, SWAMP, SWAMP, SWAMP, ISLAND, ISLAND, ISLAND, ISLAND])
+        .battlefield(
+            P0,
+            &[
+                TRICKSTER, SWAMP, SWAMP, SWAMP, ISLAND, ISLAND, ISLAND, ISLAND,
+            ],
+        )
         .hand(P0, &[names::CONTROL_MAGIC, MURDER])
         .battlefield(P1, &[DRAGON])
         .actions(&[

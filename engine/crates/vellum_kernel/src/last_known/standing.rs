@@ -157,9 +157,7 @@ impl<L: Layout> LastKnown<L> {
             return Some(self.derived.controller);
         }
         let code = self.standing.0 >> Standing::ZONE_SHIFT;
-        Seat::ALL
-            .get(usize::from(code).checked_sub(1)?)
-            .copied()
+        Seat::ALL.get(usize::from(code).checked_sub(1)?).copied()
     }
 
     /// Whether it was a permanent, not a card or a spell in another zone.

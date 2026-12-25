@@ -6,9 +6,9 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- **Alabaster Dragon's and Lembas's owner did not shuffle once the card had
-  left the graveyard.** Exiled in response to its dies trigger, or a token copy that had
-  ceased to exist, it left "its owner" naming nobody, though the library is
+- **Alabaster Dragon's and Lembas's owner did not shuffle once the card had left
+  the graveyard.** Exiled in response to its dies trigger, or a token copy that
+  had ceased to exist, it left "its owner" naming nobody, though the library is
   shuffled anyway (see CR 701.24c). The fallback to the card's lasting owner
   covered what an ability triggered on but not that card "in your graveyard",
   and a token's owner was lost with its slot. The last-known row now keeps a

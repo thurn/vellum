@@ -8,6 +8,8 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::CosisTrickster
-    .abilities(&[Ability::triggered(&Trigger::shuffles(Players::EachOpponent))
-        .effect(&may(you(), &add_counters(this(), CounterKind::PlusOne, 1)))])
+    .abilities(&[
+        Ability::triggered(&Trigger::shuffles(Players::EachOpponent))
+            .effect(&may(you(), &add_counters(this(), CounterKind::PlusOne, 1))),
+    ])
     .card();
