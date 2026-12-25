@@ -737,6 +737,14 @@ impl Ctx {
                  spell you've cast this turn"
             );
         }
+        // The check keeps this tally to "you" and "this turn".
+        if let Amount::Tally(_, crate::Tally::CreaturesDied, _) = n {
+            return format!(
+                "{this} enters with {} on it for each creature that died under your control this \
+                 turn",
+                with_article(&singular)
+            );
+        }
         if let Amount::ManaSpent(Objects::This) = n {
             return format!(
                 "{this} enters with a number of {singular}s on it equal to the amount of mana \

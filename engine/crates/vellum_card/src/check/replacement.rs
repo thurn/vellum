@@ -65,6 +65,13 @@ impl Scope<'_> {
                         crate::Tally::LandsEntered | crate::Tally::InstantsAndSorceriesCast,
                         crate::Span::ThisTurn,
                     )
+                    // "For each creature that died under your control this turn": a tally kept
+                    // before the permanent enters.
+                    | Amount::Tally(
+                        crate::Players::You,
+                        crate::Tally::CreaturesDied,
+                        crate::Span::ThisTurn,
+                    )
                     | Amount::ManaSpent(Objects::This)
                     // "The greatest mana value among cards in exile".
                     | Amount::Greatest(

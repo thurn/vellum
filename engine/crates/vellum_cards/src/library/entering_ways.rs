@@ -22,6 +22,9 @@ const VISIONARY: &str = names::ELVISH_VISIONARY;
 const CLONE: &str = names::CLEVER_IMPERSONATOR;
 const RUFFIAN: &str = names::TAVERN_RUFFIAN;
 const RAISE: &str = names::RAISE_THE_ALARM;
+const SELLSWORD: &str = names::CALLOUS_SELL_SWORD;
+const BOLT: &str = names::LIGHTNING_BOLT;
+const SAMBAR: &str = props::VANILLA.card;
 
 /// One scenario or two for each clause, in the order of the cards above.
 pub const ENTERING_WAYS: &[Scenario] = &[
@@ -191,8 +194,61 @@ pub const ENTERING_MEETS: &[Scenario] = &[
         .actions(&[ME.activates(XU_IFIT, 0), Resolve, ME.pt(RUFFIAN, 2, 5)]),
 ];
 
+/// "A +1/+1 counter on it for each creature that died under your control this turn": tokens
+/// count, another player's creatures do not ([CR 700.4](https://yawgatog.com/resources/magic-rules/#R7004)).
+pub const DIED: &[Scenario] = &[
+    Scenario::new("Callous Sell-Sword counts your creature and your token that died")
+        .interaction(&[RAISE, BOLT])
+        .hand(P0, &[RAISE, BOLT, BOLT, BOLT, SELLSWORD])
+        .battlefield(
+            P0,
+            &[
+                SAMBAR,
+                names::PLAINS,
+                names::PLAINS,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::SWAMP,
+                names::SWAMP,
+            ],
+        )
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(RAISE),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets("Soldier Token"),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets(SAMBAR),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets(BEARS),
+            Resolve,
+            ME.casts(SELLSWORD),
+            Resolve,
+            ME.counters(SELLSWORD, CounterKind::PlusOne, 2),
+        ]),
+    Scenario::new("Callous Sell-Sword gets no counter for an opponent's creature that died")
+        .interaction(&[BOLT])
+        .hand(P0, &[BOLT, SELLSWORD])
+        .battlefield(P0, &[names::MOUNTAIN, names::SWAMP, names::SWAMP])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets(BEARS),
+            Resolve,
+            ME.casts(SELLSWORD),
+            Resolve,
+            ME.counters(SELLSWORD, CounterKind::PlusOne, 0),
+            ME.pt(SELLSWORD, 2, 2),
+        ]),
+];
+
 /// The scenarios of each card.
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (SELLSWORD, DIED),
     (BREACHER, &[ENTERING_WAYS[0]]),
     (FUTURE, &[ENTERING_WAYS[1]]),
     (

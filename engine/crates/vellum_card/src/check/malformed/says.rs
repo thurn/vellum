@@ -249,7 +249,7 @@ impl Malformed {
                 "an `Ability::room` belongs on a face of type Dungeon, and each name in its `leads_to` must be the name of another `Ability::room` of the same face, as the card prints it"
             }
             Malformed::EntersWith => {
-                "`Replacement::enters_with_counters` takes `&Amount::Fixed(n)`, `&Amount::X`, `&Amount::TimesKicked` on a face with multikicker, or `&Amount::Count` of `Objects::ExiledWithThis` (or of `Objects::Matching` over it), or `&Amount::Greatest(Stat::ManaValue, ..)` of cards in exile, or `&Amount::Tally` of `Players::You` this turn of `Tally::LandsEntered` or `Tally::InstantsAndSorceriesCast`: escalate any other amount in `data/card-escalations.json`"
+                "`Replacement::enters_with_counters` takes `&Amount::Fixed(n)`, `&Amount::X`, `&Amount::TimesKicked` on a face with multikicker, or `&Amount::Count` of `Objects::ExiledWithThis` (or of `Objects::Matching` over it), or `&Amount::Greatest(Stat::ManaValue, ..)` of cards in exile, or `&Amount::Tally` of `Players::You` this turn of `Tally::LandsEntered`, `Tally::InstantsAndSorceriesCast` or `Tally::CreaturesDied`: escalate any other amount in `data/card-escalations.json`"
             }
             Malformed::OffBattlefieldSelfStatic => {
                 "an off-battlefield self-static ability can add card types, subtypes, or colors, or set base power and toughness"
