@@ -105,9 +105,23 @@ fn scenario_strings(scenario: &Scenario) -> BTreeSet<String> {
             Value::Array(items) => items.iter().for_each(|v| walk(v, into)),
             Value::Object(fields) => {
                 for (field, value) in fields {
-                    // An enum tag such as a counter kind or a subtype can share a
-                    // spelling with a card name without naming that card.
-                    if !matches!(field.as_str(), "kind" | "subtype") || !value.is_string() {
+                    // Enum tags (the serde `tag` of each action, pick, assertion or ending,
+                    // and `variant`-serialized fields such as a zone, counter kind or subtype)
+                    // can share a spelling with a card name without naming that card.
+                    if !matches!(
+                        field.as_str(),
+                        "action"
+                            | "pick"
+                            | "assert"
+                            | "ending"
+                            | "kind"
+                            | "subtype"
+                            | "zone"
+                            | "step"
+                            | "designation"
+                            | "color"
+                    ) || !value.is_string()
+                    {
                         walk(value, into);
                     }
                 }

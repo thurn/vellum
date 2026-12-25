@@ -312,6 +312,23 @@ mod tests {
     use crate::mutation::EQUIVALENT;
     use crate::{CARDS, names, props};
 
+    /// Enum tags serialized by `vellum_scenario::Json` (such as `assert: "Library"` and
+    /// `zone: "Library"`) share spellings with card names without naming those cards.
+    #[test]
+    fn a_scenario_using_library_zone_or_assertion_does_not_name_the_card_library() {
+        use vellum_engine::Zone;
+        use vellum_scenario_types::ME;
+        const LIBRARY_CHECK: &[Scenario] = &[Scenario::new("checks library")
+            .library(P0, &[names::ISLAND])
+            .actions(&[ME.has_cards(Zone::Library, 1), ME.library_top(&[names::ISLAND])])];
+        let def = CARDS
+            .get(names::JAYEMDAE_TOME)
+            .expect("the card has a file");
+        let crew = Crew::new(1);
+        let found = check_scenarios(def, LIBRARY_CHECK, &[], &[], &[], &crew);
+        assert!(found.failures.is_empty(), "{found:?}");
+    }
+
     /// A card's check fails for a scenario, hand-written or generated, that names another
     /// card without declaring it, or that lists a prop in `interaction`.
     #[test]
