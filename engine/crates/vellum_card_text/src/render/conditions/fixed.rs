@@ -137,7 +137,12 @@ impl Ctx {
                     };
                     return Some(format!("that player has {many} {cards} in hand"));
                 }
-                let things = self.tallied(*objects);
+                // "Two or more instant and/or sorcery cards": some of either kind.
+                let things = (self.tallied(*objects)).replacen(
+                    "instant and sorcery cards",
+                    "instant and/or sorcery cards",
+                    1,
+                );
                 Some(format!("there are {many} {things}"))
             }
             // "There are five colors among permanents you control": five is every color

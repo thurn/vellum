@@ -163,6 +163,9 @@ impl Ctx {
         otherwise: Option<&Effect>,
         previous: Option<&Effect>,
     ) -> Option<Vec<String>> {
+        if let Some(clauses) = self.printed_instead(condition, then, otherwise) {
+            return Some(clauses);
+        }
         if otherwise.is_some() {
             return self
                 .tapped_before_return(condition, then, otherwise)

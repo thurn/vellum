@@ -4,7 +4,7 @@
 use crate::ability::{Ability, AbilityKind};
 use crate::characteristics::{Colors, Keywords, Subtypes, Supertypes, Types};
 use crate::cost::{CastingOption, Castings, CostPart, KeyedGrants};
-use crate::definition::{CardDef, FaceIx, Shape};
+use crate::definition::{CardDef, FaceIx, FlavorWord, Shape};
 use crate::effect::{Condition, CopyException};
 use crate::index::{AbilityIx, GrantIx};
 use crate::mana::ManaCost;
@@ -79,8 +79,8 @@ pub struct Face {
     /// modify a characteristic as part of the copying process. The final set of values for
     /// that characteristic becomes part of the copiable values of the copy."
     pub excepts: &'static [CopyException],
-    /// The flavor words its abilities begin with, each naming one of [`Face::abilities`] by its
-    /// place ([CR 207.2d]): "Similar to ability words, flavor words appear in italics at the
+    /// The words printed in front of its abilities, or of a later paragraph of one of them
+    /// ([`FlavorWord`]), each naming one of [`Face::abilities`] by its place ([CR 207.2d]): "Similar to ability words, flavor words appear in italics at the
     /// beginning of some abilities. ... they have no special rules meaning", as Tonberry's
     /// "Chef's Knife — During your turn, this creature has first strike and deathtouch." and
     /// Forgotten Realms cards' "Wild Magic Surge —" say. Only the card's text reads them.
@@ -92,23 +92,6 @@ pub struct Face {
     pub named_only: bool,
     /// The anchor words its controller chooses among as it enters ([`Face::anchors`]).
     pub anchors: &'static [&'static str],
-}
-
-/// A flavor word and the ability it begins ([`Face::flavor_words`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct FlavorWord {
-    pub ability: AbilityIx,
-    pub word: &'static str,
-}
-
-impl FlavorWord {
-    /// "[word] —" before the `ability`th of the face's abilities, counting from 0.
-    pub const fn new(ability: u8, word: &'static str) -> FlavorWord {
-        FlavorWord {
-            ability: AbilityIx::new(ability),
-            word,
-        }
-    }
 }
 
 /// Rules derived from a card's shape for readers that already have one of its faces.

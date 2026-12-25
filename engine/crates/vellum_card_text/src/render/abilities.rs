@@ -62,9 +62,11 @@ impl Ctx {
         self.recipient_first = ability.says_recipient_first();
         let wording = self.wording.replace(*ability);
         let written = std::mem::take(&mut self.joins_written);
+        self.instead = self.instead_place(ability);
         let mut text = self.paragraph_here(ability);
         (self.where_x, self.recipient_first) = (false, false);
         (self.wording, self.joins_written) = (wording, written);
+        self.instead = None;
         if let Some(x) = self.x_is.take() {
             text = saying_x(&text, &x);
         }

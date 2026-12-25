@@ -5,20 +5,21 @@ mod casting;
 mod cleave;
 mod intrinsic;
 mod merged;
+mod printed_word;
 use crate::cost::CastingKind;
-use anchors::anchored;
 pub use anchors::render_anchor;
 use casting::casting_line;
 pub(super) use casting::dashed_cost;
 use intrinsic::{adds_lost_intrinsic_mana, intrinsic_line};
 use merged::merged;
+use printed_word::with_flavor_word;
 
 use super::Ctx;
 use super::abilities::{mode_of_shared, part_of_keyword, permissions_using};
 use super::effects::says_nothing;
 use super::words::{capitalized, keywords, list, mana_set, mana_text};
 use crate::CastingIx;
-use crate::ability::{Ability, AbilityKind, Designation};
+use crate::ability::{Ability, AbilityKind};
 use crate::characteristics::{Keywords, Types};
 use crate::continuous::Governed;
 use crate::cost::{CastingOption, Castings, Cost};
@@ -85,29 +86,6 @@ fn omitted_alternative(costs: Option<Castings>, index: usize, option: CastingOpt
                 u8::try_from(index).expect("at most four options"),
             ))
         })
-}
-
-/// The paragraph `text` of the face's ability at `index`, after its flavor word if it has one
-/// (see CR 207.2d), as Tonberry's "Chef's Knife — During your turn, ...". A chapter ability's
-/// word follows its chapter symbols: "I, II — Heavenly Strike — Tap ...".
-fn with_flavor_word(face: &Face, index: usize, text: String) -> String {
-    match face
-        .flavor_words
-        .iter()
-        .find(|f| f.ability.index() == index)
-    {
-        // "• Sultai — Whenever ...": the anchor word its ability belongs to (see CR 614.12c).
-        None if let Designation::Anchor(word) = face.abilities[index].designation() => {
-            format!("• {}", anchored(face, word, &text))
-        }
-        Some(flavor) => match text.split_once(" — ") {
-            Some((symbols, body)) if face.abilities[index].chapter_numbers().is_some() => {
-                format!("{symbols} — {} — {body}", flavor.word)
-            }
-            _ => format!("{} — {text}", flavor.word),
-        },
-        None => text,
-    }
 }
 
 fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Castings>) -> String {

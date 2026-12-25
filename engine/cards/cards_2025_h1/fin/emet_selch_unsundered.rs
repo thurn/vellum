@@ -66,9 +66,6 @@ pub static CARD: CardDef = card_with_shape(
                     Zone::Exile,
                 )),
             ])
-            .flavor_words(&[FlavorWord {
-                ability: AbilityIx::new(0),
-                word: "Echo of the Lost",
-            }]),
+            .flavor_words(&[FlavorWord::new(0, "Echo of the Lost")]),
     ],
 );

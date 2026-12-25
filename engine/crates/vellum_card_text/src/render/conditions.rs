@@ -277,6 +277,9 @@ impl Ctx {
             .collect::<Option<Vec<_>>>()
             && rest.len() >= 2
         {
+            if let Some(clause) = controls::named_together(&rest) {
+                return clause;
+            }
             let owned: Vec<String> = rest.into_iter().map(str::to_owned).collect();
             format!("you control {}", list(&owned, "and"))
         } else {

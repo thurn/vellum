@@ -5845,6 +5845,9 @@ myr-retriever/a-dying-retriever-returns-another-artifact
 myr-retriever/a-retriever-returns-an-artifact-creature-that-died-with-it
 myr-retriever/exiling-the-retriever-does-not-return-an-artifact
 myr-retriever/two-retrievers-return-one-another-for-three-rounds-2
+mysteries-of-the-deep/counts-a-land-that-has-left-the-battlefield
+mysteries-of-the-deep/draws-three-cards-not-five-after-a-land-drop
+mysteries-of-the-deep/sees-a-land-that-enters-while-it-is-on-the-stack
 mystic-confluence/copied-by-fork
 mystic-confluence/counter-a-spell-return-a-creature-and-draw
 mystic-confluence/counter-a-spell-return-a-creature-and-draw-2

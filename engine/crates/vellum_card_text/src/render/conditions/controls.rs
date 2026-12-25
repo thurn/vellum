@@ -3,6 +3,7 @@
 use crate::{Condition, Effect, Filter, Objects, Players, SpecIx, Zone};
 
 use super::super::filters::Kind;
+use super::super::words::list;
 use super::Ctx;
 use crate::phrases::YOUR_COMMANDER;
 
@@ -230,4 +231,26 @@ pub(in crate::render) fn another_declined(condition: Condition, previous: Option
         && matches!(previous,
             Some(Effect::May { player, .. } | Effect::MayPay { player, .. })
                 if *player != Players::You)
+}
+
+/// "You control artifacts named Crown of Empires and Throne of Empires", of what `each` says
+/// you control: one permanent of the same kind for each name.
+pub(super) fn named_together(each: &[&str]) -> Option<String> {
+    let split = |one: &str| -> Option<(String, String)> {
+        let (noun, name) = one.split_once(" named ")?;
+        let (_, noun) = noun
+            .split_once(' ')
+            .filter(|(a, _)| matches!(*a, "a" | "an"))?;
+        Some((noun.to_owned(), name.to_owned()))
+    };
+    let parts = each
+        .iter()
+        .map(|one| split(one))
+        .collect::<Option<Vec<_>>>()?;
+    let (noun, _) = parts.first()?;
+    if parts.len() < 2 || parts.iter().any(|(other, _)| other != noun) {
+        return None;
+    }
+    let names: Vec<String> = parts.iter().map(|(_, name)| name.clone()).collect();
+    Some(format!("you control {noun}s named {}", list(&names, "and")))
 }

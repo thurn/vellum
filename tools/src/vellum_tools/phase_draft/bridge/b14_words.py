@@ -184,18 +184,15 @@ def printed_words(words: dict[str, str], name: str) -> dict[str, str]:
 
 def said_with_instead(description: str, sentence: str) -> str:
     """The text of an ability whose second sentence replaces its first ("... deals 6 damage
-    instead if you attacked this turn."): both sentences, where the second begins with no
-    word, or with "Raid", which the renderer leaves out. Another ability word on a later
-    sentence has no way to be said."""
-    word, dash, _ = sentence.partition(" — ")
-    if sentence == description or (dash and word != "Raid"):
+    instead if you attacked this turn."): both sentences."""
+    if sentence == description:
         return ""
     return f"{description}\n{sentence}"
 
 
 def unmatched_reason(sentence: str, words: dict[str, str]) -> str | None:
-    """The node kind of an unmatched "[Word] — ... instead ..." clause: the word belongs to
-    a later sentence of an ability, which no card definition can say."""
+    """The node kind of an unmatched "[Word] — ... instead ..." clause: a later sentence of
+    an ability whose replaced instruction `b15_instead.py` could not pair it with."""
     prefix, dash, body = sentence.partition("—")
     if dash and prefix.strip().casefold() in words and re.search(r"\binstead\b", body):
         return "ability.word@instead"

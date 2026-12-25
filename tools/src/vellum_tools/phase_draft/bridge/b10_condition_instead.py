@@ -32,7 +32,7 @@ from ..effects import effect
 from ..node import Json, Node, Unsupported, tag
 from ..registry import FOLDS
 from ..subtypes import subtype_variants
-from . import b14_words
+from . import b14_words, b15_instead
 from .b13_chain import one_instruction, sentences_of
 from .b1_cost_slots import drop_repeated_targets, instruction_fields
 
@@ -152,6 +152,7 @@ def condition_instead(chain: list[Node], build: Build) -> str | None:
 
     if after:
         alternative.take("sub_ability")
+    activated = b15_instead.activated_link(alternative, build)
     condition, other, other_duration, sentence = instruction_fields(alternative)
     wrapper = Node(condition, "condition")
     wrapper.expect("type", "ConditionInstead", required=True)
@@ -173,7 +174,10 @@ def condition_instead(chain: list[Node], build: Build) -> str | None:
     build.description = text
     second = effect(Node(other, "effect"), build, other_duration)
     drop_repeated_targets(build, start, middle, f"{KIND}@target")
-    test = inner_condition(inner, build)
+    second = b15_instead.same_targets(second, start, middle)
+    test = b15_instead.inner_condition(inner, instruction, build) or inner_condition(
+        inner, build
+    )
     build.description = description
     following = [read_after(link, build) for link in after]
     if covered:
@@ -181,6 +185,7 @@ def condition_instead(chain: list[Node], build: Build) -> str | None:
     result = f"if_else({test}, &{second}, &{first})"
     if not (before or after):
         build.said = b14_words.said_with_instead(description, text) or build.said
+    b15_instead.note_wording(text, activated, bool(before or after), build)
     return sequence([*prefix, result, *following[covered:]])
 
 

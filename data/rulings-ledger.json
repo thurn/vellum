@@ -11376,6 +11376,39 @@
       ]
     }
   ],
+  "Mysteries of the Deep": [
+    {
+      "published_at": "2024-11-08",
+      "hash": "fc5d5d16bef7",
+      "scenario": [
+        "Mysteries of the Deep draws three cards, not five, after a land drop"
+      ]
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "1d83fb2bb08b",
+      "scenario": [
+        "Mysteries of the Deep counts a land that has left the battlefield"
+      ]
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "ad4073ce3317",
+      "covered": "Tally::LandsEntered"
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "1df82d808a6f",
+      "covered": "Effect::If"
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "da73069b702b",
+      "scenario": [
+        "Mysteries of the Deep sees a land that enters while it is on the stack"
+      ]
+    }
+  ],
   "Mystic Confluence": [
     {
       "published_at": "2021-03-19",

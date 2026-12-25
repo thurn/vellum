@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import cast
 
 from . import card_store, phase_draft
@@ -65,7 +65,7 @@ class Reading:
         leaving nothing of a rejected ability in `build`."""
         build = self.build
         mark, uses = build.mark(), set(build.uses)
-        build.said = ""
+        build.said, build.later_word = "", None
         try:
             if missing_description is not None:
                 raise Unsupported(f"{missing_description}: missing description")
@@ -73,6 +73,8 @@ class Reading:
             text = build.said or text
             if not drafted:
                 raise Unsupported("Phase node: no ability")
+            if build.later_word is not None:
+                drafted[0] = replace(drafted[0], later_word=build.later_word)
             following = tuple(drafted[1:]) + tuple(Ability(e) for e in build.following)
             build.following.clear()
             build.placed += 1 + len(following)

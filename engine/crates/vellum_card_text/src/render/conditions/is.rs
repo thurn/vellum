@@ -261,6 +261,13 @@ impl Ctx {
             None if objects == Objects::This && !self.in_graveyard => {
                 (self.objects(objects), Kind::Permanent)
             }
+            // "If it's a green creature", of any target.
+            None if let Objects::Target(n) = objects
+                && (self.targets.get(n.index()))
+                    .is_some_and(|spec| spec.kind == TargetKind::PermanentOrPlayer) =>
+            {
+                (self.objects(objects), Kind::Permanent)
+            }
             // "As long as it's a Detective you control", of enchanted creature.
             None if objects == Objects::AttachedTo => (self.objects(objects), Kind::Permanent),
             // "If the discarded card wasn't a land card".

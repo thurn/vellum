@@ -202,6 +202,8 @@ class Build:
     # The Oracle lines an ability's reader found it to say, where they are more than Phase's
     # description of it: a modal ability's header and "•" lines. Set for one attempt.
     said: str = ""
+    # `Ability.later_word` of the ability being read. Set for one attempt.
+    later_word: tuple[str, str] | None = None
     # Whether the link being read chooses its objects as it resolves, and at random; and
     # the links after it.
     at_resolution: bool = False
@@ -491,6 +493,9 @@ class Ability:
     relative_index: tuple[int, int] | None = None
     # The ability or flavor word the face prints before it, when no builder says it.
     flavor_word: str = ""
+    # The `FlavorWord` constructor and word ("" for none) of a later sentence of it
+    # (`bridge/b15_instead.py`).
+    later_word: tuple[str, str] | None = None
 
     @classmethod
     def with_relative_index(cls, builder: str, index: int, offset: int) -> Ability:
