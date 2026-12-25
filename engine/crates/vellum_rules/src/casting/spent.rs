@@ -14,13 +14,12 @@
 //! are kept only in a game with a card that reads them ([`Capability::ColorsSpent`]), only for
 //! a spell whose face reads them, as a memo of the spell (`vellum_kernel`'s `Memo::ColorsSpent`).
 
-use vellum_card::{Condition, Node, Objects};
 use vellum_kernel::mana_memory::marks::MANA_MARKS;
 use vellum_kernel::{Number, UnsignedNumber};
 
-use crate::card::{Amount, Behavior, Effect, FaceIx, ManaColor, ManaCost, Rewrite};
+use crate::card::{Behavior, Effect, FaceIx, ManaColor, ManaCost};
 use crate::fixed::Full;
-use crate::ids::{CardId, Seat};
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::state::{CastKind, Casting, StackEntry, StackItem, State};
@@ -35,59 +34,6 @@ fn reads_spent<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
                 .any(&|instruction| matches!(instruction, Effect::MayCast { within_x: true, .. })),
             Behavior::Custom(_) => false,
         })
-}
-
-/// Whether a face of `card` reads the number of colors of mana spent to cast it
-/// ([`Amount::ColorsSpent`]) in any of its abilities, or has sunburst, whose counters count them
-/// as the permanent enters ([`Rewrite::Sunburst`]).
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the printed face of the spell being cast"
-)]
-pub(crate) fn reads_colors_spent(t: &GameTable, card: impl CardId, face: FaceIx) -> bool {
-    let mut reads = false;
-    for ability in t.def(card).face(face).abilities {
-        ability.walk(&mut |node| reads |= matches!(node, Node::Amount(Amount::ColorsSpent)));
-        reads |= ability
-            .replacement()
-            .is_some_and(|replacement| replacement.rewrite == Rewrite::Sunburst);
-    }
-    reads
-}
-
-/// Whether a face of `card` reads the total mana spent to cast it ([`Amount::ManaSpent`] of
-/// [`Objects::This`]) or specific mana spent ([`Condition::SpentMana`]), in any of its
-/// abilities.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the printed face of the spell being cast or entering"
-)]
-pub(crate) fn reads_mana_spent(t: &GameTable, card: impl CardId, face: FaceIx) -> bool {
-    let mut reads = false;
-    for ability in t.def(card).face(face).abilities {
-        ability.walk(&mut |node| {
-            reads |= matches!(
-                node,
-                Node::Amount(Amount::ManaSpent(Objects::This))
-                    | Node::Condition(Condition::SpentMana(_))
-            );
-        });
-    }
-    reads
-}
-
-/// Whether a face of `card` checks per-color pip counts spent to cast it
-/// ([`Condition::SpentMana`]), in any of its abilities.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the printed face of the spell being cast or entering"
-)]
-pub(crate) fn reads_color_spent(t: &GameTable, card: impl CardId, face: FaceIx) -> bool {
-    let mut reads = false;
-    for ability in t.def(card).face(face).abilities {
-        ability.walk(&mut |node| reads |= matches!(node, Node::Condition(Condition::SpentMana(_))));
-    }
-    reads
 }
 
 /// For a rollout's choice of X for the spell `player` is casting, if it reads the number of
@@ -111,7 +57,7 @@ pub fn converge_x<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Optio
     let StackItem::Spell { card, face, .. } = entry.item else {
         return None;
     };
-    if entry.controller() != player || !reads_colors_spent(t, card, face) {
+    if entry.controller() != player || !t.facts(card, face).reads_colors_spent() {
         return None;
     }
     // Rollout policies are infallible heuristics and do not promote `Small` to `Large`. If
@@ -177,11 +123,11 @@ fn record_read<L: Layout>(
     if let StackItem::Spell { card, face, .. } = entry.item
         && let Some(spell) = entry.spell()
     {
-        if t.can(Capability::ColorsSpent) && reads_colors_spent(t, card, face) {
+        if t.can(Capability::ColorsSpent) && t.facts(card, face).reads_colors_spent() {
             s.add_colors_spent(spell.slot, colors_of(&spent))?;
         }
         let record_total = t.can(Capability::ManaSpentOnAnySpell)
-            || (t.can(Capability::ManaSpent) && reads_mana_spent(t, card, face));
+            || (t.can(Capability::ManaSpent) && t.facts(card, face).reads_mana_spent());
         if record_total {
             let mut total: u32 = 0;
             for &amount in &spent {
@@ -191,7 +137,7 @@ fn record_read<L: Layout>(
             }
             s.add_mana_spent(spell.slot, total)?;
         }
-        if t.can(Capability::ManaSpent) && reads_color_spent(t, card, face) {
+        if t.can(Capability::ManaSpent) && t.facts(card, face).reads_color_spent() {
             for (&color, &amount) in ManaColor::ALL.iter().zip(spent.iter()) {
                 if amount != L::Mana::default() {
                     let count = u32::try_from(vellum_kernel::Number::to_i64(amount))
@@ -281,7 +227,7 @@ pub(crate) fn carry_mana_spent<L: Layout>(
     // in a game with such a card every spell carries it. A card that reads the mana spent on
     // spells, as Lavinia, Azorius Renegade does, asks nothing of permanents, and carrying it
     // there would tell apart permanents that are the same.
-    if !t.can(Capability::EntersReadingManaSpent) && !reads_mana_spent(t, card, face) {
+    if !t.can(Capability::EntersReadingManaSpent) && !t.facts(card, face).reads_mana_spent() {
         return;
     }
     let total = s.mana_spent(spell_slot);
@@ -289,7 +235,7 @@ pub(crate) fn carry_mana_spent<L: Layout>(
         return;
     }
     how.mana_spent = total;
-    if reads_color_spent(t, card, face) {
+    if t.facts(card, face).reads_color_spent() {
         how.color_spent = ManaColor::ALL.map(|color| {
             let count = s.color_spent(spell_slot, color);
             L::Count::try_from_u64(u64::from(count)).expect("a memo count fits its layout")

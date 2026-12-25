@@ -360,15 +360,10 @@ impl<L: Layout> Paying<L> {
         if !t.can_either(Capability::ColorsSpent, Capability::ManaSpent) {
             return paying;
         }
-        Paying::reading_colors(t, entry, paying)
-    }
-
-    #[cold]
-    #[inline(never)]
-    fn reading_colors(t: &GameTable, entry: &StackEntry<L>, paying: Paying<L>) -> Paying<L> {
-        let colors = matches!(entry.item, StackItem::Spell { card, face, .. }
-            if crate::casting::reads_colors_spent(t, card, face)
-                || crate::casting::reads_color_spent(t, card, face));
+        let colors = matches!(entry.item, StackItem::Spell { card, face, .. } if {
+            let facts = t.facts(card, face);
+            facts.reads_colors_spent() || facts.reads_color_spent()
+        });
         Paying { colors, ..paying }
     }
 

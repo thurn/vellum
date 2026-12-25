@@ -3,7 +3,8 @@
 //! Implements: none. Indexes facts from the card vocabulary.
 
 use vellum_card::{
-    Ability, AbilityIx, AbilityKind, Amount, CardDef, Designation, Face, FaceIx, Players, Words,
+    Ability, AbilityIx, AbilityKind, Amount, CardDef, Condition, Designation, Face, FaceIx, Node,
+    Objects, Players, Rewrite, Words,
 };
 
 use crate::ids::CardId;
@@ -27,6 +28,10 @@ const MANA_BEYOND_TAP: u8 = 2;
 const STARTS_ENGINES: u8 = 4;
 const UNTAP_MANA: u8 = 8;
 const RESTRICTED_MANA: u8 = 16;
+/// What the face reads of the mana spent to cast it, which every payment for a spell asks.
+const READS_COLORS_SPENT: u8 = 32;
+const READS_MANA_SPENT: u8 = 64;
+const READS_COLOR_SPENT: u8 = 128;
 
 /// What the engine's scans over every permanent read of a face, found once per game rather
 /// than from its abilities each time.
@@ -43,8 +48,10 @@ pub struct FaceFacts {
     /// that does more than add its mana ([`FaceFacts::has_costly_mana`]), and one whose cost is
     /// more than {T} ([`FaceFacts::has_mana_beyond_tap`]). It also holds start your engines!
     /// ([`FaceFacts::starts_engines`]), for which `flags` has no bit left, whether it has a
-    /// mana ability with {Q} ([`FaceFacts::untaps_for_mana`]), and whether it makes restricted
-    /// mana ([`FaceFacts::has_restricted_mana`]).
+    /// mana ability with {Q} ([`FaceFacts::untaps_for_mana`]), whether it makes restricted
+    /// mana ([`FaceFacts::has_restricted_mana`]), and what it reads of the mana spent to cast it
+    /// ([`FaceFacts::reads_colors_spent`], [`FaceFacts::reads_mana_spent`] and
+    /// [`FaceFacts::reads_color_spent`]).
     mana_flags: u8,
     /// What its static abilities read as the layers apply that no layer writes.
     pub inputs: Inputs,
@@ -149,6 +156,29 @@ impl FaceFacts {
         self.mana_flags & RESTRICTED_MANA != 0
     }
 
+    /// Whether the face reads the number of colors of mana spent to cast it
+    /// ([`Amount::ColorsSpent`]) in any of its abilities, or has sunburst, whose counters count
+    /// them as the permanent enters ([`Rewrite::Sunburst`]).
+    #[inline]
+    pub fn reads_colors_spent(self) -> bool {
+        self.mana_flags & READS_COLORS_SPENT != 0
+    }
+
+    /// Whether the face reads the total mana spent to cast it ([`Amount::ManaSpent`] of
+    /// [`Objects::This`]) or specific mana spent ([`Condition::SpentMana`]), in any of its
+    /// abilities.
+    #[inline]
+    pub fn reads_mana_spent(self) -> bool {
+        self.mana_flags & READS_MANA_SPENT != 0
+    }
+
+    /// Whether the face checks how much mana of a color was spent to cast it
+    /// ([`Condition::SpentMana`]), in any of its abilities.
+    #[inline]
+    pub fn reads_color_spent(self) -> bool {
+        self.mana_flags & READS_COLOR_SPENT != 0
+    }
+
     /// Whether the face has a mana ability that does more than add its mana ([`is_costly`]).
     #[inline]
     pub fn has_costly_mana(self) -> bool {
@@ -200,6 +230,7 @@ impl FaceFacts {
             activated: 0,
         };
         for (i, a) in face.abilities.iter().enumerate() {
+            facts.mana_flags |= reads_of_mana_spent(a);
             if a.kind() == AbilityKind::Activated {
                 facts.activated |= 1 << i;
             }
@@ -256,6 +287,27 @@ impl FaceFacts {
         }
         facts
     }
+}
+
+/// The bits of `FaceFacts::mana_flags` for what `ability` reads of the mana spent to cast the
+/// spell its face is.
+fn reads_of_mana_spent(ability: &Ability) -> u8 {
+    let mut reads = 0;
+    ability.walk(&mut |node| {
+        if matches!(node, Node::Amount(Amount::ColorsSpent)) {
+            reads |= READS_COLORS_SPENT;
+        }
+        if matches!(node, Node::Amount(Amount::ManaSpent(Objects::This))) {
+            reads |= READS_MANA_SPENT;
+        }
+        if matches!(node, Node::Condition(Condition::SpentMana(_))) {
+            reads |= READS_MANA_SPENT | READS_COLOR_SPENT;
+        }
+    });
+    if (ability.replacement()).is_some_and(|replaced| replaced.rewrite == Rewrite::Sunburst) {
+        reads |= READS_COLORS_SPENT;
+    }
+    reads
 }
 
 impl FaceFacts {
