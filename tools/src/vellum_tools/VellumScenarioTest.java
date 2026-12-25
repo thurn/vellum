@@ -112,6 +112,7 @@ import mage.players.Player;
 import mage.target.Target;
 import mage.target.TargetCard;
 import mage.target.TargetPermanent;
+import mage.target.common.TargetPermanentOrPlayer;
 import mage.target.common.TargetCardInGraveyardBattlefieldOrStack;
 import mage.target.common.TargetSpellOrPermanent;
 import mage.util.CardUtil;
@@ -536,9 +537,12 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 }
                 return true;
             }
-            if (target.getOriginalTarget() instanceof TargetSpellOrPermanent && !getTargets().isEmpty()) {
-                // XMage's test player looks for such a target on the stack only. A spell of that
-                // name is still its to find; otherwise the name is a permanent's.
+            if (!getTargets().isEmpty() && (target.getOriginalTarget() instanceof TargetSpellOrPermanent
+                    || target.getOriginalTarget() instanceof TargetPermanentOrPlayer
+                            && !getTargets().get(0).startsWith("targetPlayer="))) {
+                // XMage's test player looks for a spell or permanent on the stack only, and for a
+                // permanent or player takes any queued player before the next permanent. A
+                // spell of that name is still its to find; otherwise the name is a permanent's.
                 String name = getTargets().get(0);
                 Set<UUID> possible = target.possibleTargets(getId(), source, game);
                 boolean spell = game.getStack().stream()
