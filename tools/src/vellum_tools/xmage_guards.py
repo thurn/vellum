@@ -89,6 +89,31 @@ def refuse_setup_player_choice(exporter: Exporter, permanent: Json) -> None:
         )
 
 
+def refuse_unfiltered_copy_of_hand_cast(
+    exporter: Exporter, who: str, permanent: Json
+) -> None:
+    """Refuses a permanent that copies spells cast "from anywhere other than your hand" on
+    the battlefield of a player who casts one from their hand. XMage builds that trigger
+    without the zone filter it declares, so it copies that spell too and gives a permanent
+    copy haste."""
+    oracle = exporter.cards.oracle.get(cast(str, permanent["card"]), "")
+    if "from anywhere other than your hand, you may copy it" not in oracle:
+        return
+    for seat, setup in enumerate(cast("list[Json]", exporter.setup["players"])):
+        if exporter.player(seat) != who:
+            continue
+        hand = set(cast("list[str]", setup["hand"]))
+        hand -= set(cast("list[str]", setup["graveyard"]))
+        hand -= set(cast("list[str]", setup["exile"]))
+        if any(
+            a["action"] == "Cast" and a["player"] == seat and a["card"] in hand
+            for a in exporter.actions
+        ):
+            raise Unsupported(
+                f"a spell cast from hand beside {permanent['card']}, which XMage copies"
+            )
+
+
 def refuse_declined_siege_cast(exporter: Exporter, source: str | None) -> None:
     """Refuses a player who declines to cast a defeated Siege. Under CR 310.12b the Siege
     is exiled and only the cast is optional, but XMage makes the whole trigger optional

@@ -283,7 +283,7 @@ fn layer_label(layer: AppliedLayer) -> &'static str {
         Copiable => "1",
         Effect(Layer::Control) => "2",
         Text => "3",
-        Effect(Layer::Type) => "4",
+        Effect(Layer::TypeDefining | Layer::Type) => "4",
         Effect(Layer::ColorDefining | Layer::Color) => "5",
         Effect(Layer::Ability) => "6",
         Effect(Layer::PtDefining) => "7a",

@@ -2548,6 +2548,96 @@ def test_setup_riot_answers_with_a_counter_and_clears_it_before_adding_fixture_c
     ]
 
 
+@pytest.mark.parametrize(
+    ("battlefield", "counters", "added"),
+    [
+        (["Luxknight Breacher"], None, []),
+        (["Grumgully, the Generous", "Khenra Scrapper"], None, []),
+        (["Grumgully, the Generous", "Khenra Scrapper"], 2, ["2"]),
+    ],
+)
+def test_setup_clears_the_counters_that_depend_on_what_else_is_in_play(
+    battlefield: list[str], counters: int | None, added: list[str]
+) -> None:
+    name = battlefield[-1]
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [],
+    }
+    export = xmage_java.Export(card=name, scenario="setup", method="setup")
+    faces = xmage_java.Faces.load(card_store.STORE, battlefield)
+    writer = xmage.Exporter(entry, faces, export)
+    permanent: card_facts.Json = {
+        "card": name,
+        "face": False,
+        "tapped": False,
+        "counters": counters and {"kind": "PlusOne", "count": counters},
+    }
+    writer.permanent("playerB", permanent, "PrecombatMain", 0)
+    alias = '"vellum_counters_playerB_0"'
+    assert export.body[1:] == [
+        f"clearPlusOneCountersAtStart(playerB, {alias});",
+        *[
+            f"setCountersAtStart(playerB, {alias}, CounterType.P1P1, {n});"
+            for n in added
+        ],
+    ]
+
+
+@pytest.mark.parametrize(
+    ("token", "xmage_name"),
+    [
+        ("Illusion Villain Token", "Illusion Token"),
+        ("Robot Warrior Token", "Robot Token"),
+    ],
+)
+def test_an_asserted_token_is_named_as_xmage_names_it(
+    token: str, xmage_name: str
+) -> None:
+    assert xmage_java.java_string(token) == f'"{xmage_name}"'
+
+
+def test_setup_refuses_spider_verse_beside_a_spell_cast_from_hand() -> None:
+    name = "Spider-Verse"
+    entry: card_facts.Json = {
+        "setup": {
+            "turn": 1,
+            "active": 0,
+            "step": "PrecombatMain",
+            "players": [
+                {
+                    "hand": ["Primeval Herald"],
+                    "battlefield": [],
+                    "graveyard": [],
+                    "exile": [],
+                },
+                {"hand": [], "battlefield": [], "graveyard": [], "exile": []},
+            ],
+        },
+        "actions": [
+            {
+                "action": "Cast",
+                "player": 0,
+                "card": "Primeval Herald",
+                "face": 0,
+                "costs": 0,
+            }
+        ],
+    }
+    export = xmage_java.Export(card=name, scenario="setup", method="setup")
+    faces = xmage_java.Faces.load(card_store.STORE, [name])
+    writer = xmage.Exporter(entry, faces, export)
+    permanent: card_facts.Json = {
+        "card": name,
+        "face": False,
+        "tapped": False,
+        "counters": None,
+    }
+    with pytest.raises(card_facts.Unsupported, match="cast from hand"):
+        writer.permanent("playerA", permanent, "PrecombatMain", 0)
+    writer.permanent("playerB", permanent, "PrecombatMain", 0)
+
+
 def test_setup_sagas_keep_their_individual_lore_totals() -> None:
     name = "The Eldest Reborn"
     entry: card_facts.Json = {

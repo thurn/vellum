@@ -3,7 +3,9 @@
     "Speed": "Start Your Engines!"
   },
   "xmage": {
-    "Human Citizen Token": "Human Token"
+    "Human Citizen Token": "Human Token",
+    "Illusion Villain Token": "Illusion Token",
+    "Robot Warrior Token": "Robot Token"
   },
   "setup": {
     "b_2_2_zombie": "ZombieToken",

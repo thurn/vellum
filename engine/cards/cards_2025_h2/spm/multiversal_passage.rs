@@ -56,5 +56,18 @@ pub mod scenarios {
                 ME.has_subtype(PASSAGE, Subtype::Island, true),
                 ME.tapped(PASSAGE, 1),
             ]),
+        Scenario::new(
+            "the chosen type is defined before Urborg adds its type, whichever was first",
+        )
+        .interaction(&[Card::UrborgTombOfYawgmoth])
+        .hand(P0, &[PASSAGE])
+        .battlefield(P0, &[Card::UrborgTombOfYawgmoth])
+        .actions(&[
+            ME.plays(PASSAGE),
+            ME.chooses_named("Plains"),
+            ME.no(),
+            ME.has_subtype(PASSAGE, Subtype::Plains, true),
+            ME.has_subtype(PASSAGE, Subtype::Swamp, true),
+        ]),
     ];
 }
