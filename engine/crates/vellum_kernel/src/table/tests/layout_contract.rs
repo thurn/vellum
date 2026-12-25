@@ -192,7 +192,6 @@ fn numbers() {
         ),
         (Memo::LastChosenBy(link), 49),
         (Memo::WasAttachedTo(link), 50),
-        (Memo::ChosenAsEntered(link), 80),
         (Memo::CrewedBy(link), 51),
         (
             Memo::ModeChosenThisTurn {
@@ -235,6 +234,7 @@ fn numbers() {
         (Memo::NoncombatDamaged, 81),
         (Memo::AmountAsCast(1, 1), 82),
         (Memo::ExiledBy(Seat::P0), 83),
+        (Memo::ChosenAsEntered(link), 84),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
