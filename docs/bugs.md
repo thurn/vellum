@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A counted payment with a fixed part was treated as a cost with {X}.** For
+  "counter target spell unless its controller pays {2} plus an additional {1}
+  for each Faerie you control", mana to be spent only on costs that contain {X}
+  could pay. `asks_for_x` in
+  `engine/crates/vellum_rules/src/casting/payment/unless_amounts.rs` exempted a
+  count and a multiple of a count, but not a number plus a count. Guard:
+  `a_fixed_number_plus_a_count_has_no_x` beside it.
+
 - **A permanent's plain mana ability could not be tapped at priority beside one
   with a condition.** Fanatic of Rhonas has "{T}: Add {G}." and "{T}: Add
   {G}{G}{G}{G}. Activate only if you control a creature with power 4 or

@@ -94,12 +94,127 @@ impl Ctx {
         };
         // A player sacrifices only what they control (see CR 701.21a), which goes unsaid.
         let unsaid = matches!(act, Effect::Sacrifice(_));
-        self.may = may;
+        // A list of kinds is "artifacts, enchantments, and/or tokens", with no "may".
+        let listed = self.kinds_listed(among);
+        self.may = may && listed.is_none();
         self.plural = true;
         Some(self.clause(player, verb, |c| {
-            let said = c.several(among, unsaid);
+            let said = listed.unwrap_or_else(|| c.several(among, unsaid));
             format!("{before}any number of {said}{after}")
         }))
+    }
+
+    /// Each of several kinds you control in the plural, joined by "and/or": what "any number
+    /// of" takes when the permanents may be of any of them.
+    fn kinds_listed(&mut self, among: Objects) -> Option<String> {
+        let Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All([Filter::AnyOf(kinds), Filter::Whose(Players::You)]),
+        } = among
+        else {
+            return None;
+        };
+        let each: Vec<String> = (kinds.iter())
+            .map(|&kind| self.noun(kind, Kind::Permanent).plural(Kind::Permanent))
+            .collect();
+        Some(words::list(&each, "and/or"))
+    }
+
+    /// "Sacrifice any number of artifacts, enchantments, and/or tokens, then draw that many
+    /// cards", and "... Return that many creature cards from your graveyard to the
+    /// battlefield."
+    pub(super) fn any_number_sacrificed_then_matched(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            choose @ Effect::ChooseCards { among, .. },
+            sacrifice @ Effect::Sacrifice(Objects::Those),
+            rest @ ..,
+        ] = effects
+        else {
+            return None;
+        };
+        self.kinds_listed(*among)?;
+        match *rest {
+            [
+                draw @ Effect::Draw {
+                    player: Players::You,
+                    count: Amount::ThatMany,
+                },
+            ] => {
+                let first = self.any_number_of(choose, sacrifice, false)?;
+                self.may = false;
+                let drawn = self.effect(&draw).join(" ");
+                Some(vec![format!("{first}, then {drawn}")])
+            }
+            [
+                Effect::ChooseCards {
+                    player: Players::You,
+                    among:
+                        Objects::InZoneOf {
+                            zone: Zone::Graveyard,
+                            players: &Players::You,
+                            filter,
+                        },
+                    count: Amount::ThatMany,
+                    limit: PickLimit::Exactly,
+                    ..
+                },
+                Effect::ReturnToBattlefield(Objects::Those),
+            ] => {
+                let first = self.any_number_of(choose, sacrifice, false)?;
+                let kind = Kind::Card(None);
+                // "Creature cards" says that no token is one of them.
+                let cards = self.noun(filter, kind).plural(kind).replace("nontoken ", "");
+                self.plural = true;
+                Some(vec![
+                    first,
+                    format!("return that many {cards} from your graveyard to the battlefield"),
+                ])
+            }
+            _ => None,
+        }
+    }
+
+    /// "You may exile one or more creature cards from your graveyard. When you do, ..., where
+    /// X is the number of cards exiled this way": the reflexive ability counts what was exiled,
+    /// and exiling none makes it do nothing.
+    pub(super) fn any_number_exiled_then_reflexive(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let &[
+            Effect::ChooseCards {
+                player: Players::You,
+                among:
+                    Objects::All {
+                        zone: Zone::Graveyard,
+                        filter: Filter::All(&[kinds, Filter::Whose(&Players::You)]),
+                    },
+                count: Amount::Fixed(u8::MAX),
+                limit: PickLimit::UpTo,
+                ..
+            },
+            Effect::Exile(Objects::Those),
+            reflexive @ Effect::Reflexive {
+                carrying: Some(&Amount::Count(&Objects::Those)),
+                ..
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let kind = Kind::Card(None);
+        let cards = self.noun(kinds, kind).plural(kind);
+        self.plural = true;
+        let mut clauses = vec![format!(
+            "you may exile one or more {cards} from your graveyard"
+        )];
+        for clause in self.effect(&reflexive) {
+            clauses.push(clause.replace("that amount", "the number of cards exiled this way"));
+        }
+        Some(clauses)
     }
 
     /// "Sacrifice any number of creatures. Search your library and/or graveyard for a

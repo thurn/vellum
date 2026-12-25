@@ -310,6 +310,19 @@ impl Ctx {
         (top, top_optional): (u8, bool),
         rest: LibraryRest,
     ) -> Vec<String> {
+        // "Put up to two of them back on top of your library in any order and the rest into
+        // your graveyard": one sentence, without a "may".
+        if top > 1 && top_optional && rest == LibraryRest::Graveyard {
+            let puts = self.clause(player, ("put", "puts"), |c| {
+                let library = c.possessive(player);
+                format!(
+                    "up to {} of them back on top of {library} library in any order and the rest \
+                     into {library} graveyard",
+                    number(top)
+                )
+            });
+            return vec![looks, puts];
+        }
         if top > 0 && top_optional && matches!(rest, LibraryRest::Exile | LibraryRest::Graveyard) {
             self.may = true;
             let puts = self.clause(player, ("put", "puts"), |c| {

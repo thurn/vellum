@@ -147,10 +147,7 @@
   "Kaito, Bane of Nightmares": {
     "reason": "wording",
     "note": "\"He's a 3/4 Ninja creature\" replaces his types and sets his base power and toughness, which the renderer lists one by one under the same condition.",
-    "missing": [
-      "1",
-      "least"
-    ],
+    "missing": [],
     "extra": [
       "addition",
       "base",

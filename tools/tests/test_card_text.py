@@ -526,3 +526,24 @@ def test_each_players_step_and_a_later_descend_are_phrasing(
     oracle: str, rendered: str
 ) -> None:
     assert card_words.spoken(oracle) == card_words.spoken(rendered)
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "if ~ has one or more +1/+1 counters on it, draw a card.",
+            "if ~ has a +1/+1 counter on it, draw a card.",
+        ),
+        (
+            "tap one or two target creatures an opponent controls.",
+            "tap one or two target creatures your opponents control.",
+        ),
+        (
+            "if a permanent entering the battlefield causes an ability to trigger.",
+            "if a permanent entering causes an ability to trigger.",
+        ),
+    ],
+)
+def test_one_counter_and_an_opponents_targets_are_phrasing(oracle: str, rendered: str) -> None:
+    assert card_words.spoken(oracle) == card_words.spoken(rendered)

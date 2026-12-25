@@ -8,7 +8,7 @@ use crate::filter::Filter;
 
 impl Ctx {
     /// "If a triggered ability of an Ally you control triggers, that ability triggers an
-    /// additional time.", or with a cause, "If a permanent entering the battlefield causes a
+    /// additional time.", or with a cause, "If a permanent entering causes a
     /// triggered ability of a permanent you control to trigger, that ability triggers an
     /// additional time." With `spells` and `another`, "a triggered ability of a colorless spell
     /// you control or another colorless permanent you control".
@@ -53,7 +53,7 @@ impl Ctx {
                 let entering = self
                     .noun(*filter, Kind::Permanent)
                     .indefinite(Kind::Permanent);
-                format!("{entering} entering the battlefield")
+                format!("{entering} entering")
             }
             TriggerCause::CreatureDying => "a creature dying".to_owned(),
             TriggerCause::CreatureAttacking => "a creature attacking".to_owned(),
