@@ -30,8 +30,8 @@ pub static CARD: CardDef = Printed::KyloxVisionaryInventor
             )),
             Effect::MayCast {
                 player: Players::You,
-                card: matching(&Objects::Those, instant_or_sorcery()),
-                terms: &CastTerms::FREE,
+                card: Objects::Those,
+                terms: &CastTerms::FREE.spells(&instant_or_sorcery()),
                 free_below: None,
                 copy: false,
                 face: CastFace::Up,
@@ -70,6 +70,22 @@ pub mod scenarios {
                 Resolve,
                 ME.picks_up_to(Prop::Vanilla),
                 ME.has_cards(Zone::Exile, 3),
+            ]),
+        // Sacrificing the 2/1 exiles two cards, one of them the Giant.
+        Scenario::new("Kylox casts an exiled creature card as its instant Adventure")
+            .interaction(&[Card::BonecrusherGiant])
+            .at(3, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::KyloxVisionaryInventor, Prop::Vanilla])
+            .library(P0, &[Card::BonecrusherGiant, Card::Island, Card::Island])
+            .actions(&[
+                ME.attacks_with(Card::KyloxVisionaryInventor),
+                ME.done_attacking(),
+                Resolve,
+                ME.picks_up_to(Prop::Vanilla),
+                ME.chooses(DecisionKind::CastOffer, Card::BonecrusherGiant),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(18),
             ]),
     ];
 }
