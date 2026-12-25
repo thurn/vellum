@@ -1,0 +1,13 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Salvaged Manaworker {2}
+//! Artifact Creature — Construct, 1/3
+//!
+//! {1}: Add one mana of any color. Activate only once each turn.
+// End of the generated card header.
+// Provisional (unread 07349f193dee, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::SalvagedManaworker
+    .abilities(&[Ability::mana(Cost::mana(mana("{1}")), ManaSet::any_color(1)).once_each_turn()])
+    .card();

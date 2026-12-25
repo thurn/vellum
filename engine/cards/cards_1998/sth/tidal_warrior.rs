@@ -1,0 +1,22 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Tidal Warrior {U}
+//! Creature — Merfolk Warrior, 1/1
+//!
+//! {T}: Target land becomes an Island until end of turn.
+// End of the generated card header.
+// Provisional (unread a67f203ef556, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::TidalWarrior
+    .abilities(&[Ability::activated(Cost::TAP)
+        .target(&TargetSpec::one(
+            TargetKind::Permanent,
+            Filter::Types(Types::LAND),
+        ))
+        .effect(&modify(
+            target(),
+            &[Modification::SetLandTypes(BasicLandTypes::ISLAND)],
+            Duration::EndOfTurn,
+        ))])
+    .card();
