@@ -13,7 +13,7 @@ from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_assert import leave_stack_unscripted
 from vellum_tools.xmage_automatic import AutomaticTake
 from vellum_tools.xmage_optional import pays_without_asking
-from vellum_tools.xmage_guards import refuse_molten_man
+from vellum_tools.xmage_guards import refuse_card_bugs
 from vellum_tools.xmage_take import (
     automatic_take,
     exiles_one_looked_at,
@@ -295,13 +295,13 @@ def test_a_discard_of_each_player_comes_from_the_target_queue(
 @pytest.mark.parametrize(
     ("asserted", "refused"),
     [
-        ({"assert": "Count", "zone": "Graveyard", "count": 1}, "no land"),
+        ({"assert": "Count", "zone": "Graveyard", "count": 1}, "sacrifices nothing"),
         ({"assert": "Count", "zone": "Graveyard", "count": 0}, None),
         ({"assert": "PermanentState", "player": 1}, "another player's Mountains"),
         ({"assert": "PermanentState", "player": 0}, None),
     ],
 )
-def test_molten_man_is_refused_where_xmage_reads_it_wrongly(
+def test_a_card_xmage_gets_wrong_is_refused_where_that_shows(
     asserted: Json, refused: str | None
 ) -> None:
     molten = "Molten Man, Inferno Incarnate"
@@ -319,7 +319,7 @@ def test_molten_man_is_refused_where_xmage_reads_it_wrongly(
         actions.append(state("Mountain", asserted["player"], ["Mountain"]))
     setup: Json = {"players": [{}, {}]}
     if refused is None:
-        refuse_molten_man(setup, actions)
+        refuse_card_bugs(setup, actions)
     else:
         with pytest.raises(Unsupported, match=refused):
-            refuse_molten_man(setup, actions)
+            refuse_card_bugs(setup, actions)
