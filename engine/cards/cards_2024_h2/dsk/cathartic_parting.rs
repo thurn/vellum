@@ -59,5 +59,48 @@ pub mod scenarios {
                 THEM.controls(Prop::Artifact, 0),
                 ME.has(Zone::Graveyard, Prop::Vanilla, 1),
             ]),
+        // Only the owner shuffles, so the player who took the artifact still draws the card
+        // that was on top of their own library.
+        Scenario::new("The owner of a taken artifact shuffles, not the player who controls it")
+            .interaction(&[Card::Aladdin])
+            .hand(P0, &[PARTING])
+            .battlefield(P0, &[Card::Forest, Card::Forest, Prop::Artifact])
+            .graveyard(P0, &[Prop::Vanilla])
+            .battlefield(
+                P1,
+                &[
+                    Card::Aladdin,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .library(
+                P1,
+                &[
+                    Prop::Vanilla,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .actions(&[
+                THEM.activates(Card::Aladdin, 0),
+                THEM.controls(Prop::Artifact, 1),
+                ME.casts(PARTING),
+                ME.target_count(1),
+                Resolve,
+                ME.yes(),
+                ME.has(Zone::Library, Prop::Artifact, 1),
+                THEM.controls(Prop::Artifact, 0),
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.has(Zone::Hand, Prop::Vanilla, 1),
+                THEM.has(Zone::Hand, Card::Island, 0),
+            ]),
     ];
 }

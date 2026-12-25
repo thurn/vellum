@@ -271,7 +271,9 @@ pub(super) fn entering<L: Layout>(
             Rewrite::LookAtHand(_) => choose::look_at_hand(s, sink, slot, controller)?,
             // The one body the card table accepts here turns other permanents face down.
             Rewrite::Also => {
-                if let Behavior::Data(&Effect::TurnFaceDown(objects)) = ability.body() {
+                if let Behavior::Data(effect @ &Effect::TurnFaceDown(objects)) = ability.body() {
+                    // The interpreter, which records each instruction it runs, never sees it.
+                    crate::coverage::hit(effect);
                     turn_down::as_enters(s, t, sink, slot, controller, objects)?;
                 }
             }

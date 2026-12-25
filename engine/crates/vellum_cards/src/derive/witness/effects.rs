@@ -16,6 +16,7 @@ use crate::derive::recipe::{Opening, players, source_name};
 use crate::{CARDS, names, props};
 
 mod acted_on;
+mod another_target;
 mod apart;
 mod choices;
 mod copies;

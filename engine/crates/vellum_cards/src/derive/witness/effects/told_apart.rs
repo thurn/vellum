@@ -5,7 +5,7 @@
 use vellum_card::CardDef;
 use vellum_scenario::Scenario;
 
-use super::{counted, dealt, refused, searched, shielded};
+use super::{another_target, counted, dealt, refused, searched, shielded};
 use crate::derive::recipe::Opening;
 
 pub(in crate::derive) fn told_apart_openings(def: &'static CardDef) -> Vec<Opening> {
@@ -21,6 +21,9 @@ pub(in crate::derive) fn told_apart_openings(def: &'static CardDef) -> Vec<Openi
     }
     out.extend(shielded::destroy_with_the_wearer(def));
     refused::openings(def, &mut out);
+    for ability in def.front().abilities {
+        out.extend(another_target::opening(def, ability));
+    }
     out
 }
 

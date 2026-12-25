@@ -125,7 +125,8 @@ fn generated_boundaries_leave_no_survivors() {
 }
 
 /// A cycled card is never the permanent that listens for "another card", so dropping "another"
-/// changes no game. The neighbour is the source itself, which never triggers.
+/// changes no game. "This card" would never trigger, and the card check refuses it for a
+/// permanent. The neighbour is "another creature card", which cycling a land tells apart.
 #[test]
 fn cycling_another_card_has_a_neighbour_a_game_can_show() {
     let def = CARDS.get("Drannith Healer").unwrap();
@@ -134,9 +135,6 @@ fn cycling_another_card_has_a_neighbour_a_game_can_show() {
         .filter(|m| m.kind == Kind::TriggerSubject)
         .map(|m| m.neighbour)
         .collect();
-    assert!(
-        subjects.contains(&"This".to_owned()) && !subjects.contains(&"A(Any)".to_owned()),
-        "{subjects:?}"
-    );
+    assert_eq!(subjects, ["filter creatures"]);
     assert_no_generated_survivors(&[("Drannith Healer", Kind::TriggerSubject)]);
 }
