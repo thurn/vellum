@@ -67,6 +67,17 @@ was not found and fixed in the same session. Newest first.
   `engine/cards/cards_2024_h1/big/esoteric_duplicator.rs`, and
   `SACRIFICED_SIZED_TOKEN` in
   `engine/crates/vellum_cards/src/library/departed_values.rs`.
+- **A permanent that a cost sacrifices could not be tapped for that cost's
+  mana.** With Urza, Lord High Artificer and two Islands, a creature wearing
+  Deconstruction Hammer was not offered "{3}, {T}, Sacrifice Deconstruction
+  Hammer", although Urza can tap the Hammer for {U} before it is sacrificed (CR
+  601.2g). `spent_by_cost` kept every permanent a cost takes out of the mana
+  payment, whether the cost tapped it or only moved it. It now keeps one the
+  cost taps, and one the cost sacrifices or exiles only from mana abilities that
+  would move it (`Paying::moved`, `mana::outlets_for`). Guard:
+  `a_permanent_that_a_cost_sacrifices_is_tapped_for_its_mana_first` and
+  `a_permanent_that_a_cost_sacrifices_is_not_sacrificed_for_its_mana` in
+  `engine/crates/vellum_rules_tests/tests/all/own_costs.rs`.
 
 - **A permanent's plain mana ability could not be tapped at priority beside one
   with a condition.** Fanatic of Rhonas has "{T}: Add {G}." and "{T}: Add

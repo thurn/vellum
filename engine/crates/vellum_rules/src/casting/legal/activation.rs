@@ -31,8 +31,8 @@ use super::super::x_from_cost;
 use super::super::x_options::resources_cover_x;
 use super::others::{ActivationRows, activation_rows, granted, has_others, has_others_derived};
 use super::resources::{ability_payable, player_resources_payable};
-use super::spent_by_cost;
 use super::{Failure, Situation, card_grants, split_second};
+use super::{spare_moved, spent_by_cost};
 use crate::card::{ManaCost, Measure};
 
 mod exact_total;
@@ -434,9 +434,13 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
     // Only mana that a card remembers asks whether it pays for an equip ability.
     let equip = t.can(Capability::RemembersMana) && a.is_equip();
     let owes = owed::of_cost(t, a.cost(), x).and_life(paid_life);
+    let granted = (t.can(Capability::ReadsGranter) && a.cost().takes_granter())
+        .then(|| super::super::steps::granter(s, t, slot, ability, a))
+        .flatten();
     let paying = mana::Paying::activating(s, t, slot, equip)
         .owing_all(owes)
         .activating_ability(a);
+    let paying = spare_moved(paying, t, slot, a, granted.map(|g| g.slot));
     let substitute = if a.cost().chooses() {
         parts::substitute(a.cost().parts(), x)
     } else {

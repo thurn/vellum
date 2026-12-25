@@ -121,7 +121,7 @@ fn paid_with_itself<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot>
     let spent = spent_by_entry(s, t, entry);
     if t.can(Capability::CardOutlet) {
         // Which cards are spared does not depend on what the spell costs.
-        spent | Paying::entry(s, t, entry, false).spared(s, entry.controller())
+        spent | Paying::entry(s, t, entry, false).spared_cards(s, entry.controller())
     } else {
         spent
     }
@@ -178,8 +178,7 @@ fn step_options<L: Layout>(
     keeps: Keeps<'_, L>,
     mut out: Found<'_, L>,
 ) -> Result<(), Full> {
-    let exclude = exclude | paying.spared(s, player);
-    let outlets = mana::outlets(s, t, player, exclude);
+    let outlets = mana::outlets_for(s, t, player, exclude, paying);
     let fodder = sacrificed(&outlets);
     if !fodder.is_empty() {
         for &option in mana::manual_candidates(s, t, player, ManaCost::NONE, paying, fodder)?.iter()
@@ -312,7 +311,9 @@ fn ways<L: Layout>(
     exclude: Bitboard<L::Slot>,
 ) -> Vec<Outlet<L>> {
     let zone = paid.min(|slot| slot).map(|one| s.object(one).zone());
-    let mut ways = mana::outlets(s, t, player, exclude);
+    // What the cost still has to move is no object of an outlet's either.
+    let paying = Paying::entry(s, t, top(s), false);
+    let mut ways = mana::outlets_for(s, t, player, exclude, paying);
     ways.retain(|o| {
         (o.slot, o.ability) == (slot, ability) && zone.is_none_or(|zone| zone == o.chosen.zone)
     });
@@ -668,7 +669,7 @@ fn manual_options_keeping<L: Layout>(
     keeps: Keeps<'_, L>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    let outlets = mana::outlets(s, t, player, exclude | paying.spared(s, player));
+    let outlets = mana::outlets_for(s, t, player, exclude, paying);
     let fodder = sacrificed(&outlets);
     for &option in mana::manual_candidates(s, t, player, remaining, paying, fodder)?.iter() {
         if option.slot().is_some_and(|slot| exclude.contains(slot)) {

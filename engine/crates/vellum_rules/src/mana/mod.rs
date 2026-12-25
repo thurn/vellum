@@ -92,7 +92,7 @@ pub(crate) use priority::{
 pub(crate) use production::choose_mana_type;
 pub use remembered::Paying;
 pub(crate) use remembered::{RESTRICTED, Restricted, restricted_sources};
-pub(crate) use rich::{Outlet, outlets};
+pub(crate) use rich::{Outlet, outlets, outlets_for};
 pub use scan::plans;
 pub(crate) use scan::{Scan, plans_accepting};
 pub use solver::PlanRef;

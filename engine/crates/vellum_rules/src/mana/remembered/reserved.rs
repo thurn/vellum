@@ -12,9 +12,9 @@ use crate::layout::Layout;
 use crate::state::{State, Zone, ZoneKey};
 use crate::table::GameTable;
 
-/// The cards that no mana ability activated for a payment may take or reveal, in a game with one that
-/// could: from the payer's graveyard or hand ([`crate::table::Capability::CardOutlet`],
-/// [`crate::table::reveal_mana`]).
+/// What no mana ability activated for a payment may take or reveal, in a game with one that
+/// could: cards of the payer's graveyard or hand ([`crate::table::Capability::CardOutlet`],
+/// [`crate::table::reveal_mana`]), or permanents an activation still has to move.
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Spared<L: Layout> {
     None,
@@ -23,6 +23,10 @@ pub(super) enum Spared<L: Layout> {
     /// Every card of the graveyard and the card being cast, for a spell with delve. Its caster exiles cards for its generic mana before
     /// they activate mana abilities, and how many was settled without counting such an ability.
     All(L::Slot),
+    /// The permanents that an activation's cost sacrifices or exiles once its mana is paid,
+    /// one twice where there is only one ([`crate::casting::spare_moved`]). They may still be
+    /// tapped for that mana.
+    Moved(L::Slot, L::Slot),
 }
 
 impl<L: Layout> Spared<L> {
@@ -40,7 +44,7 @@ impl<L: Layout> Spared<L> {
 }
 
 impl<L: Layout> Paying<L> {
-    /// The cards that no mana ability `player` activates for this payment may take or reveal.
+    /// What no mana ability `player` activates for this payment may take or reveal.
     #[inline]
     pub(crate) fn spared(self, s: &State<L>, player: Seat) -> Bitboard<L::Slot> {
         match self.spared {
@@ -49,6 +53,33 @@ impl<L: Layout> Paying<L> {
             Spared::All(slot) => {
                 s.zone(ZoneKey::Of(player, Zone::Graveyard)) | Bitboard::single(slot)
             }
+            Spared::Moved(one, other) => Bitboard::single(one) | Bitboard::single(other),
+        }
+    }
+
+    /// [`Paying::spared`] without the permanents that an activation's cost moves, which the
+    /// payment may still tap.
+    #[inline]
+    pub(crate) fn spared_cards(self, s: &State<L>, player: Seat) -> Bitboard<L::Slot> {
+        match self.spared {
+            Spared::Moved(..) => Bitboard::EMPTY,
+            Spared::None | Spared::Card(_) | Spared::All(_) => self.spared(s, player),
+        }
+    }
+
+    /// The same payment, in which no mana ability moves `one` or `other`.
+    #[inline]
+    pub(crate) fn sparing(mut self, one: L::Slot, other: L::Slot) -> Self {
+        self.spared = Spared::Moved(one, other);
+        self
+    }
+
+    /// The permanents [`Paying::sparing`] named, if it did.
+    #[inline]
+    pub(crate) fn moved(self) -> Option<(L::Slot, L::Slot)> {
+        match self.spared {
+            Spared::Moved(one, other) => Some((one, other)),
+            Spared::None | Spared::Card(_) | Spared::All(_) => None,
         }
     }
 

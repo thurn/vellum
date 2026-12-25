@@ -59,7 +59,7 @@ pub(super) use manual::{manual_can_spend_after, manual_extra_options, manual_pay
 pub(super) use marked::{spent as marked_spent, watched_extras};
 pub(super) use objects::pays_with_objects;
 pub(super) use outlets::pays_through_outlets;
-pub(crate) use outlets::{Outlet, outlets};
+pub(crate) use outlets::{Outlet, outlets, outlets_for};
 use payability::each_pool_payment;
 use plans::pays_dfs;
 pub(super) use plans::{each_plan, plan_taps, plans};

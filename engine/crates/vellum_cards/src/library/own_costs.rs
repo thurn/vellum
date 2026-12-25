@@ -6,13 +6,14 @@
 
 use vellum_card::{Castings, CounterKind, FaceIx, ManaColor};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
+use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack, wins};
 
 use crate::{names, props};
 
 const POLE: &str = names::FISHING_POLE;
 const HAMMER: &str = names::DECONSTRUCTION_HAMMER;
+const URZA: &str = names::URZA_LORD_HIGH_ARTIFICER;
 const IRONWORKS: &str = names::KRARK_CLAN_IRONWORKS;
 const MAZE: &str = names::MAZES_END;
 const TOME: &str = names::MAZEMIND_TOME;
@@ -134,6 +135,25 @@ pub const SACRIFICES_ITS_GRANTER: &[Scenario] = &[
             ME.activates(HAMMER, 1),
             Resolve,
             ME.can_activate(BEAR, false),
+        ]),
+    Scenario::new("Urza taps Deconstruction Hammer for mana before it is sacrificed")
+        .interaction(&[URZA])
+        // Equipping takes {1}, which leaves two sources of the {3} besides the Hammer.
+        .battlefield(P0, &[HAMMER, BEAR, URZA, ISLAND, ISLAND, ISLAND])
+        .battlefield(P1, &[THOPTER])
+        .actions(&[
+            ME.activates(HAMMER, 1),
+            ME.targets(BEAR),
+            // An Island pays to equip.
+            ME.answers(DecisionKind::PaymentPlan, Pick::Plan { i: 0 }),
+            Resolve,
+            ME.activates_granted(BEAR, 0),
+            ME.targets(THOPTER),
+            // The two other Islands pay {2}, and Urza taps the Hammer for the third.
+            ME.tapped(ISLAND, 3),
+            ME.has(Zone::Graveyard, HAMMER, 1),
+            Resolve,
+            THEM.has(Zone::Graveyard, THOPTER, 1),
         ]),
     Scenario::new("Deconstruction Hammer can't also be sacrificed for the mana")
         .interaction(&[IRONWORKS])

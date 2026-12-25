@@ -92,6 +92,8 @@ pub(super) struct ActivationPayment<L: Layout> {
     owes: Toll,
     /// Whether it activates an exhaust ability not begun yet ([`Paying::activating_ability`]).
     exhausts: bool,
+    /// The permanents its cost moves, which no mana ability may ([`Paying::sparing`]).
+    moved: Option<(L::Slot, L::Slot)>,
     /// Whether the ability's cost has {X} in it ([`Paying::with_x`]).
     contains_x: bool,
     equip: bool,
@@ -148,6 +150,7 @@ impl<L: Layout> ActivationPayment<L> {
             *chosen = choice;
         }
         payment.owes = owed::after_mana(s, t, entry);
+        payment.moved = Paying::entry(s, t, entry, false).moved();
         Some(payment.with_x(entry.x.to_u64()))
     }
 
@@ -206,6 +209,7 @@ impl<L: Layout> ActivationPayment<L> {
             }),
             owes: Toll::NONE,
             exhausts: false,
+            moved: None,
             contains_x: cost.mana.x > 0,
             equip: ability.is_equip(),
             x: 0,
@@ -222,6 +226,7 @@ impl<L: Layout> ActivationPayment<L> {
     pub(super) fn owing(mut self, paying: Paying<L>) -> Self {
         self.owes = paying.owes_all();
         self.exhausts = paying.exhausts;
+        self.moved = paying.moved();
         self
     }
 
@@ -232,9 +237,13 @@ impl<L: Layout> ActivationPayment<L> {
         } else {
             Paying::NOTHING
         };
-        (paying.owing_all(self.owes))
+        let paying = (paying.owing_all(self.owes))
             .exhausting(self.exhausts)
-            .with_x(self.contains_x)
+            .with_x(self.contains_x);
+        match self.moved {
+            Some((one, other)) => paying.sparing(one, other),
+            None => paying,
+        }
     }
 
     /// Cost matching follows [CR 609.4b]: "this affects only how the player may pay a cost. It doesn't change
@@ -570,7 +579,8 @@ impl<L: Layout> ActivationPayment<L> {
         out: &mut L::Queue<Opt<L>, OPTIONS>,
     ) -> Result<(), Full> {
         let fodder = if t.can(Capability::PricedMana) {
-            outlets::sacrificed(&mana::outlets(s, t, self.player, self.exclude))
+            let paying = self.paying(s, t);
+            outlets::sacrificed(&mana::outlets_for(s, t, self.player, self.exclude, paying))
         } else {
             Bitboard::EMPTY
         };
@@ -592,7 +602,8 @@ impl<L: Layout> ActivationPayment<L> {
         }
         if t.can(Capability::PricedMana) {
             let keeps = |after: &State<L>, cost| self.payable(after, t, cost);
-            let all = mana::outlets(s, t, self.player, self.exclude);
+            let paying = self.paying(s, t);
+            let all = mana::outlets_for(s, t, self.player, self.exclude, paying);
             for ways in outlets::by_ability(&all) {
                 if !outlets::takes(s, t, ways, Bitboard::EMPTY, cost, &keeps)?.is_empty() {
                     out.push(outlets::activation(ways))?;

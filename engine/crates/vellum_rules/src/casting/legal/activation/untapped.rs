@@ -12,6 +12,7 @@ use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 
+use super::super::granter_spent;
 use super::spent_by_cost;
 
 /// Whether the permanent that granted `a` is there for a cost of `player`'s that exiles,
@@ -53,10 +54,11 @@ pub(super) fn spent_with_granter<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
 ) -> Bitboard<L::Slot> {
-    let mut spent = spent_by_cost(slot, a);
+    let mut spent = spent_by_cost(s, t, slot, a);
     if t.can(Capability::ReadsGranter)
         && a.cost().takes_granter()
         && let Some(granter) = granter(s, t, slot, ability, a)
+        && granter_spent(s, t, granter.slot, a)
     {
         spent.insert(granter.slot);
     }

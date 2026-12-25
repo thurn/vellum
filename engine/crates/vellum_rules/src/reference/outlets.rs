@@ -66,6 +66,8 @@ struct Permanent<L: Layout> {
     can_tap: bool,
     own_mana: Vec<OwnAbility>,
     outlets: Vec<OutletCost>,
+    /// Whether no mana ability may move it ([`Paying::spared`]): it may still be tapped.
+    spared: bool,
 }
 
 /// Whether some outlet `player` controls could take a permanent: whether
@@ -132,6 +134,7 @@ fn collect_permanents<L: Layout>(
                     can_tap: false,
                     own_mana: Vec::new(),
                     outlets: Vec::new(),
+                    spared: false,
                 }),
         );
     }
@@ -510,6 +513,7 @@ fn permanent<L: Layout>(
         can_tap,
         own_mana,
         outlets,
+        spared: paying.spared(s, player).contains(slot),
     })
 }
 
@@ -657,7 +661,9 @@ impl<L: Layout> Brute<'_, L> {
         for (i, p) in permanents.iter().enumerate() {
             if status[i] != GONE {
                 for own in &p.own_mana {
-                    if own.sacrifices && self.target.is_some_and(|t| t.status[i] != GONE) {
+                    if own.sacrifices
+                        && (p.spared || self.target.is_some_and(|t| t.status[i] != GONE))
+                    {
                         continue;
                     }
                     if own.taps && (status[i] != UNTAPPED || !p.can_tap) {
@@ -724,11 +730,17 @@ impl<L: Layout> Brute<'_, L> {
             }
             for outlet in &p.outlets {
                 if outlet.taps_itself && (status[i] != UNTAPPED || !p.can_tap)
+                    || outlet.sacrifices_itself && p.spared
                     || outlet.sacrifices_itself && self.target.is_some_and(|t| t.status[i] != GONE)
                 {
                     continue;
                 }
                 for taken in self.sets(outlet, i, status) {
+                    if outlet.action != CostAction::Tap
+                        && taken.iter().any(|&j| permanents[j].spared)
+                    {
+                        continue;
+                    }
                     let mut next = status.to_vec();
                     let mut next_counters = counters.to_vec();
                     if outlet.taps_itself {
