@@ -44,7 +44,7 @@ def test_a_split_card_has_one_printed_face_for_each_half() -> None:
         "        Printed::Ice.abilities(&[\n"
         "    Ability::spell().target(&TargetSpec::one(TargetKind::Permanent, Filter::Any))"
         ".effect(&sequence(&[Effect::Tap(target()), draw(you(), 1)])),\n"
-        "]),\n"
+        "]).wordings(&[Wording::of(0).joined(&[Join::Stop])]),\n"
         "    ],\n"
         ")"
     )

@@ -72,7 +72,7 @@ def test_half_rounded_down_is_half() -> None:
 def test_half_your_life_is_your_life_halved() -> None:
     assert (
         expression("Cruel Bargain")
-        == "Printed::CruelBargain.abilities(&[\n    Ability::spell().effect(&sequence(&[draw(you(), 4), Effect::LoseLife { player: you(), amount: Amount::Half { of: &Amount::Life(Players::You), round_up: true } }])),\n]).card()"
+        == "Printed::CruelBargain.abilities(&[\n    Ability::spell().effect(&sequence(&[draw(you(), 4), Effect::LoseLife { player: you(), amount: Amount::Half { of: &Amount::Life(Players::You), round_up: true } }])),\n]).wordings(&[Wording::of(0).says_you_at(&[1]).joined(&[Join::Stop])]).card()"
     )
 
 

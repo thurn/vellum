@@ -30,7 +30,7 @@ def rejection(card: str) -> set[str]:
 def test_its_controllers_untap_step_leaves_it_the_target() -> None:
     assert (
         expression("Ojutai's Breath")
-        == "Printed::OjutaisBreath.abilities(&[\n    Ability::spell().target(&TargetSpec::creature()).effect(&sequence(&[Effect::Tap(target()), skip_next_untap(target())])),\n    Ability::rebound(),\n]).wordings(&[Wording::of(0).refers(&[(0, Reference::It)])]).card()"
+        == "Printed::OjutaisBreath.abilities(&[\n    Ability::spell().target(&TargetSpec::creature()).effect(&sequence(&[Effect::Tap(target()), skip_next_untap(target())])),\n    Ability::rebound(),\n]).wordings(&[Wording::of(0).joined(&[Join::Stop]).refers(&[(0, Reference::It)])]).card()"
     )
 
 
