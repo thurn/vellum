@@ -245,9 +245,10 @@ impl<L: Layout> Default for Cargo<L> {
 pub(crate) struct CarriedObject<L: Layout> {
     pub(crate) group: L::Index,
     /// For a permanent a "one or more permanents enter" ability carries
-    /// ([`State::carry_entrants`]), one more than the X it remembers, which is the size of an X/X
-    /// token and part of what a copy of it takes (see CR 707.2) even once it has left. 0 for an
-    /// object any other ability carries.
+    /// ([`State::carry_entrants`]), or one that had left as a delayed ability was made to copy it
+    /// ([`State::delay_trigger_on_departed`]), one more than the X it remembers, which is the size
+    /// of an X/X token and part of what a copy of it takes (see CR 707.2) even once it has left. 0
+    /// for an object any other ability carries.
     pub(crate) entrant: L::Count,
     /// How many tokens an entrant that was a stack of them was as it left or phased out whole.
     /// Tokens that leave the stack by themselves get a row of their own ([`State::carry_split`]).
@@ -267,7 +268,7 @@ impl<L: Layout> CarriedObject<L> {
         }
     }
 
-    /// The X of an entrant, or `None` for an object that no enters ability carries.
+    /// The X of an entrant or of an object carried once it had left, or `None` for any other.
     fn entrant_x(&self) -> Option<L::Count> {
         self.entrant.checked_sub(L::Count::ONE)
     }
@@ -343,6 +344,43 @@ impl<L: Layout> State<L> {
         };
         trigger.info = self.carry(trigger.info, objects)?;
         let result = self.delayed.push(trigger);
+        if result.is_err() {
+            self.forget_unnamed_carried_objects();
+        }
+        result
+    }
+
+    /// Creates one delayed ability that carries `departed`, an object that has left the
+    /// battlefield, with `x`, the X it remembered, to read as it last existed there (see
+    /// [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last known
+    /// information." Its row ([`State::last_known`]) is kept while the ability waits and is on
+    /// the stack. It is carried as an entrant that has left is ([`State::departed_entrants`]).
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    pub fn delay_trigger_on_departed(
+        &mut self,
+        of: AbilityRef<L, TriggeredAbility>,
+        amount: L::Count,
+        (departed, x): (ObjectRef<L>, L::Count),
+        turn: Option<NonZeroU16>,
+    ) -> Result<(), Full> {
+        debug_assert!(self.last_known(departed).is_some());
+        let entrant = x.checked_add(L::Count::ONE).ok_or(Full::here())?;
+        let group = self.free_group()?;
+        self.carried_objects.push(CarriedObject {
+            group,
+            entrant,
+            what: Cargo::Object(departed),
+            ..CarriedObject::default()
+        })?;
+        let info = TriggerInfo {
+            subject: group,
+            amount,
+            ..TriggerInfo::default()
+        };
+        let result = self.delayed.push(DelayedTrigger { of, info, turn });
         if result.is_err() {
             self.forget_unnamed_carried_objects();
         }

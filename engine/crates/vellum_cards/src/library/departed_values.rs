@@ -4,9 +4,10 @@
 //!
 //! [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 
-use vellum_engine::Zone;
-use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, stack};
+use vellum_engine::state::CounterKind;
+use vellum_engine::{TurnStep, Zone};
+use vellum_scenario::{P0, P1, Permanent, Scenario};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::names;
 
@@ -53,6 +54,52 @@ pub const SACRIFICED_MANA_VALUE: &[Scenario] = &[
         ]),
 ];
 
+const DUPLICATOR: &str = names::ESOTERIC_DUPLICATOR;
+const RAVAGER: &str = names::ARCBOUND_RAVAGER;
+const MASK: &str = names::MASK_OF_THE_JADECRAFTER;
+const GOLEM: &str = "Golem Token";
+
+/// A delayed ability copies a token that no longer exists. The size of an X/X token is one of
+/// its copiable values ([CR 707.2](https://yawgatog.com/resources/magic-rules/#R7072)), so the
+/// copy keeps it.
+pub const SACRIFICED_SIZED_TOKEN: &[Scenario] =
+    &[
+        Scenario::new("Esoteric Duplicator copies a sacrificed 3/3 Golem token at its size")
+            .interaction(&[RAVAGER, MASK])
+            .battlefield(
+                P0,
+                &[DUPLICATOR, MASK, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND],
+            )
+            .permanents(
+                P0,
+                &[Permanent::new(RAVAGER)
+                    .counters(CounterKind::PlusOne, 1)
+                    .tapped()],
+            )
+            .actions(&[
+                ME.activates(MASK, 0),
+                ME.x(3),
+                Resolve,
+                ME.no(),
+                Resolve,
+                ME.token_pt(GOLEM, 3, 3),
+                ME.activates(RAVAGER, 0),
+                ME.picks(GOLEM),
+                Resolve,
+                ME.yes(),
+                ME.controls(GOLEM, 0),
+                Resolve,
+                advance_to(1, TurnStep::End),
+                stack(1),
+                Resolve,
+                ME.controls(GOLEM, 1),
+                ME.token_pt(GOLEM, 3, 3),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(RAKDOS, SACRIFICED_MANA_VALUE)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (RAKDOS, SACRIFICED_MANA_VALUE),
+    (DUPLICATOR, SACRIFICED_SIZED_TOKEN),
+];

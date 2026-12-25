@@ -50,6 +50,20 @@ impl Trigger {
         }
     }
 
+    /// Whether it is about one permanent that leaves the battlefield, is sacrificed or dies, each
+    /// matched as the permanent leaves (see CR 603.10a).
+    pub const fn is_departure(&self) -> bool {
+        !self.batched
+            && matches!(
+                self.event,
+                TriggerEvent::Dies
+                    | TriggerEvent::DiesOrExiled
+                    | TriggerEvent::Leaves
+                    | TriggerEvent::LeavesWithoutDying
+                    | TriggerEvent::Sacrifices
+            )
+    }
+
     /// Whether this is "whenever one or more ... enter": one event for all the permanents that
     /// enter together ([`Trigger::batched`]).
     pub const fn is_batched_entry(&self) -> bool {

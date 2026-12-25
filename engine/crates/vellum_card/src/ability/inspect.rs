@@ -102,6 +102,22 @@ impl Ability {
         }))
     }
 
+    /// Whether the effect creates a token copy of an object this ability carries
+    /// ([`Objects::Carried`]).
+    pub fn copies_carried(&self) -> bool {
+        matches!(self.body, Behavior::Data(effect) if effect.any(&|instruction| {
+            matches!(instruction, Effect::CreateCopies { of: Objects::Carried, .. })
+        }))
+    }
+
+    /// Whether the effect makes a delayed ability that carries what this ability triggered on:
+    /// "At the beginning of the next end step, create a token that's a copy of that artifact."
+    pub fn delays_over_trigger(&self) -> bool {
+        matches!(self.body, Behavior::Data(effect) if effect.any(&|instruction| {
+            matches!(instruction, Effect::Delay { object: Some(Objects::TriggeredOn), .. })
+        }))
+    }
+
     /// Whether this body can suspend resolution to play a new game.
     pub const fn starts_subgame(&self) -> bool {
         if let Some(modal) = self.modes() {

@@ -35,6 +35,16 @@ was not found and fixed in the same session. Newest first.
   `a_vehicle_that_has_left_remembers_its_assassin` and
   `an_assassin_tapped_past_the_crew_cost_counts` in
   `engine/crates/vellum_rules_tests/tests/all/crew_triggers.rs`.
+- **A delayed ability could not copy a permanent that had left the
+  battlefield.** Esoteric Duplicator's "at the beginning of the next end step,
+  create a token that's a copy of that artifact" made no token, because a
+  delayed ability carried only objects that still existed. One that copies what
+  its creator triggered on now carries the departed permanent with its last
+  known information (`State::delay_trigger_on_departed`), and the X that an X/X
+  token's size is. Guard: the scenarios of
+  `engine/cards/cards_2024_h1/big/esoteric_duplicator.rs`, and
+  `SACRIFICED_SIZED_TOKEN` in
+  `engine/crates/vellum_cards/src/library/departed_values.rs`.
 
 - **A permanent's plain mana ability could not be tapped at priority beside one
   with a condition.** Fanatic of Rhonas has "{T}: Add {G}." and "{T}: Add

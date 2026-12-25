@@ -20,8 +20,8 @@ use crate::layout::Layout;
 use crate::resolution::Resolution;
 use crate::stack::trigger;
 use crate::state::{
-    AbilityRef, DelayedTrigger, Duration, PendingTrigger, State, TriggerInfo, TriggeredAbility,
-    TurnStep, Zone,
+    AbilityRef, DelayedTrigger, Duration, ObjectRef, PendingTrigger, State, TriggerInfo,
+    TriggeredAbility, TurnStep, Zone,
 };
 use crate::table::GameTable;
 
@@ -89,6 +89,15 @@ fn waits_for_your_turn(trigger: &Trigger) -> bool {
 /// that of the instruction before it, as a reflexive ability's is: a second delayed ability reads
 /// the same objects, "whenever you play a land or cast a spell this way, ... At the beginning of
 /// the next end step, return the exiled cards".
+///
+/// "That artifact" of an ability that triggered as the artifact left the battlefield names no
+/// current object. A delayed ability that copies it carries what it was there, whether its card
+/// has moved on or it was a token that no longer exists (see [CR 608.2h]): "if it's no longer in
+/// that zone ... the effect uses the object's last known information." So the copy has the
+/// copiable values of what was sacrificed, not those of its card (see [CR 707.2]).
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+/// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
 #[cold]
 #[inline(never)]
 pub(crate) fn instruction<L: Layout>(
@@ -114,6 +123,10 @@ pub(crate) fn instruction<L: Layout>(
     {
         return Ok(Outcome::NOTHING);
     }
+    let departed = match object {
+        Some(Objects::TriggeredOn) if objects.is_empty() => departed_with_x(run),
+        _ => None,
+    };
     let (game, resolution) = run.resolving();
     let of = source(resolution, ability);
     // See CR 614.10a: "Anything scheduled for the “next” occurrence of something waits for
@@ -132,9 +145,36 @@ pub(crate) fn instruction<L: Layout>(
                 None
             }
         });
+    if let Some(departed) = departed.filter(|_| trigger::ability(game.table, &of).copies_carried())
+    {
+        (game.state).delay_trigger_on_departed(of, amount, departed, turn)?;
+        return Ok(run.outcome());
+    }
     game.state
         .delay_trigger(game.sink, of, amount, objects, turn)?;
     Ok(run.outcome())
+}
+
+/// The permanent the resolving ability triggered on, if it has left the battlefield and its
+/// last-known information was kept, and the X it remembered. An ability that triggered as the
+/// permanent left keeps that X as its amount (`trigger::look_back`); the amount of any other is
+/// its event's.
+#[cold]
+#[inline(never)]
+fn departed_with_x<L: Layout>(run: &mut Run<'_, '_, L>) -> Option<(ObjectRef<L>, L::Count)> {
+    let table = run.game().table;
+    let object = run.scene().departed(Objects::TriggeredOn)?;
+    run.state().last_known(object)?;
+    let entry = &run.resolution().entry;
+    let looked_back = (entry.ability_in(table))
+        .and_then(vellum_card::Ability::trigger)
+        .is_some_and(Trigger::is_departure);
+    let x = if looked_back {
+        entry.info()?.amount
+    } else {
+        L::Count::default()
+    };
+    Some((object, x))
 }
 
 /// [`Effect::GrantTrigger`](vellum_card::Effect::GrantTrigger): "Until [duration], whenever

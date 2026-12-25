@@ -674,7 +674,15 @@ pub(super) fn look_back<L: Layout>(
     if of.source == Some(left) {
         of = with_departing_costs(s, t, of, left);
     }
-    let info = TriggerInfo::new(Some(left), s.controller(left.slot), L::Count::ZERO);
+    let x = s.x_of(left.slot);
+    let x = if x.is_zero() || !ability(t, &of).delays_over_trigger() {
+        L::Count::ZERO
+    } else {
+        // A delayed ability it makes may copy the permanent, and the X that an X/X token's size
+        // is goes with the token as it leaves (see CR 707.2).
+        crate::zones::tokens::sized_x(t, s.copiable(left.slot), x)
+    };
+    let info = TriggerInfo::new(Some(left), s.controller(left.slot), x);
     let words = if granted {
         Some(s.capture_ability_words(*words)?)
     } else {
