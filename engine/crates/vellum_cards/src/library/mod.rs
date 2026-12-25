@@ -86,6 +86,7 @@ mod elsewhere;
 mod elves;
 pub mod emblems;
 mod energy;
+mod enlists_and_turn_counts;
 mod entered_together;
 pub mod entering_copies;
 pub mod entering_ways;
@@ -343,6 +344,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     checks_and_targeting::BY_CARD,
     either_payment::BY_CARD,
     energy::BY_CARD,
+    enlists_and_turn_counts::BY_CARD,
     eldrazi_aggro::BY_CARD,
     elsewhere::BY_CARD,
     elves::BY_CARD,

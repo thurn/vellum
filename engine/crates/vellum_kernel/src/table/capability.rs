@@ -148,7 +148,7 @@ with_first_capabilities! {
     Lifelink = 131,
     /// An effect asks whether a permanent was dealt damage this turn.
     PermanentDamaged = 132,
-    /// An ability counts its own resolutions this turn.
+    /// An ability counts its own resolutions or activations this turn.
     CountsResolutions = 133,
     /// A rule change keeps or replaces mana a player would lose as a step or phase ends
     /// ([`vellum_card::PlayerRules::unspent_mana`]), so emptying the mana pools reads the

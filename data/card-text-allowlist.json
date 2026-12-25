@@ -3742,5 +3742,14 @@
     "extra": [
       "instead"
     ]
+  },
+  "Jaya, Fiery Negotiator": {
+    "reason": "wording",
+    "note": "\"This turn\" and \"until end of turn\" are the same duration for playing that card.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
   }
 }

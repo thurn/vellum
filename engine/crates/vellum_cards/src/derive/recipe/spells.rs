@@ -157,6 +157,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         Act::Proliferates => ("proliferate", names::ISLAND, 3, names::STEADY_PROGRESS),
         Act::Crews
         | Act::Saddles
+        | Act::Enlists
         | Act::BecomesCrewed
         | Act::BecomesSaddled
         | Act::DayNightChanges

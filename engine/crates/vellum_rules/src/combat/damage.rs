@@ -28,6 +28,7 @@ mod as_counters;
 mod by_color;
 mod dealer;
 pub(crate) mod excess;
+pub(crate) mod excess_this_turn;
 mod gathered;
 mod in_combat;
 mod one_gain;
@@ -254,6 +255,7 @@ fn apply<L: Layout, const GAIN: bool>(
         None
     };
     let excess = excess::before(game, source, to, combat);
+    let watched = excess_this_turn::Watched::before(game, source, to, combat);
     // Whose source of damage this is, read before the damage as well.
     let source_of = (game.table.can(Capability::RecordsDamageSources))
         .then(|| as_counters::source_controller(game.state, source));
@@ -311,6 +313,9 @@ fn apply<L: Layout, const GAIN: bool>(
             e
         }
     };
+    if let Some(watched) = watched {
+        watched.dealt(game, amount)?;
+    }
     if let Some(dealer) = by_color {
         by_color::note(game, dealer, amount)?;
     }

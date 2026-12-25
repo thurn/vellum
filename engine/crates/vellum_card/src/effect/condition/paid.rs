@@ -17,6 +17,7 @@ impl Condition {
             | Condition::Paid(_)
             | Condition::SpentMana(_)
             | Condition::AbilityNotUsedThisTurn
+            | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::EchoDue
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
@@ -36,6 +37,7 @@ impl Condition {
             Condition::DrewInDrawStep(players)
             | Condition::BentAll(players)
             | Condition::FaceDownPlay(players)
+            | Condition::DealtExcessDamage(players)
             | Condition::BeenAttackedThisStep(players)
             | Condition::TurnOf(players)
             | Condition::StartingPlayer(players)

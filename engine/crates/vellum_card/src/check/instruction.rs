@@ -403,7 +403,13 @@ impl Scope<'_> {
                                 // Nobody is remembered for it: `delay_about` does that.
                                 && !matches!(trigger.whose, Players::ThatPlayer)
                                 && (trigger.until.is_none()
-                                    || (matches!(trigger.subject, crate::Subject::Carried(_))
+                                    || ((matches!(trigger.subject, crate::Subject::Carried(_))
+                                        // "Whenever you attack this turn" is about the attack, and
+                                        // what is carried is for the effect alone.
+                                        || matches!(
+                                            trigger.event,
+                                            crate::TriggerEvent::PlayerAttacks(_)
+                                        ))
                                         && object.is_some()
                                         && matches!(trigger.until, Some(Duration::EndOfTurn))))
                                 && !matches!(trigger.event, crate::TriggerEvent::Reflexive)

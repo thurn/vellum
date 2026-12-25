@@ -166,9 +166,9 @@ pub(crate) fn ability_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> R
 
 /// Whether an act trigger, or an expend trigger, fires on the act of `event`, and with what: the
 /// player who acted, whom the trigger is for if `whose`, and for a crew or saddle the Vehicle or
-/// Mount. The act is one of the trigger's set, or an expend whose threshold was crossed as the
+/// Mount, or for an enlist the creature tapped. The act is one of the trigger's set, or an expend whose threshold was crossed as the
 /// mana spent rose from `before` to `after` (see CR 700.14). The subject is the creature that
-/// crewed or saddled, the Vehicle or Mount that became crewed or saddled, or the permanent that
+/// crewed, saddled or enlisted, the Vehicle or Mount that became crewed or saddled, or the permanent that
 /// explored. Day and night
 /// changing and a player's act have none, but an activation may be asked what it targets
 /// ([`aimed_at_subject`]).
@@ -200,7 +200,7 @@ pub(super) fn acted<L: Layout>(
         return None;
     }
     let matches = match act {
-        Act::Crews | Act::Saddles => by.is_some_and(|by| subject.matches(by, words)),
+        Act::Crews | Act::Saddles | Act::Enlists => by.is_some_and(|by| subject.matches(by, words)),
         Act::BecomesCrewed | Act::BecomesSaddled => {
             object.is_some_and(|object| subject.matches(object, words))
         }
@@ -389,6 +389,38 @@ fn creature_tapped<L: Layout>(s: &mut State<L>, t: &GameTable, by: L::Slot) -> R
             player,
             by: Some(by),
             object,
+            before: L::Count::ZERO,
+            after: L::Count::ZERO,
+            amount: L::Count::ZERO,
+        },
+    )
+}
+
+/// `attacker` has just enlisted `enlisted`, which was tapped to pay its enlist cost
+/// (see [CR 702.154c]): "A creature “enlists” another creature when you pay the cost of the
+/// creature’s enlist ability by tapping the other creature." The continuous effects are applied
+/// again first, as for [`player_acted`]. Its caller tests first that a card of the game listens
+/// for acts.
+///
+/// [CR 702.154c]: https://yawgatog.com/resources/magic-rules/#R702154c
+#[cold]
+#[inline(never)]
+pub(crate) fn enlisted<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    attacker: ObjectRef<L>,
+    enlisted: ObjectRef<L>,
+) -> Result<(), Full> {
+    crate::continuous::layers::rederive(s, t)?;
+    match_built(
+        s,
+        t,
+        &MatchedEvent::Acted {
+            act: Act::Enlists,
+            player,
+            by: Some(attacker),
+            object: Some(enlisted),
             before: L::Count::ZERO,
             after: L::Count::ZERO,
             amount: L::Count::ZERO,

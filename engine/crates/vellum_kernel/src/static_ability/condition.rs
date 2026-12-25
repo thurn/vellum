@@ -101,6 +101,8 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::MeldPair(_)
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
+        | Condition::DealtExcessDamage(_)
+        | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
@@ -183,6 +185,8 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::MeldPair(_)
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
+        | Condition::DealtExcessDamage(_)
+        | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
@@ -258,6 +262,8 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::DealtCombatDamageWith { .. }
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
+        | Condition::DealtExcessDamage(_)
+        | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
@@ -470,6 +476,8 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::MeldPair(_)
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
+        | Condition::DealtExcessDamage(_)
+        | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
@@ -733,6 +741,8 @@ pub fn holds<L: Layout>(
         | Condition::MeldPair(_)
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
+        | Condition::DealtExcessDamage(_)
+        | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }

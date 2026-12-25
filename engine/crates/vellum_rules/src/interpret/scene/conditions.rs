@@ -43,6 +43,15 @@ impl<L: Layout> Scene<'_, L> {
                         .s
                         .ability_used_this_turn(source.slot, AbilityKey::numbered(ability.number()))
                 }),
+            // Noted as each activation began (`State::note_activation`).
+            Condition::ActivatedAtLeastThisTurn(n) => self
+                .source()
+                .zip(self.subject.of.ability.face_ability())
+                .is_some_and(|(source, ability)| {
+                    let card = self.subject.of.card;
+                    (self.s).triggered_this_turn(source.slot, card, ability.number())
+                        >= u64::from(n)
+                }),
             // A coin flip did something when its player won it (`coins::instruction`).
             Condition::Did | Condition::DidEach | Condition::WonFlip | Condition::WonClash => {
                 self.registers.outcome.did
@@ -360,6 +369,15 @@ impl<L: Layout> Scene<'_, L> {
                     .to_i64()
                     == i64::from(vellum_card::Act::ALL_BENDS)
             }),
+            // Noted as the damage was dealt (`combat::damage::excess_this_turn`).
+            Condition::DealtExcessDamage(players) => {
+                let named = self.players(players);
+                (self.s.with_departed_actors(players, named).in_seat_order()).any(|p| {
+                    let span = vellum_card::Span::ThisTurn;
+                    let noted = self.s.counted(self.t, Count::ExcessDamaged, span, p);
+                    !noted.is_zero()
+                })
+            }
             // Noted as a permanent entered face down or was turned face up, in a game with a card
             // that asks (`vellum_kernel`'s `Count::FaceDownPlays`).
             Condition::FaceDownPlay(players) => {

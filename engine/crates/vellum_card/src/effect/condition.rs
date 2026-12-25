@@ -470,6 +470,24 @@ pub enum Condition {
     ///
     /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
     SacrificedThisTurn(Players, &'static Filter),
+    /// "If a creature or planeswalker an opponent controlled was dealt excess damage this turn"
+    /// (Rith, Liberated Primeval): one that any of these players controlled as it was dealt the
+    /// damage, by one source or by several at once, in combat or not ([CR 120.10]): "If those
+    /// sources together dealt an amount of damage to a creature greater than lethal damage, excess
+    /// damage equal to the difference was dealt to that creature." Whatever became of it since
+    /// changes nothing.
+    ///
+    /// [CR 120.10]: https://yawgatog.com/resources/magic-rules/#R12010
+    DealtExcessDamage(Players),
+    /// "If this ability has been activated four or more times this turn" (Dragon Whelp): players
+    /// began to activate this ability of its source at least this many times this turn, this
+    /// activation among them ([CR 602.2]): "To activate an ability is to put it onto the stack and
+    /// pay its costs". An activation still on the stack, or countered, counts, and a copy of the
+    /// ability was never activated. False once the source has left the battlefield. Only an
+    /// activated ability that is no mana ability asks it.
+    ///
+    /// [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
+    ActivatedAtLeastThisTurn(u8),
     /// "If an Assassin crewed it this turn" (Adrestia): a creature that the filter accepted as it
     /// was tapped to pay for this Vehicle's crew ability crewed it this turn ([CR 702.122c]): "A
     /// Vehicle is 'crewed by' a creature if that creature was tapped to pay the cost to activate
@@ -527,6 +545,7 @@ impl Condition {
             Condition::Paid(_)
             | Condition::SpentMana(_)
             | Condition::AbilityNotUsedThisTurn
+            | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::EchoDue
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
@@ -545,6 +564,7 @@ impl Condition {
             Condition::DrewInDrawStep(players)
             | Condition::BentAll(players)
             | Condition::FaceDownPlay(players)
+            | Condition::DealtExcessDamage(players)
             | Condition::BeenAttackedThisStep(players)
             | Condition::TurnOf(players)
             | Condition::StartingPlayer(players)
@@ -692,6 +712,8 @@ impl Condition {
                 | Condition::DealtCombatDamageWith { .. }
                 | Condition::EnteredThisTurnUnder { .. }
                 | Condition::SacrificedThisTurn(..)
+                | Condition::DealtExcessDamage(_)
+                | Condition::ActivatedAtLeastThisTurn(_)
                 | Condition::CrewedThisTurnBy(_)
                 | Condition::ShareCardType(_)
                 | Condition::FirstCastThisTurn { .. } => false,

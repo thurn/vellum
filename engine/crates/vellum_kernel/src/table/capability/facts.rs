@@ -288,7 +288,10 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::BlockedOrBlockedByMatchingThisTurn(_)) => {
             Capability::BlockDeclarationRules.bit()
         }
-        Node::Amount(Amount::TimesResolvedThisTurn) => Capability::CountsResolutions.bit(),
+        Node::Amount(Amount::TimesResolvedThisTurn)
+        | Node::Condition(Condition::ActivatedAtLeastThisTurn(_)) => {
+            Capability::CountsResolutions.bit()
+        }
         Node::Filter(Filter::AttackedThisTurn) => Capability::AttackedThisTurn.bit(),
         Node::Filter(Filter::ActivatedThisTurn) => Capability::ReadsActivated.bit(),
         Node::Filter(Filter::AttackedThisCombat) => Capability::AttackedThisCombat.bit(),
@@ -747,6 +750,8 @@ fn tally_reader<'a>(
             read_this_turn(reads, Count::AttackerKindsThisCombat);
         } else if let Node::Condition(Condition::SacrificedThisTurn(..)) = node {
             read_this_turn(reads, Count::SacrificedKinds);
+        } else if let Node::Condition(Condition::DealtExcessDamage(_)) = node {
+            read_this_turn(reads, Count::ExcessDamaged);
         } else if let Node::Condition(&Condition::FirstCastThisTurn { besides_this, .. }) = node {
             read_this_turn(reads, Count::SpellKindsCast);
             if besides_this {

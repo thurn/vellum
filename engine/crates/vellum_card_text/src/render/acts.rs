@@ -59,6 +59,9 @@ pub(super) fn act_verb(acts: Acts) -> String {
     if acts.has(Act::BecomesSaddled) {
         verbs.push("becomes saddled");
     }
+    if acts.has(Act::Enlists) {
+        verbs.push("enlists a creature");
+    }
     if Acts::EXPLORES.within(acts) {
         verbs.push("explores");
     } else if acts.has(Act::ExploresLand) {
@@ -70,7 +73,7 @@ pub(super) fn act_verb(acts: Acts) -> String {
 }
 
 /// What an act trigger's effect calls the object it records: the Vehicle or Mount a creature
-/// crewed or saddled ("that Vehicle", "that Mount"), the ability a player activated, called "that
+/// crewed or saddled ("that Vehicle", "that Mount"), the creature it enlisted, the ability a player activated, called "that
 /// ability" where the trigger says what it targets and "it" where it doesn't, or "it" for an act
 /// with no object.
 pub(super) fn act_object(acts: Acts, subject: Subject) -> &'static str {
@@ -80,6 +83,7 @@ pub(super) fn act_object(acts: Acts, subject: Subject) -> &'static str {
         (false, true) => "that Mount",
         (true, true) => "that permanent",
         (false, false) if aimed && acts.has(Act::ActivatesAbility) => "that ability",
+        (false, false) if acts.has(Act::Enlists) => "that creature",
         (false, false) => "it",
     }
 }

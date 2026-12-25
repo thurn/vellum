@@ -219,6 +219,16 @@ impl Ctx {
         format!("{has} sacrificed {what} this turn")
     }
 
+    /// "A creature or planeswalker an opponent controlled was dealt excess damage this turn"
+    /// ([`crate::Condition::DealtExcessDamage`]).
+    pub(super) fn dealt_excess_this_turn(&mut self, players: Players, positive: bool) -> String {
+        let (who, _) = self.has_cast(players, true);
+        let what = if positive { "a" } else { "no" };
+        format!(
+            "{what} creature or planeswalker {who} controlled was dealt excess damage this turn"
+        )
+    }
+
     /// "Two cards that share a card type were milled this way"
     /// ([`crate::Condition::ShareCardType`]).
     pub(super) fn share_card_type(&mut self, objects: Objects, positive: bool) -> String {
