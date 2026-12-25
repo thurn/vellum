@@ -16,8 +16,12 @@ use crate::{names, props};
 pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
     match event {
         // An instruction transforms the source, which the recipes of its ability reach. No recipe
-        // flips a coin yet: a card's own scenarios do.
-        Replaced::None | Replaced::ThisTransforms | Replaced::CoinFlips { .. } => vec![],
+        // flips a coin yet: a card's own scenarios do. The generated openings turn the source face
+        // up (`permanents::add`).
+        Replaced::None
+        | Replaced::ThisTransforms
+        | Replaced::ThisTurnedFaceUp
+        | Replaced::CoinFlips { .. } => vec![],
         Replaced::Discarded => vec![Recipe::Discard(P0, Filter::Any)],
         // The opponent's spell or ability has the card's owner discard it.
         Replaced::DiscardedByOpponent => vec![Recipe::DiscardedByOpponent],

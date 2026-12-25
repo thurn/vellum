@@ -12,7 +12,8 @@ use vellum_card::{
 
 use super::body::{body_capabilities, restriction_capabilities};
 use super::facts::{
-    facts_read_by, facts_read_by_condition, facts_read_by_cost_filters, is_counter_payment,
+    facts_read_by, facts_read_by_amount, facts_read_by_condition, facts_read_by_cost_filters,
+    is_counter_payment,
 };
 use super::keywords::{counter_capabilities, keyword_capabilities, keyword_grants};
 use super::{Capabilities, Capability, granted_trigger};
@@ -544,6 +545,8 @@ fn replacement_capabilities(
     }
     if matches!(replacement.replaces, Replaced::ThisTransforms) {
         found |= Capability::ActsAsTransforms.bit();
+    } else if matches!(replacement.replaces, Replaced::ThisTurnedFaceUp) {
+        found |= Capability::ActsAsTurnedUp.bit();
     } else if replacement.asks_as_enters() {
         found |= Capability::ChoosesAsEnters.bit() | Capability::ChoosesAsSpellResolves.bit();
     }
@@ -685,6 +688,9 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)
                 | CastingOption::Disguise(_) => Capability::Morph.bit(),
+                CastingOption::DisguiseReduced { less, .. } => {
+                    Capability::Morph.bit() | facts_read_by_amount(less)
+                }
                 CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }
                 | CastingOption::Disturb(_)

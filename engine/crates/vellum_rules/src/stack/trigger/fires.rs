@@ -290,9 +290,18 @@ pub(super) fn fires<L: Layout>(
             let ClassifiedTrigger::TurnedFaceUp = classified else {
                 return Ok(None);
             };
+            // The amount is the X chosen as the ability's own source was turned face up
+            // (see CR 702.168e), which the ability keeps if that permanent leaves.
+            let x = || {
+                if of.source == Some(object) {
+                    s.x_of(object.slot)
+                } else {
+                    L::Count::ZERO
+                }
+            };
             subject
                 .matches(object, words)
-                .then(|| info(Some(object), you, L::Count::ZERO))
+                .then(|| info(Some(object), you, x()))
         }
         MatchedEvent::Step { step, active } => {
             let ClassifiedTrigger::Step(kind) = classified else {

@@ -4,7 +4,8 @@ use super::CastingOption;
 use crate::cost::casting::{CostKeyword, ReducingKeyword, RewritingKeyword};
 
 /// Which [`CastingOption`] an option is, without its costs: one variant for each, in the same
-/// order, as a protocol message or an ability that names an option says it.
+/// order, as a protocol message or an ability that names an option says it. Disguise is one kind
+/// whether or not something reduces its cost.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum OptionKind {
     Kicker,
@@ -64,7 +65,9 @@ impl CastingOption {
             CastingOption::Mutate { .. } => OptionKind::Mutate,
             CastingOption::Morph(_) => OptionKind::Morph,
             CastingOption::Megamorph(_) => OptionKind::Megamorph,
-            CastingOption::Disguise(_) => OptionKind::Disguise,
+            CastingOption::Disguise(_) | CastingOption::DisguiseReduced { .. } => {
+                OptionKind::Disguise
+            }
             CastingOption::Fuse => OptionKind::Fuse,
             CastingOption::Prototype { .. } => OptionKind::Prototype,
             CastingOption::Dash(_) => OptionKind::Dash,

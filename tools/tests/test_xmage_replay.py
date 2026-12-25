@@ -21,7 +21,7 @@ from vellum_tools.xmage_take import (
     take_leading_permanent,
 )
 from vellum_tools.payment_trace import payment_position
-from vellum_tools.xmage_costs import without_cost_taps
+from vellum_tools.xmage_costs import unasked_x, without_cost_taps
 from vellum_tools.xmage_java import Faces, entering_counters
 from vellum_tools.xmage_rule_text import attach_text, rule_text
 from vellum_tools.xmage_trace import Position
@@ -224,3 +224,26 @@ def test_a_permanent_targeted_before_a_player_goes_in_the_cast() -> None:
     fake = SimpleNamespace(actions=actions, trace=[position] * 3, index=0, taken=taken)
     assert take_leading_permanent(cast(Exporter, fake), 0) == "Ancients"
     assert taken == {id(actions[1])}
+
+
+def test_a_disguise_cost_that_only_no_x_can_pay_answers_zero() -> None:
+    turn_up: Json = {"action": "TurnFaceUp"}
+    check: Json = {"action": "Assert"}
+    resolve: Json = {"action": "Resolve"}
+    target: Json = {"action": "Answer", "kind": "Target"}
+    announce: Json = {"action": "Answer", "kind": "X"}
+
+    def written(*later: Json) -> list[str]:
+        lines: list[str] = []
+        exporter = SimpleNamespace(
+            actions=[turn_up, *later], index=0, emit=lines.append, announced_x=None
+        )
+        unasked_x(cast(Exporter, exporter), "playerA")
+        assert vars(exporter)["announced_x"] == (0 if lines else None)
+        return lines
+
+    zero = ['setChoice(playerA, "X=0");']
+    assert written() == zero
+    assert written(check, resolve) == zero
+    assert written(target) == zero
+    assert written(check, announce) == []

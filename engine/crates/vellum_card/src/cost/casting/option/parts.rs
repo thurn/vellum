@@ -162,9 +162,10 @@ impl CastingOption {
             | CastingOption::Multikicker(cost)
             | CastingOption::Squad(cost)
             | CastingOption::Keyed { cost, .. } => cost,
-            CastingOption::Morph(_) | CastingOption::Megamorph(_) | CastingOption::Disguise(_) => {
-                ManaCost::generic(3)
-            }
+            CastingOption::Morph(_)
+            | CastingOption::Megamorph(_)
+            | CastingOption::Disguise(_)
+            | CastingOption::DisguiseReduced { .. } => ManaCost::generic(3),
             // The prototyped face's own mana cost is the spell's: nothing is added to it.
             CastingOption::Fuse
             | CastingOption::Prototype { .. }
@@ -223,6 +224,7 @@ impl CastingOption {
             | CastingOption::Morph(_)
             | CastingOption::Megamorph(_)
             | CastingOption::Disguise(_)
+            | CastingOption::DisguiseReduced { .. }
             | CastingOption::Fuse
             | CastingOption::Prototype { .. }
             | CastingOption::Miracle(_)

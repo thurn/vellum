@@ -473,7 +473,7 @@ fn x_options_under_rules<L: Layout>(
 
 /// The X values `can_pay` accepts from `least`, one after another.
 #[inline]
-pub(super) fn affordable_x_options<L: Layout>(
+pub(crate) fn affordable_x_options<L: Layout>(
     least: u64,
     can_pay: impl Fn(u64) -> Result<bool, Full>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {

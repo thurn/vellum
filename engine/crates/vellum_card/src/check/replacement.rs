@@ -3,6 +3,7 @@
 
 use super::{Amount, Checked, CostAction, Malformed, Objects, Rewrite, Scope, Zone};
 use crate::continuous::Duration;
+use crate::continuous::Replaced;
 use crate::effect::CopyChange;
 use crate::index::ExceptIx;
 
@@ -10,6 +11,9 @@ impl Scope<'_> {
     /// Whether the ability's replacement, if it has one, rewrites its event as the engine can.
     pub(super) const fn rewrite(self) -> Checked {
         match self.ability.replacement() {
+            Some(replacement) if matches!(replacement.replaces, Replaced::ThisTurnedFaceUp) => {
+                as_turned_up(replacement.rewrite)
+            }
             Some(replacement) => match replacement.rewrite {
                 Rewrite::EnterAsCopy {
                     except,
@@ -152,5 +156,31 @@ impl Scope<'_> {
             i += 1;
         }
         Ok(())
+    }
+}
+
+/// Whether `rewrite` is something a permanent can do as it is turned face up. It is on the
+/// battlefield already and no spell became it then, so an amount that counts a spell's costs or
+/// the cards exiled to pay them says nothing of it.
+const fn as_turned_up(rewrite: Rewrite) -> Checked {
+    if matches!(
+        rewrite,
+        Rewrite::EntersWithCounters(
+            _,
+            Amount::Fixed(1..)
+                | Amount::Count(
+                    Objects::All {
+                        zone: Zone::Battlefield,
+                        ..
+                    } | Objects::Other(Objects::All {
+                        zone: Zone::Battlefield,
+                        ..
+                    }),
+                ),
+        )
+    ) {
+        Ok(())
+    } else {
+        Err(Malformed::EntersWith)
     }
 }

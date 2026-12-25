@@ -309,7 +309,7 @@ impl Malformed {
                 "`Duration::WhileSource` (\"for as long as [this permanent] ...\") works only with `Effect::Modify`, `Effect::ChangeRule` and `Effect::PermitCast` in a triggered or activated ability of a permanent, and `Effect::PermitCast` doesn't take `Duration::EndOfCombat`"
             }
             Malformed::KeptMana => {
-                "`Effect::AddManaKept` takes `Duration::EndOfTurn` or `Duration::EndOfCombat`"
+                "mana kept by `Effect::AddManaKept` or `OneColorTerms::kept` lasts until `Duration::EndOfTurn` or `Duration::EndOfCombat`, and has no restriction"
             }
             Malformed::Suspend => {
                 "`Ability::suspend(n, cost)` is followed by `SUSPEND_UPKEEP` and `SUSPEND_CAST`, in that order, and neither appears without it"
@@ -333,7 +333,7 @@ impl Malformed {
                 "every face with the subtype Siege lists `Ability::siege()` once, its intrinsic ability, and no other face lists it"
             }
             Malformed::FaceDownCost => {
-                "`CastingOption::Megamorph` and `CastingOption::Disguise` belong on a creature card's face: a card cast face down with them turns face up as a creature"
+                "`CastingOption::Megamorph` belongs on a creature card's face, and `CastingOption::Disguise` on any face but an instant's or a sorcery's, which can't be turned face up"
             }
             Malformed::FlashCost => {
                 "`CastingOption::AdditionalForFlash` lists the cost that buys flash, on a face that is no instant and has no flash: an optional cost of another spell is `CastingOption::Additional`"

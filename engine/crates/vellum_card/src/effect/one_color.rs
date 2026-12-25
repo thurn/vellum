@@ -1,6 +1,7 @@
 //! Who chooses the color of mana "of any one color" that an effect adds, and what that mana may
 //! be spent on ([`OneColorTerms`]).
 
+use crate::continuous::Duration;
 use crate::mana::ManaRestriction;
 
 /// The terms of [`crate::Effect::AddManaOfOneColor`] beside its players and its amount.
@@ -13,6 +14,13 @@ pub struct OneColorTerms {
     ///
     /// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
     pub spent_only: Option<&'static ManaRestriction>,
+    /// "Until end of turn, you don't lose this mana as steps and phases end." (Branch of
+    /// Vitu-Ghazi), if the mana is kept: until the end of combat or of the turn. Other mana goes
+    /// with the step or phase ([CR 106.4]): "Each player's mana pool empties at the end of each
+    /// step and phase". Mana that is kept is never also restricted.
+    ///
+    /// [CR 106.4]: https://yawgatog.com/resources/magic-rules/#R1064
+    pub kept: Option<Duration>,
 }
 
 /// Who chooses the color, as the effect is applied (see CR 608.2d).
@@ -66,5 +74,6 @@ impl OneColorTerms {
     pub const PLAIN: OneColorTerms = OneColorTerms {
         chooser: ColorChooser::Recipient,
         spent_only: None,
+        kept: None,
     };
 }

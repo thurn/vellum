@@ -555,6 +555,8 @@ class Exporter:
             self.cards, card, self.faces.mana_cost[card], card in p.morphed
         )
         self.emit(activate_on_stack(self.at(p), who, text, p.topmost_spell()))
+        if "{X}" in text:
+            xmage_costs.unasked_x(self, who)
 
     def unlock(self, action: Json, p: Position) -> None:
         """Unlocks a door of a Room, a special action XMage names by the side of the door."""

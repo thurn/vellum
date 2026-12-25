@@ -209,6 +209,13 @@ pub(super) fn facts_read_by_condition(condition: &Condition) -> Capabilities {
     found
 }
 
+/// The facts an amount outside any ability reads, as what reduces a disguise cost does.
+pub(super) fn facts_read_by_amount(amount: &Amount) -> Capabilities {
+    let mut found = Capabilities::NONE;
+    amount.walk(&mut |node| found |= facts_read_by_node(node, false));
+    found
+}
+
 /// The facts the filters of a cost read, as "sacrifice a creature that dealt damage this turn"
 /// does.
 pub(super) fn facts_read_by_cost_filters(part: &CostPart) -> Capabilities {

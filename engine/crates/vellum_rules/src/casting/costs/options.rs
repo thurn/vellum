@@ -193,7 +193,7 @@ pub(super) fn option_sets_for<
                 // ([`CastStep::Replicate`]) rather than expanding priority options.
                 CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)
-                | CastingOption::Disguise(_)
+                | CastingOption::Disguise(_) | CastingOption::DisguiseReduced { .. }
                 | CastingOption::Fuse
                 | CastingOption::Miracle(_)
                 | CastingOption::Madness(_)

@@ -19,6 +19,7 @@ mod dealt_to;
 mod draws;
 mod entry_choice;
 mod numbers;
+mod turned_up;
 pub use chosen_kind::ChosenKind;
 pub use damage_match::DamageMatch;
 pub use draws::Draws;
@@ -500,6 +501,8 @@ pub enum Replaced {
     ///
     /// [CR 701.27i]: https://yawgatog.com/resources/magic-rules/#R70127i
     ThisTransforms,
+    /// "As this creature is turned face up" ([`Replacement::turned_face_up_with_counters`]).
+    ThisTurnedFaceUp,
 }
 
 impl crate::Ability {

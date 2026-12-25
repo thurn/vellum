@@ -194,6 +194,7 @@ pub mod turn_history;
 pub mod turn_records;
 pub mod turn_totals;
 pub mod turned_and_cloaked;
+pub mod turned_up;
 mod used_modes;
 pub mod watched_player;
 pub mod x_costs;
@@ -403,6 +404,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     turn_history::BY_CARD,
     turn_records::BY_CARD,
     turned_and_cloaked::BY_CARD,
+    turned_up::BY_CARD,
     odd_costs::BY_CARD,
     remembered_turn::BY_CARD,
     cast_from_anywhere::BY_CARD,

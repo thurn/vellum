@@ -36,6 +36,9 @@ impl Ctx {
                 clauses
             }
         };
+        if let Some(until) = terms.kept {
+            clauses.push(super::abilities::firebending::kept_until(until));
+        }
         if let Some(restriction) = terms.spent_only {
             let sentence = self.spend_only(restriction, &clauses.join(". "));
             let clause = sentence.strip_suffix('.').unwrap_or(&sentence);

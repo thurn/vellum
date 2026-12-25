@@ -233,6 +233,24 @@ pub const fn add_mana_of_one_color(player: Players, amount: Amount) -> Effect {
     }
 }
 
+/// [`Effect::AddManaOfOneColor`] that is kept as steps and phases end: "[player] adds [amount]
+/// mana of any one color. Until end of turn, you don't lose this mana as steps and phases end."
+/// (Branch of Vitu-Ghazi). `until` is the end of the turn or of combat.
+pub const fn add_kept_mana_of_one_color(
+    player: Players,
+    amount: Amount,
+    until: crate::Duration,
+) -> Effect {
+    Effect::AddManaOfOneColor {
+        player,
+        amount,
+        terms: OneColorTerms {
+            kept: Some(until),
+            ..OneColorTerms::PLAIN
+        },
+    }
+}
+
 /// [`Effect::AddManaOfOneColor`] with a restriction on what it pays for: "[player] adds [amount]
 /// mana of any one color. Spend this mana only to [...]" (Boommobile).
 pub const fn add_restricted_mana_of_one_color(

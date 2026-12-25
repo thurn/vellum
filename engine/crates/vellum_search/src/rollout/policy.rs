@@ -393,7 +393,7 @@ impl<L: Layout> Policy<'_, L> {
                 // Miracle: the same spell, cheaper, as its card is drawn.
                 CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)
-                | CastingOption::Disguise(_)
+                | CastingOption::Disguise(_) | CastingOption::DisguiseReduced { .. }
                 | CastingOption::Fuse
                 | CastingOption::Prototype { .. }
                 | CastingOption::Miracle(_)

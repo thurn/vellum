@@ -338,6 +338,18 @@ pub enum CastingOption {
     /// sacrificed as it is paid. Like replicate it is chosen during the cast, so it makes no
     /// separate way of casting.
     ReducingSacrifice { filter: crate::Filter, less: u8 },
+    /// Disguise whose cost is reduced by {1} for each of a number of things: "Disguise {5}{R}.
+    /// This cost is reduced by {1} for each instant and sorcery card in your graveyard."
+    /// (Fugitive Codebreaker). It is [`CastingOption::Disguise`] in every other way. `less` is
+    /// counted for the permanent's controller as they begin to turn it face up, and comes off
+    /// the generic mana of `cost` only ([CR 118.7a]): "They can't affect the colored or
+    /// colorless mana components of that cost." Casting the card face down still costs {3}.
+    ///
+    /// [CR 118.7a]: https://yawgatog.com/resources/magic-rules/#R1187a
+    DisguiseReduced {
+        cost: Cost,
+        less: &'static crate::Amount,
+    },
 }
 
 mod kind;
@@ -417,6 +429,7 @@ impl CastingOption {
             | CastingOption::Morph(_)
             | CastingOption::Megamorph(_)
             | CastingOption::Disguise(_)
+            | CastingOption::DisguiseReduced { .. }
             | CastingOption::Fuse
             | CastingOption::Prototype { .. }
             | CastingOption::Miracle(_)
@@ -477,6 +490,7 @@ impl CastingOption {
             | CastingOption::Morph(_)
             | CastingOption::Megamorph(_)
             | CastingOption::Disguise(_)
+            | CastingOption::DisguiseReduced { .. }
             | CastingOption::Fuse
             | CastingOption::Prototype { .. }
             | CastingOption::Miracle(_)
@@ -543,6 +557,7 @@ impl CastingOption {
             CastingOption::Morph(_)
             | CastingOption::Megamorph(_)
             | CastingOption::Disguise(_)
+            | CastingOption::DisguiseReduced { .. }
             | CastingOption::Fuse
             | CastingOption::Prototype { .. }
             | CastingOption::Reduced { .. }
@@ -566,13 +581,16 @@ impl CastingOption {
     /// The cost that turns a permanent cast face down with this option face up, and the face
     /// the spell has: [`crate::FaceIx::DOWN`] for morph and megamorph, and
     /// [`crate::FaceIx::DOWN_WARD`] for disguise, which adds ward {2}. Every reader of a
-    /// face-down cast asks this, so the three keywords are one path.
+    /// face-down cast asks this, so the three keywords are one path. The cost is the one printed,
+    /// before what [`CastingOption::DisguiseReduced`] takes off it.
     pub const fn face_down_cast(&self) -> Option<(Cost, crate::FaceIx)> {
         match *self {
             CastingOption::Morph(cost) | CastingOption::Megamorph(cost) => {
                 Some((cost, crate::FaceIx::DOWN))
             }
-            CastingOption::Disguise(cost) => Some((cost, crate::FaceIx::DOWN_WARD)),
+            CastingOption::Disguise(cost) | CastingOption::DisguiseReduced { cost, .. } => {
+                Some((cost, crate::FaceIx::DOWN_WARD))
+            }
             CastingOption::Gift
             | CastingOption::ReducingSacrifice { .. }
             | CastingOption::Kicker { .. }
@@ -630,6 +648,7 @@ impl CastingOption {
                 | CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)
                 | CastingOption::Disguise(_)
+                | CastingOption::DisguiseReduced { .. }
                 | CastingOption::Miracle(_)
                 | CastingOption::Flashback { .. }
                 | CastingOption::Madness(_)

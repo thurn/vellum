@@ -48,6 +48,12 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
         {
             return Err(malformed);
         }
+        // What reduces a disguise cost is counted with no spell or ability on the stack.
+        if let CastingOption::DisguiseReduced { less, .. } = face.casting[option]
+            && let Err(malformed) = scope.amount(less)
+        {
+            return Err(malformed);
+        }
         option += 1;
     }
     Ok(())
@@ -55,8 +61,9 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
 
 /// Whether a face's casting options are within the vocabulary's limits: at most
 /// [`crate::Castings::MOST`] of them, which a cast names by a bit each, at most two
-/// [`CastingOption::Kicker`] entries (`Kicker [cost1] and/or [cost2]`), megamorph or
-/// disguise only on a creature card, and a cost paid for flash only on a face that lacks it.
+/// [`CastingOption::Kicker`] entries (`Kicker [cost1] and/or [cost2]`), megamorph only on a
+/// creature card, disguise on any permanent card, and a cost paid for flash only on a face that
+/// lacks it.
 pub(super) const fn check_casting(face: &Face) -> Checked {
     if face.casting.len() > crate::Castings::MOST {
         return Err(Malformed::TooManyCastingOptions);
@@ -65,12 +72,23 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
     let (mut sacrifices, mut reduced) = (0u8, false);
     let mut i = 0;
     while i < face.casting.len() {
-        if matches!(
-            face.casting[i],
-            CastingOption::Megamorph(_) | CastingOption::Disguise(_)
-        ) && !crate::Types::CREATURE.minus(face.types).is_empty()
-        {
+        let refused = if matches!(face.casting[i], CastingOption::Megamorph(_)) {
+            !crate::Types::CREATURE.minus(face.types).is_empty()
+        } else {
+            matches!(
+                face.casting[i],
+                CastingOption::Disguise(_) | CastingOption::DisguiseReduced { .. }
+            ) && (crate::Types::INSTANT.minus(face.types).is_empty()
+                || crate::Types::SORCERY.minus(face.types).is_empty())
+        };
+        if refused {
             return Err(Malformed::FaceDownCost);
+        }
+        // Only generic mana is reduced (see CR 118.7a), so a cost with none has nothing to lose.
+        if let CastingOption::DisguiseReduced { cost, .. } = face.casting[i]
+            && cost.mana.generic == 0
+        {
+            return Err(Malformed::Cost);
         }
         // One reducing sacrifice, of at least {1} each, on a mana cost, and no emerge or
         // harmonize, whose chosen object is remembered the same way.
@@ -163,6 +181,37 @@ fn cast_conditions_cannot_read_this_permanent_even_inside_another_condition() {
         tokens: &[],
     };
     assert_eq!(def.check(), Err(Malformed::CastCondition));
+}
+
+#[test]
+fn disguise_belongs_on_any_permanent_card_and_megamorph_on_a_creature() {
+    use crate::{CardDef, Types, definition::Shape, mana};
+    const DISGUISE: &[CastingOption] = &[CastingOption::Disguise(Cost::mana(mana("{3}")))];
+    const MEGAMORPH: &[CastingOption] = &[CastingOption::Megamorph(Cost::mana(mana("{3}")))];
+    const fn face(types: Types, casting: &'static [CastingOption]) -> Face {
+        Face {
+            types,
+            casting,
+            ..Face::EMPTY
+        }
+    }
+    static LAND: &[Face] = &[face(Types::LAND, DISGUISE)];
+    static ARTIFACT: &[Face] = &[face(Types::ARTIFACT, DISGUISE)];
+    static SORCERY: &[Face] = &[face(Types::SORCERY, DISGUISE)];
+    static MORPHING_LAND: &[Face] = &[face(Types::LAND, MEGAMORPH)];
+    let check = |faces| {
+        CardDef {
+            name: "Test",
+            shape: Shape::Single,
+            faces,
+            tokens: &[],
+        }
+        .check()
+    };
+    assert_ne!(check(LAND), Err(Malformed::FaceDownCost));
+    assert_ne!(check(ARTIFACT), Err(Malformed::FaceDownCost));
+    assert_eq!(check(SORCERY), Err(Malformed::FaceDownCost));
+    assert_eq!(check(MORPHING_LAND), Err(Malformed::FaceDownCost));
 }
 
 #[test]

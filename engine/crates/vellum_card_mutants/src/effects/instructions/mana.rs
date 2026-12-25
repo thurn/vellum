@@ -122,6 +122,20 @@ fn one_color(
         let changed = build(player, amount, OneColorTerms { chooser, ..terms });
         add(Kind::ManaProduct, name.to_owned(), changed);
     }
+    if let Some(until) = terms.kept {
+        let with = |kept| build(player, amount, OneColorTerms { kept, ..terms });
+        let lost = "lost as the step ends".to_owned();
+        add(Kind::ModifyDuration, lost, with(None));
+        // Mana kept until end of turn, lost as combat ends instead.
+        if until == vellum_card::Duration::EndOfTurn {
+            let shorter = with(Some(vellum_card::Duration::EndOfCombat));
+            add(
+                Kind::ModifyDuration,
+                "until end of combat".to_owned(),
+                shorter,
+            );
+        }
+    }
     if let Some(restriction) = terms.spent_only {
         let with = |spent_only| {
             build(

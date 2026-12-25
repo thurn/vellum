@@ -837,6 +837,10 @@ vellum_card::bit_kinds! {
         /// suspected source of an ability waiting or on the stack keeps its last-known
         /// information as it leaves ([`crate::state::LastKnown::was_suspected`]).
         ReadsSuspected = 205,
+        /// A card does something as it is turned face up
+        /// ([`vellum_card::Replaced::ThisTurnedFaceUp`]), so turning a permanent face up reads the
+        /// face it turns up for one (see CR 708.11).
+        ActsAsTurnedUp = 206,
     }
     numbers below Capabilities::BITS;
 }

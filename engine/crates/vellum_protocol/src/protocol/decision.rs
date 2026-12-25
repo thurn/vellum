@@ -105,7 +105,9 @@ impl From<CastingOption> for CastingName {
             CastingOption::Mutate { .. } => CastingName::Mutate,
             CastingOption::Morph(_) => CastingName::Morph,
             CastingOption::Megamorph(_) => CastingName::Megamorph,
-            CastingOption::Disguise(_) => CastingName::Disguise,
+            CastingOption::Disguise(_) | CastingOption::DisguiseReduced { .. } => {
+                CastingName::Disguise
+            }
             CastingOption::Fuse => CastingName::Fuse,
             CastingOption::Prototype { .. } => CastingName::Prototype,
             CastingOption::Miracle(_) => CastingName::Miracle,

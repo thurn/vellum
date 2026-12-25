@@ -276,7 +276,10 @@ impl<L: Layout> Policy<'_, L> {
         };
         let permanents = matches!(
             spec.kind,
-            TargetKind::Permanent | TargetKind::SpellOrPermanent | TargetKind::PermanentOrPlayer
+            TargetKind::Permanent
+                | TargetKind::SpellOrPermanent
+                | TargetKind::PermanentOrPlayer
+                | TargetKind::PermanentOrGraveyardCard
         );
         let spells = matches!(
             spec.kind,
@@ -285,7 +288,10 @@ impl<L: Layout> Policy<'_, L> {
                 | TargetKind::SpellOrTriggeredAbility
                 | TargetKind::SpellOrAbility
         );
-        let graveyard = spec.kind == TargetKind::GraveyardCard;
+        let graveyard = matches!(
+            spec.kind,
+            TargetKind::GraveyardCard | TargetKind::PermanentOrGraveyardCard
+        );
         let on_battlefield = if permanents {
             self.obs.battlefield()
         } else {

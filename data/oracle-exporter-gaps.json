@@ -3392,5 +3392,11 @@
     "card": "Ojer Taq, Deepest Foundation",
     "scenario": "creature tokens doubled and tripled are six times as many",
     "gap": "XMage asks which of the two token replacement effects to apply first; Vellum omits that choice because either order gives the same result."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aurelia's Vindicator",
+    "scenario": "Aurelia's Vindicator exiles X creatures and creature cards and gives them back",
+    "gap": "The script gives XMage's test player two targets of one `TargetCardInGraveyardBattlefieldOrStack`, a permanent and a card in a graveyard, and the permanent is not exiled as the ability resolves. XMage plays the scenarios that target one permanent and one card in a graveyard, and Forge plays this one. Why the two together fail was not found."
   }
 ]

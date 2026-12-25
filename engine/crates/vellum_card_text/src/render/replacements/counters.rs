@@ -1,14 +1,94 @@
-//! The words of a replacement of how many counters are put on permanents and players.
+//! The words of a replacement of how many counters are put on permanents and players, and of the
+//! counters a permanent enters with.
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use super::super::words::number;
+use super::super::words::{number, with_article};
 use super::Count;
 use crate::counter::CounterKind;
-use crate::effect::Players;
+use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
+use crate::ids::Zone;
 
 impl Ctx {
+    /// "This creature enters with two +1/+1 counters on it", in the words of each amount.
+    pub(super) fn enters_with_counters(
+        &mut self,
+        this: &str,
+        kind: CounterKind,
+        n: Amount,
+    ) -> String {
+        let singular = format!("{} counter", kind.name());
+        if let Amount::Count(objects) = n {
+            let each = self.one_of_counted(*objects);
+            return format!(
+                "{this} enters with {} on it for each {each}",
+                with_article(&singular)
+            );
+        }
+        if let Amount::Tally(players, crate::Tally::LandsEntered, _) = n {
+            let lands = self.lands_entered(players);
+            return format!(
+                "{this} enters with {} on it for each {lands}",
+                with_article(&singular)
+            );
+        }
+        // Beside the counters a planeswalker enters with for its loyalty.
+        if let Amount::Tally(Players::You, crate::Tally::InstantsAndSorceriesCast, _) = n {
+            return format!(
+                "{this} enters with an additional {singular} on it for each instant and sorcery \
+                 spell you've cast this turn"
+            );
+        }
+        // The check keeps this tally to "you" and "this turn".
+        if let Amount::Tally(_, crate::Tally::CreaturesDied, _) = n {
+            return format!(
+                "{this} enters with {} on it for each creature that died under your control this \
+                 turn",
+                with_article(&singular)
+            );
+        }
+        if let Amount::ManaSpent(Objects::This) = n {
+            return format!(
+                "{this} enters with a number of {singular}s on it equal to the amount of mana \
+                 spent to cast it"
+            );
+        }
+        // Ulamog, the Defiler's "equal to the greatest mana value among cards in exile".
+        if let Amount::Greatest(
+            _,
+            Objects::All {
+                zone: Zone::Exile, ..
+            },
+        ) = n
+        {
+            return format!(
+                "{this} enters with a number of {singular}s on it equal to {}",
+                self.amount(n)
+            );
+        }
+        if let Amount::TimesKicked = n {
+            return format!(
+                "{this} enters with {} on it for each time it was kicked",
+                with_article(&singular)
+            );
+        }
+        if let Amount::ManaValue(Objects::Paid(action)) = n {
+            let paid = self.paid_noun(action);
+            return format!(
+                "{this} enters with X {singular}s on it, where X is the mana value of {paid}"
+            );
+        }
+        if let Amount::Greatest(..) = n {
+            return format!(
+                "{this} enters with X {singular}s on it, where X is {}",
+                self.amount(n)
+            );
+        }
+        let counters = self.count_of(n, &singular, &format!("{singular}s"));
+        format!("{this} enters with {counters} on it")
+    }
+
     /// "If an effect would put one or more counters on a permanent you control, it puts twice
     /// that many of those counters on that permanent instead", or without `only_effects`, "If
     /// one or more +1/+1 counters would be put on a creature you control, that many plus one
