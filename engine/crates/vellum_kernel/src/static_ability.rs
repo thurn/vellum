@@ -93,10 +93,10 @@ pub enum Unapplied {
     /// An emblem's static ability has an "as long as": the layers read a condition against
     /// the permanent with the ability, and an emblem is no permanent ([`check_emblem`]).
     EmblemCondition,
-    /// An emblem's static ability does something other than add to power and toughness or
-    /// give keywords or protection, such as set a value. The layers apply an emblem's effect
-    /// before every permanent's in its layer, which is right only for a change whose result
-    /// does not depend on the order ([`check_emblem`]).
+    /// An emblem's static ability does something the layers don't apply for an emblem, such as
+    /// set a power to an amount they would have to read, or give a static ability. It may add to
+    /// or set power and toughness by fixed numbers, and give keywords, supertypes, protection or
+    /// a triggered or activated ability ([`check_emblem`]).
     EmblemModification,
     /// An emblem's static ability has parts in several layers, or no part
     /// ([`check_emblem`]).

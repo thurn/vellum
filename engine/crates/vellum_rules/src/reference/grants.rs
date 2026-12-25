@@ -5,7 +5,7 @@
 
 use vellum_card::{Lends, LentFrom, Words, Zone};
 
-use crate::card::{AbilityKind, Modification, ObjectAbility, Objects};
+use crate::card::{Ability, AbilityKind, Modification, ObjectAbility, Objects};
 use crate::filter::Evaluate;
 use crate::ids::{CardId, SlotId};
 use crate::invariants::{At, Violation};
@@ -94,7 +94,8 @@ fn granted_by_counters<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) ->
 
 /// The abilities granted and lent to the permanent in `slot`, in no order: those the exceptions
 /// of a copy effect give it, those of each static ability of a permanent on the battlefield that
-/// affects it, and those of each effect of a resolved spell or ability on it. `None` where
+/// affects it, those of each player's emblems, and those of each effect of a resolved spell or
+/// ability on it. `None` where
 /// the reference cannot say: a static ability with a condition, one that affects permanents
 /// in a way it does not read, or one whose filter reads power, toughness or abilities, which
 /// the layers read as layer 6 applies and not as they finally are.
@@ -193,6 +194,9 @@ fn reference_grants<L: Layout>(
             }
         }
     }
+    if t.can(Capability::EmblemStatics) {
+        granted_by_emblems(s, t, slot, &mut grants)?;
+    }
     for (e, on, change) in s.layer_effects() {
         let LayerChange::Grant(grant, words) = change else {
             continue;
@@ -210,6 +214,52 @@ fn reference_grants<L: Layout>(
         }
     }
     Some((grants, lent))
+}
+
+/// Appends each ability that the static abilities of the players' emblems grant the permanent in
+/// `slot`, with "you" the emblem's holder (see [CR 114.4]): "Abilities of emblems function in the
+/// command zone." No effect changes an emblem's text. `None` for a filter the reference cannot
+/// read, as [`reference_grants`] says of a permanent's.
+///
+/// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
+#[allow(
+    clippy::disallowed_methods,
+    reason = "an emblem has one face, which never changes"
+)]
+fn granted_by_emblems<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    grants: &mut Grants<L>,
+) -> Option<()> {
+    let late = Characteristics::PT
+        .union(Characteristics::ADDS_ABILITIES)
+        .union(Characteristics::REMOVES_ABILITIES);
+    for holder in s.players().in_seat_order() {
+        for &card in s.player(holder).emblems() {
+            let def = t.def(card);
+            for face in def.face_ixs() {
+                for spec in (def.face(face).abilities.iter()).filter_map(Ability::layer) {
+                    for &m in spec.modifications {
+                        let Modification::Grant(grant) = m else {
+                            continue;
+                        };
+                        let Objects::All { filter, .. } = spec.affected else {
+                            return None;
+                        };
+                        if crate::continuous::layers::filter_reads(filter).intersects(late) {
+                            return None;
+                        }
+                        if filter.matches(s, t, slot, holder, &Words::NONE) {
+                            let grant = GrantRef::<L>::on_face(t, card, face, grant);
+                            grants.push((grant, Words::NONE));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Some(())
 }
 
 /// Appends each ability lent by `spec` from `from` to `out`.

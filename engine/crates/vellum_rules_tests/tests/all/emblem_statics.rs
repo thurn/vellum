@@ -3,7 +3,7 @@
 
 use vellum_card::effect::build::{gain_life, get_emblem, you};
 use vellum_card::{
-    Amount, Governed, PlayerRules, Replacement, RuleChange, SubtypeWord, SubtypeWords, When,
+    Amount, Cost, Governed, PlayerRules, Replacement, RuleChange, SubtypeWord, SubtypeWords, When,
 };
 use vellum_kernel::static_ability::Unapplied;
 use vellum_kernel::table::TableError;
@@ -259,7 +259,85 @@ static NINJA: CardDef = CardDef {
     tokens: &[],
 };
 
+/// An emblem with "Ninjas you control have 'When this creature enters, you gain 3 life.' and
+/// '{T}: You gain 1 life.'", abilities its holder's Ninjas are granted.
+static GRANT_EMBLEM: CardDef = CardDef {
+    name: "Test Grant Emblem",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        abilities: &[
+            Ability::static_ability(&LayerSpec {
+                affected: NINJAS_YOU_CONTROL,
+                condition: None,
+                modifications: &[Modification::grant(0)],
+            }),
+            Ability::static_ability(&LayerSpec {
+                affected: NINJAS_YOU_CONTROL,
+                condition: None,
+                modifications: &[Modification::grant(1)],
+            }),
+        ],
+        grants: &[
+            Ability::triggered(&Trigger::ENTERS).effect(&gain_life(you(), 3)),
+            Ability::activated(Cost::TAP).effect(&gain_life(you(), 1)),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// A land with "When this land enters, you get" the emblem `GRANT_EMBLEM`.
+static GRANT_LAND: CardDef = CardDef {
+    name: "Test Grant Land",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::LAND,
+        abilities: &[Ability::triggered(&Trigger::ENTERS).effect(&get_emblem(you(), &GRANT_EMBLEM))],
+        ..Face::EMPTY
+    }],
+    tokens: &[&GRANT_EMBLEM],
+};
+
+/// An emblem with "Ninjas you control have 'Ninjas you control get +1/+1.'", a granted static
+/// ability.
+static STATIC_GRANT_EMBLEM: CardDef = CardDef {
+    name: "Test Static Grant Emblem",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: NINJAS_YOU_CONTROL,
+            condition: None,
+            modifications: &[Modification::grant(0)],
+        })],
+        grants: &[Ability::static_ability(&LayerSpec {
+            affected: NINJAS_YOU_CONTROL,
+            condition: None,
+            modifications: &[Modification::ModifyPt(1, 1)],
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// A land with "When this land enters, you get" the emblem `STATIC_GRANT_EMBLEM`.
+static STATIC_GRANT_LAND: CardDef = CardDef {
+    name: "Test Static Grant Land",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::LAND,
+        abilities: &[
+            Ability::triggered(&Trigger::ENTERS).effect(&get_emblem(you(), &STATIC_GRANT_EMBLEM))
+        ],
+        ..Face::EMPTY
+    }],
+    tokens: &[&STATIC_GRANT_EMBLEM],
+};
+
 static CARDS: CardTable = CardTable::new(&[
+    &GRANT_LAND,
+    &STATIC_GRANT_LAND,
     &LAND,
     &NINJA_LAND,
     &HAND_LAND,
@@ -438,6 +516,11 @@ fn a_table_refuses_an_emblem_static_the_layers_cannot_apply() {
             Unapplied::EmblemModification,
         ),
         (
+            "Test Static Grant Land",
+            "Test Static Grant Emblem",
+            Unapplied::EmblemModification,
+        ),
+        (
             "Test Rule Land",
             "Test Rule Emblem",
             Unapplied::EmblemAbility,
@@ -455,6 +538,35 @@ fn a_table_refuses_an_emblem_static_the_layers_cannot_apply() {
         );
         assert_eq!(table.err(), Some(TableError::Static { card, unapplied }));
     }
+}
+
+/// An emblem gives the permanents of its holder a triggered and an activated ability. Each is an
+/// ability of the permanent, so its controller gains the life. Two emblems each give their own,
+/// and the opponent's Ninja has none.
+#[test]
+fn an_emblem_gives_its_holders_permanents_abilities() {
+    let deck: &Decklist = &[(2, "Test Grant Land"), (4, "Test Ninja"), (14, "Test Land")];
+    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).unwrap();
+    let mut s = State::new(&t, 7, Profile::EXACT).unwrap();
+    begin(&t, &mut s);
+    let p = s.turn().starting_player();
+    let mut x = Scratch::new();
+    let lives = |s: &State| (s.player(p).life(), s.player(p.other()).life());
+    let (mine, theirs) = lives(&s);
+
+    arrives(&t, &mut s, &mut x, p, "Test Grant Land");
+    let ninja = arrives(&t, &mut s, &mut x, p, "Test Ninja");
+    assert_eq!(lives(&s), (mine + 3, theirs));
+    assert_eq!(s.abilities(&t, ninja).count(), 2);
+
+    let other = arrives(&t, &mut s, &mut x, p.other(), "Test Ninja");
+    assert_eq!(lives(&s), (mine + 3, theirs));
+    assert_eq!(s.abilities(&t, other).count(), 0);
+
+    arrives(&t, &mut s, &mut x, p, "Test Grant Land");
+    assert_eq!(s.abilities(&t, ninja).count(), 4);
+    arrives(&t, &mut s, &mut x, p, "Test Ninja");
+    assert_eq!(lives(&s), (mine + 9, theirs));
 }
 
 /// A game whose emblems have only triggered abilities, or that has no emblems, lacks the

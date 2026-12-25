@@ -378,7 +378,8 @@ impl<L: Layout> Default for GrantRow<L> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum GrantSource<L: Layout = Small> {
     /// A static ability of the permanent in this slot, or an exception of the copy effect
-    /// that made its copiable values.
+    /// that made its copiable values. An emblem's static ability names the emblem's slot in the
+    /// command zone.
     Permanent(L::Slot),
     /// The zero-based index of a resolved effect from [`crate::state::State::layer_effects`].
     Effect(L::Index),

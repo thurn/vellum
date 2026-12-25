@@ -38,7 +38,12 @@ impl Ctx {
             let lead = self.trigger_condition(lead, ability);
             self.modal_after(&lead, ability, modal)
         } else {
-            self.modal(modal, modal.modes.iter())
+            let modes = self.modal(modal, modal.modes.iter());
+            if ability.refuses_copies() {
+                format!("This spell can't be copied. {modes}")
+            } else {
+                modes
+            }
         }
     }
 

@@ -3540,11 +3540,8 @@
   },
   "See Double": {
     "reason": "wording",
-    "note": "The renderer leaves out \"This spell can't be copied\" on a modal spell, which the ability still carries and a scenario observes. It adds \"as you cast this spell\", when modes are always chosen.",
-    "missing": [
-      "can't",
-      "copied"
-    ],
+    "note": "The renderer adds \"as you cast this spell\", when modes are always chosen.",
+    "missing": [],
     "extra": [
       "cast"
     ]
@@ -3848,5 +3845,17 @@
       "greatest"
     ],
     "order": "mill 3, draw 3, draw, mill 3 -> mill 3, draw 3, draw, mill"
+  },
+  "Invasion of New Phyrexia // Teferi Akosa of Zhalfir": {
+    "reason": "wording",
+    "note": "The creatures are chosen and then tapped in one instruction, and \"that amount\" is the number tapped, which Oracle text calls X.",
+    "missing": [
+      "less",
+      "tapped"
+    ],
+    "extra": [
+      "amount",
+      "most"
+    ]
   }
 }
