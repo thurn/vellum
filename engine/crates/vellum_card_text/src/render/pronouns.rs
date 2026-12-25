@@ -101,6 +101,17 @@ impl Ctx {
             return "that spell".to_owned();
         }
         let said = self.triggered_noun();
+        // "Whenever you cast your second spell each turn, copy it". A spell of a named kind
+        // stays "that spell".
+        let copies_the_numbered = self.trigger.is_some_and(|trigger| {
+            trigger.cast_number.is_some()
+                && matches!(trigger.subject, Subject::A(crate::Filter::Any))
+        }) && self.ability.is_some_and(|ability| {
+            matches!(ability.body(), Behavior::Data(Effect::CopySpell { .. }))
+        });
+        if copies_the_numbered {
+            return "it".to_owned();
+        }
         if said == "that creature" && self.triggered_on_is_it() {
             return "it".to_owned();
         }

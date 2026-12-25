@@ -595,3 +595,26 @@ def test_that_opponent_and_a_card_in_exile_are_phrasing(
     oracle: str, rendered: str
 ) -> None:
     assert card_words.spoken(oracle) == card_words.spoken(rendered)
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "its owner shuffles it into their library.",
+            "shuffle it into its owner's library.",
+        ),
+        (
+            "if a creature card is revealed this way, draw a card.",
+            "if it's a creature card, draw a card.",
+        ),
+        (
+            "draw a card for each verse counter on ~.",
+            "draw a number of cards equal to the number of verse counters on ~.",
+        ),
+    ],
+)
+def test_shuffles_reveals_and_counter_draws_are_phrasing(
+    oracle: str, rendered: str
+) -> None:
+    assert card_words.spoken(oracle) == card_words.spoken(rendered)

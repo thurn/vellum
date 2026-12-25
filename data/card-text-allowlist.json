@@ -60,14 +60,6 @@
       "1"
     ]
   },
-  "Delver of Secrets // Insectile Aberration": {
-    "reason": "wording",
-    "note": "The renderer calls the card just looked at \"it\", then uses \"it\" for the card the reveal instruction acted on. The conditional sees no card when the player declines.",
-    "missing": [
-      "revealed"
-    ],
-    "extra": []
-  },
   "Demolition Field": {
     "reason": "wording",
     "note": "\"That player\" after \"that land's controller\" is named again by the renderer as the player, and it is the controller of the destroyed land.",
@@ -533,13 +525,6 @@
     "note": "Oracle says \"2 plus the number of Lesson cards\"; the renderer says \"the number of Lesson cards plus 2\". The same sum.",
     "diff": [
       "Combustion Technique: ~ deals damage equal to [-2 plus-] the number of Lesson cards in your graveyard {+plus 2+} to target creature . if that creature would die this turn , exile it instead ."
-    ]
-  },
-  "Fire Navy Trebuchet": {
-    "reason": "wording",
-    "note": "The renderer says the token's name before its characteristics, not after \"named\", and says \"it\" for \"that token\". One token is made, so both refer to it.",
-    "diff": [
-      "Fire Navy Trebuchet: whenever you attack , create {+Ballistic Boulder ,+} a 2/1 colorless Construct artifact creature token with flying [-named Ballistic Boulder-] that's tapped and attacking . sacrifice [-that token-] {+it+} at the beginning of the next end step ."
     ]
   },
   "Day of Black Sun": {
@@ -2028,14 +2013,6 @@
     "missing": [
       "among",
       "choice"
-    ],
-    "extra": []
-  },
-  "Galadriel of Lothlórien": {
-    "reason": "wording",
-    "note": "\"If a land card is revealed this way\" asks about the one card the ability revealed, which the renderer calls \"it\". With no card revealed, neither text does anything.",
-    "missing": [
-      "revealed"
     ],
     "extra": []
   },

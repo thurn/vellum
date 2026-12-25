@@ -189,6 +189,12 @@ impl Ctx {
                     let token_of = format!("{adjectives}{size} {subtypes} {types} token");
                     return all_colors_named(&token_of, token.name, &keywords);
                 }
+                // Only a legendary token is named first: "create a 2/1 ... token with flying
+                // named Ballistic Boulder".
+                if !face.supertypes.contains(Supertypes::LEGENDARY) {
+                    let one = format!("{named} token{is_all}{with} named {}", token.name);
+                    return with_article(&one);
+                }
                 return format!(
                     "{}, {}",
                     token.name,
