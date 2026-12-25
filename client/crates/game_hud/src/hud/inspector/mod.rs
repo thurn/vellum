@@ -128,6 +128,24 @@ impl super::FloatFeature for Inspector {
     }
 }
 
+/// The most times a panel taller than the window is laid out again to make it fit: a shrink of
+/// its face or two, and then steps of its width.
+const MOST_FITS: usize = 32;
+
+/// Lays the panel out again until it is no taller than `height`, as a taller one fits in no
+/// slot.
+fn fit_window(layer: &mut Layer, inputs: &mut CardInputs<'_>, height: f32) {
+    for _ in 0..MOST_FITS {
+        let Some(size) = layer.float_size(floats::INSPECTOR) else {
+            break;
+        };
+        if !inputs.fit_height(size.y, height) {
+            break;
+        }
+        layer.float(floats::INSPECTOR, Some(view::inspector(inputs)));
+    }
+}
+
 /// Uses the last frame's hovered card to update the inspector's float when needed.
 pub struct Draw<'a> {
     pub layer: &'a mut Layer,
@@ -219,6 +237,7 @@ impl StateUpdate<Inspector> for Draw<'_> {
                         .float(floats::INSPECTOR, Some(view::inspector(&inputs)));
                 }
             }
+            fit_window(self.layer, &mut inputs, area.height);
             let corner = place_inspector_corner(
                 inputs.corner(),
                 self.layer.float_size(floats::INSPECTOR),

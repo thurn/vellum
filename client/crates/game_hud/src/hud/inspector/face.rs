@@ -3,12 +3,60 @@
 use game_art::badges::evidence_text;
 use kit_base::data::Card;
 use kit_frame::frame::Role;
-use kit_ui::element::{Element, Shown};
+use kit_ui::element::{Element, Justify, Shown, row};
 use kit_ui::input::{FaceId, FaceSize};
 use kit_ui::widgets::card_chooser::corner_badge;
 
 use super::view::CardInputs;
 use super::{doors, exhaust};
+
+impl CardInputs<'_> {
+    /// The width of the face in the panel.
+    pub(super) fn face_width(&self) -> f32 {
+        let pad = self.data.pad / (self.data.stage_height / self.area.height);
+        (self.place.panel_width - 2.0 * pad).min(self.face_most)
+    }
+
+    /// Makes a panel `actual_height` tall, which no slot can hold, fit in `most`: a copy of a
+    /// land can list more lines than the window has room for under a full-size face. The face
+    /// shrinks first, down to its readable width, and then the panel widens so that its lines wrap
+    /// less. Returns whether anything changed, so that the panel must be laid out again.
+    pub(super) fn fit_height(&mut self, actual_height: f32, most: f32) -> bool {
+        let over = actual_height - most;
+        if over <= 0.0 {
+            return false;
+        }
+        let face = self.face_width();
+        if face > self.data.readable_face {
+            let aspect = self.card.height / self.card.width;
+            self.face_most = (face - over / aspect).floor().max(self.data.readable_face);
+            return true;
+        }
+        let step = self.data.narrow_step / (self.data.stage_height / self.area.height);
+        let wider = (self.place.panel_width + step).min(self.area.width);
+        if wider <= self.place.panel_width {
+            return false;
+        }
+        // Keep the face its size in the wider panel.
+        self.face_most = face;
+        self.place.panel_width = wider;
+        true
+    }
+}
+
+/// The inspected card's face in a panel whose lines are `inner` points wide, centered among
+/// them where [`CardInputs::fit_height`] has shrunk it.
+pub(super) fn centered(input: &CardInputs<'_>, inner: f32) -> Element {
+    let width = input.face_width();
+    if width < inner {
+        row()
+            .justify_content(Justify::Center)
+            .passes(true)
+            .child(card(input, width))
+    } else {
+        card(input, width)
+    }
+}
 
 /// The inspected card's face `inner` points wide, on its side for a Room, with the badges it has.
 pub(super) fn card(input: &CardInputs<'_>, inner: f32) -> Element {

@@ -265,6 +265,11 @@ pub struct Inspector {
     pub least_width: f32,
     #[serde(deserialize_with = "positive")]
     pub narrow_step: f32,
+    /// The narrowest a face should be drawn, in logical points, so that its words can be read:
+    /// the placement search prefers to keep it, and a panel too tall for the window shrinks
+    /// its face no further.
+    #[serde(deserialize_with = "positive")]
+    pub readable_face: f32,
     #[serde(deserialize_with = "nonnegative")]
     pub edge: f32,
     #[serde(deserialize_with = "finite")]
@@ -354,8 +359,8 @@ impl Inspector {
             .collect();
         let min_edge = (crate::tokens::space::S * per_point).min(self.edge);
         let margin = crate::tokens::space::S * per_point;
-        // Prefer at least 160 logical points per face so words in the body text fit.
-        let readable = 160.0;
+        // Prefer a face wide enough that the words in its body text fit.
+        let readable = self.readable_face;
         let min_panel = (readable * per_point).min(self.least_width);
         let floor_width = if dual {
             (2.0 * min_panel + gap).min(least_width)
