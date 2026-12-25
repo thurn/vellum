@@ -540,7 +540,7 @@ impl<L: Layout> Scene<'_, L> {
             Objects::All {
                 zone: zone @ (Zone::Library | Zone::Hand | Zone::Graveyard),
                 filter: Filter::Whose(&Players::You),
-            } => s.zone(ZoneKey::Of(self.you(), zone)),
+            } => s.only_cards(s.zone(ZoneKey::Of(self.you(), zone))),
             // See CR 400.1: "Each player has their own library, hand, and graveyard."
             Objects::InZoneOf {
                 zone,
@@ -558,19 +558,16 @@ impl<L: Layout> Scene<'_, L> {
                         cards |= s.zone(ZoneKey::Of(player, zone));
                     }
                 }
-                cards
+                s.only_cards(cards)
             }
             Objects::All { zone, filter } => {
                 let within = match zone {
                     Zone::Battlefield => s.battlefield().iter().copied().collect(),
                     Zone::Stack => casting::spells(s),
-                    Zone::Library
-                    | Zone::Hand
-                    | Zone::Graveyard
-                    | Zone::Exile
-                    | Zone::Nowhere
-                    | Zone::Merged
-                    | Zone::Command => s.in_zone(zone),
+                    Zone::Library | Zone::Hand | Zone::Graveyard | Zone::Exile => {
+                        s.only_cards(s.in_zone(zone))
+                    }
+                    Zone::Nowhere | Zone::Merged | Zone::Command => s.in_zone(zone),
                 };
                 self.passing(within, filter)
             }

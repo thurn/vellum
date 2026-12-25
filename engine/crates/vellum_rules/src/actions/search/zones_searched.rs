@@ -67,7 +67,9 @@ pub(crate) fn zones_instruction<L: Layout>(
     for &zone in zones {
         looked_through |= run.state().zone(ZoneKey::Of(owner, zone));
     }
-    let candidates = run.scene().passing(looked_through, filter);
+    let candidates = run
+        .scene()
+        .passing(run.state().only_cards(looked_through), filter);
     let (game, resolution) = run.resolving();
     let s = &*game.state;
     let hidden = looked_through.filter(|slot| !s.object(slot).zone().is_public());

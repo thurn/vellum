@@ -291,6 +291,6 @@ impl<L: Layout> Scene<'_, L> {
         for player in players.in_seat_order() {
             within |= self.s.zone(ZoneKey::Of(player, zone));
         }
-        within
+        self.s.only_cards(within)
     }
 }

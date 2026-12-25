@@ -650,9 +650,11 @@ impl<L: Layout> State<L> {
         forget_hand(self, owner, moved);
     }
 
-    /// The number of cards in a player's hand.
+    /// The number of cards in a player's hand. A token returned there is not counted
+    /// ([`State::only_cards`]).
     pub fn hand_size(&self, player: Seat) -> u32 {
-        self.zone(ZoneKey::Of(player, Zone::Hand)).count()
+        self.only_cards(self.zone(ZoneKey::Of(player, Zone::Hand)))
+            .count()
     }
 }
 

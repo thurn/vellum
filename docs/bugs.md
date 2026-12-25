@@ -38,6 +38,15 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/once_names_and_searches.rs` and "A
   creature that an effect renamed has lost the chosen name" in
   `engine/crates/vellum_cards/src/library/delayed_triggers.rs`.
+- **A choice of cards in a graveyard offered tokens sacrificed just before.**
+  After sacrificing creature tokens, "return that many creature cards from your
+  graveyard" listed those tokens, and a pick spent on one returned nothing. A
+  token stays in its new zone until state-based actions are next checked, after
+  the spell has resolved, and only cost payment left it out. Every read of the
+  cards in a zone while an instruction is followed now goes through
+  `State::only_cards` in `engine/crates/vellum_kernel/src/reference.rs`, so no
+  card has to exclude tokens in its own filter. Guard: the scenario
+  "Lich-Knights' Conquest can't return a sacrificed creature token".
 
 - **A face-down permanent offered to turn face up at X = 0 could not be paid for
   with mana kept for costs that contain {X}.** The engine panicked with "a cost

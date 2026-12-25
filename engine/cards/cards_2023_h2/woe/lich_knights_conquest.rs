@@ -18,17 +18,17 @@ static FODDER: Objects = permanents(Filter::All(&[
     Filter::Whose(&Players::You),
 ]));
 
-const CREATURE_CARD: Filter =
-    Filter::All(&[Filter::Types(Types::CREATURE), Filter::Not(&Filter::Token)]);
-
 pub static CARD: CardDef = Printed::LichKnightsConquest
     .abilities(&[Ability::spell().effect(&sequence(&[
         choose_any_number(you(), FODDER, Prompt::new(Purpose::Sacrifice)),
         sacrifice(those()),
         Effect::ChooseCards {
             player: you(),
-            // A sacrificed token is still in the graveyard here, and is no card.
-            among: cards_in(Zone::Graveyard, &Players::You, CREATURE_CARD),
+            among: cards_in(
+                Zone::Graveyard,
+                &Players::You,
+                Filter::Types(Types::CREATURE),
+            ),
             count: Amount::ThatMany,
             limit: PickLimit::Exactly,
             prompt: Prompt::new(Purpose::Choose),

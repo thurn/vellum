@@ -295,14 +295,16 @@ fn candidates<L: Layout>(
             .collect(),
         EntryAction::RevealFromHand => {
             let this = crate::filter::source_as_x(slot);
-            s.zone(ZoneKey::Of(player, Zone::Hand)).filter(|card| {
+            let hand = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Hand)));
+            hand.filter(|card| {
                 card != slot
                     && !batch.contains(&card)
                     && filter.matches_x(s, t, card, player, &words, this)
             })
         }
         EntryAction::ExileFromGraveyard => {
-            s.zone(ZoneKey::Of(player, Zone::Graveyard)).filter(|card| {
+            let graveyard = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)));
+            graveyard.filter(|card| {
                 card != slot && !batch.contains(&card) && filter.matches(s, t, card, player, &words)
             })
         }

@@ -348,6 +348,26 @@ impl<L: Layout> State<L> {
         Cards(cards, PhantomData)
     }
 
+    /// The cards among `slots`, objects in zones other than the battlefield and the stack.
+    /// A sacrificed or returned token stays in its new zone until state-based actions are
+    /// next checked, which an instruction can follow it into, and it is no card
+    /// (see [CR 111.6]): "A token isn't a card". Only slots of the shared pool can be noncards,
+    /// so a set with none of those costs one AND.
+    ///
+    /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
+    #[inline]
+    pub fn only_cards(&self, slots: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
+        let pooled = slots & L::TOKEN_POOL;
+        if pooled.is_empty() {
+            return slots;
+        }
+        let noncards = pooled.filter(|slot| {
+            let object = self.object(slot);
+            object.is_token() || object.flags().has(Flag::Copy)
+        });
+        slots & !noncards
+    }
+
     #[inline]
     fn is_card_in<Z: ZoneMark>(&self, slot: L::Slot) -> bool {
         let object = self.object(slot);
