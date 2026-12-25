@@ -78,10 +78,10 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         Filter::Whose(Players::EachOpponent) => known.controller != you,
         Filter::Stat { stat, cmp, value } => {
             let power = known.power.to_i64();
-            let have = if stat == Stat::Toughness {
-                known.toughness.to_i64()
-            } else {
-                power
+            let have = match stat {
+                Stat::Toughness => known.toughness.to_i64(),
+                Stat::PowerPlusToughness => power.saturating_add(known.toughness.to_i64()),
+                Stat::Power | Stat::ManaValue => power,
             };
             let limit = if let StatValue::Number(n) = value {
                 n.into()
@@ -130,6 +130,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::ManaCostHasX
         | Filter::InZone(_)
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers

@@ -22,6 +22,9 @@ pub enum Stat {
     ManaValue,
     Power,
     Toughness,
+    /// "Total power and toughness": the sum of the two, as "creature with total power and
+    /// toughness 5 or less" compares it.
+    PowerPlusToughness,
 }
 
 impl Stat {
@@ -31,6 +34,7 @@ impl Stat {
             Stat::Power => "power",
             Stat::Toughness => "toughness",
             Stat::ManaValue => "mana value",
+            Stat::PowerPlusToughness => "total power and toughness",
         }
     }
 }
@@ -186,6 +190,7 @@ impl Filter {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisTurn
             | Filter::HasWarp
+            | Filter::WasKicked
             | Filter::Warped
             | Filter::Renowned
             | Filter::Suspected
@@ -314,6 +319,15 @@ pub const fn toughness_at_most(n: i8) -> Filter {
     Filter::stat(Stat::Toughness, Comparison::AtMost, StatValue::Number(n))
 }
 
+/// "With total power and toughness N or less".
+pub const fn total_power_and_toughness_at_most(n: i8) -> Filter {
+    Filter::stat(
+        Stat::PowerPlusToughness,
+        Comparison::AtMost,
+        StatValue::Number(n),
+    )
+}
+
 /// "With toughness N or greater".
 pub const fn toughness_at_least(n: i8) -> Filter {
     Filter::stat(Stat::Toughness, Comparison::AtLeast, StatValue::Number(n))
@@ -403,6 +417,7 @@ impl Filter {
             | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
+            | Filter::WasKicked
             | Filter::Warped
             | Filter::Renowned
             | Filter::Suspected

@@ -391,6 +391,7 @@ fn last_drop_in_filter(
         | Filter::ChosenNumberIs(_)
         | Filter::Stat { .. }
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected

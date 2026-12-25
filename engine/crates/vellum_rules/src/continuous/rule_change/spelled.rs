@@ -3,7 +3,9 @@
 //!
 //! Implements: none. Reads a spell's characteristics for a rule change's filter.
 
-use vellum_card::{Castings, CostKeyword, Face, FaceIx, Governed, Supertypes, Types};
+use vellum_card::{
+    CastingKind, CastingOption, Castings, CostKeyword, Face, FaceIx, Governed, Supertypes, Types,
+};
 use vellum_kernel::subtypes::GameSubtypes;
 
 use super::accepts_spelled;
@@ -21,6 +23,8 @@ pub(crate) struct Spelled<'a> {
     pub(crate) subtypes: GameSubtypes,
     /// Whether a rule change in force gives the spell freerunning, which its face may not print.
     pub(crate) given_freerunning: bool,
+    /// Whether the spell is kicked (see CR 702.33d).
+    pub(crate) kicked: bool,
 }
 
 impl<'a> Spelled<'a> {
@@ -44,6 +48,31 @@ impl<'a> Spelled<'a> {
         } else {
             None
         }
+    }
+
+    /// [`Spelled::of`] for mana that may be spent only on some spells, which may ask whether the
+    /// spell is kicked (see CR 702.33d). `multikicked` says that its caster has announced one or
+    /// more payments of a multikicker cost, which `costs` has only once they are paid.
+    pub(crate) fn paid_for<L: Layout>(
+        s: &State<L>,
+        t: &'a GameTable,
+        player: Seat,
+        slot: L::Slot,
+        face: &Face,
+        (costs, multikicked): (Castings, bool),
+    ) -> Option<Self> {
+        let kinds = costs.kinds(face, t.keyed_grants());
+        let kicked = kinds.contains(CastingKind::Kicker)
+            || kinds.contains(CastingKind::SecondKicker)
+            || (multikicked
+                && (face.casting.iter())
+                    .any(|option| matches!(option, CastingOption::Multikicker(_))));
+        if !kicked {
+            return Spelled::of(s, t, player, slot, face, costs);
+        }
+        let mut spelled = changed(s, t, player, slot, face, costs)?;
+        spelled.kicked = true;
+        Some(spelled)
     }
 }
 
@@ -80,6 +109,7 @@ fn changed<'a, L: Layout>(
         supertypes: so_far.supertypes,
         subtypes: so_far.subtypes,
         given_freerunning: false,
+        kicked: false,
     };
     crate::casting::types_to_come(s, t, player, slot, at, costs, &mut spelled);
     spelled.given_freerunning = is_given_freerunning(s, t, player, face, &spelled);

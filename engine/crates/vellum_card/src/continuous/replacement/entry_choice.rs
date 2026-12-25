@@ -61,6 +61,12 @@ impl Replacement {
         Replacement::this_enters(Rewrite::Choose(ChosenKind::CardType, Some(among)))
     }
 
+    /// "As this enters, choose another [permanent `among` accepts]"
+    /// ([`Rewrite::ChoosePermanent`]). The permanent that enters is never offered.
+    pub const fn choose_permanent_as_enters(among: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::ChoosePermanent(among))
+    }
+
     /// "As this enters, look at an opponent's hand" ([`Rewrite::LookAtHand`]).
     pub const LOOK_AT_OPPONENTS_HAND: Replacement =
         Replacement::this_enters(Rewrite::LookAtHand(Players::EachOpponent));

@@ -47,7 +47,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     let contains_x = mana::contains_x(t, face_ref, costs, free);
     let paying = mana::Paying::casting(s, t, slot, face).for_costs(t, face_ref, costs, free);
     let spelled = if t.can(Capability::RemembersMana) {
-        Spelled::of(s, t, player, slot, face_ref, costs)
+        Spelled::paid_for(s, t, player, slot, face_ref, (costs, false))
     } else {
         None
     };

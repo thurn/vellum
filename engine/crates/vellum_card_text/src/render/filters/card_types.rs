@@ -54,6 +54,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::ChosenNumberIs(_)
         | Filter::Stat { .. }
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected
@@ -179,6 +180,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisTurn
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected

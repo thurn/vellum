@@ -2,6 +2,7 @@
 //! carries ([`Prompt`]) by public slot and relative to the viewer, worded by the table.
 
 use vellum_engine::card::{ManaCost, Measure, ModeIx, ModePicks, Part, Place, Prompt, Purpose};
+use vellum_engine::filter::Evaluate as _;
 use vellum_engine::{
     Choice, Decision, DecisionKind, GameTable, Layout, Observation, Opt, Seat, State, Zone,
 };
@@ -198,7 +199,7 @@ fn show_answers<L: Layout>(
         | Purpose::ChooseKeyword
         | Purpose::Anchor
         | Purpose::ReadAhead => show_choices(view, t, obs, d),
-        Purpose::ChoosePile | Purpose::ChooseRevealedPile => show_piles(view, obs, d),
+        Purpose::ChoosePile | Purpose::ChooseRevealedPile => show_piles(view, t, obs, d),
         Purpose::Modes => show_modes(view, t, obs, d, holes),
         Purpose::DivideDamage | Purpose::DistributeCounters => show_division(view, obs, d),
         _ => {}
@@ -303,13 +304,23 @@ fn word_selection<L: Layout>(
 /// second, the other cards the controller of the ability separated. Those lie
 /// on top of the controller's library until a pile is chosen (see CR 700.3c). Arena labels them
 /// "Pile 1" and "Pile 2" (`QPaMM489gGE 1:01:24`).
-fn show_piles<L: Layout>(view: &mut PromptView, obs: Observation<'_, L>, d: &Decision<L>) {
+fn show_piles<L: Layout>(
+    view: &mut PromptView,
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+) {
     let Some(controller) = obs.resolving_controller() else {
         return;
     };
-    let up = (obs.shown().library_cards_from_top(controller))
-        .take(usize::from(d.prompt.count))
-        .filter(|&slot| !d.about.contains(slot));
+    let up = match d.prompt.separated_permanents_of() {
+        Some(player) => slots(separated_permanents(t, obs, d, (controller, player))),
+        None => slots(
+            (obs.shown().library_cards_from_top(controller))
+                .take(usize::from(d.prompt.count))
+                .filter(|&slot| !d.about.contains(slot)),
+        ),
+    };
     let pile = |label, cards, face_down| Pile {
         place: None,
         label,
@@ -326,11 +337,32 @@ fn show_piles<L: Layout>(view: &mut PromptView, obs: Observation<'_, L>, d: &Dec
                 view.about.clone(),
                 d.prompt.purpose == Purpose::ChoosePile,
             ),
-            pile(crate::prompt::wording::pile_option(1), slots(up), false),
+            pile(crate::prompt::wording::pile_option(1), up, false),
         ],
         selection: None,
         displays: Vec::new(),
     };
+}
+
+/// The permanents of `player` in the second of two piles that the ability `controller` controls had
+/// separated: those its filter accepts, but the first pile's.
+fn separated_permanents<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+    (controller, player): (Seat, Seat),
+) -> impl Iterator<Item = L::Slot> {
+    let s = obs.shown();
+    let among = (obs.resolving_ability(t))
+        .and_then(|ability| ability.filter_at(d.filter?))
+        .unwrap_or(vellum_card::Filter::Any);
+    let words =
+        (obs.stack().last()).map_or(vellum_card::Words::NONE, |entry| obs.entry_words(entry));
+    let separated: Vec<L::Slot> = (s.battlefield().iter().copied())
+        .filter(|&slot| s.controller(slot) == player && !d.about.contains(slot))
+        .filter(|&slot| among.matches(s, t, slot, controller, &words))
+        .collect();
+    separated.into_iter()
 }
 
 /// Unavailable modes keep their rules text, but have no decision index to answer with.

@@ -288,7 +288,7 @@ pub(super) fn entry_pays<L: Layout>(
     } else {
         Some(Funds::of(s, t, c.player)?)
     };
-    let (used, paying) = (Bitboard::EMPTY, Paying::entry(s, t, entry, c.free()));
+    let (used, paying) = (Bitboard::EMPTY, Paying::of_cast(s, t, entry, c));
     Ok(pays(
         s,
         t,

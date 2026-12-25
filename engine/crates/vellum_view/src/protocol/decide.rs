@@ -698,6 +698,28 @@ fn entering_copy_what<L: Layout>(
     })
 }
 
+/// What the permanent entering from `slot` chooses as it enters
+/// ([`Rewrite::ChoosePermanent`]): "creature you control".
+fn chosen_as_enters_what<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> Option<String> {
+    let face = t.def(obs.card(slot)?).face(obs.object(slot).face());
+    face.abilities.iter().find_map(|ability| {
+        if let Rewrite::ChoosePermanent(among) = ability.replacement()?.rewrite {
+            let zone = Zone::Battlefield;
+            let objects = vellum_card::Objects::All {
+                zone,
+                filter: *among,
+            };
+            vellum_card_text::render_choosable(objects, &Words::NONE)
+        } else {
+            None
+        }
+    })
+}
+
 /// What the filter of the resolving spell or ability that `d` carries says its candidates
 /// are, for `{what}`.
 fn resolved_filter_what<L: Layout>(
@@ -706,6 +728,13 @@ fn resolved_filter_what<L: Layout>(
     d: &Decision<L>,
     resolving: Option<&StackEntry<L>>,
 ) -> Option<String> {
+    // The permanent another chooses as it enters: "creature you control".
+    if d.prompt.purpose == Purpose::Choose
+        && let Some(entering) = d.about.sole()
+        && let Some(what) = chosen_as_enters_what(t, obs, entering)
+    {
+        return Some(what);
+    }
     if d.prompt.purpose == Purpose::ChooseOfColor {
         return of_color_what(t, obs, d, resolving?);
     }

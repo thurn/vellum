@@ -271,6 +271,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::HasWarp
+            | Filter::WasKicked
             | Filter::Warped
             | Filter::ManaCostHasX
             | Filter::Renowned

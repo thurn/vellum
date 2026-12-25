@@ -413,7 +413,7 @@ fn exactly_x_options<L: Layout>(
     let able = parts::candidates_through(s, t, c.player, itself, action, &chosen, words);
     let mana = total_cost(s, t, entry, c)?;
     let kept = spent_by_entry(s, t, entry);
-    let paying = mana::Paying::entry(s, t, entry, c.free());
+    let paying = mana::Paying::of_cast(s, t, entry, c);
     let full = std::cell::Cell::new(None);
     let beside = if super::color_for_life::possible(t) {
         super::owed::beside(s, t, entry, c)

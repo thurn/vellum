@@ -329,6 +329,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected

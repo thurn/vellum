@@ -326,6 +326,9 @@ pub enum Memo<L: Layout = Small> {
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     WasAttachedTo(Link<L>),
+    /// The object the link names chose this permanent as it entered (see CR 607.2d), for
+    /// [`vellum_card::Objects::ChosenPermanent`], one memo for each that did.
+    ChosenAsEntered(Link<L>),
     /// The creature the link names was tapped this turn to pay the cost of this Vehicle's crew
     /// ability (see [CR 702.122b]). Written only in a game with a card that reads
     /// [`vellum_card::Filter::CrewedByThisThisTurn`] ([`crate::Capability::ReadsCrewedBy`]),
@@ -561,6 +564,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SoleTarget(_)
             | Memo::WasBlocking(_)
             | Memo::WasBlockedBy(_)
+            | Memo::ChosenAsEntered(_)
             | Memo::WasAttachedTo(_)
             | Memo::BuriedWith(_)
             | Memo::ReducedWith(_) => Kinds::CONVOKED,
@@ -607,6 +611,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Marks(_)
             | Memo::Prepared(_)
             | Memo::Convoked(_)
+            | Memo::ChosenAsEntered(_)
             | Memo::WasAttachedTo(_)
             | Memo::CrewedBy(_)
             | Memo::CrewedByKinds(_)
@@ -678,6 +683,7 @@ impl<L: Layout> Memo<L> {
             | Memo::AttackedBattle
             | Memo::PairedWith(_)
             | Memo::PairedUnder(_)
+            | Memo::ChosenAsEntered(_)
             | Memo::RingBearer(_) => true,
             Memo::Marks(marks) => marks.intersects(ObjectMarks::LAYER_INPUTS),
             Memo::X(_)
@@ -831,6 +837,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledFromPileOf(link)
             | Memo::Convoked(link)
             | Memo::WasAttachedTo(link)
+            | Memo::ChosenAsEntered(link)
             | Memo::CrewedBy(link)
             | Memo::BuriedWith(link)
             | Memo::Mounted(link)

@@ -41,6 +41,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LastChosenBy(_)
             | Memo::PutOntoBattlefieldWith(_)
             | Memo::Convoked(_)
+            | Memo::ChosenAsEntered(_)
             | Memo::WasAttachedTo(_)
             | Memo::CrewedBy(_)
             | Memo::BuriedWith(_)
@@ -150,6 +151,7 @@ impl<L: Layout> Memo<L> {
             | (Memo::DamagedBy(a), Memo::DamagedBy(b))
             | (Memo::WasBlocking(a), Memo::WasBlocking(b))
             | (Memo::WasBlockedBy(a), Memo::WasBlockedBy(b))
+            | (Memo::ChosenAsEntered(a), Memo::ChosenAsEntered(b))
             | (Memo::WasAttachedTo(a), Memo::WasAttachedTo(b)) => a == b,
             (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _)) => a == b,
             (Memo::LorePutBy(a), Memo::LorePutBy(b))
@@ -217,6 +219,7 @@ impl<L: Layout> Memo<L> {
             Memo::AbilityUsedThisTurn(ability) => Memo::AbilityUsedThisTurn(ability.relayout()),
             Memo::Convoked(link) => Memo::Convoked(link.relayout()),
             Memo::WasAttachedTo(link) => Memo::WasAttachedTo(link.relayout()),
+            Memo::ChosenAsEntered(link) => Memo::ChosenAsEntered(link.relayout()),
             Memo::CrewedBy(link) => Memo::CrewedBy(link.relayout()),
             Memo::DamagedBy(link) => Memo::DamagedBy(link.relayout()),
             Memo::SoleTarget(link) => Memo::SoleTarget(link.relayout()),

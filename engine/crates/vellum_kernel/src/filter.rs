@@ -9,6 +9,7 @@ mod amounts;
 mod combined;
 mod double_faced;
 mod keyword_cost;
+mod kicked;
 mod names;
 mod no_abilities;
 mod players;
@@ -271,6 +272,7 @@ impl Evaluate for Filter {
             | Filter::SharesColorWith(_)
             | Filter::Unpaired
             | Filter::HasWarp
+            | Filter::WasKicked
             | Filter::Warped
             | Filter::Renowned
             | Filter::Suspected
@@ -506,6 +508,9 @@ fn matches_printed(
                 Stat::ManaValue => i64::try_from(mana_value()).unwrap_or(i64::MAX),
                 Stat::Power => i64::from(front.power.unwrap_or(0)),
                 Stat::Toughness => i64::from(front.toughness.unwrap_or(0)),
+                Stat::PowerPlusToughness => {
+                    i64::from(front.power.unwrap_or(0)) + i64::from(front.toughness.unwrap_or(0))
+                }
             };
             let power = || i64::from(front.power.unwrap_or(0));
             cmp.holds_wide(have, stat_value(value, x, power))
@@ -575,6 +580,7 @@ fn matches_printed(
         | Filter::Chosen(_)
         | Filter::ChosenNumberIs(_)
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected
@@ -753,6 +759,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected

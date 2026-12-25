@@ -338,6 +338,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::ChosenNumberIs(_)
         | Filter::Stat { .. }
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected

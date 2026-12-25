@@ -21,12 +21,15 @@ impl<L: Layout> Scene<'_, L> {
         let here = self.objects(objects).max(|slot| match stat {
             Stat::Power => self.s.power(self.t, slot).to_i64(),
             Stat::Toughness => self.s.toughness(self.t, slot).to_i64(),
-            Stat::ManaValue => i64::try_from(self.s.mana_value(self.t, slot)).unwrap_or(i64::MAX),
+            Stat::ManaValue | Stat::PowerPlusToughness => self.s.filter_stat(self.t, slot, stat),
         });
         let moved = self.moved(objects).map(|known| match stat {
             Stat::Power => known.power.to_i64(),
             Stat::Toughness => known.toughness.to_i64(),
             Stat::ManaValue => i64::from(known.mana_value),
+            Stat::PowerPlusToughness => {
+                (known.power.to_i64()).saturating_add(known.toughness.to_i64())
+            }
         });
         here.into_iter().chain(moved).max().unwrap_or(0)
     }

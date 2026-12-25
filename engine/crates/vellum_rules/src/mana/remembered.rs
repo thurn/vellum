@@ -20,7 +20,7 @@ use crate::continuous::rule_change::{self, Spelled};
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Layout, Queue, Small};
+use crate::layout::{Layout, Number as _, Queue, Small};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::mana_memory::{RememberedMana, RestrictionId};
 use vellum_kernel::reference::{Permanent, Spell};
@@ -31,7 +31,7 @@ mod rider;
 pub(crate) use rider::becomes_cast;
 mod source;
 
-use crate::state::{Derived, StackEntry, StackItem, State, Zone};
+use crate::state::{Casting, Derived, Pending, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, FaceFacts, GameTable, is_restricted_grant, is_tap_for_mana};
 
 use super::sources::{allowed, can_tap};
@@ -51,6 +51,10 @@ use spells::spell_has_chosen;
 /// What a payment is for, as mana whose restriction reads it sees it: the spell it casts, if
 /// it casts one, or the permanent whose activated ability it activates.
 #[derive(Clone, Copy, Debug)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each says one thing about the payment, in any combination"
+)]
 pub struct Paying<L: Layout = Small> {
     /// The spell's card and the face it is cast as.
     spell: Option<(L::Card, FaceIx)>,
@@ -91,6 +95,9 @@ pub struct Paying<L: Layout = Small> {
     /// say what types it would have there ([`Paying::spelled`]).
     card_at: Option<L::Slot>,
     costs: Castings,
+    /// Whether its caster has announced one or more payments of a multikicker or like cost,
+    /// which `costs` has only once they are paid ([`Paying::repeating`]).
+    repeats: bool,
 }
 
 impl<L: Layout> Paying<L> {
@@ -111,6 +118,7 @@ impl<L: Layout> Paying<L> {
         spared: Spared::None,
         card_at: None,
         costs: Castings::NONE,
+        repeats: false,
     };
 
     /// A payment for casting `face` of `card`, which is not yet on the stack.
@@ -317,7 +325,32 @@ impl<L: Layout> Paying<L> {
                 }),
             StackItem::Triggered { .. } => Paying::NOTHING,
         };
-        Paying::colors_of(t, entry, paying.for_entry(t, entry, free))
+        let repeats = matches!(s.pending(), Pending::Casting(c) if !c.replicates.is_zero());
+        let paying = paying.for_entry(t, entry, free).repeating(repeats);
+        Paying::colors_of(t, entry, paying)
+    }
+
+    /// [`Paying::entry`] for the spell or ability that `c` is casting. The pending cast can be
+    /// behind `c`, which has its latest choices: the number of multikicker payments among them.
+    #[inline]
+    pub(crate) fn of_cast(
+        s: &State<L>,
+        t: &GameTable,
+        entry: &StackEntry<L>,
+        c: &Casting<L>,
+    ) -> Paying<L> {
+        let paying = Paying::entry(s, t, entry, c.free());
+        Paying {
+            repeats: paying.repeats || !c.replicates.is_zero(),
+            ..paying
+        }
+    }
+
+    /// The same payment, by a caster who has announced one or more payments of a cost that may
+    /// be paid any number of times, such as a multikicker cost, if `repeats`.
+    #[inline]
+    pub(crate) fn repeating(self, repeats: bool) -> Self {
+        Paying { repeats, ..self }
     }
 
     /// `paying`, marked as a payment for a spell that reads the colors of mana spent to cast
@@ -417,7 +450,7 @@ impl<L: Layout> Paying<L> {
     fn spelled<'t>(&self, s: &State<L>, t: &'t GameTable, spell: &Face) -> Option<Spelled<'t>> {
         let slot = self.object.map(Spell::slot).or(self.card_at)?;
         let player = (s.controller_or_owner(slot)).unwrap_or_else(|| s.turn().active());
-        Spelled::of(s, t, player, slot, spell, self.costs)
+        Spelled::paid_for(s, t, player, slot, spell, (self.costs, self.repeats))
     }
 }
 

@@ -52,6 +52,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected
@@ -144,6 +145,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected
@@ -252,6 +254,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected

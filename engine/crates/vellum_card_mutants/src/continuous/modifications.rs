@@ -5,7 +5,7 @@ use vellum_card::{
     Replacement, Rewrite, Zone,
 };
 
-use super::super::{Kind, Neighbours, costs, here, leak, operands};
+use super::super::{Kind, Neighbours, costs, here, leak, operands, targets};
 
 #[allow(clippy::too_many_lines, reason = "one arm per modification")]
 pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modification> {
@@ -423,4 +423,27 @@ pub(super) fn other_rewrites(
             ..*replacement
         },
     ));
+}
+
+/// "Choose another [permanent] you control" of each other kind of permanent
+/// ([`Rewrite::ChoosePermanent`]).
+pub(super) fn chosen_permanents(
+    replacement: &Replacement,
+    out: &mut Vec<(&'static str, Kind, String, Replacement)>,
+) {
+    let Rewrite::ChoosePermanent(among) = replacement.rewrite else {
+        return;
+    };
+    let changed = targets::filters_in(*among, targets::Scope::Battlefield);
+    out.extend(changed.into_iter().map(|(name, among)| {
+        (
+            "replacement rewrite",
+            Kind::ReplacementRewrite,
+            name,
+            Replacement {
+                rewrite: Rewrite::ChoosePermanent(leak(among)),
+                ..*replacement
+            },
+        )
+    }));
 }

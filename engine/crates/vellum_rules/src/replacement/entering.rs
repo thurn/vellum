@@ -18,6 +18,7 @@ mod choose;
 mod copying;
 mod others;
 pub(crate) use choose::player as choose_player;
+pub(super) use choose::remember_permanents;
 pub(super) use copying::entering_copy;
 pub(crate) use copying::{copy_question, values_copied};
 pub(crate) use others::enters_with_additional;
@@ -288,6 +289,9 @@ pub(super) fn entering<L: Layout>(
             }
             Rewrite::Choose(kind, among) => choose(s, t, sink, slot, controller, (kind, among))?,
             Rewrite::LookAtHand(_) => choose::look_at_hand(s, sink, slot, controller)?,
+            Rewrite::ChoosePermanent(among) => {
+                choose::permanent(s, t, sink, slot, controller, among)?;
+            }
             // The one body the card table accepts here turns other permanents face down.
             Rewrite::Also => {
                 if let Behavior::Data(effect @ &Effect::TurnFaceDown(objects)) = ability.body() {
@@ -512,6 +516,7 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::Compleated
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
+            | Rewrite::ChoosePermanent(_)
             | Rewrite::LookAtHand(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)
@@ -690,6 +695,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::Compleated
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
+            | Rewrite::ChoosePermanent(_)
             | Rewrite::LookAtHand(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)

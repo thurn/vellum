@@ -81,6 +81,11 @@ pub(crate) fn instruction<L: Layout>(
     if objects == Objects::Granter {
         let you = run.scene().you();
         permanents = run.state().permanents_in(granters(run, you));
+    } else if objects == Objects::ChosenPermanent {
+        // See CR 701.21a: its controller may be another player by now.
+        let you = run.scene().you();
+        let yours = (permanents.slots()).filter(|slot| run.state().controller(slot) == you);
+        permanents = run.state().permanents_in(yours);
     }
     if permanents.is_empty() {
         return Ok(Outcome::NOTHING);

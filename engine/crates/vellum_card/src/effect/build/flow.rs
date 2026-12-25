@@ -332,6 +332,18 @@ pub const fn note_unnoted_creature_type() -> Effect {
     Effect::Choice(ChoiceEffect::NoteUnnotedCreatureType)
 }
 
+/// [`ChoiceEffect::SeparatePermanents`]: "separate all [permanents `among` accepts] [`whose`]
+/// controls into two piles", of which that player chooses one. The next instruction acts on the
+/// pile as `those()`: "that player sacrifices all permanents in the pile of their choice".
+pub const fn separate_permanents(whose: Players, among: Filter) -> Effect {
+    Effect::Choice(ChoiceEffect::SeparatePermanents {
+        separator: Players::You,
+        whose,
+        among,
+        chooser: whose,
+    })
+}
+
 /// [`Effect::ChooseAtRandom`]: one of `among` chosen at random.
 pub const fn choose_at_random(among: Objects) -> Effect {
     Effect::ChooseAtRandom(among)

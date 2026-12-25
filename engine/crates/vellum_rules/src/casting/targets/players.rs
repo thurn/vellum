@@ -52,6 +52,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
+            | Filter::WasKicked
             | Filter::Warped
             | Filter::Renowned
             | Filter::Suspected

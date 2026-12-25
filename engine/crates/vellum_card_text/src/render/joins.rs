@@ -395,8 +395,7 @@ pub(super) fn continues_with_then(before: &Effect, after: &Effect) -> bool {
     counts_the_token || joined_by_then(before, after)
 }
 
-/// Whether an expression that `walk` visits reads what an instruction sacrificed
-/// ([`Objects::Sacrificed`]).
+/// Whether `walk` visits a read of what an instruction sacrificed ([`Objects::Sacrificed`]).
 fn reads_sacrificed(walk: impl FnOnce(&mut dyn FnMut(crate::Node<'_>))) -> bool {
     let mut found = false;
     walk(&mut |node| {
@@ -493,6 +492,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                         | Objects::ThisIn(_)
                         | Objects::Granter
                         | Objects::ExiledWithThis
+                        | Objects::ChosenPermanent
                         | Objects::Pair
                         | Objects::And(..)
                         | Objects::LibraryTop { .. }

@@ -175,6 +175,7 @@ impl Ctx {
             | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
+            | Filter::WasKicked
             | Filter::Warped
             | Filter::Renowned
             | Filter::Suspected

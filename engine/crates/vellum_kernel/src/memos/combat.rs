@@ -143,6 +143,7 @@ impl<L: Layout> State<L> {
                 | Memo::ManaSpentFrom(_, _)
                 | Memo::ControlledBy(_)
                 | Memo::Convoked(_)
+                | Memo::ChosenAsEntered(_)
                 | Memo::WasAttachedTo(_)
                 | Memo::CrewedBy(_)
                 | Memo::CrewedByKinds(_)

@@ -31,6 +31,12 @@ impl Ctx {
             &ChoiceEffect::ChooseOneForEachPlayer { players, among, .. } => {
                 (self.up_to_one_of_each(players, among, "choose")).replace("up to one", "a")
             }
+            &ChoiceEffect::SeparatePermanents { whose, among, .. } => {
+                let kind = Kind::Permanent;
+                let what = self.noun(among, kind).plural(kind);
+                let who = self.player(whose);
+                format!("separate all {what} {who} controls into two piles")
+            }
             ChoiceEffect::CreateOneOf { tokens } => {
                 let one = |token| self.created_tokens(token, Amount::Fixed(1), Arrival::NONE);
                 let tokens: Vec<String> = tokens.iter().copied().map(one).collect();
@@ -61,6 +67,9 @@ impl Ctx {
     /// onto the battlefield tapped, then shuffle."
     pub(super) fn chosen_for_each_player(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         if let Some(clauses) = self.others_sacrificed(effects) {
+            return Some(clauses);
+        }
+        if let Some(clauses) = self.pile_sacrificed(effects) {
             return Some(clauses);
         }
         let [
@@ -154,6 +163,35 @@ impl Ctx {
         Some(vec![
             self.choice(choice),
             format!("each player sacrifices all {permanents} they control not chosen this way"),
+        ])
+    }
+}
+
+impl Ctx {
+    /// "Separate all permanents target player controls into two piles. That player sacrifices all
+    /// permanents in the pile of their choice."
+    fn pile_sacrificed(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Choice(
+                choice @ ChoiceEffect::SeparatePermanents {
+                    whose,
+                    among,
+                    chooser,
+                    ..
+                },
+            ),
+            Effect::Sacrifice(Objects::Those),
+        ] = effects
+        else {
+            return None;
+        };
+        if chooser != whose {
+            return None;
+        }
+        let permanents = self.noun(*among, Kind::Permanent).plural(Kind::Permanent);
+        Some(vec![
+            self.choice(choice),
+            format!("that player sacrifices all {permanents} in the pile of their choice"),
         ])
     }
 }

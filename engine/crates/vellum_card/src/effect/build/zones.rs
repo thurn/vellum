@@ -627,6 +627,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::ManaCostHasX
         | Filter::Renowned

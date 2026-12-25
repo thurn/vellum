@@ -82,6 +82,7 @@ pub(super) fn about_instruction<L: Layout>(
         | Objects::ThisIn(_)
         | Objects::Granter
         | Objects::ExiledWithThis
+        | Objects::ChosenPermanent
         | Objects::Pair
         | Objects::And(..)
         | Objects::LibraryTop { .. }

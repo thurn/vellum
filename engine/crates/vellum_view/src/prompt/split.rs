@@ -132,7 +132,11 @@ impl Split {
         // is not offered again but must not end the list: those the engine offers are listed
         // wherever they lie in the hand.
         let in_hand = lies.zone == ZoneName::Hand;
-        let laid = if at_bottom {
+        // Permanents are separated where they lie, those offered and those like them.
+        let on_battlefield = lies.zone == ZoneName::Battlefield;
+        let laid = if on_battlefield {
+            table.permanents()
+        } else if at_bottom {
             table.laid_at_bottom(lies, count)
         } else if skipping {
             table.laid_out(lies, 0)
@@ -148,7 +152,7 @@ impl Split {
             (laid.into_iter().filter(offered_here))
                 .take(usize::from(count))
                 .collect()
-        } else if in_hand {
+        } else if in_hand || on_battlefield {
             laid.into_iter().filter(offered_here).collect()
         } else {
             laid.into_iter().take_while(offered_here).collect()

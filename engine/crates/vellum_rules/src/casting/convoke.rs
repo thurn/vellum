@@ -267,7 +267,7 @@ pub(super) fn entry_pays<L: Layout>(
         return Ok(false);
     };
     let funds = Funds::of(s, t, c.player)?;
-    let paying = mana::Paying::entry(s, t, entry, c.free());
+    let paying = mana::Paying::of_cast(s, t, entry, c);
     Ok(convoke_pays(
         s, t, &funds, c.player, index, cost, paying, kept,
     ))

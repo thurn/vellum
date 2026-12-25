@@ -162,6 +162,10 @@ pub struct Sink<L: Layout = Small> {
     /// ([`vellum_card::EntryAction::ExileFromGraveyard`]), each after the permanent, until it
     /// has entered and the cards are exiled with it. Empty without allocating, as `linked` is.
     pub exiled: Vec<(L::Slot, L::Slot)>,
+    /// The permanents that those of the batch of moves under way chose as they enter
+    /// ([`vellum_card::Rewrite::ChoosePermanent`]), each after the one that chose it, until that
+    /// has entered. Empty without allocating, as `linked` is.
+    pub chosen_permanents: Vec<(L::Slot, L::Slot)>,
     /// The replacement effects of permanents that have applied to the draw being made, or to
     /// a draw that replaced it, each as its permanent and its ability, which may be one of a
     /// card under a merged permanent ([`ObjectAbility::Merged`]): a draw
@@ -299,6 +303,7 @@ impl<L: Layout> Sink<L> {
             linked: Vec::new(),
             exiled_by: Vec::new(),
             exiled: Vec::new(),
+            chosen_permanents: Vec::new(),
             applied: Default::default(),
             taker: None,
             discard_by: None,

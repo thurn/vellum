@@ -110,6 +110,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected

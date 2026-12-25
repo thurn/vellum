@@ -583,6 +583,7 @@ pub(in crate::derive) fn printed(
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         // A position starts with no permission to cast an exiled card.
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected
@@ -628,6 +629,8 @@ pub(in crate::derive) fn printed(
             Stat::ManaValue => Some(i64::from(face.cost.mana_value())),
             Stat::Power => face.power.map(i64::from),
             Stat::Toughness => face.toughness.map(i64::from),
+            Stat::PowerPlusToughness => (face.power.zip(face.toughness))
+                .map(|(power, toughness)| i64::from(power) + i64::from(toughness)),
         }
         .is_some_and(|have| cmp.holds_wide(have, i64::from(n))),
         Filter::ManaCostIs(costs) => face.has_mana_cost && costs.contains(&face.cost),

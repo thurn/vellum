@@ -163,6 +163,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::HasUnearth
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::Renowned
         | Filter::Suspected
@@ -296,6 +297,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
         | Filter::HasWarp
+        | Filter::WasKicked
         | Filter::Warped
         | Filter::ManaCostHasX
         | Filter::Renowned

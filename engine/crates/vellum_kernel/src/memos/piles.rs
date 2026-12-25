@@ -76,6 +76,7 @@ impl<L: Layout> State<L> {
                 | Memo::Prepared(_)
                 | Memo::Cast
                 | Memo::Convoked(_)
+                | Memo::ChosenAsEntered(_)
                 | Memo::WasAttachedTo(_)
                 | Memo::CrewedBy(_)
                 | Memo::CrewedByKinds(_)

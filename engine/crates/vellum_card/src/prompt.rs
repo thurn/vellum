@@ -417,6 +417,25 @@ impl Prompt {
         self.purpose == Purpose::RemoveCounterKind && self.most == 1
     }
 
+    /// The choice of one of two piles of permanents `player` controls, `count` in all
+    /// ([`Purpose::ChooseRevealedPile`]): the most is one more than their seat, which tells it from
+    /// a choice of cards on top of a library.
+    pub const fn pile_of_permanents(player: crate::ids::Seat, count: u16) -> Prompt {
+        Self::new(Purpose::ChooseRevealedPile)
+            .count(count)
+            .most(player as u16 + 1)
+    }
+
+    /// The player whose permanents a [`Purpose::ChooseRevealedPile`] prompt separates, or `None`
+    /// for one about cards ([`Prompt::pile_of_permanents`]).
+    pub fn separated_permanents_of(self) -> Option<crate::ids::Seat> {
+        if self.purpose != Purpose::ChooseRevealedPile {
+            return None;
+        }
+        let seat = self.most.checked_sub(1)?;
+        u8::try_from(seat).ok().and_then(crate::ids::Seat::try_new)
+    }
+
     /// The player a [`Purpose::RemoveCounterKind`] prompt removes a counter from, or `None` for one
     /// about a permanent ([`Prompt::remove_counter_of`]).
     pub fn counters_of_player(self) -> Option<crate::ids::Seat> {

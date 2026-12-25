@@ -183,6 +183,13 @@ fn kinds(
                     return Err(Unreplaced::Rewrite);
                 }
             }
+            // A land being played asks what it chooses before it moves, as a catalog
+            // (`Pending::EnterChoosing`), which a permanent is not.
+            (Replaced::ThisEnters, Rewrite::ChoosePermanent(_))
+                if def.faces.iter().any(|face| face.types.contains(Types::LAND)) =>
+            {
+                return Err(Unreplaced::Rewrite);
+            }
             // "As this creature enters, turn all other nontoken creatures face down": the one
             // instruction carried out as a permanent enters, on permanents already there.
             (Replaced::ThisEnters, Rewrite::Also)
@@ -240,6 +247,7 @@ fn kinds(
                 | Rewrite::EntersTappedUnlessPayLife(_)
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::Choose(..)
+                | Rewrite::ChoosePermanent(_)
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
                 | Rewrite::MayAddCounter { .. }
@@ -553,6 +561,7 @@ fn kinds(
                 | Rewrite::Compleated
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
+                | Rewrite::ChoosePermanent(_)
                 | Rewrite::LookAtHand(_)
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::EntersTappedUnlessFewLands(_)

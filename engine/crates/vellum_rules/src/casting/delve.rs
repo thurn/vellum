@@ -179,7 +179,7 @@ pub(super) fn entry_pays<L: Layout>(
         face,
         costs,
         cost,
-        mana::Paying::entry(s, t, entry, c.free()),
+        mana::Paying::of_cast(s, t, entry, c),
     ))
 }
 

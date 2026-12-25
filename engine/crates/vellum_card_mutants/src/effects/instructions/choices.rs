@@ -9,6 +9,7 @@ use super::super::super::targets::{Scope, filters_matching};
 use super::super::accepted;
 use super::Kind;
 
+#[allow(clippy::too_many_lines, reason = "one arm per choice")]
 pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String, Effect)) {
     match choice {
         // One type fewer to choose, each in turn.
@@ -90,6 +91,29 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 if accepted(half) {
                     add(Kind::SearchFilter, name.to_owned(), half);
                 }
+            }
+        }
+        ChoiceEffect::SeparatePermanents {
+            separator,
+            whose,
+            among,
+            chooser,
+        } => {
+            let build = |separator, among, chooser| {
+                Effect::Choice(ChoiceEffect::SeparatePermanents {
+                    separator,
+                    whose,
+                    among,
+                    chooser,
+                })
+            };
+            if separator != chooser {
+                let swapped = build(chooser, among, separator);
+                add(Kind::EffectPlayers, "roles swapped".to_owned(), swapped);
+            }
+            let valid = |filter: Filter| accepted(build(separator, filter, chooser));
+            for (name, changed) in filters_matching(among, Scope::Battlefield, &valid) {
+                add(Kind::SearchFilter, name, build(separator, changed, chooser));
             }
         }
         // One token fewer to choose, each in turn.

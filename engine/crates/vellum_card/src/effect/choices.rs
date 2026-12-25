@@ -84,4 +84,16 @@ pub enum ChoiceEffect {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
     PutOrRemoveCounter { on: Objects, kind: CounterKind },
+    /// "Separate all [permanents `among` accepts] [`whose`] controls into two piles", and the
+    /// choice of one: `separator` puts each into one of the piles, either of which may be empty
+    /// (see CR 700.3a and CR 700.3d), and `chooser` chooses a pile. Either one is the player whose
+    /// permanents they are where it is the same reference as `whose`. With several players, each
+    /// player's permanents are separated in turn. The next instruction acts on the piles chosen, at
+    /// once, as [`Objects::Those`](super::Objects::Those). Liliana of the Veil.
+    SeparatePermanents {
+        separator: Players,
+        whose: Players,
+        among: Filter,
+        chooser: Players,
+    },
 }

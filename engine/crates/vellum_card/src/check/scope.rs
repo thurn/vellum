@@ -203,6 +203,7 @@ impl Scope<'_> {
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
+            | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::And(..)
             | Objects::LibraryTop { .. }
@@ -401,6 +402,7 @@ impl Scope<'_> {
             Objects::This
             | Objects::ThisIn(_)
             | Objects::AttachedTo
+            | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::ExiledWithThis
             | Objects::PutOntoBattlefieldWithThis
@@ -435,6 +437,7 @@ impl Scope<'_> {
             | Objects::ExiledThisWay
             | Objects::Paid(_)
             | Objects::ExiledWithThis
+            | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
