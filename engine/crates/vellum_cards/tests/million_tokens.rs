@@ -14,7 +14,7 @@ use vellum_engine::state::{AbilityRef, PendingTrigger, TriggerInfo};
 use vellum_engine::zone::Place;
 use vellum_engine::{
     Choice, Decision, DecisionKind, Format, GameTable, Large, Opt, Profile, Replay, Scratch, State,
-    Step, TurnStep, Zone, apply, next, rederive,
+    Step, TurnStep, Zone, apply, check_references, next, rederive,
 };
 use vellum_kernel::trackers::Count;
 
@@ -526,6 +526,18 @@ fn legendary_token_stack_sba() {
     assert_eq!(s.multiplicity(stack), 1);
     assert_eq!(gy_moves, 1);
     assert_eq!(s.in_zone(Zone::Graveyard), Bitboard::EMPTY);
+}
+
+/// A stack of Powerstone tokens is as much mana as it has tokens, for a cost that is not a
+/// nonartifact spell's ([CR 111.10h](https://yawgatog.com/resources/magic-rules/#R11110h)).
+#[test]
+fn a_stack_of_powerstone_tokens_makes_one_mana_for_each_token() {
+    let (t, mut s) = large_game(
+        &[(1, names::STERN_LESSON), (40, names::ISLAND)],
+        &[(40, names::PLAINS)],
+    );
+    put_token_stack(&t, &mut s, Seat::P0, "Powerstone Token", 3);
+    check_references(&s, &t).expect("the funds agree with the reference");
 }
 
 #[test]
