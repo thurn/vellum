@@ -2038,14 +2038,14 @@ Rules for cores:
   a cloud build's wait for its own verb's commands to leave the tree, so that it
   can unpack a nearer build pack. `outputs-in-use` is a build's or a Cargo
   command's wait for commands that read the outputs it replaces. Commands that
-  run copied `programs` hold up only a raw Cargo command. The host
-  records actual waits while managing a build. The verb process's mirrored
-  “building” status is excluded from wait totals so that time spent compiling
-  does not appear under `other`. `landing-tree` includes a wait for the
-  `staging` lease while another landing pushes, and `landing-turn` is a wait for
-  it during another landing's turn. `verification` is a cloud landing's wait for
-  the fleet to run a check that fails on `staging` too. `shared-build` is time
-  spent waiting for the result of the same build. `build-outputs` is time spent
+  run copied `programs` hold up only a raw Cargo command. The host records
+  actual waits while managing a build. The verb process's mirrored “building”
+  status is excluded from wait totals so that time spent compiling does not
+  appear under `other`. `landing-tree` includes a wait for the `staging` lease
+  while another landing pushes, and `landing-turn` is a wait for it during
+  another landing's turn. `verification` is a cloud landing's wait for the fleet
+  to run a check that fails on `staging` too. `shared-build` is time spent
+  waiting for the result of the same build. `build-outputs` is time spent
   waiting for another build to free overlapping output directories before a
   different build can run. `lease-build` is the latter wait when speculative
   prebuilding holds the outputs. Older records use `build-queue` for both
