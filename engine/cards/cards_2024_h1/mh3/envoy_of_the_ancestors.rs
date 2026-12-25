@@ -38,6 +38,11 @@ pub mod scenarios {
                     P0,
                     &[Permanent::new(Prop::Vanilla).counters(CounterKind::PlusOne, 1)],
                 )
-                .actions(&[ME.attacks_with(Prop::Vanilla), THEM.life(17), ME.life(23)]),
+                .actions(&[
+                    ME.attacks_with(Prop::Vanilla),
+                    advance_to(1, TurnStep::EndOfCombat),
+                    THEM.life(17),
+                    ME.life(23),
+                ]),
         ];
 }
