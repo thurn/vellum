@@ -5,7 +5,7 @@
 //! Whenever a creature you control dies, scry 1 and put an oil counter on this artifact.
 //! {1}, {T}, Remove two oil counters from this artifact: Draw a card.
 // End of the generated card header.
-// Provisional (unread 14ccab2ef01c, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

@@ -4421,5 +4421,17 @@
     "card": "Volcanic Spite",
     "scenario": "generated 14: cast from hand with a creature of toughness 10",
     "gap": "The exporter answers the card to put on the bottom as a choice, and XMage's class asks for it as a target, so the queued choice is never used (\"Count are not equal\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Phyrexian Atlas",
+    "scenario": "generated 2: cast Wetland Sambar paying beside Island",
+    "gap": "The script taps Phyrexian Atlas for mana before it casts, so XMage puts the becomes-tapped trigger on the stack first and no longer offers the sorcery-speed spell. Under CR 603.3 the trigger of a mana ability activated to pay waits until the spell has been cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Phyrexian Atlas",
+    "scenario": "generated 9: spend White mana on the battlefield",
+    "gap": "The script taps Phyrexian Atlas for mana before it casts, so XMage puts the becomes-tapped trigger on the stack first and no longer offers the sorcery-speed spell. Under CR 603.3 the trigger of a mana ability activated to pay waits until the spell has been cast."
   }
 ]

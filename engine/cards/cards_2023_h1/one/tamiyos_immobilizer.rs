@@ -5,7 +5,7 @@
 //! This artifact enters with four oil counters on it.
 //! {T}, Remove an oil counter from this artifact: Tap target artifact or creature.
 // End of the generated card header.
-// Provisional (unread 080d18c4d03c, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

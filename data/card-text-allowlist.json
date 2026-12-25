@@ -3322,5 +3322,43 @@
     "extra": [
       "owner"
     ]
+  },
+  "Mirran Safehouse": {
+    "reason": "wording",
+    "note": "A static ability of a permanent works only while it is on the battlefield, so the rendered text leaves out \"as long as it's on the battlefield\".",
+    "missing": [
+      "battlefield",
+      "long"
+    ],
+    "extra": []
+  },
+  "Anoint with Affliction": {
+    "reason": "wording",
+    "note": "The mana value 3 or less test and the corrupted \"exile that creature instead\" are written as one branch: exile it if its controller has three or more poison counters, otherwise exile it if its mana value is 3 or less.",
+    "missing": [
+      "corrupted",
+      "instead"
+    ],
+    "extra": [
+      "otherwise",
+      "permanent"
+    ]
+  },
+  "Monument to Perfection": {
+    "reason": "wording",
+    "note": "The rendered text spells out the same type, base power and toughness changes one by one, and the same count of differently named basic, Sphere and Locus lands.",
+    "missing": [
+      "among"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "locuse",
+      "other",
+      "permanent",
+      "power",
+      "toughness",
+      "type"
+    ]
   }
 }
