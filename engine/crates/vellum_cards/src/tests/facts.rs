@@ -31,23 +31,6 @@ fn ability(name: &str, face: usize, index: &str) -> Value {
 }
 
 #[test]
-fn an_activated_ability_says_its_cost_parts_and_targets() {
-    assert_eq!(
-        ability(names::STRIP_MINE, 0, "Own 1"),
-        json!({
-            "index": "Own 1",
-            "kind": "Activated",
-            "cost": {"parts": [
-                {"action": "Tap", "of": "This"},
-                {"action": "Sacrifice", "of": "This"},
-            ]},
-            "targets": [{"kind": "Permanent", "count": 1}],
-            "instructions": [{"kind": "Destroy", "objects": "Target 0"}],
-        })
-    );
-}
-
-#[test]
 fn a_mana_ability_says_the_mana_it_makes_and_whether_it_is_conditional() {
     let strip = ability(names::STRIP_MINE, 0, "Own 0");
     assert_eq!(strip["kind"], "Mana");

@@ -668,23 +668,9 @@ fn with(face: &Face, abilities: &'static [Ability], grants: &'static [Ability]) 
     }
 }
 
-// Use the same variants for construction and for the witness test's whole set.
-macro_rules! mutation_kinds {
-    ($($kind:ident),+ $(,)?) => {
-        /// The field or instruction operation that changed.
-        #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
-        pub enum Kind {
-            $($kind),+
-        }
-
-        impl Kind {
-            /// Every kind.
-            pub const ALL: &'static [Self] = &[$(Self::$kind),+];
-        }
-    };
-}
-
-mutation_kinds! {
+/// The field or instruction operation that changed.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub enum Kind {
     AbilityCondition,
     ActivatedGeneric,
     AdditionalCost,

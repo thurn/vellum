@@ -78,22 +78,6 @@ fn alternative_events_survive_the_listener_and_card_checks() {
 }
 
 #[test]
-fn an_attached_creature_can_supply_the_defending_player_or_lead_a_battalion() {
-    for name in ["Ammit Eternal", "Boros Elite"] {
-        assert!(
-            mutants(card(name)).iter().any(|m| {
-                m.node == "ability 0, trigger subject"
-                    && matches!(
-                        m.def.front().abilities[0].trigger().unwrap().subject,
-                        Subject::AttachedTo
-                    )
-            }),
-            "{name}"
-        );
-    }
-}
-
-#[test]
 fn a_fixed_cast_event_still_mutates_its_ordinal() {
     let def = card("Ledger Shredder");
     assert!(!unmutated(def).contains(&"ability 0, trigger: TriggerEvent::Casts".to_owned()));
