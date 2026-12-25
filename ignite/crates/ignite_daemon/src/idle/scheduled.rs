@@ -7,6 +7,7 @@ use ignite_core::explore::{Assignment, AuditRequest, Completion};
 use ignite_core::ids::{TicketId, TreeId};
 use ignite_core::manifest::{Adapter, Family, Kind};
 use ignite_core::protocol::client::Request;
+use ignite_core::protocol::cloud::MAX_CLOUD_BODY;
 use ignite_core::protocol::hub::{ExplorationFind, RunStage};
 use ignite_core::protocol::{Class, Outcome};
 use ignite_core::traits::{Error, Reserve, Result};
@@ -38,6 +39,20 @@ const NIGHTLY_WALL_S: f64 = 75.0 * 60.0;
 /// when a single slow or crashing check times out before reporting) before the audit stops
 /// rather than burning its allowance on a broken environment.
 const MAX_CONSECUTIVE_NO_RESULT: usize = 3;
+
+/// Whether the hub will answer a result the same way every time it is sent: it is malformed
+/// or too large, or its assignment is unknown. The fleet client begins such an error with the
+/// status and the cloud client says which status the hub answered.
+fn refused_for_good(error: &Error) -> bool {
+    let unknown = error.to_string().contains("unknown audit assignment");
+    let body = matches!(error, Error::Invalid(message) if ["400", "413", "422"]
+        .iter()
+        .any(|status| {
+            message.starts_with(&format!("{status} "))
+                || message.contains(&format!("answered {status}:"))
+        }));
+    unknown || body
+}
 
 /// What one scheduled audit run did.
 pub(crate) struct Ran {
@@ -246,10 +261,22 @@ impl Idle {
         }
     }
 
-    fn flush_audit(&self, ctx: &Context) -> Result<()> {
+    /// Sends the finished batch's result that waits to reach the hub, if one does. It is cut
+    /// to the smallest limit of any hub listener first, which also sends a result saved too
+    /// large. A result the hub will always refuse is dropped, since it would otherwise block
+    /// every later batch.
+    pub(super) fn flush_audit(&self, ctx: &Context) -> Result<()> {
         let pending = self.state().pending_audit.clone();
-        if let Some(done) = pending {
-            ctx.hub.audit_work(&AuditRequest::Finish(done))?;
+        if let Some(mut done) = pending {
+            done.fit(usize::try_from(MAX_CLOUD_BODY).unwrap_or(usize::MAX));
+            let id = done.id;
+            match ctx.hub.audit_work(&AuditRequest::Finish(done)) {
+                Ok(_) => {}
+                Err(error) if refused_for_good(&error) => {
+                    eprintln!("ignite: dropped the result of audit run {id}: {error}");
+                }
+                Err(error) => return Err(error),
+            }
             self.update(|state| state.pending_audit = None)?;
         }
         Ok(())

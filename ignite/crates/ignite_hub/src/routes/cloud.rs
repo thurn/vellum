@@ -63,8 +63,7 @@ use crate::auth::Writer;
 
 pub use cloud_report::store_transcript;
 
-/// The largest body the cloud listener reads, except the transcript's and the exchange's.
-pub const MAX_CLOUD_BODY: u64 = 8 * 1024 * 1024;
+pub use ignite_core::protocol::cloud::MAX_CLOUD_BODY;
 
 /// The largest body of an exchange, which anyone may send since it takes no token. It holds
 /// only a code.

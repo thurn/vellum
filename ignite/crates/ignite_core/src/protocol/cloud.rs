@@ -34,6 +34,9 @@ use crate::time::Timestamp;
 /// The path every cloud listener route starts with.
 pub const CLOUD_PREFIX: &str = "/cloud/v1";
 
+/// The largest body the cloud listener reads, except the transcript's and the exchange's.
+pub const MAX_CLOUD_BODY: u64 = 8 * 1024 * 1024;
+
 /// What a cloud token allows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
