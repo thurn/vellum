@@ -46,11 +46,11 @@ const MAX_CONSECUTIVE_NO_RESULT: usize = 3;
 fn refused_for_good(error: &Error) -> bool {
     let unknown = error.to_string().contains("unknown audit assignment");
     let body = matches!(error, Error::Invalid(message) if ["400", "413", "422"]
-        .iter()
-        .any(|status| {
-            message.starts_with(&format!("{status} "))
-                || message.contains(&format!("answered {status}:"))
-        }));
+    .iter()
+    .any(|status| {
+        message.starts_with(&format!("{status} "))
+            || message.contains(&format!("answered {status}:"))
+    }));
     unknown || body
 }
 

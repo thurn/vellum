@@ -87,7 +87,10 @@ fn an_oversized_result_reaches_the_hub_and_a_refused_one_blocks_nothing() {
     assert!(serde_json::to_vec(&done).unwrap().len() > limit);
     let http = FakeHttpHub::start(move |_, _, body| {
         if body.len() > limit {
-            return (413, r#"{"error": "the request body is too large"}"#.to_owned());
+            return (
+                413,
+                r#"{"error": "the request body is too large"}"#.to_owned(),
+            );
         }
         let reply = serde_json::to_string(&AuditReply::default()).unwrap();
         (200, reply)
