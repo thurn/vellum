@@ -89,7 +89,8 @@ YOURS = (
     r"exile|return|search|look|regenerate|tap|untap|choose|shuffle|reveal|counter)"
 )
 # An instruction that names "you" for your part, or says the same without naming you.
-SAID: re.Pattern[str] = re.compile(rf"(?:^|, |: |\. )[Yy]ou {YOURS}\b")
+# Gaining life names "you" by itself, so it is never listed.
+SAID: re.Pattern[str] = re.compile(rf"(?:^|, |: |\. )[Yy]ou (?!gain){YOURS}\b")
 UNSAID: re.Pattern[str] = re.compile(rf"(?:^|, |: |\. ){YOURS}\b", re.IGNORECASE)
 
 
