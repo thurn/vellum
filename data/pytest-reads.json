@@ -1542,6 +1542,10 @@
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b14-steps.json"
     ],
+    "tools/tests/test_phase_bridge_b15_tokens.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b15-tokens.json"
+    ],
     "tools/tests/test_phase_bridge_b14_tokens.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b14-tokens.json"

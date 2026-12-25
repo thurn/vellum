@@ -95,9 +95,10 @@ def test_a_royal_role_has_a_shared_static() -> None:
     assert "create_role(&ROYAL_ROLE, target())" in result
 
 
-def test_a_token_with_no_record_is_refused() -> None:
+def test_a_token_with_no_record_and_an_unreadable_owner_is_refused() -> None:
+    text = json.dumps(cards()["Monkey Cage"]).replace('"Controller"}', '"NoSuchKind"}')
     with pytest.raises(Unsupported) as error:
-        drafted("Monkey Cage")
+        drafted("Monkey Cage", json.loads(text))
     assert error.value.node_kind == "effect:Token.record"
 
 
