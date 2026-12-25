@@ -3831,5 +3831,17 @@
     "card": "Assassin Initiate",
     "scenario": "generated 4: activate ability 0 on the battlefield",
     "gap": "Forge's harness stops with 'Resolve with an empty stack at step 3' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eriette's Tempting Apple",
+    "scenario": "generated 50: pay exact targeted cost for ability 1 on the battlefield",
+    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for the Apple's \"{2}, {T}, Sacrifice\" abilities, so the script cannot activate them."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eriette's Tempting Apple",
+    "scenario": "generated 52: pay exact targeted cost for ability 2 on the battlefield",
+    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for the Apple's \"{2}, {T}, Sacrifice\" abilities, so the script cannot activate them."
   }
 ]
