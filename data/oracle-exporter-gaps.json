@@ -4445,5 +4445,23 @@
     "card": "Gix's Command",
     "scenario": "generated 56: cast and on to the next upkeep from hand with regeneration shields",
     "gap": "XMage asks a TARGET prompt for Gix's Command's non-targeting modal choice on resolution that the exporter does not emit (Forge agrees with Vellum)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Polukranos Reborn",
+    "scenario": "generated 19: destroy a matching permanent on the battlefield transformed",
+    "gap": "The two Hydra tokens share a name and differ only in reach or lifelink. The script names the token to destroy by name, so XMage can destroy the other one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Seraph of New Capenna",
+    "scenario": "generated 28: activate ability 0 and on to the next upkeep on the battlefield with filter partners",
+    "gap": "Vellum pays the Phyrexian mana symbol with mana, but the script's answers let XMage pay it with 2 life, so the player's life totals differ."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Skyclave Aerialist",
+    "scenario": "generated 11: activate ability 0 on the battlefield with one creature among the top six cards",
+    "gap": "Vellum pays the Phyrexian mana symbol with mana, but the script's answers let XMage pay it with 2 life, so the player's life totals differ."
   }
 ]

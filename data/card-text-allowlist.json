@@ -3548,5 +3548,43 @@
     "extra": [
       "cast"
     ]
+  },
+  "Order of the Mirror // Order of the Alabaster Host": {
+    "reason": "wording",
+    "note": "The only creature the trigger names is the one that blocked, so \"that creature\" is the blocking creature.",
+    "missing": [
+      "blocking"
+    ],
+    "extra": []
+  },
+  "Sheoldred // The True Scriptures": {
+    "reason": "wording",
+    "note": "The greatest graveyard among your opponents has eight or more cards exactly when some opponent's graveyard does.",
+    "missing": [
+      "opponent"
+    ],
+    "extra": [
+      "among",
+      "greatest"
+    ]
+  },
+  "Wicked Slumber": {
+    "reason": "wording",
+    "note": "Either of the two tapped creatures is one of them, chosen as each counter is put.",
+    "missing": [
+      "either"
+    ],
+    "extra": [
+      "1",
+      "1"
+    ]
+  },
+  "Vorinclex // The Grand Evolution": {
+    "reason": "wording",
+    "note": "The cards are chosen from those just milled and put onto the battlefield, and each is its owner's, so naming the owner's control changes nothing.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
   }
 }
