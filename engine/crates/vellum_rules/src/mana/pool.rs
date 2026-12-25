@@ -565,26 +565,29 @@ impl<L: Layout> Funds<L> {
         let entries = remembered::accepted_entries(s, t, self.player, paying);
         let mut u = self.without_sources(s, t, exclude & self.slots);
         for r in usable::usable(s, t, restricted, exclude, paying) {
+            // A slot may hold a stack of like tokens, as Powerstones are: each of them makes
+            // the source's mana (see CR 111.10h).
             match self.plain_source_capacity(s, t, r.slot) {
                 // Tapped for either ability, it makes the most the two can say together.
                 Some((kinds, 1)) => {
-                    u.take(kinds, 1_u8.into());
+                    u.take(kinds, slot_units(s, r.slot, 1));
                     if let Some(either) = either.as_deref_mut()
                         && kinds != r.kinds
                         && r.amount != 1
+                        && let Ok(count) = u8::try_from(s.multiplicity(r.slot))
                     {
                         either.push(Either {
                             a: (r.kinds, r.amount),
                             b: (kinds, 1),
-                            count: 1,
+                            count,
                         });
                         continue;
                     }
                     let (kinds, amount) =
                         super::sources::capacity(r.kinds, r.amount, Some((kinds, 1)));
-                    u.add(kinds, amount.into());
+                    u.add(kinds, slot_units(s, r.slot, amount));
                 }
-                _ => u.add(r.kinds, r.amount.into()),
+                _ => u.add(r.kinds, slot_units(s, r.slot, r.amount)),
             }
         }
         for &(_, kind, _) in entries.iter() {
