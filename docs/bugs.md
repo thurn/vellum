@@ -9,8 +9,8 @@ was not found and fixed in the same session. Newest first.
 - **A card with two faces was offered as the wrong kind of spell.** Kellan, the
   Kid's "you may cast a permanent spell" offered Stomp, an instant, from
   Bonecrusher Giant, and Omnispell Adept's "cast an instant or sorcery spell"
-  did not offer it. The offer filtered the cards in hand by type and then offered
-  every face. The kind of spell is now part of the offer's terms
+  did not offer it. The offer filtered the cards in hand by type and then
+  offered every face. The kind of spell is now part of the offer's terms
   (`CastTerms::spell`) and is read of each face. Guard: the scenarios of Kellan,
   the Kid and Omnispell Adept, and the card-mutant that drops the kind of spell.
 
@@ -23,10 +23,12 @@ was not found and fixed in the same session. Newest first.
   triggers that still wait read and extend them. Guard: the scenarios of Genku
   in `engine/crates/vellum_cards/src/library/combat_and_exile.rs`.
 
-- **A stack of Powerstone tokens paid as one token.** With three Powerstones kept as one
-  stack, a player could not be offered a cost such as {3} that the three tokens pay. The cached
-  funds a cost is checked against added a source of restricted mana once, not once per token in
-  its stack (`restricted_units` in `engine/crates/vellum_rules/src/mana/pool.rs`). Guard: the
+- **A stack of Powerstone tokens paid as one token.** With three Powerstones
+  kept as one stack, a player could not be offered a cost such as {3} that the
+  three tokens pay. The cached funds a cost is checked against added a source of
+  restricted mana once, not once per token in its stack (`restricted_units` in
+  `engine/crates/vellum_rules/src/mana/pool.rs`). Guard: the
+
 - **A stack of Powerstone tokens paid as one token.** With three Powerstones
   kept as one stack, a player could not be offered a cost such as {3} that the
   three tokens pay. The cached funds a cost is checked against added a source of
@@ -7029,6 +7031,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/zones/tokens.rs` now turns it to the creature.
   Guard: `a_copy_of_a_bestowed_aura_is_a_creature_attached_to_nothing` in
   `engine/crates/vellum_rules_tests/tests/all/together.rs`.
+
 - In a game with three or more players, a creature that "can't attack unless
   defending player controls an Island" (Dandân, Sea Monster) could attack any
   opponent as soon as one of them controlled an Island. The restriction only

@@ -31,27 +31,28 @@ pub mod scenarios {
 
     /// Bonecrusher Giant is a creature card, but cast as Stomp it is an instant spell, so the
     /// offer is to decline or to cast Stomp.
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "a creature card's instant face is offered as an instant spell",
-    )
-    .interaction(&[GIANT])
-    .battlefield(P0, &[ADEPT, Card::Island, Card::Island, Card::Island])
-    .hand(P0, &[GIANT])
-    .actions(&[
-        ME.activates(ADEPT, 0),
-        Resolve,
-        ME.deciding(DecisionKind::CastOffer, 2),
-        ME.answers(
-            DecisionKind::CastOffer,
-            Pick::Cast {
-                card: GIANT,
-                face: FaceIx::BACK,
-                costs: Castings::NONE,
-            },
-        ),
-        ME.targets_player(THEM),
-        Resolve,
-        THEM.life(18),
-        ME.has(Zone::Exile, GIANT, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("a creature card's instant face is offered as an instant spell")
+                .interaction(&[GIANT])
+                .battlefield(P0, &[ADEPT, Card::Island, Card::Island, Card::Island])
+                .hand(P0, &[GIANT])
+                .actions(&[
+                    ME.activates(ADEPT, 0),
+                    Resolve,
+                    ME.deciding(DecisionKind::CastOffer, 2),
+                    ME.answers(
+                        DecisionKind::CastOffer,
+                        Pick::Cast {
+                            card: GIANT,
+                            face: FaceIx::BACK,
+                            costs: Castings::NONE,
+                        },
+                    ),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    THEM.life(18),
+                    ME.has(Zone::Exile, GIANT, 1),
+                ]),
+        ];
 }
