@@ -66,6 +66,14 @@ pub enum Objects {
     ///
     /// [CR 400.7j]: https://yawgatog.com/resources/magic-rules/#R4007j
     DestroyedBySpell,
+    /// "If an ability of a [permanent] is countered this way, that permanent": the sources of
+    /// the abilities the preceding [`crate::Effect::Counter`] countered that are still the
+    /// same permanents on the battlefield (see [CR 701.6a]): "To counter a spell or ability
+    /// means to cancel it, removing it from the stack." A countered spell has no such source,
+    /// and neither has an ability that can't be countered. Tishana's Tidebinder.
+    ///
+    /// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
+    CounteredSources,
     /// "That card", "it": the one object an [`crate::Effect::ForEachObject`] is being done for,
     /// as [`Players::ThatPlayer`] is the player of an [`crate::Effect::ForEachPlayer`]. Nothing
     /// outside one.
@@ -286,6 +294,7 @@ impl Objects {
             | Objects::LastOfThose
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
+            | Objects::CounteredSources
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -485,6 +494,7 @@ impl Objects {
             | Objects::LastOfThose
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
+            | Objects::CounteredSources
             | Objects::Paid(_)
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)

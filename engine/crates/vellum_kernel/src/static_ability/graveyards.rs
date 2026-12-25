@@ -42,6 +42,7 @@ impl GraveyardScope {
             | Objects::LastOfThose
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
+            | Objects::CounteredSources
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)

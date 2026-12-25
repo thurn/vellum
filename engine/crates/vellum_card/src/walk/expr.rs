@@ -105,6 +105,7 @@ impl Objects {
             | Objects::LastOfThose
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
+            | Objects::CounteredSources
             | Objects::Paid(_)
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)

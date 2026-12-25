@@ -3052,5 +3052,11 @@
     "card": "Trained Arynx",
     "scenario": "generated 21: cannot pay ability 1 with power 1 on the battlefield",
     "gap": "XMage offers the saddle activation with too little power and refuses the payment, so the script's check that the activation is not available fails."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dire Flail",
+    "scenario": "generated 11: activate ability 1 on the battlefield with exclusive partners",
+    "gap": "XMage's test player finds no \"Equip {1}\" command on Dire Flail here, though Vellum offers the equip ability. The position is a legal equip (CR 702.6a: the player's own main phase, an empty stack, an untapped land and a creature they control), so the exporter cannot drive XMage there."
   }
 ]

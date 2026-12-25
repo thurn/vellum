@@ -298,6 +298,10 @@ pub fn dig<L: Layout>(
                 run, player, looked, top_count, rest_place, choose, may_enter,
             )?;
         }
+        Taken::ChooseThenRevealed(&first, &then) => {
+            revealed::reveal_dig(run.resolving().0, player, looked)?;
+            taken = put::choose_twice(run, player, looked, rest_place, (first, then))?;
+        }
         Taken::ChooseThen(&first, &then) => {
             taken = put::choose_twice(run, player, looked, rest_place, (first, then))?;
         }

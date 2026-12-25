@@ -30,6 +30,13 @@ was not found and fixed in the same session. Newest first.
   `the_funds_count_a_fifth_source_beside_a_priced_ability` and
   `a_convoke_spell_is_not_offered_for_five_sources_it_cannot_spend` in
   `engine/crates/vellum_rules_tests/tests/all/spent_on_anything_else.rs`.
+- Countering the ability of one token of a stack, with an effect that says its
+  source loses all abilities, stripped every token of the stack, because the
+  stack is one object to a continuous effect. One token is now split off before
+  the source is recorded (`into_instruction` in
+  `engine/crates/vellum_rules/src/actions/counter.rs`). Guard:
+  `a_countered_ability_of_a_stack_strips_one_token` in
+  `engine/crates/vellum_rules_tests/tests/all/stacks.rs`.
 
 - A discard cost could take the only card that made its mana: a Blood token
   offered to discard Simian Spirit Guide, which then had to be exiled from hand

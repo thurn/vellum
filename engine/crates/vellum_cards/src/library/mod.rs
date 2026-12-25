@@ -82,6 +82,7 @@ pub mod gift_targets;
 mod given_embalm;
 pub mod given_rules;
 pub mod granted_storm;
+pub mod grants_and_reveals;
 pub mod instructions;
 pub(crate) mod interactions;
 mod kept_and_restricted;
@@ -280,6 +281,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     cant_be_attacked::BY_CARD,
     given_embalm::BY_CARD,
     given_rules::BY_CARD,
+    grants_and_reveals::BY_CARD,
     gains_and_surcharges::BY_CARD,
     granted_storm::BY_CARD,
     entered_together::BY_CARD,

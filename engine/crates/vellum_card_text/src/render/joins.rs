@@ -461,6 +461,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                         | Objects::LastOfThose
                         | Objects::Sacrificed
                         | Objects::DestroyedBySpell
+                        | Objects::CounteredSources
                         | Objects::TriggeredOn
                         | Objects::TriggeredOnIn(_)
                         | Objects::ThisIn(_)

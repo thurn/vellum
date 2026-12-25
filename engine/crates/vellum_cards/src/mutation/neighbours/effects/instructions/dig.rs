@@ -83,6 +83,31 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
                 );
             }
         }
+        // The second pick by its filter, the same picks among cards only looked at, and each
+        // pick left out.
+        Taken::ChooseThenRevealed(first, then) => {
+            let build = |filter| {
+                let then = leak(Choose { filter, ..*then });
+                with_take(Taken::ChooseThenRevealed(first, then))
+            };
+            for (name, changed) in
+                filters_matching(then.filter, Scope::Card, &|f| accepted(build(f)))
+            {
+                add(Kind::SearchFilter, name, build(changed));
+            }
+            add(
+                Kind::SequenceStep,
+                "not revealed".to_owned(),
+                with_take(Taken::ChooseThen(first, then)),
+            );
+            for (name, only) in [
+                ("the second pick alone", then),
+                ("the first pick alone", first),
+            ] {
+                let only = with_take(Taken::ChooseRevealed(only));
+                add(Kind::SequenceStep, name.to_owned(), only);
+            }
+        }
         Taken::ChooseElse(first, otherwise) => first_of_two(first, otherwise, &with_take, add),
         Taken::MayTakeRevealed(filter) => {
             let build = |filter| with_take(Taken::MayTakeRevealed(filter));

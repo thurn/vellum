@@ -48,8 +48,8 @@ pub(super) fn act_in_run(walk: &mut Walk, action: Action, retried: bool) -> Resu
     }
 }
 
-/// A target among candidates that all have one name, as a creature and the token that copies
-/// it do: no script can say which is meant, so the run goes on with one and is left out.
+/// A target or a chosen object among candidates that all have one name, as a creature and the
+/// token that copies it do: no script can say which is meant, so the run goes on with one and is left out.
 pub(super) fn one_of_alike(walk: &mut Walk, d: &Decision) -> Option<Action> {
     let mut names = (0..d.len())
         .map(vellum_engine::Choice::at)

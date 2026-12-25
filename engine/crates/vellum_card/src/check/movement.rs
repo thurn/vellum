@@ -218,6 +218,7 @@ impl Moved {
             | Objects::Granter
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
+            | Objects::CounteredSources
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::LibraryTop { .. }
@@ -251,6 +252,7 @@ impl Moved {
             | Objects::LastOfThose
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
+            | Objects::CounteredSources
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -312,6 +314,7 @@ impl super::Scope<'_> {
             | Objects::LastOfThose
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
+            | Objects::CounteredSources
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -378,11 +381,17 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
             ),
             _,
         ) if *top == 0 => Ok(()),
+        // "A creature card and/or a land card": two picks that may each take nothing.
+        (Taken::ChooseThen(first, then) | Taken::ChooseThenRevealed(first, then), _)
+            if *top == 0 && first.up_to && then.up_to =>
+        {
+            Ok(())
+        }
         // "If you don't" follows a choice that may take nothing, and both look at all the cards.
         (Taken::ChooseElse(first, otherwise), _) if *top > 0 || !first.up_to || otherwise.up_to => {
             Err(Malformed::Dig)
         }
-        (Taken::ChooseThen(..), _) => Err(Malformed::NotYet(
+        (Taken::ChooseThen(..) | Taken::ChooseThenRevealed(..), _) => Err(Malformed::NotYet(
             "a look with two picks whose first names a kind of card, or that puts cards on top",
         )),
         // The cards are taken from among those looked at, none kept back for the top.

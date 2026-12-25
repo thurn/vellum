@@ -98,6 +98,7 @@ fn granted_by_counters<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) ->
 /// the reference cannot say: a static ability with a condition, one that affects permanents
 /// in a way it does not read, or one whose filter reads power, toughness or abilities, which
 /// the layers read as layer 6 applies and not as they finally are.
+#[allow(clippy::too_many_lines, reason = "one arm for each way to affect")]
 fn reference_grants<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -152,6 +153,7 @@ fn reference_grants<L: Layout>(
                 | Objects::LastOfThose
                 | Objects::Sacrificed
                 | Objects::DestroyedBySpell
+                | Objects::CounteredSources
                 | Objects::TriggeredOn
                 | Objects::TriggeredOnIn(_)
                 | Objects::ThisIn(_)

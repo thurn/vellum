@@ -20,7 +20,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::MatchedEvent;
 use crate::state::{
-    AbilityRef, AttackTarget, PendingTrigger, State, TriggerInfo, TriggeredAbility,
+    AbilityRef, AttackTarget, ObjectRef, PendingTrigger, State, TriggerInfo, TriggeredAbility,
 };
 use crate::table::GameTable;
 
@@ -295,9 +295,9 @@ pub(super) fn fire_each<L: Layout>(
     t: &GameTable,
     trigger: &Trigger,
     of: AbilityRef<L, TriggeredAbility>,
-    player: Seat,
-    attackers: Bitboard<L::Slot>,
+    (player, attackers): (Seat, Bitboard<L::Slot>),
     words: Option<Words>,
+    granter: Option<ObjectRef<L>>,
 ) -> Result<(), Full> {
     for index in 0..s.battlefield().len() {
         let attacker = s.battlefield()[index];
@@ -306,7 +306,7 @@ pub(super) fn fire_each<L: Layout>(
                 player,
                 attackers: Bitboard::single(attacker),
             };
-            super::fire_through(s, t, trigger, of, &one, words)?;
+            super::fire_granted(s, t, trigger, of, &one, words, granter)?;
         }
     }
     Ok(())
@@ -414,7 +414,8 @@ pub(super) fn ability_triggered<L: Layout>(
     let Some(attacker) = tr.of.source else {
         return Ok(());
     };
-    if tr.info.object != Some(attacker)
+    // One that names its granter keeps that permanent as its object.
+    if (tr.info.object != Some(attacker) && !super::ability(t, &tr.of).names_granter())
         || !super::ability(t, &tr.of).trigger().is_some_and(|trigger| {
             matches!(
                 trigger.event,

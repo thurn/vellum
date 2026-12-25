@@ -10,7 +10,7 @@
 //!
 //! Implements: CR 608.2f
 
-use vellum_card::{Amount, Effect};
+use vellum_card::{Amount, Effect, Objects};
 use vellum_kernel::memos::AbilityKey;
 
 use crate::actions::{
@@ -74,6 +74,12 @@ impl<L: Layout> Run<'_, '_, L> {
                 {
                     crate::coverage::hit(effect);
                     let outcome = discard::optional_one(self, chooser)?;
+                    self.optional_taken(outcome)?
+                } else if let Effect::Sacrifice(Objects::Granter) = *effect
+                    && let Some(chooser) = self.one(player)
+                {
+                    crate::coverage::hit(effect);
+                    let outcome = sacrifice::optional_granter(self, chooser)?;
                     self.optional_taken(outcome)?
                 } else if let Effect::SacrificeChosen {
                     player: sacrificer,

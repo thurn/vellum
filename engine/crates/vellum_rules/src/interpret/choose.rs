@@ -68,6 +68,7 @@ pub(super) fn about_instruction<L: Layout>(
         | Objects::LastOfThose
         | Objects::Sacrificed
         | Objects::DestroyedBySpell
+        | Objects::CounteredSources
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
         | Objects::ThisIn(_)
