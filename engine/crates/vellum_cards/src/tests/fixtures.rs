@@ -2,10 +2,10 @@
 
 use crate::props::Prop;
 use crate::{names, tokens};
-use vellum_card::prelude::{Castings, Colors, FaceIx, ManaColor, Subtype, TextWord};
+use vellum_card::prelude::{Castings, Colors, FaceIx, ManaColor, Subtype};
 use vellum_scenario_types::prelude::{
     Action, CounterKind, DecisionKind, ME, P0, P1, Resolve, Scenario, THEM, TurnStep, Zone,
-    advance_to, stack,
+    advance_to,
 };
 
 pub const FACE_DOWN_CREATURE_LEAVES: &Scenario =
