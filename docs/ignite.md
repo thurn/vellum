@@ -2712,10 +2712,10 @@ The fields:
   `scope_dependents`) under `[gate] zero_extra_builds = true`, leaving unedited
   downstream packages to tip and train verification. Changes that edit no member
   package, touch a non-crate input of the family or its product, or repair a
-  regression of the family still build the whole product.
-  A replay under `[land] recheck_builds` follows the same rule for both sides: of
-  the family's checks whose inputs both sides touch, it runs those of the
-  packages that the change or the commits landed since its gated base edit, plus
+  regression of the family still build the whole product. A replay under
+  `[land] recheck_builds` follows the same rule for both sides: of the family's
+  checks whose inputs both sides touch, it runs those of the packages that the
+  change or the commits landed since its gated base edit, plus
   `scope_dependents`. Two changes that compile alone and not together fail in a
   package that one of them edits, such as a new caller of a renamed function. If
   the change itself touches a non-crate input, the replay runs every check whose
