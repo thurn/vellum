@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 
 use super::checks::{fault, subject};
 use super::fault::{Context, Fault, Rule};
-use kit_frame::frame::{ElementId, Frame, Place, Role};
+use kit_frame::frame::{ElementId, Frame, Place, Role, StateBits};
 use kit_scene::focus_search::nearest_each;
 use kit_scene::hit::{Overlaps, bounds, hit, hit_with_overlaps, is_within};
 use kit_scene::targets::{Group, Target};
@@ -88,12 +88,22 @@ pub fn navigable_with_overlaps(
         frame
     };
     let reached = reached_targets(frame, targets, initial);
+    // Where the keys lead among cards depends on where each card is. Cards on their way, as two
+    // attackers mid-strike are, can leave a card between them for a moment, so an unreached
+    // card is judged when nothing moves, as "reachable" judges it.
+    let still = !frame
+        .resolved
+        .iter()
+        .any(|element| element.state.has(StateBits::MOVING) || element.state.has(StateBits::HELD));
     for (target, reached) in targets.iter().zip(reached) {
         let index = target.index;
         if !frame.resolved[index as usize].interactive {
             continue;
         }
         if !reached {
+            if !still && frame.resolved[index as usize].role == Role::Card {
+                continue;
+            }
             let subject = subject(frame, index);
             faults.push(fault(
                 Rule::Navigable,

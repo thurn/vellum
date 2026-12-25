@@ -311,6 +311,62 @@ fn a_vanishing_card_fades_where_it_stands() {
     assert!((ended.opacity - 1.0).abs() < 1e-6, "seen there");
 }
 
+#[test]
+fn a_dying_card_takes_the_place_its_row_gave_it_before_it_fades() {
+    use vellum_protocol::protocol::CardType;
+    // The Lions enter after the Angel, so tapping them widens the row and moves the Angel. The
+    // Angel dies in the same beat, before the row has made room.
+    let mut builder = ViewBuilder::sample();
+    builder
+        .card(ZoneName::Battlefield, Side::YOU, "Savannah Lions")
+        .types = vec![CardType::Creature];
+    builder.script(ScriptBuilder::reset().build());
+    let start = builder.update();
+    let angel = slot(&start.view, ZoneName::Battlefield, Side::YOU, "Serra Angel");
+    let lions = slot(&start.view, ZoneName::Battlefield, Side::YOU, "Savannah Lions");
+    let mut record = start
+        .view
+        .objects
+        .iter()
+        .find(|o| o.slot == lions)
+        .expect("the Lions are in the view")
+        .clone();
+    record.tapped = true;
+    let tap = Act::Tap {
+        object: record.clone(),
+    };
+    let tapped = after(&start, tap.clone(), |view| {
+        *view.objects.iter_mut().find(|o| o.slot == lions).unwrap() = record.clone();
+    });
+    let mut dies = leaves(
+        &tapped,
+        angel,
+        ZoneName::Battlefield,
+        ZoneName::Graveyard,
+        Why::Destroy,
+    );
+    let vanish = dies.view.script.as_ref().expect("a script").beats[0][0]
+        .act
+        .clone();
+    dies.view.script = Some(ScriptBuilder::default().beat([tap, vanish]).build());
+
+    let (alone, _) = play(&[start.clone(), tapped], None);
+    let owed = alone.pose(usize::from(angel.0), u64::MAX / 2).unwrap();
+    let (show, _) = play(&[start, dies], None);
+    let record = last(&show);
+    let step = &record.steps[1];
+    let segments: Vec<Segment> = record
+        .track(usize::from(angel.0))
+        .iter()
+        .map(|record| record.segment)
+        .collect();
+    let before = pose_at(&segments, 0);
+    assert_ne!(before.position, owed.position, "the tap moves the Angel");
+    let fading = pose_at(&segments, step.from + (step.to - step.from) * 3 / 4);
+    assert_eq!(fading.position, owed.position);
+}
+
+
 /// The ability numbered `ABILITY` as each of `moments` draws it, as "every step shown" samples
 /// a step's subject.
 fn ability_samples(moments: &[Moment]) -> Vec<Sample> {

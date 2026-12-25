@@ -69,6 +69,29 @@ fn a_press_point_under_a_panel_is_a_fault() {
 }
 
 #[test]
+fn a_card_no_key_reaches_is_judged_only_while_nothing_moves() {
+    use kit_frame::frame::StateBits;
+    let (mut player, context) = scene(concat!(
+        "story element 360x240 desktop\n",
+        "button \"Back\" #1 12,90 90x48 interactive | fill=#272b32ff\n",
+        "card \"Grizzly Bears\" #2 120,90 48x66 interactive\n",
+        "button \"Done\" #3 228,90 90x48 interactive | fill=#272b32ff\n",
+    ));
+    let mut frame = player.frame().clone();
+    let mut targets = focus_targets(&frame, Scope::Screen, &no_table);
+    // No move reaches a target with no place to measure from.
+    let bears = targets.iter_mut().find(|target| target.id.0 == 2).unwrap();
+    bears.rect.x = f32::NAN;
+    let first = initial(&targets, Group::Edge, |_| true, None);
+    let still = navigable(&frame, &targets, first, &context);
+    assert_eq!(still.len(), 1, "{still:#?}");
+    assert!(still[0].message.starts_with("no focus key reaches card"));
+    let other = frame.resolved.iter_mut().find(|e| e.id.0 == 3).unwrap();
+    other.state.0 |= StateBits::MOVING;
+    assert_eq!(navigable(&frame, &targets, first, &context), Vec::new());
+}
+
+#[test]
 fn a_control_centred_on_another_is_reached_from_it() {
     // The inner button's centre is the outer one's. Moves between controls with the same
     // centre go in id order, so Right from the outer button reaches the inner one.
