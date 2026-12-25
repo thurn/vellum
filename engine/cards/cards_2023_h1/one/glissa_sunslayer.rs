@@ -14,16 +14,19 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::GlissaSunslayer
     .keywords(Keywords::DEATHTOUCH.union(Keywords::FIRST_STRIKE))
-    .abilities(&[Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
-        .choosing(&Modal::choose_one(&[
-            Mode::new(&sequence(&[draw(you(), 1), lose_life(you(), 1)]), &[]),
-            Mode::new(
-                &destroy(target()),
-                &[TargetSpec::permanent(Filter::Types(Types::ENCHANTMENT))],
-            ),
-            Mode::new(
-                &remove_up_to_counters(target(), None, 3),
-                &[TargetSpec::permanent(Filter::Any)],
-            ),
-        ]))])
+    .abilities(&[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).choosing(&Modal::choose_one(
+            &[
+                Mode::new(&sequence(&[draw(you(), 1), lose_life(you(), 1)]), &[]),
+                Mode::new(
+                    &destroy(target()),
+                    &[TargetSpec::permanent(Filter::Types(Types::ENCHANTMENT))],
+                ),
+                Mode::new(
+                    &remove_up_to_counters(target(), None, 3),
+                    &[TargetSpec::permanent(Filter::Any)],
+                ),
+            ],
+        )),
+    ])
     .card();
