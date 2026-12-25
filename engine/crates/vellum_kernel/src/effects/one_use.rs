@@ -46,7 +46,9 @@ impl<L: Layout> State<L> {
     pub fn under_effect_rules(&self, rules: Rules) -> Bitboard<L::Slot> {
         (self.effects.of(Kinds::RULE).iter())
             .filter_map(|e| match (e.affected, e.payload) {
-                (Affects::Object { slot, .. }, Payload::Rule(rule)) if rules.contains(rule) => {
+                (Affects::Object { slot, .. }, Payload::Rule(rule) | Payload::RuleBy(rule, _))
+                    if rules.contains(rule) =>
+                {
                     Some(slot)
                 }
                 _ => None,

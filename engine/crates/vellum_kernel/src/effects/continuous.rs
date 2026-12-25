@@ -1,0 +1,68 @@
+//! The two halves an entry of the Effects store keeps of a [`Continuous`]: what it affects
+//! ([`Affects`]) and what it does ([`Payload`]).
+//!
+//! Implements: none. Splits an effect as it starts.
+
+use super::control::Controlling;
+use super::{Affects, Continuous, Payload};
+use crate::layout::Layout;
+
+impl<L: Layout> Continuous<L> {
+    /// What it affects: an object, a player, or the game as a whole.
+    #[inline]
+    pub fn affected(self) -> Affects<L> {
+        match self {
+            Continuous::Layer(permanent, _) | Continuous::Regeneration(permanent) => {
+                Affects::object(permanent.into())
+            }
+            Continuous::Cost(spell, _) | Continuous::EntersWith(spell, ..) => {
+                Affects::object(spell.into())
+            }
+            Continuous::Move(object, _)
+            | Continuous::Cast(object, _)
+            | Continuous::Copy(object, _)
+            | Continuous::Text(object, _)
+            | Continuous::CardAbility(object, _)
+            | Continuous::RuleWith(object, ..) => Affects::object(object),
+            Continuous::Rule(subject, _)
+            | Continuous::RuleBy(subject, ..)
+            | Continuous::Prevent(subject, _) => subject.stored(),
+            Continuous::Control { controlled, .. } => Affects::Player(controlled),
+            Continuous::ExtraTurn(player, _)
+            | Continuous::InPhase(player, ..)
+            | Continuous::Damage(player, _)
+            | Continuous::Replacing(player, _)
+            | Continuous::DamageSource(player, _) => Affects::Player(player),
+            Continuous::Mana(_) => Affects::Game,
+        }
+    }
+
+    /// What it does, as an entry keeps it.
+    #[inline]
+    pub(super) fn payload(self) -> Payload<L> {
+        match self {
+            Continuous::Layer(_, change) => Payload::Layer(change),
+            Continuous::Move(_, replacement) => Payload::Move(replacement),
+            Continuous::Rule(_, rule) => Payload::Rule(rule),
+            Continuous::RuleBy(_, rule, by) => Payload::RuleBy(rule, by),
+            Continuous::Cast(_, terms) => Payload::Cast(terms),
+            Continuous::Cost(_, change) => Payload::Cost(change),
+            Continuous::Regeneration(_) => Payload::Regeneration,
+            Continuous::Prevent(_, shield) => Payload::Prevent(shield),
+            Continuous::Copy(_, values) => Payload::Copy(values),
+            Continuous::Text(_, change) => Payload::Text(change),
+            Continuous::Control {
+                controller, span, ..
+            } => Payload::Control(controller, Controlling::Waiting(span)),
+            Continuous::ExtraTurn(_, trigger) => Payload::ExtraTurn(trigger),
+            Continuous::Mana(effect) => Payload::Mana(effect),
+            Continuous::RuleWith(_, rule, other) => Payload::RuleWith(rule, other),
+            Continuous::InPhase(_, rule, step) => Payload::InPhase(rule, step),
+            Continuous::Damage(_, effect) => Payload::Damage(effect),
+            Continuous::EntersWith(_, kind, count) => Payload::EntersWith(kind, count),
+            Continuous::Replacing(_, effect) => Payload::Replacing(effect),
+            Continuous::DamageSource(_, source) => Payload::DamageSource(source),
+            Continuous::CardAbility(_, grant) => Payload::CardAbility(grant),
+        }
+    }
+}

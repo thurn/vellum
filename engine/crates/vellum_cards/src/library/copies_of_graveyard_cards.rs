@@ -5,12 +5,14 @@
 
 use vellum_engine::state::CounterKind;
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, Permanent, Scenario};
+use vellum_scenario::prelude::DecisionKind;
+use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
 const WOODLAND: &str = names::SHIFTING_WOODLAND;
+const LOOTER: &str = names::LIKENESS_LOOTER;
 const SUPPLIER: &str = names::STITCHERS_SUPPLIER;
 const DELVER: &str = names::DELVER_OF_SECRETS;
 const CRYPT: &str = names::TORMODS_CRYPT;
@@ -128,4 +130,61 @@ const COPIES: &[Scenario] = &[
         .actions(&[ME.can_activate(WOODLAND, false)]),
 ];
 
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(WOODLAND, COPIES)];
+/// The place of Likeness Looter's second ability among its own: after the one that draws a card.
+const BECOME_X: u8 = 1;
+
+/// "{X}: This creature becomes a copy of target creature card in your graveyard with mana value X,
+/// except it has flying and this ability." The player announces X before the target
+/// ([CR 602.2b]): "Those rules apply to activating an ability just as they apply to casting a
+/// spell."
+///
+/// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
+const COPIES_WITH_X: &[Scenario] = &[
+    Scenario::new("A copy of a creature card with mana value X has flying and outlasts the turn")
+        .battlefield(P0, &[LOOTER, ISLAND, ISLAND, ISLAND])
+        .battlefield(P1, &[props::VANILLA.card])
+        .graveyard(P0, &[BEARS])
+        .library(P0, &[ISLAND; 3])
+        .library(P1, &[ISLAND; 3])
+        .actions(&[
+            // 2 is the only X with a target.
+            ME.activates(LOOTER, BECOME_X),
+            ME.tapped(ISLAND, 2),
+            Resolve,
+            ME.controls(LOOTER, 0),
+            ME.pt(BEARS, 2, 2),
+            ME.has(Zone::Graveyard, BEARS, 1),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(BEARS),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(18),
+            advance_to(2, TurnStep::PrecombatMain),
+            ME.controls(BEARS, 1),
+        ]),
+    Scenario::new("A copy keeps the ability that made it one and becomes another card")
+        .battlefield(P0, &[LOOTER, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
+        .graveyard(P0, &[BEARS, props::COLORLESS_CREATURE.card])
+        .actions(&[
+            ME.activates(LOOTER, BECOME_X),
+            ME.deciding(DecisionKind::X, 2),
+            ME.x(2),
+            Resolve,
+            ME.controls(BEARS, 1),
+            ME.activates_granted(BEARS, 0),
+            ME.x(0),
+            Resolve,
+            ME.controls(BEARS, 0),
+            ME.controls(props::COLORLESS_CREATURE.card, 1),
+            ME.tapped(ISLAND, 2),
+        ]),
+    Scenario::new("The ability can't be activated when no X the player can pay has a target")
+        .battlefield(P0, &[ISLAND])
+        .permanents(P0, &[Permanent::new(LOOTER).tapped()])
+        .graveyard(P0, &[BEARS])
+        // A land to play, so that the player has something to decide.
+        .hand(P0, &[ISLAND])
+        .actions(&[ME.can_activate(LOOTER, false)]),
+];
+
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(WOODLAND, COPIES), (LOOTER, COPIES_WITH_X)];

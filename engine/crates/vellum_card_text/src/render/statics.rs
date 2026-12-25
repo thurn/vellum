@@ -10,7 +10,8 @@ use super::filters::Kind;
 use super::words::{how_many, with_article};
 
 impl Ctx {
-    /// "Face-down spells you cast this turn cost {1} less to cast."
+    /// "Face-down spells you cast this turn cost {1} less to cast.", and "Spells you cast this turn
+    /// that are black and/or red cost {X} less to cast" of the spells of two colors.
     pub(super) fn costs_this_turn(
         &mut self,
         rule: &RuleChange,
@@ -22,6 +23,17 @@ impl Ctx {
             return None;
         }
         let costs = self.rule_change(rule);
+        if let Governed::SpellCosts {
+            spells: Filter::AnyOf([Filter::ColorWords(_), Filter::ColorWords(_)]),
+            ..
+        } = rule.what
+            && let Some((first, rest)) = costs.split_once(" spells and ")
+            && let Some((second, cost)) = rest.split_once(" spells you cast ")
+        {
+            return Some(format!(
+                "spells you cast this turn that are {first} and/or {second} {cost}"
+            ));
+        }
         Some(costs.replacen(" cost ", " this turn cost ", 1))
     }
 

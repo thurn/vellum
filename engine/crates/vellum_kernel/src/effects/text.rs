@@ -121,6 +121,7 @@ impl<L: Layout> State<L> {
                 },
                 Payload::Move(_)
                 | Payload::Rule(_)
+                | Payload::RuleBy(..)
                 | Payload::RuleWith(..)
                 | Payload::Cast(_)
                 | Payload::Cost(_)

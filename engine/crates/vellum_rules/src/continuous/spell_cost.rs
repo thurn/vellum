@@ -27,7 +27,7 @@ mod chosen;
 mod nth;
 mod own;
 mod raises;
-mod started;
+pub(super) mod started;
 use changes::CostChanges;
 use chosen::has_chosen_value;
 pub(crate) use nth::{count_matching_casts, would_be_the_nth};

@@ -36,6 +36,7 @@ use crate::table::GameTable;
 
 mod card_ability;
 mod change;
+mod continuous;
 pub mod control;
 pub mod copy;
 mod cost;
@@ -105,6 +106,14 @@ pub enum Continuous<L: Layout = Small> {
     /// (see [CR 613.11](https://yawgatog.com/resources/magic-rules/#R61311)): "Some continuous
     /// effects affect game rules rather than objects." It is a [`crate::GameTable::rule`].
     Rule(Subject<L>, RuleId),
+    /// [`Continuous::Rule`] of a rule change that counts an amount, with that amount as it was
+    /// when the effect began (see [CR 608.2h]): "If an effect requires information from the game
+    /// (such as the number of creatures on the battlefield), the answer is determined only once,
+    /// when the effect is applied." "Spells you cast this turn cost {X} less to cast, where X is
+    /// the amount of life you lost this turn" is one, which life lost later leaves as it is.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    RuleBy(Subject<L>, RuleId, u32),
     /// Lets a player cast the card from the zone it is in.
     Cast(ObjectRef<L>, Permission),
     /// Changes what the spell costs.
@@ -159,63 +168,6 @@ pub enum Continuous<L: Layout = Small> {
     /// Gives a card that is no permanent the activated ability at this place of its
     /// source card's grants ([`crate::object::GrantRef`], [`State::card_grant`]). It ends as the card moves (see CR 400.7).
     CardAbility(ObjectRef<L>, GrantIx),
-}
-
-impl<L: Layout> Continuous<L> {
-    /// What it affects: an object, a player, or the game as a whole.
-    #[inline]
-    pub fn affected(self) -> Affects<L> {
-        match self {
-            Continuous::Layer(permanent, _) | Continuous::Regeneration(permanent) => {
-                Affects::object(permanent.into())
-            }
-            Continuous::Cost(spell, _) | Continuous::EntersWith(spell, ..) => {
-                Affects::object(spell.into())
-            }
-            Continuous::Move(object, _)
-            | Continuous::Cast(object, _)
-            | Continuous::Copy(object, _)
-            | Continuous::Text(object, _)
-            | Continuous::CardAbility(object, _)
-            | Continuous::RuleWith(object, ..) => Affects::object(object),
-            Continuous::Rule(subject, _) | Continuous::Prevent(subject, _) => subject.stored(),
-            Continuous::Control { controlled, .. } => Affects::Player(controlled),
-            Continuous::ExtraTurn(player, _)
-            | Continuous::InPhase(player, ..)
-            | Continuous::Damage(player, _)
-            | Continuous::Replacing(player, _)
-            | Continuous::DamageSource(player, _) => Affects::Player(player),
-            Continuous::Mana(_) => Affects::Game,
-        }
-    }
-
-    /// What it does, as an entry keeps it.
-    #[inline]
-    fn payload(self) -> Payload<L> {
-        match self {
-            Continuous::Layer(_, change) => Payload::Layer(change),
-            Continuous::Move(_, replacement) => Payload::Move(replacement),
-            Continuous::Rule(_, rule) => Payload::Rule(rule),
-            Continuous::Cast(_, terms) => Payload::Cast(terms),
-            Continuous::Cost(_, change) => Payload::Cost(change),
-            Continuous::Regeneration(_) => Payload::Regeneration,
-            Continuous::Prevent(_, shield) => Payload::Prevent(shield),
-            Continuous::Copy(_, values) => Payload::Copy(values),
-            Continuous::Text(_, change) => Payload::Text(change),
-            Continuous::Control {
-                controller, span, ..
-            } => Payload::Control(controller, Controlling::Waiting(span)),
-            Continuous::ExtraTurn(_, trigger) => Payload::ExtraTurn(trigger),
-            Continuous::Mana(effect) => Payload::Mana(effect),
-            Continuous::RuleWith(_, rule, other) => Payload::RuleWith(rule, other),
-            Continuous::InPhase(_, rule, step) => Payload::InPhase(rule, step),
-            Continuous::Damage(_, effect) => Payload::Damage(effect),
-            Continuous::EntersWith(_, kind, count) => Payload::EntersWith(kind, count),
-            Continuous::Replacing(_, effect) => Payload::Replacing(effect),
-            Continuous::DamageSource(_, source) => Payload::DamageSource(source),
-            Continuous::CardAbility(_, grant) => Payload::CardAbility(grant),
-        }
-    }
 }
 
 /// Who a rule of the game is changed for, or asked about ([`State::rule_applies`]): a
@@ -315,6 +267,9 @@ pub enum Payload<L: Layout = Small> {
     /// own data, which a game numbers ([`crate::GameTable::rule`]): the number is what is
     /// kept, and the affected side is who it applies to.
     Rule(RuleId),
+    /// Changes a rule of the game for what it affects, by an amount that was read as the effect
+    /// began ([`Continuous::RuleBy`]).
+    RuleBy(RuleId, u32),
     /// Lets a player cast the affected card from the zone it is in.
     Cast(Permission),
     /// Changes what the affected spell costs.
@@ -541,7 +496,9 @@ impl<L: Layout> ContinuousEffect<L> {
     #[inline]
     fn player_rule(&self) -> Option<(Seat, RuleId)> {
         match (self.affected, self.payload) {
-            (Affects::Player(player), Payload::Rule(rule)) => Some((player, rule)),
+            (Affects::Player(player), Payload::Rule(rule) | Payload::RuleBy(rule, _)) => {
+                Some((player, rule))
+            }
             _ => None,
         }
     }
@@ -649,13 +606,15 @@ impl<L: Layout> State<L> {
                 self.keyed.insert(object.slot);
             }
             match effect {
-                Continuous::Rule(Subject::Player(player), rule) => {
+                Continuous::Rule(Subject::Player(player), rule)
+                | Continuous::RuleBy(Subject::Player(player), rule, _) => {
                     let rules = &mut self.effects.rules[player.index()];
                     *rules = rules.with(rule);
                 }
                 Continuous::Copy(object, values) => self.take_copied_values(object, values)?,
                 Continuous::Mana(_)
                 | Continuous::Rule(Subject::Object(_), _)
+                | Continuous::RuleBy(Subject::Object(_), ..)
                 | Continuous::RuleWith(..)
                 | Continuous::Layer(..)
                 | Continuous::Regeneration(_)
@@ -760,7 +719,9 @@ impl<L: Layout> State<L> {
         (self.effects.of(Kinds::RULE).iter())
             .filter(|e| e.affected == affected)
             .fold(Rules::NONE, |rules, e| {
-                if let Payload::Rule(rule) | Payload::RuleWith(rule, _) = e.payload {
+                if let Payload::Rule(rule) | Payload::RuleBy(rule, _) | Payload::RuleWith(rule, _) =
+                    e.payload
+                {
                     rules.with(rule)
                 } else {
                     rules

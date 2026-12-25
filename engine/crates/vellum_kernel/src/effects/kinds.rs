@@ -39,7 +39,7 @@ impl<L: Layout> Payload<L> {
         match self {
             Payload::Layer(_) => Kinds::LAYER,
             Payload::Move(_) => Kinds::MOVE,
-            Payload::Rule(_) | Payload::RuleWith(..) => Kinds::RULE,
+            Payload::Rule(_) | Payload::RuleBy(..) | Payload::RuleWith(..) => Kinds::RULE,
             Payload::Cast(_) => Kinds::CAST,
             Payload::Cost(_) => Kinds::COST,
             Payload::Regeneration => Kinds::REGENERATION,

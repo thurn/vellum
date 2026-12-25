@@ -128,9 +128,25 @@ pub fn change_rule<L: Layout>(
     players: PlayerSet,
     duration: Duration,
 ) -> Result<(), Full> {
+    change_rule_by(game, resolution, rule, None, players, duration)
+}
+
+/// [`change_rule`] with `by`, the amount that a rule change which counts one had as the effect
+/// began ([`Continuous::RuleBy`]).
+fn change_rule_by<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &Resolution<'_, L>,
+    rule: &'static RuleChange,
+    by: Option<u32>,
+    players: PlayerSet,
+    duration: Duration,
+) -> Result<(), Full> {
     let id = (game.table.rule_id(rule)).expect("a rule change its ability names");
     for player in game.state.players_in_turn_order(players) {
-        let change = Continuous::Rule(Subject::Player(player), id);
+        let subject = Subject::Player(player);
+        let change = by.map_or(Continuous::Rule(subject, id), |by| {
+            Continuous::RuleBy(subject, id, by)
+        });
         start(game, resolution, change, duration)?;
     }
     Ok(())
@@ -532,8 +548,9 @@ pub(crate) fn change_rule_instruction<L: Layout>(
         let you = run.resolution().entry.controller();
         (run.state().players()).filter(|player| filter::is_for(&rule.players, player, you))
     };
+    let by = spell_cost::started::amount(run, rule)?;
     let (game, resolution) = run.resolving();
-    change_rule(game, resolution, rule, players, duration)?;
+    change_rule_by(game, resolution, rule, by, players, duration)?;
     Outcome::of(Bitboard::EMPTY, 1)
 }
 
