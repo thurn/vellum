@@ -49,27 +49,28 @@ pub mod scenarios {
     const MARAUDER: &str = Card::HollowMarauder;
     const HAND: &[&str] = &[Prop::Vanilla, Prop::Flier];
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Both targeted opponents choose before either discards",
-    )
-    .seats(3)
-    .hand(P0, &[MARAUDER])
-    .hand(P1, HAND)
-    .hand(P2, HAND)
-    .battlefield(P0, &[Card::Swamp; 7])
-    .library(P0, &[Card::Swamp, Card::Swamp, Card::Swamp])
-    .actions(&[
-        ME.casts(MARAUDER),
-        Resolve,
-        ME.target_count(2),
-        ME.targets_player(Player(P1)),
-        Resolve,
-        Player(P1).picks(Prop::Vanilla),
-        // CR 101.4: the first opponent's card has not moved while the second chooses.
-        Player(P1).has(Zone::Graveyard, Prop::Vanilla, 0),
-        Player(P2).picks(Prop::Flier),
-        Player(P1).has(Zone::Graveyard, Prop::Vanilla, 1),
-        Player(P2).has(Zone::Graveyard, Prop::Flier, 1),
-        ME.has_cards(Zone::Hand, 2),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Both targeted opponents choose before either discards")
+                .seats(3)
+                .hand(P0, &[MARAUDER])
+                .hand(P1, HAND)
+                .hand(P2, HAND)
+                .battlefield(P0, &[Card::Swamp; 7])
+                .library(P0, &[Card::Swamp, Card::Swamp, Card::Swamp])
+                .actions(&[
+                    ME.casts(MARAUDER),
+                    Resolve,
+                    ME.target_count(2),
+                    ME.targets_player(Player(P1)),
+                    Resolve,
+                    Player(P1).picks(Prop::Vanilla),
+                    // CR 101.4: the first opponent's card has not moved while the second chooses.
+                    Player(P1).has(Zone::Graveyard, Prop::Vanilla, 0),
+                    Player(P2).picks(Prop::Flier),
+                    Player(P1).has(Zone::Graveyard, Prop::Vanilla, 1),
+                    Player(P2).has(Zone::Graveyard, Prop::Flier, 1),
+                    ME.has_cards(Zone::Hand, 2),
+                ]),
+        ];
 }
