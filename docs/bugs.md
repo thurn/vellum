@@ -75,6 +75,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/copies.rs` and
   `DAMAGED_BY_YOUR_SPIDER` in
   `engine/crates/vellum_cards/src/library/met_this_turn.rs`.
+
 - **An instruction that creates a Role on each of several creatures created them
   one at a time.** With Marneus Calgar, whose ability draws a card whenever one
   or more tokens enter, Asinine Antics against three creatures drew three cards
@@ -7680,10 +7681,10 @@ was not found and fixed in the same session. Newest first.
 
 - A game stopped answering for minutes when a player with about twenty mana
   floating announced X for Illusionary Mask. The cost then had hundreds of
-  payment plans, which differ in the floating mana they spend. To choose the plan
-  that Auto Pay takes, and again to show what each plan taps, the session paid
-  every plan on a copy of the game, and each of those payments searched for all
-  the plans again, twice. `apply_each` in
+  payment plans, which differ in the floating mana they spend. To choose the
+  plan that Auto Pay takes, and again to show what each plan taps, the session
+  paid every plan on a copy of the game, and each of those payments searched for
+  all the plans again, twice. `apply_each` in
   `engine/crates/vellum_rules/src/engine/each.rs` now pays all the plans of a
   cast from one search. Comparing the plans within a search is also cheaper
   (`drop_floating_for_nothing` in
