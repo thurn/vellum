@@ -569,8 +569,10 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // `State::unattach`), and a counter's change is an input ([`Inputs::ANY_COUNTERS`]).
         | Filter::HasFlashback
         | Filter::Modal
-        // Which card a permanent is a copy of is settled in layer 1.
+        // Which card a permanent is a copy of is settled in layer 1, and whether its own card is
+        // double-faced never changes.
         | Filter::HasAdventure
+        | Filter::DoubleFaced
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
@@ -602,6 +604,8 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::AttackingPlayer(_)
         // Turning a permanent face up or face down marks the results stale (see CR 110.5).
         | Filter::FaceDown
+        // Transforming a permanent marks them stale too (`State::transform_permanent`).
+        | Filter::Transformed
         | Filter::Nameless
         // The mark of a permanent that has dealt damage marks the results stale as it is made
         // ([`crate::memos::ObjectMarks::LAYER_INPUTS`]).
@@ -636,12 +640,14 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Targets { .. }
         | Filter::SharesColorWithThis
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::ChosenNumberIs(_)
-        // Who controls an attacked planeswalker is no input of the layers.
+        // Who controls an attacked planeswalker or protects a battle is no input of the layers.
+        | Filter::ProtectedBy(_)
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
@@ -653,6 +659,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn => false,
         Filter::Not(filter) | Filter::EquippedWith(filter) => read_when(*filter, settled),
         Filter::All(filters) | Filter::AnyOf(filters) => {

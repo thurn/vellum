@@ -91,6 +91,9 @@ pub(super) fn passes<L: Layout>(
         Filter::ManaCostHasX => filter::mana_cost_has_x(s, t, s.battlefield()[i]),
         // Which card a permanent is, or is a copy of, is settled in layer 1.
         Filter::HasAdventure => s.has_adventure(t, s.battlefield()[i]),
+        Filter::DoubleFaced => s.is_double_faced(t, s.battlefield()[i]),
+        // Transforming a permanent makes the layers' results stale.
+        Filter::Transformed => s.is_transformed(t, s.battlefield()[i]),
         // The layers apply to permanents, which are on the battlefield.
         Filter::InZone(zone) => zone == Zone::Battlefield,
         // The designation is the memo's player's while they control it (see CR 701.54e),
@@ -153,6 +156,7 @@ pub(super) fn passes<L: Layout>(
         Filter::Stat { .. }
         | Filter::ChosenNumberIs(_)
         | Filter::HasDisguise
+        | Filter::ProtectedBy(_)
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::HasWarp
         | Filter::Warped
@@ -170,6 +174,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::HasNonManaActivatedAbility
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Unblocked
@@ -182,6 +187,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn => {
             unreachable!("the card table refuses a filter the layers cannot read")
         }
@@ -262,6 +268,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_)
+        | Filter::ProtectedBy(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -274,6 +281,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
@@ -289,6 +297,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired
         | Filter::FaceDown
+        | Filter::Transformed
         | Filter::Nameless
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
@@ -297,6 +306,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
@@ -312,6 +322,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::ChosenNumberIs(_)
         | Filter::HasFlashback
         | Filter::HasAdventure
+        | Filter::DoubleFaced
         | Filter::Modal
         | Filter::InZone(_) => Characteristics::NONE,
         // Layer 6 gives and takes keywords, and takes disguise with the other abilities.

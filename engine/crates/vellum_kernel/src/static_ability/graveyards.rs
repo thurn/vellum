@@ -200,6 +200,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::Supertypes(_)
         | Filter::Historic
         | Filter::HasAdventure
+        | Filter::DoubleFaced
         | Filter::SubtypeWord(_) => true,
         Filter::Not(filter) => reads_printed(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
@@ -218,12 +219,14 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_)
+        | Filter::ProtectedBy(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
@@ -248,6 +251,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Transformed
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
@@ -266,6 +270,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::HasNonManaActivatedAbility
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)

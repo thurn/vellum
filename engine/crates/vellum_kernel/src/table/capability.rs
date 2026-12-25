@@ -22,6 +22,7 @@ pub(in crate::table) use game::{
 };
 mod set;
 mod targets;
+mod turn_facts;
 
 pub use set::Capabilities;
 
@@ -849,6 +850,8 @@ vellum_card::bit_kinds! {
         ReadsDamagedByKinds = 217,
         /// An ability notes a creature type for its source ([`crate::State::has_noted_type`]).
         NotesCreatureTypes = 218,
+        /// [`vellum_card::Filter::ActivatedThisTurn`]: each permanent activated is marked.
+        ReadsActivated = 219,
     }
     numbers below Capabilities::BITS;
 }

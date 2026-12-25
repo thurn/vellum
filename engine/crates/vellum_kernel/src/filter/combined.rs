@@ -109,6 +109,11 @@ pub(super) fn combined<L: Layout>(
             greatest_of_controller(s, t, slot, stat, types)
         }
         Filter::AttackingYouOrYourPlaneswalkers => attacks_you_or_yours(s, slot, you),
+        // See CR 310.9e: "the player who protects a battle ... means the player who is that
+        // battle's protector." The memo ends with its permanent.
+        Filter::ProtectedBy(players) => s
+            .protector(slot)
+            .is_some_and(|player| super::is_for_x(players, player, you, x)),
         Filter::AttackingPlayer(players) => attacks_one_of(s.object(slot), players, you),
         Filter::SharesNameWithAnother(other) => {
             super::names::shares_with_another(s, t, slot, other, (you, words, wide))
@@ -180,6 +185,14 @@ pub(super) fn combined<L: Layout>(
         Filter::HasFlashback => printed_flashback(s, t, slot),
         Filter::HasDisguise => has_disguise(s, t, slot),
         Filter::HasAdventure => s.has_adventure(t, slot),
+        Filter::DoubleFaced => s.is_double_faced(t, slot),
+        Filter::Transformed => s.is_transformed(t, slot),
+        // The mark ends with its permanent, and as the next turn begins.
+        Filter::ActivatedThisTurn => s
+            .marks(slot)
+            .contains(crate::memos::ObjectMarks::ACTIVATED_THIS_TURN),
+        // X is the card types of the objects the resolution names, which its interpreter passes.
+        Filter::SharesCardTypeWith(_) => u32::from(s.types(t, slot).0) & x != 0,
         // Only a spell is modal, never the permanent it becomes.
         Filter::Modal => s.object(slot).zone == Zone::Stack && is_modal(s.definition(slot).face(t)),
         Filter::Historic => historic(s, t, slot),
@@ -525,6 +538,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_)
+        | Filter::ProtectedBy(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -537,6 +551,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped
@@ -555,11 +570,13 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Transformed
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasAdventure
+        | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
@@ -572,6 +589,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)

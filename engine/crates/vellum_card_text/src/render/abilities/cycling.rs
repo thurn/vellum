@@ -71,6 +71,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisTurn
@@ -79,6 +80,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
@@ -96,11 +98,13 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Transformed
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasAdventure
+        | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
@@ -124,6 +128,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_)
+        | Filter::ProtectedBy(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked => unreachable!("a typecycling filter names only types"),

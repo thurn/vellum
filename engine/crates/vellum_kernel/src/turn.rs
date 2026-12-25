@@ -325,6 +325,9 @@ impl<L: Layout> State<L> {
         if t.can(Capability::FirstCounters) {
             self.forget_counters_put();
         }
+        if t.can(Capability::ReadsActivated) {
+            self.forget_activated();
+        }
         // A static ability that applies during one player's turn (`Condition::TurnOf`), or
         // during the turn its permanent entered (`Condition::EnteredThisTurn`), may
         // begin or stop applying (see [CR 611.3a](https://yawgatog.com/resources/magic-rules/#R6113a)):

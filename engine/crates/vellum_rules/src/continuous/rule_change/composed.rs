@@ -26,6 +26,8 @@ pub(super) fn accepts_composed(
         // beside the rest of the filter ([`Filter::for_each_cast_zone`]).
         Filter::Any | Filter::InZone(_) | Filter::Owned(Players::EachPlayer) => true,
         Filter::Types(asked) => types.intersects(asked),
+        // X is the card types to share one of (see CR 205.2b).
+        Filter::SharesCardTypeWith(_) => u64::from(types.0) & x != 0,
         Filter::Supertypes(asked) => supertypes.intersects(asked),
         Filter::Historic => Filter::is_historic(types, supertypes, || has(Subtype::Saga)),
         // A rule in force is known by its card, not by the permanent whose text says it, so its
@@ -61,12 +63,15 @@ pub(super) fn accepts_composed(
         Filter::HasAdventure => face.has_adventure,
         // "Face-down spells you cast": the face the spell is cast with says it (see CR 708.4).
         Filter::FaceDown => vellum_card::is_face_down_face(face),
-        Filter::Whose(_)
+        Filter::DoubleFaced
+        | Filter::Transformed
+        | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_)
+        | Filter::ProtectedBy(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -79,6 +84,7 @@ pub(super) fn accepts_composed(
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped

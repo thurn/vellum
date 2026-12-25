@@ -265,6 +265,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
+            | Filter::ActivatedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token
@@ -282,11 +283,13 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
+            | Filter::Transformed
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
             | Filter::HasAdventure
+            | Filter::DoubleFaced
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
@@ -305,6 +308,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::SameNameAs(_)
+            | Filter::SharesCardTypeWith(_)
             | Filter::AttachedTo(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
@@ -316,6 +320,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::AttackingPlayer(_)
+            | Filter::ProtectedBy(_)
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked => self.select_each(filter),

@@ -67,6 +67,7 @@ fn says_toughness<L: Layout>(
 
 /// Whether `filter`, read for `you`, accepts a permanent as `row` says it last was. The card
 /// table admits only the filters a row answers ([`Filter::reads_last_known_row`]).
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool {
     let known = &row.derived;
     match filter {
@@ -104,6 +105,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::OwnedByController
         | Filter::Tapped
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
@@ -115,6 +117,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::OneOf(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
@@ -128,6 +131,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_)
+        | Filter::ProtectedBy(_)
         | Filter::Unblocked
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisTurn
@@ -136,6 +140,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Transformed
         | Filter::Nameless
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
@@ -149,6 +154,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasAdventure
+        | Filter::DoubleFaced
         | Filter::Modal
         | Filter::Modified
         | Filter::Equipped

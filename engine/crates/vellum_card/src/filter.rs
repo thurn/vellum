@@ -617,6 +617,55 @@ pub enum Filter {
     /// [CR 105.2a]: https://yawgatog.com/resources/magic-rules/#R1052a
     /// [CR 105.2b]: https://yawgatog.com/resources/magic-rules/#R1052b
     ColorCount(u8),
+    /// Is a permanent whose protector is one of these players ([CR 310.9e]): "If a rule or effect
+    /// refers to the player who protects a battle, it means the player who is that battle's
+    /// protector." Joyful Stormsculptor's "each battle they protect" is this with
+    /// [`Filter::Types`] of [`Types::BATTLE`] and [`Players::EachOpponent`], and Rampaging
+    /// Raptor's "battle that player protects" with [`Players::ThatPlayer`], which only a target
+    /// of a triggered ability may say ([`Filter::reads_carried_player`]). A permanent that stops being a battle
+    /// keeps its protector (see CR 310.9g), so the filter beside this one says "battle". The layers don't watch who protects a battle, so no
+    /// static ability can have it.
+    ///
+    /// [CR 310.9e]: https://yawgatog.com/resources/magic-rules/#R3109e
+    ProtectedBy(&'static Players),
+    /// Is a double-faced card or a permanent or spell represented by one ([CR 712.1]): "A
+    /// double-faced card has a Magic card face on one side and a full Magic card face on the
+    /// other." A modal double-faced card is one, whichever face is up, and so is a token made with
+    /// two faces. A meld card is not (see CR 713.1), nor is a split card, an adventurer card or
+    /// any other card with two sets of characteristics on one side. Overgrown Pest's "a land or
+    /// double-faced card".
+    ///
+    /// [CR 712.1]: https://yawgatog.com/resources/magic-rules/#R7121
+    DoubleFaced,
+    /// Is a transformed permanent ([CR 701.27h]): "This phrase refers to a double-faced permanent
+    /// on the battlefield with its back face up." A modal double-faced permanent, a melded one and
+    /// a merged one are never transformed. Mutagen Connoisseur's "each transformed permanent you
+    /// control". A card in any other zone never passes.
+    ///
+    /// [CR 701.27h]: https://yawgatog.com/resources/magic-rules/#R70127h
+    Transformed,
+    /// "That was activated this turn", as Cut Short says of a planeswalker: one of its activated
+    /// abilities was activated this turn, a loyalty ability or any other, by any player
+    /// ([CR 602.2]): "To activate an ability is to put it onto the stack and pay its costs, so
+    /// that it will eventually resolve and have its effect." Whether the ability resolved, and
+    /// whether the permanent still has it, doesn't matter. A mana ability counts if the permanent
+    /// was a planeswalker as it was activated: noting each land tapped for mana would fill the
+    /// store, and no card asks it of anything but a planeswalker. A permanent that left and
+    /// returned is a new object (see CR 400.7).
+    ///
+    /// [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
+    ActivatedThisTurn,
+    /// Has a card type in common with one of these objects, which the resolution names
+    /// ([CR 205.2b]): "Some objects have more than one card type ... Such objects satisfy the
+    /// criteria for any effect that applies to any of their card types." Supertypes and subtypes
+    /// don't count. Baral and Kari Zev's "a spell ... that shares a card type with it", of
+    /// [`crate::Objects::TriggeredOn`], in the [`crate::CastTerms::spell`] of a cast offered as
+    /// the ability resolves. A spell that has left the stack is read as it last was there. Only
+    /// the instructions of a resolving spell or ability read it ([`Filter::compares_names`]),
+    /// which pass the kinds of card type those objects have as X.
+    ///
+    /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
+    SharesCardTypeWith(&'static crate::Objects),
 }
 
 mod cast;

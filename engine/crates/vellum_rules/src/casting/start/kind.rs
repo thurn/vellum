@@ -12,7 +12,8 @@ use crate::layout::{Layout, Queue};
 use crate::state::State;
 use crate::table::GameTable;
 
-/// Keeps the options of `options` that cast a spell of `kind`, and passing. As
+/// Keeps the options of `options` that cast a spell of `kind`, and passing. `x` is the card types
+/// that a kind which "shares a card type with it" reads ([`Filter::SharesCardTypeWith`]). As
 /// [CR 601.3e](https://yawgatog.com/resources/magic-rules/#R6013e) says, "If a rule or effect
 /// states that only an alternative set of characteristics or a subset of characteristics are
 /// considered to determine if a card or copy of a card is legal to cast, those alternative
@@ -30,11 +31,12 @@ pub(super) fn retain_kind<L: Layout>(
     t: &GameTable,
     options: &mut L::Queue<Opt<L>, OPTIONS>,
     kind: Filter,
+    x: u64,
 ) {
     options.retain(|option| {
         if let Opt::Cast { slot, face, .. } = *option {
             s.card_def(t, slot)
-                .is_some_and(|def| is_kind(s, t, slot, def.face(face), kind))
+                .is_some_and(|def| is_kind(s, t, slot, def.face(face), kind, x))
         } else {
             matches!(option, Opt::Pass)
         }
@@ -52,8 +54,9 @@ fn is_kind<L: Layout>(
     slot: L::Slot,
     face: &Face,
     kind: Filter,
+    x: u64,
 ) -> bool {
-    let is = |kind| is_kind(s, t, slot, face, kind);
+    let is = |kind| is_kind(s, t, slot, face, kind, x);
     match kind {
         Filter::Not(inner) => !is(*inner),
         Filter::All(kinds) => kinds.iter().all(|&kind| is(kind)),
@@ -61,10 +64,10 @@ fn is_kind<L: Layout>(
         // A creature spell also has the creature types its card has wherever it is, as a
         // changeling has every one (see CR 702.73a).
         Filter::SubtypeWord(word) => {
-            accepts(kind, face, 0)
+            accepts(kind, face, x)
                 || face.types.intersects(Types::CREATURE.union(Types::KINDRED))
                     && s.has_subtype(t, slot, word.read(&Words::NONE))
         }
-        _ => accepts(kind, face, 0),
+        _ => accepts(kind, face, x),
     }
 }

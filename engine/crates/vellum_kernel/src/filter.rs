@@ -7,6 +7,7 @@ mod activated;
 mod adventure;
 mod amounts;
 mod combined;
+mod double_faced;
 mod names;
 mod no_abilities;
 mod players;
@@ -15,7 +16,7 @@ mod warp;
 pub use vellum_card::Filter;
 use vellum_card::{
     CardDef, ChosenKind, Colors, Comparison, Face, FaceIx, Keywords, Players, Stat, StatValue,
-    Words, Zone,
+    Types, Words, Zone,
 };
 
 pub use self::activated::prints_one as prints_activated_ability;
@@ -262,6 +263,7 @@ impl Evaluate for Filter {
             | Filter::GreatestOfController(..)
             | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::AttackingPlayer(_)
+            | Filter::ProtectedBy(_)
             | Filter::SharesNameWithAnother(_)
             | Filter::Unpaired
             | Filter::HasWarp
@@ -270,6 +272,7 @@ impl Evaluate for Filter {
             | Filter::Suspected
             | Filter::RingBearer(_)
             | Filter::FaceDown
+            | Filter::Transformed
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasDealtDamage
@@ -280,6 +283,7 @@ impl Evaluate for Filter {
             | Filter::HasFlashback
             | Filter::HasDisguise
             | Filter::HasAdventure
+            | Filter::DoubleFaced
             | Filter::Modal
             | Filter::Historic
             | Filter::CrewedByThisThisTurn
@@ -299,6 +303,8 @@ impl Evaluate for Filter {
             | Filter::Chosen(_)
             | Filter::ChosenNumberIs(_)
             | Filter::Targets { .. }
+            | Filter::ActivatedThisTurn
+            | Filter::SharesCardTypeWith(_)
             | Filter::SharesColorWithThis => combined(self, s, t, slot, you, words, u64::from(x)),
         }
     }
@@ -380,7 +386,17 @@ pub(super) fn stat_value(value: StatValue, x: u32, own_power: impl FnOnce() -> i
 /// [CR 712.6a]: https://yawgatog.com/resources/magic-rules/#R7126a
 pub fn matches_outside(filter: &Filter, card: &CardDef, owner: Seat, words: &Words, x: u8) -> bool {
     let back = card.shape.is_split().then(|| card.face(FaceIx::BACK));
-    matches_printed(filter, card.front(), back, owner, words, u32::from(x), 0)
+    let double_faced = card.shape.is_double_faced();
+    matches_printed(
+        filter,
+        card.front(),
+        back,
+        double_faced,
+        owner,
+        words,
+        u32::from(x),
+        0,
+    )
 }
 
 /// Tests the face of a card that a player would cast, with `x_paid` as the value of X in its
@@ -393,17 +409,23 @@ pub fn matches_cast_face(
     words: &Words,
     x_paid: u8,
 ) -> bool {
-    matches_printed(filter, face, None, owner, words, 0, x_paid)
+    matches_printed(filter, face, None, false, owner, words, 0, x_paid)
 }
 
 /// Tests printed characteristics: of `front`, joined with those of `back` where both halves
-/// of a split card count. `x` is the value a filter's X reads, and `x_paid` the value of X in
+/// of a split card count. `double_faced` says whether a card read outside the game is, which no
+/// face says: a face read on its own is not. `x` is the value a filter's X reads, and `x_paid` the value of X in
 /// the mana cost.
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
+#[allow(
+    clippy::too_many_lines,
+    clippy::too_many_arguments,
+    reason = "one arm per filter"
+)]
 fn matches_printed(
     filter: &Filter,
     front: &Face,
     back: Option<&Face>,
+    double_faced: bool,
     owner: Seat,
     words: &Words,
     x: u32,
@@ -422,8 +444,18 @@ fn matches_printed(
     };
     let printed_colors =
         || keywords().define_colors(front.colors.union(back.map_or(Colors::NONE, |f| f.colors)));
-    let passes =
-        |subfilter: &Filter| matches_printed(subfilter, front, back, owner, words, x, x_paid);
+    let passes = |subfilter: &Filter| {
+        matches_printed(
+            subfilter,
+            front,
+            back,
+            double_faced,
+            owner,
+            words,
+            x,
+            x_paid,
+        )
+    };
     match *filter {
         // A card read on its own has no controller but its owner.
         Filter::Any | Filter::OwnedByController => true,
@@ -457,6 +489,11 @@ fn matches_printed(
         Filter::SharesColorWithThis => {
             u32::from(printed_colors().0) & x != 0
         }
+        // X is the card types to share one of (see CR 205.2b).
+        Filter::SharesCardTypeWith(_) => {
+            let types = front.types.union(back.map_or(Types::NONE, |f| f.types));
+            u32::from(types.0) & x != 0
+        }
         Filter::Whose(players) | Filter::Owned(players) => is_for(players, owner, owner),
         Filter::Stat { stat, cmp, value } => {
             let have = match stat {
@@ -480,6 +517,7 @@ fn matches_printed(
         Filter::HasFlashback => combined::prints_flashback(front),
         Filter::HasDisguise => combined::prints_disguise(front),
         Filter::HasAdventure => front.has_adventure,
+        Filter::DoubleFaced => double_faced,
         Filter::Modal => combined::is_modal(front) || back.is_some_and(combined::is_modal),
         Filter::NoAbilities => no_abilities::prints_none(front) && back.is_none_or(no_abilities::prints_none),
         Filter::HasActivatedAbility => {
@@ -499,6 +537,7 @@ fn matches_printed(
         Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_)
+        | Filter::ProtectedBy(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -511,6 +550,7 @@ fn matches_printed(
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped
@@ -531,6 +571,7 @@ fn matches_printed(
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Transformed
         | Filter::Nameless
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
@@ -569,6 +610,7 @@ pub fn object_as_x<L: Layout>(source: crate::object::ObjectRef<L>) -> u32 {
 pub(crate) fn reads_players_of(def: &CardDef) -> bool {
     let mut read = true;
     let mut bound_casting_player = false;
+    let mut that_player = 0;
     def.filters(&mut |filter| {
         // The walk visits this comparison before its amount. The supported land count
         // contains one controller filter, which the casting rule reads for the caster.
@@ -581,6 +623,13 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
             bound_casting_player = amount.counts_casters_lands();
         } else if let Filter::AttackingPlayer(players) = filter {
             read &= reads(players);
+        } else if let Filter::ProtectedBy(players) = filter {
+            that_player += usize::from(**players == Players::ThatPlayer);
+            read &= reads(players) || **players == Players::ThatPlayer;
+        } else if !bound_casting_player
+            && let Filter::Whose(Players::ThatPlayer) | Filter::Owned(Players::ThatPlayer) = filter
+        {
+            that_player += 1;
         } else if let Filter::Whose(players) | Filter::Owned(players) = filter {
             read &= std::mem::take(&mut bound_casting_player)
                 || reads(players)
@@ -593,7 +642,31 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
                 );
         }
     });
-    read
+    read && (that_player == 0 || that_player == that_player_in_targets(def))
+}
+
+/// How many filters of the targets of `def`'s triggered abilities name "that player"
+/// ([`Filter::reads_carried_player`]). Choosing and checking those targets passes the player the
+/// ability carries, and no other reader of a filter does.
+fn that_player_in_targets(def: &CardDef) -> usize {
+    let mut found = 0;
+    let abilities = (def.faces.iter()).flat_map(|face| face.abilities.iter().chain(face.grants));
+    for ability in abilities.filter(|ability| ability.trigger().is_some()) {
+        let modes = (ability.modes().into_iter()).flat_map(|modal| modal.modes.iter());
+        for spec in (ability.targets().iter()).chain(modes.flat_map(|mode| mode.targets.iter())) {
+            spec.filter.walk(&mut |node| {
+                found += usize::from(matches!(
+                    node,
+                    vellum_card::Node::Filter(
+                        Filter::Whose(Players::ThatPlayer)
+                            | Filter::Owned(Players::ThatPlayer)
+                            | Filter::ProtectedBy(Players::ThatPlayer)
+                    )
+                ));
+            });
+        }
+    }
+    found
 }
 
 /// Whether `filter` is itself a comparison "equal to" an amount ([`StatValue::Amount`]), as
@@ -635,6 +708,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_)
+        | Filter::ProtectedBy(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -647,6 +721,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
@@ -655,6 +730,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::ChosenNumberIs(_)
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
@@ -670,11 +746,13 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Transformed
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasAdventure
+        | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn

@@ -57,6 +57,12 @@ impl Ctx {
                     let said = " spell with equal or lesser mana value from ";
                     cast.replacen(" spell from ", said, 1)
                 }
+                // "A spell with lesser mana value that shares a card type with it from your hand".
+                Some(Amount::ManaValue(Objects::TriggeredOn))
+                    if matches!(card, Objects::InZoneOf { .. }) && cast.contains(" spell ") =>
+                {
+                    cast.replacen(" spell ", " spell with lesser mana value ", 1)
+                }
                 Some(below) => {
                     let limit = c.amount(below);
                     format!("{cast} if the spell's mana value is less than {limit}")

@@ -199,6 +199,10 @@ impl<L: Layout> Scene<'_, L> {
         match filter {
             Filter::SameNameAs(others) => self.shares_a_name(slot, *others),
             Filter::OneOf(objects) => self.objects(*objects).contains(slot),
+            Filter::SharesCardTypeWith(others) => {
+                let x = self.types_among(*others);
+                filter.matches_x(self.s, self.t, slot, self.you(), words, x)
+            }
             Filter::AttachedTo(objects) => self.is_attached_to(*objects, slot),
             Filter::InCombatWith(side, objects) => self.is_in_combat_with(side, *objects, slot),
             // "It" is the ability's source, even one that has left (see CR 113.7a).
@@ -258,6 +262,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
+            | Filter::ActivatedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token
@@ -275,11 +280,13 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
+            | Filter::Transformed
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
             | Filter::HasAdventure
+            | Filter::DoubleFaced
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::DealtDamageByThisThisTurn
@@ -299,6 +306,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::AttackingPlayer(_)
+            | Filter::ProtectedBy(_)
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked) => other.matches_x(
@@ -344,6 +352,27 @@ impl<L: Layout> Scene<'_, L> {
         (self.registers.chosen)
             .and_then(|value| value.card_name(self.t))
             .is_some_and(|name| self.s.has_name(self.t, slot, name))
+    }
+
+    /// The card types that one or more of the objects `named` names have, as the bits a
+    /// [`Filter::SharesCardTypeWith`] reads of X. The spell the ability triggered on is read as it
+    /// is on the stack or as it last was there (see [CR 608.2h]): "if it's no longer in that zone
+    /// ... the effect uses the object's last known information."
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn types_among(&self, named: Objects) -> u32 {
+        if named == Objects::TriggeredOn
+            && let Some(object) = self.subject.info.object
+            && self.s.spell(object).is_none()
+            && let Some(known) = self.s.departed_spell(object)
+        {
+            return u32::from(known.types.0);
+        }
+        (self.objects(named)).fold(0, |types, slot| {
+            types | u32::from(self.s.types(self.t, slot).0)
+        })
     }
 
     /// Whether the object in `slot` has a name in common with one of the objects `others`

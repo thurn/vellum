@@ -602,6 +602,8 @@ impl<L: Layout> State<L> {
             self.has_subtype_without_reach(t, slot, word.read(words))
         } else if matches!(filter, Filter::HasAdventure) {
             self.has_adventure(t, slot)
+        } else if matches!(filter, Filter::DoubleFaced) {
+            self.is_double_faced(t, slot)
         } else if matches!(filter, Filter::Historic) {
             (Filter::HISTORIC_PARTS.iter()).any(|&part| self.passes_printed(t, slot, part, words))
         } else if let Filter::Not(filter) = filter {

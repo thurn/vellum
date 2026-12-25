@@ -535,6 +535,7 @@ fn combine(
 
 /// Starting objects have no text changes or X in a resolving ability. The board
 /// fixtures do not start with a stolen card or an object already attached.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(in crate::derive) fn printed(
     filter: Filter,
     permanent: Permanent,
@@ -565,6 +566,7 @@ pub(in crate::derive) fn printed(
         Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_)
+        | Filter::ProtectedBy(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -577,6 +579,7 @@ pub(in crate::derive) fn printed(
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         // A position starts with no permission to cast an exiled card.
@@ -585,6 +588,7 @@ pub(in crate::derive) fn printed(
         | Filter::Suspected
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Transformed
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
@@ -607,6 +611,12 @@ pub(in crate::derive) fn printed(
             .iter()
             .any(|option| matches!(option, CastingOption::Warp { .. })),
         Filter::HasAdventure => face.has_adventure,
+        Filter::DoubleFaced => {
+            !permanent.token
+                && CARDS
+                    .get(permanent.card)
+                    .is_some_and(|card| card.shape.is_double_faced())
+        }
         Filter::Named(name) => face.name == name,
         Filter::Stat {
             stat,
@@ -632,6 +642,7 @@ pub(in crate::derive) fn printed(
         | Filter::GreatestOfController(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)

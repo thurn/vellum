@@ -1,0 +1,70 @@
+//! What a condition or a tally of the turn needs a game to keep.
+//!
+//! Implements: none. Names the capabilities that readers of the turn's history need.
+
+use vellum_card::{Condition, Span, Tally};
+
+use super::{Capabilities, Capability};
+use crate::trackers::{Count, TurnFlag};
+
+/// The facts a condition about what happened earlier in the turn needs a game to keep: the spells
+/// a player cast, or the combat damage one was dealt or that one dealt. None for any other condition.
+pub(super) fn facts_of_the_turn(condition: &Condition) -> Capabilities {
+    if matches!(condition, Condition::PutCounterThisTurn(..)) {
+        return Capability::LorePutBy.bit();
+    }
+    if matches!(condition, Condition::CrewedThisTurnBy(_)) {
+        return Capability::ReadsCrewerKinds.bit();
+    }
+    if matches!(condition, Condition::CastSpellOfColor(..)) {
+        Capability::SpellColorsCast.bit()
+    } else if matches!(
+        condition,
+        Condition::CastSpellThisTurn(..) | Condition::FirstCastThisTurn { .. }
+    ) {
+        Capability::TracksSpellCasts.bit()
+    } else if matches!(
+        condition,
+        Condition::DealtCombatDamageBy { .. } | Condition::DealtCombatDamageWith { .. }
+    ) {
+        Capability::CombatDamageDealt.bit()
+    } else {
+        Capabilities::NONE
+    }
+}
+
+/// What reading `tally` of `span` needs a game to keep, besides its place
+/// ([`super::facts::tallies_read`]): the flag of a kind kept as yes or no, the game's spells for
+/// [`Span::ThisGame`], and for the five counts kept before places were the capability that
+/// keeps each at its own place, so a game that reads only those keeps the layout it had.
+pub(super) fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
+    if tally.is_flag() {
+        return TurnFlag::of_tally(tally)
+            .map_or(Capabilities::NONE, |flag| flag.capability().bit());
+    }
+    if span == Span::ThisGame {
+        return Capability::SpellsCastThisGame.bit();
+    }
+    if matches!(
+        tally,
+        Tally::SpellsCastFromHand | Tally::SpellsCastMatching(_) | Tally::InstantsAndSorceriesCast
+    ) {
+        return Capability::TracksSpellCasts.bit();
+    }
+    if tally == Tally::CombatDamageTaken {
+        return Capability::CombatDamageDealt.bit();
+    }
+    if matches!(tally, Tally::NoncombatDamage(_)) {
+        return Capability::NoncombatDamageByColor.bit();
+    }
+    if tally == Tally::DamageSources {
+        return Capability::RecordsDamageSources.bit();
+    }
+    // A creature that attacked earlier in the turn is told by its tracker.
+    if tally == Tally::CreaturesAttacked {
+        return Capability::AttackedThisTurn.bit();
+    }
+    Count::of_tally(tally)
+        .and_then(Count::capability)
+        .map_or(Capabilities::NONE, Capability::bit)
+}

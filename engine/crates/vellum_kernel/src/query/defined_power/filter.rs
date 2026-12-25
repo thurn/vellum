@@ -7,9 +7,10 @@ use vellum_card::{Filter, Players};
 /// Whether `filter` reads `you` (through a player reference other than `EachPlayer`).
 pub(super) fn depends_on_you(filter: Filter) -> bool {
     match filter {
-        Filter::Whose(p) | Filter::Owned(p) | Filter::AttackingPlayer(p) => {
-            !matches!(p, Players::EachPlayer)
-        }
+        Filter::Whose(p)
+        | Filter::Owned(p)
+        | Filter::AttackingPlayer(p)
+        | Filter::ProtectedBy(p) => !matches!(p, Players::EachPlayer),
         Filter::Not(f) | Filter::SharesNameWithAnother(f) | Filter::EquippedWith(f) => {
             depends_on_you(*f)
         }
@@ -43,6 +44,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
@@ -60,11 +62,13 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Transformed
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasAdventure
+        | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
@@ -79,6 +83,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::HasNonManaActivatedAbility
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)

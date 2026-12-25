@@ -148,13 +148,25 @@ impl Ctx {
         Some(format!("the modified {noun} was sacrificed"))
     }
 
-    /// The damage an object dealt or was dealt: "that creature was dealt damage this turn", "this
+    /// Who protects a battle, whether a permanent was activated, and the damage an object dealt or
+    /// was dealt: "that creature was dealt damage this turn", "this
     /// creature has dealt damage", "it dealt damage this turn".
     fn said_of_damage(&mut self, objects: Objects, filter: Filter) -> Option<String> {
+        // "If an opponent protects it".
+        if let Filter::ProtectedBy(players) = filter {
+            let who = match *players {
+                crate::Players::You => "you protect".to_owned(),
+                crate::Players::EachOpponent => "an opponent protects".to_owned(),
+                crate::Players::EachPlayer => "a player protects".to_owned(),
+                other => format!("{} protects", self.player(other)),
+            };
+            return Some(format!("{who} {}", self.objects(objects)));
+        }
         let said = match filter {
             Filter::DealtDamageThisTurn => "was dealt damage this turn",
             Filter::HasDealtDamage => "has dealt damage",
             Filter::DealtDamageAsSourceThisTurn => "dealt damage this turn",
+            Filter::ActivatedThisTurn => "was activated this turn",
             _ => return None,
         };
         Some(format!("{} {said}", self.objects(objects)))

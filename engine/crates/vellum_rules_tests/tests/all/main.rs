@@ -17,6 +17,7 @@
 mod abilities_away;
 mod ability_removal;
 mod act_triggers;
+mod activated_and_transformed;
 mod activation_costs;
 mod activation_limits;
 mod activation_locks;

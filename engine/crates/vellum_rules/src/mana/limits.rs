@@ -4,7 +4,7 @@
 //! Implements: none. Reads for the mana solver the limits the casting module implements.
 
 use crate::card::{
-    Ability, AbilityKind, Act, CostAction, INTRINSIC_MANA, Limit, ObjectAbility, Words,
+    Ability, AbilityKind, Act, CostAction, INTRINSIC_MANA, Limit, ObjectAbility, Types, Words,
 };
 use crate::continuous::ability_cost::is_raised;
 use crate::continuous::rule_change;
@@ -14,9 +14,8 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::EventKind;
 use crate::state::State;
-#[cfg(doc)]
-use crate::table::Capability;
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
+use vellum_kernel::memos::ObjectMarks;
 
 /// Whether `player` may activate a mana ability of the permanent in `slot` now (see
 /// [CR 602.5](https://yawgatog.com/resources/magic-rules/#R6025)): "A player can't begin to
@@ -170,6 +169,24 @@ impl ExhaustUse {
     }
 }
 
+/// Records that a mana ability of the planeswalker in `slot` was activated, in a game with a card
+/// that asks ([`vellum_card::Filter::ActivatedThisTurn`]). Any other permanent is left out, since a
+/// land is tapped for mana every turn and no card asks it of one.
+#[inline]
+pub(super) fn note_activated<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Result<(), Full> {
+    if t.can(Capability::ReadsActivated)
+        && s.object(slot).on_battlefield()
+        && s.types(t, slot).intersects(Types::PLANESWALKER)
+    {
+        s.mark(slot, ObjectMarks::ACTIVATED_THIS_TURN)?;
+    }
+    Ok(())
+}
+
 /// Records that `ability` of the permanent in `slot`, if it is a mana ability with an activation
 /// limit, began to be activated, so it is not activated again (see [CR 702.177a]): "Activate only
 /// once.", or not again this turn. An exhaust ability is counted, and abilities trigger on its
@@ -184,6 +201,7 @@ pub(super) fn mark_used<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
 ) -> Result<(), Full> {
+    note_activated(s, t, slot)?;
     let limit = s.activation_limit(t, ability, a);
     if limit == Limit::None {
         return Ok(());
