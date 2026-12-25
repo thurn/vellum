@@ -268,7 +268,7 @@ EFFECT_CHOICES.readers[EFFECT_CHOICES.readers.index(b14_choices.choice)] = (
 TARGETS.readers["TrackedSet"] = those_targets(TARGETS.reader("TrackedSet"))
 # Before `distinct_chain`, which refuses a link with its own counts.
 FOLDS.readers.insert(0, up_to_one_chain)
-b13_modal.mode_count = up_to_modes(b13_modal.mode_count)
+setattr(b13_modal, "mode_count", up_to_modes(b13_modal.mode_count))
 MODAL_ABILITIES.readers["modal"] = mode_targets(MODAL_ABILITIES.reader("modal"))
 # `Effect::SwitchPt` switches every object it is given.
 TARGET_SETS.register("SwitchPT", b13_multi.counted)
