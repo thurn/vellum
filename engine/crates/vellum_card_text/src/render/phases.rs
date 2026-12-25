@@ -604,6 +604,12 @@ fn emblem_text(emblem: &'static CardDef) -> String {
     sentences.join(" ")
 }
 
+/// Whether `trigger` is "whenever you attack this turn", a delayed trigger with a duration, which
+/// carries what the effect that made it names and not the attackers.
+pub(super) fn attacks_later(trigger: &crate::Trigger) -> bool {
+    trigger.until.is_some() && matches!(trigger.event, TriggerEvent::PlayerAttacks(_))
+}
+
 #[cfg(test)]
 mod tests {
     use crate::continuous::{Duration, Modification};
@@ -641,10 +647,4 @@ mod tests {
              control, it gets -1/-0 until end of turn."
         );
     }
-}
-
-/// Whether `trigger` is "whenever you attack this turn", a delayed trigger with a duration, which
-/// carries what the effect that made it names and not the attackers.
-pub(super) fn attacks_later(trigger: &crate::Trigger) -> bool {
-    trigger.until.is_some() && matches!(trigger.event, TriggerEvent::PlayerAttacks(_))
 }
