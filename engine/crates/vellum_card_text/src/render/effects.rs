@@ -26,6 +26,12 @@ mod unless;
 mod values;
 
 impl Ctx {
+    /// "Exile them, then meld them into [result]".
+    fn meld_text(&self) -> String {
+        let into = self.meld.map_or("[its meld result]", |(_, into)| into);
+        format!("exile them, then meld them into {into}")
+    }
+
     #[allow(clippy::too_many_lines)] // One exhaustive match, a line or two per instruction.
     pub(super) fn effect_clauses(&mut self, effect: &Effect) -> Vec<String> {
         match *effect {
@@ -185,10 +191,11 @@ impl Ctx {
             }
             Effect::Transform(objects) => vec![self.acts(("transform", "transforms"), objects, "")],
             // "Them" are this object and its partner, which the ability's condition named.
-            Effect::Meld(_) => vec![format!(
-                "exile them, then meld them into {}",
-                self.meld.map_or("[its meld result]", |(_, into)| into)
-            )],
+            Effect::Meld(_) => vec![self.meld_text()],
+            Effect::MeldAttacking(_) => vec![
+                self.meld_text(),
+                "it enters tapped and attacking".to_owned(),
+            ],
             Effect::Flip(objects) => vec![self.acts(("flip", "flips"), objects, "")],
             Effect::TurnFaceUp(objects) => {
                 vec![self.acts(("turn", "turns"), objects, " face up")]

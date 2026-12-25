@@ -132,6 +132,7 @@ impl Ctx {
                     let controls = format!(" {} controls", c.player(player));
                     if let Some(permanents) = among_said.strip_suffix(&controls) {
                         let n = super::super::words::number(n);
+                        let permanents = permanents.strip_prefix("all ").unwrap_or(permanents);
                         return format!("{n} {permanents} they control");
                     }
                 }

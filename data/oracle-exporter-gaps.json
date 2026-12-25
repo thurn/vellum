@@ -5768,5 +5768,95 @@
     "scenario": "generated 14: activate ability 0 after blockers from hand",
     "failure": "Missing TARGET def for turn 1, step COMBAT_DAMAGE, PlayerA",
     "gap": "The scenario ends in the declare blockers step, but XMage's test plays on into combat damage, where Coiling Stalker's trigger asks for a target. The scenario has no answer for a decision after its last step. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hostile Negotiations",
+    "scenario": "Hostile Negotiations: a short library leaves the second pile empty",
+    "gap": "The harness has no answer for the two-pile choices over face-down exiled piles (Vellum's \"exiled-piles\" prompt), so it cannot drive the oracle past the spell."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hostile Negotiations",
+    "scenario": "Hostile Negotiations: the opponent takes the face-down pile for you",
+    "gap": "The harness has no answer for the two-pile choices over face-down exiled piles (Vellum's \"exiled-piles\" prompt), so it cannot drive the oracle past the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Hostile Negotiations",
+    "scenario": "Hostile Negotiations: a short library leaves the second pile empty",
+    "gap": "The harness has no answer for the two-pile choices over face-down exiled piles (Vellum's \"exiled-piles\" prompt), so it cannot drive the oracle past the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Hostile Negotiations",
+    "scenario": "Hostile Negotiations: the opponent takes the face-down pile for you",
+    "gap": "The harness has no answer for the two-pile choices over face-down exiled piles (Vellum's \"exiled-piles\" prompt), so it cannot drive the oracle past the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Hostile Negotiations",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The harness has no answer for the two-pile choices over face-down exiled piles (Vellum's \"exiled-piles\" prompt), so it cannot drive the oracle past the spell."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kayla's Reconstruction",
+    "scenario": "Kayla's Reconstruction: X of 0 takes nothing",
+    "gap": "The harness does not script a look whose number of cards to take is X, so the oracle's choice of cards gets no answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kayla's Reconstruction",
+    "scenario": "Kayla's Reconstruction: X of 2 takes no third card",
+    "gap": "The harness does not script a look whose number of cards to take is X, so the oracle's choice of cards gets no answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kayla's Reconstruction",
+    "scenario": "generated 47: take the last of 7 cards looked at from hand",
+    "gap": "The harness does not script a look whose number of cards to take is X, so the oracle's choice of cards gets no answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kayla's Reconstruction",
+    "scenario": "Kayla's Reconstruction: X of 2 takes no third card",
+    "gap": "The harness does not script a look whose number of cards to take is X, so the oracle's choice of cards gets no answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mishra, Claimed by Gix",
+    "scenario": "Mishra, Claimed by Gix: melds with the Dragon Engine and enters attacking",
+    "gap": "The harness does not script the choice of what a permanent melded onto the battlefield attacks, or the oracle's triggered choose-three of the melded Mishra, so the script falls out of step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mishra, Claimed by Gix",
+    "scenario": "Mishra, Claimed by Gix: the melded Mishra may attack a planeswalker",
+    "gap": "The harness does not script the choice of what a permanent melded onto the battlefield attacks, or the oracle's triggered choose-three of the melded Mishra, so the script falls out of step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Mishra, Claimed by Gix",
+    "scenario": "Mishra, Claimed by Gix: the melded Mishra may attack a planeswalker",
+    "gap": "The harness does not script the choice of what a permanent melded onto the battlefield attacks, or the oracle's triggered choose-three of the melded Mishra, so the script falls out of step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Urza's Sylex",
+    "scenario": "Urza's Sylex: each player keeps six lands and nothing else",
+    "gap": "The harness does not script each player choosing six lands to keep as one forced multi-object choice, so the recorded answers fall out of step with the oracle's."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Urza's Sylex",
+    "scenario": "generated 28: activate ability 0 on the battlefield with regeneration shields with names apart",
+    "gap": "The harness does not script each player choosing six lands to keep as one forced multi-object choice, so the recorded answers fall out of step with the oracle's."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Urza's Sylex",
+    "scenario": "generated 6: spend one mana after ability 0 on the battlefield",
+    "gap": "The harness does not script each player choosing six lands to keep as one forced multi-object choice, so the recorded answers fall out of step with the oracle's."
   }
 ]

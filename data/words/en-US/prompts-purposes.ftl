@@ -552,9 +552,11 @@ prompt-separate =
 # Arena: QPaMM489gGE 1:01:24 ("Select a pile", over "Choose a pile.", with "Pile 1" and "Pile 2"
 # under the two piles and a "Choose" button under each). The first is the face-down pile,
 # where one lies face down.
+# `.face-up` is composed, for picking which of two face-down piles to turn face up.
 prompt-choose-pile =
     .title = Select a pile
     .subtitle = Choose a pile.
+    .face-up = Choose a pile to turn face up.
     .first = Pile 1
     .second = Pile 2
     .confirm = Choose

@@ -663,6 +663,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::ReturnTransformedAttached(_)
         | Effect::Transform(_)
         | Effect::Meld(_)
+        | Effect::MeldAttacking(_)
         | Effect::Flip(_)
         | Effect::TurnFaceUp(_)
         | Effect::TurnFaceDown(_)

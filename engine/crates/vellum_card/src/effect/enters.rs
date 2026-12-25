@@ -150,6 +150,7 @@ impl Effect {
             | Effect::ReturnTransformed { .. }
             | Effect::ReturnTransformedAttached(_)
             | Effect::Meld(_)
+            | Effect::MeldAttacking(_)
             | Effect::CreateCopies { .. }
             // A subgame or a restarted game plays out whatever its cards do.
             | Effect::Subgame

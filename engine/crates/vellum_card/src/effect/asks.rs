@@ -104,6 +104,8 @@ impl Effect {
             | Effect::PutBack { .. }
             | Effect::PutAnyOnBottom { .. }
             | Effect::Dig { .. }
+            // What the melded permanent attacks (see CR 508.4).
+            | Effect::MeldAttacking(_)
             | Effect::Fateseal { .. }
             | Effect::Wish { .. }
             | Effect::Bring(_)
@@ -407,6 +409,7 @@ impl Effect {
             | Effect::ReturnTransformedAttached(_)
             | Effect::Transform(_)
             | Effect::Meld(_)
+            | Effect::MeldAttacking(_)
             | Effect::Flip(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)

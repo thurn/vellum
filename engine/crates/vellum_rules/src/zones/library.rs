@@ -302,6 +302,17 @@ pub fn dig<L: Layout>(
                 run, player, looked, top_count, rest_place, choose, may_enter,
             )?;
         }
+        Taken::ChooseAmount(&choose, &amount) => {
+            // 255 is "any number of", which a count this large is in any library.
+            let count = run.scene().count_amount(amount)?;
+            let count = u8::try_from(count).unwrap_or(u8::MAX);
+            if count > 0 {
+                let choose = Choose { count, ..choose };
+                taken = put::choose_from_look(
+                    run, player, looked, top_count, rest_place, choose, may_enter,
+                )?;
+            }
+        }
         Taken::ChooseRevealed(&choose) => {
             revealed::reveal_dig(run.resolving().0, player, looked)?;
             taken = put::choose_from_look(
@@ -355,7 +366,8 @@ pub fn dig<L: Layout>(
         | Taken::FaceDownPile { .. }
         | Taken::RevealedPiles { .. }
         | Taken::SeparatedBy { .. }
-        | Taken::OpponentSeparatesPiles => {
+        | Taken::OpponentSeparatesPiles
+        | Taken::ExiledPiles { .. } => {
             unreachable!("dig_instruction resolves the count, or asks another player too")
         }
     }
@@ -780,6 +792,9 @@ pub(crate) fn dig_instruction<L: Layout>(
     }
     if let Taken::FaceDownPile { chooser } = take {
         return separate::instruction(run, players, look, *chooser);
+    }
+    if let Taken::ExiledPiles { chooser } = take {
+        return separate::instruction_exiled(run, players, look, *chooser);
     }
     if let Taken::SeparatedBy { separator } = take {
         return separate::instruction_separated_by(run, players, look, *separator);

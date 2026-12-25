@@ -3,6 +3,7 @@
 
 use vellum_engine::card::{ManaCost, Measure, ModeIx, ModePicks, Part, Place, Prompt, Purpose};
 use vellum_engine::filter::Evaluate as _;
+use vellum_engine::memos::LinkKind;
 use vellum_engine::{
     Choice, Decision, DecisionKind, GameTable, Layout, Observation, Opt, Seat, State, Zone,
 };
@@ -200,7 +201,9 @@ fn show_answers<L: Layout>(
         | Purpose::ChooseKeyword
         | Purpose::Anchor
         | Purpose::ReadAhead => show_choices(view, t, obs, d),
-        Purpose::ChoosePile | Purpose::ChooseRevealedPile => show_piles(view, t, obs, d),
+        Purpose::ChoosePile | Purpose::ChooseRevealedPile | Purpose::ExiledPiles => {
+            show_piles(view, t, obs, d);
+        }
         Purpose::Modes => show_modes(view, t, obs, d, holes),
         Purpose::DivideDamage | Purpose::DistributeCounters => show_division(view, obs, d),
         _ => {}
@@ -317,8 +320,10 @@ fn show_piles<L: Layout>(
     let Some(controller) = obs.resolving_controller() else {
         return;
     };
+    let exiled = d.prompt.purpose == Purpose::ExiledPiles;
     let up = match d.prompt.separated_permanents_of() {
         Some(player) => slots(separated_permanents(t, obs, d, (controller, player))),
+        None if exiled => slots(other_exiled_pile(obs, d)),
         None => slots(
             (obs.shown().library_cards_from_top(controller))
                 .take(usize::from(d.prompt.count))
@@ -339,13 +344,30 @@ fn show_piles<L: Layout>(
             pile(
                 crate::prompt::wording::pile_option(0),
                 view.about.clone(),
-                d.prompt.purpose == Purpose::ChoosePile,
+                d.prompt.purpose == Purpose::ChoosePile
+                    || (exiled && d.prompt.part == Part::Second),
             ),
             pile(crate::prompt::wording::pile_option(1), up, false),
         ],
         selection: None,
         displays: Vec::new(),
     };
+}
+
+/// The cards exiled with what is resolving, but those the question is about: the other pile of
+/// two exiled face down ([`Purpose::ExiledPiles`]).
+fn other_exiled_pile<L: Layout>(obs: Observation<'_, L>, d: &Decision<L>) -> Vec<L::Slot> {
+    let linked = obs
+        .resolving_entry()
+        .and_then(vellum_engine::state::StackEntry::object)
+        .map_or_else(Default::default, |source| {
+            obs.shown().linked(LinkKind::ExiledWith, source)
+        });
+    let other = linked.filter(|slot| !d.about.contains(slot));
+    other.fold(Vec::new(), |mut slots, slot| {
+        slots.push(slot);
+        slots
+    })
 }
 
 /// The permanents of `player` in the second of two piles that the ability `controller` controls had

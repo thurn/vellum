@@ -401,7 +401,9 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
             count: u8::MAX,
             to: PutTo::Hand { .. },
             ..
-        }) => amount(look),
+        })
+        // `look` is the size of one of the two piles.
+        | Taken::ExiledPiles { .. } => amount(look),
         // A card manifested or cloaked is a creature in play, which counts as one card, as
         // manifest dread's does.
         Taken::Choose(&Choose {
@@ -451,6 +453,7 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         | Taken::MayCastFreeBelow(_)
         | Taken::FaceDown(_)
         | Taken::Choose(_)
+        | Taken::ChooseAmount(..)
         | Taken::ChooseLooked(_)
         | Taken::ChooseRevealed(_)
         | Taken::OneOfEach(..)

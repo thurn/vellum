@@ -68,6 +68,9 @@ impl Ctx {
         if let Taken::SeparatedBy { separator } = take {
             return self.dig_separated_by(look, *separator);
         }
+        if let Taken::ExiledPiles { chooser } = take {
+            return self.dig_exiled_piles(player, look, *chooser);
+        }
         if let Taken::ChooseRevealed(&choose) = take
             && choose.to == PutTo::BattlefieldLandsTapped
         {
@@ -184,6 +187,7 @@ impl Ctx {
                 return self.dig_offered(player, looks, choose, rest);
             }
             Taken::Choose(&choose) => self.dig_choose(player, choose),
+            Taken::ChooseAmount(&choose, &amount) => self.dig_choose_amount(player, choose, amount),
             // "Put any number of Dinosaur creature cards from among them onto the battlefield
             // and the rest on the bottom of your library in a random order": any number is
             // already a choice, and one sentence moves every card.
@@ -243,6 +247,7 @@ impl Ctx {
             Taken::Alternate { .. } => unreachable!("worded by `dig_alternate`"),
             Taken::SeparatedBy { .. } => unreachable!("worded by `dig_separated_by`"),
             Taken::OpponentSeparatesPiles => unreachable!("worded by `dig_opponent_separates`"),
+            Taken::ExiledPiles { .. } => unreachable!("worded by `dig_exiled_piles`"),
             Taken::FaceDownPile { .. } | Taken::RevealedPiles { .. } => {
                 unreachable!("worded by `dig_piles`")
             }
@@ -337,6 +342,30 @@ impl Ctx {
         };
         vec![
             separates,
+            picks.to_owned(),
+            "put that pile into your hand and the other into your graveyard".to_owned(),
+        ]
+    }
+
+    /// "Exile the top three cards of your library in a face-down pile, then exile the top three
+    /// cards of your library in another face-down pile. Look at the cards in each pile, then
+    /// turn a pile of your choice face up. An opponent chooses one of those piles. Put that pile
+    /// into your hand and the other into your graveyard."
+    fn dig_exiled_piles(&mut self, player: Players, look: Amount, chooser: Players) -> Vec<String> {
+        let first = self.clause(player, ("exile", "exiles"), |c| {
+            format!("{} in a face-down pile", c.top_cards(player, look))
+        });
+        let second = self.clause(player, ("exile", "exiles"), |c| {
+            format!("{} in another face-down pile", c.top_cards(player, look))
+        });
+        let picks = if chooser == Players::You {
+            "you choose one of those piles"
+        } else {
+            "an opponent chooses one of those piles"
+        };
+        vec![
+            format!("{first}, then {second}"),
+            "look at the cards in each pile, then turn a pile of your choice face up".to_owned(),
             picks.to_owned(),
             "put that pile into your hand and the other into your graveyard".to_owned(),
         ]

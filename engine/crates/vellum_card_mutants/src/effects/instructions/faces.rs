@@ -21,7 +21,7 @@ pub(super) fn turned(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)
     } else if let Effect::TurnFaceDown(o) = *effect {
         add(Kind::EffectObjects, "turn up".into(), Effect::TurnFaceUp(o));
         objects_of(o, Effect::TurnFaceDown, add);
-    } else if let Effect::Meld(_) = *effect {
+    } else if let Effect::Meld(_) | Effect::MeldAttacking(_) = *effect {
         let exile = Effect::Exile(Objects::This);
         add(Kind::EffectObjects, "exile only this".into(), exile);
     }

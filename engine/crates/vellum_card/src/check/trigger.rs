@@ -236,8 +236,8 @@ pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
 }
 
 /// Whether a trigger on cards put into exile is one `vellum_rules`' look-back matcher reads: about
-/// the cards of one event together, as they leave a library, a graveyard or the battlefield. Only a
-/// library or a graveyard is "yours". True of every other trigger.
+/// the cards of one event together, as they leave a library, a graveyard or the battlefield, or
+/// about the permanent itself as it leaves the battlefield. Only a library or a graveyard is "yours". True of every other trigger.
 const fn exiles_looked_back_on(trigger: &crate::Trigger) -> bool {
     const LOOKED_BACK: ZoneSet = ZoneSet::BATTLEFIELD
         .union(ZoneSet::GRAVEYARD)
@@ -245,7 +245,10 @@ const fn exiles_looked_back_on(trigger: &crate::Trigger) -> bool {
     if let TriggerEvent::PutIntoExile { from }
     | TriggerEvent::PermanentOrCardPutIntoExile { from } = trigger.event
     {
-        trigger.batched
+        // Or about this permanent alone as it leaves the battlefield, "when this is put into
+        // exile from the battlefield" (Urza's Sylex).
+        (trigger.batched
+            || matches!(trigger.subject, Subject::This) && ZoneSet::BATTLEFIELD.includes(from))
             && !from.is_empty()
             && LOOKED_BACK.includes(from)
             && (matches!(trigger.whose, crate::Players::EachPlayer)

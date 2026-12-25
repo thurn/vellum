@@ -94,6 +94,23 @@ impl Ctx {
     /// may put a land card from among them onto the battlefield tapped", "exile any number of
     /// them".
     pub(in crate::render) fn dig_choose(&mut self, player: Players, choose: Choose) -> String {
+        self.dig_choose_up_to(player, choose, None)
+    }
+
+    /// [`Self::dig_choose`] of at most `amount` cards: "up to X artifact and/or creature cards".
+    pub(in crate::render) fn dig_choose_amount(
+        &mut self,
+        player: Players,
+        choose: Choose,
+        amount: Amount,
+    ) -> String {
+        // Two, so the words are plural.
+        let choose = Choose { count: 2, ..choose };
+        let amount = self.amount(amount);
+        self.dig_choose_up_to(player, choose, Some(&amount))
+    }
+
+    fn dig_choose_up_to(&mut self, player: Players, choose: Choose, most: Option<&str>) -> String {
         let kind = Kind::Card(None);
         let one_at_most = choose.count == 1 && choose.up_to;
         if one_at_most {
@@ -117,7 +134,10 @@ impl Ctx {
                 match (choose.count, choose.up_to) {
                     (u8::MAX, _) => "any number of them".to_owned(),
                     (1, _) => "one of them".to_owned(),
-                    (n, true) => format!("up to {} of them", number(n)),
+                    (n, true) => {
+                        let most = most.map_or_else(|| number(n), str::to_owned);
+                        format!("up to {most} of them")
+                    }
                     (n, false) => format!("{} of them", number(n)),
                 }
             } else {
@@ -125,7 +145,10 @@ impl Ctx {
                 let cards = match (choose.count, choose.up_to) {
                     (u8::MAX, _) => format!("any number of {}", noun.plural(kind)),
                     (1, _) => noun.indefinite(kind),
-                    (n, true) => format!("up to {} {}", number(n), noun.plural(kind)),
+                    (n, true) => {
+                        let most = most.map_or_else(|| number(n), str::to_owned);
+                        format!("up to {most} {}", noun.plural(kind))
+                    }
                     (n, false) => format!("{} {}", number(n), noun.plural(kind)),
                 };
                 let different = match choose.different {

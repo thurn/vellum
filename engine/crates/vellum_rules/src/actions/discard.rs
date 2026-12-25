@@ -238,6 +238,16 @@ pub(crate) fn instruction<L: Layout>(
     players: Players,
     count: Amount,
 ) -> Result<Outcome<L>, Stop> {
+    let outcome = move_cards(run, players, count)?;
+    run.note_discarded(&outcome);
+    Ok(outcome)
+}
+
+fn move_cards<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    count: Amount,
+) -> Result<Outcome<L>, Stop> {
     // Discarding the whole hand requires no choice. Move all the cards together
     // (see CR 701.9a), even in a layout that can hold more than 255 cards.
     if players == Players::You
@@ -349,6 +359,15 @@ pub(crate) fn named_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     cards: Objects,
 ) -> Result<Outcome<L>, Stop> {
+    let outcome = named_move_cards(run, cards)?;
+    run.note_discarded(&outcome);
+    Ok(outcome)
+}
+
+fn named_move_cards<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    cards: Objects,
+) -> Result<Outcome<L>, Stop> {
     let state = run.state();
     let cards = run.scene().objects(cards) & state.in_zone(Zone::Hand);
     let discarded = cards.filter(|slot| state.card_in(state.object_ref(slot), Hand).is_some());
@@ -360,6 +379,16 @@ pub(crate) fn named_instruction<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(crate) fn up_to_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    count: Amount,
+) -> Result<Outcome<L>, Stop> {
+    let outcome = up_to_move_cards(run, players, count)?;
+    run.note_discarded(&outcome);
+    Ok(outcome)
+}
+
+fn up_to_move_cards<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
     count: Amount,
@@ -394,6 +423,16 @@ pub(crate) fn up_to_instruction<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(crate) fn at_random_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    count: Amount,
+) -> Result<Outcome<L>, Stop> {
+    let outcome = at_random_move_cards(run, players, count)?;
+    run.note_discarded(&outcome);
+    Ok(outcome)
+}
+
+fn at_random_move_cards<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
     count: Amount,

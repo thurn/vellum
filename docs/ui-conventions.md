@@ -3485,6 +3485,10 @@ recordings do not show them.
   opens two buttons over it, side by side, each with the name of its half. When
   an effect locks a door, the dimming and the keyhole fade in over about 0.3 s,
   with no light.
+- **Two piles exiled face down.** Turning one of two face-down piles face up is
+  asked with the pile chooser, under "Choose a pile to turn face up." The
+  opponent then chooses a pile with the same chooser, one pile face down and one
+  face up.
 - **Uninstalling the desktop app.** The About footer opens a confirmation with
   Cancel first. It explains which files the platform removes before the player
   chooses Uninstall.

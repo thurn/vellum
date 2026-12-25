@@ -466,6 +466,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                         | Objects::CounteredSources
                         | Objects::Tapped
                         | Objects::Milled
+                        | Objects::Discarded
                         | Objects::ExiledThisWay
                         | Objects::TriggeredOn
                         | Objects::TriggeredOnIn(_)
@@ -521,8 +522,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                 ..
             }
         ) | (
-            // "Target player draws a card, then up to one target creature you control
-            // connives."
+            // "Target player draws a card, then up to one target creature you control connives."
             Effect::Draw { .. },
             Effect::Keyword(KeywordEffect::Connive {
                 objects: Objects::Target(_),

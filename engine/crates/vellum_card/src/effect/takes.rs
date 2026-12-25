@@ -204,6 +204,7 @@ impl Effect {
             | Effect::ReturnTransformedAttached(_)
             | Effect::Transform(_)
             | Effect::Meld(_)
+            | Effect::MeldAttacking(_)
             | Effect::Flip(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)

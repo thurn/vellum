@@ -46,7 +46,9 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::ShuffleInto { cards: objects, .. } => Some(objects),
         // Meld exiles this object, and the permanent it melds into is another object.
         // Cumulative upkeep, unpaid, sacrifices this permanent.
-        Effect::Meld(_) | Effect::CumulativeUpkeep => Some(&Objects::This),
+        Effect::Meld(_) | Effect::MeldAttacking(_) | Effect::CumulativeUpkeep => {
+            Some(&Objects::This)
+        }
         // Ward, unpaid, counters the spell or ability that targeted.
         Effect::OnStack(crate::StackEffect::Ward) => Some(&Objects::TriggeredOn),
         // Changing a target, taking a spell, doubling its X and giving it rebound move nothing, and a spell to be
@@ -283,6 +285,7 @@ impl Moved {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::Discarded
             | Objects::ExiledThisWay
             | Objects::ExiledWithThis
             | Objects::ChosenPermanent
@@ -322,6 +325,7 @@ impl Moved {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::Discarded
             | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
@@ -390,6 +394,7 @@ impl super::Scope<'_> {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::Discarded
             | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
@@ -469,7 +474,10 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         _ if library.is_some() => Err(Malformed::Dig),
         // The two piles are all the cards, and only the graveyard is built for the other one.
         (
-            Taken::FaceDownPile { .. } | Taken::RevealedPiles { .. } | Taken::SeparatedBy { .. },
+            Taken::FaceDownPile { .. }
+            | Taken::RevealedPiles { .. }
+            | Taken::SeparatedBy { .. }
+            | Taken::ExiledPiles { .. },
             rest,
         ) if *top > 0 || !matches!(rest, LibraryRest::Graveyard) => Err(Malformed::Dig),
         (

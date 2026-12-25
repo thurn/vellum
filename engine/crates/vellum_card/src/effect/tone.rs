@@ -455,6 +455,7 @@ impl Effect {
             | Effect::PutOntoAttached { .. }
             | Effect::Transform(_)
             | Effect::Meld(_)
+            | Effect::MeldAttacking(_)
             | Effect::Flip(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
@@ -803,6 +804,7 @@ const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::CounteredSources
         | Objects::Tapped
         | Objects::Milled
+        | Objects::Discarded
         | Objects::ExiledThisWay
         | Objects::Each
         | Objects::TriggeredOn

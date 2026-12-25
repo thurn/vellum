@@ -57,6 +57,15 @@ impl Holes<'_> {
                 confirm: Msg::prompt_choose_pile_confirm(),
                 ..Said::default()
             },
+            Purpose::ExiledPiles => Said {
+                title: Msg::prompt_choose_pile_title(),
+                subtitle: match prompt.part {
+                    Part::First => Msg::prompt_choose_pile_face_up(),
+                    _ => Msg::prompt_choose_pile_subtitle(),
+                },
+                confirm: Msg::prompt_choose_pile_confirm(),
+                ..Said::default()
+            },
             Purpose::PutBack if matches!(to, Place::Bottom) => {
                 Said::arranges(Msg::prompt_put_back_bottom())
             }

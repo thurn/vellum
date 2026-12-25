@@ -3,7 +3,7 @@
 //!
 //! Implements: CR 110.2a, CR 400.2, CR 400.3, CR 400.4a
 
-mod arrival;
+pub(crate) mod arrival;
 mod attached;
 mod attacking;
 pub(crate) use attacking::{leave_noncreatures, sneak_entry};

@@ -9,8 +9,8 @@ use crate::play;
 
 use play::Play;
 use vellum_cards::names::{
-    CURATOR_OF_DESTINIES, FOREST, GRIZZLY_BEARS, HILL_GIANT, INTRUDE_ON_THE_MIND, ISLAND,
-    LIGHTNING_BOLT, PLAINS, SWAMP,
+    CURATOR_OF_DESTINIES, FOREST, GRIZZLY_BEARS, HILL_GIANT, HOSTILE_NEGOTIATIONS,
+    INTRUDE_ON_THE_MIND, ISLAND, LIGHTNING_BOLT, PLAINS, SWAMP,
 };
 use vellum_engine::card::Purpose;
 use vellum_engine::{Choice, Decision, Layout, Observation, Opt, TurnStep};
@@ -220,4 +220,30 @@ fn the_chooser_sees_both_piles_of_revealed_cards() {
     assert_eq!(play.press(ButtonId::Option { index: 0 }), None);
     let zone = |slot: ObjectId| play.object(slot).zone;
     assert!((piles[1].cards.iter()).all(|&slot| zone(slot) == ZoneName::Graveyard));
+}
+
+/// Of two piles exiled face down, the player who looked sees the cards of both as they choose
+/// which to turn face up.
+#[test]
+fn both_exiled_piles_show_their_cards_to_who_turns_one_up() {
+    let mine = Scenario::new("negotiations")
+        .battlefield(P0, &[SWAMP; 4])
+        .hand(P0, &[HOSTILE_NEGOTIATIONS])
+        .library(P0, &[PLAINS, PLAINS, PLAINS, FOREST, FOREST, FOREST])
+        .library(P1, &[ISLAND; 4]);
+    let mut play = Play::scenario(&mine);
+    play.choose(|c| matches!(c, Candidate::Cast { .. }));
+    while play.decision().kind == Kind::Priority {
+        play.choose(|c| *c == Candidate::Pass);
+    }
+    assert!(play.decision().prompt.is(Purpose::ExiledPiles));
+    let ShapeBody::Mode { piles, .. } = &play.decision().prompt.body else {
+        panic!("a choice of piles:\n{}", play.prompt());
+    };
+    for pile in piles {
+        assert_eq!(pile.cards.len(), 3, "{}", play.prompt());
+        for &card in &pile.cards {
+            assert!(play.object(card).name.is_some(), "{}", play.prompt());
+        }
+    }
 }

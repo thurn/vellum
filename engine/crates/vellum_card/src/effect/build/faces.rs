@@ -183,6 +183,11 @@ pub const fn meld(partner: Filter) -> Effect {
     Effect::Meld(partner)
 }
 
+/// [`Effect::MeldAttacking`]: [`meld`], and "it enters tapped and attacking".
+pub const fn meld_attacking(partner: Filter) -> Effect {
+    Effect::MeldAttacking(partner)
+}
+
 /// [`Condition::MeldPair`]: "if you both own and control this and a [filter] named [its
 /// partner]".
 pub const fn own_and_control_meld_pair(partner: Filter) -> Condition {

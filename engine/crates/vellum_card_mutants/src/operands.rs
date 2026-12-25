@@ -623,6 +623,7 @@ fn references(which: Objects) -> Neighbours<Objects> {
         | Objects::CounteredSources
         | Objects::Tapped
         | Objects::Milled
+        | Objects::Discarded
         | Objects::ExiledThisWay
         | Objects::LastOfThose => {
             vec![named(Objects::Those)]

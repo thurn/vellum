@@ -101,6 +101,11 @@ pub(crate) fn take_fact(take: Taken) -> Value {
             "up_to": choose.up_to,
             "to": format!("{:?}", choose.to),
         }),
+        Taken::ChooseAmount(choose, amount) => serde_json::json!({
+            "count": format!("{amount:?}"),
+            "up_to": choose.up_to,
+            "to": format!("{:?}", choose.to),
+        }),
         Taken::ChooseLooked(choose) => serde_json::json!({
             "count": choose.count,
             "up_to": choose.up_to,
@@ -149,6 +154,9 @@ pub(crate) fn take_fact(take: Taken) -> Value {
         Taken::OpponentSeparatesPiles => Value::from("OpponentSeparatesPiles"),
         Taken::FaceDown(1) => Value::from("ExileFaceDown"),
         Taken::FaceDown(n) => serde_json::json!({ "face_down": n }),
+        Taken::ExiledPiles { chooser } => {
+            serde_json::json!({ "exiled_piles": format!("{chooser:?}") })
+        }
     }
 }
 

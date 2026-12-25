@@ -194,7 +194,10 @@ impl Purpose {
     /// Whether it asks for one of two piles ([`Purpose::ChoosePile`],
     /// [`Purpose::ChooseRevealedPile`]).
     pub const fn chooses_pile(self) -> bool {
-        matches!(self, Self::ChoosePile | Self::ChooseRevealedPile)
+        matches!(
+            self,
+            Self::ChoosePile | Self::ChooseRevealedPile | Self::ExiledPiles
+        )
     }
 }
 

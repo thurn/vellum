@@ -4979,5 +4979,20 @@
     "extra": [
       "not"
     ]
+  },
+  "Queen Kayla bin-Kroog": {
+    "reason": "wording",
+    "note": "One pick of at most one card of each of the three mana values among the cards discarded this way, all returned together; your discarded cards return under your own control.",
+    "missing": [
+      "discarded",
+      "may",
+      "same",
+      "you"
+    ],
+    "extra": [
+      "among",
+      "control",
+      "owner"
+    ]
   }
 }

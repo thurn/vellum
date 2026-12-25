@@ -218,6 +218,8 @@ pub enum Effect {
     /// [CR 701.42a]: https://yawgatog.com/resources/magic-rules/#R70142a
     /// [CR 701.42c]: https://yawgatog.com/resources/magic-rules/#R70142c
     Meld(Filter),
+    /// [`Effect::Meld`] that "enters tapped and attacking" (see CR 508.4).
+    MeldAttacking(Filter),
     /// Changes a permanent's status to flipped (CR 710.4).
     Flip(Objects),
     /// "Turn [permanents] face up", or cards in exile, with nothing paid ([`super::build::turn_face_up`]).

@@ -342,6 +342,7 @@ impl Ctx {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::Discarded
             | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)

@@ -116,6 +116,7 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
                 | Purpose::SeparateRevealed
                 | Purpose::ChoosePile
                 | Purpose::ChooseRevealedPile
+                | Purpose::ExiledPiles
                 | Purpose::ExileCost
                 | Purpose::ExileOtherCost
                 | Purpose::ForageCost

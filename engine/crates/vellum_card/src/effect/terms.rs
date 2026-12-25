@@ -544,6 +544,9 @@ pub enum Taken {
     /// filter accepts, of the player's choice, or all of them if there are no more (CR 609.3),
     /// moved together. See [`Choose`].
     Choose(&'static Choose),
+    /// [`Taken::Choose`] of at most `amount` cards, whatever its [`Choose::count`] says: "put
+    /// up to X artifact and/or creature cards" (see CR 107.3a).
+    ChooseAmount(&'static Choose, &'static Amount),
     /// "Reveal the top [n] cards of your library. You may put any number of [filter] cards from
     /// among them [somewhere]": a [`Taken::Choose`] of cards that every player is shown first
     /// ([CR 701.20a]): "To reveal a card, show that card to all players for a brief time." The
@@ -662,6 +665,9 @@ pub enum Taken {
     SeparatedBy { separator: &'static Players },
     /// [`Taken::RevealedPiles`] with the roles swapped: "An opponent separates those cards".
     OpponentSeparatesPiles,
+    /// Two piles of the dig's look count each, exiled face down: you turn one face up and
+    /// `chooser` picks the one for your hand, the other going to the graveyard.
+    ExiledPiles { chooser: &'static Players },
 }
 
 /// "Put [objects] onto the battlefield", or "return" them there from a graveyard or exile:

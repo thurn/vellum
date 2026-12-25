@@ -318,7 +318,7 @@ impl Effect {
                 ..Operands::of_objects(objects)
             },
             // This object, and the partner it melds with.
-            Effect::Meld(partner) => Operands::of_objects(&Objects::This).filter(Some(partner)),
+            Effect::Meld(partner) | Effect::MeldAttacking(partner) => Operands::of_objects(&Objects::This).filter(Some(partner)),
             // The player who will control the permanents.
             Effect::Manifest(super::Manifest {
                 player, cards, ..
@@ -635,9 +635,14 @@ impl Effect {
                     | Taken::RevealedPiles { .. }
                     | Taken::SeparatedBy { .. }
                     | Taken::OpponentSeparatesPiles
+                    | Taken::ExiledPiles { .. }
+                    | Taken::ChooseAmount(..)
                     | Taken::FaceDown(_) => None,
                 },
-                size: if let Taken::IntoHand(amount) | Taken::MayCastFreeBelow(amount) = take {
+                size: if let Taken::IntoHand(amount)
+                | Taken::MayCastFreeBelow(amount)
+                | Taken::ChooseAmount(_, amount) = take
+                {
                     Some(*amount)
                 } else {
                     None

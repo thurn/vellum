@@ -220,6 +220,7 @@ fn departed_original<L: Layout>(
         | Objects::CounteredSources
         | Objects::Tapped
         | Objects::Milled
+        | Objects::Discarded
         | Objects::ExiledThisWay
         | Objects::TriggeredOnIn(_)
         | Objects::TriggeringSpellTarget

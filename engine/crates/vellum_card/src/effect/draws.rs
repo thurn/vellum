@@ -176,7 +176,7 @@ impl Effect {
             | Effect::MayPayBoundedX { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
-            | Effect::Meld(_)
+            | Effect::Meld(_) | Effect::MeldAttacking(_)
             | Effect::Mill { .. }
             | Effect::Manifest(_)
             | Effect::Modify { .. }

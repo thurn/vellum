@@ -19,6 +19,7 @@ pub(super) const fn taken_of(take: &Taken) -> Option<&Filter> {
         | Taken::RevealedPiles { .. }
         | Taken::SeparatedBy { .. }
         | Taken::OpponentSeparatesPiles
+        | Taken::ExiledPiles { .. }
         | Taken::FaceDown(_)
         | Taken::Choose(Choose {
             filter: Filter::Any,
@@ -31,11 +32,19 @@ pub(super) const fn taken_of(take: &Taken) -> Option<&Filter> {
         | Taken::ChooseRevealed(Choose {
             filter: Filter::Any,
             ..
-        }) => None,
+        })
+        | Taken::ChooseAmount(
+            Choose {
+                filter: Filter::Any,
+                ..
+            },
+            _,
+        ) => None,
         // The first pick of two is of any card ([`crate::Effect::Dig`]'s check).
         Taken::Choose(Choose { filter, .. })
         | Taken::ChooseLooked(Choose { filter, .. })
         | Taken::ChooseRevealed(Choose { filter, .. })
+        | Taken::ChooseAmount(Choose { filter, .. }, _)
         | Taken::ChooseThen(_, Choose { filter, .. })
         | Taken::ChooseThenRevealed(_, Choose { filter, .. })
         | Taken::ChooseElse(Choose { filter, .. }, _)

@@ -363,6 +363,10 @@ impl Ctx {
     /// "Whenever one or more cards are put into exile from graveyards and/or the battlefield"
     /// or "from your library and/or your graveyard" ([`TriggerEvent::PutIntoExile`]).
     pub(super) fn exile_trigger_text(&mut self, trigger: &Trigger, from: ZoneSet) -> String {
+        if matches!(trigger.subject, Subject::This) {
+            let this = &self.this;
+            return format!("when {this} is put into exile from the battlefield");
+        }
         let cards = self
             .batched_subject(trigger, Kind::Card(None))
             .unwrap_or_else(|| "a card".to_owned());
@@ -392,6 +396,9 @@ impl Ctx {
     /// "Whenever one or more creatures you control and/or creature cards in your graveyard are put
     /// into exile" ([`TriggerEvent::PermanentOrCardPutIntoExile`]).
     pub(super) fn exile_of_either_text(&mut self, trigger: &Trigger, from: ZoneSet) -> String {
+        if matches!(trigger.subject, Subject::This) {
+            return self.exile_trigger_text(trigger, from);
+        }
         let mut said = Vec::new();
         if from.contains(Zone::Battlefield) {
             said.extend(self.batched_subject(trigger, Kind::Permanent));

@@ -476,6 +476,17 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/borrowed_protection.rs`; no type
   says which changes `settle` must finish.
 
+- A trigger that melds a permanent attacking would have panicked in a debug
+  build when its controller had two things to attack: `Effect::asks` said the
+  instruction never asks a question. It now says it does. Guard: the
+  planeswalker scenario of Mishra, Claimed by Gix, and the `debug_assert!` on
+  `asks` that any scenario reaching the question trips.
+
+- A token copy of Urza's Sylex would not have triggered when exiled: the card's
+  trigger counted only cards put into exile. It uses the event that counts
+  permanents too. No guard stops the next card from choosing the cards-only
+  event, since both are correct for some Oracle text.
+
 - A game crashed with "derived characteristics of a permanent" when a player
   activated an ability of a card in a hand, such as a discard ability on a land
   that also had a conditional mana ability, in a game whose cards could

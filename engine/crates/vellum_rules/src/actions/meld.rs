@@ -8,12 +8,12 @@
 //!
 //! Implements: CR 701.42a, CR 701.42b, CR 701.42c, CR 713.1a, CR 713.6
 
-use vellum_card::Filter;
+use vellum_card::{Arrival, Attacking, Defenders, Filter, Players};
 use vellum_kernel::event::EnteringCopy;
 
 use crate::bitboard::Bitboard;
+use crate::card::Stop;
 use crate::continuous::layers;
-use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, Scene};
 use crate::layout::{Layout, Queue};
@@ -21,6 +21,7 @@ use crate::query::Copiable;
 use crate::replacement::event::{self, Entry, Reason};
 use crate::state::{Duration, State, Zone};
 use crate::table::GameTable;
+use crate::zones::arrival;
 
 use super::exile::exile;
 
@@ -69,6 +70,9 @@ fn meldable<L: Layout>(s: &State<L>, t: &GameTable, a: L::Slot, b: L::Slot) -> O
         .flatten()
 }
 
+/// With `attacking`, [`vellum_card::Effect::MeldAttacking`]: the melded permanent enters tapped
+/// and attacking.
+///
 /// [`vellum_card::Effect::Meld`]: "exile them, then meld them into [result]" (CR 701.42a,
 /// [CR 713.1a]): "One card in each meld pair has an ability that exiles both that object and
 /// its counterpart and melds them." Its source and its partner are exiled together; then,
@@ -85,13 +89,15 @@ fn meldable<L: Layout>(s: &State<L>, t: &GameTable, a: L::Slot, b: L::Slot) -> O
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     partner: Filter,
-) -> Result<Outcome<L>, Full> {
+    attacking: bool,
+) -> Result<Outcome<L>, Stop> {
     let Some((source, other)) = run.scene().meld_pair(partner) else {
         return Ok(Outcome::NOTHING);
     };
     let you = run.scene().subject.of.controller.seat();
     let them = Bitboard::single(source) | Bitboard::single(other);
     run.remember(them)?;
+    let opponents = run.scene().players(Players::EachOpponent);
     exile(run.game(), you, them)?;
     let game = run.game();
     let s = &*game.state;
@@ -107,9 +113,27 @@ pub(crate) fn instruction<L: Layout>(
         values: Copiable::melded(melded),
         duration: Duration::Indefinite,
     })?;
+    // "It enters tapped and attacking": what it attacks is its controller's choice, among
+    // every defending player and what they control (see CR 508.4).
+    let arriving = if attacking {
+        Some(arrival::plan(
+            game,
+            Arrival {
+                tapped: true,
+                attacking: Some(Attacking::Players(Defenders::EachOpponent)),
+                counters: &[],
+                attached_to: None,
+            },
+            [None; vellum_card::effect::MOST_ARRIVAL_COUNTERS],
+            you,
+            opponents,
+        )?)
+    } else {
+        None
+    };
     let entry = Entry {
         controller: Some(you),
-        ..Entry::default()
+        ..arriving.as_ref().map_or_else(Entry::default, |a| a.entry)
     };
     let to = Zone::Battlefield;
     let single = Bitboard::single(source);
@@ -136,5 +160,9 @@ pub(crate) fn instruction<L: Layout>(
     };
     game.state.meld_under(game.sink, permanent, other)?;
     layers::refresh(game.state, game.table, game.sink)?;
-    Ok(Outcome::acted_on(game.state, single))
+    if let Some(arriving) = &arriving {
+        let (game, resolution) = run.resolving();
+        arrival::aim(game, resolution, you, single, arriving)?;
+    }
+    Ok(Outcome::acted_on(run.state(), single))
 }

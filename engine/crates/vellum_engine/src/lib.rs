@@ -19,7 +19,7 @@ pub use vellum_kernel::format::{Format, ZoneRule};
 pub use vellum_kernel::mana_memory::REMEMBERED_MANA;
 pub use vellum_kernel::repeats::{SAME_STATE_LIMIT, SameState};
 pub use vellum_kernel::{
-    bitboard, chance, chosen, decision, definition, edit, filter, fixed, ids, observation,
+    bitboard, chance, chosen, decision, definition, edit, filter, fixed, ids, memos, observation,
     protection, query, relayout, repeats, rng, sorting, stacks, state, static_ability, table, zone,
 };
 // The rules' modules, among them `layout` and `profile`: the kernel's layouts and restriction

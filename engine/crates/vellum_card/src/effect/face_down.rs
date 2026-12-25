@@ -77,7 +77,10 @@ impl Effect {
             asked(FaceDownWay::Cloak)
         } else if let Effect::Dig {
             take:
-                Taken::Choose(choose) | Taken::ChooseLooked(choose) | Taken::ChooseRevealed(choose),
+                Taken::Choose(choose)
+                | Taken::ChooseAmount(choose, _)
+                | Taken::ChooseLooked(choose)
+                | Taken::ChooseRevealed(choose),
             ..
         } = self
         {

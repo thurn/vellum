@@ -130,6 +130,7 @@ impl ChosenKind {
             | Purpose::DigAlternate
             | Purpose::Separate
             | Purpose::ChoosePile
+            | Purpose::ExiledPiles
             | Purpose::SeparateRevealed
             | Purpose::ChooseRevealedPile
             | Purpose::Fabricate

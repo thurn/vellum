@@ -344,6 +344,7 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::Discarded
             | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
@@ -478,6 +479,10 @@ impl<L: Layout> Scene<'_, L> {
             // See CR 701.17c: found in the public zone it moved to from the library.
             Objects::Milled => self
                 .still_there(&self.registers.milled)
+                .filter(|slot| matches!(s.object(slot).zone(), Zone::Graveyard | Zone::Exile)),
+            // See CR 701.17c: found in the public zone it moved to from the hand.
+            Objects::Discarded => self
+                .still_there(&self.registers.discarded)
                 .filter(|slot| matches!(s.object(slot).zone(), Zone::Graveyard | Zone::Exile)),
             Objects::ExiledThisWay => self
                 .still_there(&self.registers.exiled)

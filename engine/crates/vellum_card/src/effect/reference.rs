@@ -91,6 +91,11 @@ pub enum Objects {
     ///
     /// [CR 701.17c]: https://yawgatog.com/resources/magic-rules/#R70117c
     Milled,
+    /// "Cards you discarded this way", however many instructions have followed: what the last
+    /// instruction to discard of this resolution discarded, while each is still in a
+    /// graveyard or in exile (see CR 701.17c, which finds a card in the public zone it moved
+    /// to). One that madness cast, or that has moved on, is a new object (see CR 400.7).
+    Discarded,
     /// "That card", "it": the one object an [`crate::Effect::ForEachObject`] is being done for,
     /// as [`Players::ThatPlayer`] is the player of an [`crate::Effect::ForEachPlayer`]. Nothing
     /// outside one.
@@ -346,6 +351,7 @@ impl Objects {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::Discarded
             | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
@@ -567,6 +573,7 @@ impl Objects {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::Discarded
             | Objects::ExiledThisWay
             | Objects::Paid(_)
             | Objects::TriggeredOn

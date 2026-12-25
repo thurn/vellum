@@ -52,6 +52,20 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             destinations(choose, &with_take, add);
             face_down_ways(choose, &with_take, add);
         }
+        Taken::ChooseAmount(choose, &amount) => {
+            let build = |filter| {
+                let choose = leak(Choose { filter, ..*choose });
+                with_take(Taken::ChooseAmount(choose, leak(amount)))
+            };
+            let found = filters_matching(choose.filter, Scope::Card, &|f| accepted(build(f)));
+            for (name, changed) in found {
+                add(Kind::SearchFilter, name, build(changed));
+            }
+            // One more than the amount, so the choice at the boundary is told apart.
+            let more = leak(Amount::Plus(1, leak(amount)));
+            let changed = with_take(Taken::ChooseAmount(choose, more));
+            add(Kind::Amount, "one more".to_owned(), changed);
+        }
         Taken::ChooseLooked(choose) => {
             let build = |filter| with_take(Taken::ChooseLooked(leak(Choose { filter, ..*choose })));
             for (name, changed) in
@@ -80,6 +94,10 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
                 chooser: &Players::EachOpponent,
             }),
         ),
+        Taken::ExiledPiles { chooser } => {
+            let build = |chooser| with_take(Taken::ExiledPiles { chooser });
+            pile_choosers(*chooser, &build, add);
+        }
         Taken::RevealedPiles { chooser } => {
             let build = |chooser| with_take(Taken::RevealedPiles { chooser });
             pile_choosers(*chooser, &build, add);

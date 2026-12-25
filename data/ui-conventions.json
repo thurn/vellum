@@ -5951,6 +5951,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Two piles exiled face down",
+      "rule": "Turning one of two face-down piles face up is asked with the pile chooser, under \"Choose a pile to turn face up.\" The opponent then chooses a pile with the same chooser, one pile face down and one face up."
+    },
+    {
+      "kind": "not-seen",
       "name": "Uninstalling the desktop app",
       "rule": "The About footer opens a confirmation with Cancel first. It explains which files the platform removes before the player chooses Uninstall."
     },

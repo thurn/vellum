@@ -295,7 +295,8 @@ impl<L: Layout> Run<'_, '_, L> {
                 Some(count),
             )?,
             Effect::Transform(objects) => transform::instruction(self, objects)?,
-            Effect::Meld(partner) => meld::instruction(self, partner)?,
+            Effect::Meld(partner) => meld::instruction(self, partner, false)?,
+            Effect::MeldAttacking(partner) => meld::instruction(self, partner, true)?,
             Effect::Flip(objects) => crate::actions::flip::instruction(self, objects)?,
             Effect::TurnFaceUp(objects) => {
                 crate::objects::face_down::turn_up_instruction(self, objects)?

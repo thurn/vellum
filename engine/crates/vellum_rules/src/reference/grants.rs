@@ -157,6 +157,7 @@ fn reference_grants<L: Layout>(
                 | Objects::CounteredSources
                 | Objects::Tapped
                 | Objects::Milled
+                | Objects::Discarded
                 | Objects::ExiledThisWay
                 | Objects::TriggeredOn
                 | Objects::TriggeredOnIn(_)

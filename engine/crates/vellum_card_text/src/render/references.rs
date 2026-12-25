@@ -93,7 +93,7 @@ impl Ctx {
                 format!("if an ability of {of} is countered this way, that permanent")
             }
             Objects::Tapped => "the permanents tapped this way".to_owned(),
-            Objects::Milled => "those cards".to_owned(),
+            Objects::Milled | Objects::Discarded => "those cards".to_owned(),
             Objects::ExiledThisWay => "cards exiled this way".to_owned(),
             Objects::ExceptThose(&Objects::ExiledThisWay) => {
                 "the other cards exiled this way".to_owned()
@@ -282,6 +282,7 @@ impl Ctx {
             | Objects::CounteredSources
             | Objects::Tapped
             | Objects::Milled
+            | Objects::Discarded
             | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
@@ -347,6 +348,7 @@ impl Ctx {
             | Objects::DestroyedBySpell
             | Objects::Tapped
             | Objects::Milled
+            | Objects::Discarded
             | Objects::ExiledThisWay
             | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)

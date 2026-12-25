@@ -129,6 +129,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::ReturnTransformedAttached(_)
         | Effect::Transform(_)
         | Effect::Meld(_)
+        | Effect::MeldAttacking(_)
         | Effect::Flip(_)
         | Effect::TurnFaceUp(_)
         | Effect::TurnFaceDown(_)
