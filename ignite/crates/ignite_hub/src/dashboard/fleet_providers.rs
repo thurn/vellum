@@ -130,15 +130,16 @@ fn settings_fields(
         stop_percent,
         five_hour_stop_percent: _,
         ignore_usage_threshold,
-        fallback: _,
+        fallback,
         monthly_dollars,
         cloud_sessions: _,
     } = setting;
     let five_hour_stop = setting.five_hour_stop();
     let state = if enabled { "On" } else { "Off" };
-    let (state, share, five_hour, weekly, usage_policy, monthly) = if editable {
+    let (state, share, fallback, five_hour, weekly, usage_policy, monthly) = if editable {
         let name = esc(name);
         let checked = if enabled { " checked" } else { "" };
+        let fallback_checked = if fallback { " checked" } else { "" };
         let (ignore_checked, threshold_readonly) = if ignore_usage_threshold {
             (" checked", " readonly")
         } else {
@@ -150,6 +151,9 @@ fn settings_fields(
             ),
             format!(
                 r#"<div class="c-edit-form"><input type="number" autocomplete="off" data-fleet-field="share" aria-label="{name} share" min="0" max="1000" step="1" required value="{share}"></div>"#
+            ),
+            format!(
+                r#"<label class="c-fleet-switch"><input type="checkbox" autocomplete="off" data-fleet-field="fallback" aria-label="{name} fallback"{fallback_checked}>Only as fallback</label>"#
             ),
             format!(
                 r#"<div class="c-edit-form"><input type="number" autocomplete="off" data-fleet-field="five_hour_stop_percent" aria-label="{name} 5-hour stop percentage" min="1" max="100" step="1" required value="{five_hour_stop}"{threshold_readonly}></div>"#
@@ -168,6 +172,12 @@ fn settings_fields(
         (
             state.to_owned(),
             share.to_string(),
+            if fallback {
+                "Only as fallback"
+            } else {
+                "No"
+            }
+            .to_owned(),
             format!("{five_hour_stop}%"),
             format!("{stop_percent}%"),
             if ignore_usage_threshold {
@@ -182,6 +192,7 @@ fn settings_fields(
     let mut rows = vec![
         ("State".to_owned(), state),
         ("Share".to_owned(), share + &c::muted(share_label)),
+        ("Fallback".to_owned(), fallback),
         ("5-hour stop".to_owned(), five_hour),
         ("Weekly stop".to_owned(), weekly),
         ("Usage policy".to_owned(), usage_policy),

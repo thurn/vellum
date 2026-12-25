@@ -313,6 +313,9 @@ fn assert_provider_controls(body: &str) {
     }
     let claude = provider_row(body, "claude");
     assert!(claude.contains(r#"aria-label="claude continue past usage threshold">"#));
+    assert!(claude.contains(r#"data-fleet-field="fallback" aria-label="claude fallback">"#));
+    let api = provider_row(body, "api");
+    assert!(api.contains(r#"data-fleet-field="fallback" aria-label="api fallback" checked>"#));
 }
 
 fn assert_machine_controls(body: &str) {

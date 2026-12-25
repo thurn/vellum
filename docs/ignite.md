@@ -10940,13 +10940,15 @@ share.
 
 A **fallback** provider takes work only when no provider without the flag can
 take the ticket on the asking machine: every one is held, off, lacks the tier or
-has no CLI there. Fallback providers still need a positive share, which weighs
-them against each other. A ticket pinned to a fallback provider goes to it as
-usual. The flag suits a provider billed per token, such as a second
-`[pool.cli.<name>]` entry whose program runs the Claude CLI with an API key: it
-covers the time while the plans are held and stays idle while they have room. A
-lane successor stays with its session's provider while that provider is
-eligible, so a fallback session can finish its lane after the plans recover.
+has no CLI there. Set the flag with `ignite fleet provider <name> --fallback
+true` or the Fleet page's "Fallback" checkbox. Fallback providers still need a
+positive share, which weighs them against each other. A ticket pinned to a
+fallback provider goes to it as usual. The flag suits a provider billed per
+token, such as a second `[pool.cli.<name>]` entry whose program runs the Claude
+CLI with an API key: it covers the time while the plans are held and stays idle
+while they have room. A lane successor stays with its session's provider while
+that provider is eligible, so a fallback session can finish its lane after the
+plans recover.
 
 A provider billed per token can instead have a **monthly budget** in dollars
 (`ignite fleet provider <name> --monthly-dollars 200`, or the Fleet page's
