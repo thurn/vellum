@@ -23,7 +23,7 @@ pub static CARD: CardDef = Printed::DecreeOfJustice
             Arrival::NONE,
         )),
         Ability::cycling(mana("{2}{W}")),
-        Ability::triggered(&Trigger::CYCLED).effect(&sequence(&[
+        Ability::when_cycled(&sequence(&[
             may_pay(you(), mana("{X}")),
             if_then(
                 if_you_do(),

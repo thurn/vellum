@@ -831,6 +831,7 @@ mod bending;
 mod cast_memory;
 mod counters;
 mod craft;
+mod cycled;
 mod dice;
 mod dig;
 mod distinct;

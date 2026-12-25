@@ -55,6 +55,13 @@ pub(super) const fn check(ability: &Ability) -> Checked {
             "\"with the chosen name\" of a trigger other than a granted one on dealing damage",
         ));
     }
+    // The card is in its owner's graveyard, or exiled instead, once it has been cycled.
+    if matches!(trigger.event, TriggerEvent::Cycles)
+        && matches!(trigger.subject, Subject::This)
+        && !(ability.zones()).includes(ZoneSet::GRAVEYARD.union(ZoneSet::EXILE))
+    {
+        return Err(Malformed::CycledThis);
+    }
     if matches!(trigger.event, TriggerEvent::Expends(0)) {
         return Err(Malformed::Expends);
     }

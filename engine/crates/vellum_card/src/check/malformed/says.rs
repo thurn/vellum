@@ -193,6 +193,9 @@ impl Malformed {
             Malformed::Acts => {
                 "an act trigger's set holds acts of one kind (a player's, a permanent's, or day and night changing) and never `Act::Expend`, and day and night changing is for `Players::EachPlayer`"
             }
+            Malformed::CycledThis => {
+                "\"when you cycle this card\" works in the graveyard and in exile, as `Ability::when_cycled` writes it"
+            }
             Malformed::Expends => "an expend trigger's amount must be 1 or more",
             Malformed::DealtAtLeast => {
                 "a trigger on being dealt N or more damage must say an N of 1 or more"

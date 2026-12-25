@@ -166,6 +166,12 @@ pub enum Malformed {
     /// permanent's acts and day and night changing, holds [`crate::Act::Expend`] or none, or
     /// names a player for day and night changing, which nobody does.
     Acts,
+    /// "When you cycle this card" ([`crate::Trigger::CYCLED`]) of an ability that does not work
+    /// where the card then is, which would never trigger ([CR 702.29c]): "These abilities trigger
+    /// from whatever zone the card winds up in after it's cycled."
+    ///
+    /// [CR 702.29c]: https://yawgatog.com/resources/magic-rules/#R70229c
+    CycledThis,
     /// An expend trigger ([`crate::TriggerEvent::Expends`]) whose threshold is 0: expend N
     /// requires N of 1 or more.
     Expends,
