@@ -5,7 +5,7 @@
 
 use vellum_card::effect::build::creature;
 use vellum_card::effect::build::{
-    carried_object, choose, defending_player, delay_with, exile, gain_life, modify,
+    carried_object, choose, create_copy, defending_player, delay_with, exile, gain_life, modify,
     permanents_controlled_by, return_to_battlefield, sequence, target, those, unless, you,
 };
 use vellum_card::{
@@ -73,6 +73,19 @@ static MIND_CONTROL: CardDef = CardDef {
                 modifications: &[Modification::Control],
             }),
         ],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// A Curse's shape: "Enchant player."
+static CURSE: CardDef = CardDef {
+    name: "Test Curse",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Aura])),
+        abilities: &[Ability::spell().target(&TargetSpec::player())],
         ..Face::EMPTY
     }],
     tokens: &[],
@@ -158,6 +171,7 @@ static CARDS: CardTable = CardTable::new(&[
     &SLIDE,
     &TOLLER,
     &PICKER,
+    &CURSE,
 ]);
 
 const DECK: &Decklist = &[
@@ -169,6 +183,7 @@ const DECK: &Decklist = &[
     (1, "Test Slide"),
     (1, "Test Toller"),
     (1, "Test Picker"),
+    (1, "Test Curse"),
 ];
 
 /// Act of Treason's control change: "Gain control of target creature until end of turn."
@@ -467,6 +482,44 @@ fn tokens_leave_with_the_player_who_created_them() {
     assert_eq!(g.zone(alex_myr), Zone::Nowhere);
     assert_eq!(g.zone(carol_myr), Zone::Battlefield);
     assert_eq!(g.s.controller(carol_myr), Seat::P2);
+}
+
+/// A player who concedes while a question is open leaves before state-based actions are
+/// performed again, so their Curse is unattached as they leave, and goes to the graveyard at
+/// the next check (CR 704.5m).
+#[test]
+fn a_curse_on_a_player_who_leaves_is_attached_to_nothing() {
+    let mut g = pod(4);
+    let curse = g.put(Seat::P0, "Test Curse");
+    let permanent = g.s.permanent_at(curse).unwrap();
+    g.s.attach_to_player(permanent, Seat::P1);
+    g.refresh();
+    g.concede(Seat::P1);
+    assert_eq!(g.s.check_invariants(&g.t), Ok(()));
+    g.decide();
+    assert_eq!(g.zone(curse), Zone::Graveyard);
+}
+
+/// A token that is a copy leaves the game with its owner, and its copy effect ends: the next
+/// token in its slot is not that copy.
+#[test]
+fn a_copy_token_leaves_no_copy_effect_behind() {
+    static COPY: Ability = Ability::activated(vellum_card::Cost::NONE)
+        .targeting(&[TargetSpec::creature()])
+        .effect(&create_copy(you(), target()));
+    let mut g = pod(4);
+    let source = g.put(Seat::P0, "Test Land");
+    let bear = g.put(Seat::P2, "Test Bear");
+    g.resolve_as(source, Seat::P0, &COPY, Some(bear));
+    g.concede(Seat::P0);
+    let myr = g.t.index_named::<LargeCardIx>("Test Myr").unwrap();
+    let mut board = g.s.board();
+    let token = board
+        .place_token(Seat::P2, myr, FaceIx::FRONT, &[])
+        .unwrap();
+    g.refresh();
+    assert_eq!(g.s.check_invariants(&g.t), Ok(()));
+    assert_eq!(g.s.definition_name(&g.t, token), "Test Myr");
 }
 
 /// CR 800.4b: "If a token would be created under the control of a player who has left the

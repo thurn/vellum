@@ -145,3 +145,17 @@ fn a_seat_past_the_identities_has_none() {
     assert_eq!(t.commander_identity(Seat::P1), 0);
     assert_eq!(t.commander_identity(Seat::P2), 0);
 }
+
+/// CR 730.2c: "As a subgame of a Commander game starts, each player moves their commander
+/// from the main-game command zone (if it's there) to the subgame command zone."
+#[test]
+fn a_subgame_starts_with_each_commander_in_its_command_zone() {
+    let (_, s) = commander_game(&[Colors::NONE; 4]);
+    let inner = s.deal_subgame(Format::COMMANDER).unwrap();
+    for player in s.players().in_seat_order() {
+        let commanders = inner.commanders_of(player);
+        assert_eq!(commanders, s.commanders_of(player));
+        assert_eq!(commanders.count(), 1);
+        assert!(commanders.all(|slot| inner.object(slot).zone() == Zone::Command));
+    }
+}

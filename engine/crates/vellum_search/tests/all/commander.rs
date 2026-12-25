@@ -192,17 +192,23 @@ fn four_seat_commander_combat_with_propaganda_checks_references() {
 /// Has `leaver` concede at the open decision of a copy of `s`, and answers the next 40
 /// decisions of the others at random. A panic in the engine fails the test, as does a decision
 /// with no candidates or one asked of the player who left.
+///
+/// A player who concedes during a subgame leaves only the subgame (CR 730.1a: it is "a
+/// completely separate Magic game"), so the check for them ends once the main game resumes.
 fn plays_on_without(t: &GameTable, s: &State<Large>, leaver: Seat, seed: u64) {
     let mut s = s.clone();
     let mut x = Scratch::<Large>::new();
     let mut rng = vellum_engine::rng::SplitMix64::new(seed);
+    let depth = s.subgame_depth();
     concede(&mut s, t, &mut x, leaver);
     for _ in 0..40 {
         let Step::Decide(d) = next(&mut s, t, &mut x, &mut Replay) else {
             break;
         };
         assert!(!d.is_empty(), "a decision with no candidates: {d:?}");
-        assert_ne!(d.decider, leaver, "a decision for the player who left");
+        if s.subgame_depth() >= depth {
+            assert_ne!(d.decider, leaver, "a decision for the player who left");
+        }
         if let Err(v) = vellum_engine::check_references(&s, t) {
             panic!("a reference: {v:?}");
         }

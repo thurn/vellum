@@ -127,6 +127,21 @@ pub(crate) fn leave<L: Layout>(
         owned |= s.zone(ZoneKey::Of(player, zone));
     }
     owned |= unstack(s, t, sink, |s, slot| s.object(slot).owner() == Some(player))?;
+    // An Aura enchanting them stays on the battlefield attached to nothing, until the next
+    // state-based actions put it into its owner's graveyard, which may be after the open
+    // question is answered. See [CR 704.5m]: "If an Aura is attached to an illegal object or
+    // player, or is not attached to an object or player, that Aura is put into its owner's
+    // graveyard."
+    //
+    // [CR 704.5m]: https://yawgatog.com/resources/magic-rules/#R7045m
+    let enchanting: Vec<L::Slot> = (s.battlefield().iter().copied())
+        .filter(|&slot| s.object(slot).enchanted_player() == Some(player))
+        .collect();
+    for slot in enchanting {
+        if let Some(permanent) = s.permanent_at(slot) {
+            s.unattach(permanent);
+        }
+    }
     // Their emblems have no event to report: nothing else can see an emblem leave.
     s.remove_emblems(player)?;
     // A phased-out permanent is in no battlefield list. See [CR 702.26k]: "Phased-out

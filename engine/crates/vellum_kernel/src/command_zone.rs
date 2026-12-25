@@ -398,6 +398,55 @@ impl<L: Layout> State<L> {
             .map(move |(i, card)| (L::Slot::deck(player, first + i), card))
     }
 
+    /// Gives `subgame`, dealt from this game, its commanders. See [CR 730.2c]: "As a
+    /// subgame of a Commander game starts, each player moves their commander from the main-game
+    /// command zone (if it's there) to the subgame command zone." A commander elsewhere is
+    /// outside the subgame, unless its owner's library brought it in. It is still a commander
+    /// ([CR 903.3]).
+    ///
+    /// [CR 730.2c]: https://yawgatog.com/resources/magic-rules/#R7302c
+    /// [CR 903.3]: https://yawgatog.com/resources/magic-rules/#R9033
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn deal_subgame_commanders(&self, subgame: &mut Self) {
+        let Some(from) = self.command.get() else {
+            return;
+        };
+        let seated = subgame.seated();
+        for player in self.seated().in_seat_order() {
+            for slot in L::Slot::all().filter(|&slot| from.commanders.contains(slot)) {
+                let object = self.object(slot);
+                if object.owner != Some(player) {
+                    continue;
+                }
+                let zone = object.zone();
+                if zone != Zone::Library {
+                    *subgame.object_mut(slot) = Object {
+                        card: self.card_really_is(slot),
+                        zone: if zone == Zone::Command {
+                            Zone::Command
+                        } else {
+                            Zone::Nowhere
+                        },
+                        owner: Some(player),
+                        base_controller: player,
+                        ..Object::EMPTY
+                    };
+                }
+                let Some(c) = subgame.command.get_mut() else {
+                    return;
+                };
+                c.commanders.insert(slot);
+                if zone == Zone::Command {
+                    c.in_zone.insert(slot);
+                    for known in seated_entries(seated, &mut subgame.knowledge) {
+                        known.insert(slot);
+                    }
+                }
+            }
+        }
+    }
+
     /// Puts each seat's commanders where `zone` says, as the game is dealt or restarted: the
     /// command zone, as [CR 903.6] does at the start of every game; exile, for a commander
     /// the restarting effect exempts from the restart and leaves there (see CR 728.5); or

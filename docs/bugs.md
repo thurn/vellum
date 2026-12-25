@@ -125,6 +125,18 @@ was not found and fixed in the same session. Newest first.
   `unreachable!`. Guard: the test
   `two_permanents_naming_a_spell_each_increase_its_cost` in
   `engine/crates/vellum_rules_tests/tests/all/spell_costs.rs`.
+- **Three crashes in fuzzed Commander games.** A Curse stayed attached to a
+  player who conceded while a question was open, because state-based actions
+  had not run yet. A subgame dealt no commanders, so one with anything in its
+  command zone held none of the table's. A copy token that left the game with
+  its owner carried its copy effect along, which then pointed at the next token
+  in its slot. The Curse is now unattached as the player leaves, the subgame's
+  command zone gets the commanders (CR 730.2c), and a copy leaving the game
+  carries nothing. Guard: the invariant checks that `just fuzz` runs, with
+  `a_curse_on_a_player_who_leaves_is_attached_to_nothing`,
+  `a_copy_token_leaves_no_copy_effect_behind` and
+  `a_subgame_starts_with_each_commander_in_its_command_zone` in
+  `engine/crates/vellum_rules_tests/tests/all/multiplayer/`.
 
 - **A permanent destroyed together with others forgot which modes it had
   chosen.** "Choose one that hasn't been chosen this turn" is remembered by the

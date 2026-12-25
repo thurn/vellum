@@ -138,7 +138,10 @@ impl<L: Layout> State<L> {
         // card it really is again, with the effect ended with the rest of what the stores hold
         // ([`crate::Memo::Really`]).
         let (carried, pile) = if o.flags.has(Flag::Copy) {
-            (self.leaving_copy(slot), self.leaving_pile(slot, from)?)
+            // A token that leaves the game takes no copy effect with it: its slot is free for
+            // the next token, which the effect must not reach.
+            let carried = self.leaving_copy(slot).filter(|_| to != Zone::Nowhere);
+            (carried, self.leaving_pile(slot, from)?)
         } else {
             (None, None)
         };

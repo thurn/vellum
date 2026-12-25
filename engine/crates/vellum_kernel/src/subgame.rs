@@ -204,6 +204,7 @@ impl<L: Layout> State<L> {
             }
             inner.shuffle_library(player)?;
         }
+        self.deal_subgame_commanders(&mut inner);
         Ok(inner)
     }
 
