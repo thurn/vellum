@@ -36,6 +36,7 @@ from .xmage_guards import refuse_exhaust_mana
 from .xmage_java import REPEATED, java_string
 from .xmage_mana_choice import combination_amounts
 from .xmage_tap_colors import MANA_SYMBOLS, extra_any_color_choices, extra_type_choices
+from .xmage_tap_order import feeding_prices, spending
 from .xmage_trace import ObjectPayment, Position
 
 if TYPE_CHECKING:
@@ -130,9 +131,9 @@ class Payments:
         """
         answer = exporter.index + 1
         asks_x = answer < len(exporter.trace) and exporter.trace[answer].kind == "X"
-        if exporter.actions[exporter.index].get("purpose", asked.purpose) == "may-pay":
-            if not asks_x:
-                return
+        if asks_x and (
+            exporter.actions[exporter.index].get("purpose", asked.purpose) == "may-pay"
+        ):
             answer += 1
         self.as_made = False
         paid = exporter.trace[answer : answer + 1]
@@ -153,6 +154,13 @@ class Payments:
         except Unsupported:
             return
         index = at[2] - exporter.lines[at[2] - 1].startswith("resolveTop(")
+        # A priority pass scripted before this resolution resolves the object already, so
+        # the mana must float before that pass.
+        before = index
+        while exporter.lines[before - 1].startswith("passPriority("):
+            before -= 1
+        if before < index and exporter.lines[before - 1].startswith("resolveTop("):
+            index = before - 1
         exporter.lines[index:index] = commands
         self.resolve_at = (*at[:2], at[2] + len(commands))
 
@@ -210,6 +218,13 @@ class Payments:
                     "a payment XMage chooses the sources of, with a source that asks "
                     "for a color"
                 )
+            if taps and not triggers:
+                # XMage's own choice can tap more or other sources than Vellum did.
+                named = [t for t in taps if t != source]
+                try:
+                    return self.as_made_taps(who, at, named, mana)
+                except Unsupported:
+                    pass
             if taps:
                 self.require_no_mana_type_prompt(who)
                 self.left_to_xmage.add(who)
@@ -386,7 +401,7 @@ class Payments:
             )
         land_types_change = self.cards.change_land_types()
         lines: list[str] = []
-        fed = _feeding_prices(taps, mana)
+        fed = feeding_prices(taps, mana)
         # With two or more prices paid, an earlier one's output floats while a later one is
         # paid, so each names the colors that pay it.
         chained = sum(any("spent" in m for m in produced) for _, produced in fed) > 1
@@ -422,7 +437,7 @@ class Payments:
                     split_mana_ability(priced, colors) if " or " in priced else priced
                 )
                 line = self.cards.tap_source(at, who, name, text)
-                lines.append(_spending(line, produced) if chained else line)
+                lines.append(spending(line, produced) if chained else line)
                 if priced.endswith("any color"):
                     lines.append(f"setChoice({who}, {java_string(colors[0])});")
                 continue
@@ -467,6 +482,13 @@ class Payments:
                     text = whole if made["color"] == "Colorless" else None
                 if text is None and _any_type_mana(self.cards, name):
                     text = "{T}: Add one mana of any type"
+                # A land of a type chosen as it entered has that type's mana ability.
+                if text is None and made["color"] != "Colorless":
+                    if any(
+                        "choose a basic land type" in p.lower()
+                        for p in self.cards.paragraphs(name)
+                    ):
+                        text = "{T}: Add " + SYMBOLS[cast(str, made["color"])]
             if (
                 text is None
                 and land_types_change
@@ -532,41 +554,11 @@ class Payments:
         return lines
 
 
-def _spending(line: str, produced: list[Json]) -> str:
-    """`line`, a `tapSource` command, with the colors that paid the tap's mana cost."""
-    spent = next((cast(list[int], m["spent"]) for m in produced if "spent" in m), [])
-    colors = [c for c, count in zip(SYMBOLS, spent) for _ in range(count)]
-    if not colors:
-        return line
-    return f"{line.removesuffix(');')}, {java_string(','.join(colors))});"
-
-
 def asks_which_color(text: str) -> bool:
     """Whether XMage asks the color once as it activates the mana ability of `text`, as
     "{T}: Add one mana of any color" or "{T}: Add X mana of any one color, where X is".
     """
     return text.endswith("any color") or "mana of any one color" in text
-
-
-def _feeding_prices(taps: list[str], mana: list[Json]) -> list[tuple[str, list[Json]]]:
-    """Each tap with the mana it made, in an order that leaves XMage no choice of what
-    pays a tap's mana cost: the taps that made the mana Vellum spent on it, then that tap,
-    then the rest. In trace order XMage can spend a color the spell still needs.
-    """
-    waiting = list(zip(taps, made_for_taps(taps, mana), strict=True))
-    ordered: list[tuple[str, list[Json]]] = []
-    for pair in list(waiting):
-        spent = next((m["spent"] for m in pair[1] if "spent" in m), None)
-        if spent is None or pair not in waiting:
-            continue
-        waiting.remove(pair)
-        for color, count in zip(SYMBOLS, cast(list[int], spent), strict=True):
-            feeders = [f for f in waiting if any(m["color"] == color for m in f[1])]
-            for feeder in feeders[:count]:
-                waiting.remove(feeder)
-                ordered.append(feeder)
-        ordered.append(pair)
-    return ordered + waiting
 
 
 def _counted_mana_text(cards: Cards, source: str, made: Json) -> str | None:
