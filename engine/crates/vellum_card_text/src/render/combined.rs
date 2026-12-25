@@ -152,7 +152,8 @@ impl Ctx {
         }
         let who = self.modified_objects(layer.affected);
         let who = who.strip_prefix("each ").map_or(who.clone(), str::to_owned);
-        self.plural.then(|| format!("{who} are {power}/{toughness} creatures that are still lands"))
+        self.plural
+            .then(|| format!("{who} are {power}/{toughness} creatures that are still lands"))
     }
 
     /// "It's a 0/0 creature in addition to its other types and it has annihilator 2": a

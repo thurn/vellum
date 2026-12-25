@@ -243,7 +243,12 @@ impl Ctx {
                 Said::Clause(clause) => clauses.push(clause),
                 Said::Predicate(predicate) => {
                     if after_grant {
-                        gains = vec![predicate.strip_prefix(gain).unwrap_or(&predicate).to_owned()];
+                        gains = vec![
+                            predicate
+                                .strip_prefix(gain)
+                                .unwrap_or(&predicate)
+                                .to_owned(),
+                        ];
                     }
                     predicates.push(predicate);
                 }

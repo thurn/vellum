@@ -241,7 +241,9 @@ fn reorder_opening(face: &Face, keyword_line: Option<usize>, lines: &mut [String
 /// "Partner with [name]" comes before the keyword line.
 fn partner_before_keywords(keyword_line: Option<usize>, lines: &mut [String]) {
     if let Some(at) = keyword_line
-        && lines.get(at + 1).is_some_and(|next| next.starts_with("Partner with "))
+        && lines
+            .get(at + 1)
+            .is_some_and(|next| next.starts_with("Partner with "))
     {
         lines.swap(at, at + 1);
     }

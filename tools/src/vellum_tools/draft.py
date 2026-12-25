@@ -200,9 +200,7 @@ def phase_candidates(
         ),
     }
     statics = phase_draft.items(entry.get("static_abilities", []))
-    twins = draft_twins.shared_sentences(
-        reading, statics, consumed["static_abilities"]
-    )
+    twins = draft_twins.shared_sentences(reading, statics, consumed["static_abilities"])
     for field_name, convert in (
         ("abilities", lambda raw: [phase_draft.ability(raw, build)]),
         ("triggers", lambda raw: phase_draft.triggers.abilities(raw, build)),
