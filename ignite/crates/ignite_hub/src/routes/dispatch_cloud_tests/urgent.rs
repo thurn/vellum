@@ -63,7 +63,7 @@ fn an_urgent_ticket_goes_one_past_a_full_fleet_while_the_cloud_is_at_its_cap() {
 
     assert_eq!(
         refusal(&ask(&mut conn, "m-1", true, at(3.0))),
-        "the cloud is at its cap: 1 of 1 sessions open"
+        "claude is at its cloud cap: 1 of 1 sessions open"
     );
     for (machine, holder) in [("m-1", &held[0]), ("m-2", &held[1])] {
         let waiting = ask_at_limit(&mut conn, machine, holder, 4.0);

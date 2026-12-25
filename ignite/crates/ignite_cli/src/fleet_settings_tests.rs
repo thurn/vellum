@@ -114,6 +114,7 @@ fn a_conflict_reapplies_only_the_requested_fields_to_the_current_version() {
         ignore_usage_threshold: None,
         fallback: None,
         monthly_dollars: None,
+        cloud_sessions: None,
     };
     let mut current = FleetSettings {
         version: 2,

@@ -291,6 +291,7 @@ fn configure_providers(settings: &mut FleetSettings) {
                 ignore_usage_threshold: name == "codex",
                 fallback: name == "api",
                 monthly_dollars: if name == "api" { 200 } else { 0 },
+                cloud_sessions: None,
             },
         );
     }

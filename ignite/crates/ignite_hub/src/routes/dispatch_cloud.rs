@@ -100,9 +100,10 @@ pub(in crate::routes::dispatch) fn ask(
             cloud.launcher
         )));
     }
-    let policy = fleet_settings::settings(conn)?.cloud();
+    let settings = fleet_settings::settings(conn)?;
+    let policy = settings.cloud();
     let sessions = open_sessions(conn, now)?;
-    let open_claude = count_provider(&sessions, CloudProvider::Claude);
+    let open_claude = count_account(&sessions, CloudProvider::Claude.as_str());
     let open_codex = count_provider(&sessions, CloudProvider::Codex);
     let providers = launcher_providers(free);
     if policy.max_sessions > 0
@@ -112,11 +113,12 @@ pub(in crate::routes::dispatch) fn ask(
         return Ok(Ok(Ask::Manual(Box::new(reservation))));
     }
     let hold = fleet_hold(conn, now)?;
-    let settings = fleet_settings::settings(conn)?;
+    let limits = cloud.session_limits(&settings);
+    let places = Places::of(free, &limits, &sessions);
     // Each session has a container of its own, so a ticket always has the whole container's
     // cores and its own build: with no `admit_cores` the cores are not shared among the
     // cloud's tickets, and each free session is a free build slot.
-    let free_sessions = policy.max_sessions.saturating_sub(open_claude);
+    let free_sessions = places.limit.saturating_sub(places.open);
     let platforms = super::super::families::platforms(conn)?;
     let families = cloud.families(platforms.iter().map(|(name, p)| (name.as_str(), p)));
     let machine = MachineFree {
@@ -127,7 +129,7 @@ pub(in crate::routes::dispatch) fn ask(
         free_cores: f64::from(cloud.cores),
         admit_cores: None,
         pressure: Some(DispatchPressure {
-            build_slots: policy.max_sessions,
+            build_slots: places.limit,
             build_slots_free: free_sessions,
             ..DispatchPressure::default()
         }),
@@ -136,7 +138,7 @@ pub(in crate::routes::dispatch) fn ask(
         justiciar_only: false,
         master_only: free.master_only || hold == Hold::ExceptHoldingMaster,
         explain: free.explain,
-        room: claude_room(free, cloud),
+        room: claude_room(free, &limits, &sessions),
         offers: routing.offers(CLOUD_MACHINE),
         cloud: true,
         refuse_paths: cloud.refuse_paths.clone(),
@@ -169,20 +171,10 @@ pub(in crate::routes::dispatch) fn ask(
         Some(codex_refusal.unwrap_or_else(|| "the cloud is off".to_owned()))
     } else if cloud.listener.is_none() {
         Some("[pool.cloud] names no listener, so no cloud session could reach the hub".to_owned())
-    } else if policy.max_sessions == 0 {
-        Some(
-            codex_refusal
-                .unwrap_or_else(|| "the cloud's cap is 0 sessions, so none start".to_owned()),
-        )
-    } else if open_claude >= policy.max_sessions {
-        Some(codex_refusal.unwrap_or_else(|| {
-            format!(
-                "the cloud is at its cap: {open_claude} of {} sessions open",
-                policy.max_sessions
-            )
-        }))
     } else {
-        None
+        places
+            .refusal()
+            .map(|reason| codex_refusal.unwrap_or(reason))
     };
     Ok(Ok(match refusal {
         Some(reason) => Ask::Refused {
@@ -192,6 +184,11 @@ pub(in crate::routes::dispatch) fn ask(
         None => Ask::Machine(Box::new(machine)),
     }))
 }
+
+#[path = "dispatch_cloud_limits.rs"]
+mod limits;
+pub use limits::count_account;
+use limits::{Places, claude_room};
 
 /// What automatic Codex dispatch decides when its counts and the cloud's own settings allow it.
 enum CodexChoice {
@@ -530,16 +527,6 @@ fn launcher_providers(free: &MachineFree) -> Vec<CloudProvider> {
     )
 }
 
-/// The ask's room with only the offers of Claude accounts, so that ordinary queue dispatch (`dispatch_queue`)
-/// handles Claude sessions only: automatic Codex Cloud dispatch runs separately under
-/// `codex_sessions` before queue dispatch is reached.
-fn claude_room(free: &MachineFree, cloud: &CloudPool) -> Option<ignite_core::protocol::hub::Room> {
-    let mut room = free.room.clone()?;
-    room.providers
-        .retain(|offer| cloud.service(Some(&offer.name)) == Some(CloudProvider::Claude));
-    Some(room)
-}
-
 /// When the session of the reservation that expires at `expires` opened: at its launch, once
 /// launched, because the launch moves the expiry to its code's (`cloud_launches::hold_until`);
 /// before that, `lifetime` before the expiry, when it was reserved.
@@ -655,14 +642,15 @@ pub fn status(conn: &Connection, now: Timestamp) -> Result<Option<CloudStatus>> 
     let Some(cloud) = Routing::load(conn)?.cloud else {
         return Ok(None);
     };
-    let mut accounts: BTreeMap<String, Option<u32>> = cloud
-        .accounts
+    let limits = if cloud.accounts.is_empty() {
+        BTreeMap::new()
+    } else {
+        cloud.session_limits(&fleet_settings::settings(conn)?)
+    };
+    let accounts = limits
         .into_iter()
-        .map(|(name, account)| (name, account.max_sessions))
+        .map(|(name, limit)| (name, Some(limit)))
         .collect();
-    if !accounts.is_empty() {
-        accounts.insert(CloudProvider::Claude.as_str().to_owned(), None);
-    }
     let refusal =
         machine_asks::latest(conn, CLOUD_MACHINE)?.and_then(|ask| Some((ask.at, ask.nothing?)));
     Ok(Some(CloudStatus {

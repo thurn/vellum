@@ -7,7 +7,7 @@ use ignite_core::config::{CloudPool, Config};
 use ignite_core::protocol::cloud::DEFAULT_TIER;
 use ignite_core::traits::{Error, Result};
 
-use super::{CloudLauncher, LOOP, PROVIDER, STATE_FILE, lock};
+use super::{CloudLauncher, LOOP, PROVIDER, STATE_FILE};
 
 /// The settings of `provider`'s sessions, or `None` when it is not a configured account.
 pub(super) fn settings(config: &Config, provider: &str) -> Option<CloudPool> {
@@ -57,23 +57,20 @@ impl CloudLauncher {
         }
     }
 
-    /// Why the account's own settings start no session now, or `None` when they allow one.
+    /// Why the account can start no session on this machine, or `None` when it can. The hub holds
+    /// each account to its limit of open sessions.
     pub(super) fn account_refusal(&self) -> Option<String> {
-        let account = self.config.pool.cloud.as_ref()?;
-        let account = account.accounts.get(&self.provider)?;
+        let cloud = self.config.pool.cloud.as_ref()?;
+        cloud.accounts.get(&self.provider)?;
         let program = self.config.cli_program(&self.provider)?;
         let home = ignite_core::config::home_dir(|name| std::env::var_os(name));
-        if !program.requirements_met(home.as_deref()) {
-            return Some(format!(
+        (!program.requirements_met(home.as_deref())).then(|| {
+            format!(
                 "{} is not set up on this machine: {} is missing",
                 self.provider,
                 program.require_file.as_deref().unwrap_or_default()
-            ));
-        }
-        let open = lock(&self.state).sessions.len();
-        let most = account.max_sessions?;
-        (u32::try_from(open).unwrap_or(u32::MAX) >= most)
-            .then(|| format!("{} is at its cap of {most} sessions", self.provider))
+            )
+        })
     }
 
     /// The model a session of `tier` runs: the tier's model, or the provider's default for a

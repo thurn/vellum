@@ -157,7 +157,7 @@ fn a_cloud_ask_is_refused_when_off_at_the_cap_and_for_a_regression_it_cannot_run
     let reply = ask(&mut conn, "m-1", true, at(1.0));
     assert_eq!(
         refusal(&reply),
-        "the cloud's cap is 0 sessions, so none start"
+        "claude is limited to 0 cloud sessions, so none start"
     );
 
     // On with a cap of one, the cloud takes the ticket whose files feed a macOS-only family:
@@ -175,12 +175,12 @@ fn a_cloud_ask_is_refused_when_off_at_the_cap_and_for_a_regression_it_cannot_run
     let reply = ask(&mut conn, "m-1", true, at(3.0));
     assert_eq!(
         refusal(&reply),
-        "the cloud is at its cap: 1 of 1 sessions open"
+        "claude is at its cloud cap: 1 of 1 sessions open"
     );
     let status = super::cloud_status(&conn, at(4.0)).unwrap().unwrap();
     assert_eq!(
         status.refusal.map(|(_, reason)| reason).as_deref(),
-        Some("the cloud is at its cap: 1 of 1 sessions open")
+        Some("claude is at its cloud cap: 1 of 1 sessions open")
     );
 
     // Under a higher cap, a regression in the family the cloud skips is refused: it must run
@@ -497,7 +497,7 @@ fn a_manual_launch_reaches_the_launcher_while_the_cloud_is_off() {
     let held = ask(&mut conn, "m-1", true, at(41.0));
     assert_eq!(
         refusal(&held),
-        "the cloud is at its cap: 1 of 1 sessions open"
+        "claude is at its cloud cap: 1 of 1 sessions open"
     );
     let status = super::cloud_status(&conn, at(42.0)).unwrap().unwrap();
     assert_eq!(status.sessions.len(), 1);

@@ -32,8 +32,17 @@ fn launched(conn: &mut Connection, given: &Value) {
     assert_eq!((status, &reply["accepted"]), (200, &json!(true)), "{reply}");
 }
 
-/// A reservation for a second account is launched and registered as a Claude session, and
-/// counts against the same session cap.
+/// Sets the cloud session limit of `claude-b` in the fleet settings.
+fn limit_second(conn: &mut Connection, most: u32) {
+    let mut settings = hub::fleet_settings::settings(conn).unwrap();
+    let version = settings.version;
+    let setting = settings.providers.get_mut("claude-b").unwrap();
+    setting.cloud_sessions = Some(most);
+    hub::fleet_settings::put(conn, version, settings, "operator", start()).unwrap();
+}
+
+/// A reservation for a second account is launched and registered as a Claude session. Each
+/// account has a session limit of its own, so one that is full does not stop the other.
 #[test]
 fn a_second_accounts_launcher_is_given_minted_and_registered_a_ticket() {
     let mut conn = hub_with_cloud();
@@ -49,8 +58,41 @@ fn a_second_accounts_launcher_is_given_minted_and_registered_a_ticket() {
     assert_eq!(given["provider"], "claude-b");
     launched(&mut conn, &given);
 
-    let capped = ask_offering(&mut conn, &["claude"], at(4.0));
-    assert!(refusal(&capped).contains("at its cap: 1 of 1"), "{capped}");
+    let full = ask_offering(&mut conn, &["claude-b"], at(4.0));
+    let reason = "claude-b is at its cloud cap: 1 of 1";
+    assert!(refusal(&full).contains(reason), "{full}");
+    let first = ask_offering(&mut conn, &["claude"], at(5.0));
+    assert_eq!(first["provider"], "claude", "{first}");
+    let full = ask_offering(&mut conn, &["claude"], at(6.0));
+    let reason = "claude is at its cloud cap: 1 of 1";
+    assert!(refusal(&full).contains(reason), "{full}");
+}
+
+/// The fleet settings change a further account's limit, down to none, and leave `claude`'s.
+#[test]
+fn a_further_accounts_limit_is_set_in_the_fleet_settings() {
+    let mut conn = hub_with_cloud();
+    set_cloud(&mut conn, true, 1);
+    add_account(&mut conn, 1);
+    let limits = |conn: &Connection| cloud_status(conn, at(1.0)).unwrap().unwrap().accounts;
+    let of = |claude, second| {
+        [
+            ("claude".to_owned(), Some(claude)),
+            ("claude-b".to_owned(), Some(second)),
+        ]
+        .into()
+    };
+    assert_eq!(limits(&conn), of(1, 1));
+    ticket(&mut conn, "work", &["tier:light"], "engine/src/rules.rs");
+    limit_second(&mut conn, 0);
+    assert_eq!(limits(&conn), of(1, 0));
+    let none = ask_offering(&mut conn, &["claude-b"], at(1.0));
+    let reason = "claude-b is limited to 0 cloud sessions";
+    assert!(refusal(&none).contains(reason), "{none}");
+    limit_second(&mut conn, 5);
+    assert_eq!(limits(&conn), of(1, 5));
+    let given = ask_offering(&mut conn, &["claude-b"], at(2.0));
+    assert_eq!(given["provider"], "claude-b", "{given}");
 }
 
 /// Each account's launcher asks for itself, so a pin or a zero share keeps a ticket to one.
@@ -108,8 +150,8 @@ fn a_cloud_sessions_account_is_shown_while_it_works_and_after_it_closes() {
     assert!(page.contains(row), "{page}");
     let fleet = dashboard(&conn, "/fleet");
     for shown in [
-        "<dt>Open in claude</dt><dd>0 working, 0 starting</dd>",
-        "<dt>Open in claude-b</dt><dd>0 working, 1 starting</dd>",
+        "<dt>Open in claude</dt><dd>0 working, 0 starting, limit 2</dd>",
+        "<dt>Open in claude-b</dt><dd>0 working, 1 starting, limit 1</dd>",
         " · claude-b</span>",
     ] {
         assert!(fleet.contains(shown), "{shown}: {fleet}");

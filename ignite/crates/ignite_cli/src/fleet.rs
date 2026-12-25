@@ -99,6 +99,10 @@ pub enum FleetCommand {
         /// current UTC month. Zero removes the budget. Use it for a provider billed per token.
         #[arg(long)]
         monthly_dollars: Option<u32>,
+        /// The most cloud sessions this further Claude account may have open. The account
+        /// `claude` has `ignite fleet cloud --max-sessions` instead.
+        #[arg(long)]
+        cloud_sessions: Option<u32>,
     },
     /// Show or set the General pool's weight, the share of workers for tickets under no epic
     /// relative to the epics' weights.
@@ -122,7 +126,8 @@ pub enum FleetCommand {
         on: bool,
         #[arg(long)]
         off: bool,
-        /// The most Claude cloud sessions open at once. Zero starts none while the cloud is on.
+        /// The most cloud sessions the account `claude` may have open. Zero starts none while the
+        /// cloud is on. A further account has `ignite fleet provider <name> --cloud-sessions`.
         #[arg(long)]
         max_sessions: Option<u32>,
         /// The most Codex Cloud sessions dispatch keeps open. Independent of --on/--off and
@@ -254,6 +259,7 @@ impl FleetCommand {
                 ignore_usage_threshold,
                 fallback,
                 monthly_dollars,
+                cloud_sessions,
             } => {
                 let edit = ProviderEdit {
                     on: *on,
@@ -264,6 +270,7 @@ impl FleetCommand {
                     ignore_usage_threshold: *ignore_usage_threshold,
                     fallback: *fallback,
                     monthly_dollars: *monthly_dollars,
+                    cloud_sessions: *cloud_sessions,
                 };
                 edit.apply(settings, name);
             }
@@ -476,6 +483,7 @@ struct ProviderEdit {
     ignore_usage_threshold: Option<bool>,
     fallback: Option<bool>,
     monthly_dollars: Option<u32>,
+    cloud_sessions: Option<u32>,
 }
 
 impl ProviderEdit {
@@ -488,6 +496,7 @@ impl ProviderEdit {
             && self.ignore_usage_threshold.is_none()
             && self.fallback.is_none()
             && self.monthly_dollars.is_none()
+            && self.cloud_sessions.is_none()
         {
             return;
         }
@@ -505,6 +514,7 @@ impl ProviderEdit {
             .unwrap_or(provider.ignore_usage_threshold);
         provider.fallback = self.fallback.unwrap_or(provider.fallback);
         provider.monthly_dollars = self.monthly_dollars.unwrap_or(provider.monthly_dollars);
+        provider.cloud_sessions = self.cloud_sessions.or(provider.cloud_sessions);
         settings.providers.insert(name.to_owned(), provider);
     }
 }
@@ -718,10 +728,20 @@ fn cloud_lines(text: &mut String, policy: CloudPolicy, status: &CloudStatus) {
         let (working, starting) = status.counts(provider);
         format!("{working} working, {starting} starting, limit {limit}")
     };
+    // With one account, or a hub that reports no limits, every Claude session is `claude`'s.
+    let claude = if status.accounts.is_empty() {
+        counted(CloudProvider::Claude, policy.max_sessions)
+    } else {
+        let accounts = status.accounts.iter().map(|(account, limit)| {
+            let (working, starting) = status.account_counts(account);
+            let limit = limit.map_or_else(String::new, |limit| format!(", limit {limit}"));
+            format!("{account} {working} working, {starting} starting{limit}")
+        });
+        accounts.collect::<Vec<_>>().join("; ")
+    };
     let _ = writeln!(
         text,
-        "  cloud: {state}, {}; codex: {}",
-        counted(CloudProvider::Claude, policy.max_sessions),
+        "  cloud: {state}, {claude}; codex: {}",
         counted(CloudProvider::Codex, policy.codex_sessions)
     );
     for session in &status.sessions {

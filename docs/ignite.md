@@ -8529,7 +8529,8 @@ environment and repository, the check families a container cannot run (`skips`),
 the capabilities the cloud offers (exactly those listed, none by default) and
 its cores. The fleet's cloud policy, `{enabled, max_sessions, codex_sessions}`,
 governs automatic cloud dispatch: `enabled` and `max_sessions` govern Claude
-sessions only (off with a cap of 1 until the operator turns it on), while
+sessions only (off with a cap of 1 until the operator turns it on;
+`max_sessions` is the cap of the first account, `claude`), while
 `codex_sessions` (default 0) caps how many Codex Cloud sessions dispatch keeps
 open, and automatic Codex dispatch also obeys the `codex` provider's settings
 (see below). A fleet write that omits the cloud policy or `codex_sessions` keeps
@@ -8770,7 +8771,7 @@ cloud environment, because a personal environment belongs to one account:
 ```toml
 [pool.cloud.accounts.claude-b]
 environment = "env_..."
-max_sessions = 1 # Optional: this account's own cap.
+max_sessions = 1 # The account's cap until the fleet settings give it one.
 ```
 
 The account must be signed in on the launcher with `claude auth login`, needs
@@ -8783,9 +8784,11 @@ file (`cloud-launches-<provider>.json`), its own routines on the hub
 of containers, and it sends messages only to the sessions it started. Each asks
 the hub for its own provider's work, so the providers' shares, usage holds and
 `provider:` pins divide cloud tickets between the accounts as they divide local
-ones. A share of 0 leaves an account only the tickets pinned to it. The fleet's
-cloud session limit counts the sessions of all Claude accounts together, so
-raise it when an account is added. The hub reserves cloud tickets one at a time,
+ones. A share of 0 leaves an account only the tickets pinned to it. Each account
+has its own limit of open sessions, which counts no other account's:
+`ignite fleet cloud --max-sessions <n>` sets the one of `claude`, and
+`ignite fleet provider claude-b --cloud-sessions <n>` or the Fleet page sets a
+further account's. The hub reserves cloud tickets one at a time,
 so two loops with free places take turns. `ignite fleet cloud launch` starts its
 session in the first account. Before removing an account's table, set its share
 to 0 and let its sessions end, because only its own loop takes back the ticket

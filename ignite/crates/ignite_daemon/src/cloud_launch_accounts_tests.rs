@@ -58,15 +58,6 @@ fn cloud_launch_e2e_each_account_uses_its_own_login_environment_and_state() {
     assert!(first.launcher.followed().is_empty());
     assert_eq!(second.launcher.followed().len(), 1);
 
-    // At its own cap the second account asks for nothing, while the first still asks.
-    let asked = lock(&second.hub.asks).len();
-    second.open(Some(1.0), Some(1.0));
-    let note = second.launcher.round().unwrap().unwrap();
-    assert!(
-        note.contains("claude-b is at its cap of 1 sessions"),
-        "{note}"
-    );
-    assert_eq!(lock(&second.hub.asks).len(), asked);
     first.launcher.round().unwrap();
     assert_eq!(offered(&first), ["claude"]);
 }

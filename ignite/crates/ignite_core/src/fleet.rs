@@ -38,7 +38,9 @@ pub struct FleetSettings {
 }
 
 /// Whether dispatch starts cloud sessions, and how many may be open at once. A session is open
-/// from its reservation until its token is revoked. `enabled` and `max_sessions` govern Claude
+/// from its reservation until its token is revoked. `enabled` governs every Claude account and
+/// `max_sessions` the first one, `claude`; each further account has a limit of its own
+/// ([`ProviderSetting::cloud_sessions`]). Both are for Claude
 /// sessions only (off with a cap of 1 until the operator turns it on; on with a cap of 0 starts
 /// nothing). `codex_sessions` caps how many Codex Cloud sessions dispatch keeps open (0 by
 /// default). Automatic Codex dispatch also needs the `codex` provider switched on with a
@@ -290,6 +292,11 @@ pub struct ProviderSetting {
     /// that runs the CLI with an API key.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub monthly_dollars: u32,
+    /// The most cloud sessions a further Claude account (`[pool.cloud.accounts]`) may have open.
+    /// `None` uses the account's `max_sessions` in `ignite.toml`. The provider `claude` ignores
+    /// it, because [`CloudPolicy::max_sessions`] is its limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cloud_sessions: Option<u32>,
 }
 
 #[allow(clippy::trivially_copy_pass_by_ref)]
@@ -307,6 +314,7 @@ impl Default for ProviderSetting {
             ignore_usage_threshold: false,
             fallback: false,
             monthly_dollars: 0,
+            cloud_sessions: None,
         }
     }
 }
@@ -492,6 +500,15 @@ impl FleetSettings {
                 ));
             }
         }
+        if let Some((name, _)) = self
+            .providers
+            .iter()
+            .find(|(_, setting)| setting.cloud_sessions > Some(MAX_CLOUD_SESSIONS))
+        {
+            return Err(format!(
+                "provider {name}: at most {MAX_CLOUD_SESSIONS} cloud sessions may be open at once"
+            ));
+        }
         if self.cloud().max_sessions > MAX_CLOUD_SESSIONS {
             return Err(format!(
                 "cloud: at most {MAX_CLOUD_SESSIONS} sessions may be open at once"
@@ -607,8 +624,11 @@ pub fn summary(before: &FleetSettings, after: &FleetSettings) -> String {
     {
         match after.providers.get(name) {
             Some(setting) if before.providers.get(name) != Some(setting) => {
+                let cloud = setting.cloud_sessions.map_or_else(String::new, |most| {
+                    format!(", at most {most} cloud sessions")
+                });
                 changes.push(format!(
-                    "provider {name}: {}, share {}, {}",
+                    "provider {name}: {}, share {}, {}{cloud}",
                     setting.state(),
                     setting.share,
                     setting.usage_policy()

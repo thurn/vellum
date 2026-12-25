@@ -63,14 +63,17 @@ fn controls(policy: CloudPolicy, status: &CloudStatus, editable: bool) -> String
         let (working, starting) = status.counts(provider);
         format!("{working} working, {starting} starting, limit {limit}")
     };
-    let mut rows = vec![
-        ("State".to_owned(), state),
-        ("Session cap".to_owned(), cap),
-        (
+    let mut rows = vec![("State".to_owned(), state)];
+    if status.accounts.is_empty() {
+        rows.push(("Session cap".to_owned(), cap));
+        rows.push((
             "Open now".to_owned(),
             counted(CloudProvider::Claude, max_sessions),
-        ),
-    ];
+        ));
+    } else {
+        let first = CloudProvider::Claude.as_str();
+        rows.push((format!("Session cap of {first}"), cap));
+    }
     rows.extend(status.accounts.iter().map(|(account, cap)| {
         let (working, starting) = status.account_counts(account);
         let cap = cap.map_or_else(String::new, |cap| format!(", limit {cap}"));

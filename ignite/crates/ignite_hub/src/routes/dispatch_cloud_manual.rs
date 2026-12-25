@@ -98,7 +98,9 @@ fn launch(conn: &mut Connection, request: &Request, now: Timestamp) -> Answer {
         cloud_launches::reserve(&tx, &ticket, &machine, body.provider, &writer.actor, now)
             .map_err(|e| store_failure(&e))?;
     let open = super::machines::cloud::open_sessions(&tx, now).map_err(|e| store_failure(&e))?;
-    let waiting = if u32::try_from(open.len()).unwrap_or(u32::MAX) >= policy.max_sessions {
+    // A manual launch starts in the first account, so only its sessions fill its cap.
+    let first = super::machines::cloud::count_account(&open, CloudProvider::Claude.as_str());
+    let waiting = if first >= policy.max_sessions {
         cloud_launches::mark_waited(&tx, &ticket).map_err(|e| store_failure(&e))?;
         let queue = cloud_launches::waiting_queue(&tx, CLOUD_MACHINE, now)
             .map_err(|e| store_failure(&e))?;

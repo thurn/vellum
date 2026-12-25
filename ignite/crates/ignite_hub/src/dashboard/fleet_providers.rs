@@ -7,8 +7,11 @@ use rusqlite::Connection;
 
 use ignite_core::capacity::ProviderCapacity;
 use ignite_core::config::PoolConfig;
-use ignite_core::fleet::{FleetMachine, FleetView, ProviderSample, ProviderSetting};
+use ignite_core::fleet::{
+    FleetMachine, FleetView, MAX_CLOUD_SESSIONS, ProviderSample, ProviderSetting,
+};
 use ignite_core::plan_usage::{Hold, is_monthly, parse_resets_at};
+use ignite_core::protocol::cloud::CloudProvider;
 use ignite_store::hub::rows::Machine;
 
 use super::components::{self as c, esc};
@@ -62,7 +65,8 @@ pub(super) fn section(
             };
             let running = counts.get(name).copied().unwrap_or_default();
             let workers = format!("{running} of {} by share", decimal(total_workers * fraction));
-            let controls = settings_fields(name, setting, &share, workers, editable);
+            let limit = cloud_limit(name, view);
+            let controls = settings_fields(name, setting, &share, workers, limit, editable);
             let holds = hold_rows(name, setting, view, &providers);
             let usage = usage_rows(name, setting, &view.usage);
             let probes = probe_rows(name, &view.machines);
@@ -117,6 +121,7 @@ fn settings_fields(
     setting: ProviderSetting,
     share_label: &str,
     workers: String,
+    cloud_limit: Option<u32>,
     editable: bool,
 ) -> String {
     let ProviderSetting {
@@ -127,6 +132,7 @@ fn settings_fields(
         ignore_usage_threshold,
         fallback: _,
         monthly_dollars,
+        cloud_sessions: _,
     } = setting;
     let five_hour_stop = setting.five_hour_stop();
     let state = if enabled { "On" } else { "Off" };
@@ -173,7 +179,7 @@ fn settings_fields(
             monthly_budget(monthly_dollars),
         )
     };
-    c::meta(&[
+    let mut rows = vec![
         ("State".to_owned(), state),
         ("Share".to_owned(), share + &c::muted(share_label)),
         ("5-hour stop".to_owned(), five_hour),
@@ -188,7 +194,27 @@ fn settings_fields(
             },
         ),
         ("Workers now".to_owned(), workers),
-    ])
+    ];
+    if let Some(limit) = cloud_limit {
+        let value = if editable {
+            format!(
+                r#"<div class="c-edit-form"><input type="number" autocomplete="off" data-fleet-field="cloud_sessions" aria-label="{} cloud session cap" min="0" max="{MAX_CLOUD_SESSIONS}" step="1" required value="{limit}"></div>"#,
+                esc(name)
+            )
+        } else {
+            limit.to_string()
+        };
+        rows.push(("Cloud session cap".to_owned(), value));
+    }
+    c::meta(&rows)
+}
+
+/// The cloud session cap of a further Claude account. The Cloud section edits `claude`'s.
+fn cloud_limit(name: &str, view: &FleetView) -> Option<u32> {
+    if name == CloudProvider::Claude.as_str() {
+        return None;
+    }
+    *view.cloud.as_ref()?.accounts.get(name)?
 }
 
 /// A monthly dollar budget in words: "$200 a month", or "None" for zero.

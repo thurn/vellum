@@ -205,8 +205,8 @@ pub struct CloudPool {
 pub struct CloudAccount {
     /// The account's own cloud environment.
     pub environment: String,
-    /// The most sessions the account may have open. Without it only the fleet's cap and the
-    /// containers the account turns out to have limit it.
+    /// The most sessions the account may have open until the fleet settings give it a limit
+    /// ([`crate::fleet::ProviderSetting::cloud_sessions`]). One when neither does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_sessions: Option<u32>,
 }
@@ -282,6 +282,20 @@ impl CloudPool {
             name.is_some_and(|name| self.accounts.contains_key(name))
                 .then_some(CloudProvider::Claude)
         })
+    }
+
+    /// The most sessions each Claude account may have open: the fleet's cloud cap for `claude`,
+    /// and each further account's own limit, which counts no other account's sessions.
+    pub fn session_limits(&self, settings: &crate::fleet::FleetSettings) -> BTreeMap<String, u32> {
+        let first = (
+            CloudProvider::Claude.as_str().to_owned(),
+            settings.cloud().max_sessions,
+        );
+        let further = self.accounts.iter().map(|(name, account)| {
+            let most = settings.provider(name).cloud_sessions;
+            (name.clone(), most.or(account.max_sessions).unwrap_or(1))
+        });
+        std::iter::once(first).chain(further).collect()
     }
 
     /// These settings for the sessions of the account `provider`, whose environment replaces the
