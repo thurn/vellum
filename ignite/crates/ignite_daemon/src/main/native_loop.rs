@@ -230,6 +230,12 @@ impl NativeSweep {
         // Both the remote host and the daemon fallback attach the verb's handle.
         // An untracked sweep must always leave a tree free.
         let tracked = crate::steps::current().and_then(|a| a.handle()).is_some();
+        // A sweep on cygnus was ended after 20 minutes without progress, and it had recorded no
+        // step that said what it waited for.
+        let leasing = crate::steps::during(format!(
+            "leasing a landing tree for {}",
+            job.schedule.family
+        ));
         let lease = if reserve && tracked {
             // A sweep past its repair deadline first takes a spare tree that no landing
             // may stop, stopping an idle audit for it if need be. Without one it takes the
@@ -248,6 +254,7 @@ impl NativeSweep {
         } else {
             self.trees.lease_landing_keeping(LANDING_HOLDER, target, 1)
         };
+        drop(leasing);
         match lease {
             Ok(Some(tree)) => {
                 let result = self.checks.native_report(ctx, &tree.tree, job, reserve);

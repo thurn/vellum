@@ -7066,10 +7066,12 @@ work.
   failed on every attempt took three turns in a row, while a
   `client-windows-test` sweep that was three days overdue and had no failing
   check waited over ten hours for one.
-- A sweep a day overdue that finds no free tree keeps its place in that order,
-  since it never ran. Before this, a refusal counted as a turn. On cygnus in
-  December 2026 every due sweep was refused a tree within ten minutes, and
-  `oracle-nightly`, two days overdue, then waited behind all of them.
+- A sweep that finds no free tree keeps its place in that order, since it never
+  ran. Before this, a refusal counted as a turn. On cygnus in December 2026
+  every due sweep was refused a tree within ten minutes, and `oracle-nightly`,
+  two days overdue, then waited behind all of them. A refused sweep asks again
+  after a minute. If it is less than a day overdue and other sweeps are due, it
+  waits five minutes, so that they ask first.
 - A sweep that starts a turn a day overdue may use up to four cores for each
   build and command, where a sweep that is less late gets one. It takes what is
   idle in the tip reserve at once, and waits for shared cores for the rest. In

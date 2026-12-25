@@ -160,6 +160,7 @@ impl Checks {
         selected: Option<&Vec<CheckName>>,
         failing: Option<&str>,
     ) -> Result<Sweep> {
+        let reading = crate::steps::during(format!("reading the checks of {family}"));
         let (checks, open) = self.open_for(ctx, tree, RunStage::TipAfter)?;
         let declaration = checks
             .families()
@@ -235,6 +236,7 @@ impl Checks {
         // next command starts (see `split::native_batches`), so a stop or a daemon restart
         // loses at most the batch in flight, and a later attempt at the same commit reuses the
         // stored passes.
+        drop(reading);
         checks.run_prepared_keeping(&ctx, &open, prepared, &options, &mut run, None, &reusable);
         let mut sweep = Sweep::from_run(
             &run,

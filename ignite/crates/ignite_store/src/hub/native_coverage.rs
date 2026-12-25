@@ -294,7 +294,7 @@ fn validated_failures(request: &Request) -> Result<BTreeSet<&CheckName>> {
 
 fn accept(
     conn: &Connection,
-    mut owned: impl Iterator<Item = Coverage>,
+    owned: impl Iterator<Item = Coverage>,
     request: &Request,
     now: Timestamp,
 ) -> Result<()> {
@@ -317,7 +317,9 @@ fn accept(
     else {
         unreachable!("only reports reach acceptance");
     };
+    let owned: Vec<Coverage> = owned.collect();
     let mut row = owned
+        .iter()
         .find(|r| {
             r.schedule.family == *family
                 && r.schedule.platform == *platform
@@ -325,6 +327,7 @@ fn accept(
                 && r.attempt == *attempt
                 && r.target.as_ref() == Some(target)
         })
+        .cloned()
         .ok_or_else(|| StoreError::Rejected("the native sweep was replaced or disabled".into()))?;
     for failure in validated_failures(request)? {
         conn.execute(
@@ -347,12 +350,12 @@ fn accept(
         let ran = *total > 0 || *blocked == Some(Blocker::Build);
         row.set_stuck(row.stalled && ran && !stopped && !missing_manifest);
     }
-    if *blocked == Some(Blocker::NoTree) && row.repair(now) {
+    if *blocked == Some(Blocker::NoTree) {
         // It never ran, so it keeps the place its last real turn gave it. A refusal once counted
         // as a turn: on cygnus in December 2026 every due sweep was refused a tree within ten
-        // minutes, and `oracle-nightly`, two days overdue, then waited behind all of them. No
-        // other sweep waits because of this, since a sweep past its repair deadline may take any
-        // tree that another may.
+        // minutes, and `oracle-nightly`, two days overdue, then waited behind all of them. Later
+        // that month seven of nine turns of `client-interface-nightly` were refusals before it
+        // was a day overdue, so it became so with 85% of its checks passed.
         row.claimed = row.turns.last().map(|turn| turn.start);
     } else {
         row.end_turn(now);
@@ -400,7 +403,7 @@ fn accept(
         row.target = None;
         row.started = None;
     } else {
-        row.next_try = now.plus_seconds(row.retry_after(*blocked));
+        row.next_try = now.plus_seconds(retry_wait(&owned, &row, *blocked, now));
         // A confirmed failure needs another master before a repair
         // can pass. An interruption resumes at the pinned commit.
         if failed.is_some() || *missing_manifest {
@@ -409,6 +412,23 @@ fn accept(
         }
     }
     save(conn, &row)
+}
+
+/// Seconds until the unfinished sweep `row` is offered again. A sweep past its repair deadline
+/// may take any tree that another may, so no other sweep waits while it asks again. One that is
+/// less late may be refused a tree that another due sweep of `owned` could take, so the others
+/// ask before it does.
+fn retry_wait(owned: &[Coverage], row: &Coverage, blocked: Option<Blocker>, now: Timestamp) -> f64 {
+    let contested = blocked == Some(Blocker::NoTree)
+        && !row.repair(now)
+        && owned
+            .iter()
+            .any(|other| other.due <= now && !other.schedule.same_sweep(&row.schedule));
+    if contested {
+        ignite_core::tipround::native::RETRY_S
+    } else {
+        row.retry_after(blocked)
+    }
 }
 
 /// Whether the reported attempt made no progress. A verdict or more passed checks on this

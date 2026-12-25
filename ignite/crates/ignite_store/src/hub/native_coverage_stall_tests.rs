@@ -187,6 +187,29 @@ fn a_repair_sweep_that_finds_no_spare_tree_keeps_its_place() {
     assert_eq!(take(&mut conn, &machine, at).schedule.family, REPAIR);
 }
 
+/// Before its repair deadline a refused sweep used to go behind every other due sweep, so
+/// refusals alone could keep a daily sweep from its turns until it was a day overdue.
+#[test]
+fn a_refused_sweep_keeps_its_turn_while_the_others_ask_for_a_tree() {
+    let (mut conn, machine) = host();
+    let first = take(&mut conn, &machine, 1.);
+    apply(&mut conn, &machine, &denied(&first), now(2.)).unwrap();
+    // The other sweeps ask before it does again, and two of them find a tree.
+    for (at, runs) in [(62., true), (122., false), (182., true)] {
+        let other = take(&mut conn, &machine, at);
+        assert_ne!(other.schedule.family, first.schedule.family);
+        let ended = if runs {
+            report(&other, 1, 3)
+        } else {
+            denied(&other)
+        };
+        apply(&mut conn, &machine, &ended, now(at + 1.)).unwrap();
+    }
+    // It goes ahead of the two that have had a turn.
+    let again = take(&mut conn, &machine, 600.);
+    assert_eq!(again.schedule.family, first.schedule.family);
+}
+
 /// The repair sweep fails a check and the three others then have a turn each, so it is next.
 fn failed_and_next(conn: &mut Connection, machine: &MachineId) -> (f64, Coverage) {
     lapse(conn, machine);
