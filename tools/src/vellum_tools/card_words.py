@@ -63,6 +63,12 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r" least (\w+)\b",
         r"an opponent has at least \1 cards in their graveyard",
     ),
+    # The same of the counters an opponent has, as corrupted asks.
+    (
+        r"\bthe greatest the number of your (\w+) counters among each opponent is at"
+        r" least (\w+)\b",
+        r"an opponent has \2 or more \1 counters",
+    ),
     # These two come first, so that the rewrites below read the result on both sides.
     # A card that goes back into its owner's library is shuffled there by its owner, or
     # just shuffled into it (Lembas, Dread).

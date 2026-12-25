@@ -8,16 +8,20 @@
 
 use crate::prelude::*;
 
+/// "An opponent has three or more poison counters."
+const CORRUPTED: Condition = Condition::Compare(
+    Amount::Most(
+        Players::EachOpponent,
+        &Amount::PlayerCounters(Players::You, CounterKind::Poison),
+    ),
+    Comparison::AtLeast,
+    Amount::Fixed(3),
+);
+
 pub static CARD: CardDef = Printed::RavenousNecrotitan
-    .abilities(&[Ability::triggered(&Trigger::ENTERS)
-        .only_if(&Condition::Not(&Condition::Compare(
-            Amount::Most(
-                Players::EachOpponent,
-                &Amount::PlayerCounters(Players::You, CounterKind::Poison),
-            ),
-            Comparison::AtLeast,
-            Amount::Fixed(3),
-        )))
-        .effect(&sacrifice_chosen(you(), Filter::Types(Types::CREATURE), 1))])
+    .abilities(&[Ability::triggered(&Trigger::ENTERS).effect(&if_then(
+        Condition::Not(&CORRUPTED),
+        &sacrifice_chosen(you(), Filter::Types(Types::CREATURE), 1),
+    ))])
     .flavor_words(&[FlavorWord::new(0, "Corrupted")])
     .card();
