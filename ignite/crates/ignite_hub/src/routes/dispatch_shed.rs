@@ -74,6 +74,15 @@ pub fn stall_shed_candidates(
     now: Timestamp,
 ) -> Result<Option<StallShedCandidates>> {
     let requirements = Requirements::load(conn)?;
+    let report = ignite_store::hub::capacity::for_machine(conn, machine, now)?.map(|(_, r)| r);
+    let pressure = report.as_ref().map(|report| DispatchPressure {
+        slot_holders: report.slot_holders.clone(),
+        ..DispatchPressure::default()
+    });
+    let admit_cores = report
+        .as_ref()
+        .map(|report| report.admit_cores)
+        .filter(|cores| *cores > 0.0);
     let capacity = capacity::read(
         conn,
         machine,
@@ -81,7 +90,7 @@ pub fn stall_shed_candidates(
         &landed_files(conn)?,
         now,
         &requirements,
-        Budget::new(None, None, now),
+        Budget::new(pressure.as_ref(), admit_cores, now),
     )?;
     let held_count = u32::try_from(capacity.builds.len()).unwrap_or(u32::MAX);
     let active_emergency = emergency::in_force(conn, now)?;

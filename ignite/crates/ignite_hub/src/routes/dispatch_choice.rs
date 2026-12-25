@@ -55,6 +55,10 @@ pub enum Pick {
         machine: MachineId,
         candidate: Candidate,
         cap: Option<Cap>,
+        /// Tickets held (`in_progress` or reserved) on `machine` when a build ticket was chosen.
+        /// Commit re-checks that no additional ticket was assigned to `machine` in between, so
+        /// concurrent hand-offs or claims cannot push `machine` past its build-ticket limit.
+        build_guard: Option<Vec<String>>,
         reserved_slot_note: Option<String>,
     },
 }
@@ -124,9 +128,17 @@ pub fn commit(conn: &mut Transaction, choice: Choice, now: Timestamp) -> Result<
             machine,
             candidate,
             cap,
+            build_guard,
             reserved_slot_note,
         } => {
-            if free(conn, &candidate, cap.as_ref(), now)? {
+            if free(
+                conn,
+                &machine,
+                &candidate,
+                cap.as_ref(),
+                build_guard.as_deref(),
+                now,
+            )? {
                 let ticket = candidate.ticket.clone();
                 let reservation = reserve(conn, &machine, candidate, now)?;
                 if let Some(note) = reserved_slot_note {
@@ -197,11 +209,14 @@ fn release(conn: &Connection, blocked: &[Reservation]) -> Result<()> {
 }
 
 /// Whether the candidate can still be reserved: its ticket is open, unassigned and unreserved,
-/// its worker holds no reservation, and its epic is still under its cap.
+/// its worker holds no reservation, its epic is still under its cap, and (for a build ticket)
+/// no new ticket was assigned to `machine` while the choice was read.
 fn free(
     conn: &Connection,
+    machine: &MachineId,
     candidate: &Candidate,
     cap: Option<&Cap>,
+    build_guard: Option<&[String]>,
     now: Timestamp,
 ) -> Result<bool> {
     let id = candidate.ticket.as_str();
@@ -250,6 +265,26 @@ fn free(
             |row| row.get(0),
         )?;
         if held >= cap.max_workers {
+            return Ok(false);
+        }
+    }
+    if let Some(held_before) = build_guard {
+        let seen = serde_json::to_string(held_before)
+            .map_err(|error| StoreError::Invalid(error.to_string()))?;
+        let added: bool = conn.query_row(
+            "SELECT EXISTS (
+                 SELECT 1 FROM tickets
+                 WHERE status = 'in_progress' AND machine = ?1
+                   AND id NOT IN (SELECT value FROM json_each(?3))
+                 UNION ALL
+                 SELECT 1 FROM reservations
+                 WHERE machine = ?1 AND expires_at > ?2
+                   AND ticket NOT IN (SELECT value FROM json_each(?3))
+             )",
+            params![machine.as_str(), now.to_string(), seen],
+            |row| row.get(0),
+        )?;
+        if added {
             return Ok(false);
         }
     }

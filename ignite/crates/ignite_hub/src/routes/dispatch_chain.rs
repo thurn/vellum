@@ -87,6 +87,13 @@ pub(in crate::routes::dispatch) fn candidate_for_chain(
     if mix::continuation_blocked(conn, machine.as_str(), &app, next, now)? {
         return Ok(None);
     }
+    let admit_cores = if pressure.and_then(|p| p.shared_cores).is_none() {
+        ignite_store::hub::capacity::for_machine(conn, machine.as_str(), now)?
+            .map(|(_, report)| report.admit_cores)
+            .filter(|cores| *cores > 0.0)
+    } else {
+        None
+    };
     let capacity = capacity::read(
         conn,
         machine.as_str(),
@@ -94,7 +101,7 @@ pub(in crate::routes::dispatch) fn candidate_for_chain(
         &landed,
         now,
         &snapshot.requirements,
-        Budget::new(pressure, None, now).with_stall_reserve(stall_reserve),
+        Budget::new(pressure, admit_cores, now).with_stall_reserve(stall_reserve),
     )?;
     if capacity.budget.blocked(next, &name).is_some() {
         return Ok(None);

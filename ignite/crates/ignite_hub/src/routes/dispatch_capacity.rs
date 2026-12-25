@@ -16,6 +16,8 @@ use super::{Candidate, Requirements, expected_cores, named_implementation_files,
 pub(super) struct Capacity<'a> {
     pub cores: Vec<f64>,
     pub budget: Budget<'a>,
+    /// Every ticket `in_progress` or reserved on the machine when this snapshot was read.
+    pub held: Vec<String>,
     /// Each ticket counted against the build-ticket limit, with when it was claimed or
     /// reserved and whether it is claimed rather than only reserved.
     pub builds: Vec<(String, Option<Timestamp>, bool)>,
@@ -68,10 +70,12 @@ pub(super) fn read<'a>(
     let mut capacity = Capacity {
         cores: Vec::new(),
         budget,
+        held: Vec::new(),
         builds: Vec::new(),
     };
     for row in held {
         let (id, claimed, expires) = row?;
+        capacity.held.push(id.clone());
         if let Some(ticket) = tickets::load(conn, &id)? {
             let text = format!("{}\n{}", ticket.body, ticket.acceptance);
             let files = named_implementation_files(&text, landed);

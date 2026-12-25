@@ -264,3 +264,132 @@ fn a_targeted_stop_without_a_lease_reopens_the_claim_and_keeps_its_branch() {
     assert_eq!(still_held.status, Status::InProgress);
     assert_eq!(json!(still_held.version), replacement["ticket"]["version"]);
 }
+
+#[test]
+fn stall_shed_candidates_counts_light_tickets_that_hold_build_slots() {
+    let mut conn = open();
+    register(&mut conn);
+    let ids = file(&mut conn, &[("build", &[], &[]), ("docs", &[], &[])]);
+    conn.execute(
+        "UPDATE tickets SET cores = 1.0, body = 'Edit `app/src/main.rs`' WHERE id = ?1",
+        [ids[0].as_str()],
+    )
+    .unwrap();
+    conn.execute(
+        "UPDATE tickets SET cores = 0.1, body = 'Edit `docs/guide.md`' WHERE id = ?1",
+        [ids[1].as_str()],
+    )
+    .unwrap();
+    for (n, (id, session)) in ids
+        .iter()
+        .zip(["cli-claude-00000001", "cli-claude-00000002"])
+        .enumerate()
+    {
+        let mut body = claim(id.as_str(), session);
+        body["tree"] = json!(format!("tree-0{n}"));
+        assert_eq!(post(&mut conn, "/claims", &body, at(n as f64)).0, 200);
+    }
+    let pressure = DispatchPressure {
+        build_slots: 6,
+        build_slots_free: 4,
+        slot_holders: [ids[0].clone(), ids[1].clone()].into(),
+        ..DispatchPressure::default()
+    };
+    let capacity = ignite_core::capacity::CapacityReport {
+        admit_cores: 6.0,
+        free_cores: 6.0,
+        worker_room: 2,
+        slot_holders: [ids[0].clone(), ids[1].clone()].into(),
+        ..ignite_core::capacity::CapacityReport::default()
+    };
+    let sample = json!({
+        "machine": "m-1", "version": "d97ed0e", "workers": [],
+        "capacity": capacity,
+        "sample": {
+            "pressure": pressure, "reclaimable": null, "cpu_percent": null, "queued_cores": 0,
+            "swap_used_mb": null, "idle_workers": 0, "room": {"start": 0, "providers": []},
+            "free_ticket_trees": 0, "admit_cores": 6, "draining": false, "shared_failure": null,
+        }
+    });
+    let reply = beat(&mut conn, &sample, 10.0);
+    let holdings_count = reply["build_tickets"]["tickets"].as_array().unwrap().len();
+    assert_eq!(holdings_count, 2, "{reply}");
+
+    let candidates = super::stall_shed_candidates(&conn, "m-1", false, at(11.0))
+        .unwrap()
+        .expect("both build-slot holders are sheddable");
+    assert_eq!(candidates.held_count, 2);
+    assert_eq!(candidates.victims, [ids[1].clone(), ids[0].clone()]);
+}
+
+#[test]
+fn stored_admit_cores_enforces_the_build_limit_on_next_and_lane_handoffs() {
+    use super::tests::{free, landed};
+
+    let mut conn = open();
+    register(&mut conn);
+    let ids = file(
+        &mut conn,
+        &[
+            ("one", &[], &[]),
+            ("two", &[], &[]),
+            ("three", &[], &[]),
+            ("lane-first", &["lane:x"], &[]),
+            ("lane-second", &["lane:x"], &[3]),
+        ],
+    );
+    for id in [&ids[0], &ids[1], &ids[2], &ids[4]] {
+        conn.execute(
+            "UPDATE tickets SET cores = 1.0, body = 'Edit `app/src/main.rs`' WHERE id = ?1",
+            [id.as_str()],
+        )
+        .unwrap();
+    }
+    conn.execute(
+        "UPDATE tickets SET cores = 0.1, body = 'Edit `docs/guide.md`' WHERE id = ?1",
+        [ids[3].as_str()],
+    )
+    .unwrap();
+    // Report 6 admit cores (build limit 2) via heartbeat capacity report.
+    let mut sample = sampled_beat();
+    sample["capacity"] = json!(ignite_core::capacity::CapacityReport {
+        admit_cores: 6.0,
+        free_cores: 6.0,
+        worker_room: 3,
+        ..ignite_core::capacity::CapacityReport::default()
+    });
+    beat(&mut conn, &sample, 1.0);
+    for (n, (id, session)) in [&ids[0], &ids[1], &ids[3]]
+        .into_iter()
+        .zip(["local_a", "local_b", "local_lane"])
+        .enumerate()
+    {
+        let mut body = claim(id.as_str(), session);
+        body["tree"] = json!(format!("tree-0{n}"));
+        assert_eq!(post(&mut conn, "/claims", &body, at(2.0 + n as f64)).0, 200);
+    }
+    let pressure = DispatchPressure {
+        build_slots: 6,
+        build_slots_free: 4,
+        ..DispatchPressure::default()
+    };
+    // POST /next without admit_cores or shared_cores still enforces the stored limit of 2.
+    let mut ask = free("m-1", &["local_c"]);
+    ask["pressure"] = json!(pressure);
+    ask["explain"] = json!(true);
+    let (status, reply) = post(&mut conn, "/next", &ask, at(10.0));
+    assert_eq!(status, 200, "{reply}");
+    assert!(
+        reply["nothing"]
+            .as_str()
+            .unwrap()
+            .contains("2 build tickets held, limit 2"),
+        "{reply}"
+    );
+    // POST /landed without shared_cores still enforces the stored limit of 2 on the successor.
+    let mut finish = landed(ids[3].as_str(), "local_lane", "Landed");
+    finish["pressure"] = json!(pressure);
+    let (status, reply) = post(&mut conn, "/landed", &finish, at(11.0));
+    assert_eq!(status, 200, "{reply}");
+    assert!(reply["next"].is_null(), "{reply}");
+}

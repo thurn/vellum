@@ -141,3 +141,71 @@ fn a_second_ticket_taken_while_choosing_answers_nothing() {
     drop(other);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_build_ticket_is_not_reserved_past_the_limit_when_another_arrives_while_choosing() {
+    use ignite_core::dispatch_pressure::DispatchPressure;
+
+    let (dir, mut conn, ids) = hub_file("build-limit", &["first", "second", "third", "fourth"]);
+    for id in &ids {
+        conn.execute(
+            "UPDATE tickets SET cores = 1.0, body = 'Edit `app/src/main.rs`' WHERE id = ?1",
+            [id.as_str()],
+        )
+        .unwrap();
+    }
+    let other = hub::open(&dir.join("hub.db")).unwrap();
+    // Machine m-1 already holds 1 build ticket against a limit of 2 (4.4 shared cores).
+    fleet::reserve(
+        &conn,
+        &Reservation {
+            ticket: ids[0].clone(),
+            machine: "m-1".parse().unwrap(),
+            session: "local_held".parse().unwrap(),
+            expires_at: fleet::reservation_expiry(start()),
+            code: "0000aaaa".to_owned(),
+            provider: None,
+            master_blocker: false,
+        },
+    )
+    .unwrap();
+    let mut free = asking(&["local_a"]);
+    free.admit_cores = Some(4.4);
+    free.pressure = Some(DispatchPressure {
+        build_slots: 6,
+        build_slots_free: 5,
+        ..DispatchPressure::default()
+    });
+    let mut injected = false;
+    let reply = ask(&mut conn, &free, &mut |plan| {
+        if !injected {
+            injected = true;
+            let chosen_id = chosen(plan).expect("first pass chooses a build ticket");
+            let concurrent = ids
+                .iter()
+                .find(|id| *id != &ids[0] && *id != chosen_id)
+                .unwrap();
+            // Another handoff for the same machine commits while /next is choosing, filling
+            // the machine to its build-ticket limit of 2.
+            fleet::reserve(
+                &other,
+                &Reservation {
+                    ticket: concurrent.clone(),
+                    machine: "m-1".parse().unwrap(),
+                    session: "local_concurrent".parse().unwrap(),
+                    expires_at: fleet::reservation_expiry(start()),
+                    code: "0000bbbb".to_owned(),
+                    provider: None,
+                    master_blocker: false,
+                },
+            )
+            .unwrap();
+        }
+    });
+    let reason = reply["nothing"]
+        .as_str()
+        .expect("retry sees the machine is now at its build-ticket limit");
+    assert!(reason.contains("2 build tickets held, limit 2"), "{reply}");
+    drop(other);
+    let _ = std::fs::remove_dir_all(&dir);
+}

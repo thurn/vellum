@@ -261,13 +261,16 @@ fn dispatch_ready(
     })?;
     let pick = match chosen {
         Some(Ok(candidate)) => {
-            let reserved_slot_note = ready
-                .iter()
-                .find(|ticket| ticket.id == candidate.ticket)
-                .and_then(|ticket| capacity.budget.reserved_slot_note(ticket, name));
+            let chosen_ticket = ready.iter().find(|ticket| ticket.id == candidate.ticket);
+            let build_guard = (!free.cloud
+                && chosen_ticket.is_some_and(|ticket| ticket.needs_build_slot))
+            .then(|| capacity.held.clone());
+            let reserved_slot_note =
+                chosen_ticket.and_then(|ticket| capacity.budget.reserved_slot_note(ticket, name));
             Pick::New {
                 machine: free.machine.clone(),
                 cap: epic_cap(snapshot, &candidate.ticket),
+                build_guard,
                 candidate,
                 reserved_slot_note,
             }
@@ -446,8 +449,20 @@ impl Snapshot {
         let name = free.name.as_deref().unwrap_or(free.machine.as_str());
         let reserve =
             held::stall_reserve_for(conn, self, landed, (name, free.os, &free.families), now)?;
-        let budget =
-            Budget::new(pressure, free.admit_cores, now).with_stall_reserve(reserve.is_some());
+        let admit_cores = free.admit_cores.or_else(|| {
+            pressure
+                .and_then(|p| p.shared_cores)
+                .is_none()
+                .then(|| {
+                    ignite_store::hub::capacity::for_machine(conn, free.machine.as_str(), now)
+                        .ok()
+                        .flatten()
+                        .map(|(_, report)| report.admit_cores)
+                        .filter(|cores| *cores > 0.0)
+                })
+                .flatten()
+        });
+        let budget = Budget::new(pressure, admit_cores, now).with_stall_reserve(reserve.is_some());
         if matches!(reserve, Some(held::Reserve::Master)) {
             return Ok(budget.with_verification_blockers(self.verification_blockers(conn)?));
         }
