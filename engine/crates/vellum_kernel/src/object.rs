@@ -763,7 +763,7 @@ impl<L: Layout> std::hash::Hash for ObjectRef<L> {
 /// The result of applying continuous effects to a permanent (architecture §9), by
 /// battlefield index. The layers work fills it in.
 ///
-/// Packed to an alignment of two bytes: its fields fill 36 bytes in [`Small`], and an
+/// Packed to an alignment of two bytes: its fields fill 38 bytes in [`Small`], and an
 /// alignment of eight would round each of the 128 rows up to 40. Fields are read and
 /// written by value; a reference to one does not compile.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -794,7 +794,8 @@ pub struct Derived<L: Layout = Small> {
     pub lost: L::AbilityMask,
 }
 
-// 36 bytes in `Small`, from 40: a two-byte mask of the rows of the table of grants took the
-// place of four two-byte slots that each named a granted ability.
+// 38 bytes in `Small`: the protections are two bytes, five colors and four classes of source.
+// A two-byte mask of the rows of the table of grants took the place of four two-byte slots that
+// each named a granted ability.
 const _: () = assert!(size_of::<Derived<Small>>() <= 40);
-const _: () = assert!(size_of::<Derived<Small>>() == 36);
+const _: () = assert!(size_of::<Derived<Small>>() == 38);

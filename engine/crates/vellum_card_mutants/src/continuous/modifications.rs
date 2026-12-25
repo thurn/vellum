@@ -350,7 +350,8 @@ pub(super) fn form_rewrites(
 }
 
 /// The rewrite that is one word from a rewrite with no number: a second token of the same kind
-/// for one more of another, entering tapped for entering untapped, and damage prevented with
+/// for one more of another, a token added beside any token for one added beside tokens of a card
+/// type, entering tapped for entering untapped, and damage prevented with
 /// nothing milled for it.
 pub(super) fn other_rewrites(
     replacement: &Replacement,
@@ -358,6 +359,8 @@ pub(super) fn other_rewrites(
 ) {
     let (name, rewrite) = match replacement.rewrite {
         Rewrite::PlusToken(_) => ("one more of those tokens", Rewrite::Plus(1)),
+        // Beside tokens of every kind.
+        Rewrite::PlusTokenTo(_, token) => ("beside any token", Rewrite::PlusToken(token)),
         Rewrite::EntersUntapped => ("tapped", Rewrite::EntersTapped),
         Rewrite::PreventAndMill(_) => ("milling nothing", Rewrite::PreventAll),
         _ => return,

@@ -11,9 +11,9 @@ use crate::state::State;
 
 /// The colors and the classes of source a permanent has protection from, one bit each, as the
 /// effects of layer 6 give them and as losing all abilities takes them away. The colors have
-/// the bits of [`Colors`], and the classes the three bits above them.
+/// the bits of [`Colors`], and the classes the four bits above them.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct Protections(u8);
+pub struct Protections(u16);
 
 impl Protections {
     /// Protection from nothing.
@@ -23,7 +23,7 @@ impl Protections {
     #[inline]
     #[must_use]
     pub const fn from_colors(colors: Colors) -> Protections {
-        Protections(colors.0 & Colors::ALL.0)
+        Protections((colors.0 & Colors::ALL.0) as u16)
     }
 
     /// Protection from `class`, or `None` for a class with no bit: a subtype, of which there
@@ -35,6 +35,7 @@ impl Protections {
             SourceClass::Creatures => Some(Protections(1 << 5)),
             SourceClass::Instants => Some(Protections(1 << 6)),
             SourceClass::Artifacts => Some(Protections(1 << 7)),
+            SourceClass::Sorceries => Some(Protections(1 << 8)),
             SourceClass::ColoredSpells
             | SourceClass::Spells
             | SourceClass::PermanentsCastThisTurn
@@ -53,8 +54,12 @@ impl Protections {
     /// The colors among them.
     #[inline]
     #[must_use]
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "the mask keeps the five lowest bits"
+    )]
     pub const fn colors(self) -> Colors {
-        Colors(self.0 & Colors::ALL.0)
+        Colors((self.0 & Colors::ALL.0 as u16) as u8)
     }
 
     /// The classes of source among them.
@@ -63,6 +68,7 @@ impl Protections {
             SourceClass::Creatures,
             SourceClass::Instants,
             SourceClass::Artifacts,
+            SourceClass::Sorceries,
         ]
         .into_iter()
         .filter(move |&class| Protections::from_class(class).is_some_and(|bit| self.0 & bit.0 != 0))

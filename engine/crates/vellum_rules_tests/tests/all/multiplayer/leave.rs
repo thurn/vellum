@@ -13,6 +13,8 @@ use vellum_card::{
     Prompt, Purpose, Trigger,
 };
 
+mod durations;
+
 use crate::LAND;
 use crate::facade::card::{
     Ability, CardDef, Face, FaceAbility, FaceIx, Modification, SpecIx, Subtype, SubtypeWords,

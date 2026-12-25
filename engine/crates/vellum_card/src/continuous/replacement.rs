@@ -625,6 +625,10 @@ pub enum Rewrite {
     /// ([`Replacement::plus_token`]). The card lists the token among those it creates
     /// ([`crate::CardDef::tokens`]).
     PlusToken(AddedToken),
+    /// [`Rewrite::PlusToken`], but only where a token of one of these card types is among those
+    /// that would be created, as Worldwalker Helm's "one or more artifact tokens"
+    /// ([`Replacement::plus_token_to`]).
+    PlusTokenTo(crate::Types, AddedToken),
     /// The coins ([`Replaced::CoinFlips`]) come up heads and their player wins the flips
     /// ([`Replacement::wins_flips`]).
     WinFlips,

@@ -46,6 +46,12 @@ impl RuleKind {
                 }
                 for_players(RuleKind::CantCastFromZone)
             }
+            // To play a card is to play it as a land or cast it as a spell (see CR 701.18b). The
+            // casts are stopped as those of `CastFromZone` are, and the land plays ask for this
+            // change by itself.
+            (Governed::PlayFromZone { zones }, When::Never) if !zones.is_empty() => {
+                for_players(RuleKind::CantCastFromZone)
+            }
             (Governed::EnterFromZone { from, .. }, When::Never) if !from.is_empty() => {
                 for_players(RuleKind::CantEnterFromZone)
             }
@@ -549,6 +555,7 @@ impl RuleKind {
                 | Governed::ActivateAbilitiesOf(_)
                 | Governed::CastNamed(_)
                 | Governed::CastFromZone { .. }
+                | Governed::PlayFromZone { .. }
                 | Governed::EnterFromZone { .. }
                 | Governed::SpellCap { .. }
                 | Governed::Counter(_)

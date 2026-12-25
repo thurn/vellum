@@ -542,7 +542,7 @@ fn what_the_port_entries_cannot_mean_is_refused() {
             filter: Filter::Any,
         },
     ))];
-    // A permission lasts this turn, or while the card stays where it is.
+    // "Until your next turn, you may cast it", as Memory Vessel says of each card it exiles.
     const A_ROUND: &[Ability] = &[Ability::spell()
         .targeting(&[TargetSpec::one(TargetKind::GraveyardCard, Filter::Any)])
         .effect(&permit_cast(
@@ -558,7 +558,7 @@ fn what_the_port_entries_cannot_mean_is_refused() {
     assert_eq!(checked(TWO_HIDDEN), Ok(()));
     assert_eq!(checked(YES_OR_NO), Err(Malformed::Chosen));
     assert_eq!(checked(SHARED), Err(Malformed::ZoneOf));
-    assert_eq!(checked(A_ROUND), Err(Malformed::Permitted));
+    assert_eq!(checked(A_ROUND), Ok(()));
 }
 
 /// A cast may appear anywhere in an effect that names at most one rule change.

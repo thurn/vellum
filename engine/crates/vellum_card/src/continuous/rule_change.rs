@@ -1,13 +1,12 @@
 //! Changes to the rules of the game rather than to objects' characteristics ([`RuleChange`]).
 
-use crate::CounterKind;
-use crate::ZoneSet;
 use crate::characteristics::Keywords;
 use crate::cost::{CostKeyword, CostPart};
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::{ManaColor, ManaCost};
+use crate::{CounterKind, ZoneSet};
 
 use super::PlayerRules;
 
@@ -501,6 +500,8 @@ pub enum Governed {
     PayLifeFromLibrary,
     /// Matching spells can't be cast from these zones (see CR 601.3).
     CastFromZone { zones: ZoneSet, spells: Filter },
+    /// No card in these zones can be played, as a land or a spell (Memory Vessel, CR 701.18b).
+    PlayFromZone { zones: ZoneSet },
     /// Matching cards in these zones can't enter the battlefield (see CR 101.2).
     EnterFromZone { objects: Filter, from: ZoneSet },
     /// "[Objects] attacks [player] this turn if able": a requirement of each of these creatures

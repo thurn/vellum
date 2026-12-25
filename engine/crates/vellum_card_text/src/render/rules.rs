@@ -13,7 +13,7 @@ use super::words::{number, plural};
 use crate::continuous::{AbilitySources, Governed, HandSize, Named, RuleChange, When};
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
-use crate::ids::Zone;
+use crate::ids::{Zone, ZoneSet};
 use clauses::{abilities_of, combat_limit, zone_list};
 
 impl Ctx {
@@ -58,6 +58,22 @@ impl Ctx {
                     return format!("players can't cast {spells} from {zones}");
                 }
                 format!("cast {spells} from {zones}")
+            }
+            Governed::PlayFromZone { zones } => {
+                let whose = if rule.players == Players::You {
+                    "your"
+                } else {
+                    "their"
+                };
+                let from = if zones == ZoneSet::HAND {
+                    format!("{whose} hand")
+                } else {
+                    zone_list(zones, "or")
+                };
+                if rule.players == Players::EachPlayer {
+                    return format!("players can't play cards from {from}");
+                }
+                format!("play cards from {from}")
             }
             Governed::EnterFromZone { objects, from } => {
                 let cards = Kind::Card(None);
@@ -617,6 +633,7 @@ impl Ctx {
             | Governed::CastSpells(_)
             | Governed::CastNamed(_)
             | Governed::CastFromZone { .. }
+            | Governed::PlayFromZone { .. }
             | Governed::EnterFromZone { .. }
             | Governed::TakeStep(_)
             | Governed::ActivateLoyaltyAbilities(_)

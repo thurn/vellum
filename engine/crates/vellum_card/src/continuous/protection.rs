@@ -27,9 +27,9 @@ pub enum Protection {
     ChosenColor,
     /// From each source of a class, as "protection from creatures" or "protection from spells
     /// that are one or more colors". An effect may give a permanent protection from creatures,
-    /// instants or artifacts. The engine reads the other classes only on the face of the
-    /// permanent that prints them: the card table refuses an effect that gives one to anything
-    /// else.
+    /// instants, artifacts or sorceries. The engine reads the other classes only on the face of
+    /// the permanent that prints them: the card table refuses an effect that gives one to
+    /// anything else.
     From(SourceClass),
 }
 
@@ -62,6 +62,8 @@ pub enum SourceClass {
     Instants,
     /// "Artifacts", as Tel-Jilad Chosen says.
     Artifacts,
+    /// "Sorceries", as Sword of Wealth and Power says.
+    Sorceries,
     /// A subtype, written in the plural: "protection from Goblins" (Warren-Scourge Elf),
     /// "protection from Humans" (Yawgmoth, Thran Physician), "protection from Vampires"
     /// (Midnight Duelist), and "protection from Demons and from Dragons" (Baneslayer Angel).

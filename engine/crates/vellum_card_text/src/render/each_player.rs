@@ -10,6 +10,7 @@ use crate::effect::{
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::{Governed, RuleChange, When};
 
 impl Ctx {
     /// An [`Effect::ForEachPlayer`], after "starting with you" where the card gives that order.
@@ -174,10 +175,65 @@ impl Ctx {
         ))
     }
 
+    /// "Each player exiles the top seven cards of their library. Until your next turn, players may
+    /// play cards they exiled this way, and they can't play cards from their hand": each player's
+    /// exile with the permission for it, and a rule change for every player as long as that.
+    fn each_exiles_to_play(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::ForEachPlayer {
+                players: Players::EachPlayer,
+                starting_with_you: false,
+                effect:
+                    Effect::Sequence(
+                        [
+                            Effect::Exile(Objects::LibraryTop {
+                                players: Players::ThatPlayer,
+                                count: Amount::Fixed(n),
+                            }),
+                            Effect::PermitCast {
+                                player: Players::ThatPlayer,
+                                cards: Objects::Those,
+                                duration,
+                                terms,
+                            },
+                        ],
+                    ),
+            },
+            Effect::ChangeRule {
+                rule:
+                    rule @ RuleChange {
+                        players: Players::EachPlayer,
+                        what: Governed::PlayFromZone { .. },
+                        when: When::Never,
+                    },
+                duration: barred,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if duration != barred || *terms != crate::CastTerms::PLAIN.played() {
+            return None;
+        }
+        let until = self.duration_prefix(*duration);
+        let barred = self.rule_change(rule);
+        let barred = barred.strip_prefix("players ").unwrap_or(&barred);
+        Some(vec![
+            format!(
+                "each player exiles the top {} cards of their library",
+                words::number(*n)
+            ),
+            format!("{until}players may play cards they exiled this way, and they {barred}"),
+        ])
+    }
+
     /// Three steps that each finish for every player before the next starts
     /// ([`Effect::ForEachPlayer`] of an exile, then of a sacrifice, and a put of what was
     /// exiled), written as one sentence with the players as its subject.
     pub(super) fn each_player_steps(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        if let Some(clauses) = self.each_exiles_to_play(effects) {
+            return Some(clauses);
+        }
         let [
             Effect::ForEachPlayer {
                 players,

@@ -20,6 +20,7 @@ mod act_triggers;
 mod activation_costs;
 mod activation_limits;
 mod activation_locks;
+mod added_to_types;
 mod affinity;
 mod aggregates;
 mod airbend;

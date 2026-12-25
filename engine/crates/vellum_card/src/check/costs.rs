@@ -402,6 +402,7 @@ pub(super) const fn face_generic_x(face: &Face) -> Checked {
 pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
     if let Some(rule) = rule
         && let crate::Governed::CastFromZone { zones, .. }
+        | crate::Governed::PlayFromZone { zones }
         | crate::Governed::EnterFromZone { from: zones, .. } = rule.what
     {
         matches!(rule.when, crate::When::Never)

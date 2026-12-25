@@ -1,10 +1,13 @@
 //! The words of a replacement of milling, gaining life, flipping coins and entering untapped, of
-//! one that adds a token, and of one that changes where an object goes.
+//! one that adds a token to all or some kinds, and of one that changes where an object goes.
 
 use super::super::Ctx;
 use super::super::filters::{Kind, zone_name};
-use super::super::words::{number, with_article};
+use super::super::words::types as type_names;
+use super::super::words::{list, number, with_article};
+use crate::characteristics::Types;
 use crate::continuous::{Replaced, Rewrite};
+use crate::definition::CardDef;
 use crate::effect::{Amount, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -87,6 +90,9 @@ impl Ctx {
                      many of those tokens are created instead"
                 )
             }
+            (Replaced::Tokens { players, .. }, Rewrite::PlusTokenTo(types, token)) => {
+                self.token_beside(players, types, token.0)
+            }
             (Replaced::Enters { objects, .. }, Rewrite::EntersUntapped) => {
                 let kind = Kind::Permanent;
                 format!("{} enter untapped", self.noun(*objects, kind).plural(kind))
@@ -114,6 +120,27 @@ impl Ctx {
             // The callers pass the pairs above.
             _ => String::new(),
         }
+    }
+
+    /// "If you would create one or more artifact tokens, instead create those tokens plus an
+    /// additional Map token".
+    fn token_beside(&mut self, players: Players, types: Types, token: &'static CardDef) -> String {
+        let (who, _) = self.who_would(players);
+        let kinds = list(&type_names(types), "or");
+        let token = self.tokens(token, Amount::Fixed(1));
+        let token = token
+            .strip_prefix("an ")
+            .or_else(|| token.strip_prefix("a "))
+            .unwrap_or(&token);
+        let create = if players == Players::You {
+            "instead create"
+        } else {
+            "they instead create"
+        };
+        format!(
+            "if {who} would create one or more {kinds} tokens, {create} those tokens \
+             plus an additional {token}"
+        )
     }
 
     /// The player something would happen to, in the singular, and how the rest of the sentence

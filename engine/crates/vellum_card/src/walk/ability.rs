@@ -241,6 +241,7 @@ impl Ability {
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
                 | Rewrite::PlusToken(_)
+                | Rewrite::PlusTokenTo(..)
                 | Rewrite::WinFlips
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
@@ -568,6 +569,7 @@ impl crate::RuleChange {
             | Governed::ExtraLandPlays(_)
             | Governed::PayLifeFromLibrary
             | Governed::PlayLandsFrom(_)
+            | Governed::PlayFromZone { .. }
             | Governed::PlotFromLibraryTop => {}
         }
     }

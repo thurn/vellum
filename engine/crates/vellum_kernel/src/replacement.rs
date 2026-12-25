@@ -414,6 +414,12 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 }
                 mask = mask | ReplacementKind::Tokens;
             }
+            (Replaced::Tokens { players, of: None, .. }, Rewrite::PlusTokenTo(types, _))
+                if !types.is_empty() =>
+            {
+                reads_players(players)?;
+                mask = mask | ReplacementKind::Tokens;
+            }
             (Replaced::Tokens { players, of: None, .. }, Rewrite::PlusToken(_)) => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::Tokens;
@@ -495,6 +501,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::PlusAmount(_)
                 | Rewrite::AtLeast(_)
                 | Rewrite::PlusToken(_)
+                | Rewrite::PlusTokenTo(..)
                 | Rewrite::WinFlips
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)

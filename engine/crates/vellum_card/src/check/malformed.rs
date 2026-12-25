@@ -214,8 +214,8 @@ pub enum Malformed {
     /// [`Objects::InZoneOf`] a zone the players share: each has a library, a hand and a graveyard
     /// of their own, and no other ([CR 400.1](https://yawgatog.com/resources/magic-rules/#R4001)).
     ZoneOf,
-    /// [`Effect::PermitCast`] for a duration other than this turn or for as long as the card
-    /// stays where it is, which are the two a permission lasts.
+    /// [`Effect::PermitCast`] on terms with both a condition and a status: a permission keeps the
+    /// condition as its status, which holds one thing.
     Permitted,
     /// A cast offer names multiple players. Use [`Effect::ForEachPlayer`] to give each
     /// player a separate offer in turn order.

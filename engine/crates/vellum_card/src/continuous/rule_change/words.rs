@@ -198,6 +198,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::SpellCap { .. }
         | Governed::CastNamed(_)
         | Governed::CastFromZone { .. }
+        | Governed::PlayFromZone { .. }
         | Governed::EnterFromZone { .. }
         | Governed::TakeStep(_)
         | Governed::ActivateLoyaltyAbilities(_)
@@ -470,6 +471,9 @@ impl RuleChange {
             }
             (Governed::CastFromZone { spells: filter, .. }, _) => {
                 format!("unable to cast {} from certain zones", spells(filter))
+            }
+            (Governed::PlayFromZone { .. }, _) => {
+                "unable to play cards from certain zones".to_owned()
             }
             (Governed::EnterFromZone { .. }, _) => {
                 "with cards that can't enter the battlefield from certain zones".to_owned()

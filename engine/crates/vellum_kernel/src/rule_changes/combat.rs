@@ -139,6 +139,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::BlockCost(_)
         | Governed::CastSpells(_)
         | Governed::CastFromZone { .. }
+        | Governed::PlayFromZone { .. }
         | Governed::EnterFromZone { .. }
         | Governed::SpellCap { .. }
         | Governed::CastNamed(_)

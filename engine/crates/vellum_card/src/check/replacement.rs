@@ -88,6 +88,7 @@ impl Scope<'_> {
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
                 | Rewrite::PlusToken(_)
+                | Rewrite::PlusTokenTo(..)
                 | Rewrite::WinFlips
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll

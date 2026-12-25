@@ -534,7 +534,9 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
     use Governed as G;
     match what {
         G::TakeStep(step) => skipped_steps(step),
-        G::CastFromZone { .. } | G::EnterFromZone { .. } => zone_governed(what),
+        G::CastFromZone { .. } | G::PlayFromZone { .. } | G::EnterFromZone { .. } => {
+            zone_governed(what)
+        }
         G::CastSpells(filter) => filters(filter)
             .into_iter()
             .map(|(name, f)| (name, G::CastSpells(f)))

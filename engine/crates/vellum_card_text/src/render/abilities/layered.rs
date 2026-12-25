@@ -4,7 +4,7 @@ use super::{Ctx, Kind, Part};
 use crate::continuous::{LayerSpec, Modification};
 use crate::effect::Objects;
 use crate::ids::Zone;
-use crate::render::words::{list, with_article};
+use crate::render::words::{list, protection, with_article};
 
 impl Ctx {
     /// The objects `layer` affects, as the subject of its sentence, and whether they are plural.
@@ -169,6 +169,12 @@ impl Ctx {
                 last.push_str(from);
                 continue;
             }
+            if at > 0
+                && let Some(last) = predicates.last_mut()
+                && self.joins_protection(layer.modifications[at - 1], modification, last)
+            {
+                continue;
+            }
             after_keywords = matches!(modification, Modification::AddKeywords(_));
             if let (true, Part::Predicate(predicate)) = (after_keywords, &part) {
                 listed = vec![predicate.strip_prefix(has).unwrap_or(predicate).to_owned()];
@@ -183,5 +189,25 @@ impl Ctx {
             clauses.push(format!("{who} {}", list(&predicates, "and")));
         }
         list(&clauses, "and")
+    }
+
+    /// Whether `modification` is a protection right after another, `before`, and then adds it to
+    /// `said`, so that the two say the word once: "has protection from instants and from
+    /// sorceries" (see CR 702.16g).
+    fn joins_protection(
+        &self,
+        before: Modification,
+        modification: Modification,
+        said: &mut String,
+    ) -> bool {
+        let (Modification::AddProtection(_), Modification::AddProtection(from)) =
+            (before, modification)
+        else {
+            return false;
+        };
+        let from = protection(from, &self.words);
+        said.push_str(" and ");
+        said.push_str(from.strip_prefix("protection ").unwrap_or(&from));
+        true
     }
 }

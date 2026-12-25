@@ -297,6 +297,11 @@ pub(super) fn zone_governed(what: Governed) -> Neighbours<Governed> {
             .map(|(name, spells)| (name, G::CastFromZone { zones, spells }))
             .collect();
     }
+    // Casting alone, so that a land there may still be played.
+    if let G::PlayFromZone { zones } = what {
+        let spells = Filter::Any;
+        return vec![("cast alone".to_owned(), G::CastFromZone { zones, spells })];
+    }
     let G::EnterFromZone { objects, from } = what else {
         unreachable!("a source-zone restriction");
     };

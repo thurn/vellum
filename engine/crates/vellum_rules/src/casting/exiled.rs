@@ -265,7 +265,7 @@ fn playable_lands<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitbo
         .filter(|slot| {
             s.object(slot).zone() == Zone::Exile
                 && land_face(s, t, slot).is_some()
-                && !rule_change::prohibits_enter_from_zone(s, t, slot, Zone::Exile, Some(player))
+                && !rule_change::prohibits_land_from_zone(s, t, slot, Zone::Exile, player)
         })
 }
 

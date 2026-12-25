@@ -332,6 +332,7 @@ fn characteristics<L: Layout>(
             SourceClass::Creatures => "creatures",
             SourceClass::Instants => "instants",
             SourceClass::Artifacts => "artifacts",
+            SourceClass::Sorceries => "sorceries",
             SourceClass::ColoredSpells
             | SourceClass::Spells
             | SourceClass::PermanentsCastThisTurn

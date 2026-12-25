@@ -137,7 +137,7 @@ impl CardDef {
     /// creates ([`Effect::CreateTokens`],
     /// [`Effect::Amass`], [`Effect::GetEmblem`], the Ring's emblems of an [`Effect::RingTempts`]
     /// ([`crate::designations::RING_LEVELS`]), the token a replacement adds
-    /// ([`crate::Rewrite::PlusToken`]), and the token of an [`Effect::Keyword`], such
+    /// ([`crate::Rewrite::PlusToken`], [`crate::Rewrite::PlusTokenTo`]), and the token of an [`Effect::Keyword`], such
     /// as fabricate's Servo): what the card must list among what it creates ([`CardDef::tokens`])
     /// for a game to have them.
     pub fn creates(&self, visit: &mut dyn FnMut(&'static CardDef)) {
@@ -161,7 +161,8 @@ impl CardDef {
                 // "Those tokens plus a 1/1 green Frog creature token are created instead."
                 for ability in abilities.clone() {
                     if let Some(crate::Replacement {
-                        rewrite: crate::Rewrite::PlusToken(token),
+                        rewrite:
+                            crate::Rewrite::PlusToken(token) | crate::Rewrite::PlusTokenTo(_, token),
                         ..
                     }) = ability.replacement()
                     {

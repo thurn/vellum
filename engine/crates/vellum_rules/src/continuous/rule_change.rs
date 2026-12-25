@@ -74,7 +74,10 @@ pub use spend::spends_as_any_color;
 pub use stations::stations_with_toughness;
 pub(crate) use suspicion::cant_become_suspected;
 pub(crate) use umbra::{has_umbra_armor, umbra_armors};
-pub(crate) use zone::{prohibits_cast_from_zone, prohibits_enter_from_zone, prohibits_entry_move};
+pub(crate) use zone::{
+    prohibits_cast_from_zone, prohibits_entry_move, prohibits_land_from_zone,
+    prohibits_play_from_zone,
+};
 
 /// Whether a rule change in force has `player` cast the spell `face` would be only when
 /// they could cast a sorcery, as a static ability "Each opponent can cast spells only any
@@ -196,6 +199,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         Governed::CastSpells(filter) => filter,
         Governed::CastNamed(_)
         | Governed::CastFromZone { .. }
+        | Governed::PlayFromZone { .. }
         | Governed::EnterFromZone { .. }
         | Governed::ActivateLoyaltyAbilities(_)
         | Governed::Block(_)

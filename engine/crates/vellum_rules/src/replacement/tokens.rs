@@ -38,7 +38,7 @@ pub(crate) struct Tokens<'a, L: Layout> {
 }
 
 /// The tokens of other kinds that replacement effects create beside those an effect creates
-/// ([`Rewrite::PlusToken`]), and how many of each. A list that is empty without allocating, as
+/// ([`Rewrite::PlusToken`], [`Rewrite::PlusTokenTo`]), and how many of each. A list that is empty without allocating, as
 /// it is in every game without such an effect.
 pub(crate) type AddedTokens<L> = Vec<(AddedToken, <L as Layout>::Count)>;
 
@@ -150,7 +150,8 @@ pub(super) enum Change {
     MultiplyOf(u8, Types),
     /// Adds N to the count.
     Plus(u8),
-    /// Adds a token of another kind beside those counted ([`Rewrite::PlusToken`]).
+    /// Adds a token of another kind beside those counted ([`Rewrite::PlusToken`],
+    /// [`Rewrite::PlusTokenTo`]).
     PlusToken(AddedToken),
 }
 
@@ -171,7 +172,9 @@ impl Change {
         match rewrite {
             Rewrite::Multiply(n) => Some(Change::Multiply(n)),
             Rewrite::Plus(n) => Some(Change::Plus(n)),
-            Rewrite::PlusToken(token) => Some(Change::PlusToken(token)),
+            Rewrite::PlusToken(token) | Rewrite::PlusTokenTo(_, token) => {
+                Some(Change::PlusToken(token))
+            }
             Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::None
@@ -341,6 +344,10 @@ fn candidates<L: Layout>(
             replaces: Replaced::Tokens { players, of, .. },
             rewrite,
         } if a.kind() == AbilityKind::Replacement => {
+            // "One or more artifact tokens", of which the event may have none.
+            if matches!(rewrite, Rewrite::PlusTokenTo(of, _) if !creates(of)) {
+                return None;
+            }
             let change = match (Change::of(rewrite)?, of) {
                 (Change::Multiply(n), Some(types)) => Change::MultiplyOf(n, types),
                 (change, _) => change,

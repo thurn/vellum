@@ -136,6 +136,18 @@ impl Replacement {
         Replacement::tokens_created(players, Rewrite::PlusToken(AddedToken(token)))
     }
 
+    /// "If [players] would create one or more [types] tokens, instead create those tokens plus an
+    /// additional [token]." (Worldwalker Helm). One token of one of the types among those created
+    /// together is enough, and the replacement adds one token however many there are. The added
+    /// token arrives as one that [`Replacement::plus_token`] adds.
+    pub const fn plus_token_to(
+        players: Players,
+        types: Types,
+        token: &'static CardDef,
+    ) -> Replacement {
+        Replacement::tokens_created(players, Rewrite::PlusTokenTo(types, AddedToken(token)))
+    }
+
     /// "[Objects] enter untapped", from a permanent already on the battlefield (The Wandering
     /// Minstrel's "Lands you control enter untapped.", Archelos, Lagoon Mystic). An object that
     /// would enter tapped, by its own ability or by the effect that puts it onto the

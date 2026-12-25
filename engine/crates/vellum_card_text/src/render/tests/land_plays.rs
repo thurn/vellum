@@ -3,8 +3,8 @@
 
 use crate::continuous::Duration;
 use crate::prelude::{
-    Ability, Effect, Filter, Governed, Objects, Players, RuleChange, When, Zone, draw, gain_life,
-    sacrifice, that_player, you,
+    Ability, Effect, Filter, Governed, Objects, Players, RuleChange, When, Zone, ZoneSet, draw,
+    gain_life, sacrifice, that_player, you,
 };
 use crate::render::render_ability;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
@@ -100,5 +100,37 @@ fn putting_the_source_onto_the_battlefield_from_hand_renders_as_the_card_says() 
     assert_eq!(
         render_ability(&ABILITY),
         "{4}: Put this card from your hand onto the battlefield."
+    );
+}
+
+/// A player who can't play cards from a hand, as Memory Vessel says for a time.
+#[test]
+fn cards_barred_from_a_hand_render_as_oracle_sentences() {
+    static EVERYONE: RuleChange = RuleChange {
+        players: Players::EachPlayer,
+        what: Governed::PlayFromZone {
+            zones: ZoneSet::HAND,
+        },
+        when: When::Never,
+    };
+    static OPPONENTS: RuleChange = RuleChange {
+        players: Players::EachOpponent,
+        ..EVERYONE
+    };
+    static A_ROUND: Effect = Effect::ChangeRule {
+        rule: &EVERYONE,
+        duration: Duration::UntilYourNextTurn,
+    };
+    assert_eq!(
+        render_ability(&Ability::rule_change(&EVERYONE)),
+        "Players can't play cards from their hand."
+    );
+    assert_eq!(
+        render_ability(&Ability::rule_change(&OPPONENTS)),
+        "Each opponent can't play cards from their hand."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&A_ROUND)),
+        "Until your next turn, players can't play cards from their hand."
     );
 }

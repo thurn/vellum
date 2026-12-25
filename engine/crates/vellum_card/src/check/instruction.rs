@@ -326,10 +326,6 @@ impl Scope<'_> {
             Effect::MayCast {
                 terms, free_below, ..
             } => super::costs::offered_terms(terms, free_below.is_some()),
-            Effect::PermitCast {
-                duration: Duration::UntilYourNextTurn,
-                ..
-            } => Err(Malformed::Permitted),
             Effect::PermitCast { terms, .. } => self.permitted(terms),
             // What a permanent enters changed to is settled as it arrives, so it reads nothing.
             Effect::PutOntoBattlefield(crate::PutOnto { changed, .. })
