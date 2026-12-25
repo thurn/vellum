@@ -40,6 +40,17 @@ pub enum DealtTo {
     /// names as [`crate::Objects::TriggeredOn`] ("that creature"), and its player that
     /// permanent's controller. [`crate::Objects::This`] is still the source.
     Permanent(&'static Filter),
+    /// The permanent the source spell targets, where the filter accepts it and the spell has no
+    /// other target ("whenever an instant or sorcery spell you control that targets only a single
+    /// creature deals damage to that creature", Imodane, the Pyrohammer). The number of targets
+    /// is that of the different objects and players chosen ([CR 115.9c]): it "checks the number of
+    /// different objects or players that were chosen as targets of that spell or ability when it
+    /// was put on the stack", so two targets that are one creature count as one, and a target that
+    /// is illegal by now still counts. The trigger's object and player are those of
+    /// [`DealtTo::Permanent`].
+    ///
+    /// [CR 115.9c]: https://yawgatog.com/resources/magic-rules/#R1159c
+    SoleTarget(&'static Filter),
 }
 
 /// Who is dealt the damage, for [`TriggerEvent::IsDealtDamage`].

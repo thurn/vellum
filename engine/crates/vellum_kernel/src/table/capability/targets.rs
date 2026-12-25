@@ -2,11 +2,12 @@
 //!
 //! Implements: none. Reads card definitions for the capabilities of a game.
 
-use vellum_card::Ability;
+use vellum_card::{Ability, DealtTo, Trigger, TriggerEvent};
 
 use super::{Capabilities, Capability};
 
-/// What a target compared with an amount asks for ([`vellum_card::StatValue::Amount`]).
+/// What a target compared with an amount asks for ([`vellum_card::StatValue::Amount`]), and a
+/// trigger on a spell's only target ([`DealtTo::SoleTarget`]).
 ///
 /// A copy of a permanent with a target bounded by the mana spent to cast it reads what was spent
 /// on the card that became the copy, which does not read it itself, so every spell records what
@@ -23,5 +24,15 @@ pub(super) fn amounts(ability: &Ability) -> Capabilities {
     {
         found |= Capability::ManaSpentOnAnySpell.bit() | Capability::EntersReadingManaSpent.bit();
     }
-    found
+    // "That targets only a single creature" (see CR 115.9c).
+    let sole = (ability.trigger().into_iter().flat_map(Trigger::events)).any(|trigger| {
+        matches!(
+            trigger.event,
+            TriggerEvent::DealsDamage {
+                to: DealtTo::SoleTarget(_),
+                ..
+            }
+        )
+    });
+    found | Capabilities::when(sole, Capability::ReadsSoleTargets)
 }

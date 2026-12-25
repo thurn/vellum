@@ -305,6 +305,7 @@ mod shroud;
 mod signed_pt;
 mod skip_untap;
 mod sneak;
+mod sole_target;
 mod soulbond;
 mod source_durations;
 mod special_actions;

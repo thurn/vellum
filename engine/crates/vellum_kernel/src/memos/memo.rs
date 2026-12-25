@@ -440,6 +440,12 @@ pub enum Memo<L: Layout = Small> {
     ///
     /// [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
     SpellTakenFrom(Seat),
+    /// Every target chosen for this instant or sorcery spell is the object the link names (see
+    /// [CR 115.9c]). Written as the spell starts to resolve, only in a game with a card that asks
+    /// ([`crate::Capability::ReadsSoleTargets`]), and ended as it leaves the stack.
+    ///
+    /// [CR 115.9c]: https://yawgatog.com/resources/magic-rules/#R1159c
+    SoleTarget(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -493,6 +499,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CrewedBy(_)
             | Memo::Mounted(_)
             | Memo::DamagedBy(_)
+            | Memo::SoleTarget(_)
             | Memo::WasAttachedTo(_)
             | Memo::BuriedWith(_)
             | Memo::ReducedWith(_) => Kinds::CONVOKED,
@@ -578,7 +585,8 @@ impl<L: Layout> Memo<L> {
             | Memo::Spliced(_)
             | Memo::CastRank(..)
             | Memo::HeldAsCast(_)
-            | Memo::SpellTakenFrom(_) => Zone::Stack,
+            | Memo::SpellTakenFrom(_)
+            | Memo::SoleTarget(_) => Zone::Stack,
             Memo::Drawn | Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => {
                 Zone::Hand
             }
@@ -653,6 +661,7 @@ impl<L: Layout> Memo<L> {
             | Memo::BuriedWith(_)
             | Memo::Mounted(_)
             | Memo::DamagedBy(_)
+            | Memo::SoleTarget(_)
             | Memo::Modes(_)
             | Memo::ColorsSpent(_)
             | Memo::ManaSpent(_)
@@ -767,6 +776,7 @@ impl<L: Layout> Memo<L> {
             | Memo::BuriedWith(link)
             | Memo::Mounted(link)
             | Memo::DamagedBy(link)
+            | Memo::SoleTarget(link)
             | Memo::CostAttackedPlaneswalker(link)
             | Memo::PairedWith(link)
             | Memo::ReducedWith(link) => Some(link.slot),

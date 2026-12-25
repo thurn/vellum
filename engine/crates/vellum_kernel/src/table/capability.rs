@@ -841,15 +841,19 @@ vellum_card::bit_kinds! {
         /// A card's cost collects evidence ([`vellum_card::CostPart::evidence`]), so views count
         /// its player's graveyard.
         CollectsEvidence = 206,
-        /// An ability asks whether its own source is tapped (`vellum_card`'s `Filter::Tapped` of
-        /// `Objects::This`), as Rip, Spawn Hunter's does, so a tapped permanent that an ability
-        /// waiting or on the stack has as its source keeps its last-known information as it
-        /// leaves the battlefield.
+        /// An ability asks whether its own source is tapped, as Rip, Spawn Hunter's does, so a
+        /// tapped source of an ability waiting or on the stack keeps its last-known information.
         ReadsTappedSource = 207,
         /// A card does something as it is turned face up
         /// ([`vellum_card::Replaced::ThisTurnedFaceUp`]), so turning a permanent face up reads the
         /// face it turns up for one (see CR 708.11).
         ActsAsTurnedUp = 208,
+        /// An ability triggers on a spell damaging its only target, so a resolving instant or
+        /// sorcery remembers it ([`crate::Memo::SoleTarget`]).
+        ReadsSoleTargets = 209,
+        /// A prevention shield asks what each source of damage is, so a departing permanent keeps
+        /// its last-known information ([`crate::State::record_departing_sources`]).
+        ShieldsReadSource = 210,
     }
     numbers below Capabilities::BITS;
 }

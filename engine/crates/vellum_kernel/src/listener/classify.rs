@@ -42,7 +42,8 @@ pub enum AttackTrigger {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DamageTrigger {
     /// [`TriggerEvent::DealsDamage`]: which damage it counts, and whom it is dealt to. The
-    /// rules' matcher reads a [`DealtTo::Permanent`] recipient's filter from the trigger.
+    /// rules' matcher reads the filter of a [`DealtTo::Permanent`] or a [`DealtTo::SoleTarget`]
+    /// from the trigger.
     Source { dealing: Dealing, to: Toward },
 }
 
@@ -62,7 +63,7 @@ impl Toward {
             DealtTo::Anything => Self::Anything,
             DealtTo::Player => Self::Player,
             DealtTo::PlayerOrPlaneswalker => Self::PlayerOrPlaneswalker,
-            DealtTo::Permanent(_) => Self::Permanent,
+            DealtTo::Permanent(_) | DealtTo::SoleTarget(_) => Self::Permanent,
         }
     }
 }

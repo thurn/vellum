@@ -9,9 +9,11 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
 use crate::{names, props};
 
+mod by_creatures;
 mod excess;
 pub use excess::{ADDED_AS_MANA, GAINED_AS_LIFE};
 mod measured;
+mod sole_target;
 mod split;
 
 /// A creature with negative power assigns no combat damage. Later bonuses still add to
@@ -734,6 +736,11 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ZHAO, NONBASIC),
     (measured::TAII, measured::EQUAL_TO_TOUGHNESS),
     (measured::TAII, measured::PLUS_X_THIS_TURN),
+    (sole_target::IMODANE, sole_target::TO_ITS_SOLE_TARGET),
+    (
+        by_creatures::INTERFERENCE,
+        by_creatures::PREVENTED_FROM_CREATURES,
+    ),
     (split::HOWL, split::NAMED_TWICE),
     (split::LYNX, split::FOR_EACH_PLAYER),
     (split::BOLT, split::CREATURE_AND_CONTROLLER),

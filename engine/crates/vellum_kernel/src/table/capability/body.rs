@@ -171,6 +171,27 @@ pub(super) fn restriction_capabilities(restriction: &ManaRestriction) -> Capabil
         }
 }
 
+/// The capability that `instruction` needs by being in the game at all: a card given an ability or
+/// suspend, or a prevention shield that asks what each source of damage is, a permanent that has
+/// left included.
+fn named_capabilities(instruction: &Effect) -> Capabilities {
+    let prevents_by = matches!(
+        instruction,
+        Effect::PreventDamage {
+            prevention: vellum_card::Prevention::AllFromSources,
+            ..
+        }
+    );
+    let gives_ability = matches!(instruction, Effect::GrantCardAbility(_));
+    let gives_suspend = matches!(
+        instruction,
+        Effect::Keyword(vellum_card::KeywordEffect::GainSuspend(_))
+    );
+    Capabilities::when(prevents_by, Capability::ShieldsReadSource)
+        | Capabilities::when(gives_ability, Capability::GivesCardAbilities)
+        | Capabilities::when(gives_suspend, Capability::GivesSuspend)
+}
+
 /// Mana changes, kept mana, skipped untaps, pairing, unattachments, day and night, speed, and
 /// effects and designations that end on a change of control, found in one walk of `effect`'s
 /// instructions.
@@ -231,13 +252,9 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
                     | Capability::GivesHarmonize.bit(),
             );
         }
-        if let Effect::GrantCardAbility(_) = instruction {
-            walked.set(walked.get() | Capability::GivesCardAbilities.bit());
-        }
-        if let Effect::Keyword(vellum_card::KeywordEffect::GainSuspend(_)) = instruction {
-            walked.set(walked.get() | Capability::GivesSuspend.bit());
-        }
-        walked.set(walked.get() | next_spell_capabilities(instruction));
+        walked.set(
+            walked.get() | next_spell_capabilities(instruction) | named_capabilities(instruction),
+        );
         // Whether the spell given rebound was cast from a hand is asked as it resolves (see
         // CR 702.88a), and the spell's own face does not say that it will be.
         if let Effect::OnStack(vellum_card::StackEffect::GainsRebound(_)) = instruction {

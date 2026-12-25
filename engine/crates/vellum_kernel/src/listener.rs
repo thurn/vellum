@@ -296,7 +296,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         (About::Filtered, Subject::This) if cast_on_the_stack => Ok(()),
         // "Whenever a source you control deals noncombat damage to a creature": one event for each
         // source and creature, matched against the source.
-        (About::This, Subject::A(_) | Subject::Another(_)) if noncombat_to_a_permanent(trigger) => {
+        (About::This, Subject::A(_) | Subject::Another(_))
+            if to_a_permanent_from_any_source(trigger) =>
+        {
             Ok(())
         }
         // "Whenever a creature you control attacks": once for each attacker the filter accepts
@@ -424,13 +426,17 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     }
 }
 
-/// Whether `trigger` is on noncombat damage dealt to a permanent.
-const fn noncombat_to_a_permanent(trigger: &Trigger) -> bool {
+/// Whether `trigger` is on noncombat damage dealt to a permanent, or on the damage a spell deals
+/// to its only target, which is noncombat damage too.
+const fn to_a_permanent_from_any_source(trigger: &Trigger) -> bool {
     matches!(
         trigger.event,
         TriggerEvent::DealsDamage {
             dealing: vellum_card::Dealing::Noncombat,
             to: vellum_card::DealtTo::Permanent(_),
+            ..
+        } | TriggerEvent::DealsDamage {
+            to: vellum_card::DealtTo::SoleTarget(_),
             ..
         }
     )

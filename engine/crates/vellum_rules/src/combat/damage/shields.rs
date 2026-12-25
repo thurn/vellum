@@ -33,7 +33,9 @@ use super::parts;
 /// chooses the source first, among the eligible objects the filter accepts ([CR 609.7a]):
 /// "The source is chosen when the effect is created." With none to choose, no shield begins.
 /// All damage to the permanents of a filter is prevented by one shield on the controller
-/// ([`ShieldFilter::Permanents`]), which covers those that arrive later too. The outcome is the
+/// ([`ShieldFilter::Permanents`]), which covers those that arrive later too. "By creatures"
+/// ([`Prevention::AllFromSources`]) chooses no source: each shield reads the filter as damage
+/// would be dealt. The outcome is the
 /// permanents shielded. With `then`, that ability waits for the shield to prevent damage
 /// ([`wait_for_prevention`]).
 ///
@@ -47,8 +49,10 @@ pub(crate) fn prevent_instruction<L: Layout>(
     side: PreventSide,
     combat_only: bool,
 ) -> Result<Outcome<L>, Stop> {
+    let from_all = prevention == Prevention::AllFromSources;
     let chosen = match from {
         None => None,
+        Some(_) if from_all => None,
         Some(filter) => {
             let (game, resolution) = run.resolving();
             let controller = resolution.controller();
@@ -63,7 +67,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
         }
     };
     let limit = match prevention {
-        Prevention::All => ShieldLimit::All,
+        Prevention::All | Prevention::AllFromSources => ShieldLimit::All,
         Prevention::NextTime => ShieldLimit::NextTime,
         Prevention::Next(n) => ShieldLimit::Next(n),
     };
@@ -78,12 +82,14 @@ pub(crate) fn prevent_instruction<L: Layout>(
     let shield = Shield {
         limit,
         scope: ShieldScope::new(side, combat_only),
-        filter: chosen.map_or(ShieldFilter::Any, |object| {
-            ShieldFilter::Source(ChosenSource {
+        filter: match chosen {
+            Some(object) => ShieldFilter::Source(ChosenSource {
                 object,
                 chosen_by: written,
-            })
-        }),
+            }),
+            None if from_all => ShieldFilter::Sources(written),
+            None => ShieldFilter::Any,
+        },
     };
     let (players, permanents) = parts(run, to)?;
     if let Some(players) = players {

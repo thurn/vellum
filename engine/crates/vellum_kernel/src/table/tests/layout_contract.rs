@@ -211,6 +211,7 @@ fn numbers() {
         ),
         (Memo::TurnedFaceDown, 67),
         (Memo::SpellTakenFrom(Seat::P0), 70),
+        (Memo::SoleTarget(link), 71),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

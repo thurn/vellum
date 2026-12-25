@@ -365,7 +365,11 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         TriggerEvent::IsDealtDamageAtLeast(_) => {
             opening::dealt_damage(event, vellum_card::DamageTaker::Permanent)
         }
-        TriggerEvent::DealtExcessNoncombatDamage => vec![Recipe::DamageCreature],
+        TriggerEvent::DealtExcessNoncombatDamage
+        | TriggerEvent::DealsDamage {
+            to: DealtTo::SoleTarget(_),
+            ..
+        } => vec![Recipe::DamageCreature],
         TriggerEvent::GainsLife => on(event, Recipe::GainLifeBeside),
         // The opponent is dealt damage by a spell, which makes them lose that much life.
         TriggerEvent::LosesLife if players(event.whose).contains(&P1) => {

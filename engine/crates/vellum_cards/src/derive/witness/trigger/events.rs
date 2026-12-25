@@ -250,7 +250,7 @@ fn noncombat_damage(
         .stimuli
         .push(Stimulus::Try(Action::activate_granted(P0, creature, 0)));
     match to {
-        DealtTo::Permanent(_) => opening.aim(P0, props::FLIER.card),
+        DealtTo::Permanent(_) | DealtTo::SoleTarget(_) => opening.aim(P0, props::FLIER.card),
         _ => opening.stimuli.push(Stimulus::Aim(Action::answer(
             P0,
             DecisionKind::Target,
