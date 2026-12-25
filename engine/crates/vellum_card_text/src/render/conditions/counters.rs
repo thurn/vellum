@@ -3,8 +3,8 @@
 use super::super::amounts::fixed_product;
 use super::super::words::how_many;
 use super::Ctx;
-use crate::effect::{Amount, Comparison, Objects};
-use crate::{CounterKind, Subject, TriggerEvent, Types};
+use crate::effect::{Amount, Comparison, Condition, Objects};
+use crate::{CostAction, CostPart, CounterKind, Subject, TriggerEvent, Types};
 
 impl Ctx {
     /// "There are 1,000 or more time counters on this artifact": a number too large for
@@ -87,14 +87,35 @@ impl Ctx {
             format!("on {}", self.objects(objects))
         };
         let set = matches!(objects, Objects::All { .. } | Objects::InZoneOf { .. });
-        if n == 1 && comparison == Comparison::AtLeast && !set {
+        // A cost that exiles or sacrifices this object leaves its counters to be read as they
+        // were (CR 608.2h): "if it had seven or more verse counters on it".
+        // An activation restriction is checked before the cost is paid, so it stays in the
+        // present: "Activate only if this artifact has five or more unlock counters on it".
+        let left_as_a_cost = objects == Objects::This
+            && self.ability.is_some_and(|ability| {
+                let restricts = matches!(
+                    ability.condition(),
+                    Some(Condition::Compare(Amount::Counters(Objects::This, restricted), ..))
+                        if *restricted == kind
+                );
+                !restricts
+                    && ability.cost().parts().iter().any(|part| {
+                        matches!(
+                            part,
+                            CostPart::This(CostAction::Exile | CostAction::Sacrifice)
+                        )
+                    })
+            });
+        if left_as_a_cost && !(n == 0 || n == 1 && comparison == Comparison::AtLeast) {
+            format!("it had {many} {} counters on it", kind.name())
+        } else if n == 1 && comparison == Comparison::AtLeast && !set {
             // "If Gemstone Caverns has a luck counter on it", and of a creature that died, "if it
             // had a revival counter on it".
             let died = objects == Objects::This
                 && self.trigger.is_some_and(|trigger| {
                     trigger.event == TriggerEvent::Dies && matches!(trigger.subject, Subject::This)
                 });
-            let has = if died { "had" } else { "has" };
+            let has = if died || left_as_a_cost { "had" } else { "has" };
             format!(
                 "{} {has} a {} counter on it",
                 self.objects(objects),

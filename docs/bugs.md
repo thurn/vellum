@@ -66,6 +66,7 @@ was not found and fixed in the same session. Newest first.
   include carried objects. No type stops a new amount from reading a row that
   nothing keeps. Guard: the carried-bound scenarios in
   `engine/crates/vellum_cards/src/library/checks_and_targeting.rs`.
+
 - **A new Ring-bearer was not legendary until the spell that chose it had
   finished.** Unless a card in the game triggered on the Ring tempting, the
   layers were not recomputed after the choice, so a later instruction of the

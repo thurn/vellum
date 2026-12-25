@@ -51,6 +51,16 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
+    # These two come first, so that the rewrites below read the result on both sides.
+    # A card that goes back into its owner's library is shuffled there by its owner, or
+    # just shuffled into it (Lembas, Dread).
+    (
+        r"\bits owner shuffles it into their library\b",
+        "shuffle it into its owner's library",
+    ),
+    # "If a creature card is revealed this way" asks what "if it's a creature card" asks of
+    # the card an optional reveal showed.
+    (r"\bif (an? [\w ]+? card) is revealed this way\b", r"if it's \1"),
     # The controller of a permanent an opponent controls, who may then search, is "its
     # controller" or "that player" (Assassin's Trophy, Boseiju, Who Endures).
     (
@@ -330,6 +340,12 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     (r"\bthat opponent\b", "that player"),
     # A card in exile that is targeted is "target exiled card" or "target card in exile".
     (r"\btarget exiled ((?:creature )?card)\b", r"target \1 in exile"),
+    # "A card for each verse counter" is "a number of cards equal to the number of verse
+    # counters".
+    (
+        r"\b(draws?) a card for each ([\w+/-]+) counter on\b",
+        r"\1 a number of cards equal to the number of \2 counters on",
+    ),
 ]
 
 # "2", "+1/+1", "-X/-X", "X" and "{2}".

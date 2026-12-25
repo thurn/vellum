@@ -3,15 +3,22 @@
 use super::super::Ctx;
 use crate::ability::Behavior;
 use crate::effect::{Effect, Objects};
-use crate::trigger::{DealtTo, Trigger, TriggerEvent};
+use crate::trigger::{DealtTo, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
     /// The object a permanent is attached to: "it" for the creature that entered, as in
     /// "whenever a creature you control enters, you may attach this Equipment to it".
     pub(in crate::render) fn attach_host(&mut self, to: Objects) -> String {
         let entered = |trigger: &Trigger| trigger.event == TriggerEvent::Enters;
+        // "Whenever Shagrat attacks, attach up to one target Equipment to it": the trigger
+        // has just named this creature.
+        let attacking = |trigger: &Trigger| {
+            matches!(trigger.subject, Subject::This) && trigger.event == TriggerEvent::Attacks
+        };
         if to == Objects::TriggeredOn && self.trigger.is_some_and(entered) {
             "it".to_owned()
+        } else if to == Objects::This && self.trigger.is_some_and(attacking) {
+            self.naming(to, "it".to_owned())
         } else {
             self.objects(to)
         }

@@ -43,7 +43,15 @@ impl Ctx {
             | Subject::AttackingYouOrYourPlaneswalkers
             | Subject::ThisOr(_) => return format!("whenever {attack}"),
         };
-        let attackers = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+        // "One or more Goblins and/or Orcs": creature types alone, any mix of which counts.
+        let several_types = matches!(filter, crate::Filter::AnyOf(kinds)
+            if kinds.iter().all(|kind| matches!(kind, crate::Filter::SubtypeWord(_))));
+        let noun = self.noun(filter, Kind::Permanent);
+        let attackers = if several_types && declared == Declared::at_least(1) {
+            noun.phrase_joined(Kind::Permanent, true, "and/or")
+        } else {
+            noun.plural(Kind::Permanent)
+        };
         // "Whenever an opponent attacks with creatures".
         if trigger.whose == Players::EachOpponent && declared == Declared::ANY {
             return format!("whenever {attack} with {other}{attackers}");
