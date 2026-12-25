@@ -561,6 +561,276 @@
    }
   ]
  },
+ "Hungering Puppetbeast": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 1,
+        "shards": [],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "count": 1,
+       "target": {
+        "controller": null,
+        "properties": [
+         {
+          "type": "Another"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Artifact"
+        ]
+       },
+       "type": "Sacrifice"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": "{1}, Sacrifice another artifact: Put a +1/+1 counter on ~. It gains your choice of trample, hexproof, or haste until end of turn.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "counter_type": "P1P1",
+     "target": {
+      "type": "SelfRef"
+     },
+     "type": "PutCounter"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "branches": [
+       {
+        "condition": null,
+        "cost": null,
+        "description": "gain Trample",
+        "duration": "UntilEndOfTurn",
+        "effect": {
+         "duration": "UntilEndOfTurn",
+         "static_abilities": [
+          {
+           "active_zones": [],
+           "affected": {
+            "type": "SelfRef"
+           },
+           "affected_zone": null,
+           "characteristic_defining": false,
+           "condition": null,
+           "description": "gain Trample",
+           "effect_zone": null,
+           "mode": "Continuous",
+           "modifications": [
+            {
+             "keyword": "Trample",
+             "type": "AddKeyword"
+            }
+           ]
+          }
+         ],
+         "target": null,
+         "type": "GenericEffect"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sub_ability": null,
+        "target_prompt": null
+       },
+       {
+        "condition": null,
+        "cost": null,
+        "description": "gain Hexproof",
+        "duration": "UntilEndOfTurn",
+        "effect": {
+         "duration": "UntilEndOfTurn",
+         "static_abilities": [
+          {
+           "active_zones": [],
+           "affected": {
+            "type": "SelfRef"
+           },
+           "affected_zone": null,
+           "characteristic_defining": false,
+           "condition": null,
+           "description": "gain Hexproof",
+           "effect_zone": null,
+           "mode": "Continuous",
+           "modifications": [
+            {
+             "keyword": "Hexproof",
+             "type": "AddKeyword"
+            }
+           ]
+          }
+         ],
+         "target": null,
+         "type": "GenericEffect"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sub_ability": null,
+        "target_prompt": null
+       },
+       {
+        "condition": null,
+        "cost": null,
+        "description": "gain Haste",
+        "duration": "UntilEndOfTurn",
+        "effect": {
+         "duration": "UntilEndOfTurn",
+         "static_abilities": [
+          {
+           "active_zones": [],
+           "affected": {
+            "type": "SelfRef"
+           },
+           "affected_zone": null,
+           "characteristic_defining": false,
+           "condition": null,
+           "description": "gain Haste",
+           "effect_zone": null,
+           "mode": "Continuous",
+           "modifications": [
+            {
+             "keyword": "Haste",
+             "type": "AddKeyword"
+            }
+           ]
+          }
+         ],
+         "target": null,
+         "type": "GenericEffect"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sub_ability": null,
+        "target_prompt": null
+       }
+      ],
+      "chooser": {
+       "type": "Controller"
+      },
+      "type": "ChooseOneOf"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "records": [
+   {
+    "faces": [
+     {
+      "colors": [
+       "G",
+       "R"
+      ],
+      "name": "Heartwood Token",
+      "oracle_text": "{T}: Add {R} or {G}.",
+      "type_line": "Token Artifact \u2014 Heartwood"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Heartwood Token",
+    "scryfall_id": "eb4bf635-04d7-4994-9f70-4ff573a767e7"
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, create a Heartwood token.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "Green",
+       "Red"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Heartwood",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Token",
+      "types": [
+       "Artifact",
+       "Heartwood"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
  "Iron Hills Blacksmith": {
   "records": [
    {
@@ -734,6 +1004,177 @@
    }
   ]
  },
+ "Kalonian Twingrove": {
+  "records": [
+   {
+    "faces": [
+     {
+      "colors": [
+       "G"
+      ],
+      "name": "Treefolk Warrior Token",
+      "oracle_text": "This creature's power and toughness are each equal to the number of Forests you control.",
+      "power": "*",
+      "toughness": "*",
+      "type_line": "Token Creature \u2014 Treefolk Warrior"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Treefolk Warrior Token",
+    "scryfall_id": "2569593a-d2f2-414c-9e61-2c34e8a5832d"
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, create a green Treefolk Warrior creature token with \"~'s power and toughness are each equal to the number of Forests you control.\"",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "Green"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Treefolk Warrior",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Quantity",
+       "value": {
+        "qty": {
+         "filter": {
+          "controller": "You",
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           {
+            "Subtype": "Forest"
+           }
+          ]
+         },
+         "type": "ObjectCount"
+        },
+        "type": "Ref"
+       }
+      },
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "SelfRef"
+        },
+        "affected_zone": null,
+        "characteristic_defining": true,
+        "condition": null,
+        "description": "~'s power and toughness are each equal to the number of Forests you control.",
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+         {
+          "type": "SetDynamicPower",
+          "value": {
+           "qty": {
+            "filter": {
+             "controller": "You",
+             "properties": [],
+             "type": "Typed",
+             "type_filters": [
+              {
+               "Subtype": "Forest"
+              }
+             ]
+            },
+            "type": "ObjectCount"
+           },
+           "type": "Ref"
+          }
+         },
+         {
+          "type": "SetDynamicToughness",
+          "value": {
+           "qty": {
+            "filter": {
+             "controller": "You",
+             "properties": [],
+             "type": "Typed",
+             "type_filters": [
+              {
+               "Subtype": "Forest"
+              }
+             ]
+            },
+            "type": "ObjectCount"
+           },
+           "type": "Ref"
+          }
+         }
+        ]
+       }
+      ],
+      "tapped": false,
+      "toughness": {
+       "type": "Quantity",
+       "value": {
+        "qty": {
+         "filter": {
+          "controller": "You",
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           {
+            "Subtype": "Forest"
+           }
+          ]
+         },
+         "type": "ObjectCount"
+        },
+        "type": "Ref"
+       }
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Treefolk",
+       "Warrior"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
  "Monkey Cage": {
   "records": [],
   "triggers": [
@@ -832,161 +1273,6 @@
    }
   ]
  },
- "Tenured Tethermage": {
-  "abilities": [
-   {
-    "condition": null,
-    "cost": {
-     "filter": {
-      "controller": "You",
-      "properties": [],
-      "type": "Typed",
-      "type_filters": [
-       "Artifact"
-      ]
-     },
-     "requirement": {
-      "count": 2,
-      "requirement": "count"
-     },
-     "type": "TapCreatures"
-    },
-    "description": "Tap two untapped artifacts you control: Put two +1/+1 counters on ~.",
-    "duration": null,
-    "effect": {
-     "count": {
-      "type": "Fixed",
-      "value": 2
-     },
-     "counter_type": "P1P1",
-     "target": {
-      "type": "SelfRef"
-     },
-     "type": "PutCounter"
-    },
-    "forward_result": false,
-    "kind": "Activated",
-    "optional": false,
-    "optional_targeting": false,
-    "sub_ability": null,
-    "target_prompt": null
-   }
-  ],
-  "records": [
-   {
-    "faces": [
-     {
-      "colors": [
-       "G",
-       "R"
-      ],
-      "name": "Heartwood Token",
-      "oracle_text": "{T}: Add {R} or {G}.",
-      "type_line": "Token Artifact \u2014 Heartwood"
-     }
-    ],
-    "keywords": [],
-    "layout": "token",
-    "name": "Heartwood Token",
-    "scryfall_id": "eb4bf635-04d7-4994-9f70-4ff573a767e7"
-   }
-  ],
-  "triggers": [
-   {
-    "batched": false,
-    "condition": null,
-    "constraint": null,
-    "damage_kind": "Any",
-    "description": "When ~ enters, you may sacrifice a land. If you do, create two tapped Heartwood tokens.",
-    "destination": "Battlefield",
-    "execute": {
-     "condition": null,
-     "cost": null,
-     "description": null,
-     "duration": null,
-     "effect": {
-      "count": {
-       "type": "Fixed",
-       "value": 1
-      },
-      "target": {
-       "controller": "You",
-       "properties": [],
-       "type": "Typed",
-       "type_filters": [
-        "Land"
-       ]
-      },
-      "type": "Sacrifice"
-     },
-     "forward_result": false,
-     "kind": "Spell",
-     "optional": true,
-     "optional_targeting": false,
-     "sub_ability": {
-      "condition": {
-       "signal": "OptionalEffectPerformed",
-       "type": "EffectOutcome"
-      },
-      "cost": null,
-      "description": null,
-      "duration": null,
-      "effect": {
-       "colors": [
-        "Green",
-        "Red"
-       ],
-       "count": {
-        "type": "Fixed",
-        "value": 2
-       },
-       "enters_attacking": false,
-       "keywords": [],
-       "name": "Heartwood",
-       "owner": {
-        "type": "Controller"
-       },
-       "power": {
-        "type": "Fixed",
-        "value": 0
-       },
-       "tapped": true,
-       "toughness": {
-        "type": "Fixed",
-        "value": 0
-       },
-       "type": "Token",
-       "types": [
-        "Artifact",
-        "Heartwood"
-       ]
-      },
-      "forward_result": false,
-      "kind": "Spell",
-      "optional": false,
-      "optional_targeting": false,
-      "sub_ability": null,
-      "sub_link": "SequentialSibling",
-      "target_prompt": null
-     },
-     "target_prompt": null
-    },
-    "mode": "ChangesZone",
-    "optional": true,
-    "origin": null,
-    "phase": null,
-    "secondary": false,
-    "trigger_zones": [
-     "Battlefield"
-    ],
-    "valid_card": {
-     "type": "SelfRef"
-    },
-    "valid_source": null,
-    "valid_target": null
-   }
-  ]
- },
  "Tolsimir Wolfblood": {
   "abilities": [
    {
@@ -1056,170 +1342,6 @@
     "layout": "token",
     "name": "Voja",
     "scryfall_id": "af8ba142-4f39-45e4-8872-b6e348fd760c"
-   }
-  ]
- },
- "Vernal Sovereign": {
-  "records": [
-   {
-    "faces": [
-     {
-      "colors": [
-       "G",
-       "W"
-      ],
-      "name": "Elemental Token",
-      "oracle_text": "This creature's power and toughness are each equal to the number of creatures you control.",
-      "power": "*",
-      "toughness": "*",
-      "type_line": "Token Creature \u2014 Elemental"
-     }
-    ],
-    "keywords": [],
-    "layout": "token",
-    "name": "Elemental Token",
-    "scryfall_id": "7ec88cb2-7a77-45ae-b2c8-f8d09452d619"
-   }
-  ],
-  "triggers": [
-   {
-    "batched": false,
-    "condition": null,
-    "constraint": null,
-    "damage_kind": "Any",
-    "description": "Whenever ~ enters or attacks, create a green and white Elemental creature token with \"~'s power and toughness are each equal to the number of creatures you control.\"",
-    "destination": "Battlefield",
-    "execute": {
-     "condition": null,
-     "cost": null,
-     "description": null,
-     "duration": null,
-     "effect": {
-      "colors": [
-       "Green",
-       "White"
-      ],
-      "count": {
-       "type": "Fixed",
-       "value": 1
-      },
-      "enters_attacking": false,
-      "keywords": [],
-      "name": "Elemental",
-      "owner": {
-       "type": "Controller"
-      },
-      "power": {
-       "type": "Quantity",
-       "value": {
-        "qty": {
-         "filter": {
-          "controller": "You",
-          "properties": [],
-          "type": "Typed",
-          "type_filters": [
-           "Creature"
-          ]
-         },
-         "type": "ObjectCount"
-        },
-        "type": "Ref"
-       }
-      },
-      "static_abilities": [
-       {
-        "active_zones": [],
-        "affected": {
-         "type": "SelfRef"
-        },
-        "affected_zone": null,
-        "characteristic_defining": true,
-        "condition": null,
-        "description": "~'s power and toughness are each equal to the number of creatures you control.",
-        "effect_zone": null,
-        "mode": "Continuous",
-        "modifications": [
-         {
-          "type": "SetDynamicPower",
-          "value": {
-           "qty": {
-            "filter": {
-             "controller": "You",
-             "properties": [],
-             "type": "Typed",
-             "type_filters": [
-              "Creature"
-             ]
-            },
-            "type": "ObjectCount"
-           },
-           "type": "Ref"
-          }
-         },
-         {
-          "type": "SetDynamicToughness",
-          "value": {
-           "qty": {
-            "filter": {
-             "controller": "You",
-             "properties": [],
-             "type": "Typed",
-             "type_filters": [
-              "Creature"
-             ]
-            },
-            "type": "ObjectCount"
-           },
-           "type": "Ref"
-          }
-         }
-        ]
-       }
-      ],
-      "tapped": false,
-      "toughness": {
-       "type": "Quantity",
-       "value": {
-        "qty": {
-         "filter": {
-          "controller": "You",
-          "properties": [],
-          "type": "Typed",
-          "type_filters": [
-           "Creature"
-          ]
-         },
-         "type": "ObjectCount"
-        },
-        "type": "Ref"
-       }
-      },
-      "type": "Token",
-      "types": [
-       "Creature",
-       "Elemental"
-      ]
-     },
-     "forward_result": false,
-     "kind": "Spell",
-     "optional": false,
-     "optional_targeting": false,
-     "sub_ability": null,
-     "target_prompt": null
-    },
-    "mode": "EntersOrAttacks",
-    "optional": false,
-    "origin": null,
-    "phase": null,
-    "secondary": false,
-    "trigger_zones": [
-     "Battlefield"
-    ],
-    "valid_card": {
-     "type": "SelfRef"
-    },
-    "valid_source": null,
-    "valid_target": null
    }
   ]
  }

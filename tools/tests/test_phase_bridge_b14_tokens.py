@@ -28,7 +28,7 @@ def drafted(name: str, entry: Json | None = None) -> tuple[str, Build]:
             if '"Token"' not in json.dumps(node):
                 continue
             if field == "triggers":
-                return triggers.triggered(node, build)[0].expression(), build
+                return triggers.triggered(node, build).expression(), build
             return compose.ability(node, build).expression(), build
     raise AssertionError(f"{name} has no token")
 
@@ -71,17 +71,17 @@ def test_an_equip_cost_of_a_token() -> None:
 
 
 def test_a_power_and_toughness_the_token_counts() -> None:
-    result, build = drafted("Vernal Sovereign")
-    assert "&ELEMENTAL" in result
+    result, build = drafted("Kalonian Twingrove")
+    assert "&TREEFOLK_WARRIOR" in result
     [static] = build.statics
     assert static.startswith(
-        "static ELEMENTAL: CardDef = Token::ElementalToken.abilities(&["
+        "static TREEFOLK_WARRIOR: CardDef = Token::TreefolkWarriorToken.abilities(&["
     )
 
 
 def test_a_heartwood_token_is_the_predefined_one() -> None:
-    result, build = drafted("Tenured Tethermage")
-    assert "create_tapped_tokens(you(), &HEARTWOOD, 2)" in result
+    result, build = drafted("Hungering Puppetbeast")
+    assert "create_tokens(you(), &HEARTWOOD, 1)" in result
     assert "use crate::tokens::HEARTWOOD;" in build.uses
 
 
