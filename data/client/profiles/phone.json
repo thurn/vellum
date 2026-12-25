@@ -61,6 +61,7 @@
       "mark": [0.062, 0.19],
       "least_width": 200,
       "narrow_step": 10,
+      "readable_face": 160,
       "edge": 66.5,
       "orbs_right": 66.5,
       "between_top": 100,

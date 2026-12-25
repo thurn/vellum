@@ -154,12 +154,15 @@ pub struct CardInputs<'a> {
     pub(super) object: &'a ObjectView,
     name: &'a str,
     pub(super) data: Inspector,
-    area: Rect,
+    pub(super) area: Rect,
     pub(super) card: Card,
     taken: bool,
     log_toggle: Option<Rect>,
     extra_height: f32,
-    place: Placed,
+    pub(super) place: Placed,
+    /// The widest the face may be, less than the panel only where the panel would otherwise be
+    /// taller than the window ([`CardInputs::fit_height`]).
+    pub(super) face_most: f32,
     costs: Option<(Option<u64>, &'a [PaidCost])>,
     printed: Option<[i32; 2]>,
     refused_by: Option<&'a str>,
@@ -282,6 +285,7 @@ impl<'a> CardInputs<'a> {
             log_toggle,
             extra_height: 0.0,
             place,
+            face_most: f32::INFINITY,
             costs,
             printed: faces.find(name).and_then(|face| faces.get(face)?.printed),
             refused_by,
@@ -458,7 +462,7 @@ pub(super) fn inspector(input: &CardInputs<'_>) -> Element {
     let (inspected, name, place, data) = (input.inspected, input.name, input.place, input.data);
     let pad = data.pad / (data.stage_height / input.area.height);
     let inner = place.panel_width - 2.0 * pad;
-    let face = super::face::card(input, inner);
+    let face = super::face::centered(input, inner);
     let progress = input.object.condition_progress.iter().map(|fact| {
         column()
             .gap(space::S)
@@ -537,7 +541,7 @@ pub(super) fn inspector(input: &CardInputs<'_>) -> Element {
             .child(super::face::upright(
                 other_face,
                 "original face",
-                inner,
+                input.face_width(),
                 input.card,
             ));
         let (first, second) = if place.on_left {
