@@ -12,11 +12,11 @@
 
 use std::collections::BTreeSet;
 
-use super::super::colors::pay_hybrids;
 use super::super::limits::ExhaustUse;
 use super::super::units::symbol_kinds;
 use super::converted::Asked;
 use super::extra::Priced;
+use super::payability::exact_concrete_spend;
 use super::prune::{
     Exerted, Spare, beyond_need, counters_removed, generic_only, is_wasteful_beside,
     is_wasteful_plan, most_needed, offers_nothing, only_wasteful, recolored_kinds,
@@ -41,6 +41,7 @@ use super::super::{KINDS, Taps};
 use super::walk::{
     Chosen, Free, Walk, WalkCost, after_restricted, is_free, restricted_units, unrestricted,
 };
+use super::waste::Wastes;
 use super::{
     Extra, RichSupply, Searched, Sequence, Step, add_units, each_least_units_payment,
     each_pool_payment, exchanges, pays_as_counted, recount, searched_units, unlimited,
@@ -107,7 +108,7 @@ pub(in crate::mana) fn plans<L: Layout>(
             cost,
             sources,
             (by_outcome, tap_alternatives, !out.plans().is_empty()),
-            &mut |entry, sequence, extra_used, full, stop| {
+            &mut |entry, sequence, (extra_used, known), full, stop| {
                 // Whether the plan is wasteful costs far more to ask than the rest, so it is
                 // asked last.
                 let candidate = PlanRef {
@@ -124,7 +125,9 @@ pub(in crate::mana) fn plans<L: Layout>(
                     return false;
                 }
                 // The counting waste test reads a counted source as it is before the payment.
-                let wasteful = if recount::applies(sources) {
+                let wasteful = if let Some(known) = known {
+                    Ok(known)
+                } else if recount::applies(sources) {
                     recount::wasteful(s, t, player, sources, &entry, sequence, cost)
                 } else {
                     is_wasteful_plan(
@@ -199,16 +202,22 @@ pub(in crate::mana) fn each_plan<L: Layout>(
         cost,
         sources,
         (by_outcome, true, has_plan),
-        &mut |entry, sequence, extra_used, full, stop| {
-            let Ok(wasteful) = is_wasteful_plan(
-                init_pool,
-                sources,
-                &entry.taps,
-                extra_used,
-                entry.remembered,
-                cost,
-                &sequence.steps,
-            ) else {
+        &mut |entry, sequence, (extra_used, known), full, stop| {
+            let wasteful = known.map_or_else(
+                || {
+                    is_wasteful_plan(
+                        init_pool,
+                        sources,
+                        &entry.taps,
+                        extra_used,
+                        entry.remembered,
+                        cost,
+                        &sequence.steps,
+                    )
+                },
+                Ok,
+            );
+            let Ok(wasteful) = wasteful else {
                 *full = true;
                 return false;
             };
@@ -297,15 +306,18 @@ fn run_search<L: Layout>(
     } else {
         unlimited::Needs::NONE
     };
+    let wide_cost = cost
+        .map_generic(vellum_kernel::UnsignedNumber::to_u64)
+        .try_map_symbols()
+        .expect("wide symbols fit");
+    let wastes = Wastes::of(init_pool, wide_cost, sources, &options, recounts);
     let mut ctx = PlanSearch {
         board: (s, t, player),
         recounts,
         init_pool,
-        cost: cost
-            .map_generic(vellum_kernel::UnsignedNumber::to_u64)
-            .try_map_symbols()
-            .expect("wide symbols fit"),
+        cost: wide_cost,
         sources,
+        wastes: wastes.as_ref(),
         options,
         sequence: Sequence::default(),
         on_plan,
@@ -325,13 +337,14 @@ fn run_search<L: Layout>(
     if ctx.full { Err(Full::here()) } else { Ok(()) }
 }
 
-/// What a search does with each candidate: the plan, its sequence, what it taps of the extras, and
-/// whether the results are full and whether to stop, which it sets. It says whether the candidate
-/// was accepted. A `dyn` function, so that the search is compiled once for each layout.
+/// What a search does with each candidate: the plan, its sequence, what it taps of the extras and
+/// whether it is wasteful, if the search knows ([`Wastes::known`]), and whether the results are
+/// full and whether to stop, which it sets. It says whether the candidate was accepted. A `dyn`
+/// function, so that the search is compiled once for each layout.
 type OnPlan<'a, L> = &'a mut dyn FnMut(
     Plan<L>,
     &mut Sequence<<L as Layout>::Mana>,
-    &Taps<L>,
+    (&Taps<L>, Option<bool>),
     &mut bool,
     &mut bool,
 ) -> bool;
@@ -344,6 +357,8 @@ struct PlanSearch<'a, L: Layout> {
     init_pool: [L::Mana; KINDS],
     cost: ManaCost<u64, u64>,
     sources: &'a Sources<L>,
+    /// Which sets of sources are wasteful, where the search remembers it ([`Wastes::of`]).
+    wastes: Option<&'a Wastes<'a, L>>,
     /// Every activation of every extra with a priced ability, for each thing it can make.
     options: Vec<Priced<L::Mana>>,
     // The callback takes this sequence only when it accepts the candidate. The next
@@ -471,8 +486,10 @@ impl<L: Layout> PlanSearch<'_, L> {
                     restricted_made: o.restricted_made,
                 });
             let pool = self.init_pool;
-            let wasteful =
-                is_wasteful_beside(pool, self.sources, &taps, used, 0, self.cost, exerted);
+            let wasteful = match self.wastes {
+                Some(wastes) => Ok(wastes.all_wasteful(&taps, used, 0)),
+                None => is_wasteful_beside(pool, self.sources, &taps, used, 0, self.cost, exerted),
+            };
             match wasteful {
                 Ok(wasteful) if !wasteful || self.recounts => {
                     self.search(free, i, used, budget, chosen);
@@ -503,7 +520,8 @@ impl<L: Layout> PlanSearch<'_, L> {
         let mut spends = i128::from(self.cost.total(0));
         for &i in chosen {
             let option = self.options[i];
-            walk_cost.add_price(option.price);
+            let made = (option.makes().iter()).fold(0u64, |sum, &m| sum.saturating_add(m));
+            walk_cost.add_price(option.price, made);
             spends += i128::from(option.price.total(0));
             spends -= option
                 .made
@@ -523,7 +541,15 @@ impl<L: Layout> PlanSearch<'_, L> {
             }
         }
         self.weighed = 0;
-        let walk = Walk::new(walk_cost, pool, self.sources, free, self.tap_alternatives);
+        let (sources, wastes) = (self.sources, self.wastes);
+        let walk = Walk::new(
+            walk_cost,
+            pool,
+            sources,
+            free,
+            self.tap_alternatives,
+            wastes,
+        );
         walk.each(used.clone(), &mut |ch, pool| {
             if chosen.is_empty() && ch.steps.is_empty() {
                 // A payment with no extra activation is the plain path's plan.
@@ -714,7 +740,11 @@ impl<L: Layout> PlanSearch<'_, L> {
         self.has_plan |= (self.on_plan)(
             found,
             &mut self.sequence,
-            &ch.extra_used,
+            (
+                &ch.extra_used,
+                self.wastes
+                    .and_then(|w| w.known(&ch.taps, &ch.extra_used, ch.rem_used)),
+            ),
             &mut self.full,
             &mut self.stop,
         );
@@ -787,47 +817,4 @@ pub(in crate::mana) fn plan_taps<L: Layout>(plan: PlanRef<'_, L>) -> usize {
     let base: usize = plan.taps.as_slice().iter().map(|&n| usize::from(n)).sum();
     let extra = plan.sequence.map_or(0, |seq| seq.steps.len());
     base + extra
-}
-
-pub(super) fn exact_concrete_spend<M: vellum_kernel::UnsignedNumber>(
-    avail: [M; KINDS],
-    cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
-) -> Option<[M; KINDS]> {
-    let mut spend = [0u64; KINDS];
-    let mut left = avail.map(vellum_kernel::UnsignedNumber::to_u64);
-    for (k, &need) in cost.symbols.iter().enumerate() {
-        let need = Into::<u64>::into(need);
-        if left[k] < need {
-            return None;
-        }
-        left[k] -= need;
-        spend[k] += need;
-    }
-    if !cost.hybrid.is_empty() {
-        // A cost has at most one entry for each of the ten pairs, so they fit on the stack.
-        let mut hybrids = [(0u8, 0u64); vellum_card::Hybrid::PAIRS.len()];
-        let mut count = 0;
-        for pair in cost.hybrid.pairs() {
-            hybrids[count] = pair;
-            count += 1;
-        }
-        if !pay_hybrids(&hybrids[..count], 0, &mut left, &mut spend) {
-            return None;
-        }
-    }
-    let mut generic = cost.generic.to_u64();
-    for k in 0..KINDS {
-        let take = left[k].min(generic);
-        left[k] -= take;
-        spend[k] += take;
-        generic -= take;
-    }
-    if generic != 0 {
-        return None;
-    }
-    let mut out = [M::ZERO; KINDS];
-    for (dst, s) in out.iter_mut().zip(spend) {
-        *dst = M::try_from_u64(s)?;
-    }
-    Some(out)
 }

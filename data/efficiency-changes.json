@@ -3985,5 +3985,10 @@
     "label": "`vellum_scenario sources`, which lists the `card-scenarios` checks whenever a change edits only card files, no longer plays every card's generated scenarios to hash them. It hashes what decides them instead (`engine/crates/vellum_cards/src/derive/plan.rs`): the starting positions the generator chose, what is done from each, and the definitions of the cards there. Only 24 of 17,182 cards, whose tokens make mana that only some cards may be paid with, are still played. Measured on Linux with 4 cores, the command fell from 80.3 to 13.7 CPU-seconds (83% less) and from 20.3 to 3.5 s of wall time. Removing 400 card files changed the generated scenarios of 3,158 other cards, and editing 23 changed those of 23; the new hash changed for every one of them, and for 418 more in the first trial. The 23 edits rerun 2,065 checks instead of 1,936. Compiling the engine crates at opt-level 2 was measured too and not adopted: 83.6 CPU-seconds instead of 85.0, for 87% more CPU to rebuild after a `vellum_kernel` edit. Judge it by the CPU-hours of `card-scenarios` listings in landings.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The search for payment plans remembers which sets of sources only wasteful payments tap, instead of finding them again for each of the up to 126 combinations of colors that a source such as Cascading Cataracts makes, and skips sets of sources that cannot pay the source's own price. Debug builds repeat that search as a reference check at every 32nd state. `vellum_cli specs-check --digests cascading-cataracts` in a debug build on Linux with 4 cores fell from 293 to 50 s, with the same digests. Judge it by the CPU-hours of checks that play such cards.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

@@ -33,6 +33,7 @@ mod repeats;
 mod terms;
 mod unlimited;
 mod walk;
+mod waste;
 
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::{Number, UnsignedNumber};
