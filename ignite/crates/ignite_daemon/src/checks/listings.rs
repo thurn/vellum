@@ -479,7 +479,9 @@ impl Checks {
         let gate_subset = tree.gate_paths.get(name).is_some();
         // The kept listing of the edited files alone lacks the groups asked for beside them.
         let kept = kept.filter(|_| !gate_subset || selection.is_none());
-        let partial = gate_subset || (kept.is_none() && selection.is_some());
+        // A listing without digests says too little to be the family's inventory.
+        let names_alone = family.lists_names_alone();
+        let partial = gate_subset || names_alone || (kept.is_none() && selection.is_some());
         if let Some((key, kept)) = kept.or_else(|| selection.as_ref()?.cached(self)) {
             run.listings_kept += 1;
             if !partial {
@@ -648,7 +650,7 @@ impl Checks {
                     let _ = crate::supervise::keep(&result.output);
                     continue;
                 };
-                let partial = gate_subset || selected.is_some();
+                let partial = gate_subset || names_alone || selected.is_some();
                 if !partial {
                     self.note_listed(name, &listed);
                 }
@@ -776,11 +778,13 @@ impl Checks {
         }
     }
 
-    /// Whether a whole listing of `family` must have checks. A Rust test family always must.
+    /// Whether a whole listing of `family` must have checks. A Rust test family always must, and
+    /// so must a listing by name alone, whose checks the change is known to touch.
     /// Other families must once they have listed checks.
     fn cannot_be_empty(&self, name: &str, family: &Family) -> bool {
         family.adapter == Adapter::Nextest
             || family.machine_relative
+            || family.lists_names_alone()
             || self
                 .listed_before
                 .lock()

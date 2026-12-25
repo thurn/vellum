@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use crate::config::Os;
 
 mod covers;
+mod names;
 mod native;
 mod product;
 mod shares;
@@ -217,6 +218,10 @@ pub struct Family {
     pub list_cpu_seconds: Option<u32>,
     /// Prints the family's checks, each with any inputs of its own.
     pub list: Option<String>,
+    /// Prints the same checks as `list` without their digests, which take `list` most of its
+    /// time (see [`Family::listing_names`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub list_names: Option<String>,
     /// Runs the checks named in `{checks}`.
     pub run: Option<String>,
     /// An exploration family's source of new checks: prints, in the format of `list`, checks

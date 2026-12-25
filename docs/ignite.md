@@ -2394,9 +2394,10 @@ The fields:
   can read, in the daemon's memory, its local database and the hub, so a listing
   one machine made serves every machine whose tree has that hash. A listing is
   also checked against its checks' own inputs and the folders holding them. A
-  listing with no checks, with a digest, or with refused checks is never kept,
-  so `list` must read nothing beyond the family's inputs, the products it needs
-  and what its checks print as their own inputs.
+  listing with no checks, with refused checks, or with a digest in a family that
+  declares no `digest_inputs` is never kept, so `list` must read nothing beyond
+  the family's inputs, the products it needs and what its checks print as their
+  own inputs.
 - A family with `machine_relative = true` measures this machine, and each
   check's digest names the machine's calibration. Tip verification keeps its
   listing under a hash that also names the commit and the operating system, so
@@ -2599,6 +2600,19 @@ The fields:
   the cards its scenarios name as its own inputs, and hashes its generated
   scenarios into its `digest`, so an edit to one card file reruns only the
   checks that read it.
+- `list_names` is a second listing command for a family whose `list` does a lot
+  of work for the digests. It prints the same checks from the checkout alone,
+  each with its own file and no `digest`. Ignite runs it instead of `list` in a
+  landing, `ignite check` or `ignite test` when the change edits something that
+  every check hashes beside the `digest_inputs`, because every check's key is
+  new then, whatever its digest. Such a check hashes the `digest_inputs` whole,
+  so a later edit to any of them runs it again. The listing is remembered only
+  by the daemon that made it, and never as the family's list of checks. A change
+  that deletes a file of `digest_inputs`, a release train's repair and tip
+  verification run `list`: the first needs to know which checks read the file,
+  and the others store results for later changes to `digest_inputs` alone. The
+  family must not set `digest_changes_run_in_gate`, `own_inputs_run_in_gate`,
+  `gate_list_paths` or `rule_inputs`, which choose checks by what `list` prints.
 - `check_inputs` names every input a `jsonl` family's checks may print of their
   own, each exactly as a list line writes it. A landing whose tree has no kept
   listing of the family then judges it by these and its declared inputs, as it

@@ -40,6 +40,10 @@ impl Signals {
         }
     }
 
+    pub(in crate::checks) fn stage(&self) -> RunStage {
+        self.stage
+    }
+
     pub(super) fn key(
         &self,
         checks: &Checks,

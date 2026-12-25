@@ -100,6 +100,7 @@ pub(super) fn check_inputs(family: &super::Family) -> Result<(), (String, String
             "crate-closure belongs in the family's inputs",
         );
     }
+    super::names::check(family).or_else(|(field, why)| fail(field, why))?;
     if !family.check_inputs.is_empty() {
         if family.adapter != super::Adapter::Jsonl {
             return fail("check_inputs", "requires adapter = \"jsonl\"");

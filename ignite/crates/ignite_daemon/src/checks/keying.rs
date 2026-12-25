@@ -223,6 +223,10 @@ impl Checks {
                 inputs::outermost(paths)
             } else {
                 own.extend(inherited);
+                if family.lists_names_alone() {
+                    // No digest speaks for these files, whether or not a product reads them.
+                    own.extend(family.digest_inputs.iter().cloned());
+                }
                 resolve(&own)?
             };
             if let (Some(reads), Some(package)) = (reads, package) {
