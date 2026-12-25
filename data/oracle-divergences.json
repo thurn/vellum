@@ -1552,5 +1552,12 @@
     "scenario": "The cards of a merged creature are two creature cards",
     "cr": "CR 731.3 (https://yawgatog.com/resources/magic-rules/#R7313): \"If a merged permanent leaves the battlefield, one permanent leaves the battlefield and each of the individual components are put into the appropriate zone.\"",
     "reason": "XMage counts the merged creature as one card, where two creature cards were put into the graveyard."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Seedglaive Mentor",
+    "scenario": "Seedglaive Mentor triggers for each player who controls it in one turn",
+    "cr": "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): \"Whenever a game event or game state matches a triggered ability's trigger event, that ability automatically triggers. The ability doesn't do anything at this point.\"",
+    "reason": "XMage's watcher counts every spell and ability that targets the creature in a turn, whoever controls it. The trigger event is \"the target of a spell or ability you control for the first time each turn\", so the first spell of the player who has regained the creature triggers it, though its earlier controller targeted it that turn too. XMage puts no second counter on it (Forge and Vellum agree)."
   }
 ]

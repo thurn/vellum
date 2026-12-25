@@ -695,8 +695,10 @@ def cast_choices(
     *,
     at: str,
     asks_replicate: bool,
+    asks_recipient: bool = False,
 ) -> list[str]:
-    """The questions XMage asks about casting options during a priority cast."""
+    """The questions XMage asks about casting options during a priority cast. `asks_recipient`
+    says that Vellum's next answer chooses the opponent a gift is promised to."""
     lines: list[str] = []
     if face in (FACE_DOWN, FACE_DOWN_WARD):
         return []
@@ -735,9 +737,10 @@ def cast_choices(
                 lines.append(f"setOptionalChoice({who}, {at}, {java_string(answer)});")
             else:
                 lines.append(f"setChoice({who}, {java_string(answer)});")
-            if keyword == "Gift" and costs >> bit & 1:
+            if keyword == "Gift" and costs >> bit & 1 and not asks_recipient:
                 # XMage pays a promised gift by choosing the opponent (`PromiseGiftCost`),
-                # by name from the choice queue. An exported test has two players.
+                # by name from the choice queue. Vellum asks only when there are several
+                # opponents, and `choose_player` then queues the name it answered.
                 opponent = "PlayerB" if who == "playerA" else "PlayerA"
                 lines.append(f"setChoice({who}, {java_string(opponent)});")
     if alternative is not None:

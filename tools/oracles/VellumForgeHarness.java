@@ -46,6 +46,7 @@ import forge.game.cost.CostPayEnergy;
 import forge.game.cost.CostPart;
 import forge.game.cost.CostPartMana;
 import forge.game.cost.CostPartWithList;
+import forge.game.cost.CostPromiseGift;
 import forge.game.cost.CostRemoveAnyCounter;
 import forge.game.cost.CostRemoveCounter;
 import forge.game.cost.CostReturn;
@@ -65,6 +66,7 @@ import forge.game.phase.PhaseType;
 import forge.game.player.DelayedReveal;
 import forge.game.player.Player;
 import forge.game.player.PlayerActionConfirmMode;
+import forge.game.player.PlayerCollection;
 import forge.game.player.PlayerController.BinaryChoiceType;
 import forge.game.player.PlayerController;
 import forge.game.player.RegisteredPlayer;
@@ -2185,6 +2187,20 @@ public final class VellumForgeHarness {
             }
         }
 
+        /** Promises a gift to the opponent Vellum chose; Forge's AI promises it at random. */
+        private static final class ScriptedPromise extends CostPromiseGift {
+            private final Player recipient;
+
+            ScriptedPromise(Player recipient) {
+                this.recipient = recipient;
+            }
+
+            @Override
+            public PlayerCollection getPotentialPlayers(Player payer, SpellAbility ability) {
+                return new PlayerCollection(recipient);
+            }
+        }
+
         PaymentDecision scriptedCostCards(CostPartWithList cost, SpellAbility ability, CardCollection candidates,
                 ArrayDeque<JsonObject> picks) {
             CardCollection chosen = new CardCollection();
@@ -3154,6 +3170,7 @@ public final class VellumForgeHarness {
                             ? run.new ScriptedDiscard(discard) : part);
                     sa.setPayCosts(payment);
                 }
+                promiseGift(sa);
                 nameRemovedCounters(sa);
                 exileGrantingCard(sa);
                 played = ComputerUtil.handlePlayingSpellAbility(player, sa,
@@ -3194,6 +3211,25 @@ public final class VellumForgeHarness {
                 throw new StepFailed("Forge did not play " + sa + " (stack " + before + ")");
             }
             return true;
+        }
+
+        /**
+         * Replays which opponent a gift is promised to (CR 702.174a), which Vellum asks as the
+         * spell is cast when there are several opponents.
+         */
+        private void promiseGift(SpellAbility sa) {
+            if (sa.getPayCosts() == null || !sa.getPayCosts().hasSpecificCostType(CostPromiseGift.class)) {
+                return;
+            }
+            JsonObject pick = run.takeFor(player, "choose-player");
+            if (pick == null) {
+                return;
+            }
+            Player recipient = getGame().getRegisteredPlayers().get(pick.get("player").getAsInt());
+            Cost payment = sa.getPayCosts().copy();
+            payment.getCostParts().replaceAll(part -> part instanceof CostPromiseGift
+                    ? new Run.ScriptedPromise(recipient) : part);
+            sa.setPayCosts(payment);
         }
 
         /** How many objects were on Vellum's stack as it asked for the mode `step` chooses. */
@@ -5109,6 +5145,11 @@ public final class VellumForgeHarness {
                     break;
                 }
                 pick = run.takeFollowingFor(player, followingKinds, purpose);
+                if (pick == null && purpose != null && picked.size() < min) {
+                    // The scenario may check the game between two picks of one choice, as
+                    // that no card is discarded until every opponent has chosen (CR 101.4).
+                    pick = run.takeFor(player, purpose);
+                }
             }
             if (picked.isEmpty() && max > 1 && "look".equals(purpose)) {
                 // Vellum asks "up to two" of a hand as one pick after another, and asks again

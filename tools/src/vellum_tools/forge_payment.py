@@ -588,6 +588,10 @@ def taps(
             )
         ) and (tap := recorded_tap(cards, name, produced)):
             tapped.append(tap)
+        elif ordered and (tap := life_tap(cards, name, produced)):
+            # Its mana can be what a later priced tap spends, as Ramunap Ruins' {R} pays
+            # Graven Cairns' {B/R}.
+            tapped.append(tap)
         elif name in lands and cards.replaced_mana_source_text(name) is not None:
             tapped.append({"card": name, "printed_tap": True})
         elif (
@@ -682,6 +686,28 @@ def recorded_tap(cards: Cards, name: str, mana: list[JsonObject]) -> JsonObject 
         for a in cards.abilities(name)
     ):
         return {**tap, "amount": amount, "sacrifice": True}
+    return None
+
+
+def life_tap(cards: Cards, name: str, mana: list[JsonObject]) -> JsonObject | None:
+    """The tap that made the only mana in `mana` with an ability whose cost is {T} and life,
+    such as `{T}, Pay 1 life: Add {R}`."""
+    if len(mana) != 1 or mana[0].get("amount", 1) != 1:
+        return None
+    [made] = mana
+    for ability in cards.abilities(name):
+        if ability["kind"] != "Mana":
+            continue
+        parts = cast(JsonObject, ability.get("cost", {})).get("parts", [])
+        if (
+            [part["action"] for part in cast(list[JsonObject], parts)]
+            == ["Tap", "Life"]
+            and made["color"]
+            in cast(list[str], cast(JsonObject, ability["produces"])["colors"])
+            and bool(ability.get("restricted")) == made["restricted"]
+        ):
+            color = SYMBOLS[cast(str, made["color"])].strip("{}")
+            return {"card": name, "color": color, "restricted": made["restricted"]}
     return None
 
 

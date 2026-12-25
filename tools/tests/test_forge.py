@@ -2281,6 +2281,52 @@ def test_priced_payment_keeps_prerequisite_taps_in_trace_order(
     ]
 
 
+def test_a_tap_that_pays_life_comes_before_the_priced_tap_that_spends_it() -> None:
+    # Ramunap Ruins' {R}, made by paying 1 life, pays Graven Cairns' {B/R}.
+    tap = [{"action": "Tap", "of": "This"}]
+    selector = "{B/R}, {T}: Add {B}{B}, {B}{R}, or {R}{R}"
+    cairns = {
+        "kind": "Mana",
+        "cost": {"mana": "{B/R}", "parts": tap},
+        "produces": {"colors": [], "amount": 0},
+    }
+    ruins = {
+        "kind": "Mana",
+        "cost": {"parts": [*tap, {"action": "Life", "amount": 1}]},
+        "produces": {"colors": ["Red"], "amount": 1},
+    }
+    cards = Cards(
+        {
+            name: {"faces": [{"name": name, "abilities": [ability]}]}
+            for name, ability in [("Graven Cairns", cairns), ("Ramunap Ruins", ruins)]
+        },
+        {"Graven Cairns": f"{selector}."},
+    )
+    cast: Json = {"action": "Cast", "player": 0, "card": "Spell", "costs": 0}
+    red = {"color": "Red", "restricted": False}
+    trace: list[Json] = [
+        {},
+        {
+            "taps": ["Ramunap Ruins", "Graven Cairns"],
+            "tap_payments": [{"tap": 1, "spent": [0, 0, 0, 1, 0, 0]}],
+            "mana": [
+                {"source": "Ramunap Ruins", "tap": 0, "amount": 1, **red},
+                {"source": "Graven Cairns", "tap": 1, "amount": 2, **red},
+            ],
+        },
+    ]
+    taps = forge.taps(cast, [cast, {"action": "Resolve"}], trace, 0, cards, set())
+    assert taps == [
+        {"card": "Ramunap Ruins", "color": "R", "restricted": False},
+        {
+            "card": "Graven Cairns",
+            "ability": selector,
+            "colors": "R R",
+            "spent": [0, 0, 0, 1, 0, 0],
+        },
+    ]
+
+
 def test_a_priced_tap_paid_from_hand_activates_the_hand_card_first() -> None:
     # Simian Spirit Guide's {R}, made by exiling it from hand, pays Azorius Signet's {1}.
     tap = [{"action": "Tap", "of": "This"}]

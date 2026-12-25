@@ -102,6 +102,30 @@ def test_external_free_cast_preserves_the_spell_and_its_own_alternative() -> Non
     ) == ['setCastCost(playerA, "Cast without paying its mana cost");']
 
 
+def test_a_promised_gift_goes_to_the_opponent_vellum_chose() -> None:
+    gift = {"bit": 0, "keyword": "Gift", "alternative": False}
+    cards: card_facts.Cards = card_facts.Cards(
+        {"Maw": {"faces": [{"name": "Maw", "casting": [gift]}]}}
+    )
+
+    def promised(asks_recipient: bool) -> list[str]:
+        return xmage_payment.cast_choices(
+            cards,
+            "playerA",
+            "Maw",
+            1,
+            0,
+            at="",
+            asks_replicate=False,
+            asks_recipient=asks_recipient,
+        )
+
+    only_opponent = 'setChoice(playerA, "PlayerB");'
+    assert promised(False)[-1] == only_opponent
+    # With several opponents Vellum asks which, and its answer queues the name.
+    assert only_opponent not in promised(True)
+
+
 def test_a_keyword_cost_a_rule_gives_is_the_spell_xmage_names_by_it() -> None:
     cards = card_facts.Cards(
         {

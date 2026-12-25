@@ -2950,5 +2950,11 @@
     "scenario": "two Assemble the Players cast two creatures in one turn",
     "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "XMage asks which of the two enchantments permits the first cast. Vellum uses the first unused one without asking, so the exporter has no answer to this extra choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Into the Flood Maw",
+    "scenario": "the caster of Into the Flood Maw chooses the opponent who gets the Fish",
+    "gap": "Forge chooses the target before the script has promised the gift, so it offers no noncreature permanent."
   }
 ]

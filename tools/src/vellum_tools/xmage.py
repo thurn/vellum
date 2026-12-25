@@ -669,6 +669,9 @@ class Exporter:
                 cost_face,
                 at=self.at(p),
                 asks_replicate=bool(following and following[0].purpose in REPEATED),
+                asks_recipient=bool(
+                    following and following[0].purpose == "choose-player"
+                ),
             )
         )
         xmage_counters.starts_paying(
