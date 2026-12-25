@@ -25,8 +25,7 @@ static PHYREXIAN_MITE: CardDef = Token::PhyrexianMiteToken
 pub static CARD: CardDef = Printed::Mirrex
     .abilities(&[
         Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
-        Ability::tap_for_mana(ManaSet::any_color(1))
-            .only_if(&Condition::EnteredThisTurn(this())),
+        Ability::tap_for_mana(ManaSet::any_color(1)).only_if(&Condition::EnteredThisTurn(this())),
         Ability::activated(Cost::of(mana("{3}"), &[CostPart::TAP])).effect(&create_tokens(
             you(),
             &PHYREXIAN_MITE,
