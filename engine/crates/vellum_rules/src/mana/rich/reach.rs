@@ -3,13 +3,15 @@
 //! Implements: none. Answers the rich path's payability check early in `mana::rich`.
 
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
-use vellum_kernel::Number as _;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::bitboard::Bitboard;
 use crate::card::{AbilityKind, Amount, CostAction, ManaCost};
 use crate::layout::Layout;
 use crate::state::State;
-use crate::table::{Capability, GameTable, is_unlimited, mana_life, removed_counter};
+use crate::table::{
+    Capability, GameTable, counted_removal, counted_term, is_unlimited, mana_life, removed_counter,
+};
 
 use super::super::pool::Funds;
 use super::super::remembered::Paying;
@@ -98,6 +100,19 @@ fn most_made<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<u6
             continue;
         }
         let mut made = 0u64;
+        if let Some(kind) = counted_removal(a) {
+            let has = s.counters_of(slot, kind).to_u64();
+            for term in a.product() {
+                made = made.saturating_add(counted_term(term.amount, has));
+            }
+            // One without {T} is activated beside the others, once.
+            if a.cost().does(CostAction::Tap) {
+                most = most.max(made);
+            } else {
+                repeated = repeated.saturating_add(made);
+            }
+            continue;
+        }
         for term in a.product() {
             let Amount::Fixed(n) = term.amount else {
                 return None;

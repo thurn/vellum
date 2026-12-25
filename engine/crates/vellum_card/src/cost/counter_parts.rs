@@ -1,7 +1,7 @@
 //! The parts of a cost that remove counters or put them: from or on the permanent the cost is
 //! on, and from among permanents its player chooses.
 
-use super::{Chosen, CostAction, CostPart, Measure};
+use super::{Chosen, CostAction, CostPart, Measure, Removed};
 use crate::counter::CounterKind;
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -15,7 +15,28 @@ impl CostPart {
     /// "Remove `n` [kind] counters from this permanent", for `n` of 2 or more.
     pub const fn remove_n(kind: CounterKind, n: u8) -> CostPart {
         assert!(n >= 2, "one counter is CostPart::remove");
-        CostPart::This(CostAction::RemoveCounters(Some(kind), n))
+        CostPart::This(CostAction::RemoveCounters(Some(kind), Removed::Exactly(n)))
+    }
+
+    /// "Remove X [kind] counters from this permanent" ([`Removed::X`]), as Molten Slagheap's
+    /// "{1}, Remove X storage counters from this land". The effect reads the number as
+    /// [`crate::Amount::X`].
+    pub const fn remove_x(kind: CounterKind) -> CostPart {
+        CostPart::This(CostAction::RemoveCounters(Some(kind), Removed::X))
+    }
+
+    /// "Remove any number of [kind] counters from this permanent" ([`Removed::AnyNumber`]), as
+    /// Fountain of Cho's "Remove any number of storage counters from this land". The effect
+    /// reads the number as [`crate::Amount::CountersPaid`].
+    pub const fn remove_any_number(kind: CounterKind) -> CostPart {
+        CostPart::This(CostAction::RemoveCounters(Some(kind), Removed::AnyNumber))
+    }
+
+    /// "Remove all [kind] counters from this permanent" ([`Removed::All`]), as Essence Bottle's
+    /// "Remove all elixir counters from this artifact". The effect reads the number as
+    /// [`crate::Amount::CountersPaid`].
+    pub const fn remove_all(kind: CounterKind) -> CostPart {
+        CostPart::This(CostAction::RemoveCounters(Some(kind), Removed::All))
     }
 
     /// "Remove a [kind] counter from a [filter] you control", as Sunstar Chaplain's "Remove a
@@ -88,6 +109,6 @@ impl CostPart {
     /// Mare's "Remove two counters from this creature".
     pub const fn remove_any_n(n: u8) -> CostPart {
         assert!(n >= 2, "one counter is CostPart::remove_any");
-        CostPart::This(CostAction::RemoveCounters(None, n))
+        CostPart::This(CostAction::RemoveCounters(None, Removed::Exactly(n)))
     }
 }

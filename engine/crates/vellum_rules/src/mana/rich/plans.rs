@@ -17,8 +17,9 @@ use super::super::limits::ExhaustUse;
 use super::super::units::symbol_kinds;
 use super::extra::Priced;
 use super::prune::{
-    Exerted, Spare, generic_only, is_wasteful_beside, offers_nothing, only_wasteful,
-    recolored_kinds,
+    Exerted, Spare, beyond_need, counters_removed, generic_only, is_wasteful_beside,
+    is_wasteful_plan, most_needed, offers_nothing, only_wasteful, recolored_kinds,
+    removes_too_many,
 };
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -87,12 +88,13 @@ pub(in crate::mana) fn plans<L: Layout>(
     // has a plan.
     let alternatives = sources.has_alternatives();
     // More of the mana that the spell counts by what made it, then fewer permanents exerted, then
-    // fewer taps.
+    // fewer counters removed, which don't come back as a tapped source does, then fewer taps.
     let total = cost.total(0);
     let weight = |p: PlanRef<'_, L>| {
         (
             std::cmp::Reverse(sources.counted(p, total)),
             super::exerts(&sources.extras, p.sequence),
+            counters_removed(&sources.extras, p.sequence),
             plan_taps(p),
         )
     };
@@ -124,14 +126,14 @@ pub(in crate::mana) fn plans<L: Layout>(
                 let wasteful = if recount::applies(sources) {
                     recount::wasteful(s, t, player, sources, &entry, sequence, cost)
                 } else {
-                    is_wasteful_beside(
+                    is_wasteful_plan(
                         init_pool,
                         sources,
                         &entry.taps,
                         extra_used,
                         entry.remembered,
                         cost,
-                        Exerted::of(sources, &sequence.steps),
+                        &sequence.steps,
                     )
                 };
                 let Ok(wasteful) = wasteful else {
@@ -197,14 +199,14 @@ pub(in crate::mana) fn each_plan<L: Layout>(
         sources,
         (by_outcome, true, has_plan),
         &mut |entry, sequence, extra_used, full, stop| {
-            let Ok(wasteful) = is_wasteful_beside(
+            let Ok(wasteful) = is_wasteful_plan(
                 init_pool,
                 sources,
                 &entry.taps,
                 extra_used,
                 entry.remembered,
                 cost,
-                Exerted::of(sources, &sequence.steps),
+                &sequence.steps,
             ) else {
                 *full = true;
                 return false;
@@ -236,7 +238,8 @@ fn run_search<L: Layout>(
     if sources.extras.is_empty() || !pays_as_counted(s, player, cost, sources)? {
         return Ok(());
     }
-    let free = Free::of(sources)?;
+    let need = most_needed(sources, cost.total(0));
+    let free = Free::of(sources, need)?;
     let init_pool = s.player(player).mana().amounts();
     let mut options = Vec::new();
     for (ei, extra) in sources.extras.iter().enumerate() {
@@ -244,6 +247,9 @@ fn run_search<L: Layout>(
             continue;
         }
         for (ai, act) in extra.activations.iter().enumerate() {
+            if beyond_need(act, need) {
+                continue;
+            }
             act.each_made_split(&mut |made, restricted_made| {
                 options.push(Priced {
                     extra: u16::try_from(ei).expect("fits u16"),
@@ -648,6 +654,9 @@ impl<L: Layout> PlanSearch<'_, L> {
         for (l, &s) in left.iter_mut().zip(&final_spend) {
             *l -= s;
         }
+        if removes_too_many(self.sources, steps, &left, &restricted_spend) {
+            return true;
+        }
         if let Some(judged) = &mut self.judged {
             judged_key(&mut self.key, ch, &left);
             if judged.contains(self.key.as_slice()) {
@@ -727,7 +736,7 @@ pub(super) fn pays_dfs<L: Layout>(
         let mut next_used = used.clone();
         next_used[i] += 1;
         let exchanges = exchanges(extra);
-        for act in &extra.activations {
+        for act in extra.activations.iter().filter(|act| !act.fewer) {
             if !act.price.is_zero() && !pool.pays(act.price) {
                 continue;
             }

@@ -13,6 +13,7 @@ from .mana_symbols import (
     equip_line,
     keyword_cost,
     limit_prefix,
+    loyalty_text,
     nonmana_paragraphs,
     shared_start,
     typecycling_line,
@@ -31,18 +32,20 @@ EFFECT_WORD: re.Pattern[str] = re.compile(r"[^\s.,(]+")
 
 
 def loyalty_selector(
-    cards: Cards, card: str, how: str, ability: JsonObject, amount: int
+    cards: Cards, card: str, how: str, ability: JsonObject, part: JsonObject
 ) -> str:
     """The loyalty change that starts a loyalty ability's description, with the first words
     of its effect where the card has another ability of the same change, as The Royal
     Scions has two "+1" abilities."""
-    change = f"+{amount}:" if amount > 0 else f"{amount}:"
+    change = loyalty_text(part)
     same = [
         a
         for a in cards.abilities(card)
         if a.get("kind") == "Loyalty"
-        and cast(list[JsonObject], cast(JsonObject, a["cost"])["parts"])[0]["amount"]
-        == amount
+        and loyalty_text(
+            cast(list[JsonObject], cast(JsonObject, a["cost"])["parts"])[0]
+        )
+        == change
     ]
     if len(same) < 2:
         return change
@@ -82,8 +85,7 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
             "an activation that collects evidence with cards Forge chooses"
         )
     if ability["kind"] == "Loyalty":
-        amount = cast(int, parts[0]["amount"])
-        return loyalty_selector(cards, card, how, ability, amount)
+        return loyalty_selector(cards, card, how, ability, parts[0])
     if ability["kind"] == "Mana":
         # One only activated at priority, by its first cost part, or a land's, "{T}: Add {G}".
         text = (

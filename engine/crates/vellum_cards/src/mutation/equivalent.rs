@@ -187,6 +187,12 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "the creature card is put onto the battlefield from its controller's library, so you own it and it enters under your control either way",
     ),
     (
+        "Sorin, Vengeful Bloodlord",
+        "ability 2",
+        "under Players::You",
+        "the creature card is put onto the battlefield from its controller's graveyard, so you own it and it enters under your control either way",
+    ),
+    (
         "Undercity",
         "ability 8, step 4",
         "Players::EachPlayer",

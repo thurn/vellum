@@ -13,16 +13,18 @@ use super::{
 };
 use crate::game::Game;
 use crate::zones::counters::any;
+use vellum_card::Removed;
 
 /// The number of counters of any kind the part at `index` of `entry`'s cost removes from its
 /// source, if it is such a part.
 pub(super) fn removes<L: Layout>(t: &GameTable, entry: &StackEntry<L>, index: u8) -> Option<u8> {
     match part_at(t, entry, index)? {
         CostPart::This(CostAction::RemoveCounter(None)) => Some(1),
-        CostPart::This(CostAction::RemoveCounters(None, n)) => Some(*n),
+        CostPart::This(CostAction::RemoveCounters(None, Removed::Exactly(n))) => Some(*n),
         CostPart::This(_)
         | CostPart::Chosen(..)
         | CostPart::Loyalty(_)
+        | CostPart::LoyaltyX
         | CostPart::Life(_)
         | CostPart::LifeFor(_)
         | CostPart::LifeX

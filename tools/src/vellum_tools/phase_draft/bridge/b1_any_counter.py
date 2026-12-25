@@ -18,10 +18,8 @@ Vellum states these with the counter kind left out: `Effect::RemoveCounters` wit
   "with no counters on it" (`Filter::Not(&with_any_counter())`), and with an empty one "with
   a counter on it" (`with_any_counter()`), each only where the Oracle text says so.
 
-"Remove any number of storage counters" (Bottomless Vault and the storage lands) is X in a
-cost that is not mana, which Vellum cannot state yet: its `counter_type` `number` is rejected
-as `RemoveCounter.count:any-number` (`b13_counters`, which also reads a cost of any other
-named kind). An unknown counter type is rejected as `RemoveCounter.counter_type:<type>`.
+"Remove any number of storage counters" (Bottomless Vault and the storage lands) is read by
+`b15_counter_cost`, and a fixed number of any other named kind by `b13_counters`. An unknown counter type is rejected as `RemoveCounter.counter_type:<type>`.
 """
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
 //! The facts of a cost: its mana and each of its parts, as the oracle exporters read them.
 
 use serde::Serialize;
-use vellum_card::{Cost, CostAction, CostPart, Measure};
+use vellum_card::{Cost, CostAction, CostPart, Measure, Removed};
 
 use super::variant;
 
@@ -76,6 +76,9 @@ pub struct PartFacts {
     /// Loyalty counters put on (positive) or removed, or life paid.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub amount: Option<i16>,
+    /// Counters removed whose number the card leaves open: "X", "any number of" or "all".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub counted: Option<&'static str>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub one_of: Vec<CostFacts>,
 }
@@ -85,6 +88,16 @@ pub(super) fn cost_facts(cost: &Cost) -> Option<CostFacts> {
     let mana = (!cost.mana.is_zero()).then(|| vellum_card_text::mana_text(cost.mana));
     let parts: Vec<PartFacts> = cost.parts().iter().map(part_facts).collect();
     (mana.is_some() || !parts.is_empty()).then_some(CostFacts { mana, parts })
+}
+
+/// The words for a number of counters that the card does not print.
+fn counted(removed: Removed) -> Option<&'static str> {
+    match removed {
+        Removed::Exactly(_) => None,
+        Removed::X => Some("X"),
+        Removed::AnyNumber => Some("any number of"),
+        Removed::All => Some("all"),
+    }
 }
 
 #[allow(clippy::too_many_lines, reason = "one arm per kind of cost part")]
@@ -98,11 +111,16 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
     };
     match *part {
         // "Remove two +1/+1 counters from this creature": the kind and how many.
-        CostPart::This(CostAction::RemoveCounters(kind, n)) => PartFacts {
+        CostPart::This(CostAction::RemoveCounters(kind, removed)) => PartFacts {
             action: "RemoveCounters".to_owned(),
             of: Some("This"),
             counter: kind.map(|k| variant(&k)),
-            count: Some(n),
+            count: if let Removed::Exactly(n) = removed {
+                Some(n)
+            } else {
+                None
+            },
+            counted: counted(removed),
             ..PartFacts::default()
         },
         CostPart::This(done) => {
@@ -166,6 +184,11 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
         CostPart::Loyalty(n) => PartFacts {
             action: "Loyalty".to_owned(),
             amount: Some(i16::from(n)),
+            ..PartFacts::default()
+        },
+        CostPart::LoyaltyX => PartFacts {
+            action: "Loyalty".to_owned(),
+            counted: counted(Removed::X),
             ..PartFacts::default()
         },
         CostPart::Life(n) => PartFacts {

@@ -675,5 +675,6 @@ pub(super) fn mana_before_parts(cost: &Cost) -> bool {
 
 /// Removing or changing counters still needs the permanent after the mana is spent.
 fn needs_source(cost: &Cost) -> bool {
-    mana_before_parts(cost) && (cost.is_loyalty() || cost.removes().is_some())
+    mana_before_parts(cost)
+        && (cost.is_loyalty() || cost.removes().is_some() || cost.removes_counted().is_some())
 }

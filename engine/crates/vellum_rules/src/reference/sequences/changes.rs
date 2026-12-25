@@ -6,8 +6,9 @@ use crate::card::{Amount, CostAction, CostPart, ManaCost, Types};
 use crate::filter::Evaluate;
 use crate::layout::Layout;
 use crate::state::{Payload, State};
-use crate::table::GameTable;
+use crate::table::{GameTable, counted_removal};
 use vellum_card::{Added, Behavior, ManaChange, ManaColor, ManaSet, Tapped, Words};
+use vellum_kernel::UnsignedNumber as _;
 
 use super::Activation;
 use super::production::{reference_could_produce, reference_exiled_colors};
@@ -197,7 +198,14 @@ pub(in crate::reference) fn activation_on<L: Layout>(
     // Mana, life or both, which leave the source as it is. {0} is a price only with a limit.
     let bare = parts.iter().all(|part| matches!(part, CostPart::Life(_)))
         && !(parts.is_empty() && a.cost().mana.is_zero() && a.limit() == crate::card::Limit::None);
+    // The most counters a cost of any number of them removes: with more mana, a cost that fewer
+    // pay stays payable.
+    let removed = counted_removal(a).map(|kind| s.counters_of(slot, kind).to_u64());
+    if removed.is_some_and(|n| n > super::super::UNITS as u64) {
+        return None;
+    }
     let payable = bare
+        || removed.is_some()
         // A mana price beside {T}, {Q} or the loss of the source, which each end its use.
         || (tapped
             || a.cost().mana.is_zero()
@@ -225,6 +233,8 @@ pub(in crate::reference) fn activation_on<L: Layout>(
     for term in a.product() {
         let n = if let Amount::Fixed(n) = term.amount {
             n
+        } else if let Some(removed) = removed {
+            u8::try_from(removed).ok()?
         } else {
             crate::interpret::amount_through(s, t, slot, term.amount, Some(words)).ok()?
         };

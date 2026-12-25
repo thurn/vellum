@@ -6,6 +6,7 @@
 //! - exact, one-short and tapped checks for abilities whose targets need combat, a spell on
 //!   the stack, a graveyard card, or a filtered permanent partner.
 
+use vellum_card::Removed;
 use vellum_card::words::Words;
 use vellum_card::{
     Ability, AbilityKind, CardDef, Colors, CostAction, CostPart, CounterKind, Filter, ManaCost,
@@ -71,12 +72,17 @@ fn append_for_ability(
     let taps = ability.cost().does(CostAction::Tap);
     let pay_counters = ability.cost().parts().iter().find_map(|part| match *part {
         CostPart::PayCounters(kind, n)
-        | CostPart::This(CostAction::RemoveCounters(Some(kind), n)) => Some((kind, n)),
-        // Enough for a target "with mana value X" of up to three.
-        CostPart::PayCountersX(kind) => Some((kind, 3)),
+        | CostPart::This(CostAction::RemoveCounters(Some(kind), Removed::Exactly(n))) => {
+            Some((kind, n))
+        }
         CostPart::This(CostAction::RemoveCounter(Some(kind))) => Some((kind, 1)),
         CostPart::This(CostAction::RemoveCounter(None)) => Some((CounterKind::PlusOne, 1)),
-        CostPart::This(CostAction::RemoveCounters(None, n)) => Some((CounterKind::PlusOne, n)),
+        CostPart::This(CostAction::RemoveCounters(None, Removed::Exactly(n))) => {
+            Some((CounterKind::PlusOne, n))
+        }
+        // Enough for a target "with mana value X" of up to three.
+        CostPart::PayCountersX(kind)
+        | CostPart::This(CostAction::RemoveCounters(Some(kind), _)) => Some((kind, 3)),
         _ => None,
     });
     let combat_step = ability_combat_step(ability);
@@ -392,8 +398,10 @@ fn append_main_phase_targeted_openings(
         openings.push(tapped);
     }
 
+    // A cost of X, any number or all of the counters can be paid with none.
     if let Some((kind, n)) = pay_counters
         && n >= 1
+        && ability.cost().removes_counted().is_none()
         && matches!(place, Place::Battlefield(_))
     {
         append_counter_short_opening(

@@ -116,6 +116,11 @@ impl Ctx {
                 self.one_of_counted(**b)
             );
         }
+        if power == Amount::CountersPaid
+            && let Some(each) = self.for_each_removed()
+        {
+            return format!("+1/+1 {each}");
+        }
         if let Amount::Counters(objects, kind) = power {
             return format!(
                 "+1/+1 for each {} counter on {}",

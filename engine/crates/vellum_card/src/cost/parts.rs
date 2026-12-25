@@ -113,6 +113,7 @@ impl CostPart {
             Self::This(_)
             | Self::Chosen(..)
             | Self::Loyalty(_)
+            | Self::LoyaltyX
             | Self::Life(_)
             | Self::LifeFor(_)
             | Self::LifeX
@@ -141,6 +142,7 @@ impl CostPart {
             }
             Self::This(_)
             | Self::Loyalty(_)
+            | Self::LoyaltyX
             | Self::Life(_)
             | Self::LifeFor(_)
             | Self::LifeX
@@ -198,6 +200,7 @@ impl CostPart {
             Self::This(_)
             | Self::Chosen(..)
             | Self::Loyalty(_)
+            | Self::LoyaltyX
             | Self::Life(_)
             | Self::LifeFor(_)
             | Self::LifeX
@@ -702,6 +705,7 @@ impl CostPart {
             Self::This(_)
             | Self::Chosen(..)
             | Self::Loyalty(_)
+            | Self::LoyaltyX
             | Self::Life(_)
             | Self::LifeFor(_)
             | Self::LifeX

@@ -185,7 +185,9 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     {
         return Some(Failure::Cost);
     }
-    let timely = if let Some(loyalty) = a.cost().loyalty_change() {
+    let timely = if a.is_loyalty() {
+        // "−X" can be activated with an X of 0, and the X offered stops at the counters there.
+        let loyalty = a.cost().loyalty_change().unwrap_or(0);
         // CR 606.6: "A loyalty ability with a negative loyalty cost ... can't be activated
         // unless the permanent has at least that many loyalty counters on it."
         let payable = vellum_kernel::Number::to_i64(o.counters().loyalty) + i64::from(loyalty) >= 0;
@@ -300,7 +302,7 @@ fn some_x_has_targets<L: Layout, const TARGETS: bool>(
     let least = u64::from(a.least_x());
     // The mana for the least X was checked already, and only an {X} in it asks for more.
     let payable = |x: u64| {
-        resources_cover_x(s, t, player, a.cost(), x)
+        resources_cover_x(s, t, player, Some(slot), a.cost(), x)
             && (x == least
                 || a.cost().mana.x == 0
                 || activation_payable(s, t, now, slot, ability, a, x))

@@ -7,8 +7,8 @@ mod counters;
 use blight::blight_chosen;
 pub(super) use blight::blight_reminder;
 pub(super) use counters::paid;
-use counters::x_counter_payment;
 pub use counters::{counter_payment, own_counters_paid};
+use counters::{removed_words, x_counter_payment};
 
 use super::Ctx;
 use super::filters::{Kind, Noun, zone_name};
@@ -306,6 +306,9 @@ impl Ctx {
                 l => format!("\u{2212}{}", l.unsigned_abs()),
             };
         }
+        if cost.is_loyalty() {
+            return "\u{2212}X".to_owned();
+        }
         let mut parts = Vec::new();
         if matches!(
             cost.measure(),
@@ -409,9 +412,9 @@ impl Ctx {
             CostPart::This(CostAction::RemoveCounter(None)) => {
                 format!("remove a counter from {}", self.this)
             }
-            CostPart::This(CostAction::RemoveCounters(kind, n)) => format!(
+            CostPart::This(CostAction::RemoveCounters(kind, removed)) => format!(
                 "remove {} {}counters from {}",
-                super::words::number(n),
+                removed_words(removed),
                 kind.map_or_else(String::new, |kind| format!("{} ", kind.name())),
                 self.this
             ),
@@ -428,7 +431,7 @@ impl Ctx {
             CostPart::Chosen(action, chosen) => return self.chosen(action, chosen),
             CostPart::Materials(chosen) => return self.materials(chosen),
             CostPart::Choose(objects) => format!("choose {}", self.choosable(*objects)?),
-            CostPart::Loyalty(_) => return None,
+            CostPart::Loyalty(_) | CostPart::LoyaltyX => return None,
             CostPart::Life(n) => format!("pay {n} life"),
             CostPart::LifeX => "pay X life".to_owned(),
             CostPart::LifeFor(&amount) => format!("pay {}", self.quantity(amount, "life")),

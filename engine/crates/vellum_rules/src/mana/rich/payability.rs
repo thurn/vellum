@@ -35,7 +35,7 @@ impl FreeCapacity {
         let mut by_kind = [0u64; KINDS];
         let mut with_most = [0u64; KINDS];
         let mut fixed_total = true;
-        for act in &extra.activations {
+        for act in extra.activations.iter().filter(|act| !act.fewer) {
             if !act.price.is_zero() {
                 return None;
             }

@@ -15,9 +15,9 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
 use crate::state::{Derived, Pending, State};
 use crate::table::{
-    Capability, FaceFacts, GameTable, has_dynamic_kinds, has_price, is_bare_mana_price,
-    is_consumed, is_consumed_with_mana_price, is_energy_price, is_instant_mana, is_life_price,
-    is_outlet_mana, is_planned, is_simple, is_tap_for_mana, is_tap_with_mana_price,
+    Capability, FaceFacts, GameTable, counted_removal, has_dynamic_kinds, has_price,
+    is_bare_mana_price, is_consumed, is_consumed_with_mana_price, is_energy_price, is_instant_mana,
+    is_life_price, is_outlet_mana, is_planned, is_simple, is_tap_for_mana, is_tap_with_mana_price,
     is_untap_with_mana_price, mana_life, removed_counter, reveal_mana,
 };
 use vellum_kernel::chosen::ChosenValue;
@@ -98,9 +98,13 @@ fn is_mana_priced(a: &Ability) -> bool {
 }
 
 /// Whether the price of a mana ability neither taps nor untaps its source: it is mana alone, or
-/// mana and the sacrifice or exile of the source.
+/// mana and the sacrifice or exile of the source. Or whether it is mana and a number of counters
+/// that the ability's controller says ([`counted_removal`]), whose source
+/// [`super::counted::source_pays`] judges.
 fn prices_untapped(a: &Ability) -> bool {
-    is_bare_mana_price(a) || is_consumed_with_mana_price(a)
+    is_bare_mana_price(a)
+        || is_consumed_with_mana_price(a)
+        || (!a.cost().mana.is_zero() && counted_removal(a).is_some())
 }
 
 /// The payment of the price of the mana ability `a`, which leaves the life and energy its cost
@@ -147,6 +151,7 @@ fn is_mana_priced_now<L: Layout>(
     funds: &std::cell::OnceCell<Option<Funds<L>>>,
 ) -> bool {
     if !is_mana_priced(a)
+        || !super::counted::source_pays(s, player, slot, a)
         || !crate::game::life::can_pay(s, t, player, mana_life(a))
         || !allowed(s, t, slot, a, player, || *words)
     {
@@ -346,6 +351,7 @@ pub(crate) fn begin_instant<L: Layout>(
     }
     if t.can(Capability::PricedMana)
         && (removed_counter(printed).is_some()
+            || counted_removal(printed).is_some()
             || is_life_price(printed)
             || is_energy_price(printed))
     {
@@ -442,6 +448,7 @@ pub(crate) fn is_standalone_activate<L: Layout>(
                 a == ability
                     && (is_mana_priced(printed)
                         || removed_counter(printed).is_some()
+                        || counted_removal(printed).is_some()
                         || is_life_price(printed)
                         || is_energy_price(printed)
                         || is_raised_mana(s, t, slot, printed)

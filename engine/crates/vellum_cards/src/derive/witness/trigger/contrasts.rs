@@ -150,7 +150,7 @@ fn growth(def: &'static CardDef, place: Place, ability: &Ability, out: &mut Vec<
                 .front()
                 .abilities
                 .iter()
-                .any(|a| a.cost().removes().is_some())
+                .any(|a| a.cost().removes().is_some() || a.cost().removes_counted().is_some())
             {
                 opening.start = opening.start.at(TURN, P0, TurnStep::PostcombatMain);
                 opening.stimuli.clear();

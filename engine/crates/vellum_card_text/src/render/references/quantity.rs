@@ -24,6 +24,10 @@ impl Ctx {
             Amount::Plus(n, &Amount::X) if n > 0 => format!("X plus {n} {unit}"),
             Amount::Times(2, &Amount::X) => format!("twice X {unit}"),
             Amount::ThatMany | Amount::Carried => format!("that much {unit}"),
+            Amount::CountersPaid if self.names_number_removed() => format!("that much {unit}"),
+            Amount::Times(n, Amount::CountersPaid) if let Some(each) = self.for_each_removed() => {
+                format!("{n} {unit} {each}")
+            }
             Amount::Count(objects) => {
                 format!("1 {unit} for each {}", self.one_of_counted(*objects))
             }

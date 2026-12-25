@@ -4,6 +4,37 @@
 use super::CostPart;
 use crate::counter::CounterKind;
 
+/// How many counters [`CostAction::RemoveCounters`] removes.
+///
+/// The stack entry of an ability whose cost leaves the number open keeps it as its X, and the
+/// effect reads it as [`crate::Amount::X`] where the card says X, and as
+/// [`crate::Amount::CountersPaid`] where it says "removed this way" or "that much".
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Removed {
+    /// "Remove two +1/+1 counters": the number the card prints, 2 or more.
+    Exactly(u8),
+    /// "Remove X storage counters", for the one X of the activated ability it is in, which its
+    /// controller announces as they activate it ([CR 107.3a]): "If a spell or activated ability
+    /// has a mana cost, alternative cost, additional cost, and/or activation cost with an {X},
+    /// [-X], or X in it, and the value of X isn't defined by the text of that spell or ability,
+    /// the controller of that spell or ability chooses and announces the value of X as part of
+    /// casting the spell or activating the ability." X is at most the number of counters there
+    /// (CR 118.3). Molten Slagheap and Cruel Sadist.
+    ///
+    /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+    X,
+    /// "Remove any number of storage counters", none included ([CR 107.1c]): "If a rule or
+    /// ability instructs a player to choose “any number,” that player may choose any positive
+    /// number or zero". The player says how many as they announce the ability, as for X, which
+    /// no player can tell from saying it as they pay. Fountain of Cho and Black Mana Battery.
+    ///
+    /// [CR 107.1c]: https://yawgatog.com/resources/magic-rules/#R1071c
+    AnyNumber,
+    /// "Remove all elixir counters": every counter of the kind there is as the cost is paid. It
+    /// can be paid with none there. Essence Bottle and Molten Hydra.
+    All,
+}
+
 /// What paying a cost part does to an object.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CostAction {
@@ -57,8 +88,10 @@ pub enum CostAction {
     /// With no kind, N counters of any kinds in total, chosen one at a time, as Loch Mare's
     /// "Remove two counters from this creature".
     ///
+    /// Instead of a number the card may say X, any number or all of them ([`Removed`]).
+    ///
     /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
-    RemoveCounters(Option<CounterKind>, u8),
+    RemoveCounters(Option<CounterKind>, Removed),
     /// "Put N [kind] counters on" it: every counter on the one object chosen, as blight's
     /// ([CR 701.68a](https://yawgatog.com/resources/magic-rules/#R70168a)): "To “blight N”
     /// means to put N -1/-1 counters on a creature you control." Wild Unraveling and

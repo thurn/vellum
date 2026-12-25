@@ -10,7 +10,7 @@ use vellum_engine::card::Words;
 use vellum_engine::event::{Event, Impact, Recipient};
 use vellum_engine::stacks::TokenMultiplicity as _;
 use vellum_engine::state::{self, StackEntry};
-use vellum_engine::{GameTable, Layout, Observation, SlotId, SlotPlace};
+use vellum_engine::{GameTable, Layout, Number as _, Observation, SlotId, SlotPlace};
 
 /// What damage was dealt to, as the viewer names it.
 pub(super) fn recipient<L: Layout>(obs: Observation<'_, L>, to: Recipient<L>) -> TargetRef {
@@ -38,7 +38,14 @@ fn ability_event<L: Layout>(
     let words = words.unwrap_or_else(|| obs.entry_words(entry));
     GameEvent::Ability {
         item: stack_item_read(t, obs, entry, words),
-        loyalty: entry.ability_in(t).and_then(|a| a.cost().loyalty_change()),
+        loyalty: entry.ability_in(t).and_then(|a| {
+            let cost = a.cost();
+            // The X of "−X" is announced before the ability's event.
+            cost.loyalty_change().or_else(|| {
+                let removed = i8::try_from(entry.x.to_i64()).unwrap_or(i8::MAX);
+                cost.is_loyalty().then_some(-removed)
+            })
+        }),
     }
 }
 

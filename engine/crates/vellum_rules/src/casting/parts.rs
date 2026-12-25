@@ -285,6 +285,7 @@ fn spell_parts_payable<L: Layout>(
                 .any(|cost| alternative_payable(s, t, player, slot, face, costs, cost)),
             CostPart::This(_)
             | CostPart::Loyalty(_)
+            | CostPart::LoyaltyX
             | CostPart::LifeFor(_)
             | CostPart::GenericFor(_)
             | CostPart::PayCountersFor(..)
@@ -485,6 +486,12 @@ pub(super) fn pay<L: Layout>(
                 } else if n < 0 {
                     counters::remove(game, source, CounterKind::Loyalty, amount.into())?;
                 }
+            }
+            // X was announced as the ability was activated, and is no more than its counters.
+            CostPart::LoyaltyX => {
+                let action =
+                    CostAction::RemoveCounters(Some(CounterKind::Loyalty), vellum_card::Removed::X);
+                pay_with_source(s, t, sink, action)?;
             }
             CostPart::Chosen(
                 action,

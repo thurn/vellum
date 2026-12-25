@@ -291,7 +291,7 @@ impl<L: Layout> Policy<'_, L> {
                 ..
             } => {
                 let a = &f.abilities[i.index()];
-                if main && a.cost().loyalty_change().is_some() {
+                if main && a.cost().is_loyalty() {
                     return false;
                 }
                 (Some(a), false)
@@ -587,6 +587,13 @@ impl<L: Layout> Policy<'_, L> {
         if mana.x > 0 && self.untapped_mana_sources(self.me) <= usize::from(mana.mana_value()) {
             return 0;
         }
+        // The same of a cost that removes X, any number or all of its permanent's counters, while
+        // it has none: "Remove all +1/+1 counters from [this]" could be paid without end.
+        if let Some((kind, _)) = a.cost().removes_counted()
+            && self.obs.shown().counters_of(slot, kind).quantity() == 0
+        {
+            return 0;
+        }
         let v = match a.cost().loyalty_change() {
             Some(l) if l >= 0 => 20,
             Some(l) if l <= -8 => 200,
@@ -594,6 +601,8 @@ impl<L: Layout> Policy<'_, L> {
             // Plotting or foretelling a card trades a card in hand for a later cast, as
             // cycling trades it for another card: scored as low, below casting anything.
             None if a.is_special_action() => 3,
+            // "−X" takes what its X says, up to every loyalty counter.
+            None if a.is_loyalty() => 25,
             None if cost.does(vellum_engine::card::CostAction::Discard) => {
                 if cost.parts().len() > 1 && a.is_cycling() && !self.can_spare_cycling_cost(a) {
                     return 0;

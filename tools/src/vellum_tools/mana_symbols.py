@@ -214,6 +214,50 @@ def untapped_taps(abilities: list[Json], made: Json) -> int:
     return int(priced)
 
 
+def counted_removal_text(
+    ability: Json, cost: Json, parts: list[Json], paragraphs: list[str]
+) -> str | None:
+    """The text of a mana ability whose cost removes X or any number of counters from its
+    source, up to the kind of mana it adds, "{T}, Remove any number of storage counters from
+    this land: Add {W}", or None for any other. The oracles word what follows in their own
+    ways, and "this way" would read as a name of the card, as "this land" is."""
+    if not any(part.get("counted") for part in parts):
+        return None
+    prefix = cost_text(ability, cost, parts)
+    if prefix is None:
+        return None
+    written = [p for p in paragraphs if p.startswith(prefix.removesuffix(":"))]
+    if len(written) != 1:
+        return None
+    return re.split(r"\.|, then | for each ", written[0], maxsplit=1)[0]
+
+
+def counted_removal_made(
+    abilities: list[Json], paragraphs: list[str], made: list[Json]
+) -> tuple[str, int] | None:
+    """The text of the ability that made `made` for a number of counters its controller chose,
+    and that number, or None. Only of an ability with {T} and no mana price that adds one mana
+    of one kind for each counter, and no other mana."""
+    if any(m["restricted"] for m in made):
+        return None
+    colors = {cast(str, m["color"]) for m in made}
+    for ability in abilities:
+        cost = cast(Json, ability.get("cost", {}))
+        parts = cast(list[Json], cost.get("parts", []))
+        if ability["kind"] != "Mana" or cost.get("mana") or len(parts) != 2:
+            continue
+        text = counted_removal_text(ability, cost, parts, paragraphs)
+        added = re.search(r": Add (\{[^{}]+\})$", text or "")
+        if (
+            text
+            and added
+            and any(p.startswith(f"{text} for each ") for p in paragraphs)
+            and colors == {c for c in SYMBOLS if SYMBOLS[c] == added[1]}
+        ):
+            return text, sum(cast(int, m.get("amount", 1)) for m in made)
+    return None
+
+
 def priced_ability_text(
     ability: Json, paragraphs: list[str], *, payment: bool = False
 ) -> str | None:
@@ -233,6 +277,8 @@ def priced_ability_text(
         return free[0].split(", where ")[0] if len(free) == 1 else None
     if not payment and (start := explicit_mana_text(ability, cost, parts, paragraphs)):
         return start
+    if not payment and (text := counted_removal_text(ability, cost, parts, paragraphs)):
+        return text
     if not cost.get("mana") and not removes:
         # An explicit activation names the ability. A payment trace names only
         # the mana, which the same land may also produce without sacrificing it.
@@ -603,7 +649,9 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             counter = (
                 "" if kind is None else _COUNTER_WORDS.get(kind, kind.lower()) + " "
             )
-            count = NUMBER_WORDS[cast(int, part["count"])]
+            # Or "Remove X", "Remove any number of" and "Remove all" of them.
+            open_number = cast("str | None", part.get("counted"))
+            count = open_number or NUMBER_WORDS[cast(int, part["count"])]
             return ", ".join([*words, f"Remove {count} {counter}counters"])
         return None
     if not words and not parts and ability.get("kind") == "Activated":
@@ -687,6 +735,15 @@ def keyword_cost(ability: Json, cost: Json, parts: list[Json]) -> str | None:
     return None
 
 
+def loyalty_text(part: Json) -> str:
+    """A loyalty cost as both oracles write it: "+1:", "0:", "-3:", and "-X:" for one whose
+    number its controller announces."""
+    if part.get("counted") is not None:
+        return "-X:"
+    amount = cast(int, part["amount"])
+    return f"+{amount}:" if amount > 0 else f"{amount}:"
+
+
 def rule_start(ability: Json, cost: Json, parts: list[Json]) -> tuple[str, str] | None:
     """How a loyalty or activated ability's text starts in XMage and in Oracle text: its cost,
     up to the colon, or a keyword and its cost, which has no colon. None for a cost that can't
@@ -694,8 +751,7 @@ def rule_start(ability: Json, cost: Json, parts: list[Json]) -> tuple[str, str] 
     if ability["kind"] == "Loyalty":
         # XMage writes a loyalty ability's cost as "+N", "0" or "-N" (CR 606.4), where
         # the Oracle text writes a minus sign.
-        amount = cast(int, parts[0]["amount"])
-        text = f"+{amount}:" if amount > 0 else f"{amount}:"
+        text = loyalty_text(parts[0])
         return text, text.replace("-", "\u2212")
     if ability["kind"] != "Activated":
         return None

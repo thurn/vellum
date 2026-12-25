@@ -396,6 +396,12 @@ class Payments:
             ):
                 units = sum(cast(int, m.get("amount", 1)) for m in produced)
                 made = {**made, "amount": units}
+            if counted := self.cards.counted_removal_made(name, list(produced)):
+                # XMage asks how many counters to remove as it asks for an X.
+                text, number = counted
+                lines.append(self.cards.tap_source(at, who, name, text))
+                lines.append(f'setChoice({who}, "X={number}");')
+                continue
             priced = self.cards.priced_made_text(
                 name, produced, paid=any("spent" in m for m in produced)
             )

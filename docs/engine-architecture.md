@@ -1586,6 +1586,19 @@ in the payer's hand is a source of its own class (`CLASS_HAND`), consumed after
 every free source, counted by `Funds` and the lookahead, and never a source for
 its own cast (`pays_without_itself`).
 
+**Mana for a number of counters.** Some mana abilities remove as many counters
+from their source as their controller says, and count them: "{T}, Remove any
+number of storage counters from this land: Add {W} for each storage counter
+removed this way" (`table::counted_removal`, `mana::counted`). The planner gives
+such an ability one activation for each number of counters. Whether a cost is
+payable reads only the largest number, because more mana never makes a cost
+unpayable. A payment leaves out the numbers that make more mana than the cost
+and every price together, refuses a plan that leaves unspent what one counter
+fewer would not have made, and of two plans with one outcome takes the one that
+removes fewer counters. At priority the player says how many, with the prompt
+that X asks (`Purpose::X`). An ability without {T} is an extra source of its
+own, activated once.
+
 **Restricted mana in any amount.** Each unit of restricted mana is its own entry
 and an unspent unit floats with its restriction. A restriction may also let the
 mana pay for abilities (`ManaRestriction::abilities`, a filter checked against

@@ -10,7 +10,8 @@
 //! Implements: none. Checks whether the engine supports the costs in a card definition.
 
 use vellum_card::{
-    Ability, AbilityKind, CardDef, Chosen, Cost, CostAction, CostPart, Measure, Zone, ZoneSet,
+    Ability, AbilityKind, CardDef, Chosen, Cost, CostAction, CostPart, Measure, Removed, Zone,
+    ZoneSet,
 };
 
 mod modes;
@@ -139,7 +140,15 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         // your hand": a spell's cost has none of them.
         // "Exert Basri" can always be paid (see CR 701.43b). "Reveal the creature type you chose"
         // is an activated ability's.
-        CostPart::This(CostAction::Untap | CostAction::Exert | CostAction::RevealChoice)
+        // "Remove X charge counters from this artifact" and "−X" too, whose number the stack
+        // entry keeps as its X.
+        CostPart::This(
+            CostAction::Untap
+            | CostAction::Exert
+            | CostAction::RevealChoice
+            | CostAction::RemoveCounters(Some(_), Removed::X | Removed::AnyNumber | Removed::All),
+        )
+        | CostPart::LoyaltyX
         | CostPart::Mill(_)
         | CostPart::PayCountersX(_)
         | CostPart::DiscardHand
@@ -175,7 +184,7 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             | CostAction::Discard
             | CostAction::Reveal
             | CostAction::RemoveCounter(_)
-            | CostAction::RemoveCounters(..),
+            | CostAction::RemoveCounters(_, Removed::Exactly(_)),
         )
         | CostPart::Loyalty(_)
         // Craft's materials (see CR 702.167a), as many as it says, "one or more", or one of
@@ -275,6 +284,10 @@ fn one_of_supported(costs: &[vellum_card::Cost], context: CostContext) -> bool {
                         | CostPart::This(
                             CostAction::RemoveCounter(None)
                             | CostAction::RemoveCounters(None, _)
+                            | CostAction::RemoveCounters(
+                                _,
+                                Removed::X | Removed::AnyNumber | Removed::All,
+                            )
                             | CostAction::Exert
                             | CostAction::RevealChoice,
                         ),
@@ -348,10 +361,20 @@ fn one_exactly_x(cost: &vellum_card::Cost) -> Result<(), Unpayable> {
     }
 }
 
+/// Whether `a` is a mana ability that a module of its own pays: one activated only as an instant,
+/// of a card in a hand, that reveals cards, or that removes as many counters as its controller
+/// says.
+fn is_paid_apart(a: &Ability) -> bool {
+    is_instant_mana(a)
+        || is_hand_mana(a)
+        || crate::table::reveal_mana(a).is_some()
+        || crate::table::counted_removal(a).is_some()
+}
+
 /// Whether the engine pays the cost of this ability. A mana ability is paid by the mana
 /// solver, which taps its source, sacrifices or exiles it with optional {T}, pays a mana price
 /// without {X} and taps it, optionally sacrificing it too, removes counters from it with
-/// optional {T} ([`removed_counter`]), pays a mana price and untaps it
+/// optional {T} ([`removed_counter`], [`crate::table::counted_removal`]), pays a mana price and untaps it
 /// ([`is_untap_with_mana_price`]), pays a mana price and sacrifices or exiles it
 /// ([`is_consumed_with_mana_price`]), pays a mana price alone, as often as its limit allows
 /// ([`is_bare_mana_price`]), pays life with optional {T} ([`is_life_price`]), pays energy with {T}
@@ -360,7 +383,7 @@ fn one_exactly_x(cost: &vellum_card::Cost) -> Result<(), Unpayable> {
 /// ([`is_hand_mana`]). It may also be activated at priority as an instant-only mana
 /// ability ([`is_instant_mana`]) or an outlet ([`is_outlet_mana`]).
 pub fn ability(a: &Ability) -> Result<(), Unpayable> {
-    if is_instant_mana(a) || is_hand_mana(a) || crate::table::reveal_mana(a).is_some() {
+    if is_paid_apart(a) {
         return Ok(());
     }
     if is_outlet_mana(a) {
@@ -501,6 +524,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         CostPart::Chosen(..) | CostPart::Materials(_) | CostPart::Choose(_) => Some(None),
         CostPart::This(_)
         | CostPart::Loyalty(_)
+        | CostPart::LoyaltyX
         | CostPart::Life(_)
         | CostPart::LifeFor(_)
         | CostPart::LifeX

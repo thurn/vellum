@@ -15,7 +15,7 @@ use crate::layout::{Layout, Queue};
 use crate::objects::linked::exiled_colors;
 use crate::replacement::event::Sink;
 use crate::state::{ManaEffect, State};
-use crate::table::{Capability, GameTable, ManaFace, has_dynamic_kinds};
+use crate::table::{Capability, GameTable, ManaFace, counted_removal, has_dynamic_kinds};
 use vellum_card::{
     Ability, AbilityKind, Added, Amount, Behavior, CostAction, Filter, Kinds, ManaChange,
     ManaColor, ManaSet, Prompt, Purpose, Tapped, Types, Words,
@@ -641,6 +641,9 @@ pub(super) fn could_produce<L: Layout>(
             for term in a.product() {
                 let amount = if let Amount::Fixed(n) = term.amount {
                     n
+                } else if counted_removal(a).is_some() {
+                    // Its cost is ignored (see CR 106.7), so some number is removed.
+                    1
                 } else {
                     crate::interpret::amount_through(
                         s,

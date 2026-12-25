@@ -73,6 +73,12 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         } else {
             None
         };
+        // The counters an activated ability's cost removed, where the card leaves their number
+        // open, are the X its entry keeps ([`vellum_card::cost::Removed`]).
+        let counters_paid = match entry.item {
+            StackItem::Activated { .. } => entry.x,
+            StackItem::Triggered { .. } | StackItem::Spell { .. } => L::Count::from(0_u8),
+        };
         Run {
             game,
             resolving,
@@ -80,6 +86,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
             registers: Registers {
                 legal,
                 chosen,
+                counters_paid,
                 ..Registers::default()
             },
         }

@@ -3,7 +3,7 @@
 //! ("{W}, {T}, Remove a story counter"). Each is a message from
 //! `data/words/en-US/prompts-candidates.ftl`; mana symbols and loyalty costs are passed as text.
 
-use vellum_card::{CounterKind, FlashbackCost};
+use vellum_card::{CounterKind, FlashbackCost, Removed};
 use vellum_engine::card::{
     CastingOption, Castings, Colors, Cost, CostAction, CostKeyword, CostPart, Face, FaceIx,
     ManaCost, Measure, ReducingKeyword, RewritingKeyword,
@@ -374,12 +374,13 @@ fn color_words(colors: Colors) -> Msg {
 /// name of what the ability is printed on, which a granted ability's cost may tap, exile or
 /// sacrifice ([`CostPart::Granter`]).
 pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool, granter: &str) -> Msg {
-    if let Some(loyalty) = cost.loyalty_change() {
+    if cost.is_loyalty() {
         // A minus sign, as printed, rather than a hyphen. A loyalty symbol is passed as text.
-        return Msg::literal(match loyalty {
-            0 => "0".to_owned(),
-            l if l > 0 => format!("+{l}"),
-            l => format!("\u{2212}{}", l.unsigned_abs()),
+        return Msg::literal(match cost.loyalty_change() {
+            None => "\u{2212}X".to_owned(),
+            Some(0) => "0".to_owned(),
+            Some(l) if l > 0 => format!("+{l}"),
+            Some(l) => format!("\u{2212}{}", l.unsigned_abs()),
         });
     }
     let measure = cost.measure();
@@ -419,13 +420,17 @@ pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool, granter: &str) -> M
             CostPart::This(CostAction::RemoveCounter(None)) => {
                 parts.push(Msg::prompt_candidate_remove_any_counter());
             }
-            CostPart::This(CostAction::RemoveCounters(Some(kind), n)) => {
-                parts.push(Msg::prompt_candidate_remove_counters(
-                    Arg::Number(n.into()),
-                    kind.name(),
-                ));
+            CostPart::This(CostAction::RemoveCounters(Some(kind), removed)) => {
+                parts.push(match removed {
+                    Removed::Exactly(n) => {
+                        Msg::prompt_candidate_remove_counters(Arg::Number(n.into()), kind.name())
+                    }
+                    Removed::X => Msg::prompt_candidate_remove_x_counters(kind.name()),
+                    Removed::AnyNumber => Msg::prompt_candidate_remove_number_counters(kind.name()),
+                    Removed::All => Msg::prompt_candidate_remove_all_counters(kind.name()),
+                });
             }
-            CostPart::This(CostAction::RemoveCounters(None, n)) => {
+            CostPart::This(CostAction::RemoveCounters(None, Removed::Exactly(n))) => {
                 parts.push(Msg::prompt_candidate_remove_any_counters(Arg::Number(
                     n.into(),
                 )));

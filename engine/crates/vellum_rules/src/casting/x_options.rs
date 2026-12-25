@@ -5,7 +5,7 @@
 //!
 //! [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
 
-use vellum_kernel::Number as _;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::card::{Ability, Cost, CostAction, CostPart, Face, Measure};
 use crate::continuous::rule_change;
@@ -74,7 +74,7 @@ pub(super) fn x_options<L: Layout>(
     let spell_life = spell_life_beside_x(s, t, c, entry);
     let pay_at = |x: u64, raise: Raise| -> Result<bool, Full> {
         if let Some(cost) = resources
-            && !resources_cover_x(s, t, c.player, cost, x)
+            && !resources_cover_x(s, t, c.player, entry.object().map(|o| o.slot), cost, x)
         {
             return Ok(false);
         }
@@ -172,18 +172,19 @@ pub(super) fn x_options<L: Layout>(
 }
 
 /// The cost of the activated ability `entry` where a part of it pays X of its player's own
-/// resources, "Pay X life" or "Pay X {E}".
+/// resources, "Pay X life" or "Pay X {E}", or removes X counters from its source.
 #[inline]
 fn resources_taking_x<'a, L: Layout>(t: &'a GameTable, entry: &StackEntry<L>) -> Option<&'a Cost> {
     if !matches!(entry.item, StackItem::Activated { .. }) {
         return None;
     }
     let cost = entry.ability_in(t)?.cost();
-    (cost.pays_x_life() || cost.pays_x_counters().is_some()).then_some(cost)
+    (cost.pays_x_life() || cost.pays_x_counters().is_some() || cost.removes_x().is_some())
+        .then_some(cost)
 }
 
-/// Whether `player` has the life and counters that the parts of `cost`, an activated ability's,
-/// take with `x` as its X, beside what its other parts take of each. So X stops where the
+/// Whether `player` has the life and counters, and the object in `source` the counters, that the
+/// parts of `cost`, an activated ability of that object, take with `x` as its X, beside what its other parts take of each. So X stops where the
 /// player's life or counters do (see [CR 118.3]): "A player can't pay a cost without having the
 /// necessary resources to pay it fully."
 ///
@@ -194,9 +195,15 @@ pub(super) fn resources_cover_x<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    source: Option<L::Slot>,
     cost: &Cost,
     x: u64,
 ) -> bool {
+    if let Some(kind) = cost.removes_x()
+        && source.is_none_or(|slot| s.counters_of(slot, kind).to_u64() < x)
+    {
+        return false;
+    }
     if cost.pays_x_life() && !life_covers(s, t, player, x.saturating_add(fixed_life(cost.parts())))
     {
         return false;

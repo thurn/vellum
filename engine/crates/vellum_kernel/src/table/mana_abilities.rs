@@ -85,7 +85,7 @@ pub fn is_tap_for_mana(a: &Ability) -> bool {
 /// Add {W}{U}." does, a part that chooses what pays it ([`CostPart::Chosen`]) or a choice of
 /// such parts, as
 /// "Sacrifice an artifact: Add {C}{C}." does, a part that removes counters from its source
-/// ([`removed_counter`]), or a part that pays life ([`mana_life`]) or energy ([`mana_energy`]), as
+/// ([`removed_counter`], [`super::counted_removal`]), or a part that pays life ([`mana_life`]) or energy ([`mana_energy`]), as
 /// "{T}, Pay 1 life: Add one mana of any color." does. Paying such a cost may take the mana or the permanents of other
 /// sources, or may be possible only as many times as the source has counters or its controller
 /// has life or energy, so the plain
@@ -104,6 +104,7 @@ pub fn is_priced(a: &Ability) -> bool {
                 .iter()
                 .any(|part| matches!(part, CostPart::Chosen(..) | CostPart::OneOf(_)))
             || removed_counter(a).is_some()
+            || super::counted_removal(a).is_some()
             || mana_life(a) != 0
             || mana_energy(a) != 0
             // A limited one of {0} ([`is_bare_mana_price`]): any other mana price is one above.

@@ -1354,7 +1354,7 @@ public final class VellumForgeHarness {
                         // Forge gives the player priority again after putting any triggers
                         // from the activation onto the stack (CR 117.5).
                         stopped = true;
-                        SpellAbility mana = manaAbility(player, step);
+                        SpellAbility mana = withAnnouncedX(player, manaAbility(player, step));
                         // The card keeps its ability for later uses, so a copy gets the scripted
                         // cost ("Sacrifice an artifact: Add {C}{C}").
                         yield List.of(step.has("sacrifice-cost") || step.has("tap-chosen")
@@ -1365,6 +1365,23 @@ public final class VellumForgeHarness {
                 }
                 default -> throw new StepFailed("unknown step " + step);
             };
+        }
+
+        /**
+         * A copy of the mana ability with the X the player announces for its cost, as "Remove any
+         * number of storage counters" has it. The card keeps its ability for later uses.
+         */
+        SpellAbility withAnnouncedX(Player player, SpellAbility mana) {
+            if (mana.getPayCosts() == null || !mana.getPayCosts().hasXInAnyCostPart()) {
+                return mana;
+            }
+            JsonObject x = takeFollowing(player, Set.of("X"));
+            if (x == null) {
+                return mana;
+            }
+            SpellAbility announced = mana.copy(player);
+            announced.setXManaCostPaid(x.get("n").getAsInt());
+            return announced;
         }
 
         /**

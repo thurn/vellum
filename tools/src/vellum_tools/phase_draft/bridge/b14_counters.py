@@ -9,8 +9,7 @@
 - `MultiplyCounter` by 2: "double the number of <kind> counters on".
 - The condition `HadCounters`, and `CountersGE` of one counter of a named kind.
 
-Vellum has no vocabulary for moving several, all or any number of counters, for a cost of
-X counters, or for doubling counters on a set chosen earlier, so those stay refused.
+Vellum has no vocabulary for moving several, all or any number of counters, or for doubling counters on a set chosen earlier, so those stay refused.
 
 `EFFECTS`, `COSTS` and `PROPERTIES` already hold `b1_any_counter`'s readers, which this
 module replaces and calls for the shapes they read.

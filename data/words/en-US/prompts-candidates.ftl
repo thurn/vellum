@@ -159,6 +159,13 @@ prompt-candidate-remove-any-counter = Remove a counter
 # Composed: a cost that removes two or more counters of any kinds, as Oracle text writes it.
 # `$count` is how many.
 prompt-candidate-remove-any-counters = Remove { $count } counters
+# Composed: a cost that removes as many counters as the player says, as Oracle text writes it.
+# `$counter` is the counter's name.
+prompt-candidate-remove-x-counters = Remove X { $counter } counters
+# Composed: the same cost where the card says "any number of" rather than X.
+prompt-candidate-remove-number-counters = Remove any number of { $counter } counters
+# Composed: a cost that removes every counter of one kind, as Oracle text writes it.
+prompt-candidate-remove-all-counters = Remove all { $counter } counters
 
 # Composed: a mana ability that taps its permanent, with the mana it makes.
 prompt-candidate-tap-for = Tap { $card } for { $mana }

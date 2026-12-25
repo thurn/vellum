@@ -372,6 +372,7 @@ impl<L: Layout> Payment<'_, L> {
                 CostPart::OneOf(alternatives) => choice = Some(*alternatives),
                 CostPart::This(_)
                 | CostPart::Loyalty(_)
+                | CostPart::LoyaltyX
                 | CostPart::LifeFor(_)
                 | CostPart::GenericFor(_)
                 | CostPart::PayCountersFor(..)

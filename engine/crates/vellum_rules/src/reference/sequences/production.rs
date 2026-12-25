@@ -42,6 +42,9 @@ pub(super) fn reference_could_produce<L: Layout>(
             for term in a.product() {
                 let n = if let Amount::Fixed(n) = term.amount {
                     n
+                } else if crate::table::counted_removal(a).is_some() {
+                    // How many counters its cost removes is no part of what it could make.
+                    1
                 } else {
                     crate::interpret::amount_through(
                         s,

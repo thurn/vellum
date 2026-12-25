@@ -6,7 +6,7 @@ Every kind that `CounterKind` names is read, from the one table of them
 say that the counters come from "this" object.
 
 Phase writes "X", "all" and "any number of" counters as a count of 4294967295, 4294967294 and
-4294967293. Vellum has no cost part for any of them, so each is rejected by name.
+4294967293. `b15_counter_cost` reads those of a named kind. Any other is rejected by name.
 """
 
 from __future__ import annotations

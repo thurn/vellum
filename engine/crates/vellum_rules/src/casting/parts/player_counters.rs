@@ -131,6 +131,7 @@ pub(super) fn pay_with_player<L: Layout>(
         CostPart::This(_)
         | CostPart::Chosen(..)
         | CostPart::Loyalty(_)
+        | CostPart::LoyaltyX
         | CostPart::LifeFor(_)
         | CostPart::PayCountersFor(..)
         | CostPart::GenericFor(_)
