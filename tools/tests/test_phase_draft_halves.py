@@ -83,3 +83,9 @@ def test_the_keyword_order_is_that_of_the_source() -> None:
     assert DECLARED == tuple(
         re.findall(r"^\s+([A-Z][A-Z_]*) = \d+,", block, re.MULTILINE)
     )
+
+
+def test_a_mode_that_only_repeats_a_half_adds_nothing() -> None:
+    [opponents] = read(CARDS["Archetype of Finality"]).abilities
+    assert opponents.following == ()
+    assert "CantHaveKeywords(Keywords::DEATHTOUCH)" in opponents.ability.builder
