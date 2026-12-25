@@ -2,7 +2,7 @@
 //! in one table that [`CastingOption::Keyed`] reads, and [`ReducingKeyword`]: the keywords whose
 //! cost a chosen object reduces, read by [`CastingOption::Reduced`].
 
-use crate::characteristics::Types;
+use crate::characteristics::{Subtype, Types};
 use crate::cost::{CostAction, CostPart};
 use crate::effect::{Amount, Comparison, Condition, Players};
 use crate::filter::Filter;
@@ -49,6 +49,12 @@ pub enum CostKeyword {
     /// Electro's Bolt have it. The card keeps its own timing, and the spell is not exiled as it
     /// leaves the stack.
     Mayhem,
+    /// Freerunning ([CR 702.173a](https://yawgatog.com/resources/magic-rules/#R702173a)):
+    /// "“Freerunning [cost]” means “You may pay [cost] rather than pay this spell’s mana cost if a
+    /// player was dealt combat damage this turn by a creature that, at the time it dealt that
+    /// damage, was an Assassin creature or a commander under your control.”" Eagle Vision has it.
+    /// It changes no timing: a sorcery is still cast only when a sorcery could be.
+    Freerunning,
 }
 
 /// When a keyword's cost may be paid besides when its spell could be cast anyway.
@@ -67,6 +73,23 @@ static OPPONENT_LOST_LIFE: Condition = Condition::Compare(
     Comparison::AtLeast,
     Amount::Fixed(1),
 );
+
+/// Freerunning's sources: "an Assassin creature or a commander". The commander may be another
+/// player's.
+static ASSASSIN_OR_COMMANDER: Filter = Filter::AnyOf(&[
+    Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        Filter::Subtype(Subtype::Assassin),
+    ]),
+    Filter::Commander,
+]);
+
+/// "A player was dealt combat damage this turn by a creature that, at the time it dealt that
+/// damage, was an Assassin creature or a commander under your control."
+static DEALT_DAMAGE_WITH_ASSASSIN: Condition = Condition::DealtCombatDamageWith {
+    players: Players::You,
+    sources: &ASSASSIN_OR_COMMANDER,
+};
 
 /// Web-slinging's return: "returning a tapped creature you control to its owner's hand".
 static WEB_SLINGING_PARTS: [CostPart; 1] = [CostPart::return_to_hand(Filter::All(&[
@@ -89,24 +112,27 @@ static JUMP_START_PARTS: [CostPart; 1] = [CostPart::discard(Filter::Any)];
 
 impl CostKeyword {
     /// Every keyword, in the order of the list.
-    pub const ALL: [CostKeyword; 6] = [
+    pub const ALL: [CostKeyword; 7] = [
         CostKeyword::Spectacle,
         CostKeyword::Surge,
         CostKeyword::WebSlinging,
         CostKeyword::Sneak,
         CostKeyword::JumpStart,
         CostKeyword::Mayhem,
+        CostKeyword::Freerunning,
     ];
 
     /// The condition under which the keyword's cost may be paid, read for the caster as the
     /// cost is proposed (see CR 601.2b): spectacle's "an opponent lost life this turn",
-    /// surge's [`Condition::CAST_ANOTHER_SPELL_THIS_TURN`] and mayhem's
-    /// [`Condition::DISCARDED_THIS_TURN`].
+    /// surge's [`Condition::CAST_ANOTHER_SPELL_THIS_TURN`], mayhem's
+    /// [`Condition::DISCARDED_THIS_TURN`] and freerunning's combat damage dealt with an Assassin
+    /// or a commander.
     pub const fn condition(self) -> Option<&'static Condition> {
         match self {
             CostKeyword::Spectacle => Some(&OPPONENT_LOST_LIFE),
             CostKeyword::Surge => Some(&Condition::CAST_ANOTHER_SPELL_THIS_TURN),
             CostKeyword::Mayhem => Some(&Condition::DISCARDED_THIS_TURN),
+            CostKeyword::Freerunning => Some(&DEALT_DAMAGE_WITH_ASSASSIN),
             CostKeyword::WebSlinging | CostKeyword::Sneak | CostKeyword::JumpStart => None,
         }
     }
@@ -118,7 +144,8 @@ impl CostKeyword {
             CostKeyword::Spectacle
             | CostKeyword::Surge
             | CostKeyword::WebSlinging
-            | CostKeyword::Sneak => Zone::Hand,
+            | CostKeyword::Sneak
+            | CostKeyword::Freerunning => Zone::Hand,
         }
     }
 
@@ -128,7 +155,10 @@ impl CostKeyword {
             CostKeyword::WebSlinging => &WEB_SLINGING_PARTS,
             CostKeyword::Sneak => &SNEAK_PARTS,
             CostKeyword::JumpStart => &JUMP_START_PARTS,
-            CostKeyword::Spectacle | CostKeyword::Surge | CostKeyword::Mayhem => &[],
+            CostKeyword::Spectacle
+            | CostKeyword::Surge
+            | CostKeyword::Mayhem
+            | CostKeyword::Freerunning => &[],
         }
     }
 
@@ -151,7 +181,8 @@ impl CostKeyword {
             | CostKeyword::Surge
             | CostKeyword::WebSlinging
             | CostKeyword::JumpStart
-            | CostKeyword::Mayhem => None,
+            | CostKeyword::Mayhem
+            | CostKeyword::Freerunning => None,
         }
     }
 
@@ -168,6 +199,7 @@ impl CostKeyword {
             CostKeyword::Sneak => Some(CastingKind::Sneak),
             CostKeyword::JumpStart => None,
             CostKeyword::Mayhem => Some(CastingKind::Mayhem),
+            CostKeyword::Freerunning => Some(CastingKind::Freerunning),
         }
     }
 
@@ -204,6 +236,11 @@ impl CostKeyword {
                 "Mayhem",
                 "You may cast this card from your graveyard for {cost} if you discarded it \
                  this turn. Timing rules still apply.",
+            ),
+            CostKeyword::Freerunning => (
+                "Freerunning",
+                "You may cast this spell for its freerunning cost if you dealt combat damage to \
+                 a player this turn with an Assassin or commander.",
             ),
         }
     }

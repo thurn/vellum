@@ -25,6 +25,7 @@ pub mod fabricate;
 pub mod firebending;
 pub mod flanking;
 pub mod flashback;
+pub mod freerunning;
 pub mod gift;
 pub mod hexproof;
 pub mod hideaway;
@@ -75,6 +76,7 @@ pub(super) static MODULES: &[&[(&str, &[Scenario])]] = &[
     firebending::BY_CARD,
     flanking::BY_CARD,
     flashback::BY_CARD,
+    freerunning::BY_CARD,
     gift::BY_CARD,
     hexproof::BY_CARD,
     hideaway::BY_CARD,

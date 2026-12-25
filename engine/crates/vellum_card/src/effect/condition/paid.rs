@@ -44,6 +44,7 @@ impl Condition {
             | Condition::AttackedWith(players, _)
             | Condition::AttackedWithThisCombat(players, _)
             | Condition::DealtCombatDamageBy { players, .. }
+            | Condition::DealtCombatDamageWith { players, .. }
             | Condition::EnteredThisTurnUnder { players, .. }
             | Condition::SacrificedThisTurn(players, _) => players.names_paid(),
             Condition::Compare(left, _, right) => left.names_paid() || right.names_paid(),

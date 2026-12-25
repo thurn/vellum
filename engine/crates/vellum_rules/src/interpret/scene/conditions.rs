@@ -423,6 +423,11 @@ impl<L: Layout> Scene<'_, L> {
                 (self.s.with_departed_actors(players, named).in_seat_order())
                     .any(|p| self.s.dealt_combat_damage_by_kind(self.t, sources, p))
             }
+            Condition::DealtCombatDamageWith { players, sources } => {
+                let named = self.players(players);
+                (self.s.with_departed_actors(players, named).in_seat_order())
+                    .any(|p| self.s.dealt_combat_damage_with_kind(self.t, sources, p))
+            }
             // Noted as each permanent entered (`State::note_entry_kinds`).
             Condition::EnteredThisTurnUnder {
                 players,

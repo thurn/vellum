@@ -187,6 +187,8 @@ pub(in crate::derive) enum CombatAction {
     Activate(u8),
     /// Cast for the face's casting option at this index, as sneak's, which is offered only in
     /// its caster's declare blockers step with an unblocked attacker to return (CR 702.190a).
+    /// In the main phase after combat it is freerunning's, whose attacker is an Assassin
+    /// (CR 702.173a).
     CastWith(u8),
 }
 
@@ -440,7 +442,7 @@ fn recipes(def: &'static CardDef, place: Place) -> Vec<Recipe> {
     let mut recipes = Vec::new();
     if place == Place::Hand {
         named_cost_recipes(face.abilities, &mut recipes);
-        recipes.extend(window_recipes(face));
+        recipes.extend(combat_cost_recipes(face));
         if let Some(condition) = face.cast_condition {
             recipes.extend(spells::cast_during_combat(condition));
         }
@@ -702,25 +704,30 @@ fn small_hand(condition: &Condition) -> Option<u8> {
     }
 }
 
-/// Cast the face from a hand for each casting option that only its window allows: sneak's, in
-/// player 0's declare blockers step with an unblocked attacker of theirs to return, through
-/// combat damage so that a creature entering attacking deals it.
-fn window_recipes(face: &vellum_card::Face) -> impl Iterator<Item = Recipe> + '_ {
-    face.casting
-        .iter()
-        .enumerate()
-        .filter_map(|(index, option)| match option {
-            vellum_card::CastingOption::Keyed { keyword, .. } if keyword.window().is_some() => {
-                u8::try_from(index).ok()
-            }
-            _ => None,
-        })
-        .map(|index| Recipe::TargetAttacker {
+/// Cast the face from a hand for each casting option that needs player 0's combat: sneak's, in
+/// their declare blockers step with an unblocked attacker of theirs to return, through combat
+/// damage so that a creature entering attacking deals it, and freerunning's, in the main phase
+/// after an Assassin of theirs may have dealt combat damage.
+fn combat_cost_recipes(face: &vellum_card::Face) -> impl Iterator<Item = Recipe> + '_ {
+    let recipe = |(index, option): (usize, &vellum_card::CastingOption)| {
+        let vellum_card::CastingOption::Keyed { keyword, .. } = option else {
+            return None;
+        };
+        let step = if keyword.window().is_some() {
+            TurnStep::DeclareBlockers
+        } else if *keyword == vellum_card::CostKeyword::Freerunning {
+            TurnStep::PostcombatMain
+        } else {
+            return None;
+        };
+        Some(Recipe::TargetAttacker {
             attacker: P0,
-            action: CombatAction::CastWith(index),
-            step: TurnStep::DeclareBlockers,
-            through_damage: true,
+            action: CombatAction::CastWith(u8::try_from(index).ok()?),
+            step,
+            through_damage: step == TurnStep::DeclareBlockers,
         })
+    };
+    face.casting.iter().enumerate().filter_map(recipe)
 }
 
 pub(super) fn openings(def: &'static CardDef) -> Vec<Opening> {

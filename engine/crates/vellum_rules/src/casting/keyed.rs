@@ -1,7 +1,7 @@
 //! The ways to cast a spell that a keyword of `vellum_card`'s `CostKeyword` table names: when
 //! each may be offered, read from the table's condition, zone and window.
 //!
-//! Implements: CR 702.117a, CR 702.133a, CR 702.137a, CR 702.187b, CR 702.188a, CR 702.190a
+//! Implements: CR 702.117a, CR 702.133a, CR 702.137a, CR 702.173a, CR 702.187b, CR 702.188a, CR 702.190a
 //!
 //! [CR 702.137a](https://yawgatog.com/resources/magic-rules/#R702137a): "“Spectacle [cost]”
 //! means “You may pay [cost] rather than pay this spell’s mana cost if an opponent lost life
@@ -23,6 +23,13 @@
 //! was cast using its jump-start ability, exile this card instead of putting it anywhere else
 //! any time it would leave the stack.”" The exile is started as the spell is put on the stack
 //! (`stack::begin_graveyard_cast`).
+//!
+//! [CR 702.173a](https://yawgatog.com/resources/magic-rules/#R702173a): "“Freerunning [cost]”
+//! means “You may pay [cost] rather than pay this spell’s mana cost if a player was dealt
+//! combat damage this turn by a creature that, at the time it dealt that damage, was an
+//! Assassin creature or a commander under your control.”" The damage is noted as it is dealt
+//! (`combat::damage::records`), so what became of the creature since changes nothing. It
+//! changes no timing: a sorcery is cast only when a sorcery could be.
 //!
 //! [CR 702.187b](https://yawgatog.com/resources/magic-rules/#R702187b): "“Mayhem [cost]”
 //! means “As long as you discarded this card this turn, you may cast it from your graveyard by

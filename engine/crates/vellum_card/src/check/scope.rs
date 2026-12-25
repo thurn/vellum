@@ -539,7 +539,8 @@ impl Scope<'_> {
             | Condition::CastSpellThisTurn(players, _)
             | Condition::AttackedWith(players, _)
             | Condition::AttackedWithThisCombat(players, _)
-            | Condition::DealtCombatDamageBy { players, .. } => self.players(players),
+            | Condition::DealtCombatDamageBy { players, .. }
+            | Condition::DealtCombatDamageWith { players, .. } => self.players(players),
             Condition::EnteredThisTurnUnder {
                 players, filter, ..
             }

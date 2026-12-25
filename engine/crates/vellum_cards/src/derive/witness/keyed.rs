@@ -225,9 +225,10 @@ pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
             CostKeyword::WebSlinging => &TAPPED_CREATURE,
             CostKeyword::JumpStart => &CARD_TO_DISCARD,
             CostKeyword::Mayhem => &HAND_DISCARDED,
-            // Sneak is cast in its own recipe, in its caster's declare blockers step
-            // (`recipe::window_recipes`).
-            CostKeyword::Sneak => continue,
+            // Sneak is cast in its caster's declare blockers step and freerunning after an
+            // Assassin has dealt combat damage: each in its own recipe, since a prelude can't
+            // answer what an attack asks (`recipe::combat_cost_recipes`).
+            CostKeyword::Sneak | CostKeyword::Freerunning => continue,
         };
         if !found.iter().any(|&w| std::ptr::eq(w, witness)) {
             found.push(witness);

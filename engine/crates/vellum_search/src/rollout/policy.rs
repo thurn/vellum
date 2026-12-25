@@ -413,7 +413,8 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)
                 | CastingOption::Squad(_)
-                // Spectacle, surge, web-slinging and sneak: the same spell for another cost.
+                // Spectacle, surge, web-slinging, sneak and freerunning: the same spell for
+                // another cost.
                 | CastingOption::Keyed { .. }
                 | CastingOption::Aftermath => 0,
                 // Dash trades a lasting blocker for an immediate attacker and keeps the card.

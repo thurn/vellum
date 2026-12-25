@@ -356,6 +356,11 @@ kinds! {
         ///
         /// [CR 107.14]: https://yawgatog.com/resources/magic-rules/#R10714
         EnergyPaidOrLost = "energy paid or lost this turn" => None,
+        /// With which kinds of source this player dealt a player combat damage this turn, of those
+        /// the cards of the game ask about (`vellum_card`'s `Condition::DealtCombatDamageWith`):
+        /// the bits of [`Count::CombatDamagerKinds`], kept for the player who controlled the source
+        /// as it dealt the damage.
+        CombatDamageDealtKinds = "kinds of source they dealt a player combat damage with this turn, one bit each" => None,
     }
 }
 

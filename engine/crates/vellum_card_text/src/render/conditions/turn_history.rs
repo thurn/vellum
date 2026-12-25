@@ -139,6 +139,26 @@ impl Ctx {
         format!("{who} {verb} dealt combat damage by {source} this turn")
     }
 
+    /// "[You|An opponent] dealt combat damage to a player this turn with a [filter]"
+    /// ([`crate::Condition::DealtCombatDamageWith`]).
+    pub(super) fn dealt_combat_damage_with(
+        &mut self,
+        players: Players,
+        sources: Filter,
+        positive: bool,
+    ) -> String {
+        let (who, _) = self.has_cast(players, positive);
+        let verb = if positive || who.starts_with("no ") {
+            "dealt"
+        } else {
+            "didn't deal"
+        };
+        let source = self
+            .noun(sources, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        format!("{who} {verb} combat damage to a player this turn with {source}")
+    }
+
     /// "A Bird entered the battlefield under your control this turn", "another creature
     /// entered ..." ([`crate::Condition::EnteredThisTurnUnder`]).
     pub(super) fn entered_under(

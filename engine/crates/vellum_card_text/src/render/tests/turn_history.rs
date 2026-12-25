@@ -203,3 +203,31 @@ fn matching_permanents_that_entered_render_as_an_amount_and_a_condition() {
         "If no Mount or Vehicle entered the battlefield under your control this turn, draw a card."
     );
 }
+
+/// Freerunning's question (Eagle Vision), as a condition of its own.
+#[test]
+fn combat_damage_dealt_with_a_creature_renders_with_its_source() {
+    static ASSASSIN: Filter = Filter::Subtype(Subtype::Assassin);
+    const fn dealt(players: Players) -> Condition {
+        Condition::DealtCombatDamageWith {
+            players,
+            sources: &ASSASSIN,
+        }
+    }
+    static YOU: Condition = dealt(Players::You);
+    static IF_YOU: Effect = if_then(dealt(Players::You), &draw(you(), 1));
+    static IF_NOT: Effect = if_then(Condition::Not(&YOU), &draw(you(), 1));
+    static IF_OPPONENT: Effect = if_then(dealt(Players::EachOpponent), &draw(you(), 1));
+    assert_eq!(
+        render(&IF_YOU),
+        "If you dealt combat damage to a player this turn with an Assassin, draw a card."
+    );
+    assert_eq!(
+        render(&IF_NOT),
+        "If you didn't deal combat damage to a player this turn with an Assassin, draw a card."
+    );
+    assert_eq!(
+        render(&IF_OPPONENT),
+        "If an opponent dealt combat damage to a player this turn with an Assassin, draw a card."
+    );
+}

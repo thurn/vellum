@@ -156,6 +156,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::AttackedWith(..)
         | Condition::AttackedWithThisCombat(..)
         | Condition::DealtCombatDamageBy { .. }
+        | Condition::DealtCombatDamageWith { .. }
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
         | Condition::CreatureDiedThisTurn(_)

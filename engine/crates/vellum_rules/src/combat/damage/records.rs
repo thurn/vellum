@@ -16,8 +16,8 @@ use crate::table::Capability;
 /// dealt to the planeswalker, not its controller. The caller asks the table first, so a game
 /// with no card that reads the flag pays one test.
 ///
-/// Combat damage is noted too, for a card that asks how much the player was dealt or by what
-/// kind of creature. What the source is counts as it deals the damage, so its kinds are read
+/// Combat damage is noted too, for a card that asks how much the player was dealt, by what kind
+/// of creature, or whether its controller dealt some with such a creature. What the source is counts as it deals the damage, so its kinds are read
 /// first, while the layer results are still fresh.
 ///
 /// [CR 702.54a]: https://yawgatog.com/resources/magic-rules/#R70254a

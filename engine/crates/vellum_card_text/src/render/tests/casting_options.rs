@@ -16,7 +16,7 @@ use crate::render::render_casting_option;
 /// Temper, Tenacious Underdog, Elder Deep-Fiend, Crabomination, Nyxborn
 /// Courser, Beloved Beggar, Raven's Crime, Torch the Tower, Make Disappear, Capsize, Tooth
 /// and Nail, Everflowing Chalice and Spring // Mind.
-static LINES: [(Types, CastingOption, &str); 23] = [
+static LINES: [(Types, CastingOption, &str); 24] = [
     (
         Types::INSTANT,
         CastingOption::Madness(mana("{R}")),
@@ -124,6 +124,12 @@ static LINES: [(Types, CastingOption, &str); 23] = [
         CastingOption::keyed(CostKeyword::Mayhem, mana("{2}{R}")),
         "Mayhem {2}{R} (You may cast this card from your graveyard for {2}{R} if you discarded \
          it this turn. Timing rules still apply.)",
+    ),
+    (
+        Types::SORCERY,
+        CastingOption::keyed(CostKeyword::Freerunning, mana("{1}{U}")),
+        "Freerunning {1}{U} (You may cast this spell for its freerunning cost if you dealt \
+         combat damage to a player this turn with an Assassin or commander.)",
     ),
     (
         Types::SORCERY,

@@ -255,6 +255,14 @@ fn player_condition_parts(
             rebuild,
             valid,
         ),
+        Condition::DealtCombatDamageWith { players, sources } => history_parts(
+            players,
+            sources,
+            |players, sources| Condition::DealtCombatDamageWith { players, sources },
+            Scope::Battlefield,
+            rebuild,
+            valid,
+        ),
         // One trigger however many counters the instruction before put.
         Condition::DidEach if valid(rebuild(Condition::Did)) => {
             vec![("once".to_owned(), Condition::Did)]

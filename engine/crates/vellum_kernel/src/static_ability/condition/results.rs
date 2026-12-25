@@ -76,6 +76,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::AsCast(_)
         | Condition::AttackedWithThisCombat(..)
         | Condition::DealtCombatDamageBy { .. }
+        | Condition::DealtCombatDamageWith { .. }
         | Condition::BeenAttackedThisStep(_)
         | Condition::MeldPair(_)
         | Condition::Token(_) => false,

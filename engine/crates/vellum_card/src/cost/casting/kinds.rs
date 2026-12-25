@@ -45,16 +45,16 @@ pub enum CastingKind {
     /// Gift, an additional cost, as "the gift was promised" asks ([`CastingOption::Gift`]):
     /// Scrapshooter, Crumb and Get It.
     Gift,
-    /// Spectacle, as "its spectacle cost was paid" asks. An alternative cost kept as a bit of
+    /// Spectacle, as "its spectacle cost was paid" asks. An alternative cost kept as a code of
     /// the second byte: casting holds the one-alternative rule, not this encoding.
     Spectacle,
-    /// Surge, as "its surge cost was paid" asks. An alternative cost kept as a bit of the
+    /// Surge, as "its surge cost was paid" asks. An alternative cost kept as a code of the
     /// second byte.
     Surge,
     /// Web-slinging, as "it was cast using web-slinging" asks. An alternative cost kept as a
-    /// bit of the second byte.
+    /// code of the second byte.
     WebSlinging,
-    /// Sneak, as "its sneak cost was paid" asks. An alternative cost kept as a bit of the
+    /// Sneak, as "its sneak cost was paid" asks. An alternative cost kept as a code of the
     /// second byte.
     Sneak,
     /// Collecting evidence, an additional cost, as "evidence was collected" asks.
@@ -64,11 +64,14 @@ pub enum CastingKind {
     Additional,
     /// Mayhem, as "this spell's mayhem cost was paid" asks (Sandman's Quicksand).
     Mayhem,
+    /// Freerunning, as "its freerunning cost was paid" asks. An alternative cost kept as a code
+    /// of the second byte.
+    Freerunning,
 }
 
 impl CastingKind {
     /// Every kind, in the order of the list.
-    pub const ALL: [CastingKind; 26] = [
+    pub const ALL: [CastingKind; 27] = [
         CastingKind::Kicker,
         CastingKind::SecondKicker,
         CastingKind::Offspring,
@@ -95,6 +98,7 @@ impl CastingKind {
         CastingKind::Evidence,
         CastingKind::Additional,
         CastingKind::Mayhem,
+        CastingKind::Freerunning,
     ];
 
     /// This kind's position in the list of remembered casting costs.
@@ -110,9 +114,11 @@ enum Encoding {
     Additional(u8),
     /// The one alternative cost, a code from 1 in bits 3 to 6 of the first byte.
     Alternative(u8),
-    /// A bit of the second byte: an additional cost, or an alternative cost that casting
-    /// keeps from being paid with another ([`CastingKinds`] says why).
+    /// An additional cost, a bit of the second byte.
     Extra(u8),
+    /// An alternative cost, a code from 1 in bits 2 to 5 of the second byte. A spell has at
+    /// most one of them ([`CastingKinds`] says why).
+    ExtraAlternative(u8),
 }
 
 /// Where each kind is kept. The first byte is the one a cast trigger's controller stores
@@ -139,10 +145,11 @@ const fn encoding(kind: CastingKind) -> Encoding {
         CastingKind::Mayhem => Encoding::Alternative(14),
         CastingKind::Bargain => Encoding::Extra(0),
         CastingKind::Gift => Encoding::Extra(1),
-        CastingKind::Spectacle => Encoding::Extra(2),
-        CastingKind::Surge => Encoding::Extra(3),
-        CastingKind::WebSlinging => Encoding::Extra(4),
-        CastingKind::Sneak => Encoding::Extra(5),
+        CastingKind::Spectacle => Encoding::ExtraAlternative(1),
+        CastingKind::Surge => Encoding::ExtraAlternative(2),
+        CastingKind::WebSlinging => Encoding::ExtraAlternative(4),
+        CastingKind::Sneak => Encoding::ExtraAlternative(8),
+        CastingKind::Freerunning => Encoding::ExtraAlternative(3),
         CastingKind::Evidence => Encoding::Extra(6),
         CastingKind::Additional => Encoding::Extra(7),
     }
@@ -162,6 +169,19 @@ const BY_CODE: [Option<CastingKind>; 16] = {
     by_code
 };
 
+/// Every code of the second byte's alternative costs is one of its own, and fits its four bits.
+const _: () = {
+    let mut taken: u16 = 0;
+    let mut i = 0;
+    while i < CastingKind::ALL.len() {
+        if let Encoding::ExtraAlternative(code) = encoding(CastingKind::ALL[i]) {
+            assert!(code >= 1 && code < 16 && taken & (1 << code) == 0);
+            taken |= 1 << code;
+        }
+        i += 1;
+    }
+};
+
 /// The largest alternative code a kind has.
 const LARGEST_CODE: u8 = {
     let mut largest = 0;
@@ -179,10 +199,12 @@ const LARGEST_CODE: u8 = {
 /// remember them. In the first byte, bits 0 to 2 are kicker, the second kicker and
 /// offspring, bit 7 is replicate, and bits 3 to 6 hold the code of the one alternative cost
 /// paid, if any (see CR 118.9a): "Only one alternative cost can be applied to any one spell
-/// as it's being cast." The second byte has a bit for each later kind: bit 0 bargain, 1 gift,
-/// 2 spectacle, 3 surge, 4 web-slinging, 5 sneak, 6 evidence and 7 an additional cost no keyword names. Spectacle,
-/// surge, web-slinging and sneak are alternative costs, and casting, not this encoding, lets
-/// a spell use only one ([`CastingOption::is_alternative`]). Alternative code 15 is never used: with the additional bits set, it would reach
+/// as it's being cast." The second byte holds the later kinds: bit 0 is bargain, 1 gift, 6 evidence
+/// and 7 an additional cost no keyword names, and bits 2 to 5 hold one code for the later
+/// alternative costs: 1 spectacle, 2 surge, 3 freerunning, 4 web-slinging and 8 sneak. Codes 1,
+/// 2, 4 and 8 are the bits those kinds had when each had a bit of its own, so no saved value
+/// changed. Casting, not this encoding, lets a spell use only one alternative cost
+/// ([`CastingOption::is_alternative`]). Alternative code 15 is never used: with the additional bits set, it would reach
 /// the code `vellum_kernel`'s `AbilityController` keeps for a transformed source.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct CastingKinds([u8; 2]);
@@ -207,6 +229,9 @@ impl CastingKinds {
     const REPLICATE: u8 = 1 << 7;
     const ADDITIONAL_MASK: u8 = Self::REPLICATE | 0b111;
     const ALTERNATIVE_SHIFT: u8 = 3;
+    /// The bits of the second byte that hold its alternative code, and where they start.
+    const EXTRA_ALTERNATIVE_MASK: u8 = 0b1111 << Self::EXTRA_ALTERNATIVE_SHIFT;
+    const EXTRA_ALTERNATIVE_SHIFT: u8 = 2;
 
     /// The largest value of [`CastingKinds::packed`] without replicate: every additional
     /// kind of the first byte and the largest alternative code.
@@ -225,6 +250,14 @@ impl CastingKinds {
                 CastingKinds([low, high])
             }
             Encoding::Extra(bit) => CastingKinds([low, high | (1 << bit)]),
+            Encoding::ExtraAlternative(code) => {
+                debug_assert!(
+                    Self::extra_alternative(high) == 0 || Self::extra_alternative(high) == code
+                );
+                let high = (high & !Self::EXTRA_ALTERNATIVE_MASK)
+                    | (code << Self::EXTRA_ALTERNATIVE_SHIFT);
+                CastingKinds([low, high])
+            }
         }
     }
 
@@ -234,6 +267,7 @@ impl CastingKinds {
             Encoding::Additional(bit) => self.0[0] & (1 << bit) != 0,
             Encoding::Alternative(code) => self.alternative() == code,
             Encoding::Extra(bit) => self.0[1] & (1 << bit) != 0,
+            Encoding::ExtraAlternative(code) => Self::extra_alternative(self.0[1]) == code,
         }
     }
 
@@ -243,7 +277,7 @@ impl CastingKinds {
     }
 
     /// Whether a kind of the second byte is among them: bargain, gift, spectacle, surge,
-    /// web-slinging, sneak, evidence or an additional cost no keyword names.
+    /// freerunning, web-slinging, sneak, evidence or an additional cost no keyword names.
     #[inline]
     pub const fn has_second_byte(self) -> bool {
         self.0[1] != 0
@@ -273,6 +307,11 @@ impl CastingKinds {
         (self.0[0] & !Self::ADDITIONAL_MASK) >> Self::ALTERNATIVE_SHIFT
     }
 
+    /// The code of the alternative cost kept in the second byte `high`, 0 for none.
+    const fn extra_alternative(high: u8) -> u8 {
+        (high & Self::EXTRA_ALTERNATIVE_MASK) >> Self::EXTRA_ALTERNATIVE_SHIFT
+    }
+
     /// A bit for each kind at its place in the list ([`CastingKind::index`]), as a memo store
     /// indexes it.
     #[inline]
@@ -298,9 +337,12 @@ impl CastingKinds {
         let mut i = 0;
         while i < CastingKind::ALL.len() {
             let kind = CastingKind::ALL[i];
-            if let Encoding::Extra(bit) = encoding(kind)
-                && high & (1 << bit) != 0
-            {
+            let paid = match encoding(kind) {
+                Encoding::Extra(bit) => high & (1 << bit) != 0,
+                Encoding::ExtraAlternative(code) => Self::extra_alternative(high) == code,
+                Encoding::Additional(_) | Encoding::Alternative(_) => false,
+            };
+            if paid {
                 bits |= 1 << kind.index();
             }
             i += 1;
@@ -330,16 +372,22 @@ mod tests {
         CastingKind::Mayhem,
     ];
 
-    /// The kinds of the second byte, which a spell may have beside the first byte's.
-    const SECOND_BYTE: [CastingKind; 8] = [
+    /// The additional costs of the second byte, which a spell may have beside the first byte's.
+    const LATER_ADDITIONAL: [CastingKind; 4] = [
         CastingKind::Bargain,
         CastingKind::Gift,
-        CastingKind::Spectacle,
-        CastingKind::Surge,
-        CastingKind::WebSlinging,
-        CastingKind::Sneak,
         CastingKind::Evidence,
         CastingKind::Additional,
+    ];
+
+    /// The alternative costs of the second byte, of which a spell has at most one, and the value
+    /// of that byte for each alone.
+    const LATER_ALTERNATIVES: [(CastingKind, u8); 5] = [
+        (CastingKind::Spectacle, 1 << 2),
+        (CastingKind::Surge, 1 << 3),
+        (CastingKind::Freerunning, 0b11 << 2),
+        (CastingKind::WebSlinging, 1 << 4),
+        (CastingKind::Sneak, 1 << 5),
     ];
 
     #[test]
@@ -353,11 +401,12 @@ mod tests {
                 .with(alt);
             let roundtrip = CastingKinds::from_packed(first.packed());
             assert_eq!(roundtrip, first);
-            let kinds = SECOND_BYTE
+            let kinds = LATER_ADDITIONAL
                 .into_iter()
                 .fold(first.with(CastingKind::Replicate), CastingKinds::with);
             for kind in CastingKind::ALL {
-                let alternative = ALTERNATIVES.contains(&kind);
+                let alternative = ALTERNATIVES.contains(&kind)
+                    || LATER_ALTERNATIVES.iter().any(|&(later, _)| later == kind);
                 assert_eq!(
                     kinds.contains(kind),
                     !alternative || kind == alt,
@@ -368,9 +417,36 @@ mod tests {
             let bits = kinds.bits();
             assert_eq!(bits & 0b111, 0b111);
             assert_eq!(bits & (1 << alt.index()), 1 << alt.index());
-            // Three additional kinds, replicate, the alternative and the second byte's eight.
-            assert_eq!(bits.count_ones(), 13);
+            // Three additional kinds, replicate, the alternative and the second byte's four.
+            assert_eq!(bits.count_ones(), 9);
             assert_eq!(kinds.without_replicate().packed(), first.packed());
+        }
+    }
+
+    /// Each alternative cost of the second byte is told from the others, though the code of
+    /// freerunning has the bits of both spectacle and surge, and the additional costs beside it
+    /// stay. The bytes are those that saved states hold.
+    #[test]
+    fn an_alternative_kind_of_the_second_byte_is_one_code() {
+        let beside = LATER_ADDITIONAL
+            .into_iter()
+            .fold(CastingKinds::NONE, CastingKinds::with);
+        for (paid, byte) in LATER_ALTERNATIVES {
+            assert_eq!(CastingKinds::NONE.with(paid).0, [0, byte], "{paid:?}");
+            for kinds in [beside.with(paid), beside.with(paid).with(paid)] {
+                for kind in CastingKind::ALL {
+                    assert_eq!(
+                        kinds.contains(kind),
+                        kind == paid || LATER_ADDITIONAL.contains(&kind),
+                        "{kind:?} of {paid:?}"
+                    );
+                    assert_eq!(
+                        kinds.bits() & (1 << kind.index()) != 0,
+                        kinds.contains(kind),
+                        "{kind:?} of {paid:?}"
+                    );
+                }
+            }
         }
     }
 
@@ -396,7 +472,8 @@ mod tests {
             CastingKinds::NONE.with(CastingKind::Foretell).packed(),
             13 << 3
         );
-        for kind in SECOND_BYTE {
+        let later = LATER_ALTERNATIVES.map(|(kind, _)| kind);
+        for kind in LATER_ADDITIONAL.into_iter().chain(later) {
             assert_eq!(CastingKinds::NONE.with(kind).packed(), 0, "{kind:?}");
         }
     }

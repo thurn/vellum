@@ -260,7 +260,7 @@ pub enum CastingOption {
     /// [CR 702.168a]: https://yawgatog.com/resources/magic-rules/#R702168a
     Disguise(Cost),
     /// A way to cast the spell that a keyword of the [`CostKeyword`] table names: spectacle,
-    /// surge, web-slinging, sneak, jump-start or mayhem. `cost` is its mana cost,
+    /// surge, web-slinging, sneak, jump-start, mayhem or freerunning. `cost` is its mana cost,
     /// [`ManaCost::NONE`] for jump-start, which pays the face's own mana cost; the table says
     /// the rest.
     Keyed {

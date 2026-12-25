@@ -87,6 +87,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::AttackedWith(..)
         | Condition::AttackedWithThisCombat(..)
         | Condition::DealtCombatDamageBy { .. }
+        | Condition::DealtCombatDamageWith { .. }
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
@@ -158,6 +159,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::AttackedWith(..)
         | Condition::AttackedWithThisCombat(..)
         | Condition::DealtCombatDamageBy { .. }
+        | Condition::DealtCombatDamageWith { .. }
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
@@ -229,6 +231,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::AttackedWith(..)
         | Condition::AttackedWithThisCombat(..)
         | Condition::DealtCombatDamageBy { .. }
+        | Condition::DealtCombatDamageWith { .. }
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
         | Condition::CreatureDiedThisTurn(_)
@@ -428,6 +431,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::AttackedWith(..)
         | Condition::AttackedWithThisCombat(..)
         | Condition::DealtCombatDamageBy { .. }
+        | Condition::DealtCombatDamageWith { .. }
         | Condition::BeenAttackedThisStep(_)
         | Condition::MeldPair(_)
         | Condition::EnteredThisTurnUnder { .. }
@@ -676,6 +680,7 @@ pub fn holds<L: Layout>(
         | Condition::AttackedWith(..)
         | Condition::AttackedWithThisCombat(..)
         | Condition::DealtCombatDamageBy { .. }
+        | Condition::DealtCombatDamageWith { .. }
         | Condition::BeenAttackedThisStep(_)
         | Condition::MeldPair(_)
         | Condition::EnteredThisTurnUnder { .. }

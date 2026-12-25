@@ -209,6 +209,9 @@ impl Ctx {
             Condition::DealtCombatDamageBy { players, sources } => {
                 self.dealt_combat_damage_by(players, *sources, true)
             }
+            Condition::DealtCombatDamageWith { players, sources } => {
+                self.dealt_combat_damage_with(players, *sources, true)
+            }
             Condition::EnteredThisTurnUnder {
                 players,
                 filter,
@@ -435,6 +438,9 @@ impl Ctx {
             }
             Condition::DealtCombatDamageBy { players, sources } => {
                 self.dealt_combat_damage_by(players, *sources, false)
+            }
+            Condition::DealtCombatDamageWith { players, sources } => {
+                self.dealt_combat_damage_with(players, *sources, false)
             }
             Condition::EnteredThisTurnUnder {
                 players,

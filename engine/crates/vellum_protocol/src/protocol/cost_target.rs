@@ -32,6 +32,9 @@ pub enum PaidCost {
     /// Cast from a graveyard for its mayhem cost
     /// ([CR 702.187b](https://yawgatog.com/resources/magic-rules/#R702187b)).
     Mayhem,
+    /// Cast for its freerunning cost
+    /// ([CR 702.173a](https://yawgatog.com/resources/magic-rules/#R702173a)).
+    Freerunning,
     /// Cast for its cleave cost, without the words in square brackets
     /// ([CR 702.148a](https://yawgatog.com/resources/magic-rules/#R702148a)).
     Cleave,

@@ -395,7 +395,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
 }
 
 /// The facts a condition about what happened earlier in the turn needs a game to keep: the spells
-/// a player cast, or the combat damage one was dealt. None for any other condition.
+/// a player cast, or the combat damage one was dealt or that one dealt. None for any other condition.
 fn facts_of_the_turn(condition: &Condition) -> Capabilities {
     if matches!(condition, Condition::PutCounterThisTurn(..)) {
         return Capability::LorePutBy.bit();
@@ -407,7 +407,10 @@ fn facts_of_the_turn(condition: &Condition) -> Capabilities {
         Condition::CastSpellThisTurn(..) | Condition::FirstCastThisTurn { .. }
     ) {
         Capability::TracksSpellCasts.bit()
-    } else if matches!(condition, Condition::DealtCombatDamageBy { .. }) {
+    } else if matches!(
+        condition,
+        Condition::DealtCombatDamageBy { .. } | Condition::DealtCombatDamageWith { .. }
+    ) {
         Capability::CombatDamageDealt.bit()
     } else {
         Capabilities::NONE
@@ -450,12 +453,43 @@ fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
         .map_or(Capabilities::NONE, Capability::bit)
 }
 
+/// The conditions of the keywords whose costs `ability` gives spells ([`Governed::KeyedCost`]),
+/// always or by an effect of its own, as freerunning's when a card gives it: walking the ability
+/// does not visit them.
+fn given_cost_conditions(ability: &Ability) -> Vec<&'static Condition> {
+    let mut found = Vec::new();
+    let Ok(()) = ability.try_for_each_rule(|rule| {
+        if let Governed::KeyedCost { keyword, .. } = rule.what {
+            found.extend(keyword.condition());
+        }
+        Ok::<(), core::convert::Infallible>(())
+    });
+    found
+}
+
+/// The conditions of the keywords whose costs `def` prints ([`CastingOption::Keyed`]) or gives
+/// spells ([`given_cost_conditions`]), which walking the definition does not visit.
+fn keyword_conditions(def: &CardDef) -> impl Iterator<Item = &'static Condition> + '_ {
+    def.faces.iter().flat_map(|face| {
+        let printed = face.casting.iter().filter_map(|option| {
+            if let CastingOption::Keyed { keyword, .. } = option {
+                keyword.condition()
+            } else {
+                None
+            }
+        });
+        let abilities = face.abilities.iter().chain(face.grants);
+        printed.chain(abilities.flat_map(given_cost_conditions))
+    })
+}
+
 /// The counts of the spans the cards of `defs` read ([`Amount::Tally`]), for the table to
 /// give each a place ([`crate::trackers::Tallies`]), and whether a static ability reads one as
 /// its layer applies or as the layers find the rule changes in force for each player. A tally compared only for whether it happened this turn is read from
 /// its flag and needs no place ([`Tally::reads_flag`]). It looks where the capabilities are
 /// found ([`facts_read_by`]): each face's abilities and granted abilities, the conditions of
-/// the face and its casting options, and the abilities those options trigger.
+/// the face, its casting options and the keywords whose costs it gives spells, and the abilities
+/// those options trigger.
 pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, bool) {
     let mut reads = Vec::new();
     let mut layers = false;
@@ -477,6 +511,10 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
             });
             if seen && (ability.layer().is_some() || changes_players) {
                 layers = true;
+            }
+            // Read as a spell given the cost is cast, not as the layers apply.
+            for condition in given_cost_conditions(ability) {
+                condition.walk(&mut tally_reader(&mut reads, &mut false));
             }
         }
         for condition in [face.cast_condition, face.flash_if].into_iter().flatten() {
@@ -515,7 +553,7 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 /// What the cards of `defs` ask about what happened earlier in the turn: the filters of the
 /// spells cast ([`Condition::CastSpellThisTurn`], [`Condition::FirstCastThisTurn`]), of the
 /// attackers declared ([`Condition::AttackedWith`], [`Condition::AttackedWithThisCombat`]), of the sources that dealt a player combat
-/// damage ([`Condition::DealtCombatDamageBy`]), of the permanents that entered
+/// damage ([`Condition::DealtCombatDamageBy`], [`Condition::DealtCombatDamageWith`]), of the permanents that entered
 /// ([`Condition::EnteredThisTurnUnder`]) and of those sacrificed
 /// ([`Condition::SacrificedThisTurn`]), and of the objects put into graveyards
 /// ([`Tally::PutIntoGraveyard`]), each once, in the order the cards name them. No game is played
@@ -532,7 +570,7 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
         ..HistoryFilters::default()
     };
     for def in defs {
-        def.walk(&mut |node| match node {
+        let mut visit = |node: Node<'_>| match node {
             Node::Condition(&Condition::CastSpellThisTurn(_, filter)) => {
                 add(&mut found.cast, filter);
             }
@@ -542,7 +580,10 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             ) => {
                 add(&mut found.attack, filter);
             }
-            Node::Condition(&Condition::DealtCombatDamageBy { sources, .. }) => {
+            Node::Condition(
+                &(Condition::DealtCombatDamageBy { sources, .. }
+                | Condition::DealtCombatDamageWith { sources, .. }),
+            ) => {
                 add(&mut found.damager, sources);
             }
             Node::Condition(&Condition::EnteredThisTurnUnder {
@@ -578,7 +619,11 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             | Node::Objects(_)
             | Node::Players(_)
             | Node::PlacedCounter(_) => {}
-        });
+        };
+        def.walk(&mut visit);
+        for condition in keyword_conditions(def) {
+            condition.walk(&mut visit);
+        }
         if found.buried.len() > crate::trackers::BURIED_FILTER_PLACES {
             return Err(TableError::Rule {
                 card: def.name,
@@ -689,7 +734,7 @@ pub(in crate::table) fn entered_filters(
 
 /// A visitor that adds to `reads` each count and span a tally node reads, with the kinds of spell
 /// and attacker a condition asks about ([`Count::SpellKindsCast`], [`Count::AttackerKinds`]) and of source of combat
-/// damage ([`Count::CombatDamagerKinds`]), skipping the tally of a comparison read
+/// damage ([`Count::CombatDamagerKinds`], [`Count::CombatDamageDealtKinds`]), skipping the tally of a comparison read
 /// from its flag, and sets `seen` if any [`Amount::Tally`] is visited.
 fn tally_reader<'a>(
     reads: &'a mut Vec<(Count, Span)>,
@@ -736,6 +781,8 @@ fn tally_reader<'a>(
             }
         } else if let Node::Condition(Condition::DealtCombatDamageBy { .. }) = node {
             read_this_turn(reads, Count::CombatDamagerKinds);
+        } else if let Node::Condition(Condition::DealtCombatDamageWith { .. }) = node {
+            read_this_turn(reads, Count::CombatDamageDealtKinds);
         } else if let Node::Players(Players::OpponentsWhoAttackedYou) = node {
             *seen = true;
             read_this_turn(reads, Count::AttackedPlayers);

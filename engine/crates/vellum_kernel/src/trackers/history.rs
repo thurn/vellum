@@ -118,7 +118,8 @@ impl<L: Layout> State<L> {
 
     /// Notes which of the kinds of source a card of the game asks about
     /// ([`super::Tallies::damager_filters`]) the permanent in `slot` is, as it deals `player`
-    /// combat damage. The filters are read for the permanent's controller. [`Full`] as
+    /// combat damage: for `player`, and for the permanent's controller, as whom the filters are
+    /// read. Each is kept only in a game with a card that asks about that player. [`Full`] as
     /// [`State::note_attacker_kinds`] is.
     pub fn note_damager_kinds(
         &mut self,
@@ -130,8 +131,17 @@ impl<L: Layout> State<L> {
         if filters.is_empty() {
             return Ok(());
         }
-        let kinds = self.kinds_accepting(t, filters, self.controller(slot), slot)?;
+        let controller = self.controller(slot);
+        let kinds = self.kinds_accepting(t, filters, controller, slot)?;
         self.note_kinds(t, Count::CombatDamagerKinds, None, player, kinds, false)?;
+        self.note_kinds(
+            t,
+            Count::CombatDamageDealtKinds,
+            None,
+            controller,
+            kinds,
+            false,
+        )?;
         Ok(())
     }
 
@@ -327,6 +337,19 @@ impl<L: Layout> State<L> {
     ) -> bool {
         let filters = t.tallies().damager_filters();
         self.noted_kind(t, Count::CombatDamagerKinds, filters, filter, player)
+    }
+
+    /// Whether `player` dealt a player combat damage this turn with a source they controlled that
+    /// `filter` accepted as it dealt the damage, for a filter some card of the game asks about
+    /// ([`super::Tallies::damager_filters`]).
+    pub fn dealt_combat_damage_with_kind(
+        &self,
+        t: &GameTable,
+        filter: &Filter,
+        player: Seat,
+    ) -> bool {
+        let filters = t.tallies().damager_filters();
+        self.noted_kind(t, Count::CombatDamageDealtKinds, filters, filter, player)
     }
 
     /// Whether a permanent that `filter` accepted entered under `player`'s control this turn,

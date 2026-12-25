@@ -320,6 +320,10 @@ impl Condition {
                 players,
                 sources: filter,
             }
+            | Condition::DealtCombatDamageWith {
+                players,
+                sources: filter,
+            }
             | Condition::SacrificedThisTurn(players, filter)
             | Condition::EnteredThisTurnUnder {
                 players, filter, ..

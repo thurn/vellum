@@ -136,7 +136,8 @@ impl Ctx {
             | CastingKind::Spectacle
             | CastingKind::Surge
             | CastingKind::Sneak
-            | CastingKind::Mayhem => cost_name(kind),
+            | CastingKind::Mayhem
+            | CastingKind::Freerunning => cost_name(kind),
         };
         let whose = if it == "it" {
             "its".to_owned()
@@ -171,6 +172,7 @@ const fn cost_name(kind: CastingKind) -> &'static str {
         CastingKind::Surge => "surge",
         CastingKind::Sneak => "sneak",
         CastingKind::Mayhem => "mayhem",
+        CastingKind::Freerunning => "freerunning",
         CastingKind::WebSlinging => "web-slinging",
         CastingKind::Foretell => "foretell",
         CastingKind::Escape => "escape",

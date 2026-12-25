@@ -55,6 +55,7 @@ pub enum CastingName {
     Sneak,
     JumpStart,
     Mayhem,
+    Freerunning,
     Cleave,
     Squad,
     Harmonize,
@@ -154,6 +155,7 @@ impl From<CastingOption> for CastingName {
                 CostKeyword::Sneak => CastingName::Sneak,
                 CostKeyword::JumpStart => CastingName::JumpStart,
                 CostKeyword::Mayhem => CastingName::Mayhem,
+                CostKeyword::Freerunning => CastingName::Freerunning,
             },
         }
     }

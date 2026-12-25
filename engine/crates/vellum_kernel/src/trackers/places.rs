@@ -425,8 +425,9 @@ impl Tallies {
     }
 
     /// The filters of the sources the cards of the game ask whether one dealt a player combat
-    /// damage this turn (`vellum_card`'s `Condition::DealtCombatDamageBy`), each once. A
-    /// filter's position is its bit in [`Count::CombatDamagerKinds`].
+    /// damage this turn (`vellum_card`'s `Condition::DealtCombatDamageBy` and
+    /// `Condition::DealtCombatDamageWith`), each once. A filter's position is its bit in
+    /// [`Count::CombatDamagerKinds`] and [`Count::CombatDamageDealtKinds`].
     #[inline]
     pub fn damager_filters(&self) -> &[&'static Filter] {
         &self.damager_filters

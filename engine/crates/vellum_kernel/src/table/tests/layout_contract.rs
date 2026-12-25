@@ -115,7 +115,7 @@ fn numbers() {
     }
 
     // Casting kinds: their places in the list, the first byte's alternative codes and the
-    // second byte's bits.
+    // second byte's bits and codes.
     let casting = [
         (CastingKind::Madness, 14),
         (CastingKind::Blitz, 15),
@@ -127,6 +127,8 @@ fn numbers() {
         (CastingKind::WebSlinging, 21),
         (CastingKind::Sneak, 22),
         (CastingKind::Evidence, 23),
+        (CastingKind::Additional, 24),
+        (CastingKind::Freerunning, 26),
     ];
     for (kind, index) in casting {
         assert_eq!(kind.index(), index, "{kind:?}");
@@ -429,6 +431,7 @@ fn turn_trackers() {
         Count::CardsPutIntoExile,
         Count::AttackedPlayers,
         Count::EnergyPaidOrLost,
+        Count::CombatDamageDealtKinds,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

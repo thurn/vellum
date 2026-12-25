@@ -301,6 +301,19 @@ pub enum Condition {
         players: Players,
         sources: &'static Filter,
     },
+    /// "If you dealt combat damage to a player this turn with an Assassin or commander"
+    /// (freerunning, [`crate::CostKeyword::Freerunning`], [CR 702.173a]): at least one of the
+    /// named players dealt combat damage to a player this turn with a source that they
+    /// controlled and that the filter accepted as it dealt the damage, whatever became of it
+    /// since ([CR 608.2i]). The player dealt the damage may be anyone. The filter is read as
+    /// [`Condition::DealtCombatDamageBy`] reads it.
+    ///
+    /// [CR 608.2i]: https://yawgatog.com/resources/magic-rules/#R6082i
+    /// [CR 702.173a]: https://yawgatog.com/resources/magic-rules/#R702173a
+    DealtCombatDamageWith {
+        players: Players,
+        sources: &'static Filter,
+    },
     /// "If you win", and with [`Condition::Not`], "if you don't win" or "if you lose": the
     /// instruction before was a clash ([`crate::KeywordEffect::Clash`]) and the ability's
     /// controller won it ([CR 701.30d]): "A player wins a clash if that player revealed a card
@@ -485,6 +498,7 @@ impl Condition {
             | Condition::AttackedWith(players, _)
             | Condition::AttackedWithThisCombat(players, _)
             | Condition::DealtCombatDamageBy { players, .. }
+            | Condition::DealtCombatDamageWith { players, .. }
             | Condition::EnteredThisTurnUnder { players, .. }
             | Condition::SacrificedThisTurn(players, _) => players.needs_a_resolution(),
             Condition::CreatureDiedThisTurn(filter) => filter.needs_a_resolution(),
@@ -601,6 +615,7 @@ impl Condition {
                 | Condition::AttackedWith(..)
                 | Condition::AttackedWithThisCombat(..)
                 | Condition::DealtCombatDamageBy { .. }
+                | Condition::DealtCombatDamageWith { .. }
                 | Condition::EnteredThisTurnUnder { .. }
                 | Condition::SacrificedThisTurn(..)
                 | Condition::CreatureDiedThisTurn(_)

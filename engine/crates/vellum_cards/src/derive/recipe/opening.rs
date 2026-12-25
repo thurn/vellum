@@ -282,7 +282,10 @@ pub(in crate::derive) fn open_recipe(
             step,
             through_damage,
         } => {
-            let (turn, label) = if let CombatAction::CastWith(_) = action {
+            let after_damage = step == TurnStep::PostcombatMain;
+            let (turn, label) = if after_damage {
+                (TURN, "cast after combat with an Assassin")
+            } else if let CombatAction::CastWith(_) = action {
                 (TURN, "cast with an unblocked attacker")
             } else if step == TurnStep::BeginningOfCombat {
                 (TURN, "cast at the beginning of combat")
@@ -294,7 +297,9 @@ pub(in crate::derive) fn open_recipe(
             let mut out = new(label);
             // The opponent already starts with creatures. Give the source's controller
             // one too, then let the walk explore the attacker choices.
-            if attacker == P0 {
+            if after_damage {
+                out.permanent(P0, props::FLASH_CREATURE.card);
+            } else if attacker == P0 {
                 out.permanent(P0, props::VANILLA.card);
             }
             let action = match action {

@@ -8,6 +8,7 @@ mod commander_returned;
 mod dump;
 mod exhaust;
 mod illegal_player;
+mod keyword_costs;
 mod land_types;
 mod million_tokens;
 mod paid_targets;
