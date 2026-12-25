@@ -3665,5 +3665,42 @@
       "corrupted"
     ],
     "extra": []
+  },
+  "Reject Imperfection": {
+    "reason": "wording",
+    "note": "\"Its mana value is at most 3\" reads the countered spell's last known mana value, which is what \"that spell's mana value was 3 or less\" asks.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
+  },
+  "Serum Snare": {
+    "reason": "wording",
+    "note": "\"Its mana value is at most 3\" reads the returned permanent as it last existed on the battlefield, which is what \"that permanent had mana value 3 or less\" asks.",
+    "missing": [
+      "had"
+    ],
+    "extra": []
+  },
+  "Serum-Core Chimera": {
+    "reason": "wording",
+    "note": "Choosing a nonland card in your own hand and then discarding it is what \"you may discard a nonland card\" asks, and \"when you do\" is the discard.",
+    "missing": [],
+    "extra": [
+      "hand",
+      "owner",
+      "when-done",
+      "your"
+    ],
+    "order": "draw, discard, discard, deal, activate -> draw, discard, deal, activate"
+  },
+  "Forgehammer Centurion": {
+    "reason": "wording",
+    "note": "The condition only says when the choice is offered: a player can't choose to remove two oil counters from a creature that has fewer than two.",
+    "missing": [],
+    "extra": [
+      "2",
+      "least"
+    ]
   }
 }

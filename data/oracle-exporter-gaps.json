@@ -4511,5 +4511,17 @@
     "card": "Karumonix, the Rat King",
     "scenario": "generated 17: take the last of 5 cards looked at from hand",
     "gap": "XMage is left with a queued target skip that it never asks for, so the script cannot end its choice of Rat cards as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Serum-Core Chimera",
+    "scenario": "generated 36: activate ability 1 on the battlefield with a creature of toughness 10",
+    "gap": "XMage asks yes or no before asking which nonland card to discard. Vellum asks only for the card, so the script's answers do not line up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Serum-Core Chimera",
+    "scenario": "generated 60: activate ability 1 on the battlefield with exclusive partners",
+    "gap": "XMage asks yes or no before asking which nonland card to discard. Vellum asks only for the card, so the script's answers do not line up."
   }
 ]
