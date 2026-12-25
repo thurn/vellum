@@ -8574,12 +8574,12 @@ is 0, while the open sessions reach the cap, or while `[pool.cloud] listener`
 (the public address of the hub's cloud listener) is unset, and says which. A
 session is open from its reservation until its ticket is no longer in progress
 on a cloud machine (`cloud-<session>`). Each container has its own cores and
-build, so tickets in the cloud do not share cores. The Fleet page shows
-each provider's session cap, with its working and starting sessions, under the
+build, so tickets in the cloud do not share cores. The Fleet page shows each
+provider's session cap, with its working and starting sessions, under the
 provider's heading. Its Cloud section shows whether the cloud is on, the open
-sessions with their claude.ai links, the latest refusal, and the misroute rate: releases
-from a cloud machine that added a `needs:` label, per 100 cloud claims over 7
-days. The caps and the switch are editable on the private dashboard. With
+sessions with their claude.ai links, the latest refusal, and the misroute rate:
+releases from a cloud machine that added a `needs:` label, per 100 cloud claims
+over 7 days. The caps and the switch are editable on the private dashboard. With
 `[pool.cloud.accounts]` each open session names its account, as `ignite fleet`
 does.
 
@@ -8817,14 +8817,14 @@ ones. A share of 0 leaves an account only the tickets pinned to it. Each account
 has its own limit of open sessions, which counts no other account's:
 `ignite fleet cloud --max-sessions <n>` sets the one of `claude`, and
 `ignite fleet provider claude-b --cloud-sessions <n>` sets a further account's.
-The Fleet page sets either under the account's heading. The hub reserves cloud tickets one at a time, so two loops
-with free places take turns. `ignite fleet cloud launch` starts its session in
-the first account. Before removing an account's table, set its share to 0 and
-let its sessions end, because only its own loop takes back the ticket of a
-session that goes silent. The hub keeps each session's account with its
-transcript, so the dashboard still names it after the ticket closes. Sessions
-from before the hub did so show none. The cost reports do not say which account
-a cloud session ran in.
+The Fleet page sets either under the account's heading. The hub reserves cloud
+tickets one at a time, so two loops with free places take turns.
+`ignite fleet cloud launch` starts its session in the first account. Before
+removing an account's table, set its share to 0 and let its sessions end,
+because only its own loop takes back the ticket of a session that goes silent.
+The hub keeps each session's account with its transcript, so the dashboard still
+names it after the ticket closes. Sessions from before the hub did so show none.
+The cost reports do not say which account a cloud session ran in.
 
 A ticket whose Claude session never traded its code is kept for a local worker
 for two hours after it is given back, and dispatch then offers it to the cloud
