@@ -642,7 +642,7 @@ pub(super) fn with_object_payment(
 /// Name added cards outside the props and the basic lands as explicit interactions.
 fn interaction_cards(cards: impl Iterator<Item = &'static str>) -> Vec<&'static str> {
     /// The cards written in files, but the basic lands.
-    static NAMED: std::sync::LazyLock<std::collections::HashSet<&str>> =
+    static NAMED: std::sync::LazyLock<std::collections::BTreeSet<&str>> =
         std::sync::LazyLock::new(|| {
             (crate::CARDS.cards().iter())
                 .filter(|def| !def.front().supertypes.contains(Supertypes::BASIC))

@@ -7,8 +7,8 @@
 //! grew with the square of the number of cards. A search here is kept, and goes on from the card
 //! where the last one that asked the same stopped.
 
-use std::collections::HashMap;
-use std::hash::Hash;
+use std::collections::BTreeMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
 use vellum_card::CardDef;
@@ -17,7 +17,9 @@ use vellum_card::CardDef;
 /// `static`: the cards do not change while the program runs.
 pub(super) struct Searches<K, T>(LazyLock<Kept<K, T>>);
 
-type Kept<K, T> = Mutex<HashMap<K, Arc<Mutex<Search<T>>>>>;
+/// The searches by a hash of their keys, which not every part of a key could be ordered by.
+/// The hasher has fixed keys, so no run differs from another. Keys with one hash share a list.
+type Kept<K, T> = Mutex<BTreeMap<u64, Vec<(K, Arc<Mutex<Search<T>>>)>>>;
 
 /// One search: what it has found so far, in the order of the cards, and the index of the first
 /// card it has not read.
@@ -45,12 +47,19 @@ impl<K: Eq + Hash, T: Copy> Searches<K, T> {
         // Held only to find the search, so that threads with other searches do not wait.
         let search = {
             let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-            Arc::clone(kept.entry(key).or_insert_with(|| {
-                Arc::new(Mutex::new(Search {
+            let mut hasher = DefaultHasher::new();
+            key.hash(&mut hasher);
+            let alike = kept.entry(hasher.finish()).or_default();
+            if let Some((_, search)) = alike.iter().find(|(known, _)| *known == key) {
+                Arc::clone(search)
+            } else {
+                let search = Arc::new(Mutex::new(Search {
                     found: Vec::new(),
                     next: 0,
-                }))
-            }))
+                }));
+                alike.push((key, Arc::clone(&search)));
+                search
+            }
         };
         let mut search = search.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(&known) = search.found.iter().find(|found| allowed(found)) {
