@@ -17,8 +17,11 @@ TARGET_WORD: re.Pattern[str] = re.compile(
     re.IGNORECASE,
 )
 PLURAL_TARGETS: re.Pattern[str] = re.compile(r"\btargets\b", re.IGNORECASE)
-# An emblem's quoted ability, whose targets are its own and none of this ability's.
-EMBLEM_QUOTE: re.Pattern[str] = re.compile(r"""\bemblem with (["']).+\1""")
+# A quoted ability that an effect grants, whose targets are its own and none of this
+# ability's.
+QUOTED: re.Pattern[str] = re.compile(r'"[^"]*"')
+# The keyword action whose targets only its reminder text says (CR 701.41a).
+SUPPORT: re.Pattern[str] = re.compile(r"\bsupport \d+\b", re.IGNORECASE)
 # The references to a target that the effect readers write. The first five name the first
 # target without a number; `nth_target(n)`, `nth_target_player(n)` and `SpecIx::new(n)`
 # name the target `n`.
@@ -47,7 +50,7 @@ def named_targets(drafted: Ability, text: object) -> None:
     stops instead. A trigger's sentence is its trigger node's, which other readers also
     draft from, so only an ability's own text is compared."""
     if isinstance(text, str):
-        text = EMBLEM_QUOTE.sub("", text)
+        text = QUOTED.sub("", text)
     # "Any number of targets" names a number of targets with one word.
     if not isinstance(text, str) or not text or PLURAL_TARGETS.search(text):
         return
@@ -55,6 +58,8 @@ def named_targets(drafted: Ability, text: object) -> None:
     if text.startswith("Equip\N{EM DASH}"):
         return
     words = len(TARGET_WORD.findall(text))
+    if not words and len(drafted.targets) == 1 and SUPPORT.search(text):
+        return
     if words and not drafted.targets:
         raise Unsupported(
             "ability.effect: the sentence names a target the parse dropped",
