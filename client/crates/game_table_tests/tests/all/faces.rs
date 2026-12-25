@@ -94,6 +94,43 @@ fn a_token_uses_its_own_frame_while_its_printing_loads() {
 }
 
 #[test]
+fn flip_role_tokens_resolve_to_their_own_faces() {
+    use vellum_card_records::{record, token_printing_key};
+    use vellum_protocol::protocol::{ObjectId, ObjectView, Side, ZoneName};
+
+    for name in [
+        "Wicked",
+        "Cursed",
+        "Monster",
+        "Sorcerer",
+        "Virtuous",
+        "Royal",
+        "Young Hero",
+    ] {
+        let entry = record(name, true, TokenMakers::NONE).unwrap();
+        let key = token_printing_key(name, &entry.scryfall_id);
+        let records = card_records_among([name, &key], TokenMakers::NONE);
+        let list = FaceList::from_records(&records);
+        let mut object = ObjectView::card(
+            ObjectId(1),
+            name,
+            ZoneName::Battlefield,
+            Side::YOU,
+            Side::YOU,
+        );
+        object.token = true;
+        object.token_printing = Some(key.into_boxed_str());
+        let face_id = list.find_object(&object).unwrap();
+        let face = list.get(face_id).unwrap();
+        assert_eq!(
+            face.names.first().map(String::as_str),
+            Some(name),
+            "Role token {name} should show its own face, not the other half of a flip token"
+        );
+    }
+}
+
+#[test]
 fn an_activated_ability_is_found_by_its_colon_outside_quotes_and_bare_reminder_text() {
     use game_table::faces::says_ability;
     let activated = |paragraph| says_ability(paragraph, false);

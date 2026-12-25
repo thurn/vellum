@@ -181,7 +181,7 @@ pub struct FaceList {
     /// then by name. Every card drawn looks its face up here on every frame, and comparing one
     /// hash at each step of the search costs a fraction of comparing names along a tree's path.
     by_name: Vec<(u64, String, FaceId)>,
-    by_image: BTreeMap<String, FaceId>,
+    by_image: BTreeMap<(String, String), FaceId>,
     /// The plate face of each ability, by its source's face, whether it is triggered, and how
     /// many paragraphs of that kind come before it (`StackItem::Ability`'s `nth`).
     plates: BTreeMap<(FaceId, bool, u8), FaceId>,
@@ -453,17 +453,37 @@ impl FaceList {
             return;
         }
         let mut ids = Vec::with_capacity(entry.faces.len());
-        let asked_is_other_face = entry.faces.iter().skip(1).any(|face| face.name == asked);
+        let asked_face_name = if token {
+            asked
+                .strip_prefix("token:")
+                .and_then(|rest| rest.rsplit_once(':'))
+                .map_or(asked, |(name, _)| name)
+        } else {
+            asked
+        };
+        let asked_face = entry
+            .faces
+            .iter()
+            .position(|face| face.name == asked_face_name)
+            .unwrap_or(0);
+        let shared_scan = entry.layout == "split";
         for (i, face) in entry.faces.iter().enumerate() {
             let mut names = vec![face.name.clone()];
             if i == 0 {
                 names.push(entry.name.clone());
-                if !asked_is_other_face {
-                    names.push(asked.to_owned());
-                }
+            }
+            if i == asked_face {
+                names.push(asked.to_owned());
             }
             let (printed, text) = printed_text(face, token);
-            ids.push(self.add(&face.images.large, names, &face.colors, printed, text));
+            ids.push(self.add_face(
+                &face.images.large,
+                shared_scan,
+                names,
+                &face.colors,
+                printed,
+                text,
+            ));
             self.add_rooms(ids[i], &face.rooms);
         }
         if !token {
@@ -500,8 +520,32 @@ impl FaceList {
         printed: Option<[i32; 2]>,
         text: PrintedText,
     ) -> FaceId {
+        self.add_face(image, false, names, colors, printed, text)
+    }
+
+    /// Like [`Self::add`], sharing one face across entries with the same image only when
+    /// `shared_scan` is set (split cards) or both faces have the same name (duplicate records).
+    /// Flip tokens such as `Wicked // Cursed` share a scan URL across distinct faces and must
+    /// keep separate [`ListedFace`] entries so each Role displays its own name and rules text.
+    fn add_face(
+        &mut self,
+        image: &str,
+        shared_scan: bool,
+        names: Vec<String>,
+        colors: &[String],
+        printed: Option<[i32; 2]>,
+        text: PrintedText,
+    ) -> FaceId {
         let next = FaceId(u16::try_from(self.faces.len()).expect("a match has under 2^16 faces"));
-        let id = *self.by_image.entry(image.to_owned()).or_insert(next);
+        let key = (
+            image.to_owned(),
+            if shared_scan {
+                String::new()
+            } else {
+                names.first().cloned().unwrap_or_default()
+            },
+        );
+        let id = *self.by_image.entry(key).or_insert(next);
         if id == next {
             self.faces.push(ListedFace {
                 image: image.to_owned(),

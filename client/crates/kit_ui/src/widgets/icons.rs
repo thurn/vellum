@@ -155,6 +155,8 @@ pub enum AbilityIcon {
     Deathtouch,
     /// A hexagon inside another.
     Hexproof,
+    /// A shield with an inner ward ring.
+    Ward,
     /// A hooded cloak.
     Shroud,
     /// A solid shield around a gem.
@@ -179,7 +181,7 @@ pub enum AbilityIcon {
 const ABILITY_FIRST: u16 = PAD_FIRST + PadButton::ALL.len() as u16;
 
 impl AbilityIcon {
-    pub const ALL: [AbilityIcon; 20] = [
+    pub const ALL: [AbilityIcon; 21] = [
         AbilityIcon::Flying,
         AbilityIcon::Reach,
         AbilityIcon::FirstStrike,
@@ -191,6 +193,7 @@ impl AbilityIcon {
         AbilityIcon::Lifelink,
         AbilityIcon::Deathtouch,
         AbilityIcon::Hexproof,
+        AbilityIcon::Ward,
         AbilityIcon::Shroud,
         AbilityIcon::Indestructible,
         AbilityIcon::Protection,

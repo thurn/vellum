@@ -206,7 +206,13 @@ impl Builder<'_> {
                 self.lift_through(below);
             }
         }
+        let host = (from == ZoneName::Nowhere && to == ZoneName::Battlefield)
+            .then_some(object.attached_to)
+            .flatten();
         self.travel(from, why, object, at, item, still, cause);
+        if let Some(host) = host {
+            self.sync_attached_host(i, host, cause);
+        }
         if unveiled && let Some(object) = self.table.objects.get(&slot).cloned() {
             self.showcase(object, cause);
         }

@@ -19,6 +19,8 @@ pub enum MarkedAbility {
     Deathtouch,
     /// Hexproof, or hexproof from a color or from monocolored.
     Hexproof,
+    /// Ward of any cost.
+    Ward,
     Shroud,
     Indestructible,
     /// Protection from any quality.

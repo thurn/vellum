@@ -3,7 +3,7 @@
 use vellum_engine::card::FaceIx;
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, P2, Scenario};
-use vellum_scenario_types::{ME, Player, Resolve, THEM, stack};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
@@ -55,6 +55,35 @@ pub const SCENARIOS: &[Scenario] = &[
             ME.pt(VANILLA, 8, 3),
             ME.controls(MONSTER, 1),
             THEM.controls(MONSTER, 1),
+        ]),
+    // A creature with a Role, an Aura, and an Equipment attached to it at once.
+    Scenario::new("A creature can hold a Role, an Aura, and an Equipment at once")
+        .hand(P0, &[names::PACIFISM, RAGE])
+        .battlefield(
+            P0,
+            &[
+                VANILLA,
+                names::BONESPLITTER,
+                names::PLAINS,
+                names::PLAINS,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .interaction(&[names::PACIFISM, names::BONESPLITTER])
+        .actions(&[
+            ME.activates(names::BONESPLITTER, 1),
+            Resolve,
+            ME.casts(names::PACIFISM),
+            Resolve,
+            ME.casts(RAGE),
+            Resolve,
+            ME.pt(VANILLA, 7, 2),
+            ME.controls(MONSTER, 1),
+            ME.controls(names::PACIFISM, 1),
+            ME.controls(names::BONESPLITTER, 1),
+            ME.passes(),
+            advance_to(2, TurnStep::PrecombatMain),
         ]),
 ];
 
@@ -133,6 +162,41 @@ pub const ROYAL_ROLES: &[Scenario] = &[
         ME.controls(ROYAL, 0),
         ME.pt(VANILLA, 2, 1),
     ]),
+    // A Royal Role replaces the same player's Cursed Role on a creature: 3/3 -> 1/1 -> 4/4.
+    Scenario::new("A Royal Role replaces a Cursed Role on the same creature")
+        .hand(P0, &[ANTICS, names::CONTROL_MAGIC, KNIGHT])
+        .battlefield(
+            P0,
+            &[
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                names::PLAINS,
+            ],
+        )
+        .battlefield(P1, &[GIANT])
+        .interaction(&[ANTICS, names::CONTROL_MAGIC])
+        .actions(&[
+            ME.casts(ANTICS),
+            Resolve,
+            ME.controls(CURSED, 1),
+            THEM.pt(GIANT, 1, 1),
+            ME.casts(names::CONTROL_MAGIC),
+            Resolve,
+            ME.pt(GIANT, 1, 1),
+            ME.casts_face(KNIGHT, FaceIx::BACK),
+            Resolve,
+            ME.controls(CURSED, 0),
+            ME.controls(ROYAL, 1),
+            ME.pt(GIANT, 4, 4),
+            ME.passes(),
+            advance_to(1, TurnStep::End),
+        ]),
 ];
 
 /// "You may cast this spell as though it had flash if you pay {2} more to cast it"

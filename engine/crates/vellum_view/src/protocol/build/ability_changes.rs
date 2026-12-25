@@ -1,6 +1,6 @@
 //! Which abilities a permanent has gained and lost, compared with the face it shows.
 
-use vellum_card::{Modification, Objects};
+use vellum_card::{FaceAbility, Modification, Objects};
 use vellum_engine::card::{Face, Keywords};
 use vellum_engine::protection::Protections;
 use vellum_engine::{GameTable, Layout, Observation, Zone};
@@ -120,6 +120,13 @@ pub(super) fn of<L: Layout>(
     if derived.protection != Protections::NONE && !face.is_some_and(prints_protection) {
         gain(MarkedAbility::Protection);
     }
+    // Ward is a triggered ability rather than a keyword bit
+    // ([CR 702.21a](https://yawgatog.com/resources/magic-rules/#R70221a): "Ward is a triggered
+    // ability."), so a permanent that does not print ward gains its mark when an effect such as a
+    // Royal Role grants it.
+    if !face.is_some_and(prints_ward) && has_granted_ward(t, obs, slot) {
+        gain(MarkedAbility::Ward);
+    }
     changes.sort_by_key(|change| (change.lost, change.ability));
     changes
 }
@@ -131,5 +138,29 @@ fn prints_protection(face: &Face) -> bool {
         .any(|spec| {
             spec.affected == Objects::This
                 && (spec.modifications.iter()).any(|m| matches!(m, Modification::AddProtection(_)))
+        })
+}
+
+/// Whether `face` prints a ward ability of its own.
+fn prints_ward(face: &Face) -> bool {
+    face.abilities
+        .iter()
+        .any(|ability| ability.ward_cost().is_some())
+}
+
+/// Whether another object grants a ward ability to `slot`.
+fn has_granted_ward<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> bool {
+    if obs.granted_ability(slot, 0).is_none() {
+        return false;
+    }
+    (0..=u8::MAX)
+        .map_while(|k| obs.granted_ability(slot, k))
+        .any(|grant| {
+            let (face, index) = grant.printed(t);
+            t.def(grant.card)
+                .face(face)
+                .ability(FaceAbility::Grant(index))
+                .ward_cost()
+                .is_some()
         })
 }

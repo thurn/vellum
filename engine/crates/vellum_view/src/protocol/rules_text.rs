@@ -15,7 +15,7 @@ use vellum_card::CastNumber;
 use vellum_card_store::STORE;
 use vellum_card_text::{
     render_ability_of, render_ability_of_read, render_beheld, render_casting_option,
-    render_chosen_modes, render_face_read, render_granted_ability, render_mode,
+    render_chosen_modes, render_face_read, render_granted_ability, render_keywords, render_mode,
 };
 use vellum_engine::card::{
     Amount, CardDef, CardShape as Shape, CastingOption, CostPart, FaceAbility, FaceIx, Keywords,
@@ -436,17 +436,23 @@ pub(super) fn granted_text<L: Layout>(
         return Vec::new();
     }
     let mut lines = Vec::new();
-    if obs.shown().marks(slot).contains(ObjectMarks::SUSPECTED) && !object.is_phased_out() {
+    if !object.is_phased_out() {
+        let printed = (!object.face().is_face_down())
+            .then(|| obs.card(slot))
+            .flatten()
+            .map_or(Keywords::NONE, |card| {
+                t.def(card).face(object.face()).keywords
+            });
         let has = obs.derived(slot).keywords;
-        let given = [
-            (Keywords::MENACE, "Menace"),
-            (Keywords::CANT_BLOCK, "This creature can't block."),
-        ];
-        lines.extend(
-            (given.into_iter())
-                .filter(|&(keyword, _)| has.contains(keyword))
-                .map(|(_, line)| line.to_owned()),
-        );
+        let gained = has.minus(printed);
+        if !gained.is_empty() {
+            lines.extend(render_keywords(gained));
+        }
+        if obs.shown().marks(slot).contains(ObjectMarks::SUSPECTED)
+            && has.contains(Keywords::CANT_BLOCK)
+        {
+            lines.push("This creature can't block.".to_owned());
+        }
     }
     if object.face().is_face_down() || obs.granted_ability(slot, 0).is_none() {
         return lines;

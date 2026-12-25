@@ -27,6 +27,7 @@ const fn icon(ability: MarkedAbility) -> AbilityIcon {
         MarkedAbility::Lifelink => AbilityIcon::Lifelink,
         MarkedAbility::Deathtouch => AbilityIcon::Deathtouch,
         MarkedAbility::Hexproof => AbilityIcon::Hexproof,
+        MarkedAbility::Ward => AbilityIcon::Ward,
         MarkedAbility::Shroud => AbilityIcon::Shroud,
         MarkedAbility::Indestructible => AbilityIcon::Indestructible,
         MarkedAbility::Protection => AbilityIcon::Protection,

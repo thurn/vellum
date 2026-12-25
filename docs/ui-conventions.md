@@ -1588,11 +1588,21 @@ restore the old behavior.
   9:24.5, 5UHzpVvUkfI 48:41.5, 4NAmeM3Eoj4 17:24.0).
 - **Role tokens.** A Role token is created already attached: it appears behind
   the left edge of its creature, as an Aura settles ("Equipment"), from either
-  seat. A second Role of the same player on that creature appears behind it the
-  same way, and then the first leaves as a token leaves the battlefield. The
-  opponent's Monster Role sits upright behind the left edge of the creature it
-  was created on, and goes with it when it attacks. No recording shows a Role
-  replaced by a second one (IT6nwh6HtYk 30:26.0, T83EnnSBzLA 5:22.0).
+  seat, and the creature's power, toughness and keyword badges (including ward)
+  update in the same moment. Hovering the creature lists what the Role grants
+  below its card face, and a Cursed Role's 1/1 numbers tint against the printed
+  ones ("Other numbers"). A second Role of the same player on that creature
+  appears behind it the same way, the creature's numbers change once from the
+  old value to the final one, and then the first leaves as a token leaves the
+  battlefield. When Redtooth Genealogist's trigger resolves, the creature's
+  power and toughness turn 2/2 in blue ink with the ward badge at its lower left
+  corner, the Royal Role strip stands behind its left edge a tenth of a second
+  later without flying, and hovering the creature shows Ward {1} in blue in its
+  text. The opponent's Monster Role sits upright behind the left edge of the
+  creature it was created on, and goes with it when it attacks. A creature with
+  several attachments shifts them one behind another to the left. No recording
+  shows a Role replaced by a second one (Ex72dU81FNg 20:41.0, IT6nwh6HtYk
+  30:26.0, T83EnnSBzLA 5:22.0).
 - **Rooms and unlocking a door.** A Room lies on its side among the other
   permanents, so that its halves read from left to right, and stands upright
   while it is tapped. Each locked half is dimmed under a large keyhole, for both

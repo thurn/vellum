@@ -4,7 +4,8 @@ use super::build::Builder;
 use super::moves::{counted, set_counters};
 use super::{Act, Fact, Subject, Tally};
 use crate::protocol::{
-    Counter, CounterAction, DesignationView, DoorSide, Facing, ObjectId, StackItem, ZoneName,
+    Counter, CounterAction, DesignationView, DoorSide, Facing, GameEvent, ObjectId, StackItem,
+    ZoneName,
 };
 
 impl Builder<'_> {
@@ -166,5 +167,72 @@ impl Builder<'_> {
             pt.toughness = pt.toughness.saturating_sub(raised);
         }
         self.emit(Act::Flip { object }, cause);
+    }
+
+    /// Updates `host`'s stats and ability badges in the same beat an attached permanent (such as
+    /// a Role token or Aura) arrives on it, so the host's numbers and keyword tiles change when
+    /// the attachment appears rather than after the spell finishes resolving. When a second Role
+    /// replaces a first one in the same view, `self.after` already holds the final numbers, so
+    /// the host changes once directly from the old value to the final one.
+    pub(super) fn sync_attached_host(&mut self, i: usize, host: ObjectId, cause: Option<Subject>) {
+        let Some(mut now) = self.table.objects.get(&host).cloned() else {
+            return;
+        };
+        let Some(end) = self.after.objects.get(&host) else {
+            return;
+        };
+        if now.zone != ZoneName::Battlefield || end.zone != ZoneName::Battlefield {
+            return;
+        }
+        let later = &self.events[i + 1..];
+        let deferred = later.iter().any(|event| match *event {
+            GameEvent::ZoneChange {
+                slot,
+                to: ZoneName::Battlefield,
+                ..
+            } => self
+                .after
+                .objects
+                .get(&slot)
+                .is_some_and(|o| o.attached_to == Some(host)),
+            GameEvent::ZoneChange { slot, .. }
+            | GameEvent::CountersAdded { slot, .. }
+            | GameEvent::CountersRemoved { slot, .. } => slot == host,
+            GameEvent::Attached { host: other, .. } => other == host,
+            _ => false,
+        });
+        if deferred {
+            return;
+        }
+        let pt_changed = now.pt != end.pt;
+        let badges_changed = now.ability_changes != end.ability_changes
+            || now.keywords != end.keywords
+            || now.granted != end.granted
+            || now.ward != end.ward;
+        if !pt_changed && !badges_changed {
+            return;
+        }
+        now.types.clone_from(&end.types);
+        now.pt = end.pt;
+        now.copy_pt = end.copy_pt;
+        now.keywords.clone_from(&end.keywords);
+        now.ability_changes.clone_from(&end.ability_changes);
+        now.granted.clone_from(&end.granted);
+        now.ward.clone_from(&end.ward);
+        if pt_changed {
+            self.emit(
+                Act::Count {
+                    tally: super::Tally::Stats { object: now },
+                },
+                cause,
+            );
+        } else {
+            self.emit(
+                Act::Set {
+                    fact: super::Fact::Object { object: now },
+                },
+                cause,
+            );
+        }
     }
 }

@@ -114,6 +114,12 @@ pub const ALL: [Artwork; AbilityIcon::ALL.len()] = [
         )],
     ),
     glyph(
+        AbilityIcon::Ward,
+        &[pierced(
+            "M8 0.8 L14 3.4 V8.4 C14 11.9 11.1 14.1 8 15.2 C4.9 14.1 2 11.9 2 8.4 V3.4 Z M8 3.4 L4.4 5 V8.2 C4.4 10.4 6.1 11.9 8 12.7 C9.9 11.9 11.6 10.4 11.6 8.2 V5 Z M8 5.4 L10.1 8 L8 10.6 L5.9 8 Z",
+        )],
+    ),
+    glyph(
         AbilityIcon::Shroud,
         &[pierced(
             "M8 0.8 C4 1.8 3 6 1.8 15 H14.2 C13 6 12 1.8 8 0.8 Z M8 4 C10.2 5 10.7 7 10.2 9.6 H5.8 C5.3 7 5.8 5 8 4 Z",
