@@ -12,6 +12,8 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack, wins};
 use crate::{names, props};
 
 const POLE: &str = names::FISHING_POLE;
+const HAMMER: &str = names::DECONSTRUCTION_HAMMER;
+const IRONWORKS: &str = names::KRARK_CLAN_IRONWORKS;
 const MAZE: &str = names::MAZES_END;
 const TOME: &str = names::MAZEMIND_TOME;
 const WURM: &str = names::QUILLED_GREATWURM;
@@ -79,6 +81,74 @@ pub const TAPS_ITS_GRANTER: &[Scenario] = &[
             ],
         )
         .actions(&[ME.activates(POLE, 2), Resolve, ME.can_activate(BEAR, false)]),
+];
+
+/// "Equipped creature has "{3}, {T}, Sacrifice Deconstruction Hammer: ..."" ([CR 701.21a]): "A
+/// player can’t sacrifice something that isn’t a permanent, or something that’s a permanent they
+/// don’t control." The Hammer is in the graveyard before the ability resolves.
+///
+/// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
+pub const SACRIFICES_ITS_GRANTER: &[Scenario] = &[
+    Scenario::new("Deconstruction Hammer is sacrificed to destroy an artifact")
+        .battlefield(P0, &[HAMMER, BEAR, ISLAND, ISLAND, ISLAND, ISLAND])
+        .battlefield(P1, &[THOPTER])
+        .actions(&[
+            ME.activates(HAMMER, 1),
+            Resolve,
+            ME.pt(BEAR, 3, 3),
+            ME.activates_granted(BEAR, 0),
+            ME.targets(THOPTER),
+            ME.tapped(BEAR, 1),
+            ME.tapped(ISLAND, 4),
+            ME.has(Zone::Graveyard, HAMMER, 1),
+            ME.pt(BEAR, 2, 2),
+            Resolve,
+            THEM.has(Zone::Graveyard, THOPTER, 1),
+        ]),
+    Scenario::new("Deconstruction Hammer aimed at itself is gone before the ability resolves")
+        .battlefield(P0, &[HAMMER, BEAR, ISLAND, ISLAND, ISLAND, ISLAND])
+        .battlefield(P1, &[THOPTER])
+        .actions(&[
+            ME.activates(HAMMER, 1),
+            Resolve,
+            ME.activates_granted(BEAR, 0),
+            ME.targets(HAMMER),
+            ME.has(Zone::Graveyard, HAMMER, 1),
+            Resolve,
+            ME.has(Zone::Graveyard, HAMMER, 1),
+            THEM.controls(THOPTER, 1),
+        ]),
+    Scenario::new("A summoning-sick creature can't use Deconstruction Hammer")
+        .permanents(
+            P0,
+            &[
+                Permanent::new(HAMMER),
+                Permanent::new(BEAR).sick(),
+                Permanent::new(ISLAND),
+                Permanent::new(ISLAND),
+                Permanent::new(ISLAND),
+                Permanent::new(ISLAND),
+            ],
+        )
+        .actions(&[
+            ME.activates(HAMMER, 1),
+            Resolve,
+            ME.can_activate(BEAR, false),
+        ]),
+    Scenario::new("Deconstruction Hammer can't also be sacrificed for the mana")
+        .interaction(&[IRONWORKS])
+        .battlefield(P0, &[HAMMER, BEAR, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
+        // The free creature gives them something to do, so that they get priority.
+        .hand(P0, &[IRONWORKS, THOPTER])
+        .actions(&[
+            ME.activates(HAMMER, 1),
+            Resolve,
+            ME.casts(IRONWORKS),
+            Resolve,
+            ME.tapped(ISLAND, 5),
+            // The Ironworks pays {C}{C} for itself, and {C}{C} more only for the Hammer.
+            ME.can_activate(BEAR, false),
+        ]),
 ];
 
 /// "{3}, {T}, Return this land to its owner's hand" ([CR 601.2h]): "The player pays the total
@@ -331,6 +401,7 @@ pub const FIVE_COUNTERS_FOR_MANA: &[Scenario] = &[
 /// card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (POLE, TAPS_ITS_GRANTER),
+    (HAMMER, SACRIFICES_ITS_GRANTER),
     (MAZE, RETURNS_ITSELF),
     (TOME, COUNTERS_ON_ITSELF),
     (WURM, ANY_KIND_AMONG),

@@ -137,6 +137,13 @@ prompt-candidate-waterbend = Waterbend { $mana }
 prompt-candidate-sacrifice-this = Sacrifice this
 # Composed: a cost that exiles the permanent, as Oracle text writes it.
 prompt-candidate-exile-this = Exile this
+# Composed: a cost that taps the permanent that granted the ability, as Oracle text writes it.
+# `$card` is that permanent's name.
+prompt-candidate-tap-granter = Tap { $card }
+# Composed: as `prompt-candidate-tap-granter`, for a cost that exiles it.
+prompt-candidate-exile-granter = Exile { $card }
+# Composed: as `prompt-candidate-tap-granter`, for a cost that sacrifices it.
+prompt-candidate-sacrifice-granter = Sacrifice { $card }
 # Composed: a cost that discards the card, as Oracle text writes it.
 prompt-candidate-discard-this = Discard this card
 # Composed: a cost that removes a counter, as Oracle text writes it. `$counter` is the

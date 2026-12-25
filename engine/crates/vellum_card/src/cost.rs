@@ -173,14 +173,17 @@ pub enum CostPart {
     DiscardAtRandom(u8),
     /// Done to the permanent whose static ability grants this ability, in an ability an
     /// Equipment gives the equipped creature: "Exile The Dominion Bracelet", "Tap Fishing
-    /// Pole". The name refers only to that object ([CR 201.5a]): "the name refers only to the
+    /// Pole", "Sacrifice Deconstruction Hammer". The name refers only to that object ([CR 201.5a]): "the name refers only to the
     /// specific object which is that first ability's source." It can't be paid once that
     /// permanent has left the battlefield, grants the ability to another object instead or, for
-    /// a tap, is tapped already ([CR 118.3]). Only [`CostAction::Exile`] and
-    /// [`CostAction::Tap`] are paid.
+    /// a tap, is tapped already ([CR 118.3]). A sacrifice also needs the payer to control that
+    /// permanent ([CR 701.21a]): "A player can’t sacrifice something that isn’t a permanent, or
+    /// something that’s a permanent they don’t control." Only [`CostAction::Exile`],
+    /// [`CostAction::Tap`] and [`CostAction::Sacrifice`] are paid.
     ///
     /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
     /// [CR 201.5a]: https://yawgatog.com/resources/magic-rules/#R2015a
+    /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
     Granter(CostAction),
     /// Mana equal to the mana cost of the card with the ability, its symbols and {X} included, as
     /// "The embalm cost is equal to its mana cost" ([`crate::Effect::GrantCardAbility`]). With no

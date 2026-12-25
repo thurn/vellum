@@ -5,6 +5,7 @@
 //!
 //! Implements: none. The rules for these parts are implemented in the enclosing module.
 
+use crate::actions::sacrifice::sacrifice;
 use crate::bitboard::Bitboard;
 use crate::card::{CostAction, CostPart};
 use crate::fixed::Full;
@@ -236,7 +237,8 @@ pub(super) fn pay_with_source<L: Layout>(
 }
 
 /// Does `action` to the permanent that granted the ability on top of the stack
-/// ([`CostPart::Granter`]): exiles or taps it, whoever controls it. The mana payment leaves it
+/// ([`CostPart::Granter`]): exiles or taps it, whoever controls it, or sacrifices it, which
+/// is offered only to its controller (`granter_payable`). The mana payment leaves it
 /// alone (`keep_granter`), so it is still there, and still untapped for a tap.
 #[cold]
 #[inline(never)]
@@ -256,6 +258,12 @@ pub(super) fn pay_with_granter<L: Layout>(
     if action == CostAction::Tap {
         return match s.permanent(granter) {
             Some(permanent) => event::tap_together(s, t, sink, permanent),
+            None => Ok(()),
+        };
+    }
+    if action == CostAction::Sacrifice {
+        return match s.permanent(granter) {
+            Some(permanent) => sacrifice(&mut Game::new(s, t, sink), permanent),
             None => Ok(()),
         };
     }

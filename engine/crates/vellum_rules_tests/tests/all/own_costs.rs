@@ -13,6 +13,7 @@ use crate::facade::replacement::event::Sink;
 use crate::facade::state::CounterKind;
 use crate::facade::{CardTable, Decision, Decklist, Opt, Profile, reference};
 use vellum_card::effect::build::{gain_life, modify, target, you};
+use vellum_card::prelude::CANT_BE_SACRIFICED;
 use vellum_card::{
     Ability, Amount, CardDef, CastingOption, Castings, Cost, CostPart, Dealing, Duration, Effect,
     Face, FaceIx, Filter, LayerSpec, ManaColor, ManaCost, ManaSet, Modification, ObjectAbility,
@@ -43,6 +44,43 @@ static POLE: CardDef = vellum_card::definition::card(
             Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
         ],
         grants: &TAP_POLE,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "{1}, Sacrifice [this Equipment]: You gain 1 life."
+static SPEND: [Ability; 1] = [Ability::activated(Cost::of(
+    vellum_card::mana("{1}"),
+    &[CostPart::sacrifice_granter()],
+))
+.effect(&gain_life(you(), 1))];
+
+const GIVES: Ability = Ability::static_ability(&LayerSpec {
+    affected: Objects::AttachedTo,
+    condition: None,
+    modifications: &[Modification::grant(0)],
+});
+
+/// An Equipment that gives [`SPEND`].
+static MALLET: CardDef = vellum_card::definition::card(
+    "Test Mallet",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[GIVES],
+        grants: &SPEND,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// An Equipment that gives [`SPEND`] and can't be sacrificed.
+static ANVIL: CardDef = vellum_card::definition::card(
+    "Test Anvil",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[GIVES, Ability::rule_change(&CANT_BE_SACRIFICED)],
+        grants: &SPEND,
         has_mana_cost: true,
         ..Face::EMPTY
     }],
@@ -167,10 +205,10 @@ static GROWTH: CardDef = vellum_card::definition::card(
 
 fn game() -> Game {
     static CARDS: CardTable = CardTable::new(&[
-        &LAND, &BEAR, &POLE, &LESSON, &ENGINE, &MOTOR, &WURM, &GROWTH,
+        &LAND, &BEAR, &POLE, &LESSON, &ENGINE, &MOTOR, &WURM, &GROWTH, &MALLET, &ANVIL,
     ]);
     const DECK: &Decklist = &[
-        (24, LAND.name),
+        (20, LAND.name),
         (4, BEAR.name),
         (4, POLE.name),
         (2, LESSON.name),
@@ -178,6 +216,8 @@ fn game() -> Game {
         (2, MOTOR.name),
         (4, WURM.name),
         (2, GROWTH.name),
+        (2, MALLET.name),
+        (2, ANVIL.name),
     ];
     Game::with(&CARDS, DECK, Profile::EXACT)
 }
@@ -266,6 +306,49 @@ fn an_ability_that_no_permanent_grants_has_nothing_to_tap() {
     let lesson = g.give(g.me, LESSON.name, Zone::Hand);
     g.pick(cast(lesson));
     resolve(&mut g);
+    assert!(granted(&g.current(), bear).is_empty());
+}
+
+#[test]
+fn each_of_two_equipment_is_sacrificed_for_the_ability_it_grants() {
+    let mut g = game();
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let mallets = [0, 1].map(|_| g.give(g.me, MALLET.name, Zone::Battlefield));
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    for mallet in mallets {
+        g.s.board().attach(mallet, bear);
+    }
+    let offered = granted(&g.current(), bear);
+    assert_eq!(offered.len(), 2, "one for each Equipment");
+    g.pick(offered[1]);
+    assert_eq!(
+        mallets.map(|mallet| g.s.object(mallet).zone()),
+        [Zone::Battlefield, Zone::Graveyard]
+    );
+    let life = g.s.player(g.me).life();
+    resolve(&mut g);
+    assert_eq!(g.s.player(g.me).life(), life + 1);
+}
+
+/// See CR 701.21a: "A player can’t sacrifice something that isn’t a permanent, or something
+/// that’s a permanent they don’t control."
+#[test]
+fn a_creature_cannot_sacrifice_an_equipment_that_another_player_controls() {
+    let mut g = game();
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let mallet = g.give(g.them, MALLET.name, Zone::Battlefield);
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    g.s.board().attach(mallet, bear);
+    assert!(granted(&g.current(), bear).is_empty());
+}
+
+#[test]
+fn an_equipment_that_cannot_be_sacrificed_pays_for_nothing() {
+    let mut g = game();
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let anvil = g.give(g.me, ANVIL.name, Zone::Battlefield);
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    g.s.board().attach(anvil, bear);
     assert!(granted(&g.current(), bear).is_empty());
 }
 

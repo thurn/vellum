@@ -376,9 +376,9 @@ pub(super) fn after_free_substitutes<L: Layout>(
 /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
 #[inline]
 pub fn mana_before_parts<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    // The permanent an "Exile [the granter]" or "Tap [the granter]" cost takes may raise what another source makes,
-    // as The Dominion Bracelet's +1/+1 does a creature that taps for its power, so the mana
-    // abilities are activated while it is still there (see CR 601.2g).
+    // The permanent that a cost exiles, taps or sacrifices because it granted the ability
+    // ([`CostPart::Granter`]) may raise what another source makes, as The Dominion
+    // Bracelet's +1/+1 does a creature that taps for its power, so the mana abilities are activated while it is still there (see CR 601.2g).
     if t.can(Capability::ReadsGranter)
         && top(s)
             .ability_in(t)
@@ -544,8 +544,8 @@ pub(super) fn pay<L: Layout>(
             // Paid after every other part, its mana too ([`mill::pay_last`]), and paid with the
             // mana of the total cost ([`super::own_mana_cost`]).
             CostPart::Mill(_) | CostPart::ItsManaCost => {}
-            // "Exile The Dominion Bracelet", "Tap Fishing Pole": the permanent that granted the
-            // ability, kept as it was activated ([`CostPart::Granter`]).
+            // "Exile The Dominion Bracelet", "Tap Fishing Pole", "Sacrifice Deconstruction
+            // Hammer": the permanent that granted the ability, kept as it was activated ([`CostPart::Granter`]).
             CostPart::Granter(action) => pay_with_granter(s, t, sink, action)?,
             // Ward's effect pays this one itself.
             CostPart::DiscardAtRandom(_) => {

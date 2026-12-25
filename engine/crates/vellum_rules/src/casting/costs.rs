@@ -555,10 +555,10 @@ pub fn cast_payable<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
         .unwrap_or(true)
 }
 
-/// `spent` with the permanent an "Exile [the granter]" or "Tap [the granter]" cost of `ability`
-/// takes, which is kept
-/// from the mana payment ([CR 118.3]): "A player can't pay a cost without having the necessary
-/// resources to pay it fully."
+/// `spent` with the permanent the cost of `ability` exiles, taps or sacrifices because it granted
+/// the ability ([`vellum_card::CostPart::Granter`]), which is kept from the mana payment
+/// ([CR 118.3]): "A player can't pay a cost without having the necessary resources to pay it
+/// fully."
 ///
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 #[cold]

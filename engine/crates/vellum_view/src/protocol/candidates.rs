@@ -721,7 +721,11 @@ fn activated_cost<L: Layout>(
     let ability = t.def(card).face(face).ability(ability);
     let mut cost = *ability.cost();
     cost.mana = activation_mana(t, obs, slot, ability).unwrap_or(cost.mana);
-    Some(cost_text(&cost, ability.exiles_permanent()))
+    Some(cost_text(
+        &cost,
+        ability.exiles_permanent(),
+        t.def(card).face_name(face),
+    ))
 }
 
 fn activation_mana<L: Layout>(

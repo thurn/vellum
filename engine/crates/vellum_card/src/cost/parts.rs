@@ -1,5 +1,7 @@
 //! The constructors of cost parts, and the tables a `const fn` points a cost at.
 
+mod granter;
+
 use super::{Chosen, Cost, CostAction, CostPart, Measure};
 use crate::characteristics::{Subtype, Types};
 use crate::counter::CounterKind;
@@ -340,16 +342,6 @@ impl CostPart {
     /// Dragon".
     pub const fn behold(quality: &'static Filter) -> CostPart {
         CostPart::Behold(quality)
-    }
-
-    /// "Exile [the permanent that granted this ability]" ([`CostPart::Granter`]).
-    pub const fn exile_granter() -> CostPart {
-        CostPart::Granter(CostAction::Exile)
-    }
-
-    /// "Tap [the permanent that granted this ability]" ([`CostPart::Granter`]).
-    pub const fn tap_granter() -> CostPart {
-        CostPart::Granter(CostAction::Tap)
     }
 
     /// "Discard N cards at random" ([`CostPart::DiscardAtRandom`]).

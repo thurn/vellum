@@ -6,15 +6,18 @@
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, CostAction, CostPart, Keywords, ObjectAbility, Types};
 use crate::casting::steps::granter;
+use crate::continuous::rule_change;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 
 use super::spent_by_cost;
 
-/// Whether the permanent that granted `a` is there for a cost that exiles or taps it
-/// ([`CostPart::Granter`]), and untapped for a tap (see [CR 118.3]): "a permanent that's already
-/// tapped can't be tapped to pay a cost." An object that has the ability from anything else has
+/// Whether the permanent that granted `a` is there for a cost of `player`'s that exiles,
+/// taps or sacrifices it ([`CostPart::Granter`]), and untapped for a tap (see [CR 118.3]): "a
+/// permanent that's already tapped can't be tapped to pay a cost." To sacrifice it, `player` must
+/// control it (see CR 701.21a), and it must be one that can be sacrificed. An object that has the ability from anything else has
 /// no such permanent. `true` where the cost has no such part.
 ///
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
@@ -22,6 +25,7 @@ use super::spent_by_cost;
 pub(super) fn granter_payable<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    player: Seat,
     slot: L::Slot,
     ability: ObjectAbility,
     a: &Ability,
@@ -29,11 +33,13 @@ pub(super) fn granter_payable<L: Layout>(
     !t.can(Capability::ReadsGranter)
         || !a.cost().takes_granter()
         || granter(s, t, slot, ability, a).is_some_and(|granter| {
-            let taps = a
-                .cost()
-                .parts()
-                .contains(&CostPart::Granter(CostAction::Tap));
-            !(taps && s.object(granter.slot).is_tapped())
+            let does = |action| a.cost().parts().contains(&CostPart::Granter(action));
+            let slot = granter.slot;
+            if does(CostAction::Tap) && s.object(slot).is_tapped() {
+                return false;
+            }
+            !does(CostAction::Sacrifice)
+                || (s.controller(slot) == player && !rule_change::cant_be_sacrificed(s, t, slot))
         })
 }
 

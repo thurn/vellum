@@ -512,6 +512,37 @@ fn with_counters(onto: &PutOnto, plural: bool) -> String {
 }
 
 impl Ctx {
+    /// "They are 5/5 Elemental creatures in addition to their other types", "it's a 1/1 Spirit
+    /// creature with flying in addition to its other types": a card that enters as a creature of
+    /// a fixed size as well. None for any other change.
+    fn creature_as_entering(&self, changed: &[Modification], plural: bool) -> Option<String> {
+        let [
+            Modification::AddTypes(Types::CREATURE),
+            Modification::AddSubtypeWord(word),
+            keywords_added @ ..,
+            Modification::SetBasePt(Amount::Fixed(power), Amount::Fixed(toughness)),
+        ] = changed
+        else {
+            return None;
+        };
+        let with = match keywords_added {
+            [] => String::new(),
+            [Modification::AddKeywords(set)] => format!(" with {}", list(&keywords(*set), "and")),
+            _ => return None,
+        };
+        let word = word.read(&self.words).name();
+        Some(if plural {
+            format!(
+                "they are {power}/{toughness} {word} creatures{with} in addition to their other \
+                 types"
+            )
+        } else {
+            format!(
+                "it's a {power}/{toughness} {word} creature{with} in addition to its other types"
+            )
+        })
+    }
+
     /// "It's a Skeleton in addition to its other types and has no abilities", what a permanent put
     /// onto the battlefield enters changed to.
     fn changed_as_entering(&mut self, changed: &[Modification], plural: bool) -> Option<String> {
@@ -535,21 +566,8 @@ impl Ctx {
         // Only the first part names the permanent: "it has flying and is an Angel in addition
         // to its other types".
         let mut parts: Vec<String> = Vec::new();
-        // "They are 5/5 Elemental creatures in addition to their other types."
-        if let [
-            Modification::AddTypes(Types::CREATURE),
-            Modification::AddSubtypeWord(word),
-            Modification::SetBasePt(Amount::Fixed(power), Amount::Fixed(toughness)),
-        ] = changed
-        {
-            let word = word.read(&self.words).name();
-            return Some(if plural {
-                format!(
-                    "they are {power}/{toughness} {word} creatures in addition to their other types"
-                )
-            } else {
-                format!("it's a {power}/{toughness} {word} creature in addition to its other types")
-            });
+        if let Some(creature) = self.creature_as_entering(changed, plural) {
+            return Some(creature);
         }
         // "Each of them is a 1/1 Spirit in addition to its other types."
         if let [

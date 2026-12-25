@@ -1671,5 +1671,19 @@
     "scenario": "Amped Raptor killed in response still exiles a card and offers its cast",
     "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
     "reason": "Forge asks whether the creature was cast from its controller's hand of the permanent alone, so once the creature has left the battlefield its enters trigger gives the energy and exiles nothing. The trigger uses the creature's last known information, and it was cast from the hand. XMage exiles a card and offers its cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Deconstruction Hammer",
+    "scenario": "Deconstruction Hammer can't also be sacrificed for the mana",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
+    "reason": "XMage counts the Hammer among the artifacts that Krark-Clan Ironworks can sacrifice for the {3}, though the same cost has to sacrifice the Hammer. Without it the Ironworks makes only {C}{C}. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Abuelo's Awakening",
+    "scenario": "A Vehicle returned as a creature needs no crew until it leaves",
+    "cr": "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An object that moves from one zone to another becomes a new object with no memory of, or relation to, its previous existence. This rule has the following exceptions.\"",
+    "reason": "XMage's effect finds the permanent again by the target's card, so it also applies to the Vehicle after it has returned to hand and been cast again. That is a new object, which is no creature until it is crewed. Forge agrees with Vellum."
   }
 ]
