@@ -5,7 +5,7 @@
 //! Unleash Shell deals 5 damage to target creature or planeswalker and 2 damage to that permanent's
 //! controller.
 // End of the generated card header.
-// Provisional (unread 35eb3adbd42e, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

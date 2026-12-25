@@ -4433,5 +4433,17 @@
     "card": "Phyrexian Atlas",
     "scenario": "generated 9: spend White mana on the battlefield",
     "gap": "The script taps Phyrexian Atlas for mana before it casts, so XMage puts the becomes-tapped trigger on the stack first and no longer offers the sorcery-speed spell. Under CR 603.3 the trigger of a mana ability activated to pay waits until the spell has been cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gix's Command",
+    "scenario": "generated 101: cast from hand with filter partners",
+    "gap": "XMage asks a TARGET prompt for Gix's Command's non-targeting modal choice on resolution that the exporter does not emit (Forge agrees with Vellum)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gix's Command",
+    "scenario": "generated 56: cast and on to the next upkeep from hand with regeneration shields",
+    "gap": "XMage asks a TARGET prompt for Gix's Command's non-targeting modal choice on resolution that the exporter does not emit (Forge agrees with Vellum)."
   }
 ]

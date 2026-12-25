@@ -3391,5 +3391,97 @@
     "extra": [
       "otherwise"
     ]
+  },
+  "Corrupt": {
+    "reason": "wording",
+    "note": "The renderer says \"you gain that much life\" for Amount::ThatMany following the damage dealt, which equals the damage actually dealt.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": [
+      "much"
+    ]
+  },
+  "Fade from History": {
+    "reason": "wording",
+    "note": "The renderer phrases the per-player check awkwardly, but for_each_player checks each player individually for an artifact or enchantment before creating their Bear token and then destroys all artifacts and enchantments.",
+    "missing": [],
+    "extra": [
+      "1",
+      "least"
+    ]
+  },
+  "Gix's Command": {
+    "reason": "wording",
+    "note": "Each non-targeting optional choice matches \"up to one\" and \"up to two\" on resolution, and \"all creatures\" means the same as \"each creature\".",
+    "missing": [
+      "1",
+      "2",
+      "up"
+    ],
+    "extra": [
+      "may",
+      "permanent",
+      "you"
+    ]
+  },
+  "Hurkyl's Final Meditation": {
+    "reason": "wording",
+    "note": "\"If it isn't your turn\" and \"during turns other than yours\" restrict the cost increase to the same turns.",
+    "missing": [
+      "during",
+      "other"
+    ],
+    "extra": [
+      "not"
+    ]
+  },
+  "Mishra's Command": {
+    "reason": "wording",
+    "note": "\"Target player may discard up to X cards. That player draws that many cards\" performs the same discard and draw count as the Oracle wording.",
+    "missing": [
+      "discarded"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Raze to the Ground": {
+    "reason": "wording",
+    "note": "The mana value is checked before destroy so a regenerated artifact still draws a card, and both branches destroy the target artifact first.",
+    "missing": [
+      "was"
+    ],
+    "extra": [
+      "otherwise",
+      "permanent"
+    ],
+    "order": "destroy, draw -> destroy, draw, destroy"
+  },
+  "Soul Partition": {
+    "reason": "wording",
+    "note": "The two branches of the owner check cover the same exile permission, charging {2} more only when an opponent casts the exiled card.",
+    "missing": [
+      "opponent"
+    ],
+    "extra": [
+      "card",
+      "otherwise",
+      "own",
+      "was",
+      "you"
+    ],
+    "order": "exile, play -> exile, play, play"
+  },
+  "Titania's Command": {
+    "reason": "wording",
+    "note": "The renderer says \"you gain that much life\" for Amount::ThatMany after exiling the target graveyard, which gains 1 life per card exiled.",
+    "missing": [
+      "1",
+      "exiled"
+    ],
+    "extra": [
+      "much"
+    ]
   }
 }
