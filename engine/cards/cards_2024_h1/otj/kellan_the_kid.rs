@@ -71,7 +71,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[Scenario::new(
         "a permanent card's sorcery face is not offered as a permanent spell",
     )
-    .interaction(&[PAIR, ANALYSIS, BEARS])
+    .interaction(&[PAIR, ANALYSIS])
     .battlefield(P0, &[KELLAN, Card::Island, Card::Island])
     .hand(P0, &[PAIR, BEARS])
     .graveyard(P0, &[ANALYSIS])
