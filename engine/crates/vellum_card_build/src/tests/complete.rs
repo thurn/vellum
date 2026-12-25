@@ -178,6 +178,11 @@ fn a_creature_with_no_text_or_only_keywords_is_complete() {
         complete_from_store(&phyrexian, &k).map(|c| c.keywords),
         Some(vec![])
     );
+    let both = card("Hybrid Phyrexian", "Creature — Elf", "{1}{G}{G/U/P}{U}", "");
+    assert_eq!(
+        complete_from_store(&both, &k).map(|c| c.keywords),
+        Some(vec![])
+    );
 }
 
 #[test]

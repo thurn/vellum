@@ -696,6 +696,12 @@ pub enum Rewrite {
     /// [CR 702.44a]: https://yawgatog.com/resources/magic-rules/#R70244a
     /// [CR 702.44b]: https://yawgatog.com/resources/magic-rules/#R70244b
     Sunburst,
+    /// Compleated ([CR 702.150a]): "it instead enters the battlefield with that many loyalty
+    /// counters minus two for each of those mana symbols": the Phyrexian symbols its player paid
+    /// life for as they cast it ([`crate::Ability::compleated`]).
+    ///
+    /// [CR 702.150a]: https://yawgatog.com/resources/magic-rules/#R702150a
+    Compleated,
     /// "As this enters, [take `action`] with any number of [objects `filter` accepts]. It
     /// enters with `per` +1/+1 counters on it for each one": devour sacrifices permanents and
     /// amplify reveals cards from the hand ([`EntryAction`]).

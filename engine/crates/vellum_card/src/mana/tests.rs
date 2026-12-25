@@ -156,9 +156,44 @@ fn mana_refuses_phyrexian_with_another_color() {
 }
 
 #[test]
-#[should_panic(expected = "a mana symbol a cost cannot hold")]
-fn mana_refuses_hybrid_phyrexian() {
-    mana("{G/U/P}");
+#[should_panic(expected = "more hybrid Phyrexian symbols than a cost holds")]
+fn mana_refuses_two_hybrid_phyrexian_symbols() {
+    mana("{G/U/P}{G/U/P}");
+}
+
+#[test]
+#[should_panic(expected = "hybrid symbols of one kind")]
+fn mana_refuses_hybrid_phyrexian_beside_hybrid() {
+    mana("{G/U/P}{W/B}");
+}
+
+/// A hybrid Phyrexian symbol is one symbol of both its colors: {2}{R}{R/G/P}{G} has mana value 5,
+/// and 2 life leaves {2}{R}{G}. Paid with mana, it is an ordinary hybrid symbol.
+#[test]
+fn mana_reads_a_hybrid_phyrexian_symbol() {
+    let cost = mana("{2}{R}{R/G/P}{G}");
+    assert_eq!(cost.symbols, [0, 0, 0, 1, 1, 0]);
+    assert_eq!((cost.phyrexian(), cost.phyrexian_color()), (1, None));
+    assert_eq!((cost.mana_value(), cost.total(0)), (5, 5));
+    assert_eq!(mana("{R/W/P}").color_bits(), 0b01001);
+    assert_eq!(mana("{G/R/P}"), mana("{R/G/P}"));
+    assert_ne!(cost, mana("{2}{R}{R/G}{G}"));
+    assert_eq!(cost.paying_life(0), mana("{2}{R}{R/G}{G}"));
+    assert_eq!(cost.paying_life(1), mana("{2}{R}{G}"));
+    assert_eq!(cost.plus(mana("{1}")).phyrexian(), 1);
+    // Every pair keeps its symbol through the wide payment and back.
+    for pair in 0..10 {
+        let printed = ManaCost {
+            hybrid: super::Hybrid::of_phyrexian_pair(pair),
+            ..mana("{1}{W}{U}")
+        };
+        let wide = printed.try_map_symbols::<u64>().unwrap();
+        assert_eq!(wide.prompt_cost(), printed);
+        assert_eq!(wide.phyrexian(), 1);
+        assert_eq!(wide.paying_life(1).prompt_cost(), mana("{1}{W}{U}"));
+        assert_eq!(wide.paying_life(0).prompt_cost(), printed.paying_life(0));
+        assert_eq!(wide.paying_life(0).phyrexian(), 0);
+    }
 }
 
 #[test]

@@ -1,5 +1,6 @@
 //! Requirements to attack some players ([`Governed::AttacksPlayerIfAble`]), as encore's copies
-//! have: "attacks that opponent this turn if able". Each is one of a creature's requirements to
+//! have: "attacks that opponent this turn if able", or to attack any player: "attacks a player each
+//! combat if able". Each is one of a creature's requirements to
 //! attack ([CR 508.1d]): "If the number of requirements that are being obeyed is fewer than the
 //! maximum possible number of requirements that could be obeyed without disobeying any
 //! restrictions, the declaration of attackers is illegal." It is obeyed only by attacking one
@@ -62,10 +63,13 @@ pub(crate) fn obeyed_by<L: Layout>(
 }
 
 /// The players `players` names for `owner` as "you". The card table accepts only "each
-/// opponent" (`vellum_kernel`'s `rule_changes::combat`).
+/// opponent" and everyone, which "attacks a player" means (`vellum_kernel`'s
+/// `rule_changes::combat`).
 fn named<L: Layout>(s: &State<L>, players: Players, owner: Seat) -> PlayerSet {
     if matches!(players, Players::EachOpponent) {
         s.opponents_of(owner)
+    } else if matches!(players, Players::EachPlayer) {
+        s.players()
     } else {
         PlayerSet::default()
     }

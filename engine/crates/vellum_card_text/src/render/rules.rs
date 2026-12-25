@@ -614,6 +614,9 @@ impl Ctx {
             what @ Governed::BlocksIfAble { .. } => self.blocks_if_able(what),
             // "Those tokens attack each opponent if able", of the players for the creature's
             // owner.
+            Governed::AttacksPlayerIfAble(objects) if who == "each player" => {
+                self.attacks_if_able(objects, "a player each combat")
+            }
             Governed::AttacksPlayerIfAble(objects) => self.attacks_if_able(objects, who),
             Governed::AttacksOthersIfAble(objects) => self.attacks_others(objects, who),
             // Only "goad [objects]" starts it, which says it so ([`Self::goad`]).

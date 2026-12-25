@@ -352,12 +352,21 @@ type Symbols = Vec<(Range<usize>, Option<[u8; 3]>, Part)>;
 type SymbolPart = (char, Option<[u8; 3]>, Part);
 
 /// The glyphs that draw `symbol`, each with its disc's color: one for most symbols, and one for
-/// each half of a hybrid symbol such as "B/R" or "2/W". `None` if the font lacks one of them.
+/// each half of a hybrid symbol such as "B/R", "2/W" or "R/G/P". `None` if the font lacks one of them.
 fn symbol_parts(symbol: &str) -> Option<Vec<SymbolPart>> {
     if symbol == "P" {
         return Some(vec![(mana_code("H")?, None, Part::Pawprint)]);
     }
     let part = |name: &str, part| Some((mana_code(name)?, Some(disc_color(name)), part));
+    // A hybrid Phyrexian symbol such as "R/G/P" is the Phyrexian glyph on each color's disc.
+    if let Some((first, second)) = (symbol.strip_suffix("/P")).and_then(|pair| pair.split_once('/'))
+    {
+        let glyph = mana_code("H")?;
+        return Some(vec![
+            (glyph, Some(disc_color(first)), Part::First),
+            (glyph, Some(disc_color(second)), Part::Second),
+        ]);
+    }
     match symbol.split_once('/').filter(|(_, half)| *half != "P") {
         Some((first, second)) => Some(vec![part(first, Part::First)?, part(second, Part::Second)?]),
         None => Some(vec![part(symbol, Part::Whole)?]),

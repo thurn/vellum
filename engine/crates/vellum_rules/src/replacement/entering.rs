@@ -10,7 +10,7 @@
 //! battlefield asks the life an "unless you pay N life" ability wants ([`life_to_enter`]) and
 //! the kind of value it chooses ([`chosen_to_enter`]) before the move.
 //!
-//! Implements: CR 614.12, CR 702.44a, CR 702.44b
+//! Implements: CR 614.12, CR 702.44a, CR 702.44b, CR 702.150a
 //!
 //! [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
 
@@ -28,7 +28,9 @@ use vellum_kernel::event::EnteringCopy;
 use vellum_kernel::query::Copiable;
 
 use super::{Move, Source, answer, replacements};
-use crate::card::{Ability, AbilityIx, AbilityKind, Replaced, Replacement, Rewrite, Types};
+use crate::card::{
+    Ability, AbilityIx, AbilityKind, ObjectAbility, Replaced, Replacement, Rewrite, Types,
+};
 use crate::continuous::layers;
 use crate::decision::Opt;
 use crate::filter::Evaluate;
@@ -150,6 +152,8 @@ pub(super) fn entering<L: Layout>(
     // Found at the first replacement of entering: most permanents have none.
     let mut lost = None;
     let mut pays_life = false;
+    // The ability by which it enters with fewer loyalty counters, and how many fewer.
+    let mut compleated = None;
     for (ability, n) in face.abilities.iter().zip(0..) {
         let Some(replacement) = ability.replacement() else {
             continue;
@@ -263,6 +267,18 @@ pub(super) fn entering<L: Layout>(
                     entry.enters_with(kind, n)?;
                 }
             }
+            // CR 702.150a: "If this permanent would enter with one or more loyalty counters on it
+            // and the player who cast it chose to pay life for any part of its cost represented by
+            // Phyrexian mana symbols, it instead enters the battlefield with that many loyalty
+            // counters minus two for each of those mana symbols." It is applied to the counters
+            // below. The life is the memo of the spell still in this slot, so a permanent that
+            // nobody cast enters with all of its loyalty.
+            Rewrite::Compleated => {
+                let paid = s.phyrexian_life_paid(slot);
+                if paid > 0 {
+                    compleated = Some((ObjectAbility::own(n), 2 * paid));
+                }
+            }
             Rewrite::Choose(ChosenKind::Anchor, _) => {
                 let word = choose::anchor(s, t, sink, slot, controller, face)?;
                 sink.chosen.push((slot, word))?;
@@ -337,7 +353,9 @@ pub(super) fn entering<L: Layout>(
         entry.enters_with(kind, n)?;
     }
     if super::may_replace_counters(s) {
-        entry = others::counters_entering(s, t, sink, slot, entry, copied, controller)?;
+        entry = others::counters_entering(s, t, sink, slot, entry, copied, controller, compleated)?;
+    } else if let Some((_, fewer)) = compleated {
+        entry.fewer_loyalty(fewer);
     }
     if let Some((values, duration)) = taken {
         sink.copies.push(EnteringCopy {
@@ -442,6 +460,7 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
+            | Rewrite::Compleated
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
             | Rewrite::LookAtHand(_)
@@ -616,6 +635,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
+            | Rewrite::Compleated
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
             | Rewrite::LookAtHand(_)

@@ -1,5 +1,5 @@
 //! Keywords that put counters on a permanent as it enters, and those that count them down in
-//! its controller's upkeep: fading, vanishing, sunburst, bloodthirst and graft.
+//! its controller's upkeep: fading, vanishing, sunburst, compleated, bloodthirst and graft.
 //!
 //! Fading and vanishing are several abilities each, written as consecutive abilities from
 //! separate builders. The first one says the keyword line with its reminder text, and the
@@ -75,6 +75,9 @@ static HAS_PLUS_ONE_COUNTER: Condition = has_counter(CounterKind::PlusOne);
 
 /// Sunburst's replacement (CR 702.44a).
 pub(crate) static SUNBURST: Replacement = Replacement::this_enters(Rewrite::Sunburst);
+
+/// Compleated's replacement (CR 702.150a).
+pub(crate) static COMPLEATED: Replacement = Replacement::this_enters(Rewrite::Compleated);
 
 /// "If it has a [kind] counter on it".
 const fn has_counter(kind: CounterKind) -> Condition {
@@ -218,6 +221,17 @@ impl Ability {
         Ability::replacing(&SUNBURST)
     }
 
+    /// Compleated ([CR 702.150a]): "Compleated is a static ability found on some planeswalker
+    /// cards. Compleated means “If this permanent would enter with one or more loyalty counters
+    /// on it and the player who cast it chose to pay life for any part of its cost represented by
+    /// Phyrexian mana symbols, it instead enters the battlefield with that many loyalty counters
+    /// minus two for each of those mana symbols.”"
+    ///
+    /// [CR 702.150a]: https://yawgatog.com/resources/magic-rules/#R702150a
+    pub const fn compleated() -> Ability {
+        Ability::replacing(&COMPLEATED)
+    }
+
     /// Bloodthirst N ([CR 702.54a]): "Bloodthirst is a static ability. “Bloodthirst N” means
     /// “If an opponent was dealt damage this turn, this permanent enters with N +1/+1 counters
     /// on it.”" Stormblood Berserker, Bloodrage Vampire and Bloodlord of Vaasgoth have it. N
@@ -242,6 +256,9 @@ pub fn counter_keyword(replacement: &Replacement) -> Option<(CounterKeyword, u8)
     if core::ptr::eq(replacement, &raw const SUNBURST) {
         return Some((CounterKeyword::Sunburst, 0));
     }
+    if core::ptr::eq(replacement, &raw const COMPLEATED) {
+        return Some((CounterKeyword::Compleated, 0));
+    }
     [
         (CounterKeyword::Fading, &FADING),
         (CounterKeyword::Vanishing, &VANISHING),
@@ -258,6 +275,7 @@ pub enum CounterKeyword {
     Fading,
     Vanishing,
     Sunburst,
+    Compleated,
     Bloodthirst,
     Graft,
 }

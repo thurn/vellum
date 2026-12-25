@@ -456,6 +456,15 @@ pub enum Memo<L: Layout = Small> {
     /// This card in exile was exiled to pay the cost of a craft ability (see CR 702.167c),
     /// beside the [`Memo::ExiledWith`] that names the permanent.
     CraftMaterial,
+    /// How many of the Phyrexian symbols of this spell's cost its player paid 2 life each for as
+    /// they cast it (see [CR 107.4f]), which compleated reads as the permanent enters
+    /// ([`vellum_card::Rewrite::Compleated`]). Never 0. Written only in a game with such a card
+    /// ([`crate::Capability::Compleated`]). A copy of the spell has none, since nobody cast it
+    /// (see [CR 707.10]).
+    ///
+    /// [CR 107.4f]: https://yawgatog.com/resources/magic-rules/#R1074f
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    PhyrexianLife(u8),
 }
 
 impl<L: Layout> Memo<L> {
@@ -518,7 +527,8 @@ impl<L: Layout> Memo<L> {
             Memo::ColorsSpent(_)
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
-            | Memo::ManaSpentFrom(_, _) => Kinds::MANA_SPENT,
+            | Memo::ManaSpentFrom(_, _)
+            | Memo::PhyrexianLife(_) => Kinds::MANA_SPENT,
             Memo::Drawn => Kinds::DRAWN,
             Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => Kinds::COST_ATTACKED,
         }
@@ -599,7 +609,8 @@ impl<L: Layout> Memo<L> {
             | Memo::CastRank(..)
             | Memo::HeldAsCast(_)
             | Memo::SpellTakenFrom(_)
-            | Memo::SoleTarget(_) => Zone::Stack,
+            | Memo::SoleTarget(_)
+            | Memo::PhyrexianLife(_) => Zone::Stack,
             Memo::Drawn | Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => {
                 Zone::Hand
             }
@@ -714,7 +725,8 @@ impl<L: Layout> Memo<L> {
             | Memo::CombatDamaged(_)
             | Memo::FirstEntry(..)
             | Memo::HeldAsCast(_)
-            | Memo::SpellTakenFrom(_) => false,
+            | Memo::SpellTakenFrom(_)
+            | Memo::PhyrexianLife(_) => false,
         }
     }
 
@@ -780,7 +792,8 @@ impl<L: Layout> Memo<L> {
             | Memo::FirstEntry(..)
             | Memo::HeldAsCast(_)
             | Memo::CrewedByKinds(_)
-            | Memo::SpellTakenFrom(_) => None,
+            | Memo::SpellTakenFrom(_)
+            | Memo::PhyrexianLife(_) => None,
             Memo::Prepared(copy) => copy,
             Memo::ExiledWith(link)
             | Memo::LastChosenBy(link)

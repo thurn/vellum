@@ -137,6 +137,20 @@ impl<L: Layout> State<L> {
             .unwrap_or(0)
     }
 
+    /// How many Phyrexian symbols of the cost of the spell in `slot` its player paid life for as
+    /// they cast it ([`Memo::PhyrexianLife`]); 0 for a copy, which was not cast (see CR 707.10),
+    /// and for an object that is no spell.
+    pub fn phyrexian_life_paid(&self, slot: L::Slot) -> u8 {
+        let paid = |memo| {
+            if let Memo::PhyrexianLife(symbols) = memo {
+                Some(symbols)
+            } else {
+                None
+            }
+        };
+        self.memos.find(Kinds::MANA_SPENT, slot, paid).unwrap_or(0)
+    }
+
     /// Adds `colors`, a bit per color of mana just spent paying for the spell in `slot`, to
     /// those it remembers ([`Memo::ColorsSpent`]): a manual payment spends one mana at a time.
     ///

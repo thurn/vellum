@@ -97,6 +97,7 @@ fn add_entering<L: Layout>(
         entry: m.entry,
         copied: selected_copy(sink, m.slot),
         controller: player,
+        compleated: None,
     };
     let proposal = super::Counters {
         on: m.slot,

@@ -3711,5 +3711,29 @@
     "card": "Keys to the House",
     "scenario": "a locked door is unlocked by the same words",
     "gap": "The exporter names the target by its card, Grand Entryway // Elegant Rotunda, but XMage's test player picks a target by the name the permanent has, and a Room has only the names of its unlocked doors (CR 709.5), so it never finds the Room with one door locked."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lukka, Bound to Ruin",
+    "scenario": "Lukka's hybrid Phyrexian symbol is paid with 2 life",
+    "gap": "Too few lands pay for the cost with mana alone, so Vellum pays its Phyrexian mana with life without asking. Forge asks its own player how to pay, and the harness has no answer to give it, so Forge never puts the spell on the stack. XMage plays this scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nahiri, the Unforgiving",
+    "scenario": "Nahiri's hybrid Phyrexian symbol is paid with 2 life",
+    "gap": "Too few lands pay for the cost with mana alone, so Vellum pays its Phyrexian mana with life without asking. Forge asks its own player how to pay, and the harness has no answer to give it, so Forge never puts the spell on the stack. XMage plays this scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nissa, Ascended Animist",
+    "scenario": "Nissa enters with four fewer loyalty counters for two symbols paid with life",
+    "gap": "Too few lands pay for the cost with mana alone, so Vellum pays its Phyrexian mana with life without asking. Forge asks its own player how to pay, and the harness has no answer to give it, so Forge never puts the spell on the stack. XMage plays this scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vraska, Betrayal's Sting",
+    "scenario": "Vraska enters with two fewer loyalty counters for a symbol paid with life",
+    "gap": "Too few lands pay for the cost with mana alone, so Vellum pays its Phyrexian mana with life without asking. Forge asks its own player how to pay, and the harness has no answer to give it, so Forge never puts the spell on the stack."
   }
 ]

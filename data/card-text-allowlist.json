@@ -2162,5 +2162,45 @@
       "were"
     ],
     "order": "look, exile, play, create, treasure -> exile, look, play, create, treasure"
+  },
+  "Lukka, Bound to Ruin": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"as you activate this ability\". The amount is read as the targets are chosen and the division is announced, which is as the ability is activated.",
+    "missing": [
+      "ability",
+      "activate"
+    ],
+    "extra": [],
+    "order": "deal, activate -> deal"
+  },
+  "Nahiri, the Unforgiving": {
+    "reason": "wording",
+    "note": "A planeswalker's loyalty is the number of loyalty counters on it, which the renderer says in full.",
+    "missing": [],
+    "extra": [
+      "counter"
+    ]
+  },
+  "Nissa, Ascended Animist": {
+    "reason": "wording",
+    "note": "A planeswalker's loyalty is the number of loyalty counters on it, which the renderer says in full.",
+    "missing": [],
+    "extra": [
+      "counter"
+    ]
+  },
+  "Vraska, Betrayal's Sting": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"you\" before \"draw a card\", says that the creature loses all abilities before it says which one it gains, and leaves out that it loses all other card types, which becoming a Treasure artifact alone does. \"Is less than 9\" is \"fewer than nine\".",
+    "missing": [
+      "fewer",
+      "other",
+      "type",
+      "you"
+    ],
+    "extra": [
+      "less"
+    ],
+    "order": "draw, lose 1, proliferate, treasure, sacrifice, add, lose -> draw, lose 1, proliferate, treasure, lose, sacrifice, add"
   }
 }

@@ -107,7 +107,7 @@ fn gained<L: Layout>(
             }
             Change::Plus(more) => (i64::from(more).checked_mul(events.to_i64()))
                 .and_then(|more| life.checked_add(more)),
-            Change::PlusToken(_) => Some(life),
+            Change::Minus(_) | Change::PlusToken(_) => Some(life),
         }
         .ok_or_else(Full::here)?;
     }

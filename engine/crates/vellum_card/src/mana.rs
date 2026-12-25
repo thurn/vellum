@@ -30,6 +30,10 @@ use crate::filter::Filter;
 /// paying 2 life."
 /// So the mana value and the colors read `symbols` as they would of {B}.
 ///
+/// A hybrid Phyrexian symbol, such as {R/G/P}, is held among the hybrid symbols instead
+/// ([`Hybrid::phyrexian_pair`]): "A hybrid Phyrexian mana symbol is both of its component
+/// colors."
+///
 /// [CR 107.4f]: https://yawgatog.com/resources/magic-rules/#R1074f
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub struct ManaCost<N = u8, S: SymbolCount = u8> {
@@ -258,16 +262,16 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
     }
 
     /// How many of its symbols are Phyrexian, from 0 to 3, all of the color
-    /// [`ManaCost::phyrexian_color`] gives.
+    /// [`ManaCost::phyrexian_color`] gives, or one hybrid Phyrexian symbol.
     #[inline]
     pub fn phyrexian(&self) -> u8 {
         self.hybrid.phyrexian()
     }
 
     /// The color of its Phyrexian symbols, by [`ManaColor`] index: the one color among its
-    /// colored symbols. None when it has no Phyrexian symbol.
+    /// colored symbols. None when it has no Phyrexian symbol, or a hybrid one, which has two.
     pub fn phyrexian_color(&self) -> Option<usize> {
-        if self.phyrexian() == 0 {
+        if self.phyrexian() == 0 || self.hybrid.phyrexian_pair().is_some() {
             return None;
         }
         let mut c = 0;
@@ -290,6 +294,11 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
         if let Some(color) = self.phyrexian_color() {
             let n = life.min(self.phyrexian());
             self.symbols[color] -= S::from(n);
+        } else if life > 0
+            && let Some(pair) = self.hybrid.phyrexian_pair()
+        {
+            // The symbol is held among the hybrid ones, not the plain ones.
+            self.hybrid = self.hybrid.without_one(Hybrid::PAIRS[usize::from(pair)]);
         }
         self.hybrid = self.hybrid.with_phyrexian(0);
         self

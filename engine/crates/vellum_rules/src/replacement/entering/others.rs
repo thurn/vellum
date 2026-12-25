@@ -8,7 +8,7 @@ use vellum_card::{Amount, Objects};
 use vellum_kernel::query::Copiable;
 
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, AbilityKind, Replaced, Replacement, Rewrite};
+use crate::card::{Ability, AbilityKind, ObjectAbility, Replaced, Replacement, Rewrite};
 use crate::continuous::layers;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
@@ -186,10 +186,17 @@ pub(super) fn count<L: Layout>(n: u32) -> Result<L::Count, Full> {
 /// double a planeswalker's loyalty, and `XMage` and Forge double a Saga's first lore counter the
 /// same way.
 ///
+/// `compleated` is the ability by which it enters with fewer loyalty counters, and how many: one
+/// more replacement of them, whose place among the others its controller chooses.
+///
 /// [CR 306.5b]: https://yawgatog.com/resources/magic-rules/#R3065b
 /// [CR 715.3a]: https://yawgatog.com/resources/magic-rules/#R7153a
 #[cold]
 #[inline(never)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "what is entering, how, and what of its own changes its counters"
+)]
 pub(super) fn counters_entering<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -198,6 +205,7 @@ pub(super) fn counters_entering<L: Layout>(
     mut entry: Entry<L>,
     copied: Option<Copiable<L>>,
     controller: Seat,
+    compleated: Option<(ObjectAbility, u8)>,
 ) -> Result<Entry<L>, Full> {
     entry = others_entering(s, t, slot, entry, copied, controller)?;
     // The player who would choose the order of an effect that taps it and one that untaps it
@@ -213,6 +221,7 @@ pub(super) fn counters_entering<L: Layout>(
         entry,
         copied,
         controller,
+        compleated,
     };
     if let Some((kind, amount)) = entry.counters {
         let proposal = super::super::Counters {

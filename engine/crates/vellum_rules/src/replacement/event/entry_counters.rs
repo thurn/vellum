@@ -34,6 +34,19 @@ impl<L: Layout> Entry<L> {
         }
         Err(Full::here())
     }
+
+    /// Takes `fewer` loyalty counters from those the permanent enters with, and none below zero:
+    /// compleated's "that many loyalty counters minus two for each of those mana symbols" (see
+    /// CR 702.150a). One left with none is put into its owner's graveyard by the state-based
+    /// actions (see CR 704.5i).
+    #[cold]
+    pub(crate) fn fewer_loyalty(&mut self, fewer: u8) {
+        for place in std::iter::once(&mut self.counters).chain(&mut self.additional) {
+            if let Some((CounterKind::Loyalty, n)) = place {
+                *n = n.saturating_sub(L::Count::from(fewer));
+            }
+        }
+    }
 }
 
 /// Puts the counters of [`Entry::additional`] on a permanent that just arrived.

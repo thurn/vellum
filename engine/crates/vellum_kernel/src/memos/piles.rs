@@ -102,6 +102,7 @@ impl<L: Layout> State<L> {
                 | Memo::CastRank(..)
                 | Memo::HeldAsCast(_)
                 | Memo::SpellTakenFrom(_)
+                | Memo::PhyrexianLife(_)
                 | Memo::FirstCast(..)
                 | Memo::FirstEntry(..)
                 | Memo::ModeChosenThisTurn { .. }
