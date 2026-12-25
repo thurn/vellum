@@ -54,6 +54,7 @@ was not found and fixed in the same session. Newest first.
   (`XTargets` in `engine/crates/vellum_rules/src/casting/targets/x.rs`), and
   activated abilities now use the same search. Guard: the scenario "Rydia
   returns a Saga when only a larger X has a target".
+
 - An ability that counts unspent mana ("as long as you have six or more unspent
   mana") made the layer results stale as each mana was added, and marking that
   mana as made by a Cave then read the source's subtypes from them, which
