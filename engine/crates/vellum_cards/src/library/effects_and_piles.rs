@@ -41,9 +41,21 @@ const EXCESS: &[Scenario] =
             ]),
     ];
 
-const COUNTED: &[Scenario] = &[
-    Scenario::new("The Ring Goes South reveals until it has a land for each legendary creature")
-        .battlefield(P0, &[names::FOREST, names::FOREST, names::FOREST, names::FOREST, HOUND])
+const COUNTED: &[Scenario] =
+    &[
+        Scenario::new(
+            "The Ring Goes South reveals until it has a land for each legendary creature",
+        )
+        .battlefield(
+            P0,
+            &[
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                HOUND,
+            ],
+        )
         .hand(P0, &[SOUTH])
         .library(P0, &[BEARS, names::ISLAND, GIANT, names::SWAMP])
         .actions(&[
@@ -54,7 +66,7 @@ const COUNTED: &[Scenario] = &[
             ME.controls(names::SWAMP, 0),
             ME.library_top(&[GIANT, names::SWAMP]),
         ]),
-];
+    ];
 
 const UNDER_YOURS: &[Scenario] = &[
     // The Ring Goes South tempts, and Sméagol is its player's only legendary creature.
@@ -62,7 +74,13 @@ const UNDER_YOURS: &[Scenario] = &[
         .interaction(&[SOUTH])
         .battlefield(
             P0,
-            &[SMEAGOL, names::FOREST, names::FOREST, names::FOREST, names::FOREST],
+            &[
+                SMEAGOL,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+            ],
         )
         .hand(P0, &[SOUTH])
         .library(P0, &[names::SWAMP])
@@ -78,64 +96,66 @@ const UNDER_YOURS: &[Scenario] = &[
         ]),
 ];
 
-const SEPARATED: &[Scenario] = &[
-    Scenario::new("Sauron's Ransom puts the pile you choose of an opponent's two into your hand")
-        .interaction(&[BOLT])
-        .battlefield(P0, &[names::ISLAND, names::SWAMP, names::SWAMP])
-        .hand(P0, &[RANSOM])
-        .library(P0, &[BEARS, GIANT, names::ISLAND, BOLT, names::SWAMP])
-        .actions(&[
-            ME.casts(RANSOM),
-            Resolve,
-            THEM.picks_up_to(BEARS),
-            THEM.done_picking(),
-            takes_face_down(ME),
-            ME.has(Zone::Hand, BEARS, 1),
-            ME.has_cards(Zone::Hand, 1),
-            ME.has(Zone::Graveyard, GIANT, 1),
-            ME.has(Zone::Graveyard, BOLT, 1),
-            ME.has(Zone::Graveyard, names::ISLAND, 1),
-            ME.library_top(&[names::SWAMP]),
-        ]),
-];
+const SEPARATED: &[Scenario] = &[Scenario::new(
+    "Sauron's Ransom puts the pile you choose of an opponent's two into your hand",
+)
+.interaction(&[BOLT])
+.battlefield(P0, &[names::ISLAND, names::SWAMP, names::SWAMP])
+.hand(P0, &[RANSOM])
+.library(P0, &[BEARS, GIANT, names::ISLAND, BOLT, names::SWAMP])
+.actions(&[
+    ME.casts(RANSOM),
+    Resolve,
+    THEM.picks_up_to(BEARS),
+    THEM.done_picking(),
+    takes_face_down(ME),
+    ME.has(Zone::Hand, BEARS, 1),
+    ME.has_cards(Zone::Hand, 1),
+    ME.has(Zone::Graveyard, GIANT, 1),
+    ME.has(Zone::Graveyard, BOLT, 1),
+    ME.has(Zone::Graveyard, names::ISLAND, 1),
+    ME.library_top(&[names::SWAMP]),
+])];
 
-const LANDS_TAPPED: &[Scenario] = &[
-    Scenario::new("Hew the Entwood puts the artifacts in untapped and the lands tapped")
-        .interaction(&[names::SOL_RING])
-        .battlefield(P0, &[names::MOUNTAIN; 5])
-        .hand(P0, &[HEW])
-        .library(P0, &[names::SOL_RING, names::FOREST, BEARS, names::ISLAND])
-        .actions(&[
-            ME.casts(HEW),
-            Resolve,
-            ME.picks_up_to(names::MOUNTAIN),
-            ME.picks_up_to(names::MOUNTAIN),
-            ME.picks_up_to(names::MOUNTAIN),
-            ME.done_picking(),
-            ME.picks_up_to(names::SOL_RING),
-            ME.picks_up_to(names::FOREST),
-            ME.controls(names::SOL_RING, 1),
-            ME.tapped(names::SOL_RING, 0),
-            ME.tapped(names::FOREST, 1),
-            ME.controls(names::MOUNTAIN, 2),
-            ME.library_top(&[names::ISLAND, BEARS]),
-        ]),
-];
+const LANDS_TAPPED: &[Scenario] =
+    &[
+        Scenario::new("Hew the Entwood puts the artifacts in untapped and the lands tapped")
+            .interaction(&[names::SOL_RING])
+            .battlefield(P0, &[names::MOUNTAIN; 5])
+            .hand(P0, &[HEW])
+            .library(P0, &[names::SOL_RING, names::FOREST, BEARS, names::ISLAND])
+            .actions(&[
+                ME.casts(HEW),
+                Resolve,
+                ME.picks_up_to(names::MOUNTAIN),
+                ME.picks_up_to(names::MOUNTAIN),
+                ME.picks_up_to(names::MOUNTAIN),
+                ME.done_picking(),
+                ME.picks_up_to(names::SOL_RING),
+                ME.picks_up_to(names::FOREST),
+                ME.controls(names::SOL_RING, 1),
+                ME.tapped(names::SOL_RING, 0),
+                ME.tapped(names::FOREST, 1),
+                ME.controls(names::MOUNTAIN, 2),
+                ME.library_top(&[names::ISLAND, BEARS]),
+            ]),
+    ];
 
 /// Riders of the Mark has 4 toughness, read once it is back in its owner's hand.
-const LAST_TOUGHNESS: &[Scenario] = &[
-    Scenario::new("Riders of the Mark returns and leaves a Soldier for each toughness it had")
-        .battlefield(P0, &[RIDERS])
-        .actions(&[
-            advance_to(1, TurnStep::BeginningOfCombat),
-            ME.passes(),
-            ME.attacks_with(RIDERS),
-            advance_to(1, TurnStep::End),
-            Resolve,
-            ME.has(Zone::Hand, RIDERS, 1),
-            ME.controls(SOLDIER, 4),
-        ]),
-];
+const LAST_TOUGHNESS: &[Scenario] =
+    &[
+        Scenario::new("Riders of the Mark returns and leaves a Soldier for each toughness it had")
+            .battlefield(P0, &[RIDERS])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(RIDERS),
+                advance_to(1, TurnStep::End),
+                Resolve,
+                ME.has(Zone::Hand, RIDERS, 1),
+                ME.controls(SOLDIER, 4),
+            ]),
+    ];
 
 /// The scenarios of the cards whose clauses these are.
 pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[

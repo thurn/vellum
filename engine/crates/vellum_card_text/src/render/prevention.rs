@@ -28,7 +28,10 @@ impl Ctx {
             format!("{} deals {n} damage to {to}", self.this_word())
         } else {
             let x = self.amount(amount);
-            format!("{} deals X damage to {to}, where X is {x}", self.this_word())
+            format!(
+                "{} deals X damage to {to}, where X is {x}",
+                self.this_word()
+            )
         };
         vec![
             dealt,

@@ -8,9 +8,9 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{Bitboard, OneGain, Outcome, Recipient, Run, excess, note_hit, parts};
 use crate::continuous::layers;
-use crate::state::ObjectRef;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
+use crate::state::ObjectRef;
 
 /// The scratch list of [`instruction`] holds this many recipients in `Small` and grows in
 /// `Large`.

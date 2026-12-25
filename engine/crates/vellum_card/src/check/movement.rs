@@ -385,15 +385,9 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         _ if library.is_some() => Err(Malformed::Dig),
         // The two piles are all the cards, and only the graveyard is built for the other one.
         (
-            Taken::FaceDownPile { .. }
-            | Taken::RevealedPiles { .. }
-            | Taken::SeparatedBy { .. },
+            Taken::FaceDownPile { .. } | Taken::RevealedPiles { .. } | Taken::SeparatedBy { .. },
             rest,
-        )
-            if *top > 0 || !matches!(rest, LibraryRest::Graveyard) =>
-        {
-            Err(Malformed::Dig)
-        }
+        ) if *top > 0 || !matches!(rest, LibraryRest::Graveyard) => Err(Malformed::Dig),
         (
             Taken::ChooseThen(
                 Choose {

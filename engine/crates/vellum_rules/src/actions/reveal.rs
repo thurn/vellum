@@ -3,8 +3,8 @@
 //! Implements: none. Delegates revealing a card to the kernel's knowledge store.
 
 use crate::bitboard::Bitboard;
-use crate::continuous::layers;
 use crate::card::{Prompt, Purpose, Stop};
+use crate::continuous::layers;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -15,7 +15,7 @@ use crate::state::Zone;
 use crate::table::Capability;
 use crate::zones;
 use crate::zones::library;
-use vellum_card::{Amount, PutTo, Filter, Objects, Players, Revealed, prompt};
+use vellum_card::{Amount, Filter, Objects, Players, PutTo, Revealed, prompt};
 
 /// Reveals a card to every player
 /// (see [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a card,

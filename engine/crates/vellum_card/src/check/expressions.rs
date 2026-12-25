@@ -1,7 +1,7 @@
 //! Validate player and amount expressions against the ability that uses them.
 
-use crate::ids::ZoneSet;
 use crate::effect::{Amount, Comparison, Objects, Players};
+use crate::ids::ZoneSet;
 use crate::target::TargetKind;
 use crate::trigger::{Act, Acts, Subject, Trigger, TriggerEvent};
 
