@@ -1783,5 +1783,33 @@
     "scenario": "Counters put on two other Heroes at once create one Wall",
     "cr": "CR 603.2c (https://yawgatog.com/resources/magic-rules/#R6032c): \"An ability triggers only once each time its trigger event occurs. However, it can trigger repeatedly if one event contains multiple occurrences.\"",
     "reason": "XMage's ability checks each permanent's counters-added event separately, so counters put on two Heroes at once trigger it twice. The card says \"on one or more other Heroes\", which is one event however many Heroes get counters."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Restless Anchorage",
+    "scenario": "generated 38: become a creature type after having another on the battlefield",
+    "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
+    "reason": "Restless Anchorage says it is still a land, so a creature type it already had stays beside Elemental. XMage replaces it with Elemental."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Restless Reef",
+    "scenario": "generated 42: become a creature type after having another on the battlefield",
+    "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
+    "reason": "Restless Reef says it is still a land, so a creature type it already had stays beside Elemental. XMage replaces it with Elemental."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Restless Ridgeline",
+    "scenario": "generated 44: become a creature type after having another on the battlefield",
+    "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
+    "reason": "Restless Ridgeline says it is still a land, so a creature type it already had stays beside Elemental. XMage replaces it with Elemental."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Restless Vents",
+    "scenario": "generated 42: become a creature type after having another on the battlefield",
+    "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
+    "reason": "Restless Vents says it is still a land, so a creature type it already had stays beside Elemental. XMage replaces it with Elemental."
   }
 ]
