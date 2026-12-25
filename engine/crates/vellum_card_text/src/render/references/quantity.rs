@@ -21,6 +21,7 @@ impl Ctx {
         match amount {
             Amount::Fixed(n) => format!("{n} {unit}"),
             Amount::X => format!("X {unit}"),
+            Amount::Times(2, &Amount::X) => format!("twice X {unit}"),
             Amount::ThatMany | Amount::Carried => format!("that much {unit}"),
             Amount::Count(objects) => {
                 format!("1 {unit} for each {}", self.one_of_counted(*objects))

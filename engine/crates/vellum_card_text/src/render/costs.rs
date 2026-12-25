@@ -40,6 +40,10 @@ impl Ctx {
             format!("{{1}} for each {}", self.one_of_counted(*objects))
         } else if let Amount::Times(n, Amount::Count(objects)) = amount {
             format!("{{{n}}} for each {}", self.one_of_counted(**objects))
+        } else if let Amount::Greatest(..) = amount {
+            // Repulsive Mutation's "mana equal to the greatest power among creatures you
+            // control": the spell has an X of its own.
+            format!("mana equal to {}", self.amount(amount))
         } else {
             format!("{{X}}, where X is {}", self.amount(amount))
         }

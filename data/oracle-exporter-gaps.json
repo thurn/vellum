@@ -3271,5 +3271,17 @@
     "card": "Thousand Moons Smithy",
     "scenario": "Five artifacts and creatures tapped turn the Smithy into the Barracks",
     "gap": "Forge pays \"you may tap five untapped artifacts and/or creatures\" as the cost of the triggered ability itself, and its AI decides that without asking the harness, which scripts a tap cost only where Forge asks whether to pay it as an effect resolves. XMage plays the scenario and agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Worldsoul's Rage",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage chooses the lands as a target that is not a target in the rules, and the exporter sends no answer to it ('Missing TARGET def')."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Worldsoul's Rage",
+    "scenario": "generated 65: cast with X = 1 at a creature from hand",
+    "gap": "XMage chooses the lands as a target that is not a target in the rules, and the exporter sends no answer to it ('Missing TARGET def')."
   }
 ]

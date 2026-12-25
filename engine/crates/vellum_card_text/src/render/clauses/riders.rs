@@ -5,8 +5,10 @@
 use super::super::Ctx;
 use super::super::conditions::without_you;
 use super::super::filters::Kind;
+use super::super::words::with_article;
 use crate::Zone;
-use crate::effect::{Effect, Objects, Players, PutOnto};
+use crate::counter::CounterKind;
+use crate::effect::{Amount, Effect, Objects, PickLimit, Players, PutOnto};
 
 impl Ctx {
     /// "You may sacrifice a creature that saddled it this turn": one permanent chosen and
@@ -41,6 +43,95 @@ impl Ctx {
             c.sacrificed = (one.split(" that ").next()).map(str::to_owned);
             noun.indefinite(Kind::Permanent)
         }))
+    }
+
+    /// Sumala Sentry's "put a +1/+1 counter on it and a +1/+1 counter on this creature": one
+    /// counter each on what the trigger is about and on the source.
+    pub(super) fn counter_on_it_and_this(
+        &mut self,
+        first: &Effect,
+        second: &Effect,
+    ) -> Option<String> {
+        let (
+            &Effect::AddCounters {
+                objects: Objects::TriggeredOn,
+                kind,
+                count: Amount::Fixed(1),
+            },
+            &Effect::AddCounters {
+                objects: Objects::This,
+                kind: other,
+                count: Amount::Fixed(1),
+            },
+        ) = (first, second)
+        else {
+            return None;
+        };
+        let one = |kind: CounterKind| format!("{} counter", with_article(kind.name()));
+        let this = self.objects(Objects::This);
+        Some(format!(
+            "put {} on it and {} on {this}",
+            one(kind),
+            one(other)
+        ))
+    }
+
+    /// Worldsoul's Rage's "put up to X land cards from your hand and/or graveyard onto the
+    /// battlefield tapped": one choice over both zones, whose cards are then only moved.
+    pub(super) fn put_up_to_from_hand_or_graveyard(
+        &mut self,
+        choose: &Effect,
+        put: &Effect,
+    ) -> Option<String> {
+        let (
+            &Effect::ChooseCards {
+                player: Players::You,
+                among: Objects::And(hand, buried),
+                count,
+                limit: PickLimit::UpTo,
+                ..
+            },
+            &Effect::PutOntoBattlefield(&PutOnto {
+                objects: Objects::Those,
+                under: Some(Players::You) | None,
+                tapped,
+                linked: false,
+                attacking: None,
+                attacking_if: None,
+                counters: &[],
+                changed: &[],
+            }),
+        ) = (choose, put)
+        else {
+            return None;
+        };
+        let (
+            &Objects::InZoneOf {
+                zone: Zone::Hand,
+                players: &Players::You,
+                filter,
+            },
+            &Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                players: &Players::You,
+                filter: same,
+            },
+        ) = (hand, buried)
+        else {
+            return None;
+        };
+        if filter != same {
+            return None;
+        }
+        let kind = Kind::Card(None);
+        let cards = self.noun(filter, kind).plural(kind);
+        let count = self.count_of(count, "one", "");
+        let count = count.trim_end();
+        let tapped = if tapped { " tapped" } else { "" };
+        self.plural = true;
+        Some(format!(
+            "put up to {count} {cards} from your hand and/or graveyard onto the battlefield{tapped}"
+        ))
     }
 
     /// "Draw X cards, then put up to X land cards from your hand onto the battlefield tapped, where

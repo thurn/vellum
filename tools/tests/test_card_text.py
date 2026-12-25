@@ -438,6 +438,14 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
             "Destroy it if its power is exactly 20.",
             "Destroy it if its power is 20.",
         ),
+        (
+            "Whenever a face-down permanent you control is turned face up, draw a card.",
+            "Whenever a permanent you control is turned face up, draw a card.",
+        ),
+        (
+            "If excess damage was dealt to that creature this way, investigate.",
+            "If that creature is dealt excess damage this way, investigate.",
+        ),
     ],
 )
 def test_phrases_that_oracle_text_uses_for_one_another(

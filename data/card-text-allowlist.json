@@ -1953,5 +1953,12 @@
     "diff": [
       "Tolsimir, Midnight's Light: whenever a Wolf you control attacks , if ~ attacked this combat , target creature an opponent controls blocks that [-Wolf-] {+creature+} this combat if able ."
     ]
+  },
+  "Sumala Sentry": {
+    "reason": "wording",
+    "note": "Only a face-down permanent can be turned face up, so leaving out \"face-down\" changes nothing.",
+    "diff": [
+      "Sumala Sentry: whenever a [-face-down-] permanent you control is turned face up , put a +1/+1 counter on it and a +1/+1 counter on ~ ."
+    ]
   }
 }

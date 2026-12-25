@@ -12,6 +12,7 @@ use crate::continuous::{DamageMatch, Duration, Replaced, Replacement, Rewrite};
 use crate::effect::{Amount, DividedTotal, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::filter::Filter;
 use crate::index::AbilityIx;
+use crate::trigger::TriggerEvent;
 
 impl Ctx {
     /// "This creature deals 3 damage to any target", or "deals 2 damage divided as you choose
@@ -77,9 +78,16 @@ impl Ctx {
                 noun.singular(Kind::Permanent)
             )];
         }
-        let to = if let Recipients::Permanents(
-            objects @ (Objects::All { .. } | Objects::Target(_)),
-        ) = to
+        // Vengeful Tracker's "whenever an opponent sacrifices an artifact, this creature
+        // deals 2 damage to them": who controlled it is who sacrificed it (see CR 701.21a).
+        let sacrificer = to == Recipients::Players(Players::ControllerOf(Objects::TriggeredOn))
+            && self
+                .trigger
+                .is_some_and(|trigger| trigger.event == TriggerEvent::Sacrifices);
+        let to = if sacrificer {
+            "them".to_owned()
+        } else if let Recipients::Permanents(objects @ (Objects::All { .. } | Objects::Target(_))) =
+            to
         {
             self.each_of(objects)
         } else if to == Recipients::Permanents(Objects::This) {

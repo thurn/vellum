@@ -2,10 +2,11 @@
 
 use super::super::Ctx;
 use super::super::filters::names_noncreatures;
-use super::super::words::number;
+use super::super::words::{number, plural};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Objects, Players};
 use crate::trigger::Subject;
+use crate::{Filter, Zone};
 
 impl Ctx {
     /// "Put a +1/+1 counter on target creature", or with `on` false, "remove two charge
@@ -22,7 +23,10 @@ impl Ctx {
         }
         let name = kind.name();
         let mut each = String::new();
-        let counters = if let Some((n, one)) = self.counters_beyond_the_first(count) {
+        let counters = if let Some(total) = self.two_zone_total(count) {
+            self.x_is = Some(total);
+            format!("X {name} counters")
+        } else if let Some((n, one)) = self.counters_beyond_the_first(count) {
             // "A +1/+1 counter on it for each other Zombie ...": what is counted comes last.
             each = format!(" for each {one}");
             match n {
@@ -65,6 +69,42 @@ impl Ctx {
             _ => format!("{counters} {on_what}"),
         };
         vec![self.clause(Players::You, verb, |_| rest.clone())]
+    }
+
+    /// Slime Against Humanity's "two plus the total number of cards you own in exile and in
+    /// your graveyard that are Oozes or are named ~": a number plus the counts of one
+    /// subtype or name among your cards in those two zones.
+    fn two_zone_total(&mut self, amount: Amount) -> Option<String> {
+        let Amount::Plus(n, &Amount::Sum(&Amount::Count(exiled), &Amount::Count(buried))) = amount
+        else {
+            return None;
+        };
+        let (
+            Objects::All {
+                zone: Zone::Exile,
+                filter: Filter::All(&[Filter::Owned(&Players::You), first]),
+            },
+            Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                players: &Players::You,
+                filter: second,
+            },
+        ) = (*exiled, *buried)
+        else {
+            return None;
+        };
+        let Filter::AnyOf(&[Filter::SubtypeWord(word), Filter::Named(name)]) = first else {
+            return None;
+        };
+        let subtype = word.read(&self.words);
+        (first == second).then(|| {
+            format!(
+                "{} plus the total number of cards you own in exile and in your graveyard that \
+                 are {} or are named {name}",
+                number(n),
+                plural(subtype.name())
+            )
+        })
     }
 
     /// "For each creature you control with power greater than that creature's base power, put a

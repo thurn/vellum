@@ -64,6 +64,17 @@ PHRASES: list[tuple[str, str]] = [
     ),
     # Damage and losses to all of a player's opponents.
     (r"\beach of your opponents\b", "each opponent"),
+    # Only a face-down permanent can be turned face up (Sumala Sentry says it, Secret Plans
+    # doesn't).
+    (
+        r"\bwhenever a face-down permanent you control is turned face up\b",
+        "whenever a permanent you control is turned face up",
+    ),
+    # Excess damage "was dealt to that creature" or the creature "is dealt" it.
+    (
+        r"\bif excess damage was dealt to that creature this way\b",
+        "if that creature is dealt excess damage this way",
+    ),
     # A type added to what was just returned: "it's a Spirit" or "it becomes a Spirit".
     (
         r"(\bcounter on it\. )it's (an? \w+ in addition to its other types)\b",
