@@ -31,6 +31,8 @@ was not found and fixed in the same session. Newest first.
   which the oracles play too.
 - **An exhaust mana ability paid for spells again and again.** A player who chose
   each mana source by hand could tap a permanent for "Exhaust — {T}: Add
+- **An exhaust mana ability paid for spells again and again.** A player who
+  chose each mana source by hand could tap a permanent for "Exhaust — {T}: Add
   {W}{W}{W}", untap it and do so again, though it says "Activate only once". Two
   parts of the solver activate the ability a player names, and only the one for
   abilities with a price or a counted product records the use. `pays_extra` in
