@@ -2173,5 +2173,13 @@
     ],
     "extra": [],
     "order": "deal, deal, scry 1, exile -> deal, deal, exile, scry 1"
+  },
+  "Isildur's Fateful Strike": {
+    "reason": "wording",
+    "note": "The renderer splits \"they exile cards from their hand equal to the difference\" into the choice of that many cards among the hand and their exile, which one player does with nothing between the two.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
   }
 }

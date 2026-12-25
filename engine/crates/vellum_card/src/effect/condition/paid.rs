@@ -30,6 +30,9 @@ impl Condition {
                 Some(players) => players.names_paid(),
                 None => false,
             },
+            Condition::AttackedPlayerThisTurn { attacker, defender } => {
+                attacker.names_paid() || defender.names_paid()
+            }
             Condition::DrewInDrawStep(players)
             | Condition::BentAll(players)
             | Condition::FaceDownPlay(players)

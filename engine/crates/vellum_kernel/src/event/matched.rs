@@ -302,6 +302,14 @@ pub enum MatchedEvent<L: Layout> {
         saga: ObjectRef<L>,
         controller: Seat,
     },
+    /// `object` phased in (see [CR 702.26c]): only from the rules, in a game where something
+    /// listens for it. It is no zone change (see [CR 702.26d]).
+    ///
+    /// [CR 702.26c]: https://yawgatog.com/resources/magic-rules/#R70226c
+    /// [CR 702.26d]: https://yawgatog.com/resources/magic-rules/#R70226d
+    PhasesIn {
+        object: ObjectRef<L>,
+    },
 }
 
 impl<L: Layout> MatchedEvent<L> {
@@ -355,6 +363,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::UntappedInStep { .. } => EventKind::UntappedInStep,
             Self::BecomesPlotted { .. } => EventKind::BecomesPlotted,
             Self::FinalSagaChapter { .. } => EventKind::FinalSagaChapter,
+            Self::PhasesIn { .. } => EventKind::PhasesIn,
         }
     }
 }

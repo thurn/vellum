@@ -71,7 +71,9 @@ impl Ctx {
         player: Option<Players>,
     ) -> Vec<String> {
         let mut clauses = self.granted_trigger(ability);
-        if let Some(player) = player {
+        // "Choose an opponent. At the beginning of that player's next end step, ...": the
+        // instruction before chose them.
+        if let Some(player) = player.filter(|&player| player != Players::Chosen) {
             clauses.insert(0, format!("choose {}", self.player(player)));
         }
         clauses

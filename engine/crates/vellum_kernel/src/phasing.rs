@@ -61,8 +61,8 @@ impl<L: Layout> State<L> {
     /// (see [CR 702.26g]): "When a permanent phases out, any Auras, Equipment, or Fortifications
     /// attached to that permanent phase out at the same time. This alternate way of phasing out
     /// is known as phasing out “indirectly.”" Each is removed from combat (see [CR 702.26b]): "A
-    /// permanent that phases out is removed from combat." No event: nothing triggers on phasing
-    /// (see CR 702.26d).
+    /// permanent that phases out is removed from combat." No event: no card
+    /// asks for a permanent phasing out, and it is no zone change (see CR 702.26d).
     ///
     /// Each permanent that phases out directly remembers who controlled it if that is not its
     /// base controller ([`Memo::PhasedOutUnder`]), since that player's untap step phases it in
@@ -170,7 +170,9 @@ impl<L: Layout> State<L> {
     /// in attached to the object or player it was attached to when it phased out, if that object
     /// is still in the same zone or that player is still in the game. If not, that Aura,
     /// Equipment, or Fortification phases in unattached." One whose object left the battlefield
-    /// was unattached as it left. No event (see CR 702.26d).
+    /// was unattached as it left. No zone change
+    /// happens (see CR 702.26d): the rules raise [`crate::event::MatchedEvent::PhasesIn`] for a card
+    /// that asks for it.
     ///
     /// [CR 702.26c]: https://yawgatog.com/resources/magic-rules/#R70226c
     /// [CR 702.26i]: https://yawgatog.com/resources/magic-rules/#R70226i

@@ -1,6 +1,6 @@
 //! The step at which a delayed triggered ability an opening created can next trigger.
 
-use vellum_card::{CardDef, TriggerEvent};
+use vellum_card::{CardDef, Players, TriggerEvent};
 use vellum_engine::{TurnStep, filter::is_for};
 use vellum_scenario::Live;
 
@@ -35,7 +35,14 @@ pub(in crate::derive) fn next_delayed_step(live: &Live, def: &CardDef) -> Option
                 }
                 _ => false,
             };
-            let matches_player = |player| is_for(&trigger.whose, player, of.controller.seat());
+            // "That player's next end step" is about the player the ability carries.
+            let matches_player = |player| {
+                if trigger.whose == Players::ThatPlayer {
+                    player == pending.info.player()
+                } else {
+                    is_for(&trigger.whose, player, of.controller.seat())
+                }
+            };
             if pending.turn.is_none_or(|due| due.get() == turn.number())
                 && matches_player(turn.active())
                 && let Some((step, _)) = state

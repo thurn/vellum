@@ -84,8 +84,9 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
-    /// Notes that `player` attacked each of `attacked`, or a planeswalker they control, by
-    /// declaring attackers ([`Count::AttackedPlayers`]). Nothing, in a game no card of which asks
+    /// Notes that `player` attacked each of `attacked` by declaring attackers, in `count`:
+    /// [`Count::AttackedPlayers`], where an attack on a planeswalker is one on its controller, or
+    /// [`Count::AttackedPlayersThemselves`]. Nothing, in a game no card of which asks
     /// ([`GameTable::tally_place`]).
     ///
     /// # Errors
@@ -94,6 +95,7 @@ impl<L: Layout> State<L> {
     pub fn note_attacked_players(
         &mut self,
         t: &GameTable,
+        count: Count,
         player: Seat,
         attacked: PlayerSet,
     ) -> Result<(), Full> {
@@ -102,7 +104,7 @@ impl<L: Layout> State<L> {
             seats |= kind_bit(seat.index()).ok_or(Full::here())?;
         }
         let seats = L::Count::try_from_i64(seats).ok_or(Full::here())?;
-        self.note_kinds(t, Count::AttackedPlayers, None, player, seats, false)?;
+        self.note_kinds(t, count, None, player, seats, false)?;
         Ok(())
     }
 
@@ -114,6 +116,14 @@ impl<L: Layout> State<L> {
             let attacked = self.counted(t, Count::AttackedPlayers, Span::ThisTurn, player);
             attacked.to_i64() & bit != 0
         })
+    }
+
+    /// Whether `player` attacked `defender` themselves this turn, and not only a planeswalker of
+    /// theirs ([`State::note_attacked_players`]). False, in a game no card of which asks.
+    pub fn attacked_player(&self, t: &GameTable, player: Seat, defender: Seat) -> bool {
+        let bit = kind_bit(defender.index()).unwrap_or(0);
+        let attacked = self.counted(t, Count::AttackedPlayersThemselves, Span::ThisTurn, player);
+        attacked.to_i64() & bit != 0
     }
 
     /// Notes which of the kinds of source a card of the game asks about

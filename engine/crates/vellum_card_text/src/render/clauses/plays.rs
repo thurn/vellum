@@ -20,6 +20,10 @@ impl Ctx {
         // "Until end of turn, whenever you play a land or cast a spell this way": a card that the
         // effect before let the player play.
         if matches!(trigger.subject, crate::Subject::Carried(_)) {
+            // Of one card, once: "When you play a card this way".
+            if trigger.until.is_none() {
+                return format!("when {play} a card this way");
+            }
             return format!("until end of turn, whenever {play} a land or cast a spell this way");
         }
         let whenever_cast = self.cast_trigger_text(trigger, cast, None);

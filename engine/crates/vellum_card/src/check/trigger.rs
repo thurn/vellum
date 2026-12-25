@@ -371,7 +371,17 @@ const fn measured_damage(event: TriggerEvent) -> Checked {
     Ok(())
 }
 
-/// Whether `ability` of `face` is a delayed ability with a duration, which
+/// Whether `trigger` waits for "that player's next [step]"
+/// ([`crate::effect::build::delay_about`]), which happens once and needs no duration.
+const fn next_step_of_theirs(trigger: &crate::Trigger) -> bool {
+    matches!(trigger.event, TriggerEvent::Step(_))
+        && !trigger.next_turn
+        && !trigger.exact_turn
+        && !trigger.this_turn
+}
+
+/// Whether `ability` of `face` is a delayed ability with a duration, or one for the next step of
+/// a player ([`next_step_of_theirs`]), which
 /// [`crate::Effect::GrantTrigger`] gives a player: one of the face's own, written with
 /// [`crate::Trigger::until`]. It is about a player the instruction names exactly when its
 /// trigger says "that player" (`about_a_player`), of damage dealt to a player: the matcher of
@@ -385,9 +395,10 @@ pub(super) const fn granted(
         && matches!(
             face.abilities[ability.index()].trigger(),
             Some(t) if t.delayed
-                && t.until.is_some()
+                && (t.until.is_some() || (about_a_player && next_step_of_theirs(t)))
                 && about_a_player == matches!(t.whose, crate::Players::ThatPlayer)
                 && (!about_a_player
+                    || t.until.is_none()
                     || matches!(
                         t.event,
                         TriggerEvent::DealsDamage {

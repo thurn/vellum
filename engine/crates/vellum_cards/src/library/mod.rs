@@ -115,6 +115,7 @@ pub mod lasting_counters;
 pub mod lasting_replacements;
 pub mod layer_amounts;
 pub mod layer_conditions;
+mod legendary_spells;
 #[expect(
     clippy::module_inception,
     reason = "the rules library's module for a library, CR 401"
@@ -150,6 +151,7 @@ pub mod paid;
 pub mod paid_instead;
 pub mod pawprints;
 pub mod permanent_statics;
+mod phasing_in;
 pub mod piles;
 pub mod pilots;
 mod played_from_elsewhere;
@@ -303,6 +305,8 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     departed_values::BY_CARD,
     instructions::BY_CARD,
     watched_player::BY_CARD,
+    phasing_in::BY_CARD,
+    legendary_spells::BY_CARD,
     survival_instructions::BY_CARD,
     trigger_clauses::BY_CARD,
     trigger_events::BY_CARD,

@@ -84,7 +84,9 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // As the attachment enters, attached or not.
         | Event::BecomesAttached { .. }
         // A card in exile listens for no other event of its own: with this one it never triggers.
-        | Event::BecomesPlotted => Event::Enters,
+        | Event::BecomesPlotted
+        // Phasing in is no entry (see CR 702.26d).
+        | Event::PhasesIn => Event::Enters,
         // Entering too, or only transforming.
         Event::EntersOrTransformsInto => Event::Transforms,
         Event::Transforms => Event::EntersOrTransformsInto,
@@ -162,6 +164,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // A spell only, or a spell or an ability.
         Event::BecomesTargetOfSpellOrAbility => Event::BecomesTargetOfSpell,
         Event::BecomesTargetOfSpell
+        | Event::BecomesTargetOfSpellPermanent
         | Event::Mutates
         | Event::BecomesMonstrous
         | Event::TurnedFaceUp => Event::BecomesTarget,

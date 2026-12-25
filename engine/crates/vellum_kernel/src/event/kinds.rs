@@ -220,6 +220,9 @@ vellum_card::bit_kinds! {
         /// The final chapter ability of a Saga resolving ([`crate::event::MatchedEvent::FinalSagaChapter`]),
         /// raised only in a game whose cards listen to it.
         FinalSagaChapter = 52,
+        /// A permanent phasing in ([`crate::event::MatchedEvent::PhasesIn`]), raised only in a game
+        /// whose cards listen to it.
+        PhasesIn = 53,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;

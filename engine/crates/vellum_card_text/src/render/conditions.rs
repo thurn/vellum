@@ -171,6 +171,9 @@ impl Ctx {
             ),
             Condition::TurnOf(players) => format!("it's {} turn", self.possessive(players)),
             Condition::BeenAttackedThisStep(players) => self.been_attacked(players, false),
+            Condition::AttackedPlayerThisTurn { attacker, defender } => {
+                self.attacked_player(attacker, defender, true)
+            }
             Condition::During {
                 turn: Some(players),
                 point: TurnPoint::Phase(TurnPhase::Main),
@@ -413,6 +416,9 @@ impl Ctx {
             ),
             Condition::TurnOf(players) => format!("it isn't {} turn", self.possessive(players)),
             Condition::BeenAttackedThisStep(players) => self.been_attacked(players, true),
+            Condition::AttackedPlayerThisTurn { attacker, defender } => {
+                self.attacked_player(attacker, defender, false)
+            }
             Condition::During { turn, point } => format!("it isn't {}", self.during(turn, point)),
             Condition::FirstOfTurn(step) => format!("it isn't {}", first_of_turn(step)),
             Condition::StartingPlayer(players) => {

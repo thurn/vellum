@@ -96,6 +96,29 @@ impl Ctx {
         format!("{subject} been attacked this step")
     }
 
+    /// "They didn't attack you that turn", in a delayed ability of a turn to come, and otherwise
+    /// "an opponent attacked you this turn" ([`crate::Condition::AttackedPlayerThisTurn`]).
+    pub(super) fn attacked_player(
+        &mut self,
+        attacker: Players,
+        defender: Players,
+        holds: bool,
+    ) -> String {
+        let who = if attacker == Players::ThatPlayer {
+            "they".to_owned()
+        } else {
+            self.player(attacker)
+        };
+        let whom = self.player(defender);
+        let verb = if holds { "attacked" } else { "didn't attack" };
+        let turn = if self.trigger.is_some_and(|trigger| trigger.delayed) {
+            "that turn"
+        } else {
+            "this turn"
+        };
+        format!("{who} {verb} {whom} {turn}")
+    }
+
     /// "You've done all four this turn", of the four ways of bending the ability named before
     /// ([`crate::Condition::BentAll`]).
     pub(super) fn done_all_four(&mut self, players: Players, holds: bool) -> String {

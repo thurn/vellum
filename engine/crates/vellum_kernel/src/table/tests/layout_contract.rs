@@ -113,6 +113,7 @@ fn numbers() {
         (EventKind::BecomesPlotted, 50),
         (EventKind::ExiledToCraft, 51),
         (EventKind::FinalSagaChapter, 52),
+        (EventKind::PhasesIn, 53),
     ];
     for (kind, bit) in kinds {
         assert_eq!(kind as u8, bit, "{kind:?}");
@@ -440,6 +441,7 @@ fn turn_trackers() {
         Count::AttackedPlayers,
         Count::EnergyPaidOrLost,
         Count::CombatDamageDealtKinds,
+        Count::AttackedPlayersThemselves,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

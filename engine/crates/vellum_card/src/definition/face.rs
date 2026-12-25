@@ -593,6 +593,14 @@ impl Face {
         Face { casting, ..self }
     }
 
+    /// Whether this is the face of a legendary instant or sorcery, which only a player who
+    /// controls a legendary creature or planeswalker may cast (see CR 205.4e). Its card says so in
+    /// reminder text alone, so its definition says nothing.
+    pub fn is_legendary_spell(&self) -> bool {
+        self.supertypes.contains(Supertypes::LEGENDARY)
+            && self.types.intersects(Types::INSTANT.union(Types::SORCERY))
+    }
+
     /// "Cast this spell only …" ([`Face::cast_condition`]).
     #[must_use]
     pub const fn cast_only_if(self, condition: &'static Condition) -> Face {

@@ -144,10 +144,10 @@ pub(super) fn announce_attack<L: Layout>(
     if attackers.is_empty() {
         return Ok(());
     }
-    if t.tally_place(Count::AttackedPlayers, Span::ThisTurn)
-        .is_some()
-    {
-        note_attacked(s, t, attackers)?;
+    for count in [Count::AttackedPlayers, Count::AttackedPlayersThemselves] {
+        if t.tally_place(count, Span::ThisTurn).is_some() {
+            note_attacked(s, t, attackers, count)?;
+        }
     }
     let declared = s.declare_attack(s.permanents_in(attackers));
     event::settle(s, t, sink, declared)
@@ -155,8 +155,9 @@ pub(super) fn announce_attack<L: Layout>(
 
 /// Notes whom the active player attacks with `attackers` (see [CR 508.6]): "A player has
 /// “attacked [a player]” if the first player declared one or more creatures as attackers attacking
-/// the second player". An attack on a planeswalker is noted for the player who controls it now, for
-/// a card that asks who attacked "you or a planeswalker you control". One on a battle is not.
+/// the second player". An attack on a planeswalker is noted for the player who controls it now in
+/// [`Count::AttackedPlayers`], for a card that asks who attacked "you or a planeswalker you
+/// control", and not in [`Count::AttackedPlayersThemselves`]. One on a battle is in neither.
 ///
 /// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
 #[cold]
@@ -165,15 +166,21 @@ fn note_attacked<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     attackers: Bitboard<L::Slot>,
+    count: Count,
 ) -> Result<(), Full> {
     // The order is nothing: each attacker adds a player to a set.
     let attacked = attackers.fold(PlayerSet::default(), |mut attacked, attacker| {
         match s.object(attacker).attack_target() {
             Some(AttackTarget::Player(player)) => attacked.insert(player),
-            Some(AttackTarget::Planeswalker(walker)) => attacked.insert(s.controller(walker)),
-            Some(AttackTarget::Battle(_) | AttackTarget::Removed) | None => {}
+            Some(AttackTarget::Planeswalker(walker)) if count == Count::AttackedPlayers => {
+                attacked.insert(s.controller(walker));
+            }
+            Some(
+                AttackTarget::Planeswalker(_) | AttackTarget::Battle(_) | AttackTarget::Removed,
+            )
+            | None => {}
         }
         attacked
     });
-    s.note_attacked_players(t, s.turn().active(), attacked)
+    s.note_attacked_players(t, count, s.turn().active(), attacked)
 }

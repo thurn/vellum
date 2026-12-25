@@ -559,6 +559,9 @@ impl Scope<'_> {
             | Condition::AttackedWithThisCombat(players, _)
             | Condition::DealtCombatDamageBy { players, .. }
             | Condition::DealtCombatDamageWith { players, .. } => self.players(players),
+            Condition::AttackedPlayerThisTurn { attacker, defender } => {
+                both(self.players(attacker), self.players(defender))
+            }
             Condition::EnteredThisTurnUnder {
                 players, filter, ..
             }

@@ -275,6 +275,11 @@ pub enum TriggerEvent {
     /// "Whenever [subject] becomes the target of a spell." Like `BecomesTarget`, but the
     /// object the trigger records is the targeting spell and the player is its controller.
     BecomesTargetOfSpell,
+    /// [`TriggerEvent::BecomesTargetOfSpell`] whose object is the permanent targeted ("it").
+    BecomesTargetOfSpellPermanent,
+    /// "Whenever [subject] phases in", once for each permanent (see CR 702.26c), which its
+    /// controller's untap step does. The object is the permanent. King of the Oathbreakers.
+    PhasesIn,
     /// "At the beginning of [whose] first [step] each turn" (see [CR 500.6]).
     ///
     /// [CR 500.6]: https://yawgatog.com/resources/magic-rules/#R5006

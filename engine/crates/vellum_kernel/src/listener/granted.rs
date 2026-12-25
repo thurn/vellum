@@ -80,6 +80,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::UntappedInStep
             | EventKind::Played
             | EventKind::PlayerCounters
+            | EventKind::PhasesIn
             | EventKind::FinalSagaChapter),
         )) => Some(kind),
         Ok(Some(kind @ (EventKind::Dies | EventKind::Leaves))) if !trigger.batched => Some(kind),

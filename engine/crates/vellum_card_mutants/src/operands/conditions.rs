@@ -191,6 +191,14 @@ fn player_condition_parts(
         Condition::BeenAttackedThisStep(who) => {
             player_condition(who, Condition::BeenAttackedThisStep, rebuild, valid)
         }
+        // Another attacker, another player attacked, or the attack the other way round.
+        Condition::AttackedPlayerThisTurn { attacker, defender } => {
+            let who = |attacker| Condition::AttackedPlayerThisTurn { attacker, defender };
+            let whom = |defender| Condition::AttackedPlayerThisTurn { attacker, defender };
+            let mut out = player_condition(attacker, who, rebuild, valid);
+            out.extend(player_condition(defender, whom, rebuild, valid));
+            out
+        }
         Condition::TurnOf(who) => player_condition(who, Condition::TurnOf, rebuild, valid),
         Condition::StartingPlayer(who) => {
             player_condition(who, Condition::StartingPlayer, rebuild, valid)

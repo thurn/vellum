@@ -90,6 +90,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::BeenAttackedThisStep(_)
+        | Condition::AttackedPlayerThisTurn { .. }
         | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::EnteredThisTurnUnder { .. }
@@ -168,6 +169,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::BeenAttackedThisStep(_)
+        | Condition::AttackedPlayerThisTurn { .. }
         | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::EnteredThisTurnUnder { .. }
@@ -218,6 +220,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::AnyWasControlledBy(..)
         | Condition::HasChosenName(_)
         | Condition::BeenAttackedThisStep(_)
+        | Condition::AttackedPlayerThisTurn { .. }
         | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::Token(_)
@@ -444,6 +447,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::BeenAttackedThisStep(_)
+        | Condition::AttackedPlayerThisTurn { .. }
         | Condition::MeldPair(_)
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
@@ -698,6 +702,7 @@ pub fn holds<L: Layout>(
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::BeenAttackedThisStep(_)
+        | Condition::AttackedPlayerThisTurn { .. }
         | Condition::MeldPair(_)
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)

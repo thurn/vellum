@@ -185,6 +185,16 @@ impl Trigger {
     .whose(Players::You)
     .until(Duration::EndOfTurn);
 
+    /// "When you play a card this way", of the one card in exile that this delayed ability
+    /// carries: [`Trigger::PLAYS_THIS_WAY`], but it triggers once ([CR 603.7b]), and it ends with
+    /// the turn, as the permission to play the card does. Fires of Mount Doom.
+    ///
+    /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
+    pub const PLAYS_A_CARD_THIS_WAY: Trigger = Trigger {
+        until: None,
+        ..Trigger::PLAYS_THIS_WAY.next_this_turn()
+    };
+
     /// "Whenever [whose] cast a spell" that `spell` accepts, "from anywhere other than your
     /// hand" ([`TriggerEvent::PlaysFrom`]): Spider-Verse.
     pub const fn casts_outside_hand(whose: Players, spell: Filter) -> Trigger {

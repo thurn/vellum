@@ -314,6 +314,7 @@ fn only_gives_keyword(card: &CardDef, keywords: Keywords) -> bool {
         && face.cost.x == 0
         && face.casting.is_empty()
         && face.cast_condition.is_none()
+        && !face.is_legendary_spell()
         && card.faces.len() == 1
         && spell.kind() == AbilityKind::Spell
         && spell.modes().is_none()

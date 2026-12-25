@@ -66,6 +66,8 @@ impl Ctx {
                         | TriggerEvent::Blocks { .. }
                         | TriggerEvent::DealsDamage { .. }
                         | TriggerEvent::BecomesTargetOfSpell
+                        | TriggerEvent::BecomesTargetOfSpellPermanent
+                        | TriggerEvent::PhasesIn
                         | TriggerEvent::BecomesTargetOfSpellOrAbility
                         | TriggerEvent::Mutates
                         | TriggerEvent::BecomesBlocked { .. }

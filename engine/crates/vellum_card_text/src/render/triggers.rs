@@ -142,6 +142,8 @@ impl Ctx {
             | TriggerEvent::Blocks { .. }
             | TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTargetOfSpell
+            | TriggerEvent::BecomesTargetOfSpellPermanent
+            | TriggerEvent::PhasesIn
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::Mutates
             | TriggerEvent::Exploits
@@ -629,7 +631,10 @@ impl Ctx {
                 ..
             }
             // "Whenever this creature becomes blocked, it gets +1/+1": the attacker itself.
-            | TriggerEvent::BecomesBlocked { by: None } => "it",
+            | TriggerEvent::BecomesBlocked { by: None }
+            // "Whenever this or another Spirit becomes the target of a spell, it phases out."
+            | TriggerEvent::BecomesTargetOfSpellPermanent
+            | TriggerEvent::PhasesIn => "it",
             TriggerEvent::CombatDamageBatch => "those creatures",
             TriggerEvent::Acts(acts) => super::acts::act_object(acts, trigger.subject),
             TriggerEvent::DealsDamage { to, .. } => damage::damaged(to),
@@ -734,9 +739,10 @@ impl Ctx {
             }
             TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTargetOfSpell
+            | TriggerEvent::BecomesTargetOfSpellPermanent
             | TriggerEvent::BecomesTargetOfSpellOrAbility => {
                 let mut verb = "becomes the target of a spell".to_owned();
-                if trigger.event != TriggerEvent::BecomesTargetOfSpell {
+                if trigger.event.targets_with_either() {
                     verb.push_str(" or ability");
                 }
                 if trigger.whose == Players::EachOpponent {
@@ -776,6 +782,7 @@ impl Ctx {
             }
             TriggerEvent::BecomesMonstrous => "becomes monstrous".to_owned(),
             TriggerEvent::BecomesPlotted => "becomes plotted".to_owned(),
+            TriggerEvent::PhasesIn => "phases in".to_owned(),
             TriggerEvent::AbilityTriggers { .. }
             | TriggerEvent::PlayerAttacks(_)
             | TriggerEvent::Taps

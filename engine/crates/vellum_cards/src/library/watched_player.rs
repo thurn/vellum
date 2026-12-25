@@ -1,12 +1,13 @@
 //! A delayed triggered ability with a stated duration about one player its spell chose
-//! ([`vellum_card::effect::build::grant_trigger_about`]).
+//! ([`vellum_card::effect::build::grant_trigger_about`]), and one on that player's next end step
+//! ([`vellum_card::effect::build::delay_about`]).
 
-use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{Action, GameFormat, P0, P1, P2, Pick, Scenario};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
+use vellum_scenario::{Action, GameFormat, P0, P1, P2, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to};
 
-use crate::names;
 use crate::tokens::TREASURE_TOKEN;
+use crate::{names, props};
 
 const HEIST: &str = names::GREAT_TRAIN_HEIST;
 const BEARS: &str = names::GRIZZLY_BEARS;
@@ -95,7 +96,113 @@ pub const ONE_OPPONENT: &[Scenario] =
             ]),
     ];
 
+const FARAMIR: &str = names::FARAMIR_PRINCE_OF_ITHILIEN;
+const SOLDIER: &str = "Human Soldier Token";
+const JACE: &str = props::PLANESWALKER.card;
+const PLAINS: &str = names::PLAINS;
+
+/// "Choose an opponent. At the beginning of that player's next end step, you draw a card if they
+/// didn't attack you that turn. Otherwise, create three 1/1 white Human Soldier creature tokens."
+const THEIR_END_STEP: &[Scenario] = &[
+    Scenario::new("Faramir draws a card when the chosen opponent didn't attack")
+        .at(1, P0, TurnStep::PostcombatMain)
+        .battlefield(P0, &[FARAMIR])
+        .library(P0, &[PLAINS, PLAINS, PLAINS])
+        .library(P1, &[PLAINS, PLAINS, PLAINS])
+        .actions(&[
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.has_cards(Zone::Hand, 0),
+            advance_to(2, TurnStep::End),
+            Resolve,
+            ME.has_cards(Zone::Hand, 1),
+            ME.controls(SOLDIER, 0),
+        ]),
+    Scenario::new("Faramir makes three Soldiers when the chosen opponent attacked")
+        .at(1, P0, TurnStep::PostcombatMain)
+        .permanents(P0, &[Permanent::new(FARAMIR).tapped()])
+        .battlefield(P1, &[BEARS])
+        .library(P0, &[PLAINS, PLAINS, PLAINS])
+        .library(P1, &[PLAINS, PLAINS, PLAINS])
+        .actions(&[
+            advance_to(1, TurnStep::End),
+            Resolve,
+            advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
+            THEM.attacks_with(BEARS),
+            advance_to(2, TurnStep::End),
+            ME.life(18),
+            Resolve,
+            ME.has_cards(Zone::Hand, 0),
+            ME.controls(SOLDIER, 3),
+        ]),
+    Scenario::new("An attack on a planeswalker doesn't attack Faramir's controller")
+        .at(1, P0, TurnStep::PostcombatMain)
+        .permanents(P0, &[Permanent::new(FARAMIR).tapped()])
+        .battlefield(P0, &[JACE])
+        .battlefield(P1, &[BEARS])
+        .library(P0, &[PLAINS, PLAINS, PLAINS])
+        .library(P1, &[PLAINS, PLAINS, PLAINS])
+        .actions(&[
+            advance_to(1, TurnStep::End),
+            Resolve,
+            advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
+            THEM.attacks_with(BEARS),
+            THEM.answers(DecisionKind::AttackTarget, Pick::Card { card: JACE }),
+            advance_to(2, TurnStep::End),
+            ME.life(20),
+            Resolve,
+            ME.has_cards(Zone::Hand, 1),
+            ME.controls(SOLDIER, 0),
+        ]),
+];
+
+/// The ability waits for the end step of the opponent chosen, past the other one's, and the
+/// other's attack doesn't count.
+const ONE_OPPONENTS_END_STEP: &[Scenario] =
+    &[
+        Scenario::new("Faramir waits for the end step of the chosen opponent and not the other's")
+            .seats(3)
+            .format(GameFormat::Commander)
+            .at(1, P0, TurnStep::PostcombatMain)
+            .command_zone(P0, &[names::ADELINE_RESPLENDENT_CATHAR])
+            .command_zone(P1, &[names::URZA_LORD_HIGH_ARTIFICER])
+            .command_zone(P2, &[names::REKI_THE_HISTORY_OF_KAMIGAWA])
+            .interaction(&[
+                names::ADELINE_RESPLENDENT_CATHAR,
+                names::URZA_LORD_HIGH_ARTIFICER,
+                names::REKI_THE_HISTORY_OF_KAMIGAWA,
+            ])
+            .permanents(P0, &[Permanent::new(FARAMIR).tapped()])
+            .battlefield(P1, &[BEARS])
+            .library(P0, &[PLAINS, PLAINS, PLAINS])
+            .library(P1, &[PLAINS, PLAINS, PLAINS])
+            .library(P2, &[PLAINS, PLAINS, PLAINS])
+            .actions(&[
+                advance_to(1, TurnStep::End),
+                Resolve,
+                Player(P0).chooses_player(Player(P2)),
+                advance_to(2, TurnStep::BeginningOfCombat),
+                Player(P1).passes(),
+                Player(P1).attacks_with(BEARS),
+                Player(P1).answers(DecisionKind::AttackTarget, Pick::Player { player: P0 }),
+                advance_to(3, TurnStep::Upkeep),
+                Player(P0).life(38),
+                Player(P0).has_cards(Zone::Hand, 0),
+                Player(P0).controls(SOLDIER, 0),
+                advance_to(3, TurnStep::End),
+                Resolve,
+                Player(P0).has_cards(Zone::Hand, 1),
+                Player(P0).controls(SOLDIER, 0),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(HEIST, EACH_CREATURE), (HEIST, ONE_OPPONENT)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (HEIST, EACH_CREATURE),
+    (HEIST, ONE_OPPONENT),
+    (FARAMIR, THEIR_END_STEP),
+    (FARAMIR, ONE_OPPONENTS_END_STEP),
+];

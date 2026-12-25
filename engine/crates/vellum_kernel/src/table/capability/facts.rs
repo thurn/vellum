@@ -799,6 +799,9 @@ fn tally_reader<'a>(
         } else if let Node::Players(Players::OpponentsWhoAttackedYou) = node {
             *seen = true;
             read_this_turn(reads, Count::AttackedPlayers);
+        } else if let Node::Condition(Condition::AttackedPlayerThisTurn { .. }) = node {
+            *seen = true;
+            read_this_turn(reads, Count::AttackedPlayersThemselves);
         } else if let Node::Condition(Condition::FaceDownPlay(_)) = node {
             read_this_turn(reads, Count::FaceDownPlays);
         } else if let Node::Amount(Amount::YourInstantsAndSorceriesCastBefore) = node {

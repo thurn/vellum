@@ -285,6 +285,7 @@ impl Amount {
 
 impl Condition {
     /// Calls `visit` with this condition and then with every part inside it.
+    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per condition.
     pub fn walk(&self, visit: Visit) {
         visit(Node::Condition(self));
         match self {
@@ -318,6 +319,10 @@ impl Condition {
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
             | Condition::CastSpellOfColor(players, _) => players.walk(visit),
+            Condition::AttackedPlayerThisTurn { attacker, defender } => {
+                attacker.walk(visit);
+                defender.walk(visit);
+            }
             Condition::CastSpellThisTurn(players, filter)
             | Condition::AttackedWith(players, filter)
             | Condition::AttackedWithThisCombat(players, filter)
