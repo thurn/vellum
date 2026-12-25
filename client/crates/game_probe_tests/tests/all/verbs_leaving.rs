@@ -323,7 +323,12 @@ fn a_dying_card_takes_the_place_its_row_gave_it_before_it_fades() {
     builder.script(ScriptBuilder::reset().build());
     let start = builder.update();
     let angel = slot(&start.view, ZoneName::Battlefield, Side::YOU, "Serra Angel");
-    let lions = slot(&start.view, ZoneName::Battlefield, Side::YOU, "Savannah Lions");
+    let lions = slot(
+        &start.view,
+        ZoneName::Battlefield,
+        Side::YOU,
+        "Savannah Lions",
+    );
     let mut record = start
         .view
         .objects
@@ -365,7 +370,6 @@ fn a_dying_card_takes_the_place_its_row_gave_it_before_it_fades() {
     let fading = pose_at(&segments, step.from + (step.to - step.from) * 3 / 4);
     assert_eq!(fading.position, owed.position);
 }
-
 
 /// The ability numbered `ABILITY` as each of `moments` draws it, as "every step shown" samples
 /// a step's subject.
