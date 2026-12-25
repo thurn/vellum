@@ -39,8 +39,14 @@ impl Motion<'_> {
         // A card that goes into or out of a scrolled window without moving changes at the end
         // of the slide that closes up the cards around it, not at the end of the step: the
         // slide can end earlier, and until then a card that is leaving the window lies under
-        // the card that slides into its place.
-        let changes_at = self.slide_room(slot, own, regroup.unwrap_or(room)).to;
+        // the card that slides into its place. A `set` moves the cards around it with no slide
+        // as it begins, so the card changes then too: hidden only at the step's end, a land that
+        // a split pile pushed out of a crowded row covered the land moved into its place.
+        let changes_at = if still && regroup.is_none() {
+            own.from
+        } else {
+            self.slide_room(slot, own, regroup.unwrap_or(room)).to
+        };
         if self.show_or_hide(slot, number, changes_at) {
             self.record_follower_place(slot, own.to, number, place_changed);
             return;

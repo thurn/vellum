@@ -11,7 +11,9 @@ use vellum_protocol::GameUpdate;
 use vellum_protocol::protocol::{
     CardType, ObjectId, PlayerView, RowName, Side, StackItem, Why, ZoneName,
 };
-use vellum_protocol::script::{Act, Arrow, Span as Edge, Subject, Table as Played, time_script};
+use vellum_protocol::script::{
+    Act, Arrow, Fact, Span as Edge, Subject, Table as Played, time_script,
+};
 use vellum_protocol::testing::{ScriptBuilder, ViewBuilder, object};
 
 use crate::common::{MS, empty_frame, frame, window};
@@ -397,6 +399,102 @@ fn lands_beyond_a_scrolled_row_stay_undrawn_while_the_lands_before_them_leave() 
     for frame in still_frames(375.0, 647.0, &before, &after) {
         assert_eq!(card_faults(&frame, window, reachable), Vec::<String>::new());
     }
+}
+
+/// The opponent's lands row with `alone` different lands and a pile of two Islands, tapped but
+/// for the first two, and the same row once one Island no longer piles with the other.
+fn split_pile_case(alone: usize) -> (GameUpdate, GameUpdate) {
+    let mut view = ViewBuilder::new();
+    let mut last = ObjectId(0);
+    for index in 0..alone + 2 {
+        // The pile stands inside the row: at its right end it would take more room than the
+        // two Islands do apart.
+        let pile = (2..4).contains(&index);
+        let name = if pile {
+            "Island".to_owned()
+        } else {
+            format!("Land {index}")
+        };
+        let land = view.card(ZoneName::Battlefield, Side::OPPONENT, &name);
+        land.types = vec![CardType::Land];
+        land.tapped = index >= 2;
+        if pile {
+            last = land.slot;
+        }
+    }
+    view.script(ScriptBuilder::reset().build());
+    let piled = view.update();
+    let mut island = (piled.view.objects.iter())
+        .find(|object| object.slot == last)
+        .expect("the Island is in the view")
+        .clone();
+    island.summoning_sick = !island.summoning_sick;
+    let set = Act::Set {
+        fact: Fact::Object {
+            object: island.clone(),
+        },
+    };
+    let split = scripted(&piled, vec![set], |view| {
+        *(view.objects.iter_mut())
+            .find(|object| object.slot == last)
+            .expect("the Island is in the view") = island;
+    });
+    (piled, split)
+}
+
+/// A `set` moves a row's cards to their new places as it begins. The land it pushed out of a
+/// full row stayed drawn until the step ended, over the land that had taken its place, so that
+/// a press could not reach that land. A recording of session updates cannot scroll the row
+/// first, as this needs.
+#[test]
+fn a_land_a_split_pile_pushes_out_of_a_scrolled_row_is_hidden_at_once() {
+    let window = window(1440.0, 900.0);
+    let row = Scroller::Row(Side::OPPONENT, RowName::Lands);
+    let place = Place::Card {
+        zone: ZoneName::Battlefield,
+        side: Side::OPPONENT,
+        row: Some(RowName::Lands),
+    };
+    let mut scratch = empty_frame();
+    let scrolls = |update: &GameUpdate| {
+        let mut show = Show::new(Table::new(crate::test_data::data(), window));
+        show.push(Box::new(update.clone()), Vec::new());
+        frame(&mut show, &mut empty_frame(), 0);
+        show.table().row_window(row).scrolls()
+    };
+    // As many lands as the row shows at once, so that splitting its pile makes it scroll.
+    let (piled, split) = (3..40)
+        .map(split_pile_case)
+        .find(|(piled, split)| !scrolls(piled) && scrolls(split))
+        .expect("splitting the pile of a full row makes it scroll");
+    let lands = piled.view.battlefield.len();
+
+    let mut show = Show::new(Table::new(crate::test_data::data(), window));
+    show.push(Box::new(split.clone()), Vec::new());
+    frame(&mut show, &mut scratch, 0);
+    assert!(show.scroll_row(row, 1), "the split row scrolls");
+    show.advance_slide(0);
+    // The row keeps its scroll position while it is short enough to show every land.
+    show.push(Box::new(piled.clone()), Vec::new());
+    frame(&mut show, &mut scratch, 1000 * MS);
+    let before = frame(&mut show, &mut scratch, 2000 * MS);
+    assert_eq!(drawn_at(&before, place).len(), lands);
+
+    let script = split.view.script.as_ref().expect("a script");
+    let timings = time_script(script, &Played::of(&piled.view));
+    show.push(Box::new(split), timings);
+    let mut playing = 0;
+    for at in 2001..2100 {
+        let frame = frame(&mut show, &mut scratch, at * MS);
+        playing += usize::from(!show.settled());
+        assert_eq!(
+            card_faults(&frame, window, reachable),
+            Vec::<String>::new(),
+            "at {at} ms"
+        );
+    }
+    assert!(playing > 0, "a frame was drawn while the pile split");
+    assert!(show.table().row_window(row).scrolls());
 }
 
 #[test]

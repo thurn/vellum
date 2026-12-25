@@ -5,7 +5,7 @@ use kit_base::geometry::{Rect, zoom_rect};
 use kit_base::pose::Pose;
 
 use super::Grid;
-use super::press::{PressArea, Quad, Rectangle};
+use super::press::{PressArea, Quad, Rectangle, upright_press_square};
 use crate::camera::Camera;
 
 /// One screen-facing rectangle, with a clockwise turn in degrees.
@@ -16,17 +16,32 @@ pub struct ScreenItem {
 }
 
 impl ScreenItem {
-    fn quad(self) -> Quad {
+    fn outline(self) -> Rectangle {
         let (sin, cos) = self.turn.to_radians().sin_cos();
         let half = Vec2::new(self.rect.width, self.rect.height) / 2.0;
-        Quad::new(
-            Rectangle {
-                centre: Vec2::new(self.rect.x, self.rect.y) + half,
-                half,
-                axis: Vec2::new(cos, sin),
-            }
-            .corners(),
-        )
+        Rectangle {
+            centre: Vec2::new(self.rect.x, self.rect.y) + half,
+            half,
+            axis: Vec2::new(cos, sin),
+        }
+    }
+
+    fn quad(self) -> Quad {
+        Quad::new(self.outline().corners())
+    }
+
+    /// Whether an upright square `side` wide fits on this item clear of `over`, drawn over it.
+    fn shows_square_beside(self, over: Self, side: f32) -> bool {
+        let outline = self.outline();
+        let bounds = outline.bounds();
+        let visible = Rect {
+            x: bounds.min.x,
+            y: bounds.min.y,
+            width: bounds.max.x - bounds.min.x,
+            height: bounds.max.y - bounds.min.y,
+        };
+        let over = std::iter::once(over.outline().corners());
+        upright_press_square(outline.corners(), visible, side, over).is_some()
     }
 }
 
@@ -243,19 +258,24 @@ impl ScreenView {
         let at_x = |at: usize| (items[at].rect.x - shift).clamp(low(at), high(at));
         let x = at_x(index);
         let half = ((view.width - item.rect.width) / 2.0 - reach).max(1.0);
-        let along = ((x - view.x - reach - half) / half).clamp(-1.0, 1.0);
         let curve = |along: f32| shape.drop * item.rect.width * along * along;
-        // The fan's top before its drop, from where the unscrolled item lies on the curve.
-        let laid = 2.0 * index as f32 / gaps(count).max(1.0) - 1.0;
-        let top = item.rect.y - curve(if count > 1 { laid } else { 0.0 });
-        let placed = ScreenItem {
-            rect: Rect {
-                x,
-                y: top + curve(along),
-                ..item.rect
-            },
-            turn: shape.turn * along,
+        // Where the item `at` shows, dropped and turned as the fan is at that place.
+        let shown_at = |at: usize| {
+            let (item, x) = (items[at], at_x(at));
+            let along = ((x - view.x - reach - half) / half).clamp(-1.0, 1.0);
+            // The fan's top before its drop, from where the unscrolled item lies on the curve.
+            let laid = 2.0 * at as f32 / gaps(count).max(1.0) - 1.0;
+            let top = item.rect.y - curve(if count > 1 { laid } else { 0.0 });
+            ScreenItem {
+                rect: Rect {
+                    x,
+                    y: top + curve(along),
+                    ..item.rect
+                },
+                turn: shape.turn * along,
+            }
         };
+        let placed = shown_at(index);
         // The last item pressed against the left end tops the stack there, as every item lies
         // over the one before. The first item pressed against the right end tops the stack
         // there, over the item left of it, and each item after it lies under the one before
@@ -268,10 +288,15 @@ impl ScreenView {
             let under = (index - right) as f32;
             2.0 * under + under / (count as f32 + 1.0)
         });
-        // An item shows too little to press where the item over it lies nearer than a press
-        // square: the left stack's top under the first item of the spread, or the last item of
-        // the spread under the right stack's top, as either slides into its stack.
-        let hidden = |under: usize| under + 1 < count && at_x(under + 1) - at_x(under) < press;
+        // An item shows too little to press where the item over it leaves no press square
+        // uncovered: the left stack's top under the first item of the spread, or the last item
+        // of the spread under the right stack's top, as either slides into its stack. The items
+        // are turned there, so a strip between them just as wide as the square does not hold it.
+        let hidden = |under: usize| {
+            under + 1 < count
+                && (at_x(under + 1) - at_x(under) < press
+                    || !shown_at(under).shows_square_beside(shown_at(under + 1), press))
+        };
         let tucked = left.is_some_and(|left| index < left || (index == left && hidden(index)))
             || right.is_some_and(|right| index > right || (index + 1 == right && hidden(index)));
         // The items of a stack farther from the spread than `stacked` all lie where its top
