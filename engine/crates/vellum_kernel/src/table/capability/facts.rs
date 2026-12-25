@@ -374,7 +374,11 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Objects(Objects::DrawnThisTurn(_)) => Capability::DrawnMemo.bit(),
         Node::Filter(Filter::Chosen(_) | Filter::ChosenNumberIs(_))
         | Node::Players(Players::Chosen) => Capability::ReadsChosen.bit(),
-        Node::Players(Players::ControllerOf(Objects::TriggeredOn))
+        // "Its owner" of a token that has ceased to exist is kept with its last-known row.
+        Node::Players(
+            Players::ControllerOf(Objects::TriggeredOn)
+            | Players::OwnerOf(Objects::TriggeredOn | Objects::TriggeredOnIn(_)),
+        )
         | Node::Amount(
             // A reflexive ability's carried object is the one it names as triggered on.
             Amount::Power(Objects::TriggeredOn | Objects::Carried)

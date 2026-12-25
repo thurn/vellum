@@ -17,8 +17,9 @@ use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::Layout;
-use crate::replacement::event::{Event, Sink};
+use crate::replacement::event::Sink;
 use crate::state::{State, Zone};
+use crate::table::GameTable;
 
 /// Reveals each card of `shuffled` among `moves` that is in a hand or a library, by its owner, and returns
 /// the owners who shuffle once the batch has moved. Read before the move, while each card
@@ -54,13 +55,14 @@ pub(super) fn reveal<L: Layout>(
 #[inline(never)]
 pub(super) fn shuffle<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     sink: &mut Sink<L>,
     owners: PlayerSet,
 ) -> Result<(), Full> {
     let libraries = if s.shares_zones() { 1 } else { usize::MAX };
     for player in s.players_in_turn_order(owners).take(libraries) {
         s.shuffle_library(player)?;
-        sink.note(Event::LibraryShuffled { player });
+        crate::actions::shuffle::shuffled(s, t, sink, player)?;
     }
     Ok(())
 }

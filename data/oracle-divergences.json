@@ -2084,5 +2084,19 @@
     "scenario": "A God whose own mana cost completes its devotion returns with two counters",
     "cr": "CR 614.12 (https://yawgatog.com/resources/magic-rules/#R61412): \"Some replacement effects modify how a permanent enters the battlefield. (See rules 614.1c-d.) Such effects may come from the permanent itself if they affect only that permanent (as opposed to a general subset of permanents that includes it). They may also come from other sources. To determine which replacement effects apply and how they apply, check the characteristics of the permanent as it would exist on the battlefield, taking into account replacement effects that have already modified how it enters the battlefield (see rule 616.1), continuous effects from the permanent's own static abilities that would apply to it once it's on the battlefield, and continuous effects that already exist and would apply to the permanent.\"",
     "reason": "Forge does not count the mana cost of the entering Heliod toward his controller's devotion, so it finds a devotion of four and gives no +1/+1 counters although he enters as a creature."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Alabaster Dragon",
+    "scenario": "Alabaster Dragon exiled from the graveyard still has its owner shuffle",
+    "cr": "CR 701.24c (https://yawgatog.com/resources/magic-rules/#R70124c): \"If an effect would cause a player to shuffle one or more specific objects into a library, that library is shuffled even if none of those objects are in the zone they're expected to be in or an effect causes all of those objects to be moved to another zone or remain in their current zone.\"",
+    "reason": "XMage's Alabaster Dragon shuffles no library when the card has left the graveyard before the ability resolves."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lembas",
+    "scenario": "Lembas exiled from the graveyard still has its owner shuffle",
+    "cr": "CR 701.24c (https://yawgatog.com/resources/magic-rules/#R70124c): \"If an effect would cause a player to shuffle one or more specific objects into a library, that library is shuffled even if none of those objects are in the zone they're expected to be in or an effect causes all of those objects to be moved to another zone or remain in their current zone.\"",
+    "reason": "XMage's Lembas shuffles no library when the card has left the graveyard before the ability resolves."
   }
 ]

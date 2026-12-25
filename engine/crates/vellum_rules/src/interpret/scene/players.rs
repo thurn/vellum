@@ -11,7 +11,7 @@ use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
 use crate::layout::{Layout, TargetRow as _};
-use crate::state::{Zone, ZoneKey};
+use crate::state::{LastKnown, ObjectRef, Zone, ZoneKey};
 
 impl<L: Layout> Scene<'_, L> {
     /// The owners of `objects` as a shuffle of them asks, which include the owner of one that
@@ -83,17 +83,33 @@ impl<L: Layout> Scene<'_, L> {
                 who.insert(before.unwrap_or_else(|| owner(object.slot)));
             }
         }
-        // "Its owner" of a spell countered or a land gone since is still that player: a card's
-        // owner is the same wherever it went (see CR 108.3).
-        if objects == Objects::TriggeredOn
+        if matches!(objects, Objects::TriggeredOn | Objects::TriggeredOnIn(_))
             && who.is_empty()
             && let Some(gone) = self.subject.info.object
-            && !self.s.object(gone.slot).is_token()
-            && let Some(owner) = self.s.object(gone.slot).owner()
+            && let Some(owner) = self.owner_of_gone(gone)
         {
             who.insert(owner);
         }
         who
+    }
+
+    /// "Its owner" of the object the ability triggered on once it is no longer where the ability
+    /// looks for it, as a countered spell or a card exiled from the graveyard: a card's owner is
+    /// the same wherever it went (see CR 108.3). A token that ceased to exist (see CR 704.5d) has
+    /// left its slot, so its owner is read from the row kept as it left the battlefield.
+    #[cold]
+    #[inline(never)]
+    fn owner_of_gone(&self, gone: ObjectRef<L>) -> Option<Seat> {
+        if let Some(owner) = self.s.last_known(gone).and_then(LastKnown::token_owner) {
+            return Some(owner);
+        }
+        let now = self.s.object(gone.slot);
+        if now.is_token() || now.zone() == Zone::Nowhere {
+            return None;
+        }
+        // A card in a shared library or graveyard has no owner, and "its owner" there is the
+        // player who performs the instruction.
+        Some(now.owner().unwrap_or_else(|| self.taker()))
     }
 
     /// The players `players` names.

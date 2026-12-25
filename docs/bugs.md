@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Alabaster Dragon's and Lembas's owner did not shuffle once the card had
+  left the graveyard.** Exiled in response to its dies trigger, or a token copy that had
+  ceased to exist, it left "its owner" naming nobody, though the library is
+  shuffled anyway (see CR 701.24c). The fallback to the card's lasting owner
+  covered what an ability triggered on but not that card "in your graveyard",
+  and a token's owner was lost with its slot. The last-known row now keeps a
+  token's owner. Guard: the scenarios `SHUFFLES_A_DEPARTED_CARD` and
+  `SHUFFLES_A_DEPARTED_ARTIFACT` in
+  `engine/crates/vellum_cards/src/library/departed_values.rs`, where Cosi's
+  Trickster watches for the shuffle.
+
 - What Must Be Done returned Grist, the Hunger Tide with two +1/+1 counters, and
   also a God whose controller's devotion was too low for it to be a creature.
   "It enters with two additional +1/+1 counters on it if it's a creature" asks

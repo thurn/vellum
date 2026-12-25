@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 701.24
 
-use vellum_card::{Objects, Players};
+use vellum_card::{Act, Objects, Players};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -11,8 +11,9 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::replacement::event::{Event, Reason};
-use crate::state::Zone;
+use crate::replacement::event::{Event, EventKind, Reason, Sink};
+use crate::state::{State, Zone};
+use crate::table::GameTable;
 use crate::zones;
 
 /// Shuffles a player's library
@@ -22,7 +23,21 @@ use crate::zones;
 /// ([`crate::chance`]).
 pub fn shuffle<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<(), Full> {
     game.state.shuffle_library(player)?;
-    game.sink.note(Event::LibraryShuffled { player });
+    shuffled(game.state, game.table, game.sink, player)
+}
+
+/// Says that `player`'s library has been shuffled: as an event, and as the act that "whenever an
+/// opponent shuffles their library" listens for.
+pub(crate) fn shuffled<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+) -> Result<(), Full> {
+    sink.note(Event::LibraryShuffled { player });
+    if t.listens_anywhere().hears(EventKind::Acted) {
+        crate::stack::trigger::player_acted(s, t, player, Act::ShuffleLibrary)?;
+    }
     Ok(())
 }
 

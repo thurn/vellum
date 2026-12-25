@@ -414,15 +414,17 @@ fn keep_marked_sources<L: Layout>(
     Ok(())
 }
 
-/// Whether `ability` names the controller of the object it triggered on, as telling it to
+/// Whether `ability` names the controller or owner of the object it triggered on, as telling it to
 /// endure does, copies it, or reads its power, toughness, mana value or counters.
 fn reads_triggering_object(ability: &Ability) -> bool {
     let mut reads = ability.endures(Objects::TriggeredOn) || ability.copies_triggered_on();
     ability.walk(&mut |node| {
         reads |= matches!(
             node,
-            Node::Players(Players::ControllerOf(Objects::TriggeredOn))
-                | Node::Amount(
+            Node::Players(
+                Players::ControllerOf(Objects::TriggeredOn)
+                    | Players::OwnerOf(Objects::TriggeredOn | Objects::TriggeredOnIn(_))
+            ) | Node::Amount(
                     Amount::Power(Objects::TriggeredOn | Objects::Carried)
                         | Amount::Toughness(Objects::TriggeredOn)
                         | Amount::ManaValue(Objects::TriggeredOn | Objects::Carried)
