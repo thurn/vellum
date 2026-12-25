@@ -130,7 +130,8 @@ pub enum Malformed {
     /// ([`crate::Trigger::until`]), or an [`Effect::Delay`] with a duration other than
     /// "this turn" on the carried object. Or an exert
     /// ability ([`crate::Ability::exert`]) linked to one not written with
-    /// [`crate::Trigger::REFLEXIVE`], or a [`crate::Rider::Triggers`] that names one.
+    /// [`crate::Trigger::REFLEXIVE`], or a [`crate::Rider::Triggers`] or
+    /// [`crate::Rider::WheneverCast`] that names one.
     Delayed,
     /// [`Objects::Granter`] in an ability that is not activated, or beside what its cost took
     /// ([`Objects::Paid`]): the engine keeps one object as an ability is activated.

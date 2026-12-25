@@ -3265,5 +3265,11 @@
     "card": "Ghalta, Stampede Tyrant",
     "scenario": "generated 2: cast from hand",
     "gap": "XMage still asks for any number of creature cards when the hand holds none, and Vellum asks nothing, so the exporter has no answer to the choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thousand Moons Smithy",
+    "scenario": "Five artifacts and creatures tapped turn the Smithy into the Barracks",
+    "gap": "Forge pays \"you may tap five untapped artifacts and/or creatures\" as the cost of the triggered ability itself, and its AI decides that without asking the harness, which scripts a tap cost only where Forge asks whether to pay it as an effect resolves. XMage plays the scenario and agrees with Vellum."
   }
 ]

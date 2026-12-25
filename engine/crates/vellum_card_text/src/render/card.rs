@@ -155,7 +155,7 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
             previous = Some(ability);
             continue;
         }
-        if !printed(ability)
+        if !(printed(ability) || ctx.whenever_cast_with_its_mana(ability))
             || overloaded.contains(&index)
             || combined && ability.forbids_spending_mana()
             || super::block_keywords::said_by_keywords(face, ability)

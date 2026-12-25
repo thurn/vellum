@@ -35,6 +35,18 @@ pub struct ManaRestriction {
     pub rider: Option<Rider>,
 }
 
+impl ManaRestriction {
+    /// Whether the mana may be spent on anything and does nothing itself to what it is spent on:
+    /// an ability of its source only asks which spells were cast with it
+    /// ([`Rider::WheneverCast`]). The text of such a mana ability is "{T}: Add {U}" alone.
+    pub fn only_asked_about(&self) -> bool {
+        matches!(self.rider, Some(Rider::WheneverCast { .. }))
+            && self.also == AlsoPays::Everything
+            && self.cast == Filter::Any
+            && self.from == ZoneSet::ALL
+    }
+}
+
 /// What mana does to the spell it is spent on ([CR 106.6]): "Some spells or abilities that
 /// produce mana restrict how that mana can be spent, have an additional effect that affects the
 /// spell or ability that mana is spent on, or create a delayed triggered ability (see rule
@@ -62,6 +74,17 @@ pub enum Rider {
     /// sorcery spell, copy that spell and you may choose new targets for the copy."
     /// (Pyromancer's Goggles). The ability finds the spell as [`crate::Objects::TriggeredOn`].
     Triggers { spells: Filter, ability: AbilityIx },
+    /// "Whenever you cast [spells] using mana produced by [this permanent], ...": the face's own
+    /// ability `ability`, written with [`crate::Trigger::REFLEXIVE`], triggers once for each such
+    /// spell, however much of the mana was spent on it ([CR 603.2c]): "An ability triggers only
+    /// once each time its trigger event occurs." It is no delayed ability that the mana makes, as
+    /// [`Rider::Triggers`] is, but one the permanent has, so it triggers only while its
+    /// controller, who cast the spell, still controls that permanent and it still has the ability.
+    /// The ability finds the spell as [`crate::Objects::TriggeredOn`]. The Myriad Pools, Barracks
+    /// of the Thousand.
+    ///
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+    WheneverCast { spells: Filter, ability: AbilityIx },
 }
 
 impl Rider {
@@ -69,7 +92,9 @@ impl Rider {
     pub const fn spells(self) -> Option<Filter> {
         match self {
             Rider::Rule(_) => None,
-            Rider::Gains { spells, .. } | Rider::Triggers { spells, .. } => Some(spells),
+            Rider::Gains { spells, .. }
+            | Rider::Triggers { spells, .. }
+            | Rider::WheneverCast { spells, .. } => Some(spells),
         }
     }
 }

@@ -253,8 +253,8 @@ fn spend_and_control(ability: &Ability, valid: &Placed, out: &mut Neighbours<Abi
 }
 
 /// Neighbours of what some mana may be spent on: its cast filter, the zones a spell is cast from,
-/// any filter on the sources of abilities it pays for, its rider dropped, and the players of a
-/// rider that changes a rule.
+/// any filter on the sources of abilities it pays for, its rider dropped, the players of a rider
+/// that changes a rule, and the spells whose casting with it triggers an ability.
 fn restrictions(
     restriction: &'static ManaRestriction,
     accepts: &dyn Fn(&'static ManaRestriction) -> bool,
@@ -334,6 +334,19 @@ fn restrictions(
             operands::chooser_matching(rider.players, &|players| accepts(with_rider(players)));
         for (name, players) in players_found {
             out.push((format!("spend rider {name}"), with_rider(players)));
+        }
+    }
+    if let Some(Rider::WheneverCast { spells, ability }) = restriction.rider {
+        let with_spells = |spells| {
+            leak(ManaRestriction {
+                rider: Some(Rider::WheneverCast { spells, ability }),
+                ..*restriction
+            })
+        };
+        let spells_found =
+            targets::filters_matching(spells, Scope::Stack, &|spells| accepts(with_spells(spells)));
+        for (name, spells) in spells_found {
+            out.push((format!("whenever cast {name}"), with_spells(spells)));
         }
     }
     out

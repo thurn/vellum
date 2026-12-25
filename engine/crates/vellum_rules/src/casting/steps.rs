@@ -654,6 +654,9 @@ pub(super) fn finish<L: Layout>(
             // spell becomes cast".
             s.unprepare(source)?;
         }
+        if t.can(Capability::RemembersMana) {
+            crate::mana::becomes_cast(s, t, spell);
+        }
         event::settle(s, t, sink, cast)?;
         // See CR 601.2b: "If the spell is modal, the player announces the mode choice".
         // An unanswered spell can leave the stack before either seat gets a view.

@@ -28,6 +28,8 @@ impl Ctx {
                 duration,
             }) => Some(self.gained_as_spent(spells, modifications, duration)),
             Some(Rider::Triggers { ability, .. }) => Some(self.triggered_as_spent(ability)),
+            // A paragraph of its own says what triggers ([`Ctx::whenever_cast_with_its_mana`]).
+            Some(Rider::WheneverCast { .. }) => Some(String::new()),
             Some(Rider::Rule(_)) | None => None,
         };
         // Mana that pays for anything says only what it does to the spells its rider names.
@@ -39,8 +41,8 @@ impl Ctx {
         }
         let only = self.spend_only_on(restriction, made);
         match named {
-            Some(rider) => format!("{only} {rider}"),
-            None => only,
+            Some(rider) if !rider.is_empty() => format!("{only} {rider}"),
+            Some(_) | None => only,
         }
     }
 
@@ -79,22 +81,44 @@ impl Ctx {
         sentences(&clauses)
     }
 
-    /// The spells whose casting triggers the ability being written as this face's mana is spent
-    /// on them ([`Rider::Triggers`]), if mana of the face does.
-    pub(in crate::render) fn triggering_mana(&self) -> Option<Filter> {
+    /// What this face's mana does to trigger the ability being written as the mana is spent on a
+    /// spell ([`Rider::Triggers`], [`Rider::WheneverCast`]), if mana of the face does.
+    pub(in crate::render) fn triggering_mana(&self) -> Option<Rider> {
         let (face, trigger) = (self.face?, self.trigger?);
         face.abilities.iter().find_map(|mana| {
-            let Some(Rider::Triggers { spells, ability }) = mana.spend()?.rider else {
+            let rider = mana.spend()?.rider?;
+            let (Rider::Triggers { ability, .. } | Rider::WheneverCast { ability, .. }) = rider
+            else {
                 return None;
             };
             let named = face.abilities.get(ability.index())?.trigger()?;
-            std::ptr::eq(named, trigger).then_some(spells)
+            std::ptr::eq(named, trigger).then_some(rider)
         })
     }
 
-    /// "when that mana is spent to cast a red instant or sorcery spell"
-    pub(in crate::render) fn mana_spent_on(&mut self, spells: Filter) -> String {
+    /// Whether `ability` of the face is one that triggers as a spell is cast with the face's mana
+    /// ([`Rider::WheneverCast`]), which is a paragraph of its own.
+    pub(in crate::render) fn whenever_cast_with_its_mana(&self, ability: &crate::Ability) -> bool {
+        self.face.is_some_and(|face| {
+            (face.abilities.iter().filter_map(|mana| mana.spend()?.rider)).any(|rider| {
+                matches!(rider, Rider::WheneverCast { ability: named, .. }
+                    if (face.abilities.get(named.index()))
+                        .is_some_and(|named| std::ptr::eq(named, ability)))
+            })
+        })
+    }
+
+    /// "when that mana is spent to cast a red instant or sorcery spell", or "whenever you cast a
+    /// permanent spell using mana produced by The Myriad Pools".
+    pub(in crate::render) fn mana_spent_on(&mut self, rider: Rider) -> String {
+        let spells = rider.spells().unwrap_or(Filter::Any);
         let spell = self.noun(spells, Kind::Spell).indefinite(Kind::Spell);
+        if matches!(rider, Rider::WheneverCast { .. }) {
+            return format!(
+                "whenever you cast {spell} using mana produced by {}",
+                self.this
+            );
+        }
         format!("when that mana is spent to cast {spell}")
     }
 
@@ -116,7 +140,8 @@ impl Ctx {
                 ..
             })) => ", and that spell can't be countered",
             Some(Rider::Rule(_)) => ", and that spell is changed",
-            Some(Rider::Gains { .. } | Rider::Triggers { .. }) | None => "",
+            Some(Rider::Gains { .. } | Rider::Triggers { .. } | Rider::WheneverCast { .. })
+            | None => "",
         };
         if let AlsoPays::AbilitiesOf(&abilities) = restriction.also {
             // "Spend this mana only to cast colorless Eldrazi spells or activate abilities of

@@ -467,7 +467,7 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
         produces: (ability.kind() == AbilityKind::Mana).then(|| mana_facts(ability.produces())),
         conditional: ability.only_if_you_control().is_some(),
         channel: ability.is_channel(),
-        restricted: ability.spend().is_some(),
+        restricted: (ability.spend()).is_some_and(|restriction| !restriction.only_asked_about()),
         once_each_turn: ability.is_once_each_turn(),
         limit: ability.limit().keyword_name(),
         casts_for_life: casts_for_life(ability),

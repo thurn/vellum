@@ -111,10 +111,20 @@ impl<L: Layout> Runner<L> {
                 tap: tap.filter(|_| indexed),
                 color,
                 amount: vellum_engine::UnsignedNumber::to_u8_saturating(amount),
-                restricted,
+                restricted: restricted && !self.only_asked_about(object.slot),
             })
             .collect();
         events
+    }
+
+    /// Whether the mana that the permanent in `slot` makes is plain mana to an oracle, though the
+    /// pool remembers what made it (`ManaRestriction::only_asked_about`).
+    fn only_asked_about(&self, slot: L::Slot) -> bool {
+        let card = self.s.definition(slot).record(&self.t).0;
+        (self.t.def(card).faces.iter())
+            .flat_map(|face| face.abilities)
+            .filter_map(vellum_engine::card::Ability::spend)
+            .any(vellum_card::ManaRestriction::only_asked_about)
     }
 
     /// The cards in graveyards an effect gives flashback now, for a while or as a static ability
