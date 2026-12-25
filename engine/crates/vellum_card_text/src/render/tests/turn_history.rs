@@ -2,12 +2,12 @@
 
 use crate::continuous::{LayerSpec, Modification};
 use crate::effect::build::{
-    cards_in, discard, draw, exists, gain_life, if_then, permanents, return_to_hand, sequence,
-    yours,
+    cards_in, discard, draw, exile, exists, gain_life, if_then, permanents, return_to_hand,
+    sequence, target, yours,
 };
 use crate::prelude::{
-    Ability, Amount, Comparison, Condition, Objects, Players, Span, Subtype, Tally, Trigger,
-    TurnStep, Types, Zone, ZoneMoves, mana_value_at_least, you,
+    Ability, Amount, Comparison, Condition, Objects, Players, Span, Subtype, Tally, TargetSpec,
+    Trigger, TurnStep, Types, Zone, ZoneMoves, mana_value_at_least, you,
 };
 use crate::render::render_ability;
 use crate::{Effect, Filter, Keywords};
@@ -309,6 +309,26 @@ fn cards_put_there_this_turn_render_after_their_graveyard() {
     assert_eq!(
         render(&RETURNS),
         "Return to your hand all creature cards in your graveyard that were put there from the \
+         battlefield this turn."
+    );
+}
+
+/// "Exile target creature card from an opponent's graveyard that was put there from the
+/// battlefield this turn" (Lobelia Sackville-Baggins).
+#[test]
+fn an_opponents_graveyard_target_names_its_graveyard_once() {
+    static EXILES: Ability = Ability::spell()
+        .target(&TargetSpec::graveyard_card(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::EachOpponent),
+            Filter::PutIntoGraveyardThisTurn {
+                from: Some(Zone::Battlefield),
+            },
+        ])))
+        .effect(&exile(target()));
+    assert_eq!(
+        render_ability(&EXILES),
+        "Exile target creature card from an opponent's graveyard that was put there from the \
          battlefield this turn."
     );
 }

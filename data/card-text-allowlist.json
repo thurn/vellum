@@ -3759,5 +3759,13 @@
       "when-done"
     ],
     "order": "sacrifice, discard, discard, destroy -> discard, destroy, sacrifice"
+  },
+  "Lobelia Sackville-Baggins": {
+    "reason": "wording",
+    "note": "\"A number of Treasure tokens equal to that card's power\" is the same count as \"X Treasure tokens, where X is the exiled card's power\".",
+    "missing": [
+      "exiled"
+    ],
+    "extra": []
   }
 }

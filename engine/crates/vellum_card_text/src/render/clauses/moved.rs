@@ -150,7 +150,16 @@ impl Ctx {
         ] {
             said = said.replacen(&format!(" in {owner}"), &format!(" from {owner}"), 1);
         }
-        if first_graveyard_target && !said.ends_with(" graveyard") {
+        // "Target creature card from an opponent's graveyard that was put there from the
+        // battlefield this turn" already names its graveyard, and when the card was put there.
+        let put_there = match objects {
+            Objects::Target(spec) => (self.targets.get(spec.index()))
+                .and_then(|target| put_there(target.filter, target.several())),
+            _ => None,
+        };
+        let named = said.ends_with(" graveyard")
+            || put_there.as_ref().is_some_and(|words| said.ends_with(words));
+        if first_graveyard_target && !named {
             // "Exile up to X target cards from graveyards": X targets may come from several.
             let several = matches!(objects, Objects::Target(spec)
                 if self.targets.get(spec.index())
@@ -161,10 +170,7 @@ impl Ctx {
                 " from a graveyard"
             });
             // "... from a graveyard that was put there from anywhere this turn" (Reenact the Crime).
-            if let Objects::Target(spec) = objects
-                && let Some(target) = self.targets.get(spec.index())
-                && let Some(put_there) = put_there(target.filter, target.several())
-            {
+            if let Some(put_there) = put_there {
                 said.push(' ');
                 said.push_str(&put_there);
             }

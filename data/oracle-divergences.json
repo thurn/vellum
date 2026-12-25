@@ -2133,5 +2133,12 @@
     "scenario": "generated 15: cast from hand with regeneration shields",
     "cr": "CR 701.8a (https://yawgatog.com/resources/magic-rules/#R7018a): \"To destroy a permanent, move it from the battlefield to its owner's graveyard.\"",
     "reason": "XMage leaves the opponent's two unshielded creatures on the battlefield when X is 5 and three other permanents have regeneration shields, though the spell destroys all other creatures. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lobelia Sackville-Baggins",
+    "scenario": "Lobelia counts the exiled card's power as it was in the graveyard",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "reason": "Forge's script reads Remembered$CardPower from the card after it is in exile, where Boneyard Wurm no longer counts itself, rather than its power as it last existed in the graveyard."
   }
 ]
