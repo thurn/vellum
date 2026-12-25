@@ -31,7 +31,7 @@ COUNT_WORDS: dict[str, int] = {
     "nine": 9,
     "ten": 10,
 }
-# The words Oracle text spells a card type with, singular and plural.
+# The words Oracle text spells a card type with, singular and plural, and "historic" (CR 700.6).
 NOUNS: dict[str, tuple[str, ...]] = {
     "Artifact": ("artifact", "artifacts"),
     "Creature": ("creature", "creatures"),
@@ -42,6 +42,7 @@ NOUNS: dict[str, tuple[str, ...]] = {
     "Battle": ("battle", "battles"),
     "Card": ("card", "cards"),
     "Token": ("token", "tokens"),
+    "Historic": ("historic",),
 }
 SUBTYPE: re.Pattern[str] = re.compile(r"^[A-Z][a-z]+$")
 

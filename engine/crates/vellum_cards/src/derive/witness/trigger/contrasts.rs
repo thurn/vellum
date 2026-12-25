@@ -11,7 +11,7 @@ use vellum_scenario_types::{ME, THEM};
 
 use super::{add_mana_for, attached, attack_lower_life, cycle_cards, has_subtype};
 use crate::derive::play::{Stimulus, step_stops};
-use crate::derive::position::{LAST_TURN, Place, TURN};
+use crate::derive::position::{LAST_TURN, Place, TURN, partners};
 use crate::derive::recipe::{self, Opening, players};
 use crate::{names, props};
 
@@ -340,6 +340,13 @@ fn subjects(
                         .filter_map(|&part| recipe::cast_partner(def, player, part, Zone::Stack))
                         .collect(),
                     Filter::Multicolored => vec![props::VANILLA.card],
+                    // One spell for each part of "historic" that has no other, and one with none.
+                    filter if partners::names_historic(filter) => {
+                        partners::exclusive_subjects(filter)
+                            .chain([Filter::Not(Box::leak(Box::new(filter)))])
+                            .filter_map(|each| recipe::cast_partner(def, player, each, Zone::Stack))
+                            .collect()
+                    }
                     _ => return,
                 };
                 for card in cards {

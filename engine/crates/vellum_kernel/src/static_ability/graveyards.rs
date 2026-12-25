@@ -165,7 +165,11 @@ pub const fn exiled_you_own(objects: &Objects) -> bool {
 /// of a card in a graveyard from its own type line, where it has no layer results.
 pub fn reads_printed(filter: Filter) -> bool {
     match filter {
-        Filter::Any | Filter::Types(_) | Filter::Supertypes(_) | Filter::SubtypeWord(_) => true,
+        Filter::Any
+        | Filter::Types(_)
+        | Filter::Supertypes(_)
+        | Filter::Historic
+        | Filter::SubtypeWord(_) => true,
         Filter::Not(filter) => reads_printed(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().all(|&filter| reads_printed(filter))

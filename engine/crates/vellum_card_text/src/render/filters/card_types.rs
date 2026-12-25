@@ -21,6 +21,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         // Other filters name no card type.
         Filter::Any
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::Keywords(_)
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
@@ -115,6 +116,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
             !filters.is_empty() && filters.iter().all(|&f| is_bare_subject(f))
         }
         Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::Keywords(_)
         | Filter::ColorWords(_)
         | Filter::Colorless

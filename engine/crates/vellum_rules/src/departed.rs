@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Reads a filter under its callers' rules.
 
-use vellum_card::{Filter, Words};
+use vellum_card::{Filter, Subtype, Words};
 use vellum_kernel::filter::Evaluate as _;
 
 use crate::ids::Seat;
@@ -51,6 +51,9 @@ pub(crate) fn departed_matches<L: Layout>(
         Filter::Colorless => known.colors.is_empty(),
         Filter::Colored => !known.colors.is_empty(),
         Filter::Multicolored => known.colors.is_multicolored(),
+        Filter::Historic => Filter::is_historic(known.types, known.supertypes, || {
+            known.subtypes.contains(t.subtypes(), Subtype::Saga)
+        }),
         Filter::Any
         | Filter::Owned(_)
         | Filter::Tapped

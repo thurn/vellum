@@ -209,6 +209,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
 
     /// The permanents that pass `filter`. Resolve a subtype word once for the whole
     /// battlefield so each permanent only tests its subtype bits.
+    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     fn select(&self, filter: Filter) -> Bitboard<L::Slot> {
         match filter {
             Filter::SubtypeWord(word) => {
@@ -288,6 +289,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored
+            | Filter::Historic
             | Filter::SharesCreatureTypeWithThis
             | Filter::NoAbilities
             | Filter::Targets { .. }

@@ -28,7 +28,7 @@ use vellum_scenario::{Action, Assertion, P0, P1, Permanent};
 use super::opening::{cast_partner, matches, source_name};
 use super::{Opening, Recipe, open_recipe, rule_and_layer_recipes};
 use crate::derive::play::Stimulus;
-use crate::derive::position::Place;
+use crate::derive::position::{Place, partners};
 use crate::{CARDS, names, props};
 
 mod extra;
@@ -56,6 +56,7 @@ pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
                         nth,
                     } => {
                         out.extend(cost_openings(def, place, spells, change));
+                        out.extend(historic_cost_openings(def, place, spells, change));
                         if nth.is_some() {
                             out.extend(second_spell_opening(def, place, spells, change));
                         }
@@ -476,6 +477,22 @@ fn keyed_openings(def: &'static CardDef, place: Place, spells: Filter, number: u
             out.stimuli.push(Stimulus::Keep);
             Some(out)
         })
+        .collect()
+}
+
+/// [`cost_openings`] once for each part of the "historic" that `spells` names, with a spell that
+/// has that part alone (CR 700.6), and none for a filter that does not name it.
+fn historic_cost_openings(
+    def: &'static CardDef,
+    place: Place,
+    spells: Filter,
+    change: SpellCost,
+) -> Vec<Opening> {
+    if !partners::names_historic(spells) {
+        return Vec::new();
+    }
+    partners::exclusive_subjects(spells)
+        .flat_map(|only| cost_openings(def, place, only, change))
         .collect()
 }
 

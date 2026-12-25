@@ -46,6 +46,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         Filter::Any | Filter::Unpaired | Filter::OwnedByController => (true, false),
         Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless
@@ -279,6 +280,30 @@ fn each_alternative_of_a_target_filter_gets_a_partner_of_its_own() {
         &mut graveyards,
         false
     ));
+}
+
+/// "Historic" is three qualities (CR 700.6), and each gets an object that has it and neither of
+/// the others, so that a filter that lost one of them refuses that object.
+#[test]
+fn each_part_of_historic_gets_a_card_of_its_own() {
+    let def = CARDS.get(crate::names::REVOKE_EXISTENCE).unwrap();
+    let alone: Vec<Filter> = exclusive_subjects(Filter::Historic).collect();
+    assert_eq!(alone.len(), Filter::HISTORIC_PARTS.len());
+    for (part, only) in Filter::HISTORIC_PARTS.into_iter().zip(alone) {
+        let found = library_matches(def, only, 1);
+        let card = CARDS
+            .get(found.first().expect("a card with one part"))
+            .unwrap();
+        for other in Filter::HISTORIC_PARTS {
+            let has = printed(
+                other,
+                Permanent::new(card.name),
+                card.front(),
+                Zone::Library,
+            );
+            assert_eq!(has, Some(other == part), "{} and {other:?}", card.name);
+        }
+    }
 }
 
 #[test]

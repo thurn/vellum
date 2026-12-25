@@ -18,7 +18,7 @@ from typing import cast
 from ..build import Build
 from ..cost_words import SUBTYPE, confirm, confirm_either
 from ..node import TYPES, Json, Node, Unsupported, items, node_kind, tag
-from ..registry import SACRIFICERS
+from ..registry import PROPERTIES, SACRIFICERS
 from ..targets import filter_of
 
 Member = tuple[set[str], set[str], set[str]]
@@ -129,6 +129,10 @@ def card_filter(value: object, build: Build) -> tuple[str, Member]:
             )
     for entry in items(node.take("properties", [])):
         kind = tag(entry)
+        if entry == {"type": "Historic"}:
+            nouns.add("Historic")
+            filters.append(PROPERTIES.reader(kind)(Node({}, "cost filter"), build))
+            continue
         raise Unsupported(
             f"cost filter.properties: unsupported {kind}",
             node_kind("cost_filter", kind),

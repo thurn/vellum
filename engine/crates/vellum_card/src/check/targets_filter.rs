@@ -38,6 +38,7 @@ impl Scope<'_> {
             | Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)
+            | Filter::Historic
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
@@ -217,6 +218,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless

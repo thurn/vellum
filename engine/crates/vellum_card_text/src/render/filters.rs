@@ -404,6 +404,7 @@ impl Ctx {
             Filter::HasFlashback => noun.suffix("with flashback".to_owned()),
             Filter::HasDisguise => noun.suffix("with disguise".to_owned()),
             Filter::Modal => noun.adjectives.push("modal".to_owned()),
+            Filter::Historic => noun.adjectives.push("historic".to_owned()),
             Filter::CrewedOrSaddledThisThisTurn => noun.suffix(self.mounted_this()),
             Filter::CrewedByThisThisTurn => {
                 noun.suffix(format!("crewed by {} this turn", self.this_word()));
@@ -625,6 +626,10 @@ impl Ctx {
                 noun.suffix(verb.to_owned());
             }
             Filter::OwnedByController => noun.suffix("they don't own".to_owned()),
+            Filter::Historic => noun.numbered_suffix(
+                "that's not historic".to_owned(),
+                "that aren't historic".to_owned(),
+            ),
             Filter::Named(name) => noun.suffix(format!("not named {name}")),
             // "Target attacking creature without flying": a creature lacking one keyword. A
             // set of several keywords means having all of them, which "without a and b"

@@ -55,6 +55,7 @@ impl Filter {
             Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)
+            | Filter::Historic
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
@@ -142,6 +143,7 @@ impl Filter {
             Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)
+            | Filter::Historic
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
@@ -210,6 +212,7 @@ impl Filter {
             Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)
+            | Filter::Historic
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
@@ -299,6 +302,7 @@ impl Filter {
             | Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)
+            | Filter::Historic
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
@@ -364,6 +368,7 @@ impl Filter {
             Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)
+            | Filter::Historic
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
@@ -494,6 +499,7 @@ impl Filter {
             | Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)
+            | Filter::Historic
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
@@ -574,6 +580,7 @@ impl Filter {
             | Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)
+            | Filter::Historic
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
@@ -657,6 +664,7 @@ impl Filter {
             | Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)
+            | Filter::Historic
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
@@ -740,6 +748,7 @@ impl Filter {
             | Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)
+            | Filter::Historic
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless

@@ -92,6 +92,7 @@ pub(in crate::derive) fn followed(def: &'static CardDef) -> Vec<Followed> {
             .into_iter()
             .chain(super::modified::late_modified_witnesses(def))
             .chain(super::library::late_count_witnesses(def))
+            .chain(super::historic::late_historic_witnesses(def))
             .map(|witness| Followed {
                 witness,
                 only: None,

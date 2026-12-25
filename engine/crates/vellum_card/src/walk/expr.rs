@@ -14,6 +14,7 @@ impl Filter {
             | Filter::Chosen(_)
             | Filter::Types(_)
             | Filter::Supertypes(_)
+            | Filter::Historic
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless

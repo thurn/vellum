@@ -87,6 +87,7 @@ fn matches_spell<L: Layout>(
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::SubtypeWord(_)
         | Filter::Colorless
         | Filter::SharesColorWithThis

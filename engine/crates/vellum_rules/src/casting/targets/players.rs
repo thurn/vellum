@@ -15,6 +15,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             Filter::Whose(players) => filter::is_for(players, player, you),
             Filter::Types(_)
             | Filter::Supertypes(_)
+            | Filter::Historic
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless

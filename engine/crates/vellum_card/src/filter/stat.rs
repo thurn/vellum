@@ -140,6 +140,7 @@ impl Filter {
             | Filter::Types(_)
             | Filter::Supertypes(_)
             | Filter::NoAbilities
+            | Filter::Historic
             | Filter::Keywords(_)
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
@@ -337,6 +338,7 @@ impl Filter {
             Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)
+            | Filter::Historic
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless

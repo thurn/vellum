@@ -307,6 +307,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::Keywords(_)
         | Filter::Colorless
         | Filter::SharesColorWithThis

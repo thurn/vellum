@@ -347,6 +347,7 @@ fn last_drop_in_filter(
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::Keywords(_)
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)

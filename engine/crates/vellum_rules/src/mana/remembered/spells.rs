@@ -25,6 +25,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face) -> bool {
         other @ (Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless
@@ -119,6 +120,7 @@ pub(super) fn spell_has_chosen(
         other @ (Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless

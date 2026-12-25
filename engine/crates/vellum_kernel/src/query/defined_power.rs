@@ -578,6 +578,8 @@ impl<L: Layout> State<L> {
             self.copiable(slot).supertypes(t).intersects(supertypes)
         } else if let Filter::SubtypeWord(word) = filter {
             self.has_subtype_without_reach(t, slot, word.read(words))
+        } else if matches!(filter, Filter::Historic) {
+            (Filter::HISTORIC_PARTS.iter()).any(|&part| self.passes_printed(t, slot, part, words))
         } else if let Filter::Not(filter) = filter {
             !self.passes_printed(t, slot, *filter, words)
         } else if let Filter::All(filters) = filter {
@@ -745,6 +747,7 @@ fn depends_on_you(filter: Filter) -> bool {
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless

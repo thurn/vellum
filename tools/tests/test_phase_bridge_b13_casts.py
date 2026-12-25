@@ -87,5 +87,4 @@ def test_a_filter_that_disagrees_with_the_words_is_refused() -> None:
 
 
 def test_a_quality_without_vocabulary_is_named() -> None:
-    assert rejection("cabal paladin") == "trigger:SpellCast@historic"
     assert rejection("thalia's geistcaller") == "trigger:SpellCast@graveyard wording"

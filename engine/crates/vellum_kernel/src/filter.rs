@@ -267,6 +267,7 @@ impl Evaluate for Filter {
             | Filter::HasFlashback
             | Filter::HasDisguise
             | Filter::Modal
+            | Filter::Historic
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::PutIntoGraveyardThisTurn
@@ -447,6 +448,9 @@ fn matches_printed(
         Filter::HasDisguise => combined::prints_disguise(front),
         Filter::Modal => combined::is_modal(front) || back.is_some_and(combined::is_modal),
         Filter::NoAbilities => no_abilities::prints_none(front) && back.is_none_or(no_abilities::prints_none),
+        Filter::Historic => {
+            combined::prints_historic(front) || back.is_some_and(combined::prints_historic)
+        }
         Filter::Named(name) => front.name == name || back.is_some_and(|f| f.name == name),
         Filter::Not(f) => !passes(f),
         Filter::All(fs) => fs.iter().all(passes),
@@ -673,6 +677,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
+        | Filter::Historic
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless

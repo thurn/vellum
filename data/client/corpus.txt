@@ -4589,6 +4589,7 @@ jayemdae-tome/generated-2-activate-ability-0-on-the-battlefield-pass
 jayemdae-tome/generated-3-pay-exactly-for-ability-0-on-the-battlefield
 jayemdae-tome/generated-4-spend-one-mana-after-ability-0-on-the-battlefield
 jayemdae-tome/generated-5-cannot-activate-ability-0-while-tapped-on-the-battlefield
+jhoira-weatherlight-captain/a-legendary-artifact-is-historic-once
 jiang-yanggu-wildcrafter/ability-1
 jiang-yanggu-wildcrafter/bounced
 jiang-yanggu-wildcrafter/generated-1-cast-from-hand
