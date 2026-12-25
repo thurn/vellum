@@ -1,6 +1,7 @@
 //! What [`Effect::Bring`](super::Effect::Bring) holds: the instructions that bring cards or
 //! tokens from one place to another in steps of their own.
 
+use super::operands::Operands;
 use super::{Arrival, Effect, Players, SizedTokens};
 use crate::filter::Filter;
 
@@ -26,4 +27,22 @@ pub enum Bring {
     /// [`Effect::CreateSizedTokens`] whose tokens arrive as `arrival` says: "create a tapped and
     /// attacking X/X green Dinosaur creature token". Ghalta and Mavren.
     SizedTokensArriving(&'static SizedTokens, &'static Arrival),
+}
+
+impl Bring {
+    /// The players, amounts and filter the instruction reads.
+    pub(super) fn operands(&self) -> Operands<'_> {
+        match self {
+            Bring::SearchZonesOrOutside { filter } => {
+                Operands::of_players(&Players::You).filter(Some(filter))
+            }
+            Bring::ExileUntilCastOne { player, filter, .. } => {
+                Operands::of_players(player).filter(Some(filter))
+            }
+            Bring::SizedTokensArriving(sized, _) => Operands {
+                size: Some(&sized.size),
+                ..Operands::of_players(&sized.player).amount(&sized.count)
+            },
+        }
+    }
 }

@@ -53,7 +53,7 @@ impl<'a> Operands<'a> {
         parts: &[],
     };
 
-    const fn of_players(players: &'a Players) -> Self {
+    pub(super) const fn of_players(players: &'a Players) -> Self {
         Operands {
             players: Some(players),
             ..Operands::NONE
@@ -67,7 +67,7 @@ impl<'a> Operands<'a> {
         }
     }
 
-    const fn amount(self, amount: &'a Amount) -> Self {
+    pub(super) const fn amount(self, amount: &'a Amount) -> Self {
         Operands {
             amount: Some(amount),
             ..self
@@ -81,7 +81,7 @@ impl<'a> Operands<'a> {
         }
     }
 
-    const fn filter(self, filter: Option<&'a Filter>) -> Self {
+    pub(super) const fn filter(self, filter: Option<&'a Filter>) -> Self {
         Operands { filter, ..self }
     }
 
@@ -487,14 +487,11 @@ impl Effect {
             Effect::AddManaInAnyCombinationOf(mana) => Operands::of_players(&mana.player)
                 .objects(&mana.colors_of)
                 .amount(&mana.count),
-            Effect::CreateSizedTokens(sized)
-            | Effect::Bring(super::Bring::SizedTokensArriving(sized, _)) => Operands {
+            Effect::CreateSizedTokens(sized) => Operands {
                 size: Some(&sized.size),
                 ..Operands::of_players(&sized.player).amount(&sized.count)
             },
-            Effect::Bring(super::Bring::SearchZonesOrOutside { filter }) => {
-                Operands::of_players(&Players::You).filter(Some(filter))
-            }
+            Effect::Bring(bring) => bring.operands(),
             Effect::CreateTokensWithCounters(made) => Operands {
                 size: Some(&made.counters),
                 ..Operands::of_players(&made.player).amount(&made.count)
@@ -606,8 +603,7 @@ impl Effect {
                 ..Operands::of_objects(objects)
             },
             Effect::Discover { player, value, .. } => Operands::of_players(player).amount(value),
-            Effect::RevealUntil { player, filter, .. }
-            | Effect::Bring(super::Bring::ExileUntilCastOne { player, filter, .. }) => {
+            Effect::RevealUntil { player, filter, .. } => {
                 Operands::of_players(player).filter(Some(filter))
             }
             Effect::ExileUntil {
