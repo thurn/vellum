@@ -23,8 +23,10 @@ impl Noun {
             && let Some(kinds) = one_noun(&bare)
         {
             // "Artifact or creature card": the noun said once, after every kind.
-            let mut one = Noun::default();
-            one.kinds = kinds;
+            let one = Noun {
+                kinds,
+                ..Noun::default()
+            };
             return with_shared(say(&one), color, tail);
         }
         let each: Vec<String> = bare.iter().map(say).collect();
@@ -69,6 +71,9 @@ impl Noun {
         let mut tail = Vec::new();
         while bare.len() > 1
             && let Some(last) = bare[0].suffixes.last().map(|s| s.text(false).to_owned())
+            // Only what a "with" says: "another creature you control or a land you control"
+            // says each controller.
+            && last.starts_with("with ")
             && bare
                 .iter()
                 .all(|one| one.suffixes.last().is_some_and(|s| s.text(false) == last))
@@ -80,7 +85,9 @@ impl Noun {
         }
         let color = (bare.len() > 1 && kind != Kind::Player)
             .then(|| bare[0].adjectives.clone())
-            .filter(|adjectives| matches!(adjectives.as_slice(), [one] if two_colors(one).is_some()))
+            .filter(
+                |adjectives| matches!(adjectives.as_slice(), [one] if two_colors(one).is_some()),
+            )
             .filter(|adjectives| bare.iter().all(|one| one.adjectives == *adjectives))
             .and_then(|adjectives| two_colors(&adjectives[0]));
         if color.is_some() {
@@ -96,8 +103,7 @@ impl Noun {
 /// last, which may say more ("legendary artifact"). `None` where one of them says anything
 /// else of itself.
 fn one_noun(alternatives: &[Noun]) -> Option<Vec<String>> {
-    let plain =
-        |one: &Noun| one.alternatives.is_empty() && one.suffixes.is_empty() && !one.token;
+    let plain = |one: &Noun| one.alternatives.is_empty() && one.suffixes.is_empty() && !one.token;
     let (last, rest) = alternatives.split_last()?;
     let simple = rest
         .iter()

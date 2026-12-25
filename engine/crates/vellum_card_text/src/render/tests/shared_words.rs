@@ -3,8 +3,8 @@
 
 use super::render_ability;
 use crate::continuous::{LayerSpec, Modification};
-use crate::effect::build::{destroy, target};
 use crate::effect::Objects;
+use crate::effect::build::{destroy, target};
 use crate::ids::Zone;
 use crate::{Ability, Colors, Filter, Subtype, TargetKind, TargetSpec, Types};
 
@@ -19,8 +19,8 @@ const fn all(filter: Filter) -> Objects {
 fn creatures_of_one_type_are_named_without_all() {
     static LORD: LayerSpec = LayerSpec {
         affected: all(Filter::All(&[
-            Filter::Subtype(Subtype::Goblin),
             Filter::Types(Types::CREATURE),
+            Filter::Subtype(Subtype::Goblin),
         ])),
         condition: None,
         modifications: &[Modification::ModifyPt(1, 1)],
