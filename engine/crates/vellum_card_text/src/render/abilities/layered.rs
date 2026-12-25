@@ -122,6 +122,9 @@ impl Ctx {
         let mut clauses = Vec::new();
         let mut predicates = Vec::<String>::new();
         let mut after_keywords = false;
+        // The keywords the last predicate lists, said again as one list when another joins.
+        let mut listed = Vec::<String>::new();
+        let has = if plural { "have " } else { "has " };
         let mut said = 0;
         for (at, &modification) in layer.modifications.iter().enumerate() {
             if at < said || self.said_by_keyword_grant(modification, layer.modifications) {
@@ -136,10 +139,9 @@ impl Ctx {
             // "has haste and ward {1}": a granted ability directly after the keywords the same
             // static ability adds joins their list instead of repeating the verb.
             if let (Modification::Grant(ix), true) = (modification, after_keywords) {
-                let granted = self.granted(ix);
+                listed.push(self.granted(ix));
                 if let Some(last) = predicates.last_mut() {
-                    last.push_str(" and ");
-                    last.push_str(&granted);
+                    *last = format!("{has}{}", list(&listed, "and"));
                     after_keywords = false;
                     continue;
                 }
@@ -152,12 +154,25 @@ impl Ctx {
                 && let Part::Predicate(predicate) = &part
                 && let Some(last) = predicates.last_mut()
             {
-                let verb = if plural { "have " } else { "has " };
+                listed.push(predicate.strip_prefix(has).unwrap_or(predicate).to_owned());
+                *last = format!("{has}{}", list(&listed, "and"));
+                continue;
+            }
+            // "Has protection from black and from red."
+            if matches!(modification, Modification::AddProtection(_))
+                && let Part::Predicate(predicate) = &part
+                && let Some(last) = predicates.last_mut()
+                && last.starts_with(&format!("{has}protection from "))
+                && let Some(from) = predicate.strip_prefix(&format!("{has}protection "))
+            {
                 last.push_str(" and ");
-                last.push_str(predicate.strip_prefix(verb).unwrap_or(predicate));
+                last.push_str(from);
                 continue;
             }
             after_keywords = matches!(modification, Modification::AddKeywords(_));
+            if let (true, Part::Predicate(predicate)) = (after_keywords, &part) {
+                listed = vec![predicate.strip_prefix(has).unwrap_or(predicate).to_owned()];
+            }
             match part {
                 Part::Clause(clause) => clauses.push(clause),
                 Part::Predicate(predicate) => predicates.push(predicate),

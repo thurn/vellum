@@ -17,8 +17,7 @@ impl Ctx {
         {
             return said;
         }
-        let lasting = duration == Duration::Indefinite;
-        if let Some((text, still_land)) = self.animate(objects, modifications, lasting) {
+        if let Some((text, still_land)) = self.animate(objects, modifications) {
             // After a quoted ability, a duration would read as part of the quotation.
             if duration == Duration::EndOfTurn && still_land && text.ends_with('"') {
                 return vec![
@@ -31,10 +30,13 @@ impl Ctx {
                 (true, Objects::Target(_)) => " that's still a land",
                 (true, _) => ". It's still a land",
             };
-            return vec![format!(
-                "{text}{}{still}",
-                duration_suffix(duration, &self.this)
-            )];
+            let duration = duration_suffix(duration, &self.this);
+            // "Becomes a 3/3 creature that's still a land until end of turn."
+            return vec![if matches!(objects, Objects::Target(_)) {
+                format!("{text}{still}{duration}")
+            } else {
+                format!("{text}{duration}{still}")
+            }];
         }
         if duration == Duration::EndOfTurn
             && let Some(text) = self.set_base_pt_and_add_creature_type(objects, modifications)

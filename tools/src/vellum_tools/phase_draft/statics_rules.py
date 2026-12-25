@@ -50,7 +50,11 @@ CASTERS: dict[object, str] = {
     "Opponent": "Players::EachOpponent",
 }
 # The words that name the permanent with the ability.
-SELF: re.Pattern[str] = re.compile(r"^(?:~|This \w+\b|It\b)|^As long as .*, (?:~|it\b)")
+# The object named first, or after a condition; an ability word may come before either.
+SELF: re.Pattern[str] = re.compile(
+    r"^(?:[A-Z][\w' ]* — )?"
+    r"(?:~|This \w+\b|It\b|As long as .*, (?:~|it\b|this \w+\b))"
+)
 
 
 def rule(what: str, when: str) -> str:
@@ -298,7 +302,12 @@ _MODES: tuple[tuple[str, AbilityReader], ...] = (
     ),
     (
         "MustAttack",
-        creature_rule("Governed::MustAttack({objects})", "AsUsual", "MustAttack", THIS),
+        creature_rule(
+            "Governed::MustAttack({objects})",
+            "AsUsual",
+            "MustAttack",
+            frozenset({"This", "AttachedTo", "All"}),
+        ),
     ),
     ("CantAttack", cant_attack_static),
 )

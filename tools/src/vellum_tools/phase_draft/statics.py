@@ -21,6 +21,7 @@ from .build import Ability, Build
 from .compose import ability as read_ability
 from .ability_conditions import gate, gated
 from .node import COLORS, TYPES, Json, Node, Unsupported, items, node_kind, number, tag
+from .oracle_order import oracle_order
 from .registry import (
     CONDITIONS,
     DURATIONS,
@@ -323,7 +324,7 @@ def modifications(values: list[object], build: Build, description: str) -> list[
             f"modification: Set{side.group(1)} without its other side",
             f"modification:Set{side.group(1)}@alone",
         )
-    return result
+    return oracle_order(result, description)
 
 
 def add_power(node: Node, build: Build) -> str:

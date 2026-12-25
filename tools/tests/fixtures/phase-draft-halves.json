@@ -1,0 +1,205 @@
+{
+ "Aether Tunnel": [
+  {
+   "mode": "Continuous",
+   "affected": {
+    "type": "Typed",
+    "type_filters": [
+     "Creature"
+    ],
+    "controller": null,
+    "properties": [
+     {
+      "type": "EnchantedBy"
+     }
+    ]
+   },
+   "modifications": [
+    {
+     "type": "AddPower",
+     "value": 1
+    },
+    {
+     "type": "AddToughness",
+     "value": 0
+    }
+   ],
+   "condition": null,
+   "affected_zone": null,
+   "effect_zone": null,
+   "active_zones": [],
+   "characteristic_defining": false,
+   "description": "Enchanted creature gets +1/+0 and can't be blocked."
+  },
+  {
+   "mode": "CantBeBlocked",
+   "affected": {
+    "type": "Typed",
+    "type_filters": [
+     "Creature"
+    ],
+    "controller": null,
+    "properties": [
+     {
+      "type": "EnchantedBy"
+     }
+    ]
+   },
+   "modifications": [],
+   "condition": null,
+   "affected_zone": null,
+   "effect_zone": null,
+   "active_zones": [],
+   "characteristic_defining": false,
+   "description": "Enchanted creature gets +1/+0 and can't be blocked."
+  }
+ ],
+ "Lightning Prowess": [
+  {
+   "mode": "Continuous",
+   "affected": {
+    "type": "Typed",
+    "type_filters": [
+     "Creature"
+    ],
+    "controller": null,
+    "properties": [
+     {
+      "type": "EnchantedBy"
+     }
+    ]
+   },
+   "modifications": [
+    {
+     "type": "GrantAbility",
+     "definition": {
+      "kind": "Activated",
+      "effect": {
+       "type": "DealDamage",
+       "amount": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Any"
+       }
+      },
+      "cost": {
+       "type": "Tap"
+      },
+      "sub_ability": null,
+      "duration": null,
+      "description": "{T}: ~ deals 1 damage to any target.",
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     }
+    },
+    {
+     "type": "AddKeyword",
+     "keyword": "Haste"
+    }
+   ],
+   "condition": null,
+   "affected_zone": null,
+   "effect_zone": null,
+   "active_zones": [],
+   "characteristic_defining": false,
+   "description": "Enchanted creature has haste and \"{T}: ~ deals 1 damage to any target.\""
+  }
+ ],
+ "Furor of the Bitten": [
+  {
+   "mode": "Continuous",
+   "affected": {
+    "type": "Typed",
+    "type_filters": [
+     "Creature"
+    ],
+    "controller": null,
+    "properties": [
+     {
+      "type": "EnchantedBy"
+     }
+    ]
+   },
+   "modifications": [
+    {
+     "type": "AddPower",
+     "value": 2
+    },
+    {
+     "type": "AddToughness",
+     "value": 2
+    }
+   ],
+   "condition": null,
+   "affected_zone": null,
+   "effect_zone": null,
+   "active_zones": [],
+   "characteristic_defining": false,
+   "description": "Enchanted creature gets +2/+2 and attacks each combat if able."
+  },
+  {
+   "mode": "MustAttack",
+   "affected": {
+    "type": "Typed",
+    "type_filters": [
+     "Creature"
+    ],
+    "controller": null,
+    "properties": [
+     {
+      "type": "EnchantedBy"
+     }
+    ]
+   },
+   "modifications": [],
+   "condition": null,
+   "affected_zone": null,
+   "effect_zone": null,
+   "active_zones": [],
+   "characteristic_defining": false,
+   "description": "Enchanted creature gets +2/+2 and attacks each combat if able."
+  }
+ ],
+ "Chariot of Victory": [
+  {
+   "mode": "Continuous",
+   "affected": {
+    "type": "Typed",
+    "type_filters": [
+     "Creature"
+    ],
+    "controller": null,
+    "properties": [
+     {
+      "type": "EquippedBy"
+     }
+    ]
+   },
+   "modifications": [
+    {
+     "type": "AddKeyword",
+     "keyword": "FirstStrike"
+    },
+    {
+     "type": "AddKeyword",
+     "keyword": "Trample"
+    },
+    {
+     "type": "AddKeyword",
+     "keyword": "Haste"
+    }
+   ],
+   "condition": null,
+   "affected_zone": null,
+   "effect_zone": null,
+   "active_zones": [],
+   "characteristic_defining": false,
+   "description": "Equipped creature has first strike, trample, and haste."
+  }
+ ]
+}

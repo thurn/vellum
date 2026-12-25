@@ -292,7 +292,14 @@ impl super::Ctx {
                     && !matches!(filter, Filter::Types(types) if types.0.count_ones() > 1) =>
             {
                 let kind = super::filters::Kind::Permanent;
-                format!("{verb} {}", self.noun(filter, kind).singular(kind))
+                let noun = self.noun(filter, kind).singular(kind);
+                // "Sacrifice a nontoken creature: ... the sacrificed creature's toughness."
+                let noun = ["nontoken ", "colorless "]
+                    .iter()
+                    .fold(noun.as_str(), |noun, said| {
+                        noun.strip_prefix(said).unwrap_or(noun)
+                    });
+                format!("{verb} {noun}")
             }
             _ => base.to_owned(),
         }

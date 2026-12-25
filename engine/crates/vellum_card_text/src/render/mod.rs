@@ -197,6 +197,8 @@ struct Ctx {
     /// Whether the object is "it" in the text being written: in the condition of its own
     /// trigger, "when this creature dies, if it isn't a token".
     this_is_it: bool,
+    /// Whether the instruction after this one says "it's still a land".
+    still_land_follows: bool,
     /// Whether the next mention of the object is "it": the first instruction of its own
     /// trigger acts on it ([`Ctx::lead_names_the_actor`]).
     it_next: std::cell::Cell<bool>,
@@ -463,6 +465,7 @@ impl Ctx {
             those_yours: false,
             each: None,
             this_is_it: false,
+            still_land_follows: false,
             it_next: std::cell::Cell::default(),
             this_named: std::cell::Cell::default(),
             by_kind: false,
