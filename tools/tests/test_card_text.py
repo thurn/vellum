@@ -639,3 +639,27 @@ def test_shuffles_reveals_and_counter_draws_are_phrasing(
     oracle: str, rendered: str
 ) -> None:
     assert card_words.spoken(oracle) == card_words.spoken(rendered)
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "you may put a land card from among the cards milled this way into your hand.",
+            "you may put a land card from among them into your hand.",
+        ),
+        (
+            "artifact creatures you control get +1/+0 until end of turn.",
+            "creature artifacts you control get +1/+0 until end of turn.",
+        ),
+        (
+            "when ~ enters, you gain life equal to its power.",
+            "when ~ enters, you gain life equal to ~'s power.",
+        ),
+    ],
+)
+def test_milled_cards_type_order_and_its_power_are_phrasing(
+    oracle: str, rendered: str
+) -> None:
+    diff = Diff(lines=[], causes=[], pairs=[(oracle, rendered)])
+    assert card_words.difference(diff).same
