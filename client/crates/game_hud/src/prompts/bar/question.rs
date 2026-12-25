@@ -215,10 +215,6 @@ fn dock_foot(profile: Profile, bounds: Rect) -> f32 {
     bounds.bottom() + DOCK_BOTTOM - (DOCK_BOTTOM * scale - t * size::SHORT_DOCK_BOTTOM_TIGHTEN)
 }
 
-/// The least scale at which a dock shrinks to stay below the stack, where its buttons are still
-/// larger than the smallest control.
-const LEAST_DOCK_FIT: f32 = 0.75;
-
 /// On short windows (< `size::SHORT_WINDOW_HEIGHT`), wraps `dock` in an unscaled holder so
 /// the dock itself scales down into the bottom-right corner without pulling or scaling any
 /// anchored prompt controls (such as divide steppers or pile overlays) later added as siblings.
@@ -282,15 +278,14 @@ pub(super) fn scale_short_dock_clear(
         _ => lift,
     };
     let mut fit = 1.0;
-    if let Some(card) =
-        super::heading::front_of_stack(input).filter(|card| bounds.right() > card.x)
+    if let Some(card) = super::heading::front_of_stack(input).filter(|card| bounds.right() > card.x)
     {
         // Measured with the title's own line, which is shorter than a button.
         let line = type_style::TITLE.size * type_style::TITLE.line_height * input.font_scale;
         let own = buttons as f32 * (size::BUTTON_HEIGHT + dock.style.gap)
             + if titled { line } else { 0.0 };
         let room = (foot - lift - card.bottom() - space::S) / scale;
-        fit = (room / own).clamp(LEAST_DOCK_FIT, 1.0);
+        fit = (room / own).clamp(size::LEAST_DOCK_FIT, 1.0);
     }
     if window.size.height >= size::SHORT_WINDOW_HEIGHT && fit >= 1.0 {
         // A full-height window keeps the dock in the root's layout, offset from its corner.

@@ -1287,6 +1287,10 @@
         "value": 640,
         "note": "The minimum regular-profile window height at which short-window dock tightening reaches its full amount."
       },
+      "LEAST_DOCK_FIT": {
+        "value": 0.75,
+        "note": "The least scale at which the action dock shrinks to stay below the stack, where its buttons are still larger than the smallest control."
+      },
       "SHORT_DOCK_BOTTOM_TIGHTEN": {
         "value": 20,
         "note": "How many points the prompt dock's bottom margin tightens at `MIN_WINDOW_HEIGHT` beyond scaling `DOCK_BOTTOM`, leaving room for the turn button's caption while clearing the back row."
