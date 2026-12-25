@@ -395,8 +395,9 @@ fn activations<L: Layout>(
                 let copy = u8::try_from(permanents.len() + 1).ok()?;
                 let mut each = options.clone();
                 if counting {
-                    each.iter_mut()
-                        .for_each(|activation| activation.source = copy);
+                    for activation in &mut each {
+                        activation.source = copy;
+                    }
                     if gone.iter().any(|&(of, _)| of == source) {
                         gone.push((copy, slot));
                     }
