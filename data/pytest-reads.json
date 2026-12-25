@@ -141,6 +141,9 @@
       "tools/src/vellum_tools/phase_coverage.py",
       "tools/src/vellum_tools/phase_pin.py"
     ],
+    "tools/tests/test_card_facts.py": [
+      "data/oracle-token-names.json"
+    ],
     "tools/tests/test_card_header.py": [
       "data/card-store.tsv",
       "engine/cards/cards_1993/lea/counterspell.rs"
@@ -467,6 +470,13 @@
       "data/client",
       "docs/sample-decks",
       "ignite.toml",
+      "ignite/checks/client.toml"
+    ],
+    "tools/tests/test_ignite_interface_slice.py": [
+      "data/client/profiles/desktop.json",
+      "data/client/profiles/landscape.json",
+      "data/client/profiles/phone.json",
+      "data/client/test-faults",
       "ignite/checks/client.toml"
     ],
     "tools/tests/test_ignite_oracle.py": [
@@ -1087,10 +1097,23 @@
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b15-choose-target.json"
     ],
+    "tools/tests/test_phase_bridge_b15_combat_relation.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b15-combat-relation.json"
+    ],
     "tools/tests/test_phase_bridge_b15_copy_except.py": [
       "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b15-copy-except.json"
+    ],
+    "tools/tests/test_phase_bridge_b15_counter_cost.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b15-counter-cost.json"
+    ],
+    "tools/tests/test_phase_bridge_b15_defending.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b15-defending.json"
     ],
     "tools/tests/test_phase_bridge_b15_delayed.py": [
       "data/catalogs.json",
@@ -1108,6 +1131,11 @@
       "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b15-fight.json"
+    ],
+    "tools/tests/test_phase_bridge_b15_group_rules.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b15-group-rules.json"
     ],
     "tools/tests/test_phase_bridge_b15_instead.py": [
       "data/card-store.tsv",
@@ -1137,10 +1165,21 @@
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b15-opponents.json"
     ],
+    "tools/tests/test_phase_bridge_b15_protection.py": [
+      "data/card-store.tsv",
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b15-protection.json"
+    ],
     "tools/tests/test_phase_bridge_b15_reveal_hand.py": [
       "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b15-reveal-hand.json"
+    ],
+    "tools/tests/test_phase_bridge_b15_set_chosen.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b15-set-chosen.json"
     ],
     "tools/tests/test_phase_bridge_b15_this_way.py": [
       "data/catalogs.json",
@@ -1158,6 +1197,11 @@
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/src/vellum_tools/draft.py",
       "tools/tests/fixtures/phase-bridge-b15-words.json"
+    ],
+    "tools/tests/test_phase_bridge_b15_zone_tallies.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b15-zone-tallies.json"
     ],
     "tools/tests/test_phase_bridge_b1_any_counter.py": [
       "data/catalogs.json",
@@ -1651,6 +1695,7 @@
       "data/card-store.tsv",
       "data/oracle-divergences.json",
       "data/oracle-token-names.json",
+      "data/oracle-xmage-card-bugs.json",
       "tools/oracles/VellumXmageRunner.java",
       "tools/src/vellum_tools/VellumScenarioTest.java",
       "tools/src/vellum_tools/card_diverge.py",
@@ -1677,54 +1722,11 @@
       "data/oracle-token-names.json"
     ],
     "tools/tests/test_xmage_replay.py": [
-      "data/oracle-token-names.json"
+      "data/oracle-token-names.json",
+      "data/oracle-xmage-card-bugs.json"
     ],
     "tools/tests/test_xmage_rooms.py": [
       "data/oracle-token-names.json"
-    ],
-    "tools/tests/test_phase_bridge_b15_defending.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b15-defending.json"
-    ],
-    "tools/tests/test_phase_bridge_b15_counter_cost.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b15-counter-cost.json"
-    ],
-    "tools/tests/test_phase_bridge_b15_group_rules.py": [
-      "data/catalogs.json",
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/tests/fixtures/phase-bridge-b15-group-rules.json"
-    ],
-    "tools/tests/test_phase_bridge_b15_combat_relation.py": [
-      "data/catalogs.json",
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/tests/fixtures/phase-bridge-b15-combat-relation.json"
-    ],
-    "tools/tests/test_phase_bridge_b15_protection.py": [
-      "data/card-store.tsv",
-      "data/catalogs.json",
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/tests/fixtures/phase-bridge-b15-protection.json"
-    ],
-    "tools/tests/test_phase_bridge_b15_set_chosen.py": [
-      "data/catalogs.json",
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/tests/fixtures/phase-bridge-b15-set-chosen.json"
-    ],
-    "tools/tests/test_card_facts.py": [
-      "data/oracle-token-names.json"
-    ],
-    "tools/tests/test_phase_bridge_b15_zone_tallies.py": [
-      "data/catalogs.json",
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/tests/fixtures/phase-bridge-b15-zone-tallies.json"
-    ],
-    "tools/tests/test_ignite_interface_slice.py": [
-      "data/client/profiles/desktop.json",
-      "data/client/profiles/landscape.json",
-      "data/client/profiles/phone.json",
-      "data/client/test-faults",
-      "ignite/checks/client.toml"
     ]
   }
 }
