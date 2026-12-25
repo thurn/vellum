@@ -3254,14 +3254,6 @@
     ],
     "extra": []
   },
-  "Glistening Deluge": {
-    "reason": "wording",
-    "note": "\"White or green creatures get -2/-2\" names the same creatures as \"creatures that are green and/or white get an additional -2/-2\": the second change adds to the first.",
-    "missing": [
-      "additional"
-    ],
-    "extra": []
-  },
   "Moment of Truth": {
     "reason": "wording",
     "note": "With three cards looked at, putting \"the rest\" on the bottom in any order puts the one remaining card there.",
@@ -4261,6 +4253,13 @@
     ],
     "extra": [
       "most"
+    ]
+  },
+  "Arcane Bombardment": {
+    "reason": "wording",
+    "note": "Choosing a card at random and then exiling it exiles a card at random, and copying the cards exiled with the enchantment copies each of them.",
+    "diff": [
+      "Arcane Bombardment: whenever you cast your first instant or sorcery spell each turn , [-exile-] {+choose+} an instant or sorcery card {+in your graveyard+} at random [-from your graveyard-] . [-then-] {+exile it .+} copy [-each card-] {+the cards+} exiled with ~ . you may cast any number of the copies without paying their mana costs ."
     ]
   }
 }
