@@ -94,6 +94,7 @@ impl Scope<'_> {
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesLandTypeWith(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -108,6 +109,7 @@ impl Scope<'_> {
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
+            | Filter::CastFromOwnersHand
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::DealtDamageByThisThisTurn
@@ -309,6 +311,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -323,6 +326,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn

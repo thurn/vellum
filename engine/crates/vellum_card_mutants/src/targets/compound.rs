@@ -117,6 +117,7 @@ pub(super) fn not_parts(
                 | Filter::SharesNameWithAnother(_)
                 | Filter::SharesCreatureTypeWith(_)
                 | Filter::SharesColorWith(_)
+                | Filter::SharesLandTypeWith(_)
                 | Filter::Unpaired
                 | Filter::Commander
                 | Filter::WithCounter(None)

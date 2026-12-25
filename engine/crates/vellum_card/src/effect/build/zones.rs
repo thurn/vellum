@@ -640,6 +640,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -654,6 +655,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn

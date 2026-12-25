@@ -20,6 +20,7 @@ use crate::zones;
 use vellum_kernel::reference::Permanent;
 
 mod as_transforms;
+pub(crate) mod attached;
 
 /// Turns a permanent to its other face ([CR 701.27a]): "To transform a permanent, turn
 /// it over so that its other face is up." A single-faced card that copies a double-faced
@@ -202,7 +203,7 @@ pub fn return_transformed<L: Layout>(
     player: Seat,
     card: ObjectRef<L>,
 ) -> Result<(), Full> {
-    return_with_controller(game, player, card, false, None, None)
+    return_with_controller(game, player, card, Entry::default())
 }
 
 /// Shares the transformed-entry checks between the owner and specified-controller
@@ -211,24 +212,38 @@ pub fn return_transformed<L: Layout>(
 /// effect states otherwise."
 ///
 /// [CR 110.2a]: https://yawgatog.com/resources/magic-rules/#R1102a
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the back face the card would enter with (see CR 712.11b)"
-)]
 fn return_with_controller<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     card: ObjectRef<L>,
-    tapped: bool,
-    controller: Option<Seat>,
-    counters: Option<(CounterKind, u8)>,
+    how: Entry<L>,
 ) -> Result<(), Full> {
-    if !game.state.is_current(card) {
+    let Some(entry) = turned_entry(game, player, card, how) else {
         return Ok(());
+    };
+    enter(game, card, entry)
+}
+
+/// How `card` enters the battlefield with its back face up, as the effect that puts it there says
+/// in `how`, or `None` if it stays in its current zone: it has changed zones since it was named, it
+/// isn't double-faced, or its back face is an instant or sorcery. It enters under its owner's
+/// control if `how` names no controller, or `player`'s if it has no owner.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the back face the card would enter with (see CR 712.11b)"
+)]
+fn turned_entry<L: Layout>(
+    game: &Game<'_, L>,
+    player: Seat,
+    card: ObjectRef<L>,
+    how: Entry<L>,
+) -> Option<Entry<L>> {
+    if !game.state.is_current(card) {
+        return None;
     }
     let values = game.state.copiable(card.slot);
     if !values.shape(game.table).is_double_faced() {
-        return Ok(());
+        return None;
     }
     // CR 712.11b: "If a player is instructed to put a double-faced card onto the
     // battlefield with an instant or sorcery face up, that card stays in its current zone."
@@ -239,28 +254,35 @@ fn return_with_controller<L: Layout>(
         .types
         .intersects(Types::INSTANT.union(Types::SORCERY))
     {
-        return Ok(());
+        return None;
     }
-    let controller = controller
+    let controller = (how.controller)
         .or_else(|| game.state.object(card.slot).owner())
         .unwrap_or(player);
     // See CR 702.167c: "An ability of a permanent may refer to the exiled cards used to craft
     // it." The materials stay exiled with the permanent the card returns as.
-    let entry = Entry {
+    Some(Entry {
         controller: Some(controller),
-        tapped,
         face: FaceIx::BACK,
-        counters: counters.map(|(kind, n)| (kind, L::Count::from(n))),
         crafted: game.state.crafted_from(card.slot),
-        ..Entry::default()
-    };
+        ..how
+    })
+}
+
+/// Puts `card` onto the battlefield as `entry`, which names its controller, says.
+fn enter<L: Layout>(
+    game: &mut Game<'_, L>,
+    card: ObjectRef<L>,
+    entry: Entry<L>,
+) -> Result<(), Full> {
     let (slot, to) = (card.slot, Zone::Battlefield);
+    let by = entry.controller.expect("a returned card has a controller");
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
     event::move_batch_by(
         s,
         t,
         sink,
-        controller,
+        by,
         Bitboard::single(slot),
         to,
         Reason::Effect,
@@ -293,7 +315,13 @@ pub(crate) fn return_instruction<L: Layout>(
     let taker = run.taker();
     for &slot in run.in_game_order(cards)?.iter() {
         let card = run.state().object_ref(slot);
-        return_with_controller(run.game(), taker, card, tapped, controller, counters)?;
+        let how = Entry {
+            tapped,
+            controller,
+            counters: counters.map(|(kind, n)| (kind, L::Count::from(n))),
+            ..Entry::default()
+        };
+        return_with_controller(run.game(), taker, card, how)?;
     }
     Ok(run.now_in(cards, Zone::Battlefield))
 }

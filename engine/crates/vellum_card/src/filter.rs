@@ -218,6 +218,20 @@ pub enum Filter {
     /// colorless object shares a color with nothing. The layers don't read it, so a static
     /// ability can't have it.
     SharesColorWith(&'static Filter),
+    /// Shares a land type with some permanent the inner filter accepts, read for the same "you":
+    /// Hiveheart Shaman's "a basic land card that doesn't share a land type with a land you
+    /// control", under [`Filter::Not`]. Every subtype correlated with lands counts, not the
+    /// basic ones alone ([CR 205.3i]): "Lands have their own unique set of subtypes; these
+    /// subtypes are called land types." A land with none, such as Wastes, shares one with
+    /// nothing. The layers don't read it, so a static ability can't have it.
+    ///
+    /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
+    SharesLandTypeWith(&'static Filter),
+    /// A spell on the stack that was cast from its owner's hand: Wash Away's "target spell that
+    /// wasn't cast from its owner's hand", under [`Filter::Not`]. A hand holds only its owner's
+    /// cards (see CR 400.3), so this asks whether it was cast from a hand at all. A copy of a
+    /// spell wasn't cast (see CR 707.10), and nothing off the stack passes.
+    CastFromOwnersHand,
     /// Has a mana value, power or toughness that compares with a number as `cmp` says:
     /// Disdainful Stroke's "spell with mana value 4 or greater", Repeal's "nonland permanent
     /// with mana value X", casualty's "a creature with power N or greater" ([`Stat`],
@@ -264,8 +278,10 @@ pub enum Filter {
     /// Oviya, Automech Artisan's "creature that's attacking one of your opponents", with
     /// [`crate::Players::EachOpponent`]. A creature whose planeswalker or battle left combat
     /// attacks no player ([CR 506.4c]): "It continues to be an attacking creature, although it is
-    /// not attacking any player, planeswalker, or battle." The players are "you", "an opponent"
-    /// or any player.
+    /// not attacking any player, planeswalker, or battle." The players are "you", "an opponent",
+    /// any player, or, of the permanents a static ability of an Aura affects,
+    /// [`crate::Players::Enchanted`]: Curse of Hospitality's "creatures attacking enchanted
+    /// player".
     ///
     /// [CR 506.4c]: https://yawgatog.com/resources/magic-rules/#R5064c
     /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b

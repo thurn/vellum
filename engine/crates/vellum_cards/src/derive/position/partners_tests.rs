@@ -131,6 +131,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::HasDisguise
         | Filter::HasUnearth
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::Modified
         | Filter::Equipped
         | Filter::EquippedWith(_)
@@ -145,6 +146,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::AttachedTo(_)

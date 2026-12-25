@@ -63,6 +63,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -77,6 +78,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn
@@ -160,6 +162,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -174,6 +177,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn
@@ -273,6 +277,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -308,6 +313,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::InZone(_) => false,
     }
 }

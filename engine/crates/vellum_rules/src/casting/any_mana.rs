@@ -46,6 +46,7 @@ impl Spends {
             SpendAs::Itself => Spends::AsPrinted,
             SpendAs::ColorlessAsAnyColor => Spends::Colorless,
             SpendAs::AnyType => Spends::AnyType,
+            SpendAs::AnyColor => Spends::AnyColor,
         }
     }
 

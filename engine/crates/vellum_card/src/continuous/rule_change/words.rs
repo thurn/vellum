@@ -278,6 +278,7 @@ pub(super) fn combat_words(what: Governed) -> String {
 }
 
 /// The spells a filter accepts, in a word or two.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn spells(filter: Filter) -> &'static str {
     if filter.is_mana_value_of_that_spell() {
         return "spells with the same mana value as an earlier spell";
@@ -351,6 +352,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::DoubleFaced
         | Filter::Transformed
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn
@@ -372,6 +374,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::Not(_)

@@ -2238,5 +2238,19 @@
     "scenario": "Rhuk takes the Equipment of another attacking creature",
     "cr": "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): \"Whenever a game event or game state matches a triggered ability's trigger event, that ability automatically triggers. The ability doesn't do anything at this point.\"",
     "reason": "XMage's trigger for Rhuk falls through from its attack case to one that never matches, so the ability triggers only when the equipped creature dies."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Curse of Hospitality",
+    "scenario": "Curse of Hospitality lets no red mana pay for the exiled card's {C}",
+    "cr": "CR 107.4c (https://yawgatog.com/resources/magic-rules/#R1074c): \"The colorless mana symbol {C} is used to represent one colorless mana, and also to represent a cost that can be paid only with one colorless mana.\"",
+    "reason": "XMage lets mana of any type pay for the whole cost of a card its controller may cast with mana as though it were mana of any color, {C} included, so it offers Spatial Contortion for red mana alone."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Radiant Grace",
+    "scenario": "Radiant Grace returns transformed and taps the enchanted opponent's entering creatures",
+    "cr": "CR 614.1d (https://yawgatog.com/resources/magic-rules/#R6141d): \"Continuous effects that read '[This permanent] enters . . .' or '[Objects] enter [the battlefield] . . .' are replacement effects.\"",
+    "reason": "XMage returns Radiant Restraints to the battlefield, but the creature that the enchanted opponent casts afterwards enters untapped."
   }
 ]

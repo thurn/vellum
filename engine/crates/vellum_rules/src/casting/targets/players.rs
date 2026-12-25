@@ -63,6 +63,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesLandTypeWith(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -80,6 +81,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
+            | Filter::CastFromOwnersHand
             | Filter::Modified
             | Filter::Equipped
             | Filter::EquippedWith(_)

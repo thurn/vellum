@@ -7,6 +7,7 @@ use crate::filter::Filter;
 /// Whether `filter` names card types other than creature, so that what it accepts is not
 /// said to die: `Some(true)` for "creature or artifact", `Some(false)` for "creature", and
 /// `None` where it names no card type.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
     match filter {
         Filter::Types(types) => Some(!types.minus(Types::CREATURE).is_empty()),
@@ -65,6 +66,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -79,6 +81,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn
@@ -195,6 +198,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -214,6 +218,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::Modified
         | Filter::Equipped
         | Filter::EquippedWith(_)

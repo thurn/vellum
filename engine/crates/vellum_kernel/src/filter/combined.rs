@@ -123,13 +123,23 @@ pub(super) fn combined<L: Layout>(
         Filter::SharesColorWith(other) => compared(s, t, other, (you, words, wide), |p| {
             s.colors(t, slot).0 & s.colors(t, p).0 != 0
         }),
+        Filter::SharesLandTypeWith(other) => {
+            let mine = land_types(s, t, slot);
+            compared(s, t, other, (you, words, wide), |p| {
+                mine.intersects(land_types(s, t, p))
+            })
+        }
+        // A copy was not cast, so it keeps no zone ([`State::cast_from`]).
+        Filter::CastFromOwnersHand => {
+            s.object(slot).zone == Zone::Stack && s.cast_from(slot) == Some(Zone::Hand)
+        }
         Filter::AttackingYouOrYourPlaneswalkers => attacks_you_or_yours(s, slot, you),
         // See CR 310.9e: "the player who protects a battle ... means the player who is that
         // battle's protector." The memo ends with its permanent.
         Filter::ProtectedBy(players) => s
             .protector(slot)
             .is_some_and(|player| super::is_for_x(players, player, you, x)),
-        Filter::AttackingPlayer(players) => attacks_one_of(s.object(slot), players, you),
+        Filter::AttackingPlayer(players) => attacks_one_of(s.object(slot), players, you, x),
         Filter::SharesNameWithAnother(other) => {
             super::names::shares_with_another(s, t, slot, other, (you, words, wide))
         }
@@ -284,7 +294,8 @@ pub(super) fn combined<L: Layout>(
     }
 }
 
-/// Whether `object` is attacking one of `players` as `you` names them, and not a planeswalker or a
+/// Whether `object` is attacking one of `players` as `you` names them, with `x` the player its
+/// reader passes ([`super::enchanted_as_x`]) for [`Players::Enchanted`], and not a planeswalker or a
 /// battle (see [CR 508.1b]): each attacker attacks a "player, planeswalker, or battle". One whose
 /// planeswalker or battle was removed from combat attacks no player (see [CR 506.4c]): "It
 /// continues to be an attacking creature, although it is not attacking any player, planeswalker,
@@ -294,8 +305,8 @@ pub(super) fn combined<L: Layout>(
 /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
 #[cold]
 #[inline(never)]
-pub fn attacks_one_of<L: Layout>(object: &Object<L>, players: &Players, you: Seat) -> bool {
-    matches!(object.attack_target(), Some(AttackTarget::Player(player)) if is_for(players, player, you))
+pub fn attacks_one_of<L: Layout>(object: &Object<L>, players: &Players, you: Seat, x: u32) -> bool {
+    matches!(object.attack_target(), Some(AttackTarget::Player(player)) if super::is_for_x(players, player, you, x))
 }
 
 /// Whether the creature in `slot` is attacking `you` or a planeswalker `you` control (see
@@ -357,8 +368,8 @@ fn extreme_of_controller<L: Layout>(
 }
 
 /// Whether some permanent that `other` accepts, for the player, words and X the whole filter is
-/// read with, `shares` what [`Filter::SharesCreatureTypeWith`] or [`Filter::SharesColorWith`]
-/// compares. Out of line: only a game with such a card comes here.
+/// read with, `shares` what [`Filter::SharesCreatureTypeWith`], [`Filter::SharesColorWith`]
+/// or [`Filter::SharesLandTypeWith`] compares. Out of line: only a game with such a card comes here.
 #[cold]
 #[inline(never)]
 fn compared<L: Layout>(
@@ -403,6 +414,18 @@ fn share_creature_type<L: Layout>(s: &State<L>, t: &GameTable, one: L::Slot, two
         || t.subtypes()
             .creature_types()
             .any(|(n, _)| mine.has_creature_type(n) && theirs.has_creature_type(n))
+}
+
+/// The land types of the object in `slot` (see [CR 205.3i]): "Lands have their own unique set of
+/// subtypes; these subtypes are called land types."
+///
+/// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
+fn land_types<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> crate::subtypes::GameSubtypes {
+    creature_types(s, t, slot).of_types(t.subtypes(), vellum_card::Types::LAND)
 }
 
 /// The subtypes of the object in `slot` by the game's numbers: a permanent's after the layers,
@@ -621,6 +644,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -635,6 +659,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn

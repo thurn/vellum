@@ -2,6 +2,7 @@
 //! destroyed, returned, put into a graveyard, or found by a search of a library or outside
 //! the game. Where it goes is named by `zones.rs`'s words for a zone and its owner.
 
+mod attached;
 mod search;
 
 use super::Ctx;

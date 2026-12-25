@@ -130,6 +130,7 @@ impl Filter {
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesLandTypeWith(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -144,6 +145,7 @@ impl Filter {
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
+            | Filter::CastFromOwnersHand
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::DealtDamageByThisThisTurn
@@ -248,6 +250,7 @@ impl Filter {
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesLandTypeWith(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -262,6 +265,7 @@ impl Filter {
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
+            | Filter::CastFromOwnersHand
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::DealtDamageByThisThisTurn
@@ -346,6 +350,7 @@ impl Filter {
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesLandTypeWith(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -360,6 +365,7 @@ impl Filter {
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
+            | Filter::CastFromOwnersHand
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::DealtDamageByThisThisTurn
@@ -457,6 +463,7 @@ impl Filter {
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesLandTypeWith(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -471,6 +478,7 @@ impl Filter {
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
+            | Filter::CastFromOwnersHand
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::DealtDamageByThisThisTurn
@@ -542,6 +550,7 @@ impl Filter {
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesLandTypeWith(_)
             | Filter::Unpaired
             | Filter::FaceDown
             | Filter::Transformed
@@ -555,6 +564,7 @@ impl Filter {
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
+            | Filter::CastFromOwnersHand
             | Filter::CrewedByThisThisTurn
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified

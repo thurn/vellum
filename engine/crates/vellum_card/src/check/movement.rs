@@ -8,7 +8,7 @@ use crate::effect::{
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
-use crate::{ByType, PutOnto, TargetKind, TargetSpec};
+use crate::{ByType, PutOnto, TargetKind, TargetSpec, TransformedAttached};
 
 use super::{Checked, Malformed};
 
@@ -39,6 +39,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
             ..
         }
         | Effect::ReturnTransformed { cards: objects, .. }
+        | Effect::ReturnTransformedAttached(TransformedAttached { cards: objects, .. })
         | Effect::PutIntoLibrary { objects, .. }
         | Effect::Manifest(crate::Manifest { cards: objects, .. })
         | Effect::ShuffleInto { cards: objects, .. } => Some(objects),

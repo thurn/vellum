@@ -104,6 +104,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
@@ -138,6 +139,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::HasWarp
         | Filter::WasKicked
         | Filter::Warped

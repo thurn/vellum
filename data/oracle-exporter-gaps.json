@@ -4856,5 +4856,11 @@
     "card": "Angelic Intervention",
     "scenario": "a creature may gain protection from colorless",
     "gap": "Vellum asks once for colorless or a color. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wash Away",
+    "scenario": "Wash Away counters the copy of a spell cast from a hand",
+    "gap": "The exported script names the spell to counter by its card name, Firebolt, which names the spell cast from a hand, an illegal target, so XMage never offers to cast Wash Away at the copy. Forge passes the scenario."
   }
 ]

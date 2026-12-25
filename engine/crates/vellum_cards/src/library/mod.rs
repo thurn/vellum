@@ -86,6 +86,7 @@ mod eldrazi_aggro;
 mod elsewhere;
 mod elves;
 pub mod emblems;
+mod enchanted_players_and_origins;
 mod energy;
 mod enlists_and_turn_counts;
 mod entered_together;
@@ -331,6 +332,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     departed_values::BY_CARD,
     instructions::BY_CARD,
     watched_player::BY_CARD,
+    enchanted_players_and_origins::BY_CARD,
     phasing_in::BY_CARD,
     graveyard_plays::BY_CARD,
     legendary_spells::BY_CARD,

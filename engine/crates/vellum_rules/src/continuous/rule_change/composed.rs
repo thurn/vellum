@@ -115,6 +115,7 @@ pub(super) fn accepts_composed(
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::Saddled
@@ -123,6 +124,7 @@ pub(super) fn accepts_composed(
         | Filter::HasDisturb
         | Filter::HasUnearth
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn

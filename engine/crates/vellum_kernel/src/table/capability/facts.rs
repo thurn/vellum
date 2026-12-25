@@ -303,7 +303,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Condition(Condition::Cast(_)) | Node::Filter(Filter::WasCast) => {
             Capability::RemembersCast.bit()
         }
-        Node::Condition(Condition::CastFrom(..)) => Capability::RemembersCastZone.bit(),
+        Node::Condition(Condition::CastFrom(..)) | Node::Filter(Filter::CastFromOwnersHand) => {
+            Capability::RemembersCastZone.bit()
+        }
         Node::Condition(Condition::EnteredOrCastFromYour(_)) => {
             Capability::RemembersCast.bit()
                 | Capability::RemembersCastZone.bit()

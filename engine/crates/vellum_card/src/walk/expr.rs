@@ -67,6 +67,7 @@ impl Filter {
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
+            | Filter::CastFromOwnersHand
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::DealtDamageByThisThisTurn
@@ -117,6 +118,7 @@ impl Filter {
             | Filter::SharesNameWithAnother(filter)
             | Filter::SharesCreatureTypeWith(filter)
             | Filter::SharesColorWith(filter)
+            | Filter::SharesLandTypeWith(filter)
             | Filter::EquippedWith(filter)
             | Filter::DealtDamageByMatchingThisTurn(filter)
             | Filter::BlockedOrBlockedByMatchingThisTurn(filter) => filter.walk(visit),

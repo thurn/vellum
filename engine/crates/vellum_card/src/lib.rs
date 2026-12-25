@@ -99,7 +99,7 @@ pub use effect::{
     GraveyardKeyword, KeywordEffect, LibraryOrder, LibraryPosition, LibraryRest, ManaInColorsOf,
     Manifest, Objects, OneColorTerms, PermitStatus, PickLimit, Players, PreventSide, Prevention,
     PutOnto, Quality, Recipients, Regeneration, Roll, SizedTokens, Span, StackEffect, Stop, Taken,
-    Tally, TargetChange, TimeOfDay, TurnPoint, ZoneMoves,
+    Tally, TargetChange, TimeOfDay, TransformedAttached, TurnPoint, ZoneMoves,
 };
 pub use effect::{ByType, Choose, PutTo, Revealed};
 pub use facts::Quantities;

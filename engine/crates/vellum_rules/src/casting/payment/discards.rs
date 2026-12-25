@@ -68,6 +68,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::PutOntoBattlefield(_)
         | Effect::PutOntoAttached { .. }
         | Effect::ReturnTransformed { .. }
+        | Effect::ReturnTransformedAttached(_)
         | Effect::Transform(_)
         | Effect::Meld(_)
         | Effect::Flip(_)

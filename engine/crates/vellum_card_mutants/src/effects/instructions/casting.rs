@@ -223,6 +223,14 @@ fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
         let any_mana = false;
         out.push(("paying its own colors", CastTerms { any_mana, ..terms }));
     }
+    if terms.any_color {
+        let own = CastTerms {
+            any_color: false,
+            ..terms
+        };
+        out.push(("paying its own colors", own));
+        out.push(("mana of any type", own.any_mana()));
+    }
     if terms.colorless_any_color {
         let own = CastTerms {
             colorless_any_color: false,

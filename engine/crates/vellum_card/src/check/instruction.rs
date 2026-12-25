@@ -375,7 +375,14 @@ impl Scope<'_> {
             | Effect::ReturnTransformed {
                 under: Some(Players::EachPlayer | Players::EachOpponent | Players::EachOther(_)),
                 ..
-            } => Err(Malformed::Under),
+            }
+            | Effect::ReturnTransformedAttached(crate::TransformedAttached {
+                under: Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
+                ..
+            }) => Err(Malformed::Under),
+            Effect::ReturnTransformedAttached(attached) if !attached.names_one_host() => Err(
+                Malformed::NotYet("a card returned attached to one of several hosts"),
+            ),
             Effect::PutOntoAttached { put, .. }
                 if super::movement::attaches_one(put, self.ability) =>
             {
@@ -570,6 +577,7 @@ impl Scope<'_> {
             | Effect::ReturnToBattlefield(_)
             | Effect::PutOntoBattlefield(_)
             | Effect::ReturnTransformed { .. }
+            | Effect::ReturnTransformedAttached(_)
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::Flip(_)

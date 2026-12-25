@@ -124,6 +124,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::PutOntoBattlefield(_)
         | Effect::PutOntoAttached { .. }
         | Effect::ReturnTransformed { .. }
+        | Effect::ReturnTransformedAttached(_)
         | Effect::Transform(_)
         | Effect::Meld(_)
         | Effect::Flip(_)

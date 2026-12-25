@@ -694,7 +694,8 @@ impl Ctx {
         if terms.any_mana {
             super::top_cards::spend_any_mana(&mut clauses, several);
         }
-        if terms.colorless_any_color {
+        if terms.colorless_any_color || terms.any_color {
+            let mana = ["colorless mana", "mana"][usize::from(terms.any_color)];
             let spells = if several {
                 "those spells"
             } else {
@@ -702,7 +703,7 @@ impl Ctx {
             };
             self.may = true;
             let spend = self.clause(player, ("spend", "spends"), |_| {
-                format!("colorless mana as though it were mana of any color to cast {spells}")
+                format!("{mana} as though it were mana of any color to cast {spells}")
             });
             let last = clauses
                 .last_mut()

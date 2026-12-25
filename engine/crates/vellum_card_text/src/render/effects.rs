@@ -287,6 +287,7 @@ impl Ctx {
                 under,
                 counters,
             } => self.return_transformed(cards, tapped, under, counters),
+            Effect::ReturnTransformedAttached(how) => self.return_transformed_attached(how),
             Effect::Search {
                 player,
                 filter,

@@ -1,7 +1,9 @@
 //! Builders for effects that turn or reveal cards.
 
 use crate::counter::CounterKind;
-use crate::effect::{Condition, DoorChange, Effect, Objects, Players, Revealed};
+use crate::effect::{
+    Condition, DoorChange, Effect, Objects, Players, Recipients, Revealed, TransformedAttached,
+};
 use crate::filter::Filter;
 
 /// [`Effect::Transform`]: turn a transforming permanent to its other face.
@@ -166,6 +168,13 @@ pub const fn return_transformed_under(cards: Objects, controller: Players) -> Ef
         under: Some(controller),
         counters: None,
     }
+}
+
+/// [`Effect::ReturnTransformedAttached`]: "return [cards] to the battlefield transformed under
+/// [player's] control attached to [host]". An Aura that can't enchant the host stays where it is
+/// (see CR 303.4i). Radiant Grace.
+pub const fn return_transformed_attached(cards: Objects, under: Players, to: Recipients) -> Effect {
+    Effect::ReturnTransformedAttached(TransformedAttached { cards, under, to })
 }
 
 /// [`Effect::Meld`]: "exile them, then meld them into [result]", where the partner is a

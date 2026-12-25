@@ -92,6 +92,8 @@ pub enum SpendAs {
     Itself,
     /// Mana of any type for every symbol ([`CastTerms::any_mana`]).
     AnyType,
+    /// Mana of any type for every symbol but `{C}` ([`CastTerms::any_color`]).
+    AnyColor,
     /// Colorless mana for each colored symbol too ([`CastTerms::colorless_any_color`]).
     ColorlessAsAnyColor,
 }
@@ -102,6 +104,8 @@ impl SpendAs {
     pub const fn of(terms: CastTerms) -> SpendAs {
         if terms.any_mana {
             SpendAs::AnyType
+        } else if terms.any_color {
+            SpendAs::AnyColor
         } else if terms.colorless_any_color {
             SpendAs::ColorlessAsAnyColor
         } else {
@@ -115,6 +119,7 @@ impl SpendAs {
         match self {
             SpendAs::Itself => None,
             SpendAs::AnyType => Some(CostChange::AnyType),
+            SpendAs::AnyColor => Some(CostChange::AnyColor),
             SpendAs::ColorlessAsAnyColor => Some(CostChange::ColorlessAnyColor),
         }
     }
@@ -260,6 +265,7 @@ impl std::hash::Hash for Permission {
         match self.spends {
             SpendAs::Itself => {}
             SpendAs::AnyType => "any mana".hash(h),
+            SpendAs::AnyColor => "as any color".hash(h),
             SpendAs::ColorlessAsAnyColor => "colorless as any color".hash(h),
         }
         if self.free == Free::Some {

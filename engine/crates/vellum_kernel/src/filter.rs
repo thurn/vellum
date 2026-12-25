@@ -30,7 +30,7 @@ pub use self::combined::{attacks_one_of, creature_types, targets_match};
 use self::combined::{combined, unblocked};
 pub use self::names::{Names, same_name};
 pub use self::no_abilities::prints_none as prints_no_abilities;
-pub use self::players::{is_an_opponent, is_for, reads};
+pub use self::players::{enchanted_as_x, is_an_opponent, is_for, reads};
 use self::players::{is_for_x, owned, owned_by_all, owned_by_controller};
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
@@ -274,6 +274,7 @@ impl Evaluate for Filter {
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesLandTypeWith(_)
             | Filter::Unpaired
             | Filter::HasWarp
             | Filter::WasKicked
@@ -298,6 +299,7 @@ impl Evaluate for Filter {
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
+            | Filter::CastFromOwnersHand
             | Filter::Historic
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
@@ -601,6 +603,7 @@ fn matches_printed(
         | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -616,6 +619,8 @@ fn matches_printed(
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::SharesCreatureTypeWithThis
+        // A card that is no spell on the stack was not cast.
+        | Filter::CastFromOwnersHand
         // A card that is no spell on the stack targets nothing.
         | Filter::Targets { .. }
         | Filter::InZone(_) => false,
@@ -644,6 +649,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
     let mut read = true;
     let mut bound_casting_player = false;
     let mut that_player = 0;
+    let mut enchanted = 0;
     def.filters(&mut |filter| {
         // The walk visits this comparison before its amount. The supported land count
         // contains one controller filter, which the casting rule reads for the caster.
@@ -654,6 +660,10 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
         } = filter
         {
             bound_casting_player = amount.counts_casters_lands();
+        } else if let Filter::AttackingPlayer(Players::Enchanted)
+        | Filter::Whose(Players::Enchanted) = filter
+        {
+            enchanted += 1;
         } else if let Filter::AttackingPlayer(players) = filter {
             read &= reads(players);
         } else if let Filter::ProtectedBy(players) = filter {
@@ -676,6 +686,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
         }
     });
     read && (that_player == 0 || that_player == that_player_in_targets(def))
+        && (enchanted == 0 || enchanted == players::enchanted_in_statics(def))
 }
 
 /// How many filters of the targets of `def`'s triggered abilities name "that player"
@@ -782,6 +793,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -796,6 +808,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
+        | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn
