@@ -57,16 +57,24 @@ def test_copy(card: str, effect: str, exceptions: list[str]) -> None:
 @pytest.mark.parametrize(
     ("card", "reason"),
     (
-        (
-            "urza, prince of kroog",
-            "replacement.execute.effect.additional_modifications:AddType",
-        ),
         # The creature has left the battlefield, so an engine copy would do nothing.
         ("absorb identity", "effect:BecomeCopy"),
     ),
 )
 def test_an_unsupported_copy_is_refused(card: str, reason: str) -> None:
     assert reason in reasons(candidates(card))
+
+
+def test_an_unknown_copy_change_is_refused() -> None:
+    text = json.dumps(CARDS["urza, prince of kroog"])
+    entry: Json = json.loads(text.replace('"AddType"', '"NoSuchKind"'))
+    name = cast(str, entry["name"])
+    context = render_diff.context_of(name, [name], False)
+    oracle = render_diff.Face(name, cast(str, entry["oracle_text"]), False)
+    drafted = draft.phase_candidates(entry, oracle, context, set(), lambda: [], name)
+    assert "replacement.execute.effect.additional_modifications:NoSuchKind" in (
+        reasons(drafted)
+    )
 
 
 def test_a_color_exception_names_its_type_by_path() -> None:

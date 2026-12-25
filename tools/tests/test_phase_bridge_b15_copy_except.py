@@ -77,8 +77,11 @@ def test_this_ability_is_listed_in_the_grants(card: str, changes: str) -> None:
     assert drafted.build.excepts == [
         f"CopyException(&[{changes}CopyChange::Has(GrantIx::new(0))])"
     ]
-    assert drafted.build.grants == [abilities[-1].expression(len(abilities) - 1)]
-    assert "ExceptIx::new(0)" in drafted.build.grants[0]
+    assert drafted.build.grants == [
+        text
+        for at, ability in enumerate(abilities)
+        if "ExceptIx::new(0)" in (text := ability.expression(at))
+    ]
 
 
 @pytest.mark.parametrize(
