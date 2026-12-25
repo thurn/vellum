@@ -123,10 +123,18 @@ class Payments:
     def float_for_unless(self, exporter: Exporter, who: str, asked: Position) -> None:
         """Float the mana Vellum paid at `asked`, where `who` accepted a cost that prevents
         an effect ("unless you pay {1}"), before the resolution that asks for it, so XMage
-        taps no source of its own. An inexact payment stays XMage's to make.
+        taps no source of its own. An inexact payment stays XMage's to make. So does "you may
+        pay {1}", but not "you may pay {X}": XMage's player taps nothing for an {X}. There the
+        answer after the yes is X, and the payment follows it.
         """
+        answer = exporter.index + 1
+        asks_x = answer < len(exporter.trace) and exporter.trace[answer].kind == "X"
+        if exporter.actions[exporter.index].get("purpose", asked.purpose) == "may-pay":
+            if not asks_x:
+                return
+            answer += 1
         self.as_made = False
-        paid = exporter.trace[exporter.index + 1 : exporter.index + 2]
+        paid = exporter.trace[answer : answer + 1]
         at = self.resolve_at
         if (
             not paid

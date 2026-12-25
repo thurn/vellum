@@ -3508,5 +3508,11 @@
     "card": "Aurelia's Vindicator",
     "scenario": "Aurelia's Vindicator exiles X creatures and creature cards and gives them back",
     "gap": "The script gives XMage's test player two targets of one `TargetCardInGraveyardBattlefieldOrStack`, a permanent and a card in a graveyard, and the permanent is not exiled as the ability resolves. XMage plays the scenarios that target one permanent and one card in a graveyard, and Forge plays this one. Why the two together fail was not found."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rosheen, Roaring Prophet",
+    "scenario": "The spell being cast is not in the hand to be revealed for its own X",
+    "gap": "The payment taps Rosheen, and Forge's mana ability first chooses which cards to reveal. The exported payment names a source and its mana, not the cards, so the script cannot tap Rosheen. The scenarios that tap Rosheen by hand play in Forge, and XMage plays this one."
   }
 ]

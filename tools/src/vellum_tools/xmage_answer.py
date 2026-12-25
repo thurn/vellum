@@ -312,7 +312,7 @@ def queue_answer(
         )
         exporter.lines.extend(choices)
         return
-    if what == "Yes" and purpose_of(action, p) == "unless-pays":
+    if what == "Yes" and purpose_of(action, p) in ("unless-pays", "may-pay"):
         exporter.payments.float_for_unless(exporter, who, p)
     if kind == "YesNo" and source is not None:
         exporter.unless_pays.pop(source, None)

@@ -190,7 +190,7 @@ def removes_counter(cost: Json) -> bool:
 def untapped_counter_mana(abilities: list[Json]) -> bool:
     """Whether a mana ability costs only removing a counter from its source, as Pentad Prism's
     does, so the trace records its mana but no tap of it."""
-    tap = {"action": "Tap", "of": "This"}
+    tap: Json = {"action": "Tap", "of": "This"}
     return any(
         a["kind"] == "Mana"
         and removes_counter(cast(Json, a.get("cost", {})))
@@ -205,7 +205,7 @@ def untapped_taps(abilities: list[Json], made: Json) -> int:
     ability costs mana and no tap, as Barrels of Blasting Jelly's does."""
     if untapped_counter_mana(abilities):
         return cast(int, made.get("amount", 1))
-    tap = {"action": "Tap", "of": "This"}
+    tap: Json = {"action": "Tap", "of": "This"}
     costs = [cast(Json, a.get("cost", {})) for a in abilities if a["kind"] == "Mana"]
     priced = bool(costs) and all(
         c.get("mana") and tap not in cast(list[Json], c.get("parts", [])) for c in costs
@@ -220,7 +220,7 @@ def priced_ability_text(
         return None
     cost = cast(Json, ability.get("cost", {}))
     parts = cast(list[Json], cost.get("parts", []))
-    tap = {"action": "Tap", "of": "This"}
+    tap: Json = {"action": "Tap", "of": "This"}
     sacrifice = {"action": "Sacrifice", "of": "This"}
     # "{T}, Remove a mining counter from this land:" has no mana, but each activation spends a
     # counter, so XMage is told which ability to activate as for a mana price.
@@ -240,14 +240,19 @@ def priced_ability_text(
             if sum(p.startswith(prefix) for p in paragraphs) == 1:
                 return prefix
         return None
+    exert: Json = {"action": "Exert", "of": "This"}
+    exerts = payment and parts == [tap, exert]
     # No part but mana: "{1}: Add one mana of any color. Activate only once each turn."
-    if not removes and parts not in ([], [tap], [tap, sacrifice]):
+    if not removes and not exerts and parts not in ([], [tap], [tap, sacrifice]):
         return None
-    prefix = cost_text(ability, cost, parts)
+    prefix = cost_text(ability, cost, [tap] if exerts else parts)
     if prefix is None:
         return None
     pattern = re.escape(prefix)
-    if sacrifice in parts or removes:
+    if exerts:
+        # CR 701.43a: exerting is a cost of its own, "{R}, {T}, Exert this land: Add {R}{R}."
+        pattern = re.escape(prefix.removesuffix(":")) + r", Exert this \w+:"
+    elif sacrifice in parts or removes:
         pattern += r" (from )?this \w+:"
     produces = cast(Json, ability["produces"])
     colors = cast(list[str], produces["colors"])
@@ -318,8 +323,11 @@ def sacrifice_tap_text(abilities: list[Json], made: Json) -> str | None:
 def priced_made_text(
     abilities: list[Json], paragraphs: list[str], made: list[Json]
 ) -> str | None:
-    """Select a priced ability whose Oracle production matches the recorded mana."""
-    if not made or any(m["restricted"] for m in made):
+    """Select a priced ability whose Oracle production matches the recorded mana. Mana that
+    remembers something is `restricted`: a limit on what it pays, or what it gives the spell.
+    """
+    restricted = {bool(m["restricted"]) for m in made}
+    if len(restricted) != 1:
         return None
     symbols = sorted(
         SYMBOLS[cast(str, m["color"])]
@@ -328,6 +336,8 @@ def priced_made_text(
     )
     matches = []
     for ability in abilities:
+        if bool(ability.get("restricted")) not in restricted:
+            continue
         text = priced_ability_text(ability, paragraphs, payment=True)
         if text is None:
             continue

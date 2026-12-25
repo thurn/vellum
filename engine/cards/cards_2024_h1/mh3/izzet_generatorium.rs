@@ -5,6 +5,7 @@
 //! If you would get one or more {E} (energy counters), you get that many plus one {E} instead.
 //! {T}: Draw a card. Activate only if you've paid or lost four or more {E} this turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

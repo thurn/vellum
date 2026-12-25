@@ -7,6 +7,7 @@
 //! {T}: Reveal any number of cards with {X} in their mana cost in your hand. Add {C}{C} for each
 //! card revealed this way. Spend this mana only on costs that contain {X}.
 // End of the generated card header.
+// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

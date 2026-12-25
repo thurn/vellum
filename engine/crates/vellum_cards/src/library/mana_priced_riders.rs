@@ -192,7 +192,8 @@ const REVEALS: &[Scenario] = &[
 ];
 
 /// "Spend this mana only on costs that contain {X}.": of a spell, an activated ability, or an
-/// effect that asks for it, with any X.
+/// effect that asks for it, with any X. Rosheen is tapped by hand first, because the oracles
+/// don't tap it while a cost is being paid.
 const COSTS_WITH_X: &[Scenario] = &[
     Scenario::new("Mana for costs with X pays all of an activated ability's cost")
         .battlefield(P0, &[ROSHEEN, SHAMAN, names::MOUNTAIN])
@@ -200,8 +201,11 @@ const COSTS_WITH_X: &[Scenario] = &[
         .hand(P0, &[BLAZE, SANGUINATE])
         .interaction(&[BLAZE, SANGUINATE, SHAMAN, SIGNET])
         .actions(&[
+            ME.activates(ROSHEEN, REVEAL),
+            ME.picks_up_to(SANGUINATE),
+            ME.picks_up_to(BLAZE),
             // {X}{X}{1} for an X of 2: four mana from two cards, and the Mountain.
-            // The one target has mana value 2, so X is.
+            // The one target has mana value 2, so X is 2.
             ME.activates(SHAMAN, 0),
             Resolve,
             THEM.has(Zone::Graveyard, SIGNET, 1),
@@ -212,6 +216,8 @@ const COSTS_WITH_X: &[Scenario] = &[
         .hand(P0, &[BLAZE])
         .interaction(&[BLAZE, SHAMAN, names::MOX_RUBY])
         .actions(&[
+            ME.activates(ROSHEEN, REVEAL),
+            ME.picks_up_to(BLAZE),
             ME.activates(SHAMAN, 0),
             Resolve,
             THEM.has(Zone::Graveyard, names::MOX_RUBY, 1),
@@ -225,6 +231,8 @@ const COSTS_WITH_X: &[Scenario] = &[
         .library(P1, &[names::ISLAND; 4])
         .interaction(&[APE, BLAZE, names::CONDESCEND])
         .actions(&[
+            ME.activates(ROSHEEN, REVEAL),
+            ME.picks_up_to(BLAZE),
             ME.casts(APE),
             THEM.casts(names::CONDESCEND),
             THEM.x(2),
@@ -239,6 +247,10 @@ const COSTS_WITH_X: &[Scenario] = &[
         .library(P0, &[names::ISLAND; 4])
         .interaction(&[BLAZE, names::DECREE_OF_JUSTICE])
         .actions(&[
+            ME.activates(ROSHEEN, REVEAL),
+            ME.picks_up_to(BLAZE),
+            // The Decree has {X} in its mana cost too, and stays unrevealed.
+            ME.done_picking(),
             ME.activates(names::DECREE_OF_JUSTICE, 1),
             Resolve,
             ME.yes(),

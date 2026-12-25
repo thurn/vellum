@@ -3704,6 +3704,11 @@ public final class VellumForgeHarness {
                     continue;
                 }
                 forge.game.spellability.AbilityManaPart part = mana.getManaPart();
+                if (part == null) {
+                    // The mana comes from a later part of the ability, after a choice that the
+                    // payment does not record, as "Reveal any number of cards" does.
+                    continue;
+                }
                 if (part.isComboMana()) {
                     for (String color : part.getComboColors(mana).split(" ")) {
                         options.add(Map.entry(mana, color));

@@ -7,6 +7,7 @@
 //! {R}, {T}, Exert this land: Add {R}{R}. If any of that mana is spent on a creature spell, it
 //! gains haste until end of turn. (An exerted permanent won't untap during your next untap step.)
 // End of the generated card header.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
