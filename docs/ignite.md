@@ -8788,11 +8788,11 @@ ones. A share of 0 leaves an account only the tickets pinned to it. Each account
 has its own limit of open sessions, which counts no other account's:
 `ignite fleet cloud --max-sessions <n>` sets the one of `claude`, and
 `ignite fleet provider claude-b --cloud-sessions <n>` or the Fleet page sets a
-further account's. The hub reserves cloud tickets one at a time,
-so two loops with free places take turns. `ignite fleet cloud launch` starts its
-session in the first account. Before removing an account's table, set its share
-to 0 and let its sessions end, because only its own loop takes back the ticket
-of a session that goes silent. The hub keeps each session's account with its
+further account's. The hub reserves cloud tickets one at a time, so two loops
+with free places take turns. `ignite fleet cloud launch` starts its session in
+the first account. Before removing an account's table, set its share to 0 and
+let its sessions end, because only its own loop takes back the ticket of a
+session that goes silent. The hub keeps each session's account with its
 transcript, so the dashboard still names it after the ticket closes. Sessions
 from before the hub did so show none. The cost reports do not say which account
 a cloud session ran in.
