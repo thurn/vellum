@@ -292,8 +292,18 @@ impl Ctx {
     /// Whether "and" joins `effect` to the instruction before it, `before`, with `rest` still
     /// to come.
     pub(super) fn says_and(&self, before: &Effect, effect: &Effect, rest: &[Effect]) -> bool {
-        joined_by_and(before, effect, rest.first())
-            && !(rest.is_empty() && self.spell_says_apart(before, effect))
+        // "Choose a card at random exiled with this enchantment and put it onto the
+        // battlefield tapped."
+        let puts_chosen = matches!(
+            (before, effect),
+            (
+                Effect::ChooseAtRandom(Objects::ExiledWithThis),
+                Effect::PutOntoBattlefield(_)
+            )
+        );
+        puts_chosen
+            || joined_by_and(before, effect, rest.first())
+                && !(rest.is_empty() && self.spell_says_apart(before, effect))
     }
 
     /// [`Ctx::choose_unmentioned_target`], after which "it" would not mean this object.
