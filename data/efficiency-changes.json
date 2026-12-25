@@ -3850,5 +3850,10 @@
     "label": "Tip verification no longer plays every card about once an hour to list the `script` family. A `tip` run of named checks lists only their cards when no listing is kept, and a sweep of `master` lists the family whole once in 6 hours and otherwise only the cards edited since. The rounds of a release train still list it whole. Baseline: 22.5 CPU-hours a day in the `tip` class, in 16 runs over 5 minutes, in the 24 hours to 2:40 PM Pacific on December 24, 2026. Judge it 24 hours after it lands by the family's `tip` CPU-hours a day (22.5), and check that no `script` check goes over 24 hours without a verdict.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A check that runs `vellum_cli` or `vellum_scenario` runs a copy made when `engine-bins` was built, so it no longer holds up the builds of `rust-tests` and other products in `engine/target/debug`. From 7:12 AM to 3:27 PM Pacific on December 24, 2026, landings waited 267 minutes for outputs in use and workers' own commands 312. Judge it 6 hours after it lands by the minutes of `land:outputs-in-use` for each ticket that lands (0.8 on the fleet and 0.8 in the cloud), and by the free disk space of cygnus, jarvis and multivac.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

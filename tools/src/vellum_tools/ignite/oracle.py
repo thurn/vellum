@@ -272,7 +272,7 @@ def lines(
 
 def binary(repo: Path) -> Path:
     """The `vellum_scenario` binary the `engine-bins` build product makes."""
-    return system.exe(repo / "engine" / "target" / "debug" / "vellum_scenario")
+    return paths.built_program(repo, "engine/target/debug/vellum_scenario")
 
 
 def dump_command(repo: Path) -> list[str]:

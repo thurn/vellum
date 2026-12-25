@@ -218,7 +218,8 @@
       "engine/cards",
       "engine/crates",
       "ignite/checks/rust.toml",
-      "justfile"
+      "justfile",
+      "tools/src/vellum_tools/ignite"
     ],
     "tools/tests/test_client.py": [
       "Cargo.toml",

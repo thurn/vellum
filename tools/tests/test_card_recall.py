@@ -304,7 +304,7 @@ class Borrowing:
         # The text the hand-written card renders to, and the draft that borrows it.
         self.rendered = "Draw a card."
         self.build_status = 0
-        self.binary: Path = system.exe(engine / rust.SCENARIO_BINARY)
+        self.binary: Path = system.exe(engine.parent / rust.SCENARIO_PROGRAM)
         self.binary.parent.mkdir(parents=True)
         self.binary.touch()
         monkeypatch.setattr(paths, "ENGINE", engine)

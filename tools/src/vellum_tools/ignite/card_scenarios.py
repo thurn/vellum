@@ -42,7 +42,7 @@ if TYPE_CHECKING:
 FAMILY = "card-scenarios"
 # Part of every digest, so that a change to what a digest covers changes them all.
 DIGEST_VERSION = "card-scenarios-v2"
-SCENARIO_BINARY: Path = Path("target") / "debug" / "vellum_scenario"
+SCENARIO_PROGRAM = "engine/target/debug/vellum_scenario"
 # The check of the rules library's scenarios no card's check plays, and the name
 # `vellum_scenario check` runs it under (`card_check::LIBRARY`).
 LIBRARY_CHECK = f"{FAMILY}:library"
@@ -51,9 +51,7 @@ LIBRARY = "(rules library)"
 
 def binary() -> Path:
     """The `vellum_scenario` binary the `engine-bins` product builds."""
-    from .. import system
-
-    return system.exe(paths.ENGINE / SCENARIO_BINARY)
+    return paths.built_program(paths.REPO, SCENARIO_PROGRAM)
 
 
 def check_name(path: Path) -> str:

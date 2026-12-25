@@ -164,7 +164,7 @@ def clippy_env(*, client: bool = False) -> dict[str, str] | None:
 
 # Where the `engine-bins` product leaves `vellum_scenario`, relative to `rust/`: it builds in
 # the `test` profile (paths.CLI_BUILD), whose binaries land in target/debug.
-SCENARIO_BINARY: Path = Path("target") / "debug" / "vellum_scenario"
+SCENARIO_PROGRAM = "engine/target/debug/vellum_scenario"
 
 # The check of the card-text family that holds allowlist entries naming no card file.
 ALLOWLIST_CHECK = "card-text:allowlist"
@@ -645,12 +645,12 @@ def card_text_results(
 
 
 def card_text_run(checks: list[str]) -> list[Result]:
-    from .. import card_files, card_store, card_text, render_diff, system
+    from .. import card_files, card_store, card_text, render_diff
 
     wanted = [c for c in checks if c.startswith("card-text:")]
     if not wanted:
         return []
-    texts = render_diff.rendered([], system.exe(paths.ENGINE / SCENARIO_BINARY))
+    texts = render_diff.rendered([], paths.built_program(paths.REPO, SCENARIO_PROGRAM))
     if isinstance(texts, str):
         print(f"card-text: {texts}", file=sys.stderr)
         return []

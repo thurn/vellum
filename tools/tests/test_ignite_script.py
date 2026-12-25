@@ -553,6 +553,21 @@ def test_a_listing_kept_with_another_build_or_data_answers_nothing(
     )
 
 
+def test_a_check_plays_with_ignites_copy_and_keeps_its_listing_in_the_checkout(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A build may replace the checkout's `vellum_cli` while a check runs, and the copy is
+    deleted after it."""
+    live = adapter.binary(repo)
+    copy = tmp_path / "snapshot" / live.relative_to(repo)
+    monkeypatch.setenv("IGNITE_PROGRAMS", str(tmp_path / "snapshot"))
+    assert adapter.binary(repo) == live, "a product without this program has no copy"
+    copy.parent.mkdir(parents=True)
+    copy.write_text(live.read_text())
+    assert adapter.binary(repo) == copy
+    assert adapter.kept_listing(repo).parent == live.parent
+
+
 def test_listing_one_card_keeps_the_plays_of_the_others(repo: Path) -> None:
     adapter.script_checks(repo, [])
     adapter.script_checks(repo, ["alpha"])

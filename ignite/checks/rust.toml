@@ -469,3 +469,8 @@ inputs = [
 outputs = ["target", "engine/target/debug"]
 # The families that need these programs run them from here. `target` holds only compiled crates.
 used_outputs = ["engine/target/debug"]
+# Checks run these from a snapshot beside the tree (`paths.built_program`), so that `rust-tests`
+# and other products of the same directory build while a check runs. Neither program looks for a
+# file beside itself. Any adapter that needs this product must find its programs that way,
+# because a build may replace the ones in `engine/target/debug` while the adapter runs.
+programs = ["engine/target/debug/vellum_cli", "engine/target/debug/vellum_scenario"]

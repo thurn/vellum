@@ -272,7 +272,7 @@ def engine_bins() -> Path:
     """The `vellum_scenario` of the `engine-bins` product, built by Ignite when the tree's is
     missing or old."""
     # Imported here: only a recall that renders cards needs it.
-    from .ignite.rust import SCENARIO_BINARY
+    from .ignite.rust import SCENARIO_PROGRAM
 
     # Its output goes through, so that a wait for cores or a build error is seen.
     try:
@@ -281,7 +281,7 @@ def engine_bins() -> Path:
         raise Unavailable(f"engine-bins was not built: {error}") from error
     if built.returncode != 0:
         raise Unavailable(f"`{' '.join(ENGINE_BINS)}` exited {built.returncode}")
-    return system.exe(paths.ENGINE / SCENARIO_BINARY)
+    return system.exe(paths.ENGINE.parent / SCENARIO_PROGRAM)
 
 
 def granted_cores() -> int:

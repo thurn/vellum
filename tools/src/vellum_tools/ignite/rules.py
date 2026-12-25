@@ -320,8 +320,8 @@ def phase_drafts(root: Path, base: str | None, part: str) -> list[str]:
     Phase JSON or that binary has no verdict."""
     # Imported here: drafting pulls in the translator, which no other check of the family
     # needs on every run.
-    from .. import card, card_recall, draft_scope, system
-    from .rust import SCENARIO_BINARY
+    from .. import card, card_recall, draft_scope
+    from .rust import SCENARIO_PROGRAM
 
     sources = card.Sources(
         store=root / "data" / "card-store.tsv",
@@ -334,7 +334,7 @@ def phase_drafts(root: Path, base: str | None, part: str) -> list[str]:
             scope=lambda found: draft_scope.affected(root, base, found),
             say=lambda line: print(f"phase-drafts: {line}", file=sys.stderr),
             part=card_recall.Part(part),
-            binary=system.exe(root / "engine" / SCENARIO_BINARY),
+            binary=paths.built_program(root, SCENARIO_PROGRAM),
         )
     except card_recall.Unavailable as reason:
         raise Incomplete(f"machine fault, not the change's: {reason}") from reason

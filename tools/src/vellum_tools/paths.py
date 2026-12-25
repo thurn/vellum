@@ -25,6 +25,21 @@ LOCK: Path = REPO / "Cargo.lock"
 BUILD_DIR: Path = REPO / "target"
 
 
+def built_program(root: Path, program: str) -> Path:
+    """The program an Ignite build product made in the checkout `root`, given by its path there
+    without Windows's `.exe`.
+
+    A check runs a copy that no build replaces while it runs, from one of the snapshot
+    directories that Ignite names in `IGNITE_PROGRAMS`. Any other command, and a check whose
+    product has no copy, uses the file in the checkout."""
+    if sys.platform == "win32":
+        program += ".exe"
+    for snapshot in os.environ.get("IGNITE_PROGRAMS", "").split(os.pathsep):
+        if snapshot and (copy := Path(snapshot) / program).is_file():
+            return copy
+    return root / program
+
+
 def own_target_args(target: Path) -> list[str]:
     """Keep a separate Cargo build's units under its own lock. --target-dir alone leaves
     intermediate units in the workspace's shared build directory."""

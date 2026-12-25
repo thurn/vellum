@@ -24,7 +24,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from ..client import pack, paths
-from ..system import exe
+from ..paths import built_program
 from . import Listed, Result, listed, report
 from .script import (
     CARDS,
@@ -138,13 +138,12 @@ def generated_names(root: Path, lines: Sequence[str]) -> set[str]:
     """The recording names the current engine generates for the cards `lines` name, and every
     fixture's."""
     engine = root / "engine"
-    target = Path(os.environ.get("CARGO_TARGET_DIR", engine / "target"))
     with tempfile.TemporaryDirectory() as scratch:
         corpus = Path(scratch) / "corpus.txt"
         corpus.write_text("\n".join(lines) + "\n", encoding="utf-8")
         done = subprocess.run(
             [
-                str(exe(target / "debug/vellum_cli")),
+                str(built_program(root, "engine/target/debug/vellum_cli")),
                 "corpus-names",
                 str(corpus),
                 str(root / paths.FIXTURE_DEFINITIONS),

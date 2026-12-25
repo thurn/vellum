@@ -1,5 +1,6 @@
 """The CLI and scenario products use the same workspace build as the Rust tests."""
 
+import re
 import shlex
 import subprocess
 import sys
@@ -133,3 +134,19 @@ def test_cli_products_match_the_rust_test_features_on_both_sides() -> None:
         )
     }
     assert not found, "\n".join(workspace_hack.describe(found))
+
+
+def test_adapters_run_the_copies_of_the_engines_programs() -> None:
+    """A build may replace the programs in `engine/target/debug` while a check runs, so each
+    adapter asks `paths.built_program` for the copy, and Ignite copies each one they ask for.
+    """
+    manifest = tomllib.loads((paths.REPO / "ignite/checks/rust.toml").read_text())
+    copied = set(manifest["product"]["engine-bins"]["programs"])
+    asked: set[str] = set()
+    for adapter in (paths.TOOLS / "src/vellum_tools/ignite").glob("*.py"):
+        named = re.findall(
+            r"[\w./]*debug/vellum_(?:cli|scenario)\b", adapter.read_text()
+        )
+        assert set(named) <= copied, adapter.name
+        asked.update(named)
+    assert asked == copied

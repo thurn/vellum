@@ -50,6 +50,8 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
+from .. import paths
+
 RESULTS_ENV = "IGNITE_RESULTS"
 CARDS = "engine/cards"
 FIXTURES = "data/client/fixtures.json"
@@ -199,9 +201,18 @@ def used_files(
 
 
 def binary(root: Path) -> Path:
-    """The debug `vellum_cli` the `cli` product builds."""
+    """The debug `vellum_cli` the `engine-bins` product builds."""
+    if target := os.environ.get("CARGO_TARGET_DIR"):
+        name = "vellum_cli.exe" if os.name == "nt" else "vellum_cli"
+        return Path(target) / "debug" / name
+    return paths.built_program(root, "engine/target/debug/vellum_cli")
+
+
+def kept_listing(root: Path) -> Path:
+    """The file a listing keeps its plays in. It is in the checkout even when `binary` is
+    Ignite's copy, because the copy is deleted once a newer build replaces it."""
     target = Path(os.environ.get("CARGO_TARGET_DIR", root / "engine" / "target"))
-    return target / "debug" / ("vellum_cli.exe" if os.name == "nt" else "vellum_cli")
+    return target / "debug" / LISTING
 
 
 # `specs-check --digests` prints a seat's line after its moment's `ok` line:
@@ -250,12 +261,12 @@ def played_with(root: Path) -> str | None:
 
 
 def keep_listing(root: Path, plays: dict[str, dict[str, Any]]) -> None:
-    """Keeps `plays` beside the binary for `run`, with the plays of other cards that a listing
+    """Keeps `plays` for `run`, with the plays of other cards that a listing
     of the same build kept before."""
     key = played_with(root)
     if key is None:
         return
-    path = binary(root).with_name(LISTING)
+    path = kept_listing(root)
     kept = load_listing(root, key)
     scratch = path.with_name(f"{LISTING}.{os.getpid()}")
     scratch.write_text(json.dumps({"played_with": key, "plays": kept | plays}))
@@ -267,7 +278,7 @@ def load_listing(root: Path, key: str | None = None) -> dict[str, dict[str, Any]
     empty when there are none or they were kept with another."""
     key = key or played_with(root)
     try:
-        kept = json.loads(binary(root).with_name(LISTING).read_text())
+        kept = json.loads(kept_listing(root).read_text())
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
     return kept["plays"] if key and kept.get("played_with") == key else {}
@@ -426,16 +437,16 @@ def edited_cards(root: Path, encoded: str) -> list[str]:
     """Resolve the gate's edited modules just as the build does, including split cards."""
     from .. import card_files as registry, card_store
 
-    paths = json.loads(encoded)
-    if not isinstance(paths, list) or any(
-        not isinstance(p, str) or not registry.FILE.fullmatch(p) for p in paths
+    edited = json.loads(encoded)
+    if not isinstance(edited, list) or any(
+        not isinstance(p, str) or not registry.FILE.fullmatch(p) for p in edited
     ):
         raise ValueError("IGNITE_GATE_PATHS must list card paths")
-    if not paths:
+    if not edited:
         return []
     cards: list[str] = []
     with card_store.Store(root / "data/card-store.tsv") as store:
-        for path in dict.fromkeys(paths):
+        for path in dict.fromkeys(edited):
             file = root / path
             name = registry.name_of(file, store)
             if not name or not file.is_file():
