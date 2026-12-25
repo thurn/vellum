@@ -187,6 +187,11 @@ pub fn arrange(t: &GameTable, b: &Board) -> Result<State, String> {
                 let with = Memo::linked(LinkKind::ExiledWith, s.object_ref(permanent(i)?));
                 s.board().remember(slot, with).map_err(full)?;
             }
+            if x.material {
+                s.board()
+                    .remember(slot, Memo::CraftMaterial)
+                    .map_err(full)?;
+            }
             if let Some(i) = x.until {
                 let until = Memo::ExiledUntil(Link::to(s.object_ref(permanent(i)?)));
                 s.board().remember(slot, until).map_err(full)?;

@@ -12,6 +12,7 @@ use crate::ids::SlotId;
 use crate::layout::{Layout, Number as _, Queue};
 use crate::object::ObjectRef;
 use crate::relayout::slot;
+use crate::table::GameTable;
 
 use super::{Kinds, Memo};
 
@@ -303,10 +304,67 @@ impl<L: Layout> crate::state::State<L> {
 
     /// The cards in exile that an ability of `source` exiled, for good or until `source` leaves
     /// the battlefield: "each card exiled with this artifact" (see
-    /// [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)).
+    /// [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)), as the abilities of
+    /// `source`'s own card mean it ([`State::exiled_with_read_by`]).
     #[inline]
-    pub fn exiled_with(&self, source: ObjectRef<L>) -> Bitboard<L::Slot> {
-        self.linked(LinkKind::ExiledWith, source) | self.linked(LinkKind::ExiledUntil, source)
+    pub fn exiled_with(&self, t: &GameTable, source: ObjectRef<L>) -> Bitboard<L::Slot> {
+        let (card, _) = self.definition(source.slot).record(t);
+        self.exiled_with_read_by(t, card, source)
+    }
+
+    /// [`State::exiled_with`] as an ability of `card` that `source` has means it: `card` is
+    /// another than `source`'s own where an effect gave `source` the ability.
+    #[inline]
+    pub fn exiled_with_read_by(
+        &self,
+        t: &GameTable,
+        card: L::Card,
+        source: ObjectRef<L>,
+    ) -> Bitboard<L::Slot> {
+        let linked =
+            self.linked(LinkKind::ExiledWith, source) | self.linked(LinkKind::ExiledUntil, source);
+        self.referred_to(t, card, linked)
+    }
+
+    /// Those of `linked`, cards exiled with an object, that an ability of `card` refers to.
+    /// Where the card has craft they are "the exiled cards used to craft it" (see
+    /// [CR 702.167c](https://yawgatog.com/resources/magic-rules/#R702167c)): "This refers to
+    /// cards in exile that were exiled to pay the activation cost of the craft ability that put
+    /// this permanent onto the battlefield." So a card the object exiled by an ability that
+    /// another card gave it is not one. The abilities another card gave it are linked to each
+    /// other (see CR 607.5), and refer to what they exiled, never to the materials. With no
+    /// card linked, one test.
+    #[inline]
+    pub fn referred_to(
+        &self,
+        t: &GameTable,
+        card: L::Card,
+        linked: Bitboard<L::Slot>,
+    ) -> Bitboard<L::Slot> {
+        if linked.is_empty() {
+            linked
+        } else {
+            self.materials_of(t, card, linked)
+        }
+    }
+
+    /// The rare path of [`State::referred_to`], out of line.
+    #[cold]
+    #[inline(never)]
+    fn materials_of(
+        &self,
+        t: &GameTable,
+        card: L::Card,
+        linked: Bitboard<L::Slot>,
+    ) -> Bitboard<L::Slot> {
+        let crafts = (t.def(card).faces.iter())
+            .any(|face| face.abilities.iter().any(vellum_card::Ability::is_craft));
+        let materials = (self.memos).remembering(Kinds::EXILED_WITH, Memo::CraftMaterial);
+        if crafts {
+            linked & materials
+        } else {
+            linked & !materials
+        }
     }
 
     /// Makes the card in `card`, which is in exile, the last one chosen for `source`, in place
@@ -413,6 +471,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::Protector(_)
             | Memo::PairedUnder(_)
             | Memo::Manifested
+            | Memo::CraftMaterial
             | Memo::TurnedFaceDown
             | Memo::CastFrom(_)
             | Memo::EnteredFrom(_)

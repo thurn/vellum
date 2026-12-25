@@ -14,6 +14,15 @@ was not found and fixed in the same session. Newest first.
   keeps its {X} count. Guard:
   `a_manifested_creature_with_x_turns_face_up_with_the_mana` in
   `engine/crates/vellum_rules_tests/tests/all/reveal_mana.rs`.
+- A card with craft counted cards that it had exiled itself among "the exiled
+  cards used to craft it". Locus of Enlightenment, crafted with Agatha's Soul
+  Cauldron, used the Cauldron's "exile target card from a graveyard" and gained
+  that card's abilities too, and Mastercraft Raptor and Sunbird Effigy counted
+  such a card the same way. Craft's materials were linked with the same memo as
+  every card "exiled with" a permanent. Each material now also remembers
+  `Memo::CraftMaterial`, and a card with craft reads only those
+  (`State::referred_to`). Guard: the scenarios of `vellum_cards`'
+  `library/craft.rs` that exile a card after crafting.
 
 - **A second delayed ability made by one effect lost the objects it should
   carry.** Apple of Eden, Isu Relic exiles a hand and makes two delayed

@@ -223,7 +223,12 @@ fn collect_lent<L: Layout>(
         return lent_by_permanents(s, t, from, you, words, (filter, spec.which), out);
     }
     let (pool, filter) = match spec.from {
-        LentFrom::ExiledWithThis(f) => (s.linked(LinkKind::ExiledWith, s.object_ref(from)), f),
+        LentFrom::ExiledWithThis(f) => {
+            let source = s.object_ref(from);
+            let linked = s.linked(LinkKind::ExiledWith, source);
+            let (card, _) = s.definition(from).record(t);
+            (s.referred_to(t, card, linked), f)
+        }
         LentFrom::Graveyards(f) => (s.in_zone(Zone::Graveyard), f),
         LentFrom::Battlefield(_) => unreachable!("permanents are read by the abilities they have"),
         LentFrom::LastChosen => (

@@ -160,6 +160,7 @@ impl<L: Layout> State<L> {
                 | Memo::RingBearer(_)
                 | Memo::Protector(_)
                 | Memo::Manifested
+                | Memo::CraftMaterial
                 | Memo::TurnedFaceDown
                 | Memo::CastFrom(_)
                 | Memo::EnteredFrom(_)

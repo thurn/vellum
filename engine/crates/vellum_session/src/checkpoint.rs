@@ -108,6 +108,10 @@ pub struct Exiled {
     /// ([CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub with: Option<u16>,
+    /// Exiled to pay the cost of the craft ability that put that permanent onto the battlefield
+    /// ([CR 702.167c](https://yawgatog.com/resources/magic-rules/#R702167c)).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub material: bool,
     /// Exiled until that permanent leaves the battlefield
     /// ([CR 610.3](https://yawgatog.com/resources/magic-rules/#R6103)).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -548,6 +552,9 @@ impl Checkpoint {
                     let with = Memo::linked(LinkKind::ExiledWith, s.object_ref(permanent(i)?));
                     s.board().remember(slot, with).map_err(full)?;
                 }
+                if x.material {
+                    (s.board().remember(slot, Memo::CraftMaterial)).map_err(full)?;
+                }
                 if let Some(i) = x.until {
                     let until = Memo::ExiledUntil(Link::to(s.object_ref(permanent(i)?)));
                     s.board().remember(slot, until).map_err(full)?;
@@ -696,6 +703,7 @@ fn side<L: Layout>(
         Exiled {
             card: name(t, s, slot),
             with: memos.exiled_with().and_then(place),
+            material: memos.iter().any(|m| matches!(m, Memo::CraftMaterial)),
             until: memos.exiled_until().and_then(place),
             to_hand: s.marks(slot).contains(ObjectMarks::RETURNS_TO_HAND),
         }

@@ -235,6 +235,9 @@ pub enum Memo<L: Layout = Small> {
     /// can be turned face up for its mana cost if it is a creature card. No rule writes it
     /// yet.
     Manifested,
+    /// This card in exile was exiled to pay the cost of a craft ability (see CR 702.167c),
+    /// beside the [`Memo::ExiledWith`] that names the permanent.
+    CraftMaterial,
     /// The zone this spell was cast from, kept by the spell only where its face reads it:
     /// rebound's "if this spell was cast from your hand". Aftermath needs none, since its half
     /// is cast only from a graveyard. In a game with a card that asks it of a permanent
@@ -462,7 +465,7 @@ impl<L: Layout> Memo<L> {
         match self {
             Memo::Paid(paid) => Kinds::paid(paid),
             Memo::X(_) | Memo::Kicked(_) | Memo::Devoured(_) => Kinds::X,
-            Memo::ExiledWith(_) | Memo::LastChosenBy(_) => Kinds::EXILED_WITH,
+            Memo::ExiledWith(_) | Memo::LastChosenBy(_) | Memo::CraftMaterial => Kinds::EXILED_WITH,
             Memo::ExiledUntil(_) => Kinds::EXILED_UNTIL,
             Memo::Chosen(_) | Memo::ModeChosen { .. } | Memo::SecretChoice { .. } => Kinds::CHOSEN,
             Memo::Really(_) | Memo::Doors(_) => Kinds::REALLY,
@@ -584,7 +587,8 @@ impl<L: Layout> Memo<L> {
             Memo::ExiledWith(_)
             | Memo::LastChosenBy(_)
             | Memo::ExiledUntil(_)
-            | Memo::ExiledFromPileOf(_) => Zone::Exile,
+            | Memo::ExiledFromPileOf(_)
+            | Memo::CraftMaterial => Zone::Exile,
             Memo::PartOf(_) => Zone::Merged,
             Memo::DiscardedOn { .. } | Memo::BuriedWith(_) | Memo::PutIntoGraveyardThisTurn => {
                 Zone::Graveyard
@@ -686,6 +690,7 @@ impl<L: Layout> Memo<L> {
             | Memo::AbilityTriggered { .. }
             | Memo::Protector(_)
             | Memo::Manifested
+            | Memo::CraftMaterial
             | Memo::TurnedFaceDown
             | Memo::CastFrom(_)
             | Memo::EnteredFrom(_)
@@ -751,6 +756,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Protector(_)
             | Memo::PairedUnder(_)
             | Memo::Manifested
+            | Memo::CraftMaterial
             | Memo::TurnedFaceDown
             | Memo::CastFrom(_)
             | Memo::EnteredFrom(_)

@@ -111,6 +111,8 @@ pub struct Exiled {
     #[serde(default)]
     pub with: Option<u16>,
     #[serde(default)]
+    pub material: bool,
+    #[serde(default)]
     pub until: Option<u16>,
 }
 

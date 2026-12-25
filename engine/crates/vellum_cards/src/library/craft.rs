@@ -4,7 +4,7 @@
 //! were exiled to pay the activation cost of the craft ability that put this permanent onto the
 //! battlefield."
 
-use vellum_card::{Colors, ManaColor};
+use vellum_card::{Colors, CounterKind, ManaColor};
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
@@ -46,10 +46,41 @@ const THOPTER: &str = props::COLORLESS_CREATURE.card;
 const TOKEN: &str = "Dinosaur Token";
 /// A 3/3 Dinosaur that creates another as it enters.
 const MAKER: &str = names::CRESTED_HERDCALLER;
+/// "{T}: Exile target card from a graveyard", which it lends nothing of itself.
+const CAULDRON: &str = names::AGATHAS_SOUL_CAULDRON;
+/// "{1}: Exile target card from a graveyard."
+const CURATOR: &str = names::KEEN_EYED_CURATOR;
+/// "{T}: Exile target card from a graveyard", and "{6}, {T}, Sacrifice: Put each creature card
+/// exiled with this artifact onto the battlefield under your control".
+const VACUUM: &str = names::GHOST_VACUUM;
 
 /// "Craft with one or more Dinosaurs", and "Mastercraft Raptor's power is equal to the total
 /// power of the exiled cards used to craft it."
 pub const ONE_OR_MORE: &[Scenario] = &[
+    // The Cauldron gives the Raptor the Curator's "exile target card", and the Ketradon it
+    // exiles that way was not used to craft it (see CR 702.167c).
+    Scenario::new("Mastercraft Raptor adds no power for a card it exiled after it was crafted")
+        .interaction(&[CAULDRON, CURATOR, BRONTODON, KETRADON])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[
+                Permanent::new(CAULDRON).tapped().exiled_with(&[CURATOR]),
+                Permanent::new(LATTICE)
+                    .transformed()
+                    .counters(CounterKind::PlusOne, 1)
+                    .exiled_with(&[BRONTODON]),
+                Permanent::new(FOREST),
+            ],
+        )
+        .graveyard(P1, &[KETRADON])
+        .actions(&[
+            ME.pt(RAPTOR, 4, 5),
+            ME.activates_lent(RAPTOR, 0, 0),
+            Resolve,
+            THEM.has(Zone::Exile, KETRADON, 1),
+            ME.pt(RAPTOR, 4, 5),
+        ]),
     Scenario::new("Saheeli's Lattice crafts with a Dinosaur from each zone and adds their power")
         .interaction(&[BRONTODON, KETRADON, HUATLIS])
         .at(1, P0, TurnStep::PrecombatMain)
@@ -258,6 +289,68 @@ pub const LENT_ONCE_EACH_TURN: &[Scenario] = &[
             Resolve,
             THEM.life(19),
             THEM.controls(BEARS, 1),
+        ]),
+    // Only the materials are "the exiled cards used to craft it" (see CR 702.167c), so the Wumpus
+    // that Locus exiles with the Cauldron's ability lends it nothing.
+    Scenario::new("Locus gains no ability of a card it exiled after it was crafted")
+        .interaction(&[CAULDRON, PINGER, WUMPUS])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                JEWEL, CAULDRON, SWAMP, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND,
+            ],
+        )
+        .graveyard(P0, &[PINGER, PINGER, PINGER])
+        .graveyard(P1, &[WUMPUS])
+        .actions(&[
+            ME.activates(JEWEL, 2),
+            ME.picks(CAULDRON),
+            ME.tapped(ISLAND, 7),
+            Resolve,
+            ME.controls(LOCUS, 1),
+            ME.has(Zone::Exile, CAULDRON, 1),
+            ME.activates_lent(LOCUS, 0, 0),
+            stack(2),
+            Resolve,
+            Resolve,
+            THEM.has(Zone::Exile, WUMPUS, 1),
+            Resolve,
+            ME.can_activate(LOCUS, false),
+        ]),
+    // The Vacuum's two abilities are linked to each other on Locus too (see CR 607.5), so the
+    // second returns the creature that the first exiled, and none of the materials.
+    Scenario::new("Locus returns the card it exiled with a borrowed pair of linked abilities")
+        .interaction(&[VACUUM, PINGER])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                JEWEL, VACUUM, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND,
+            ],
+        )
+        .graveyard(P0, &[PINGER, PINGER, PINGER])
+        .graveyard(P1, &[BEARS])
+        .library(P0, &[ISLAND; 4])
+        .library(P1, &[ISLAND; 4])
+        .actions(&[
+            ME.activates(JEWEL, 2),
+            ME.picks(VACUUM),
+            ME.tapped(ISLAND, 7),
+            Resolve,
+            ME.activates_lent(LOCUS, 0, 0),
+            stack(2),
+            Resolve,
+            Resolve,
+            THEM.has(Zone::Exile, BEARS, 1),
+            Resolve,
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.activates_lent(LOCUS, 0, 1),
+            // Locus is sacrificed as the cost, so it copies nothing.
+            stack(1),
+            Resolve,
+            ME.controls(BEARS, 1),
+            ME.has(Zone::Exile, PINGER, 3),
         ]),
     // "If two of the same card were exiled to craft Locus of Enlightenment, it will have two
     // instances of each of that card's activated abilities. Each of those abilities may be

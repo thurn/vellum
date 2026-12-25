@@ -28,7 +28,9 @@ use vellum_kernel::memos::LinkKind;
 #[cold]
 #[inline(never)]
 pub(crate) fn exiled_colors<L: Layout>(s: &State<L>, t: &GameTable, source: ObjectRef<L>) -> u8 {
-    s.linked(LinkKind::ExiledWith, source)
+    let linked = s.linked(LinkKind::ExiledWith, source);
+    let (card, _) = s.definition(source.slot).record(t);
+    s.referred_to(t, card, linked)
         .fold(0, |colors, slot| colors | s.colors(t, slot).0)
 }
 

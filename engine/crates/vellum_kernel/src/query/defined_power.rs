@@ -650,7 +650,7 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub fn exiled_card_types(&self, t: &GameTable, source: ObjectRef<L>) -> u32 {
         let mut types = Types::NONE;
-        for slot in self.exiled_with(source).iter() {
+        for slot in self.exiled_with(t, source).iter() {
             if self.object(slot).is_token() {
                 continue;
             }
@@ -688,7 +688,7 @@ impl<L: Layout> State<L> {
         defined: CardAmount<'_, L>,
     ) -> usize {
         use crate::layout::Number as _;
-        let total = (self.exiled_with(source).iter())
+        let total = (self.exiled_with(t, source).iter())
             .filter(|&slot| !self.object(slot).is_token())
             .map(|slot| {
                 let read = |amount: &Amount, you, words: &Words| defined(slot, amount, you, words);
@@ -710,7 +710,7 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn exiled_colors_count(&self, t: &GameTable, source: ObjectRef<L>) -> usize {
-        let colors = (self.exiled_with(source).iter())
+        let colors = (self.exiled_with(t, source).iter())
             .filter(|&slot| !self.object(slot).is_token())
             .fold(vellum_card::Colors::NONE, |colors, slot| {
                 colors.union(self.colors(t, slot))

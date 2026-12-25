@@ -82,7 +82,7 @@ fn domain_of_kind<L: Layout>(
         }
         // The cards an ability of the source exiled, though it has left since (see CR 607.2a).
         TargetKind::ExiledCard if spec.with_this => {
-            source.map_or(Bitboard::EMPTY, |source| s.exiled_with(source))
+            source.map_or(Bitboard::EMPTY, |source| s.exiled_with(t, source))
         }
         TargetKind::ExiledCard => s.in_zone(Zone::Exile),
         TargetKind::Ability | TargetKind::ActivatedAbility | TargetKind::TriggeredAbility => {
