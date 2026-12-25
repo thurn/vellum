@@ -7,7 +7,7 @@ use vellum_card::{
 };
 use vellum_kernel::table::is_simple;
 
-use super::super::super::abilities::{Placed, mana_ability, playable_mana, preserve};
+use super::super::super::abilities::{Placed, mana_ability, playable_mana, preserve_mana};
 use super::super::super::targets::{self, Scope};
 use super::super::super::{Neighbours, costs, here, leak, leak_slice, operands};
 use super::{Kind, player_count};
@@ -401,7 +401,7 @@ fn term_amounts(ability: &Ability, valid: &Placed) -> Neighbours<Ability> {
 
 /// Builds a mana ability with `terms`, keeping its cost, restriction and other fields.
 fn with_terms(ability: &Ability, terms: &[Term]) -> Option<Ability> {
-    let mut changed = match terms {
+    let changed = match terms {
         [only] => match only.as_set() {
             Some(set) if (1..=3).contains(&set.amount) => Ability::mana(*ability.cost(), set),
             Some(_) => return None,
@@ -409,11 +409,5 @@ fn with_terms(ability: &Ability, terms: &[Term]) -> Option<Ability> {
         },
         _ => Ability::mana_of(*ability.cost(), leak_slice(terms.to_vec())),
     };
-    if let Some(filter) = ability.only_if_you_control() {
-        changed = changed.if_you_control(filter);
-    }
-    if let Some(restriction) = ability.spend() {
-        changed = changed.spent_only(restriction);
-    }
-    Some(preserve(ability, changed))
+    Some(preserve_mana(ability, changed))
 }

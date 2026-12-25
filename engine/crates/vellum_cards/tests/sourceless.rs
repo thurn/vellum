@@ -256,8 +256,8 @@ impl Harness {
 
     /// Advance the game until `active`'s `step` (with an empty stack and priority for `active`),
     /// attacking for `attack_for` during the declare attackers step if requested and never
-    /// blocking.
-    fn advance_to(&mut self, active: Seat, step: TurnStep, attack_for: Option<Seat>) {
+    /// blocking. Returns `false` if the game ended (for example, an emblem caused a player to lose).
+    fn advance_to(&mut self, active: Seat, step: TurnStep, attack_for: Option<Seat>) -> bool {
         let mut steps = 0usize;
         loop {
             steps += 1;
@@ -267,7 +267,10 @@ impl Harness {
                 self.state.turn().active(),
                 self.state.turn().step()
             );
-            let d = self.decide();
+            let d = match next(&mut self.state, &self.table, &mut self.scratch, &mut Replay) {
+                Step::Decide(d) => d,
+                Step::Over(_) => return false,
+            };
             if d.kind == DecisionKind::Priority
                 && d.player == active
                 && self.state.turn().active() == active
@@ -275,7 +278,7 @@ impl Harness {
                 && self.state.stack().is_empty()
             {
                 self.check("reached step");
-                return;
+                return true;
             }
             match d.kind {
                 DecisionKind::Priority => {
@@ -539,17 +542,24 @@ fn every_emblem_ability_resolves() {
         // And an artifact, which enters.
         harness.cast_and_resolve(Seat::P0, ARTIFACT.name, None);
 
-        // Run through P0's combat, end step, cleanup, P1's turn (with combat damage to P0),
-        // and P0's next upkeep/draw/main (exercising draw, step, and combat triggers).
-        harness.advance_to(Seat::P1, TurnStep::PrecombatMain, Some(Seat::P0));
-        harness.advance_to(Seat::P0, TurnStep::PrecombatMain, Some(Seat::P1));
-        // Once more with P0 attacking into a blocker, for "becomes blocked" triggers. P1 spent
-        // its creature attacking, so it first takes a turn that attacks with nothing, to untap.
-        harness.advance_to(Seat::P1, TurnStep::PrecombatMain, None);
-        harness.advance_to(Seat::P0, TurnStep::PrecombatMain, None);
-        harness.blocking = true;
-        harness.advance_to(Seat::P1, TurnStep::PrecombatMain, Some(Seat::P0));
-        harness.blocking = false;
+        // Run through P0's combat, end step, cleanup, P1's turn (with P1 casting a spell for
+        // opponent-cast triggers, and combat damage to P0), and P0's next upkeep/draw/main
+        // (exercising draw, step, and combat triggers). An emblem may end the game (e.g. a
+        // combat-damage loss trigger), in which case stop advancing and verify coverage.
+        if harness.advance_to(Seat::P1, TurnStep::PrecombatMain, Some(Seat::P0)) {
+            harness.cast_and_resolve(Seat::P1, INSTANT.name, None);
+            if harness.advance_to(Seat::P0, TurnStep::PrecombatMain, Some(Seat::P1))
+                && harness.advance_to(Seat::P1, TurnStep::PrecombatMain, None)
+                && harness.advance_to(Seat::P0, TurnStep::PrecombatMain, None)
+            {
+                // Once more with P0 attacking into a blocker, for "becomes blocked" triggers. P1
+                // spent its creature attacking, so it first takes a turn that attacks with
+                // nothing, to untap.
+                harness.blocking = true;
+                harness.advance_to(Seat::P1, TurnStep::PrecombatMain, Some(Seat::P0));
+                harness.blocking = false;
+            }
+        }
         let hits = coverage::take();
 
         for (f, face) in emblem.faces.iter().enumerate() {

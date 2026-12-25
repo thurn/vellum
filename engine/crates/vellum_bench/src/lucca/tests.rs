@@ -37,12 +37,12 @@ fn corpus_never_changes() {
             states = fold(states, &reached.canonical_hash().to_le_bytes());
         }
     }
-    // The states' pin last changed when a permanent that leaves began to keep its last-known
-    // information in a game where a damage trigger asks what the damage's source is. Without
-    // that record alone, the states hash to the pin before it.
+    // The states' pin last changed when `LastKnown` rows began to record `Standing::TAPPED` for
+    // permanents that were tapped as they left the battlefield. Without that bit alone, the
+    // states hash to the pin before it.
     assert_eq!(
         (files, states),
-        (0x0c4e_123b_158b_c624, 0x9548_1108_d7cc_6514),
+        (0x0c4e_123b_158b_c624, 0x7a2a_361e_2511_4e5a),
         "the corpus moved: got files {files:#018x}, states {states:#018x}. Repin only after \
          reverting the change on this commit restores the old pins, and name that change here"
     );

@@ -3483,7 +3483,6 @@ flamecast-wheel/stops-their-end
 flamerush-rider/a-copy-created-tapped-and-attacking-deals-combat-damage-and-is-exiled-at-end-of-combat
 flamerush-rider/dashed-flamerush-rider-attacks-alone-and-returns-to-hand
 flamerush-rider/dashed-flamerush-rider-attacks-alone-and-returns-to-hand-0
-flashback
 fleecemane-lion/generated-1-cast-from-hand
 fleecemane-lion/generated-1-cast-from-hand-next-turn
 fleecemane-lion/generated-1-cast-from-hand-pass
@@ -8797,6 +8796,7 @@ venerated-loxodon/a-convoking-creature-that-left-before-the-trigger-resolves-get
 venerated-loxodon/a-creature-tapped-for-mana-rather-than-convoke-gets-no-counter
 venerated-loxodon/a-green-and-white-creature-convokes-white-mana
 venerated-loxodon/casting-with-mana-alone-puts-no-counters-on-creatures
+venerated-loxodon/creatures-convoke-only-their-colors-though-mana-of-any-type-can-be-spent
 venerated-loxodon/each-creature-that-convoked-a-spell-gets-a-counter
 venerated-loxodon/each-creature-that-convoked-a-spell-gets-a-counter-0
 venerated-loxodon/flickerwisp-returns-loxodon-without-convoking-it

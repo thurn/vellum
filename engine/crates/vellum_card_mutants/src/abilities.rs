@@ -3,9 +3,9 @@
 use std::rc::Rc;
 
 use vellum_card::{
-    Ability, AbilityKind, Behavior, CardDef, Condition, Cost, Designation, Effect, Face, Filter,
-    Governed, Malformed, ManaSet, Players, Subject, Timing, Trigger, TriggerEvent, Types, Zone,
-    ZoneSet,
+    Ability, AbilityKind, Amount, Behavior, CardDef, Comparison, Condition, Cost, Designation,
+    Effect, Face, Filter, Governed, Malformed, ManaSet, Objects, Players, Subject, Timing,
+    Trigger, TriggerEvent, Types, Zone, ZoneSet,
 };
 use vellum_kernel::listener::{Unmatched, listens_to};
 
@@ -346,7 +346,7 @@ pub(super) fn mana_ability(
     rest: &[Effect],
 ) -> Ability {
     // A product no `ManaSet` says keeps its terms: its neighbours change the cost alone.
-    let mut changed = if ability.produces() == ManaSet::NONE {
+    let changed = if ability.produces() == ManaSet::NONE {
         Ability::mana_of(cost, ability.product())
     } else if rest.is_empty() {
         Ability::mana(cost, product)
@@ -358,13 +358,37 @@ pub(super) fn mana_ability(
         steps.extend_from_slice(rest);
         Ability::mana_then(cost, leak(Effect::Sequence(leak_slice(steps))))
     };
-    if let Some(filter) = ability.only_if_you_control() {
-        changed = changed.if_you_control(filter);
-    }
+    preserve_mana(ability, changed)
+}
+
+/// Carries a mana ability's spending restriction, control gate and other fields onto `changed`.
+/// `Ability::if_you_control` accepts only single-mana abilities, so when mutation raises a mana
+/// ability's amount above one, the control gate is expressed through `Ability::only_if` instead.
+pub(super) fn preserve_mana(ability: &Ability, mut changed: Ability) -> Ability {
     if let Some(restriction) = ability.spend() {
         changed = changed.spent_only(restriction);
     }
-    preserve(ability, changed)
+    changed = preserve(ability, changed);
+    if let Some(filter) = ability.only_if_you_control() {
+        if changed.produces().amount <= 1 {
+            changed = changed.if_you_control(filter);
+        } else {
+            let controls = Condition::Compare(
+                Amount::Count(leak(Objects::All {
+                    zone: Zone::Battlefield,
+                    filter: Filter::All(leak_slice(vec![*filter, Filter::Whose(&Players::You)])),
+                })),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            );
+            let condition = match changed.condition() {
+                Some(existing) => Condition::All(leak_slice(vec![*existing, controls])),
+                None => controls,
+            };
+            changed = changed.only_if(leak(condition));
+        }
+    }
+    changed
 }
 
 /// `ability` with `effect` in place of its own. A mana ability is built again from the mana its
