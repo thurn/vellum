@@ -3601,23 +3601,23 @@ The steps, in order:
    the new candidate, with up to 20 attempts. A landing that has lost two passes
    this way, or one when its recheck is short, takes a turn unless its recheck
    needs over 4 minutes (see [A landing's turn](#a-landings-turn)). A conflict
-   exits with code 3 and lists the files.
-   A ticket that holds switched-off checks lands the same way. Its gate runs them
-   on its own base and never reuses a stored verdict. When the replay is onto
-   another commit, each held check that the gate passed runs again by name on the
-   replayed commit, before the rest of the recheck and in the same landing tree.
-   One whose inputs the replay did not change is answered from the result cache,
-   so when the tip moves again only those whose inputs moved run. A held check
-   that fails there or is incomplete refuses the landing, which names it, and it
-   stays off. `POST /landed` carries the passes on the pushed commit as
-   `replay_passes`, and after a replay the hub switches a check on by those
-   alone. Their time counts as the recheck's, so when they need over 4 minutes
-   they run without the `staging` lease. Until December 24, 2026 such a ticket
-   ran its whole gate on the newest `staging` commit instead, again at each new
-   one: that day two finished changes lost 12 passes, 331 minutes, because a
-   commit reached `staging` every few minutes and a gate took 25 to 45. Strict
-   mode, a change to Ignite's own source and one that the express lane takes
-   still gate on the exact tip.
+   exits with code 3 and lists the files. A ticket that holds switched-off
+   checks lands the same way. Its gate runs them on its own base and never
+   reuses a stored verdict. When the replay is onto another commit, each held
+   check that the gate passed runs again by name on the replayed commit, before
+   the rest of the recheck and in the same landing tree. One whose inputs the
+   replay did not change is answered from the result cache, so when the tip
+   moves again only those whose inputs moved run. A held check that fails there
+   or is incomplete refuses the landing, which names it, and it stays off.
+   `POST /landed` carries the passes on the pushed commit as `replay_passes`,
+   and after a replay the hub switches a check on by those alone. Their time
+   counts as the recheck's, so when they need over 4 minutes they run without
+   the `staging` lease. Until December 24, 2026 such a ticket ran its whole gate
+   on the newest `staging` commit instead, again at each new one: that day two
+   finished changes lost 12 passes, 331 minutes, because a commit reached
+   `staging` every few minutes and a gate took 25 to 45. Strict mode, a change
+   to Ignite's own source and one that the express lane takes still gate on the
+   exact tip.
 5. Tell the hub, record the commits and the files they touch on the ticket with
    the agent's note, close the ticket, and release the ticket tree parked at its
    own `HEAD`, which is what its builds match: the pushed commit exists only in
