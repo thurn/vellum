@@ -4,8 +4,8 @@
 use crate::continuous::{Duration, Modification};
 use crate::effect::{Amount, Condition, Effect, Objects, Players, Recipients};
 use crate::prelude::{
-    Ability, TargetSpec, Trigger, Types, controller_of, creature, deal_damage_to_any_target,
-    destroy, may, modify, sequence, target, this, you,
+    Ability, Subtype, TargetSpec, Trigger, Types, attach, controller_of, creature,
+    deal_damage_to_any_target, destroy, may, modify, sequence, target, this, you,
 };
 use crate::render::{render_ability, render_worded};
 use crate::{Filter, Keywords, Reference, ReferenceNoun, Subject, TriggerEvent, Wording};
