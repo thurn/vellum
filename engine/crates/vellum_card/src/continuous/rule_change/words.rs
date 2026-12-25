@@ -197,6 +197,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::ActivateAbilities { .. }
+        | Governed::ActivateAbilitiesOf(_)
         | Governed::Counter(_)
         | Governed::CounterAny
         | Governed::PreventDamage { .. }
@@ -221,6 +222,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromGraveyard { .. }
+        | Governed::CastOnceFromGraveyard { .. }
         | Governed::PlayFromExile { .. }
         | Governed::SpendAnyTypeToCast(_)
         | Governed::SpendAsAnyColor(_)
@@ -431,6 +433,9 @@ impl RuleChange {
             (Governed::ActivateAbilities { sources, .. }, When::Never) => {
                 format!("unable to activate the abilities of {}", sources.words())
             }
+            (Governed::ActivateAbilitiesOf(_), _) => {
+                "with permanents whose abilities can't be activated".to_owned()
+            }
             (Governed::ActivateAbilities { .. }, When::OnlyAsSorcery | When::AsInstant) => {
                 "with abilities of named sources to activate at a changed time".to_owned()
             }
@@ -587,6 +592,12 @@ impl RuleChange {
             }
             (Governed::CastFromGraveyard { spells: filter, .. }, _) => {
                 format!("able to cast {} from their graveyard", spells(filter))
+            }
+            (Governed::CastOnceFromGraveyard { spells: filter, .. }, _) => {
+                format!(
+                    "able to cast one of {} from their graveyard",
+                    spells(filter)
+                )
             }
             (Governed::UntapDuringUntapStepOf { .. }, _) => {
                 "with permanents that untap during other players' untap steps".to_owned()

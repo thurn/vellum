@@ -61,7 +61,7 @@ const NUMBERED: &str = "
     sacrifice-or-discard
     separate choose-pile
     behold anchor forage forage-cost choose-of-color pay-any-life
-    may-pay-either
+    may-pay-either separate-revealed choose-revealed-pile
     form
 ";
 

@@ -88,6 +88,10 @@ pub enum Duration {
     WhileHolderAttached,
     /// "Until the next end step", of any player: it ends as the next end step begins.
     UntilNextEndStep,
+    /// "For as long as it remains tapped" (see CR 611.2b), of a rule change on one permanent: it
+    /// ends once that permanent is untapped ([`State::end_untapped`]) or phases out, whatever
+    /// became of the effect's source.
+    WhileTapped,
 }
 
 const _: () = assert!(size_of::<Duration>() == 1);
@@ -147,7 +151,8 @@ impl Duration {
             | Duration::EndOfCombat
             | Duration::UntilAnotherExiled
             | Duration::WhileCounter
-            | Duration::UntilNextEndStep => false,
+            | Duration::UntilNextEndStep
+            | Duration::WhileTapped => false,
         }
     }
 
@@ -157,7 +162,7 @@ impl Duration {
     #[inline]
     #[must_use]
     pub const fn may_not_begin(self) -> bool {
-        self.bound_to_source() || matches!(self, Duration::WhileCounter)
+        self.bound_to_source() || matches!(self, Duration::WhileCounter | Duration::WhileTapped)
     }
 
     /// The variant's number, which the hash writes first, as the derived hash did.
@@ -175,6 +180,7 @@ impl Duration {
             Duration::WhileCounter => 9,
             Duration::WhileHolderAttached => 10,
             Duration::UntilNextEndStep => 11,
+            Duration::WhileTapped => 12,
         }
     }
 
@@ -208,6 +214,7 @@ impl Duration {
             Duration::WhileCounter => "while it has a counter of the source's kind".to_owned(),
             Duration::WhileHolderAttached => "while its holder stays attached to it".to_owned(),
             Duration::UntilNextEndStep => "until the next end step".to_owned(),
+            Duration::WhileTapped => "while it stays tapped".to_owned(),
         }
     }
 }

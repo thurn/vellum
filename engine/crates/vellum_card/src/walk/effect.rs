@@ -33,6 +33,12 @@ impl Effect {
                         *found = found.union(given);
                     }
                 }
+                Effect::ChangeRule { rule, .. } => {
+                    let changed = rule.what.graveyard_casts().map_or(&[][..], |c| c.changed);
+                    for given in changed.iter().filter_map(Modification::granted_subtypes) {
+                        *found = found.union(given);
+                    }
+                }
                 Effect::Amass { army, .. } => {
                     *found = found
                         .with(crate::Subtype::Army)
@@ -167,7 +173,6 @@ impl Effect {
                 | Effect::DealDamageFrom { .. }
                 | Effect::Fight(..)
                 | Effect::Attach { .. }
-                | Effect::ChangeRule { .. }
                 | Effect::ReplaceDamage { .. }
                 | Effect::ReplaceUntil { .. }
                 | Effect::ChangeMana { .. }

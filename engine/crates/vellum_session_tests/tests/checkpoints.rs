@@ -304,6 +304,55 @@ fn class_levels_solved_cases_and_monstrous_creatures_survive_checkpoint_recovery
     assert!(captured.battlefield[2].monstrous);
 }
 
+/// Deep-Cavern Bat exiled a card from a hand, so a rebuilt game returns it there and not to the
+/// battlefield (see CR 610.3).
+#[test]
+fn a_card_exiled_from_a_hand_until_a_permanent_leaves_returns_there_after_recovery() {
+    use vellum_cards::names::{DEEP_CAVERN_BAT, GRIZZLY_BEARS, ISLAND};
+    use vellum_engine::event::Sink;
+    use vellum_engine::profile::Profile;
+    use vellum_engine::state::{Link, Memo, ObjectMarks, Zone, ZoneKey};
+    use vellum_engine::zone::Place;
+    use vellum_engine::{Format, GameTable, Slot, State};
+
+    let decks: [&Decklist; 2] = [
+        &[(1, DEEP_CAVERN_BAT), (9, ISLAND)],
+        &[(1, GRIZZLY_BEARS), (9, ISLAND)],
+    ];
+    let table = GameTable::new(Format::CONSTRUCTED, &CARDS, decks).unwrap();
+    let mut initial: State = State::deal(&table, 5, Profile::EXACT).unwrap();
+    initial.board().begin_before_turn(3, Seat::P0);
+    let mut sink = Sink::off();
+    let [bat, bear] = [
+        (Seat::P0, DEEP_CAVERN_BAT, Zone::Battlefield),
+        (Seat::P1, GRIZZLY_BEARS, Zone::Exile),
+    ]
+    .map(|(player, name, zone)| {
+        let library = initial.zone(ZoneKey::Of(player, Zone::Library));
+        let slot = Slot::all()
+            .find(|&slot| library.contains(slot) && initial.definition_name(&table, slot) == name)
+            .unwrap();
+        initial
+            .move_object(&mut sink, slot, zone, Place::Top)
+            .unwrap();
+        slot
+    });
+    let until = Memo::ExiledUntil(Link::to(initial.object_ref(bat)));
+    initial.remember(bear, until).unwrap();
+    initial.mark(bear, ObjectMarks::RETURNS_TO_HAND).unwrap();
+
+    let saved = Checkpoint::of(&table, &initial);
+    let serialized = serde_json::to_string(&saved).unwrap();
+    let loaded: Checkpoint = serde_json::from_str(&serialized).unwrap();
+    let mut recovered = State::<vellum_engine::Small>::deal(&table, 5, Profile::EXACT).unwrap();
+    loaded.arrange(&table, &mut recovered, 5).unwrap();
+
+    let exiled = recovered.zone(ZoneKey::Of(Seat::P1, Zone::Exile));
+    let returns = recovered.marked(ObjectMarks::RETURNS_TO_HAND);
+    assert_eq!(exiled.count(), 1);
+    assert_eq!(returns, exiled);
+}
+
 #[test]
 fn arrange_preserves_more_than_255_player_counters_on_large_state() {
     use vellum_engine::state::CounterKind;

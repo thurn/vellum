@@ -46,8 +46,11 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         ),
         Capability::AlternativeCostRule,
     ) | Capabilities::when(
-        crate::rule_changes::RuleKind::of(rule)
-            == Ok(crate::rule_changes::RuleKind::CantActivateMana),
+        matches!(
+            crate::rule_changes::RuleKind::of(rule),
+            Ok(crate::rule_changes::RuleKind::CantActivateMana
+                | crate::rule_changes::RuleKind::CantActivateOn)
+        ),
         Capability::ManaLocks,
     );
     found |= Capabilities::when(
@@ -63,8 +66,13 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         Capability::LibraryTop,
     );
     found |= Capabilities::when(
-        matches!(rule.what, Governed::CastFromGraveyard { .. }),
+        rule.what.graveyard_casts().is_some(),
         Capability::CastsFromGraveyard,
+    );
+    // "And is a Vampire in addition to its other types", of the spell while it is on the stack.
+    found |= Capabilities::when(
+        (rule.what.graveyard_casts()).is_some_and(|casts| !casts.changed.is_empty()),
+        Capability::OtherZoneCharacteristics,
     );
     found |= exile_facts(rule)
         | Capabilities::when(

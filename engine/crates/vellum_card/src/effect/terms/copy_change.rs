@@ -1,0 +1,62 @@
+//! What a copy exception changes ([`CopyChange`]).
+
+use crate::characteristics::{Subtype, Supertypes, Types};
+use crate::index::GrantIx;
+use crate::words::ColorWords;
+
+/// One change a [`CopyException`](super::CopyException) makes to the values a copy takes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CopyChange {
+    /// "Except it's [power]/[toughness]" (CR 707.9b).
+    PowerToughness(i8, i8),
+    /// "Except that the copy is [colors]", as Fork's copy is red (CR 707.9b): the copy's
+    /// colors are these, whatever its mana cost says. They are color words of the copier's
+    /// text, which a text-changing effect on the spell or ability that makes the copy
+    /// changes ([CR 612.1]): Fork whose "red" reads "blue" makes a blue copy.
+    ///
+    /// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
+    Colors(ColorWords),
+    /// "Except it's a [subtype] in addition to its other types" (CR 707.9b).
+    AddSubtype(Subtype),
+    /// "Except it's an artifact in addition to its other types" ([CR 707.9b]): the copy has these
+    /// card types as well as the original's. "The final set of values for that characteristic
+    /// becomes part of the copiable values of the copy", so a copy of the copy has them too.
+    /// Saheeli, the Sun's Brilliance.
+    ///
+    /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
+    AddCardTypes(Types),
+    /// "Except it's a [creature type]", its only creature type
+    /// ([CR 205.1a](https://yawgatog.com/resources/magic-rules/#R2051a)). Ardyn, the Usurper.
+    CreatureType(Subtype),
+    /// "Except its name is [name]" ([CR 707.9b]): "Some copy effects modify a characteristic as
+    /// part of the copying process. The final set of values for that characteristic becomes
+    /// part of the copiable values of the copy." So the legend rule reads this name, and a
+    /// copy of the copy has it too. Chameleon, Master of Disguise and Superior Spider-Man.
+    ///
+    /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
+    Name(&'static str),
+    /// "Except it isn't legendary if the spell is legendary", as Double Major's copy is made
+    /// (CR 707.9b): the copy has none of these supertypes, whether or not the original had
+    /// them, so only the legendary spell's copy is changed.
+    WithoutSupertypes(Supertypes),
+    /// "Except it's legendary" ([CR 707.9b]): the copy has these supertypes as well as the
+    /// original's. They are part of the copy's copiable values, so the legend rule reads them,
+    /// and a copy of the copy has them too. Adagia, Windswept Bastion.
+    ///
+    /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
+    WithSupertypes(Supertypes),
+    /// "Except it has [the ability at this index of the face's grants]"
+    /// ([CR 707.9a](https://yawgatog.com/resources/magic-rules/#R7079a)): "Some copy effects
+    /// cause the copy to gain an ability as part of the copying process. This ability becomes
+    /// part of the copiable values for the copy, along with any other abilities that were
+    /// copied." The face that lists the exception lists the ability in
+    /// [`crate::Face::grants`].
+    Has(GrantIx),
+    /// "Except it has [keywords]", such as haste. These abilities are copiable (CR 707.9a).
+    AddKeywords(crate::Keywords),
+    /// "Except it has no mana cost", as embalm's and eternalize's tokens are made
+    /// ([CR 702.128a](https://yawgatog.com/resources/magic-rules/#R702128a)): "Create a token
+    /// that's a copy of this card, except it's white, it has no mana cost, and it's a Zombie in
+    /// addition to its other types."
+    WithoutManaCost,
+}

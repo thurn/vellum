@@ -60,9 +60,14 @@ impl ObjectMarks {
 
     /// The card has suspend by an effect (see CR 702.62a), while it stays in the exile zone it
     /// was given it in: it has the abilities of [`vellum_card::designations::SUSPEND`] there, and
-    /// no other object of this set is a card in exile. Written only in a game with
+    /// the only other status of a card in exile is [`ObjectMarks::RETURNS_TO_HAND`]. Written only in a game with
     /// [`crate::Capability::GivesSuspend`].
     pub const SUSPEND: ObjectMarks = ObjectMarks::of(1 << 11);
+
+    /// The card in exile was exiled from its owner's hand until a permanent leaves the battlefield
+    /// ([`Memo::ExiledUntil`]), so it returns there and not to the battlefield (see CR 610.3).
+    /// Only that return reads it, and it ends as the card leaves exile.
+    pub const RETURNS_TO_HAND: ObjectMarks = ObjectMarks::of(1 << 13);
 
     /// The statuses the layers read: renowned, saddled, harnessed and having dealt damage.
     pub const LAYER_INPUTS: ObjectMarks = ObjectMarks::RENOWNED

@@ -56,6 +56,7 @@ use face_down::face_down;
 mod start_copy;
 use start_copy::start_copy;
 mod moved_triggers;
+mod returning;
 use moved_triggers::zone_change;
 
 /// How a permanent enters, as decided by whatever puts it onto the battlefield, before the
@@ -768,36 +769,10 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         crate::saga::match_arrivals(s, t, arrived.as_slice())?;
     }
     if !returning.is_empty() {
-        return_exiled(s, t, sink, returning)?;
+        returning::return_exiled(s, t, sink, returning)?;
     }
     if !sink.exiled_by.is_empty() {
         super::exiled_by::finish(s, t, sink)?;
     }
     Ok(())
-}
-
-/// Returns objects exiled until a permanent leaves. See [CR 610.3c]: "An object returned
-/// to the battlefield this way returns under its owner's control unless otherwise specified."
-///
-/// [CR 610.3c]: https://yawgatog.com/resources/magic-rules/#R6103c
-#[cold]
-#[inline(never)]
-fn return_exiled<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    returning: Bitboard<L::Slot>,
-) -> Result<(), Full> {
-    sink.together_with_last();
-    let result = move_batch(
-        s,
-        t,
-        sink,
-        returning,
-        Zone::Battlefield,
-        Reason::Return,
-        Entry::default(),
-    );
-    sink.apart();
-    result
 }

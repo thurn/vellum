@@ -120,6 +120,9 @@ impl Ctx {
                 format!("until you exile another card with {}", self.this)
             }
             (Some(Duration::WhileAffectedHas(kind)), _) => super::words::while_it_has(kind, "it"),
+            (Some(Duration::WhileAffectedTapped), _) => {
+                "for as long as it remains tapped".to_owned()
+            }
             (Some(Duration::WhileAttachedToIt(attachment)), _) => {
                 super::while_attached::kept_by(*attachment, &self.this)
             }

@@ -66,7 +66,10 @@ impl Scope<'_> {
             ),
             both(
                 super::prevention::rider(self.face, effect),
-                both(super::costs::restricted_mana(effect), self.followed(effect)),
+                both(
+                    super::costs::restricted_mana(effect),
+                    both(self.bound(effect), self.followed(effect)),
+                ),
             ),
         ) {
             return Err(malformed);
@@ -111,49 +114,6 @@ impl Scope<'_> {
                     ))
                 }
             }
-            // "For as long as [this permanent] ...": the duration follows the source of the
-            // resolving ability, so a spell, which has no permanent as its source, cannot say
-            // it, and nor can a static ability, whose effect lasts as long as the ability does
-            // (see CR 611.3a). Only a layer change, a rule change and a
-            // permission to cast start bound to a source.
-            Effect::Modify {
-                duration: Duration::WhileSource(_),
-                ..
-            }
-            | Effect::ModifyByChoice(crate::effect::ByChoice {
-                duration: Duration::WhileSource(_),
-                ..
-            })
-            | Effect::ChangeRule {
-                duration: Duration::WhileSource(_),
-                ..
-            }
-            | Effect::BecomeCopy {
-                duration: Duration::WhileSource(_),
-                ..
-            }
-            | Effect::PermitCast {
-                duration: Duration::WhileSource(_),
-                ..
-            } if matches!(
-                self.ability.kind(),
-                AbilityKind::Spell | AbilityKind::Static
-            ) =>
-            {
-                Err(Malformed::WhileSource)
-            }
-            Effect::ChangeText {
-                duration: Duration::WhileSource(_),
-                ..
-            }
-            | Effect::ChangeMana {
-                duration: Duration::WhileSource(_),
-                ..
-            }
-            | Effect::PermitCast {
-                duration: Duration::EndOfCombat,
-                ..
-            } => Err(Malformed::WhileSource),
             Effect::ReplaceDamage {
                 matching,
                 rewrite,
@@ -167,20 +127,6 @@ impl Scope<'_> {
             Effect::AdditionalStepPhases(..) => Err(Malformed::NotYet(
                 "additional steps after this phase other than upkeep or draw steps",
             )),
-            // "Until you lose control of" or "until it becomes unattached" one object: a rule of
-            // the game or a mana change has no object whose controller or attachment it follows.
-            Effect::ChangeRule {
-                duration: Duration::WhileControlled | Duration::WhileAttached,
-                ..
-            }
-            | Effect::ChangeMana {
-                duration: Duration::WhileControlled | Duration::WhileAttached,
-                ..
-            }
-            | Effect::PermitCast {
-                duration: Duration::WhileControlled | Duration::WhileAttached,
-                ..
-            } => Err(Malformed::WhileControlled),
             _ if super::movement::keeps_mana_too_long(effect) => Err(Malformed::KeptMana),
             _ if super::movement::outlasts_no_exile(effect) => Err(Malformed::UntilAnotherExiled),
             Effect::GrantCardAbility(grant) => self.card_grant(grant),

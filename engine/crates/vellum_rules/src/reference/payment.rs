@@ -184,7 +184,9 @@ fn reference_units<L: Layout>(
 /// the mana abilities of the permanent in `slot`, as "Activated abilities of artifacts can't
 /// be activated." does those of an artifact (see CR 602.5). Read from each permanent's
 /// abilities and filter, sharing no code with the rules' `rule_change::mana_locked`, which reads
-/// the rule changes in force from the layers.
+/// the rule changes in force from the layers. Or a resolved effect does, on that permanent alone, as
+/// "Its activated abilities can't be activated for as long as it remains tapped." says: read from
+/// the list of effects.
 pub(super) fn mana_locked<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -192,7 +194,16 @@ pub(super) fn mana_locked<L: Layout>(
     slot: L::Slot,
 ) -> bool {
     use crate::filter::{self, Evaluate};
+    use crate::state::Payload;
     use vellum_card::{AbilitySources, Governed, RuleChange, When};
+    let here = s.object_ref(slot);
+    if s.effects().iter().any(|e| {
+        e.affected.as_object() == Some(here)
+            && matches!(e.payload, Payload::Rule(rule)
+                if matches!(t.rule(rule).what, Governed::ActivateAbilitiesOf(_)))
+    }) {
+        return true;
+    }
     s.battlefield().iter().any(|&maker| {
         let controller = s.controller(maker);
         s.abilities(t, maker).any(|(_, a)| {

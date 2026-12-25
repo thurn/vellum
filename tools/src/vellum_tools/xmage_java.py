@@ -140,10 +140,11 @@ def entering_counters(oracle: str, kind: str) -> int:
     # to zero, as it never kicks the card, not the one counter the words "a counter" name.
     # "If this creature was kicked, it enters with" counters only a permanent that was cast.
     oracle = re.sub(r"If [^.]* was kicked[^.]*\.", "", oracle)
-    # "That creature enters with a finality counter on it" is said of another creature.
+    # "That creature enters with a finality counter on it" is said of another creature, and so is
+    # "You may cast a creature spell from your graveyard this turn. If you do, it enters with ...".
     # "If you cast it from your hand" is likewise false of a card that `addCard` puts there.
     found = re.search(
-        rf"(?<!that creature )enters with (\w+) {re.escape(word)} counters? on it(?! for each| if you cast it| if you attacked)",
+        rf"(?<!that creature )(?<!f you do, it )enters with (\w+) {re.escape(word)} counters? on it(?! for each| if you cast it| if you attacked)",
         oracle,
     )
     return NUMBER_WORDS.get(found.group(1), 0) if found else 0

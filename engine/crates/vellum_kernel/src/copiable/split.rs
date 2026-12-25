@@ -9,6 +9,7 @@ use vellum_card::{
 };
 
 use super::Copiable;
+use super::additions::AdditionList as _;
 use crate::layout::Layout;
 use crate::table::GameTable;
 
@@ -101,11 +102,18 @@ impl<L: Layout> Copiable<L> {
         keywords
     }
 
-    /// The printed card types of the values, including both halves where they exist.
+    /// The card types of the values, including both halves where they exist, with those the
+    /// exceptions of a copy effect add.
     pub fn types(self, t: &GameTable) -> Types {
         let types = self.face(t).types;
-        self.other_half(t)
-            .map_or(types, |half| types.union(half.types))
+        let printed = self
+            .other_half(t)
+            .map_or(types, |half| types.union(half.types));
+        if self.additions.is_empty() {
+            printed
+        } else {
+            self.excepted_types(t, printed)
+        }
     }
 
     /// The printed supertypes of the values, including both halves where they exist.

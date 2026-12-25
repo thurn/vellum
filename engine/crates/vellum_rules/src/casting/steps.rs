@@ -185,7 +185,7 @@ pub(crate) fn begin_cast<L: Layout>(
         offered.begin_on_spell(s, spell)?;
     }
     super::exiled::begin_on_spell(s, spell, card, any_type)?;
-    graveyard::begin(s, spell, card, by_rule)?;
+    graveyard::begin(s, t, player, spell, card, by_rule)?;
     if for_life {
         super::life_for_mana::begin(s, spell)?;
     }

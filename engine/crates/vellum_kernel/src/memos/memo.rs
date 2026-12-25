@@ -603,7 +603,9 @@ impl<L: Layout> Memo<L> {
                     | Memo::CostAttackedPlayer(_)
                     | Memo::CostAttackedPlaneswalker(_)
             ) && zone == Zone::Stack)
-            || (zone == Zone::Exile && self == Memo::Marks(ObjectMarks::SUSPEND))
+            || (zone == Zone::Exile
+                && matches!(self, Memo::Marks(marks)
+                    if ObjectMarks::SUSPEND.union(ObjectMarks::RETURNS_TO_HAND).contains(marks)))
             || (matches!(self, Memo::LorePutBy(_)) && zone == Zone::Exile)
     }
 

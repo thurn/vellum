@@ -157,6 +157,14 @@ fn number_for(
         {
             Err(Unchecked::Rule)
         }
+        // A lock on the permanents it names is found by the entries of the effects that started
+        // it, and a permission for one cast is an entry that the cast uses up.
+        (true, _)
+            if kind == RuleKind::CantActivateOn
+                || matches!(rule.what, Governed::CastOnceFromGraveyard { .. }) =>
+        {
+            Err(Unchecked::Rule)
+        }
         // The players found with the layers are read for an effect's entries alone, one for each
         // time an effect started the requirements.
         (true, true) if kind == RuleKind::AttacksOthers => Err(Unchecked::Rule),

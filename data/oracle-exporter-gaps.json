@@ -3064,5 +3064,44 @@
     "card": "Smuggler's Surprise",
     "scenario": "generated 75: cast with choices for mode 1 from hand",
     "gap": "XMage's inner dialog for the up-to-two choice leaves the script's skip unused, so its choice count does not match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Braided Net",
+    "scenario": "Braided Net stops a mana ability",
+    "gap": "The harness's test of whether a cast is available counts no mana from a mana ability that sacrifices a creature, so Forge says that Voltaic Key can't be cast even before Braided Net locks Ashnod's Altar. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Deep-Cavern Bat",
+    "scenario": "Deep-Cavern Bat exiles nothing once it has left the battlefield",
+    "failure": "Player PlayerA must have 0 actions but found 1",
+    "gap": "XMage doesn't ask which card to exile once the Bat has left, since none can be exiled. Vellum still asks, so the exporter queues an answer that XMage never reads. The game ends the same."
+  },
+  {
+    "oracle": "forge",
+    "card": "Deep-Cavern Bat",
+    "scenario": "Deep-Cavern Bat exiles nothing once it has left the battlefield",
+    "gap": "Forge doesn't ask which card to exile once the Bat has left, since none can be exiled. Vellum still asks, so the script waits for a question that never comes. The game ends the same."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tarrian's Journal",
+    "scenario": "a permanent's own permission is used before The Tomb of Aclazotz's",
+    "gap": "Forge offers the cast once for each permission and the script takes the first, which is The Tomb of Aclazotz's. Vellum uses Karador's without asking and keeps the other. Both are legal."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tarrian's Journal",
+    "scenario": "a permanent's own permission is used before The Tomb of Aclazotz's",
+    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks which of the two permissions allows the cast. Vellum uses Karador's without asking and keeps the other, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tarrian's Journal",
+    "scenario": "two activations of The Tomb of Aclazotz allow two spells",
+    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks which of the two activations' permissions allows the first cast, although they are alike. Vellum uses the first without asking, so the exporter has no answer to this extra choice. Forge plays the scenario."
   }
 ]

@@ -380,6 +380,13 @@ pub enum RuleKind {
     ///
     /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
     CantBeAttacked,
+    /// No player can activate an activated ability, mana abilities among them, of the permanent
+    /// this is on (see [CR 602.5]): "A player can't begin to activate an ability that's prohibited
+    /// from being activated." Only a resolving effect starts it, on each permanent it names, so
+    /// it reads nothing of the permanent that made it, as [`RuleKind::CantActivateMana`] does.
+    ///
+    /// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
+    CantActivateOn,
 }
 
 impl RuleKind {
@@ -387,5 +394,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CantBeAttacked as usize + 1;
+    pub(super) const COUNT: usize = Self::CantActivateOn as usize + 1;
 }

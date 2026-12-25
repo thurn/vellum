@@ -9,9 +9,9 @@ use vellum_kernel::reference::Permanent;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::interpret::{Outcome, Run};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::Reason;
-use crate::state::{Link, Memo, ObjectRef, Zone};
+use crate::state::{Link, Memo, ObjectMarks, ObjectRef, Zone};
 use crate::zones;
 
 /// Exiles a permanent until `until`, another permanent, leaves the battlefield
@@ -44,9 +44,36 @@ pub fn exile_until_leaves<L: Layout>(
     Ok(())
 }
 
+/// Exiles `card`, a card in a hand, until `until`, a permanent, leaves the battlefield
+/// ([CR 610.3](https://yawgatog.com/resources/magic-rules/#R6103)), when it returns to its owner's
+/// hand: "This second one-shot effect returns the object to its previous zone." The card keeps the
+/// zone as a mark ([`ObjectMarks::RETURNS_TO_HAND`]), which the return reads. As with a permanent
+/// ([`exile_until_leaves`]), it doesn't move if `until` has already left.
+#[cold]
+#[inline(never)]
+fn exile_card_until_leaves<L: Layout>(
+    game: &mut Game<'_, L>,
+    card: L::Slot,
+    until: ObjectRef<L>,
+) -> Result<(), Full> {
+    let until_stays = game.state.current(until).is_some()
+        && game.state.object(until.slot).zone() == Zone::Battlefield;
+    if !until_stays {
+        return Ok(());
+    }
+    let card = game.state.object_ref(card);
+    zones::move_to(game, card, Zone::Exile, Reason::Exile)?;
+    if game.state.object(card.slot).zone() == Zone::Exile {
+        (game.state).remember(card.slot, Memo::ExiledUntil(Link::to(until)))?;
+        (game.state).mark(card.slot, ObjectMarks::RETURNS_TO_HAND)?;
+    }
+    Ok(())
+}
+
 /// [`Effect::ExileUntilThisLeaves`](vellum_card::Effect::ExileUntilThisLeaves): "Exile
-/// [objects] until this leaves the battlefield" (CR 610.3), each in the order they entered
-/// the battlefield. The outcome is the permanents that left it.
+/// [objects] until this leaves the battlefield" (CR 610.3), each permanent in the order they
+/// entered the battlefield, and each card in a hand, as "You may exile a nonland card from it until
+/// this creature leaves the battlefield" says of a hand. The outcome is the objects exiled.
 ///
 /// An ability with no source, such as an emblem's, does nothing here
 /// ([`Resolution::needed_source`](crate::resolution::Resolution::needed_source)).
@@ -57,7 +84,16 @@ pub(crate) fn exile_until_this_leaves_instruction<L: Layout>(
     let Some(source) = run.resolution().needed_source() else {
         return Ok(Outcome::NOTHING);
     };
-    let permanents = run.permanents(objects);
+    let named = run.scene().objects(objects);
+    let permanents = run.state().permanents_in(named);
+    let held = named.filter(|slot| run.state().object(slot).zone() == Zone::Hand);
+    if !held.is_empty() {
+        run.remember(named)?;
+        for &slot in run.in_game_order(held)?.iter() {
+            exile_card_until_leaves(run.game(), slot, source)?;
+        }
+        return Ok(run.now_in(held, Zone::Exile));
+    }
     run.remember(permanents.slots())?;
     let mut left = permanents;
     while let Some(object) = run.state().next_permanent(&mut left) {

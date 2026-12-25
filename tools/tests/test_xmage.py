@@ -2565,6 +2565,15 @@ def test_a_permanent_enters_with_the_counters_its_text_says() -> None:
         )
         == 4
     )
+    # The Tomb of Aclazotz says it of the spell it lets its controller cast.
+    assert (
+        xmage_java.entering_counters(
+            "You may cast a creature spell from your graveyard this turn. If you do, it "
+            "enters with a finality counter on it.",
+            "Finality",
+        )
+        == 0
+    )
 
 
 def test_outcomes_are_checked_once_the_game_has_run() -> None:

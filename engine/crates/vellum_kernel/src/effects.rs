@@ -47,6 +47,7 @@ mod kinds;
 mod mana;
 mod moves;
 mod on;
+mod one_use;
 mod permission;
 mod phase_rules;
 pub mod prevention;

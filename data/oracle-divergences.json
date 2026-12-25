@@ -1629,5 +1629,12 @@
     "scenario": "Genku destroyed with others remembers a mode chosen earlier in the turn",
     "cr": "CR 603.10a (https://yawgatog.com/resources/magic-rules/#R60310a): \"Some zone-change triggers look back in time. These are leaves-the-battlefield abilities, abilities that trigger when a player sacrifices a permanent, abilities that trigger when a card leaves a graveyard, and abilities that trigger when an object that all players can see is put into a hand or library.\"",
     "reason": "The waiting triggers are of the Genku that was on the battlefield, for which a mode had been chosen this turn. XMage looks the chosen modes up by the source's current zone change counter, which is new once Genku is in the graveyard, so it offers the mode chosen earlier again. Genku's ruling says that a mode can't be chosen twice for one Genku in a turn."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tarrian's Journal",
+    "scenario": "The Tomb of Aclazotz's spell is a Vampire on the stack and its copy is not",
+    "cr": "CR 400.7a (https://yawgatog.com/resources/magic-rules/#R4007a): \"Effects from spells, activated abilities, and triggered abilities that change the characteristics or controller of a permanent spell on the stack continue to apply to the permanent that spell becomes.\"",
+    "reason": "Forge makes only the permanent a Vampire, so Reflections of Littjara doesn't trigger on the spell. The card's ruling says that the creature spell will be a Vampire in addition to its other types while on the stack. XMage plays it so."
   }
 ]

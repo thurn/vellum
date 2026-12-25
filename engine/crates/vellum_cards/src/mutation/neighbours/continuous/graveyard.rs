@@ -1,7 +1,7 @@
 //! Neighbours of a permission to cast spells from a graveyard
-//! ([`Governed::CastFromGraveyard`]).
+//! ([`Governed::CastFromGraveyard`], [`Governed::CastOnceFromGraveyard`]).
 
-use vellum_card::{CostPart, CounterKind, Governed};
+use vellum_card::{CostPart, CounterKind, Filter, Governed, Modification};
 
 use super::{Neighbours, filters, leak_slice};
 
@@ -35,19 +35,66 @@ pub(super) fn neighbours(what: Governed) -> Neighbours<Governed> {
             out.push((format!("for {life} life"), with(spells, parts, enters_with)));
         }
     }
-    if let Some(kind) = enters_with {
-        let other = if kind == CounterKind::Finality {
-            CounterKind::Charge
-        } else {
-            CounterKind::Finality
-        };
-        out.push((
-            "entering with no counter".to_owned(),
-            with(spells, parts, None),
-        ));
-        out.push((
+    out.extend(
+        counters(enters_with)
+            .into_iter()
+            .map(|(name, kind)| (name, with(spells, parts, kind))),
+    );
+    out
+}
+
+/// No counter in place of the one a permanent enters with, and one of another kind.
+fn counters(enters_with: Option<CounterKind>) -> Neighbours<Option<CounterKind>> {
+    let Some(kind) = enters_with else {
+        return Vec::new();
+    };
+    let other = if kind == CounterKind::Finality {
+        CounterKind::Charge
+    } else {
+        CounterKind::Finality
+    };
+    vec![
+        ("entering with no counter".to_owned(), None),
+        (
             format!("entering with a {} counter", other.name()),
-            with(spells, parts, Some(other)),
+            Some(other),
+        ),
+    ]
+}
+
+/// The permission for one spell: for other spells, for as many as the player likes, with no
+/// counter or one of another kind, and without what it changes the spell to.
+pub(super) fn once(
+    spells: Filter,
+    enters_with: Option<CounterKind>,
+    changed: &'static [Modification],
+) -> Neighbours<Governed> {
+    let with = |spells, enters_with, changed| Governed::CastOnceFromGraveyard {
+        spells,
+        enters_with,
+        changed,
+    };
+    let mut out: Neighbours<Governed> = filters(spells)
+        .into_iter()
+        .map(|(name, spells)| (name, with(spells, enters_with, changed)))
+        .collect();
+    out.push((
+        "any number of spells".to_owned(),
+        Governed::CastFromGraveyard {
+            spells,
+            parts: &[],
+            enters_with,
+        },
+    ));
+    out.extend(
+        counters(enters_with)
+            .into_iter()
+            .map(|(name, kind)| (name, with(spells, kind, changed))),
+    );
+    if !changed.is_empty() {
+        out.push((
+            "changed to nothing".to_owned(),
+            with(spells, enters_with, &[]),
         ));
     }
     out

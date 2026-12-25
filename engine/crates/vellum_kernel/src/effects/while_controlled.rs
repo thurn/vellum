@@ -32,6 +32,10 @@
 //! it affects (see CR 611.2b): an effect of [`Duration::WhileCounter`] ends at a state-based
 //! check once that permanent has none ([`State::end_without_counters`]).
 //!
+//! "For as long as it remains tapped" binds an effect to what it affects the same way: an effect
+//! of [`Duration::WhileTapped`] ends at a state-based check once that permanent is untapped
+//! ([`State::end_untapped`]), and as it phases out.
+//!
 //! [CR 702.62a]: https://yawgatog.com/resources/magic-rules/#R70262a
 //! [CR 400.7a]: https://yawgatog.com/resources/magic-rules/#R4007a
 //! [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
@@ -137,6 +141,35 @@ impl<L: Layout> State<L> {
     /// [CR 702.26f]: https://yawgatog.com/resources/magic-rules/#R70226f
     pub(crate) fn end_held_by_phasing(&mut self, phasing: Bitboard<L::Slot>) {
         self.end_held(|slot, _| phasing.contains(slot));
+        self.end_while_tapped(|slot| phasing.contains(slot));
+    }
+
+    /// Ends each effect of [`Duration::WhileTapped`] whose permanent is untapped now (see
+    /// CR 611.2b in the module's comment). One that ended never starts again, even if the
+    /// permanent is tapped again. Says whether any ended. The rules call it as they call
+    /// [`State::end_unbound`].
+    pub fn end_untapped(&mut self) -> bool {
+        let ended: Bitboard<L::Slot> = (self.effects.entries.iter())
+            .filter(|e| e.duration == Duration::WhileTapped)
+            .filter_map(|e| e.affected.as_object())
+            .map(|o| o.slot)
+            .filter(|&slot| !self.object(slot).is_tapped())
+            .collect();
+        !ended.is_empty() && self.end_while_tapped(|slot| ended.contains(slot))
+    }
+
+    /// Ends each effect of [`Duration::WhileTapped`] on a permanent that `ends` accepts.
+    fn end_while_tapped(&mut self, ends: impl Fn(L::Slot) -> bool) -> bool {
+        let lapsed = |e: &ContinuousEffect<L>| {
+            e.duration == Duration::WhileTapped
+                && e.affected.as_object().is_some_and(|o| ends(o.slot))
+        };
+        if !self.effects.entries.iter().any(lapsed) {
+            return false;
+        }
+        let done = self.effects.end(|e| !lapsed(e));
+        self.settle_ended(done);
+        done.any
     }
 
     /// Ends each held effect that `ends` says ends, by the slot of the permanent that holds it
@@ -291,6 +324,7 @@ impl<L: Layout> State<L> {
                             | Duration::UntilAnotherExiled
                             | Duration::UntilNextEndStep
                             | Duration::WhileCounter
+                            | Duration::WhileTapped
                             | Duration::WhileHolderAttached => false,
                         }
                 })

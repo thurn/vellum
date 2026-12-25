@@ -336,6 +336,15 @@ impl RuleKind {
             } else {
                 RuleKind::CantActivateFiltered
             }),
+            // "Its activated abilities can't be activated for as long as it remains tapped": asked of
+            // the permanent a resolving effect named, whoever would activate them.
+            (Governed::ActivateAbilitiesOf(_), When::Never) => {
+                if matches!(rule.players, Players::EachPlayer) {
+                    Ok(RuleKind::CantActivateOn)
+                } else {
+                    Err(Unchecked::Players)
+                }
+            }
             (Governed::AbilityCosts(cost) | Governed::AbilityCostsBy { cost, .. }, when) => {
                 of_ability_cost(cost, when).and_then(for_players)
             }
@@ -447,6 +456,13 @@ impl RuleKind {
                 }
                 for_players(RuleKind::CastFromGraveyard)
             }
+            // For the card's own costs, and one cast, which a resolved effect's entry counts.
+            (Governed::CastOnceFromGraveyard { spells, .. }, When::AsUsual) => {
+                if !of_a_spells_characteristics(spells) {
+                    return Err(Unchecked::Filter);
+                }
+                for_players(RuleKind::CastFromGraveyard)
+            }
             // A change to players said with a time, other permanents' loyalty abilities, attacks
             // or blocks, a restriction to the timing the rules have already, a change to when a
             // creature attacks or blocks, mana abilities or the timing of named sources'
@@ -461,6 +477,7 @@ impl RuleKind {
                 | Governed::AttackOrBlock(_)
                 | Governed::AttackYouOrYourPlaneswalkers(_)
                 | Governed::ActivateAbilities { .. }
+                | Governed::ActivateAbilitiesOf(_)
                 | Governed::CastNamed(_)
                 | Governed::CastFromZone { .. }
                 | Governed::EnterFromZone { .. }
@@ -488,6 +505,7 @@ impl RuleKind {
                 | Governed::CastFromLibraryTop { .. }
                 | Governed::CastFromLibraryTopOnceEachTurn { .. }
                 | Governed::CastFromGraveyard { .. }
+                | Governed::CastOnceFromGraveyard { .. }
                 | Governed::SpendAsAnyColor(_)
                 | Governed::SpendAnyTypeToCast(_)
                 | Governed::PlayFromExile { .. }

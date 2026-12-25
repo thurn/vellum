@@ -582,6 +582,7 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
         | Duration::EndOfCombat
         | Duration::UntilAnotherExiledWithThis
         | Duration::WhileAffectedHas(_)
+        | Duration::WhileAffectedTapped
         | Duration::WhileAttachedToIt(_)
         | Duration::WhileSource(_) => return None,
     };

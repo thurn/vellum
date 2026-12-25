@@ -226,6 +226,11 @@ impl Ctx {
                 let sources = "activated abilities of sources with the chosen name";
                 return abilities_of(sources, rule.when, mana_abilities);
             }
+            // "Its activated abilities can't be activated", of the permanents an effect named.
+            Governed::ActivateAbilitiesOf(objects) => {
+                let whose = self.objects_possessive(objects);
+                return abilities_of(&format!("{whose} activated abilities"), rule.when, true);
+            }
             // "Activated abilities of artifacts can't be activated."
             Governed::ActivateAbilities {
                 sources: AbilitySources::Matching(filter),
@@ -390,6 +395,13 @@ impl Ctx {
                 enters_with,
             } => {
                 return self.cast_from_graveyard(rule.players, spells, parts, enters_with);
+            }
+            Governed::CastOnceFromGraveyard {
+                spells,
+                enters_with,
+                changed,
+            } => {
+                return self.cast_once_from_graveyard(rule.players, spells, enters_with, changed);
             }
             Governed::AlternativeCost { .. } => return self.alternative_cost(rule, &who),
             Governed::KeyedCost {
@@ -568,6 +580,7 @@ impl Ctx {
             | Governed::AttackOrBlock(_)
             | Governed::AttackYouOrYourPlaneswalkers(_)
             | Governed::ActivateAbilities { .. }
+            | Governed::ActivateAbilitiesOf(_)
             | Governed::Counter(_)
             | Governed::CounterAny
             | Governed::PreventDamage { .. }
@@ -592,6 +605,7 @@ impl Ctx {
             | Governed::CastFromLibraryTop { .. }
             | Governed::CastFromLibraryTopOnceEachTurn { .. }
             | Governed::CastFromGraveyard { .. }
+            | Governed::CastOnceFromGraveyard { .. }
             | Governed::SpendAsAnyColor(_)
             | Governed::SpendAnyTypeToCast(_)
             | Governed::PlayFromExile { .. }

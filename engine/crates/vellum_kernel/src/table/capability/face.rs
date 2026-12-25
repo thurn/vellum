@@ -95,6 +95,11 @@ impl Capability {
             if let vellum_card::CopyChange::AddKeywords(keywords) = *change {
                 found |= keyword_capabilities(keywords);
             }
+            // A copy that is no permanent has the card types an exception adds as well.
+            found |= Capabilities::when(
+                matches!(change, vellum_card::CopyChange::AddCardTypes(_)),
+                Capability::OtherZoneCharacteristics,
+            );
         }
         if Inputs::of(face) != Inputs::NONE {
             found |= Capability::LayerInputs.bit();

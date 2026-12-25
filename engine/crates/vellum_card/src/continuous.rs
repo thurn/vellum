@@ -26,8 +26,8 @@ pub(crate) use rule_change::next_spell_has_rule;
 pub use rule_change::payment_keyword;
 pub use rule_change::{
     AFFINITY_FOR_ARTIFACTS, AbilitySources, Assigns, BlockedBy, CANT_BE_COUNTERED, CrewPower,
-    GOADED, Governed, HandSize, NEXT_SPELL_HAS, Named, RuleChange, SpellCost, TriggerCause,
-    TriggerSources, When,
+    GOADED, Governed, GraveyardCasts, HandSize, NEXT_SPELL_HAS, Named, RuleChange, SpellCost,
+    TriggerCause, TriggerSources, When,
 };
 
 mod replacement;

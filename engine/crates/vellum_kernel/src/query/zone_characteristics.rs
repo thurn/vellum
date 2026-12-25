@@ -16,6 +16,10 @@
 //! "These effects are active ... as long as the object with the ability remains in the
 //! appropriate zone". Its type changes apply in layer 4, and its colors in layer 5.
 //!
+//! A resolved effect can change the card types and subtypes of one spell, as "it is a Vampire in
+//! addition to its other types" does of a spell cast by the permission that says it. It applies in
+//! layer 4 too, and goes on with the permanent the spell becomes (see CR 400.7a).
+//!
 //! An effect reaching other objects is a static ability of a permanent whose affected set is
 //! [`vellum_card::Objects::Everywhere`]. The card table admits only those whose parts change
 //! card types, subtypes and colors (layers 4 and 5, `vellum_card`'s `Malformed::Everywhere`),
@@ -196,6 +200,12 @@ impl<L: Layout> State<L> {
             Self::apply_self_static_types(t, what, &object_words, &mut so_far);
             record(None, Some(Layer::Type), so_far);
         }
+        if at.1 == Zone::Stack && self.spell_type_changes(at.0).next().is_some() {
+            for change in self.spell_type_changes(at.0) {
+                apply(t, &mut so_far, change);
+            }
+            record(None, Some(Layer::Type), so_far);
+        }
         let mut colors_pending = self_static || t.can(Capability::DefinesColor);
         for &reach in self.elsewhere.iter() {
             let Some((filter, change)) = self.reach_change(t, reach) else {
@@ -234,7 +244,26 @@ impl<L: Layout> State<L> {
         so_far
     }
 
-    /// Type changes from the card's own text, without effects from the battlefield.
+    /// The changes of card types and subtypes that resolved effects make to the spell in `slot`, in
+    /// the order they began, as "it is a Vampire in addition to its other types" says of a spell
+    /// cast by a permission ([`State::start_layer_on_spell`]). With no layer change live, one AND.
+    fn spell_type_changes(&self, slot: L::Slot) -> impl Iterator<Item = LayerChange> {
+        let spell = self.object_ref(slot);
+        self.layer_effects()
+            .filter(move |(_, on, _)| *on == crate::effects::Permanents::One(spell))
+            .filter_map(|(_, _, change)| {
+                if let LayerChange::AddTypes(types) = change {
+                    Some(LayerChange::AddTypes(types))
+                } else if let LayerChange::AddSubtype(subtype) = change {
+                    Some(LayerChange::AddSubtype(subtype))
+                } else {
+                    None
+                }
+            })
+    }
+
+    /// Type changes from the card's own text and, for a spell, from effects on it, without effects
+    /// from the battlefield.
     #[cold]
     #[inline(never)]
     pub(crate) fn types_without_reach(&self, t: &GameTable, slot: L::Slot) -> Types {
@@ -246,6 +275,13 @@ impl<L: Layout> State<L> {
         if what.facts(t).has_off_battlefield_static() {
             for part in self_static_parts(what, t) {
                 if let Modification::AddTypes(added) = part {
+                    types = types.union(added);
+                }
+            }
+        }
+        if self.object(slot).zone() == Zone::Stack {
+            for change in self.spell_type_changes(slot) {
+                if let LayerChange::AddTypes(added) = change {
                     types = types.union(added);
                 }
             }
@@ -269,7 +305,10 @@ impl<L: Layout> State<L> {
         subtype: Subtype,
     ) -> bool {
         let what = self.copiable(slot);
-        if what.facts(t).has_off_battlefield_static() {
+        if what.facts(t).has_off_battlefield_static()
+            || (self.object(slot).zone() == Zone::Stack
+                && self.spell_type_changes(slot).next().is_some())
+        {
             return self
                 .elsewhere(t, slot)
                 .subtypes

@@ -114,6 +114,9 @@ impl Scope<'_> {
         {
             return Err(Malformed::Rules);
         }
+        if let Err(malformed) = changes_spell(rule.what) {
+            return Err(malformed);
+        }
         if let Governed::MaximumHandSize(size) = rule.what {
             return self.hand_size(size, rule.when);
         }
@@ -648,3 +651,31 @@ pub(super) const fn one_keyword_each(choices: &[crate::Modification]) -> Result<
 
 /// Why an effect can't give a card an ability ([`Scope::card_grant`]).
 const CARD_GRANT: &str = "an ability given to a card that isn't one of the face's `.grants(...)` and activated from the graveyard alone, as `Ability::embalm_for_its_mana_cost(0)` is";
+
+/// Whether what a permission to cast one spell says of it is something a spell can be changed to.
+const fn changes_spell(what: Governed) -> Checked {
+    if let Governed::CastOnceFromGraveyard { changed, .. } = what
+        && !adds_types(changed)
+    {
+        return Err(Malformed::NotYet(
+            "a spell cast once from a graveyard changed by other than added card types and subtypes",
+        ));
+    }
+    Ok(())
+}
+
+/// Whether each of `modifications` adds card types or a subtype: what a permission to cast a
+/// spell may make of the spell, which has no other changes while it is on the stack.
+const fn adds_types(modifications: &[Modification]) -> bool {
+    let mut i = 0;
+    while i < modifications.len() {
+        if !matches!(
+            modifications[i],
+            Modification::AddTypes(_) | Modification::AddSubtypeWord(_)
+        ) {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}

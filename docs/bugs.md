@@ -7008,3 +7008,12 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/zones/tokens.rs` now turns it to the creature.
   Guard: `a_copy_of_a_bestowed_aura_is_a_creature_attached_to_nothing` in
   `engine/crates/vellum_rules_tests/tests/all/together.rs`.
+
+- A game rebuilt from a save put a card that Deep-Cavern Bat had exiled from a
+  hand onto the battlefield when the Bat left. The recorded board kept which
+  permanent the card was exiled until, but not the mark
+  (`ObjectMarks::RETURNS_TO_HAND`) that sends it back to the hand. The save now
+  keeps it (`Exiled::to_hand` in
+  `engine/crates/vellum_session/src/checkpoint.rs`). Guard:
+  `a_card_exiled_from_a_hand_until_a_permanent_leaves_returns_there_after_recovery`
+  in `engine/crates/vellum_session_tests/tests/checkpoints.rs`.

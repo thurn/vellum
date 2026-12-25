@@ -1,6 +1,7 @@
 //! Rule changes that stop activating abilities: "Activated abilities of sources with the chosen
-//! name can't be activated unless they're mana abilities." and "Activated abilities of
-//! artifacts can't be activated."
+//! name can't be activated unless they're mana abilities.", "Activated abilities of artifacts
+//! can't be activated." and, of one permanent an effect named, "Its activated abilities can't be
+//! activated for as long as it remains tapped."
 //!
 //! Implements: none. Reads rule changes after continuous effects have applied.
 
@@ -33,7 +34,29 @@ pub(crate) fn prohibitions<L: Layout>(s: &State<L>, t: &GameTable, player: Seat)
     if of_kind.is_empty() {
         return Rules::NONE;
     }
-    s.rules_for(player).common(of_kind)
+    // A lock on the permanents an effect named is in force for every player while such an effect
+    // is ([`locked_by_effects`]).
+    let on_permanents = if locked_by_effects(s, t).is_empty() {
+        Rules::NONE
+    } else {
+        t.rules_of(RuleKind::CantActivateOn)
+    };
+    s.rules_for(player).common(of_kind).union(on_permanents)
+}
+
+/// The permanents that resolved effects keep every player from activating the activated abilities
+/// of, mana abilities among them (see [CR 602.5]): "A player can't begin to activate an ability
+/// that's prohibited from being activated." In a game with no card that says it, one load and a
+/// test.
+///
+/// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
+#[inline]
+fn locked_by_effects<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
+    let of_kind = t.rules_of(RuleKind::CantActivateOn);
+    if of_kind.is_empty() {
+        return Bitboard::EMPTY;
+    }
+    s.under_effect_rules(of_kind)
 }
 
 /// Of `objects`, those whose activated abilities other than mana abilities `player` may
@@ -65,7 +88,7 @@ pub(crate) fn unprohibited<L: Layout>(
         let lock = lock(s, t, filtered, player);
         allowed &= !permanents.filter(|slot| lock.stops(slot, s.derived(slot)));
     }
-    allowed
+    allowed & !locked_by_effects(s, t)
 }
 
 /// What the rule changes that stop activating the abilities of the permanents a filter accepts
@@ -133,16 +156,17 @@ fn mana_locked_now<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Lock
     let in_force = s
         .rules_for(player)
         .common(t.rules_of(RuleKind::CantActivateMana));
+    let named = locked_by_effects(s, t);
     if in_force.is_empty() {
-        return Lock::NONE;
+        return Lock::NONE.excluding(named);
     }
     if let Some(types) = simple_lock_types(t, in_force) {
         Lock {
             types,
-            slots: Bitboard::EMPTY,
+            slots: named,
         }
     } else {
-        lock(s, t, in_force, player)
+        lock(s, t, in_force, player).excluding(named)
     }
 }
 

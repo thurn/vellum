@@ -104,6 +104,7 @@ pub mod life;
 mod life_for_colors;
 pub mod linked;
 pub mod linked_search_and_attached;
+mod locked_and_returned;
 mod lose_hold_choose;
 pub mod mana;
 mod mana_riders;
@@ -304,6 +305,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     life::BY_CARD,
     life_for_colors::BY_CARD,
     linked::BY_CARD,
+    locked_and_returned::BY_CARD,
     memory::BY_CARD,
     mana::BY_CARD,
     mana_riders::BY_CARD,

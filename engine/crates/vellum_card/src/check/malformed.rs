@@ -376,6 +376,9 @@ pub enum Malformed {
     /// [`crate::Duration::WhileAffectedHas`] on an instruction other than [`Effect::Modify`],
     /// which affects no permanent whose counters it could follow.
     WhileAffectedHas,
+    /// [`crate::Duration::WhileAffectedTapped`] on an instruction other than an
+    /// [`Effect::ChangeRule`] about permanents, which it could follow.
+    WhileAffectedTapped,
     /// [`crate::Duration::WhileAttachedToIt`] on an instruction other than a change of control
     /// ([`Effect::Modify`]) or an [`Effect::BecomeCopy`], or kept by other objects than
     /// [`crate::Objects::This`] and [`crate::Objects::Carried`].

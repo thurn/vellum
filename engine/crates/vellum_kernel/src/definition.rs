@@ -170,7 +170,7 @@ impl<L: Layout> State<L> {
 
     /// What layer 1 gives the permanent in `slot`, which has a copy effect on it
     /// ([`Flag::Copy`]): `printed`, the results its definition's face gives, with the power,
-    /// toughness, colors and subtypes of its copiable values, which hold its exceptions
+    /// toughness, colors, card types and subtypes of its copiable values, which hold its exceptions
     /// ([`State::copiable_pt`], [`State::copiable_colors`], [`State::copy_subtypes`], [`State::copy_supertypes`]),
     /// with the keywords of the faces
     /// of a merged permanent's other cards ([`Copiable::merged_faces`]). The mask of
@@ -190,6 +190,7 @@ impl<L: Layout> State<L> {
     ) -> Result<(), Full> {
         let values = self.copiable(slot);
         let pt = values.excepted_pt(t);
+        printed.types = values.types(t);
         printed.colors = values.base_colors(t);
         printed.subtypes = values.excepted_subtypes(t);
         printed.supertypes = values.excepted_supertypes(t);

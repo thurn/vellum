@@ -8,7 +8,7 @@ use super::filters::Kind;
 use super::words::{list, with_article};
 use crate::CounterKind;
 use crate::ability::Ability;
-use crate::continuous::{Governed, RuleChange, When};
+use crate::continuous::{Governed, Modification, RuleChange, When};
 use crate::cost::{Cost, CostPart};
 use crate::effect::Players;
 use crate::filter::Filter;
@@ -45,6 +45,42 @@ impl Ctx {
             );
         }
         text
+    }
+
+    /// "You may cast a creature spell from your graveyard this turn. If you do, it enters with a
+    /// finality counter on it and is a Vampire in addition to its other types"
+    /// ([`Governed::CastOnceFromGraveyard`]).
+    pub(super) fn cast_once_from_graveyard(
+        &mut self,
+        players: Players,
+        spells: Filter,
+        enters_with: Option<CounterKind>,
+        changed: &[Modification],
+    ) -> String {
+        let who = self.player(players);
+        let whose = self.possessive(players);
+        let spell = with_article(&self.noun(spells, Kind::Spell).singular(Kind::Spell));
+        let mut said = Vec::new();
+        if let Some(kind) = enters_with {
+            said.push(format!(
+                "enters with {} counter on it",
+                with_article(kind.name())
+            ));
+        }
+        for modification in changed {
+            let what = match *modification {
+                Modification::AddSubtypeWord(word) => with_article(word.read(&self.words).name()),
+                Modification::AddTypes(types) => super::words::a_types(types),
+                _ => unreachable!("the definition check admits only added types"),
+            };
+            said.push(format!("is {what} in addition to its other types"));
+        }
+        let then = if said.is_empty() {
+            String::new()
+        } else {
+            format!(". If {who} do, it {}", said.join(" and "))
+        };
+        format!("{who} may cast {spell} from {whose} graveyard this turn{then}")
     }
 
     /// "Once each turn, you may cast a creature spell with power 2 or less from the top of your
