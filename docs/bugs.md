@@ -137,6 +137,7 @@ was not found and fixed in the same session. Newest first.
   `unreachable!`. Guard: the test
   `two_permanents_naming_a_spell_each_increase_its_cost` in
   `engine/crates/vellum_rules_tests/tests/all/spell_costs.rs`.
+
 - **Three crashes in fuzzed Commander games.** A Curse stayed attached to a
   player who conceded while a question was open, because state-based actions had
   not run yet. A subgame dealt no commanders, so one with anything in its
