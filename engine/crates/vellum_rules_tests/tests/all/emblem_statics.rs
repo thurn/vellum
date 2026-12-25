@@ -110,13 +110,10 @@ static RULE_EMBLEM: CardDef = CardDef {
     faces: &[Face {
         abilities: &[Ability::rule_change(&RuleChange {
             players: Players::You,
-            what: Governed::Attack {
-                attackers: Objects::All {
-                    zone: Zone::Battlefield,
-                    filter: Filter::Types(Types::CREATURE),
-                },
-                unless_defender_controls: None,
-            },
+            what: Governed::Attack(Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::Types(Types::CREATURE),
+            }),
             when: When::Never,
         })],
         has_mana_cost: true,

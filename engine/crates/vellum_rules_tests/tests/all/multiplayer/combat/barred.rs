@@ -7,7 +7,8 @@
 use super::*;
 use crate::facade::card::{ManaCost, Subtypes};
 use crate::facade::reference::verify_all_paths;
-use vellum_card::{Keywords, Subtype};
+use vellum_card::effect::build::permanents_controlled_by;
+use vellum_card::{Amount, Comparison, Condition, Keywords, Subtype};
 
 /// "Each creature that's enchanted by an Aura you control can't attack you or planeswalkers you
 /// control."
@@ -72,17 +73,22 @@ pub(super) static BANDER: CardDef = vellum_card::card(
 /// "This creature can't attack unless defending player controls an Island."
 static NEEDS_ISLAND: RuleChange = RuleChange {
     players: Players::You,
-    what: Governed::Attack {
-        attackers: Objects::This,
-        unless_defender_controls: Some(Filter::Subtype(Subtype::Island)),
-    },
+    what: Governed::Attack(Objects::This),
     when: When::Never,
 };
+static NO_ISLAND: Condition = Condition::Not(&Condition::Compare(
+    Amount::Count(&permanents_controlled_by(
+        &Players::DefendingPlayer,
+        Filter::Subtype(Subtype::Island),
+    )),
+    Comparison::AtLeast,
+    Amount::Fixed(1),
+));
 pub(super) static SERPENT: CardDef = vellum_card::card(
     "Test Serpent",
     &[Face::EMPTY
         .types(Types::CREATURE)
-        .abilities(&[Ability::rule_change(&NEEDS_ISLAND)])
+        .abilities(&[Ability::rule_change(&NEEDS_ISLAND).only_if(&NO_ISLAND)])
         .power_toughness(5, 5)],
 );
 

@@ -84,22 +84,18 @@ pub enum Governed {
     ///
     /// [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
     BlockAnyNumber(Objects),
-    /// Attacking with these creatures, as "This creature can't attack." says, or with
-    /// `unless_defender_controls`, "This creature can't attack unless defending player
-    /// controls an Island." ([CR 508.1c]): "The active player checks each creature they
-    /// control to see whether it's affected by any restrictions (effects that say a creature
-    /// can't attack, or that it can't attack unless some condition is met)." The filter is
-    /// the permanents the defending player must control one of, read for each player the
-    /// creature could attack, through the words of the text of the permanent with the
-    /// ability: when a text change makes Dandân's "Island" read as "Swamp", it asks for a
-    /// Swamp. The players are those who would declare the attack: "you", the creatures'
-    /// controller.
+    /// Attacking with these creatures, as "This creature can't attack." says ([CR 508.1c]):
+    /// "The active player checks each creature they control to see whether it's affected by any
+    /// restrictions (effects that say a creature can't attack, or that it can't attack unless
+    /// some condition is met)." A condition of the ability that names
+    /// [`Players::DefendingPlayer`], as "unless defending player controls an Island" and "if
+    /// defending player controls an untapped land" do, is asked of each player the creature
+    /// could attack, through the words of the text of the permanent with the ability: when a
+    /// text change makes Dandân's "Island" read as "Swamp", it asks for a Swamp. The players
+    /// are those who would declare the attack: "you", the creatures' controller.
     ///
     /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
-    Attack {
-        attackers: Objects,
-        unless_defender_controls: Option<Filter>,
-    },
+    Attack(Objects),
     /// Attacking "you" or a planeswalker you control with these creatures, as Eriette of the
     /// Charmed Apple's "Each creature that's enchanted by an Aura you control can't attack you
     /// or planeswalkers you control." says. It is a restriction ([CR 508.1c]) on what each
@@ -676,8 +672,8 @@ pub enum Governed {
     /// some condition is met)." It is also a restriction on blocking ([CR 509.1b]): "The
     /// defending player checks each creature they control to see whether it's affected by any
     /// restrictions (effects that say a creature can't block, or that it can't block unless
-    /// some condition is met)." The rules read it wherever they read [`Governed::Attack`] with
-    /// no defender condition and [`Governed::Block`], so one static ability says both, as
+    /// some condition is met)." The rules read it wherever they read [`Governed::Attack`]
+    /// and [`Governed::Block`], so one static ability says both, as
     /// Arrest's and Bound in Silence's first sentences do. The players are the creatures'
     /// controller: "you".
     ///

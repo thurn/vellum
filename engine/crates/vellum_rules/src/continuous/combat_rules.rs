@@ -524,11 +524,7 @@ fn forbidden_in_this_phase<L: Layout>(
     of_kind: Rules,
 ) -> bool {
     s.phase_rules().any(|(you, id)| {
-        let Governed::Attack {
-            attackers: vellum_card::Objects::All { filter, .. },
-            ..
-        } = t.rule(id).what
-        else {
+        let Governed::Attack(vellum_card::Objects::All { filter, .. }) = t.rule(id).what else {
             return false;
         };
         of_kind.contains(id) && filter.matches(s, t, slot, you, &vellum_card::Words::NONE)
@@ -548,11 +544,7 @@ fn forbidden_by_makers<L: Layout>(
     let lost = s.any_abilities_lost();
     s.permanents_with_derived().any(|(maker, d)| {
         object_rules(s, t, maker).common(of_kind).iter().any(|id| {
-            let Governed::Attack {
-                attackers: vellum_card::Objects::All { filter, .. },
-                ..
-            } = t.rule(id).what
-            else {
+            let Governed::Attack(vellum_card::Objects::All { filter, .. }) = t.rule(id).what else {
                 unreachable!("a rule change of the kind that forbids a set of creatures to attack");
             };
             (!lost || maker_of(s, t, maker, id).is_some())

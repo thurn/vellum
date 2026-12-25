@@ -7,6 +7,7 @@
 //! [CR 604.1]: https://yawgatog.com/resources/magic-rules/#R6041
 
 use crate::card::{Ability, AbilityKind, ObjectAbility};
+use crate::ids::Seat;
 use crate::interpret;
 use crate::layout::Layout;
 use crate::state::{RuleId, State};
@@ -20,15 +21,28 @@ pub(in crate::continuous) fn own_condition_holds<L: Layout>(
     slot: L::Slot,
     id: RuleId,
 ) -> bool {
+    own_condition_holds_against(s, t, slot, id, None)
+}
+
+/// [`own_condition_holds`] with `attacked`, if given, as the defending player that the
+/// condition names, for a ban on attacking that is asked about each player the creature could
+/// attack (see CR 508.1c).
+pub(in crate::continuous) fn own_condition_holds_against<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    id: RuleId,
+    attacked: Option<Seat>,
+) -> bool {
     // Most conditions are read of the permanent, by the rule change's number; any other is
     // read in a scene, for the ability that has it.
     let holds = if t.rule_conditions_differ(id) {
-        any_maker_holds(s, t, slot, id)
+        any_maker_holds(s, t, slot, id, attacked)
     } else {
         match t.rule_condition(id) {
             None => true,
             Some(condition) => interpret::without_a_scene(s, slot, condition)
-                .unwrap_or_else(|| in_a_scene(s, t, slot, id)),
+                .unwrap_or_else(|| in_a_scene(s, t, slot, id, attacked)),
         }
     };
     #[cfg(debug_assertions)]
@@ -53,6 +67,7 @@ pub(in crate::continuous) fn any_maker_holds<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     id: RuleId,
+    attacked: Option<Seat>,
 ) -> bool {
     let rule = t.rule(id);
     s.abilities(t, slot).any(|(index, ability)| {
@@ -62,7 +77,7 @@ pub(in crate::continuous) fn any_maker_holds<L: Layout>(
                 .is_some_and(|named| std::ptr::eq(named, rule))
             && ability.condition().is_none_or(|c| {
                 interpret::without_a_scene(s, slot, c).unwrap_or_else(|| {
-                    interpret::static_condition_holds(s, t, slot, index, ability)
+                    interpret::static_condition_holds_against(s, t, slot, index, ability, attacked)
                 })
             })
     })
@@ -95,8 +110,9 @@ pub(in crate::continuous) fn in_a_scene<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     id: RuleId,
+    attacked: Option<Seat>,
 ) -> bool {
     maker_of(s, t, slot, id).is_some_and(|(index, ability)| {
-        interpret::static_condition_holds(s, t, slot, index, ability)
+        interpret::static_condition_holds_against(s, t, slot, index, ability, attacked)
     })
 }

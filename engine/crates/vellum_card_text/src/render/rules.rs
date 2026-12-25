@@ -241,12 +241,8 @@ impl Ctx {
                     self.objects(objects)
                 );
             }
-            // "This creature can't attack unless defending player controls an Island": of the
-            // creatures, not of who declares attacks.
-            Governed::Attack {
-                attackers,
-                unless_defender_controls,
-            } => return self.attack_restriction(attackers, unless_defender_controls, rule.when),
+            // "This creature can't attack": of the creatures, not of who declares attacks.
+            Governed::Attack(attackers) => return self.attack_restriction(attackers, rule.when),
             // Of the abilities, not of who would activate them.
             Governed::ActivateAbilities {
                 sources: AbilitySources::Named(Named::Chosen),
@@ -650,7 +646,7 @@ impl Ctx {
             | Governed::Block(_)
             | Governed::UntapInUntapStep(_)
             | Governed::BlockAnyNumber(_)
-            | Governed::Attack { .. }
+            | Governed::Attack(_)
             | Governed::AttackOrBlock(_)
             | Governed::AttackYouOrYourPlaneswalkers(_)
             | Governed::ActivateAbilities { .. }

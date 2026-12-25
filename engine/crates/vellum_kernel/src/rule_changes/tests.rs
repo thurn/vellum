@@ -85,7 +85,7 @@ fn a_ban_on_blocking_is_checked_of_the_creatures_a_reader_can_find() {
     );
 }
 
-/// "This creature can't attack unless defending player controls an Island" is checked of
+/// "This creature can't attack" is checked of
 /// the creature with the ability; attacking with other creatures, or a change to when one
 /// attacks, is refused.
 #[test]
@@ -93,10 +93,7 @@ fn only_a_creatures_own_attack_restriction_is_checked() {
     let attack = |players, attackers, when| {
         RuleKind::of(&RuleChange {
             players,
-            what: Governed::Attack {
-                attackers,
-                unless_defender_controls: Some(Filter::Any),
-            },
+            what: Governed::Attack(attackers),
             when,
         })
     };

@@ -4,7 +4,7 @@
 //!
 //! {W}, {T}, Discard a card: Target creature can't attack this turn.
 // End of the generated card header.
-// Provisional (unread 8be4427eb6f1, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread f19352989fe9, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -17,10 +17,7 @@ pub static CARD: CardDef = Printed::NetterEnDal
     .effect(&change_rule(
         &RuleChange {
             players: Players::You,
-            what: Governed::Attack {
-                attackers: target(),
-                unless_defender_controls: None,
-            },
+            what: Governed::Attack(target()),
             when: When::Never,
         },
         Duration::EndOfTurn,

@@ -3,7 +3,6 @@
 
 use crate::continuous::When;
 use crate::effect::{Objects, Players};
-use crate::filter::Filter;
 use crate::render::Ctx;
 use crate::render::filters::Kind;
 use crate::render::words::number;
@@ -81,23 +80,12 @@ impl Ctx {
         }
     }
 
-    /// "This creature can't attack unless defending player controls an Island"
+    /// "This creature can't attack"
     /// ([CR 508.1c](https://yawgatog.com/resources/magic-rules/#R5081c)).
-    pub(super) fn attack_restriction(
-        &mut self,
-        attackers: Objects,
-        unless_defender_controls: Option<Filter>,
-        when: When,
-    ) -> String {
+    pub(super) fn attack_restriction(&mut self, attackers: Objects, when: When) -> String {
         let creatures = self.banned_creatures(attackers);
-        let unless = unless_defender_controls.map_or(String::new(), |filter| {
-            let permanent = self
-                .noun(filter, Kind::Permanent)
-                .indefinite(Kind::Permanent);
-            format!(" unless defending player controls {permanent}")
-        });
         match when {
-            When::Never => format!("{creatures} can't attack{unless}"),
+            When::Never => format!("{creatures} can't attack"),
             When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {
                 format!("{creatures} can attack only at a changed time")
             }

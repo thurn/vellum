@@ -7,7 +7,7 @@
 //! Morph {5}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any
 //! time for its morph cost.)
 // End of the generated card header.
-// Provisional (unread 9b12f5cbd88c, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 4035c1b95e77, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -15,12 +15,17 @@ pub static CARD: CardDef = Printed::SlipstreamSerpent
     .abilities(&[
         Ability::rule_change(&RuleChange {
             players: Players::You,
-            what: Governed::Attack {
-                attackers: Objects::This,
-                unless_defender_controls: Some(Filter::Subtype(Subtype::Island)),
-            },
+            what: Governed::Attack(Objects::This),
             when: When::Never,
-        }),
+        })
+        .only_if(&Condition::Not(&Condition::Compare(
+            Amount::Count(&permanents_controlled_by(
+                &Players::DefendingPlayer,
+                Filter::Subtype(Subtype::Island),
+            )),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ))),
         Ability::triggered(&Trigger::state(&Condition::Compare(
             Amount::Count(&permanents(Filter::All(&[
                 Filter::Subtype(Subtype::Island),

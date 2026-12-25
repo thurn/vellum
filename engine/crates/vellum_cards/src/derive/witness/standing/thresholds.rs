@@ -9,7 +9,8 @@
 use vellum_card::mana::devotion_symbols;
 use vellum_card::{
     Ability, AbilityKind, Amount, CardDef, Colors, Comparison, Condition, CounterKind, Filter,
-    Governed, Objects, PlayerDesignation, Players, Seat, Subtype, Tally, TriggerEvent, Types, Zone,
+    Governed, Node, Objects, PlayerDesignation, Players, Seat, Subtype, Tally, TriggerEvent, Types,
+    Zone,
 };
 use vellum_engine::TurnStep;
 use vellum_engine::card::FaceIx;
@@ -19,7 +20,7 @@ use vellum_scenario_types::ME;
 use super::{affected, board};
 use crate::derive::play::Stimulus;
 use crate::derive::position::{LAST_TURN, Place};
-use crate::derive::recipe::{self, Opening, source_name};
+use crate::derive::recipe::{self, Opening, Recipe, source_name};
 use crate::{CARDS, names, props};
 
 /// No position is made for a larger number: it would need more permanents or cards than a
@@ -52,15 +53,25 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
 }
 
 /// The condition of a static or activated ability. A trigger's is checked when its event
-/// happens (`witness::trigger`).
+/// happens (`witness::trigger`), but for one about the player its creature attacks.
 fn condition_of(ability: &Ability) -> Option<&'static Condition> {
     match ability.kind() {
         AbilityKind::Static => ability
             .condition()
             .or_else(|| ability.layer()?.condition.as_ref()),
         AbilityKind::Activated => ability.condition(),
+        AbilityKind::Triggered => ability.condition().filter(|c| asks_defender(c)),
         _ => None,
     }
+}
+
+/// Whether `condition` asks what the player its creature attacks controls.
+fn asks_defender(condition: &Condition) -> bool {
+    let mut asks = false;
+    condition.walk(&mut |node| {
+        asks |= matches!(node, Node::Players(Players::DefendingPlayer));
+    });
+    asks
 }
 
 /// One comparison or test within a condition, and whether the ability applies where it holds.
@@ -172,6 +183,17 @@ impl Source {
                     opening.stimuli.clear();
                 }
                 vec![opening]
+            }
+            // "Can't be blocked as long as ...", "whenever this creature attacks, if ...": seen
+            // where the source attacks.
+            kind if kind == AbilityKind::Triggered
+                || (self.ability.rule()).is_some_and(|rule| {
+                    matches!(rule.what, Governed::BeBlocked(Objects::This))
+                }) =>
+            {
+                (recipe::open_recipe(self.def, self.place, Recipe::Attack(P0)))
+                    .into_iter()
+                    .collect()
             }
             _ => recipe::static_openings(self.def, self.place, self.ability),
         };
@@ -300,9 +322,17 @@ impl Source {
         let partners = board::partners(self.def, filter, several);
         let matching = partners.as_ref().map(|p| p.matching);
         let sides = sides(cmp, n);
+        // The usual position gives the opponent some of the permanents counted.
+        let of_defender = self.ability.condition().is_some_and(asks_defender);
+        let clear = |opening: &mut Opening| {
+            if of_defender {
+                board::clear_opponent(opening, filter);
+            }
+        };
         for &(count, holds) in &sides {
             let words = format!("with {count} counted permanents");
             self.show(holds == atom.applies, &words, out, |opening| {
+                clear(opening);
                 let counted = (filter, other);
                 board::set_count(opening, self.def, counted, matching, usize::from(count))
             });
@@ -310,9 +340,12 @@ impl Source {
         let Some(&(count, holds)) = sides.first() else {
             return;
         };
-        for near in partners.into_iter().flat_map(|p| p.near) {
+        // What the source's own controller has is not counted.
+        let ours = matching.filter(|_| of_defender).map(|(_, p)| (P0, p));
+        for near in partners.into_iter().flat_map(|p| p.near).chain(ours) {
             let words = format!("with {count} counted permanents and {}", near.1.card);
             self.show(holds == atom.applies, &words, out, |opening| {
+                clear(opening);
                 let counted = (filter, other);
                 let set =
                     board::set_count(opening, self.def, counted, matching, usize::from(count));

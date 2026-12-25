@@ -1,0 +1,1567 @@
+{
+ "neurok spy": {
+  "name": "Neurok Spy",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Rogue"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "This creature can't be blocked as long as defending player controls an artifact.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": "CantBeBlocked",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": {
+     "type": "DefendingPlayerControls",
+     "filter": {
+      "type": "Typed",
+      "type_filters": [
+       "Artifact"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ can't be blocked as long as defending player controls an artifact."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "d78cb7d8-9cfc-4d16-86ea-d49fc5d65db0",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MRD"
+  ]
+ },
+ "branded brawlers": {
+  "name": "Branded Brawlers",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Soldier"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "This creature can't attack if defending player controls an untapped land.\nThis creature can't block if you control an untapped land.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": "CantAttack",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": {
+     "type": "DefendingPlayerControls",
+     "filter": {
+      "type": "Typed",
+      "type_filters": [
+       "Land"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "Untapped"
+       }
+      ]
+     }
+    },
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ can't attack if defending player controls an untapped land."
+   },
+   {
+    "mode": "CantBlock",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": {
+     "type": "IsPresent",
+     "filter": {
+      "type": "Typed",
+      "type_filters": [
+       "Land"
+      ],
+      "controller": "You",
+      "properties": [
+       {
+        "type": "Untapped"
+       },
+       {
+        "type": "InZone",
+        "zone": "Battlefield"
+       }
+      ]
+     }
+    },
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ can't block if you control an untapped land."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "e975a8b3-f817-42f3-84da-b03ebf95cf25",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "PCY"
+  ]
+ },
+ "ayesha tanaka, armorer": {
+  "name": "Ayesha Tanaka, Armorer",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "Blue"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Artificer"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever Ayesha Tanaka attacks, look at the top four cards of your library. You may put any number of artifact cards with mana value less than or equal to Ayesha Tanaka's power from among them onto the battlefield tapped. Put the rest on the bottom of your library in a random order.\nAyesha Tanaka can't be blocked as long as defending player controls three or more artifacts.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Dig",
+      "player": {
+       "type": "Controller"
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 4
+      },
+      "destination": "Battlefield",
+      "keep_count": 4294967295,
+      "up_to": true,
+      "filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Artifact"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Cmc",
+         "comparator": "LE",
+         "value": {
+          "type": "Ref",
+          "qty": {
+           "type": "Power",
+           "scope": {
+            "type": "Source"
+           }
+          }
+         }
+        }
+       ]
+      },
+      "rest_destination": "Library",
+      "rest_order": "random",
+      "reveal": false,
+      "enter_tapped": true,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever ~ attacks, look at the top four cards of your library. You may put any number of artifact cards with mana value less than or equal to ~'s power from among them onto the battlefield tapped. Put the rest on the bottom of your library in a random order.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [
+   {
+    "mode": "CantBeBlocked",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": {
+     "type": "QuantityComparison",
+     "lhs": {
+      "type": "Ref",
+      "qty": {
+       "type": "ObjectCount",
+       "filter": {
+        "type": "Typed",
+        "type_filters": [
+         "Artifact"
+        ],
+        "controller": "DefendingPlayer",
+        "properties": [
+         {
+          "type": "InZone",
+          "zone": "Battlefield"
+         }
+        ]
+       }
+      }
+     },
+     "comparator": "GE",
+     "rhs": {
+      "type": "Fixed",
+      "value": 3
+     }
+    },
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ can't be blocked as long as defending player controls three or more artifacts."
+   }
+  ],
+  "replacements": [],
+  "color_override": [
+   "Blue",
+   "White"
+  ],
+  "color_identity": [
+   "Blue",
+   "White"
+  ],
+  "scryfall_oracle_id": "59fcd09c-4633-457e-b36a-488e94c1c941",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "source_printing_ids": [
+    "bc6b73c8-a841-4441-9471-6b83f0b03977",
+    "dab74812-89c9-42e2-8b9d-bf5b35a7cf7e"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DMC"
+  ],
+  "rulings": [
+   {
+    "date": "2022-09-09",
+    "text": "Ayesha's power is checked only once, as the triggered ability resolves. If it is no longer on the battlefield at that point, use its power as it last existed on the battlefield."
+   },
+   {
+    "date": "2022-09-09",
+    "text": "Each of the artifact cards needs to have mana value less than or equal to Ayesha's Power. It's not the total mana value of all the artifact cards."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "tanglewalker": {
+  "name": "Tanglewalker",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dryad"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Each creature you control can't be blocked as long as defending player controls an artifact land.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": "CantBeBlocked",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "modifications": [],
+    "condition": {
+     "type": "DefendingPlayerControls",
+     "filter": {
+      "type": "Typed",
+      "type_filters": [
+       "Artifact",
+       "Land"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Each creature you control can't be blocked as long as defending player controls an artifact land."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "00e9c357-5d0b-45cc-a5fd-70ac1f327d28",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DST"
+  ]
+ },
+ "leeching sliver": {
+  "name": "Leeching Sliver",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Sliver"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever a Sliver you control attacks, defending player loses 1 life.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "LoseLife",
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "DefendingPlayer"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      {
+       "Subtype": "Sliver"
+      }
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever a Sliver you control attacks, defending player loses 1 life.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "f104b361-8000-4eda-b530-1502528e09f9",
+  "metadata": {
+   "source_printing_ids": [
+    "888ca52b-1270-4587-804d-1d08b07d7c5d",
+    "971f81ce-8731-4ff7-9bd8-8d108217fad2"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "J21",
+   "M15",
+   "SLD"
+  ],
+  "rulings": [
+   {
+    "date": "2014-07-18",
+    "text": "Abilities that Slivers grant, as well as power/toughness boosts, are cumulative. However, for some abilities, like indestructible and the ability granted by Belligerent Sliver, having more than one instance of the ability doesn’t provide any additional benefit."
+   },
+   {
+    "date": "2014-07-18",
+    "text": "If you change the creature type of a Sliver you control so it’s no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures you control."
+   },
+   {
+    "date": "2014-07-18",
+    "text": "Slivers in this set affect only Sliver creatures you control. They don’t grant bonuses to your opponents’ Slivers. This is the same way Slivers from the Magic 2014 core set worked, while Slivers in earlier sets granted bonuses to all Slivers."
+   }
+  ],
+  "rarities": [
+   "uncommon",
+   "rare"
+  ]
+ },
+ "swamp mosquito": {
+  "name": "Swamp Mosquito",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Insect"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flying\nWhenever this creature attacks and isn't blocked, defending player gets a poison counter. (A player with ten or more poison counters loses the game.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "AttackerUnblocked",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GivePlayerCounter",
+      "counter_kind": "Poison",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "DefendingPlayer"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever ~ attacks and isn't blocked, defending player gets a poison counter.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "4bb4844c-2678-45c7-8f5e-9cf185fd484b",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ALL",
+   "TSB"
+  ],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "Triggers immediately after blocking is declared if at that time no blockers are assigned to it."
+   },
+   {
+    "date": "2013-04-15",
+    "text": "An ability that triggers when something “attacks and isn’t blocked” triggers in the declare blockers step after blockers are declared if (1) that creature is attacking and (2) no creatures are declared to block it. It will trigger even if that creature was put onto the battlefield attacking rather than having been declared as an attacker in the declare attackers step."
+   }
+  ]
+ },
+ "elite scaleguard": {
+  "name": "Elite Scaleguard",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Soldier"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this creature enters, bolster 2. (Choose a creature with the least toughness among creatures you control and put two +1/+1 counters on it.)\nWhenever a creature you control with a +1/+1 counter on it attacks, tap target creature defending player controls.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Bolster",
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, bolster 2.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   },
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SetTapState",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "DefendingPlayer",
+       "properties": []
+      },
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Tap"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": "You",
+     "properties": [
+      {
+       "type": "Counters",
+       "counters": {
+        "type": "OfType",
+        "data": "P1P1"
+       },
+       "comparator": "GE",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       }
+      }
+     ]
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever a creature you control with a +1/+1 counter on it attacks, tap target creature defending player controls.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "b90af42d-edb6-4654-b7dc-10f0f272c883",
+  "metadata": {
+   "source_printing_ids": [
+    "0271a2bc-19c8-423b-8702-d0bfe52b3580",
+    "2f3498b6-c03f-40c3-9a75-8d196f494670",
+    "4acacc21-3613-40eb-85e4-b93b2807d73b",
+    "55ac3224-54af-4688-a015-6a447971544e",
+    "817002d2-1150-4769-b9de-f363b69ffb8a",
+    "83cb16b6-524b-4d67-bbf4-f381a089eff7",
+    "af5b1e9e-8342-442d-8305-d9a2c5845ed5",
+    "d0ca5bcc-f49f-4370-9f95-031836bb771b",
+    "dc5480d8-bd42-4ea3-8602-2e79173f9f4a"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "C16",
+   "C21",
+   "CM2",
+   "CMM",
+   "FRF",
+   "MIC",
+   "MOC",
+   "PLST",
+   "ZNC"
+  ],
+  "rulings": [
+   {
+    "date": "2014-11-24",
+    "text": "Bolster itself doesn't target any creature, though some spells and abilities that bolster may have other effects that target creatures. For example, you could put counters on a creature with protection from white with Abzan Skycaptain's bolster ability."
+   },
+   {
+    "date": "2014-11-24",
+    "text": "You determine which creature to put counters on as the spell or ability that instructs you to bolster resolves."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "reaper's talisman": {
+  "name": "Reaper's Talisman",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Equipment"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever equipped creature attacks, it gains deathtouch until end of turn.\nWhenever equipped creature attacks alone, defending player loses 2 life and you gain 2 life.\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Attach",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     },
+     "selection": {
+      "at_resolution": {}
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 2
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Equip {2}",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "ability_tag": {
+     "type": "Equip"
+    },
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "TriggeringSource"
+        },
+        "modifications": [
+         {
+          "type": "AddKeyword",
+          "keyword": "Deathtouch"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "gain deathtouch"
+       }
+      ],
+      "duration": "UntilEndOfTurn",
+      "target": null
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "AttachedTo"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever equipped creature attacks, it gains deathtouch until end of turn.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   },
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "LoseLife",
+      "amount": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "DefendingPlayer"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "GainLife",
+       "amount": {
+        "type": "Fixed",
+        "value": 2
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "AttachedTo"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever equipped creature attacks alone, defending player loses 2 life and you gain 2 life.",
+    "constraint": null,
+    "condition": {
+     "type": "Not",
+     "condition": {
+      "type": "MinCoAttackers",
+      "minimum": 1
+     }
+    },
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "bc2ea8c8-5360-4256-91c5-d821b5e59c0f",
+  "metadata": {
+   "source_printing_ids": [
+    "93b68168-e77d-4745-9393-726ef9fb72ec",
+    "fa474798-9a75-4919-a492-f98cd1c97188"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "AFR",
+   "PLST"
+  ],
+  "rulings": [
+   {
+    "date": "2021-07-23",
+    "text": "When the equipped creature attacks alone, it causes both abilities to trigger."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "siege dragon": {
+  "name": "Siege Dragon",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "generic": 5
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dragon"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flying\nWhen this creature enters, destroy all Walls your opponents control.\nWhenever this creature attacks, if defending player controls no Walls, it deals 2 damage to each creature without flying that player controls.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DestroyAll",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Subtype": "Wall"
+        }
+       ],
+       "controller": "Opponent",
+       "properties": []
+      },
+      "cant_regenerate": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, destroy all Walls your opponents control.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   },
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DamageAll",
+      "amount": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "DefendingPlayer",
+       "properties": [
+        {
+         "type": "WithoutKeyword",
+         "value": "Flying"
+        }
+       ]
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever ~ attacks, if defending player controls no Walls, it deals 2 damage to each creature without flying that player controls.",
+    "constraint": null,
+    "condition": {
+     "type": "DefendingPlayerControlsNone",
+     "filter": {
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Wall"
+       }
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "206539a6-0e60-4986-bc57-c2b89e08b9f2",
+  "metadata": {
+   "source_printing_ids": [
+    "12dc18f7-f4d4-421e-869e-c2e7598a9c77"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ANB",
+   "M15",
+   "PM15",
+   "PRM"
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "thresher beast": {
+  "name": "Thresher Beast",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Beast"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever this creature becomes blocked, defending player sacrifices a land of their choice.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "BecomesBlocked",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Sacrifice",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ],
+       "controller": "DefendingPlayer",
+       "properties": []
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever ~ becomes blocked, defending player sacrifices a land of their choice.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "e88915fd-7867-45e6-b4b9-ca0af1823c0d",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "PCY"
+  ]
+ },
+ "calculating lich": {
+  "name": "Calculating Lich",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie",
+    "Wizard"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Menace\nWhenever a creature attacks one of your opponents, that player loses 1 life.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Menace"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "LoseLife",
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "DefendingPlayer",
+       "reading": "AsDeclared"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": []
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Typed",
+     "type_filters": [],
+     "controller": "Opponent",
+     "properties": []
+    },
+    "valid_source": null,
+    "description": "Whenever a creature attacks one of your opponents, that player loses 1 life.",
+    "constraint": null,
+    "condition": null,
+    "batched": false,
+    "attack_target_filter": "Player"
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "7264d3b3-fd46-4ea3-a85d-f0b068c331ad",
+  "metadata": {
+   "source_printing_ids": [
+    "17b2ed72-d0f0-4d8d-bb5e-dce08d157466",
+    "a5dccdab-9dda-4964-9b1a-eec6d31c7995"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "CLB",
+   "GN2"
+  ],
+  "rarities": [
+   "mythic"
+  ]
+ }
+}

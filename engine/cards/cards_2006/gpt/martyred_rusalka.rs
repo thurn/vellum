@@ -4,7 +4,7 @@
 //!
 //! {W}, Sacrifice a creature: Target creature can't attack this turn.
 // End of the generated card header.
-// Provisional (unread db8ebfb10943, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread e9ae60536c4b, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -17,10 +17,7 @@ pub static CARD: CardDef = Printed::MartyredRusalka
     .effect(&change_rule(
         &RuleChange {
             players: Players::You,
-            what: Governed::Attack {
-                attackers: target(),
-                unless_defender_controls: None,
-            },
+            what: Governed::Attack(target()),
             when: When::Never,
         },
         Duration::EndOfTurn,

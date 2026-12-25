@@ -6,7 +6,7 @@ or the Oracle text (`Build.description`) leaves no other player it could mean.
 
 - `DefendingPlayer` ("target creature defending player controls"): only in a trigger on the
   attack, or the being blocked, of the permanent with the ability or of the one it is
-  attached to, the triggers for which Vellum records a defending player.
+  attached to. `b15_defending` replaces it with a reader of any one creature's attack.
 - `TriggeringPlayer` ("target artifact that player controls"): the player of a step, cast,
   discard, draw, player's attack or damage to a player, where the text says no other player
   before "that player controls".

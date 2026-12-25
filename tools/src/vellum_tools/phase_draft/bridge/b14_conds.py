@@ -3,9 +3,6 @@ damage dealt by the source, commanders, permanents anyone controls, and attack t
 
 Each reader asks the Oracle text (`build.description`) to say what the node says, because
 Phase's nodes drop words, and refuses any other wording.
-
-"As long as defending player controls an artifact" has no vocabulary: a static ability's
-condition cannot name the defending player. It stays `condition:DefendingPlayerControls`.
 """
 
 from __future__ import annotations

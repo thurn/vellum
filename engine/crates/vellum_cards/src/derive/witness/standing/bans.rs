@@ -70,10 +70,9 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
         for ability in face.abilities {
             let Some(rule) = ability.rule() else { continue };
             match rule.what {
-                Governed::Attack {
-                    attackers: Objects::All { filter, .. },
-                    ..
-                } if rule.when == When::Never => out.extend(exempt_attacker(def, place, filter)),
+                Governed::Attack(Objects::All { filter, .. }) if rule.when == When::Never => {
+                    out.extend(exempt_attacker(def, place, filter));
+                }
                 Governed::BlockedBy {
                     attackers: Objects::This,
                     by: BlockedBy::Matching(Filter::Token),

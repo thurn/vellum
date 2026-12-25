@@ -166,6 +166,7 @@ impl<L: Layout> Scene<'_, L> {
                     .is_some_and(|host| self.s.linked(LinkKind::WasAttachedTo, host).contains(slot))
     }
 
+    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     fn passes_by_name(&self, filter: Filter, slot: L::Slot, words: &Words) -> bool {
         match filter {
             Filter::SameNameAs(others) => self.shares_a_name(slot, *others),
@@ -189,9 +190,11 @@ impl<L: Layout> Scene<'_, L> {
                 words,
                 self.chosen_x(filter),
             ),
-            Filter::Whose(&players @ Players::DealtCombatDamageByThisThisTurn) => {
-                self.players(players).contains(self.s.controller(slot))
-            }
+            Filter::Whose(
+                &players @ (Players::DealtCombatDamageByThisThisTurn | Players::DefendingPlayer),
+            ) => self.players(players).contains(self.s.controller(slot)),
+            Filter::Owned(&players @ Players::DefendingPlayer) => (self.s.object(slot).owner())
+                .is_some_and(|owner| self.players(players).contains(owner)),
             // The amount is evaluated here, for the resolving ability, and compared as X is.
             Filter::Stat {
                 value: StatValue::Amount(amount),

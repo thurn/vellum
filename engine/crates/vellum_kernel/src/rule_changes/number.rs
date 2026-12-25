@@ -226,13 +226,7 @@ fn number_for(
         // Started by the ability's effect, as an Effects entry on each creature it is about,
         // which the combat declarations find (the rules' `combat_rules_on`).
         (false, false) if matches!(kind, RuleKind::CantAttack) => {
-            if matches!(
-                rule.what,
-                Governed::Attack {
-                    attackers: Objects::Target(_),
-                    unless_defender_controls: None
-                }
-            ) {
+            if matches!(rule.what, Governed::Attack(Objects::Target(_))) {
                 Ok(Replaces::NONE)
             } else {
                 Err(Unchecked::Rule)

@@ -58,9 +58,10 @@ pub enum Malformed {
     ThatPlayer,
     /// [`Objects::Each`] outside an [`Effect::ForEachObject`]: no object it can refer to.
     Each,
-    /// [`Players::DefendingPlayer`] outside a triggered ability on its creature's attack
-    /// ("Whenever this creature attacks", "Whenever equipped creature attacks"): the only
-    /// abilities that record which player the creature attacks.
+    /// [`Players::DefendingPlayer`] outside a triggered ability on one creature's attack or
+    /// block ("Whenever this creature attacks", "Whenever a Sliver you control attacks"), which
+    /// records the player that creature attacks, and outside the condition of a static ability
+    /// about this creature's own attack ("can't be blocked as long as ...").
     DefendingPlayer,
     /// [`Condition::Paid`] of a kind of cost its face has no [`crate::CastingOption`] for
     /// (including [`crate::CastingKind::SecondKicker`] without two kicker options), a face

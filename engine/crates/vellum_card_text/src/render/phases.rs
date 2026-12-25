@@ -472,11 +472,7 @@ impl Ctx {
     /// combat phase comes with, said of the creatures it leaves free to attack.
     fn attackers_of_that_phase(&mut self, rule: &crate::RuleChange) -> String {
         let kind = super::filters::Kind::Permanent;
-        if let crate::Governed::Attack {
-            attackers: Objects::All { filter, .. },
-            unless_defender_controls: None,
-        } = rule.what
-        {
+        if let crate::Governed::Attack(Objects::All { filter, .. }) = rule.what {
             if let crate::Filter::All(
                 [
                     creature @ crate::Filter::Types(crate::Types::CREATURE),

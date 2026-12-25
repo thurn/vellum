@@ -56,8 +56,7 @@ MASTERY = (
             "alchemist's vial",
             "sequence(&[change_rule(&"
             + rule(
-                "Governed::Attack { attackers: target(), "
-                "unless_defender_controls: None }",
+                "Governed::Attack(target())",
                 "Never",
             )
             + f", {TURN}), change_rule(&{rule('Governed::Block(target())', 'Never')}, "

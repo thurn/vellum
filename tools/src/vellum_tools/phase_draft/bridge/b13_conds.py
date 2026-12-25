@@ -3,8 +3,8 @@
 `DuringYourTurn`, `SourceIsAttacking` and `And` are read as conditions. "This creature can't
 attack unless defending player controls an Island." is no condition of the game: the limit
 is tested for each player the creature could attack, so Phase's `CantAttack` static with a
-negated `DefendingPlayerControls` is read whole, as the filter of
-`Governed::Attack::unless_defender_controls`. "You control a white or black permanent" is
+negated `DefendingPlayerControls` is read whole, as a ban `only_if` the defending player
+controls none. "You control a white or black permanent" is
 `IsPresent` with an `Or` filter, which `b3_defender_waiver.is_present` hands to
 `present_either`.
 """
@@ -160,12 +160,17 @@ def unless_defender_controls(
         defended.expect("controller", None)
         expression = permanent_filter(defended, build, kind)
         defended.finish()
-        governed = (
-            "Governed::Attack { attackers: Objects::This, "
-            f"unless_defender_controls: Some({expression}) }}"
+        governed = rule("Governed::Attack(Objects::This)", "Never")
+        controls = (
+            "Condition::Compare(Amount::Count(&permanents_controlled_by("
+            f"&Players::DefendingPlayer, {expression})), Comparison::AtLeast, "
+            "Amount::Fixed(1))"
         )
         drafted.append(
-            Ability(f"Ability::rule_change(&{rule(governed, 'Never')})"),
+            Ability(
+                f"Ability::rule_change(&{governed}).only_if(&Condition::Not("
+                f"&{controls}))"
+            ),
         )
         consumed.add(index)
     return (consumed, drafted) if consumed else None

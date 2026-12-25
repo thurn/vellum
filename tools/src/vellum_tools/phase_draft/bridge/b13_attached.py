@@ -71,9 +71,7 @@ BAN_MODES: dict[str, tuple[frozenset[str], ...]] = {
 }
 GOVERNED: dict[str, str] = {
     "can't attack or block": f"Governed::AttackOrBlock({HOST})",
-    "can't attack": (
-        f"Governed::Attack {{ attackers: {HOST}, unless_defender_controls: None }}"
-    ),
+    "can't attack": f"Governed::Attack({HOST})",
     "can't block": f"Governed::Block({HOST})",
     "doesn't untap during its controller's untap step": (
         f"Governed::UntapInUntapStep({HOST})"

@@ -4,17 +4,14 @@
 //!
 //! This creature can't attack unless you control another artifact.
 // End of the generated card header.
-// Provisional (unread 021e7da4e865, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 30a1263bd4fe, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::MouserMarkIii
     .abilities(&[Ability::rule_change(&RuleChange {
         players: Players::You,
-        what: Governed::Attack {
-            attackers: Objects::This,
-            unless_defender_controls: None,
-        },
+        what: Governed::Attack(Objects::This),
         when: When::Never,
     })
     .only_if(&Condition::Not(&Condition::Compare(

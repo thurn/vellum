@@ -5,7 +5,7 @@
 //! This creature can't attack unless defending player controls a Swamp.
 //! When you control no Swamps, sacrifice this creature.
 // End of the generated card header.
-// Provisional (unread 466a9a33bef1, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread c4f9284483e5, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -13,12 +13,17 @@ pub static CARD: CardDef = Printed::BogSerpent
     .abilities(&[
         Ability::rule_change(&RuleChange {
             players: Players::You,
-            what: Governed::Attack {
-                attackers: Objects::This,
-                unless_defender_controls: Some(Filter::Subtype(Subtype::Swamp)),
-            },
+            what: Governed::Attack(Objects::This),
             when: When::Never,
-        }),
+        })
+        .only_if(&Condition::Not(&Condition::Compare(
+            Amount::Count(&permanents_controlled_by(
+                &Players::DefendingPlayer,
+                Filter::Subtype(Subtype::Swamp),
+            )),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ))),
         Ability::triggered(&Trigger::state(&Condition::Compare(
             Amount::Count(&permanents(Filter::All(&[
                 Filter::Subtype(Subtype::Swamp),

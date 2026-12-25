@@ -70,10 +70,9 @@ impl Ctx {
             if spec.whose_carried && spec.kind == TargetKind::GraveyardCard {
                 noun.suffix("from that player's graveyard".to_owned());
             } else if spec.whose_carried {
-                // The player an attack trigger carries is the defending player (see CR 508.5).
-                let attacks = self
-                    .trigger
-                    .is_some_and(|trigger| trigger.event == crate::TriggerEvent::Attacks);
+                // The player a trigger on one creature's attack or block carries is the defending
+                // player (see CR 508.5).
+                let attacks = (self.trigger).is_some_and(crate::Trigger::records_defending_player);
                 let who = ["that player", "defending player"][usize::from(attacks)];
                 noun.suffix(format!("{who} controls"));
             }

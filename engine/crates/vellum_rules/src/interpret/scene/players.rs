@@ -43,6 +43,23 @@ impl<L: Layout> Scene<'_, L> {
         who
     }
 
+    /// The defending player of the ability's attacking creature (see [CR 508.5]): "the defending
+    /// player it's referring to is the player that creature is attacking, the controller of the
+    /// planeswalker that creature is attacking". A trigger on one creature's attack or block
+    /// recorded that player as it triggered, with the creature. A static ability's condition is
+    /// read with no object: of the player its creature attacks now, or of nobody while it
+    /// attacks no player.
+    ///
+    /// [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
+    fn defending_player(&self) -> PlayerSet {
+        if self.subject.info.object.is_some() {
+            return PlayerSet::only(self.subject.info.player());
+        }
+        self.source()
+            .and_then(|source| self.s.defending_player(source.slot))
+            .map_or(PlayerSet::NOBODY, PlayerSet::only)
+    }
+
     /// The players `players` names.
     pub(crate) fn players(&self, players: Players) -> PlayerSet {
         match players {
@@ -54,11 +71,7 @@ impl<L: Layout> Scene<'_, L> {
             // See CR 102.1: "A player is one of the people in the game."
             Players::EachPlayer => self.s.players(),
             // See CR 303.4b: "The object or player an Aura is attached to is called enchanted."
-            // See CR 508.5: "the defending player it's referring to is the player that creature
-            // is attacking, the controller of the planeswalker that creature is attacking". The
-            // card table accepts it only in a trigger on the creature's attack or becoming
-            // blocked, which recorded that player as it triggered.
-            Players::DefendingPlayer => PlayerSet::only(self.subject.info.player()),
+            Players::DefendingPlayer => self.defending_player(),
             // See CR 702.174d: "The chosen player", the opponent the spell, or the permanent it
             // became, remembers being promised the gift. Nobody where none was promised.
             Players::GiftRecipient => self

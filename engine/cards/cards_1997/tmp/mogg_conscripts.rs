@@ -4,17 +4,14 @@
 //!
 //! This creature can't attack unless you've cast a creature spell this turn.
 // End of the generated card header.
-// Provisional (unread 9b01fdc032c4, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 7bd2cb7306d9, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::MoggConscripts
     .abilities(&[Ability::rule_change(&RuleChange {
         players: Players::You,
-        what: Governed::Attack {
-            attackers: Objects::This,
-            unless_defender_controls: None,
-        },
+        what: Governed::Attack(Objects::This),
         when: When::Never,
     })
     .only_if(&Condition::Not(&Condition::CastSpellThisTurn(

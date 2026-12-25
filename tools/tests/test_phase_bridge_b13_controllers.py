@@ -51,13 +51,6 @@ def test_a_target_the_defending_player_controls() -> None:
     ]
 
 
-def test_another_creatures_attack_records_no_defending_player() -> None:
-    assert (
-        rejection("silumgar, the drifting death")
-        == "target.controller:DefendingPlayer@trigger"
-    )
-
-
 def test_each_creature_of_the_player_dealt_damage() -> None:
     assert read("shockmaw dragon") == [
         "Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect("

@@ -6,7 +6,7 @@
 //! This creature can't attack unless you control two or more other Wolves.
 //! At the beginning of your upkeep, create a 2/2 green Wolf creature token.
 // End of the generated card header.
-// Provisional (unread b93a30e4f697, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 30f118ac6d34, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Chief Warg's Company
@@ -18,10 +18,7 @@ pub static CARD: CardDef =
         .abilities(&[
             Ability::rule_change(&RuleChange {
                 players: Players::You,
-                what: Governed::Attack {
-                    attackers: Objects::This,
-                    unless_defender_controls: None,
-                },
+                what: Governed::Attack(Objects::This),
                 when: When::Never,
             })
             .only_if(&Condition::Not(&Condition::Compare(

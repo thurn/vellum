@@ -13,7 +13,7 @@
 //!
 //! Implements: CR 702.11c
 
-use vellum_card::{Governed, RuleChange};
+use vellum_card::{Amount, Comparison, Condition, Governed, Objects, Players, RuleChange};
 use vellum_kernel::query::Copiable;
 use vellum_kernel::reference::Spell;
 
@@ -25,7 +25,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
-use crate::state::{RuleKind, Rules, State};
+use crate::state::{RuleId, RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 
 mod cast_limit;
@@ -48,6 +48,7 @@ mod umbra;
 mod zone;
 
 use composed::accepts_composed;
+use conditions::own_condition_holds_against;
 pub(super) use conditions::{any_maker_holds, in_a_scene, maker_of, own_condition_holds};
 
 pub(crate) use cast_limit::{CastProbe, prohibits_cast_at_x};
@@ -218,7 +219,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. }
         | Governed::BlockAnyNumber(_)
-        | Governed::Attack { .. }
+        | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::ActivateAbilities { .. }
@@ -446,9 +447,9 @@ pub(crate) fn attacks_restricted(t: &GameTable) -> bool {
     !t.rules_restricting_attacks().is_empty()
 }
 
-/// Whether the creature in `slot` can't attack `defending` ([`cant_attack`]). The permanents
-/// the defending player must control are read for the creature's controller, through the
-/// words of the creature's text (see [CR 612.1]): "This can apply to any words or symbols printed
+/// Whether the creature in `slot` can't attack `defending` ([`cant_attack`]): a condition that
+/// names the defending player is asked of them. It is read for the creature's controller,
+/// through the words of the creature's text (see [CR 612.1]): "This can apply to any words or symbols printed
 /// on that object, but generally affects only that object’s rules text". So a creature whose
 /// "Island" reads as "Swamp" can attack only a player who controls a Swamp.
 ///
@@ -462,19 +463,7 @@ pub(crate) fn attack_forbidden<L: Layout>(
 ) -> bool {
     let own = object_rules(s, t, slot).common(of_kind);
     own.iter().any(|id| {
-        let what = t.rule(id).what;
-        if !bans_itself(what) {
-            return false;
-        }
-        let unless_defender_controls = defender_condition(what);
-        let allowed = unless_defender_controls.is_some_and(|filter| {
-            let you = s.controller(slot);
-            let words = s.words_of(slot);
-            s.permanents_with_derived().any(|(permanent, d)| {
-                d.controller == defending && filter.matches(s, t, permanent, you, &words)
-            })
-        });
-        !allowed && own_condition_holds(s, t, slot, id)
+        bans_itself(t.rule(id).what) && own_condition_holds_against(s, t, slot, id, Some(defending))
     })
 }
 
@@ -513,26 +502,12 @@ pub(crate) fn attack_refusal<L: Layout>(
     let mut reason = None;
     for defending in s.defending_players().in_seat_order() {
         let against = own.iter().find_map(|id| {
-            let what = t.rule(id).what;
-            if !bans_itself(what) {
-                return None;
-            }
-            let unless_defender_controls = defender_condition(what);
-            let words = s.words_of(slot);
-            let allowed = unless_defender_controls.is_some_and(|filter| {
-                let you = s.controller(slot);
-                s.permanents_with_derived().any(|(permanent, d)| {
-                    d.controller == defending && filter.matches(s, t, permanent, you, &words)
-                })
-            });
-            (!allowed && own_condition_holds(s, t, slot, id)).then(
-                || match unless_defender_controls {
-                    Some(Filter::SubtypeWord(word)) => {
-                        crate::decision::Refusal::DefenderNeeds(word.read(&words))
-                    }
-                    _ => crate::decision::Refusal::CantAttack,
-                },
-            )
+            (bans_itself(t.rule(id).what)
+                && own_condition_holds_against(s, t, slot, id, Some(defending)))
+            .then(|| match defender_needs(t, id) {
+                Some(word) => crate::decision::Refusal::DefenderNeeds(word.read(&s.words_of(slot))),
+                None => crate::decision::Refusal::CantAttack,
+            })
         });
         reason.get_or_insert(against?);
     }
@@ -548,26 +523,32 @@ pub(crate) fn attack_refusal<L: Layout>(
 fn bans_itself(what: Governed) -> bool {
     !matches!(
         what,
-        Governed::Attack {
-            attackers: vellum_card::Objects::AttachedTo,
-            ..
-        } | Governed::AttackOrBlock(vellum_card::Objects::AttachedTo)
+        Governed::Attack(vellum_card::Objects::AttachedTo)
+            | Governed::AttackOrBlock(vellum_card::Objects::AttachedTo)
     )
 }
 
-/// The permanent the defending player must control for the creature to attack them, as
-/// "This creature can't attack unless defending player controls an Island." says. `None` for
-/// a ban with no such exception, such as "This creature can't attack or block."
-fn defender_condition(what: Governed) -> Option<Filter> {
-    if let Governed::Attack {
-        unless_defender_controls,
-        ..
-    } = what
-    {
-        unless_defender_controls
-    } else {
-        None
+/// The one subtype a permanent the defending player controls must have for the creature to attack
+/// them, as "This creature can't attack unless defending player controls an Island." says, or
+/// `None` for a ban with another condition or with none, or one that abilities with different
+/// conditions make.
+fn defender_needs(t: &GameTable, id: RuleId) -> Option<vellum_card::SubtypeWord> {
+    if t.rule_conditions_differ(id) {
+        return None;
     }
+    let Some(Condition::Not(Condition::Compare(
+        Amount::Count(Objects::InZoneOf {
+            zone: vellum_card::Zone::Battlefield,
+            players: Players::DefendingPlayer,
+            filter: Filter::SubtypeWord(word),
+        }),
+        Comparison::AtLeast,
+        Amount::Fixed(1),
+    ))) = t.rule_condition(id)
+    else {
+        return None;
+    };
+    Some(*word)
 }
 
 /// Whether an effect of a resolved spell or ability in force on the creature in `slot` makes one

@@ -6,8 +6,8 @@
 
 use vellum_card::words::Words;
 use vellum_card::{
-    CardDef, Comparison, CounterKind, Filter, Keywords, Objects, Seat, Stat, StatValue, Supertypes,
-    Types, Zone,
+    CardDef, Comparison, CounterKind, Filter, Keywords, Objects, Players, Seat, Stat, StatValue,
+    Supertypes, Types, Zone,
 };
 use vellum_scenario::{P0, P1, Permanent};
 
@@ -22,14 +22,38 @@ fn leak(filter: Filter) -> &'static Filter {
 }
 
 /// The filter of a set of permanents, and whether the set leaves out the source ("another").
+/// The defending player's are the opponent's, whom the source attacks.
 pub(super) fn permanents(objects: Objects) -> Option<(Filter, bool)> {
     match objects {
         Objects::All {
             zone: Zone::Battlefield,
             filter,
+        } if filter.reads_defending_player() => Some((of_the_opponent(filter), false)),
+        Objects::All {
+            zone: Zone::Battlefield,
+            filter,
         } => Some((filter, false)),
+        Objects::InZoneOf {
+            zone: Zone::Battlefield,
+            players: Players::DefendingPlayer,
+            filter,
+        } => Some((both(filter, &[THEIRS]), false)),
         Objects::Other(inner) => permanents(*inner).map(|(filter, _)| (filter, true)),
         _ => None,
+    }
+}
+
+const THEIRS: Filter = Filter::Whose(&Players::EachOpponent);
+
+/// `filter` with "an opponent controls" for "defending player controls".
+fn of_the_opponent(filter: Filter) -> Filter {
+    if let Filter::All(parts) = filter {
+        let parts = parts.iter().map(|&part| of_the_opponent(part)).collect();
+        Filter::All(Vec::leak(parts))
+    } else if filter == Filter::Whose(&Players::DefendingPlayer) {
+        THEIRS
+    } else {
+        filter
     }
 }
 
@@ -146,6 +170,13 @@ pub(super) fn retain(opening: &mut Opening, player: Seat, kept: impl Fn(&Permane
     let mut permanents = setup.permanents.to_vec();
     permanents.retain(kept);
     setup.permanents = Vec::leak(permanents);
+}
+
+/// Take away the opponent's permanents that `filter` accepts.
+pub(super) fn clear_opponent(opening: &mut Opening, filter: Filter) {
+    retain(opening, P1, |p| {
+        !(CARDS.get(p.card)).is_some_and(|card| matches(filter, card, P1, Zone::Battlefield))
+    });
 }
 
 /// Start each permanent of `player`'s as `changed` returns it.

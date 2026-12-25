@@ -205,7 +205,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::Block(_)
         | Governed::UntapInUntapStep(_)
         | Governed::BlockAnyNumber(_)
-        | Governed::Attack { .. }
+        | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::ActivateAbilities { .. }
@@ -443,7 +443,7 @@ impl RuleChange {
             (Governed::Block(_), When::OnlyAsSorcery | When::AsInstant) => {
                 "with creatures that block at a changed time".to_owned()
             }
-            (Governed::Attack { .. }, When::Never) => {
+            (Governed::Attack(_), When::Never) => {
                 "with creatures that can't attack, or only some players".to_owned()
             }
             (Governed::AttackYouOrYourPlaneswalkers(_), When::Never) => {
@@ -458,7 +458,7 @@ impl RuleChange {
             (Governed::AttackOrBlock(_), When::OnlyAsSorcery | When::AsInstant) => {
                 "with creatures that attack and block at a changed time".to_owned()
             }
-            (Governed::Attack { .. }, When::OnlyAsSorcery | When::AsInstant) => {
+            (Governed::Attack(_), When::OnlyAsSorcery | When::AsInstant) => {
                 "with creatures that attack at a changed time".to_owned()
             }
             (Governed::ActivateAbilities { sources, .. }, When::Never) => {

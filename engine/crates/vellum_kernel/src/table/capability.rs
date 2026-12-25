@@ -367,8 +367,8 @@ vellum_card::bit_kinds! {
         /// A filter compares names with another object's ([`vellum_card::Filter::SameNameAs`]) or
         /// with a chosen name ([`vellum_card::Filter::Chosen(ChosenKind::CardName)`]), as Surgical
         /// Extraction's "cards with the same name as that card", or asks whether an object is one
-        /// the resolution names ([`vellum_card::Filter::OneOf`]), so the interpreter reads those
-        /// parts of a filter.
+        /// the resolution names ([`vellum_card::Filter::OneOf`]) or defending player's, so the
+        /// interpreter reads those parts of a filter.
         SameName = 80,
         /// A card sets the name of a permanent ([`vellum_card::Modification::SetName`]), so reading
         /// a permanent's name looks for such an ability ([`crate::State::name_set`]).

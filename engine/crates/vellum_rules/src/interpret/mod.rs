@@ -383,6 +383,21 @@ pub(crate) fn static_condition_holds<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
 ) -> bool {
+    static_condition_holds_against(s, t, slot, ability, a, None)
+}
+
+/// [`static_condition_holds`] with `attacked`, if given, as "defending player" in place of the
+/// player the permanent attacks now: a creature that "can't attack if defending player controls
+/// an untapped land" is asked about each player it could attack (see CR 508.1c).
+#[inline]
+pub(crate) fn static_condition_holds_against<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    a: &Ability,
+    attacked: Option<Seat>,
+) -> bool {
     let Some(condition) = a.condition() else {
         return true;
     };
@@ -404,7 +419,15 @@ pub(crate) fn static_condition_holds<L: Layout>(
             unreachable!("the card table refuses a granted or lent replacement or rule change")
         }
     };
-    let subject = ability_of(s, slot, card, face, TriggeredAbility::own(index));
+    let mut subject = ability_of(s, slot, card, face, TriggeredAbility::own(index));
+    if let Some(player) = attacked {
+        // Recorded as an attack trigger records it, with the creature as its object.
+        subject.info = TriggerInfo::new(
+            subject.of.source,
+            player,
+            <L::Count as vellum_kernel::Number>::ZERO,
+        );
+    }
     condition_holds(s, t, &subject, a)
 }
 

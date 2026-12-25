@@ -21,10 +21,7 @@ use crate::tokens::TREASURE;
 static SKELETON: CardDef = Token::SkeletonToken.card();
 static CANT_ATTACK: RuleChange = RuleChange {
     players: Players::You,
-    what: Governed::Attack {
-        attackers: target(),
-        unless_defender_controls: None,
-    },
+    what: Governed::Attack(target()),
     when: When::Never,
 };
 

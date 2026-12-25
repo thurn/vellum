@@ -11,7 +11,7 @@
 //! At the beginning of each upkeep, if a player cast two or more spells last turn, transform this
 //! creature.
 // End of the generated card header.
-// Provisional (unread eeac491f4295, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread c2210d7f450a, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -22,10 +22,7 @@ pub static CARD: CardDef = card_with_shape(
         Printed::LambholtPacifist.abilities(&[
             Ability::rule_change(&RuleChange {
                 players: Players::You,
-                what: Governed::Attack {
-                    attackers: Objects::This,
-                    unless_defender_controls: None,
-                },
+                what: Governed::Attack(Objects::This),
                 when: When::Never,
             })
             .only_if(&Condition::Not(&Condition::Compare(
