@@ -6,7 +6,7 @@ use kit_base::tokens::{color, type_style};
 use kit_scene::Candidate;
 use kit_text::text::TypeStyle;
 use kit_ui::element::{Align, Anchor, Element, TextAlign, column, text};
-use vellum_protocol::prompt::PromptView;
+use vellum_protocol::prompt::{PromptView, ShapeBody};
 
 use super::piles::{between_piles, under_piles};
 use super::{PromptSlots, beside, table_rows};
@@ -173,6 +173,18 @@ fn pill(
             words.style.text.size *= scale / slots.font_scale;
         }
     }
+    // A chooser's list stops above the pill, so there the pill says the height of all the lines
+    // its words take, which wrapping can make more than `height` counts.
+    let chooser = matches!(prompt.body, ShapeBody::Catalog { mana: None, .. });
+    let all_lines = || {
+        let asked = lines(Some(asks), style.size, bounds.width, slots) * (line - padding);
+        let under_it = if below_scale < 1.0 {
+            below_line * below_scale
+        } else {
+            below_line * lines(below_text.as_deref(), below_size, bounds.width, slots)
+        };
+        padding + (asked + under_it) * slots.font_scale
+    };
     let mut pill = match below {
         Some(below) => column()
             .align_items(Align::Stretch)
@@ -183,7 +195,9 @@ fn pill(
     .width(bounds.width)
     // A shrunk subtitle takes less than the lines the estimate allowed for.
     .min_height(match place {
-        _ if between.is_some() || under.is_some() || below_scale < 1.0 => line,
+        _ if between.is_some() || under.is_some() => line,
+        PillPlace::Over(_) if chooser => all_lines(),
+        _ if below_scale < 1.0 => line,
         PillPlace::Over(_) => bounds.height,
         _ => height,
     })
