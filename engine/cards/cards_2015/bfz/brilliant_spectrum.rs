@@ -5,20 +5,18 @@
 //! Converge — Draw X cards, where X is the number of colors of mana spent to cast this spell. Then
 //! discard two cards.
 // End of the generated card header.
-// Provisional (unread 1fbf06e44aea, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 0eb2737b6738, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BrilliantSpectrum
-    .abilities(&[Ability::spell()
-        .where_x()
-        .joined(&[vellum_card::Join::StopThen])
-        .effect(&sequence(&[
-            Effect::Draw {
-                player: you(),
-                count: Amount::ColorsSpent,
-            },
-            discard(you(), 2),
-        ]))])
+    .abilities(&[Ability::spell().where_x().effect(&sequence(&[
+        Effect::Draw {
+            player: you(),
+            count: Amount::ColorsSpent,
+        },
+        discard(you(), 2),
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::StopThen])])
     .flavor_words(&[FlavorWord::new(0, "Converge")])
     .card();

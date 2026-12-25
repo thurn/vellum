@@ -11,7 +11,7 @@
 //! Draw four cards, then discard two cards. (Then exile this card. You may cast the creature later
 //! from exile.)
 // End of the generated card header.
-// Provisional (unread e0c56a3bb12c, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 1e512619299d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -19,23 +19,24 @@ pub static CARD: CardDef = card_with_shape(
     Card::GalvanicGiant,
     PrintedShape::GalvanicGiant,
     &[
-        Printed::GalvanicGiant.abilities(&[Ability::triggered(
-            &const { Trigger::casts(Players::You, mana_value_at_least(5)) },
-        )
-        .joined(&[vellum_card::Join::And])
-        .target(&TargetSpec::one(
-            TargetKind::Permanent,
-            Filter::All(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Whose(&Players::EachOpponent),
-            ]),
-        ))
-        .effect(&sequence(&[
-            Effect::Tap(target()),
-            add_counters(target(), CounterKind::Stun, 1),
-        ]))]),
-        Printed::StormReading.abilities(&[Ability::spell()
-            .joined(&[vellum_card::Join::Then])
-            .effect(&sequence(&[draw(you(), 4), discard(you(), 2)]))]),
+        Printed::GalvanicGiant
+            .abilities(&[Ability::triggered(
+                &const { Trigger::casts(Players::You, mana_value_at_least(5)) },
+            )
+            .target(&TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::EachOpponent),
+                ]),
+            ))
+            .effect(&sequence(&[
+                Effect::Tap(target()),
+                add_counters(target(), CounterKind::Stun, 1),
+            ]))])
+            .wordings(&[Wording::of(0).joined(&[Join::And])]),
+        Printed::StormReading
+            .abilities(&[Ability::spell().effect(&sequence(&[draw(you(), 4), discard(you(), 2)]))])
+            .wordings(&[Wording::of(0).joined(&[Join::Then])]),
     ],
 );

@@ -5,7 +5,7 @@
 //! When this creature enters, you gain 3 life. Then if you control a permanent with an oil counter
 //! on it, draw a card.
 // End of the generated card header.
-// Provisional (unread 53d35b57178e, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 43261c1da327, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -25,6 +25,6 @@ pub static CARD: CardDef = Printed::OilGorgerTroll
             ),
             &draw(you(), 1),
         ),
-    ]))
-    .joined(&[vellum_card::Join::StopThen])])
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::StopThen])])
     .card();

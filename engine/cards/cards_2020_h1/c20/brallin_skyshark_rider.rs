@@ -8,7 +8,7 @@
 //! opponent.
 //! {R}: Target Shark gains trample until end of turn.
 // End of the generated card header.
-// Provisional (unread 2f42a9571757, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 7fe93ca400ea, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -19,15 +19,13 @@ pub static CARD: CardDef = Printed::BrallinSkysharkRider
             target_player(),
             &partner_with_search("Shabraz, the Skyshark"),
         )),
-        Ability::triggered(&Trigger::discards(Players::You))
-            .joined(&[vellum_card::Join::And])
-            .effect(&sequence(&[
-                add_counters(this(), CounterKind::PlusOne, 1),
-                Effect::DealDamage {
-                    to: Recipients::Players(each_opponent()),
-                    amount: Amount::Fixed(1),
-                },
-            ])),
+        Ability::triggered(&Trigger::discards(Players::You)).effect(&sequence(&[
+            add_counters(this(), CounterKind::PlusOne, 1),
+            Effect::DealDamage {
+                to: Recipients::Players(each_opponent()),
+                amount: Amount::Fixed(1),
+            },
+        ])),
         Ability::activated(Cost::mana(mana("{R}")))
             .target(&TargetSpec::one(
                 TargetKind::Permanent,
@@ -39,4 +37,5 @@ pub static CARD: CardDef = Printed::BrallinSkysharkRider
                 Duration::EndOfTurn,
             )),
     ])
+    .wordings(&[Wording::of(2).joined(&[Join::And])])
     .card();

@@ -11,7 +11,7 @@
 //! Draw two cards, then discard two cards. (Then exile this card. You may cast the creature later
 //! from exile.)
 // End of the generated card header.
-// Provisional (unread d6f6236afe7f, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 8eb0b1506a51, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -25,8 +25,8 @@ pub static CARD: CardDef = card_with_shape(
                 &const { Trigger::casts(Players::You, mana_value_at_least(5)) },
             )
             .effect(&add_counters(this(), CounterKind::PlusOne, 1))]),
-        Printed::ScanTheClouds.abilities(&[Ability::spell()
-            .joined(&[vellum_card::Join::Then])
-            .effect(&sequence(&[draw(you(), 2), discard(you(), 2)]))]),
+        Printed::ScanTheClouds
+            .abilities(&[Ability::spell().effect(&sequence(&[draw(you(), 2), discard(you(), 2)]))])
+            .wordings(&[Wording::of(0).joined(&[Join::Then])]),
     ],
 );

@@ -5,7 +5,7 @@
 //! Attacking Elves you control have deathtouch.
 //! Whenever an Elf you control dies, each opponent loses 1 life and you gain 1 life.
 // End of the generated card header.
-// Provisional (unread c3cdccf57345, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 5745e44b7838, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
@@ -27,11 +27,10 @@ pub static CARD: CardDef = Printed::ElderfangVenom
             condition: None,
             modifications: &[Modification::AddKeywords(Keywords::DEATHTOUCH)],
         }),
-        Ability::triggered(&TRIGGER_0)
-            .joined(&[vellum_card::Join::And])
-            .effect(&sequence(&[
-                lose_life(each_opponent(), 1),
-                gain_life(you(), 1),
-            ])),
+        Ability::triggered(&TRIGGER_0).effect(&sequence(&[
+            lose_life(each_opponent(), 1),
+            gain_life(you(), 1),
+        ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

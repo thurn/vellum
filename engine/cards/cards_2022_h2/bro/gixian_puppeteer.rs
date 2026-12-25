@@ -6,18 +6,16 @@
 //! When this creature dies, return another target creature card with mana value 3 or less from your
 //! graveyard to the battlefield.
 // End of the generated card header.
-// Provisional (unread 5dc140271ae6, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 6193ee95481d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::GixianPuppeteer
     .abilities(&[
-        Ability::triggered(&const { Trigger::draws_nth(Players::You, 2) })
-            .joined(&[vellum_card::Join::And])
-            .effect(&sequence(&[
-                lose_life(each_opponent(), 2),
-                gain_life(you(), 2),
-            ])),
+        Ability::triggered(&const { Trigger::draws_nth(Players::You, 2) }).effect(&sequence(&[
+            lose_life(each_opponent(), 2),
+            gain_life(you(), 2),
+        ])),
         Ability::triggered(&Trigger::DIES)
             .target(
                 &TargetSpec::one(
@@ -32,4 +30,5 @@ pub static CARD: CardDef = Printed::GixianPuppeteer
             )
             .effect(&return_to_battlefield(target())),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

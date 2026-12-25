@@ -123,10 +123,6 @@ WORDINGS: re.Pattern[str] = re.compile(
 )
 
 
-# The marks that worded an ability in card files written before `Face::wordings`.
-OLDER_MARKS: re.Pattern[str] = re.compile(r"\.says_you\(\)|\.joined\(&\[[^\]]*\],?\)")
-
-
 def same_but_for_wordings(one: str, other: str) -> bool:
     """Whether two card files' definitions differ only in the marks that word them and in how they
     are laid out. The marks change only the text, which the `card-text` check reads, so a draft
@@ -134,7 +130,6 @@ def same_but_for_wordings(one: str, other: str) -> bool:
 
     def bare(code: str) -> str:
         code = WORDINGS.sub("", re.sub(r"\s+", "", code))
-        code = OLDER_MARKS.sub("", code)
         return re.sub(r",(?=[)\]}])", "", code)
 
     return bare(one) == bare(other)

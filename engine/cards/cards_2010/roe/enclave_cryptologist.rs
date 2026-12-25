@@ -10,7 +10,7 @@
 //! 0/1
 //! {T}: Draw a card.
 // End of the generated card header.
-// Provisional (unread f5b6d0963c74, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 2d9acd360369, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -20,8 +20,7 @@ pub static CARD: CardDef = Printed::EnclaveCryptologist
         Ability::static_ability(&LayerSpec::leveled::<1, 2>(&[
             Modification::SetBasePt(&Amount::Fixed(0), &Amount::Fixed(1)),
             Modification::grant(0),
-        ]))
-        .joined(&[vellum_card::Join::Then]),
+        ])),
         Ability::static_ability(&LayerSpec::leveled_from::<3>(&[
             Modification::SetBasePt(&Amount::Fixed(0), &Amount::Fixed(1)),
             Modification::grant(1),
@@ -31,4 +30,5 @@ pub static CARD: CardDef = Printed::EnclaveCryptologist
         Ability::activated(Cost::TAP).effect(&sequence(&[draw(you(), 1), discard(you(), 1)])),
         Ability::activated(Cost::TAP).effect(&draw(you(), 1)),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Then])])
     .card();

@@ -4,14 +4,13 @@
 //!
 //! Death Grasp deals X damage to any target. You gain X life.
 // End of the generated card header.
-// Provisional (unread 4b653988f90a, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 2be73becc17f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;
 
 pub static CARD: CardDef = Printed::DeathGrasp
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Stop])
         .target(&TargetSpec::any_target())
         .effect(&sequence(&[
             Effect::DealDamage {
@@ -23,4 +22,5 @@ pub static CARD: CardDef = Printed::DeathGrasp
                 amount: Amount::X,
             },
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card();

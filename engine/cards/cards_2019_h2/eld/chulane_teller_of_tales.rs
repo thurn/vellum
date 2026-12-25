@@ -7,7 +7,7 @@
 //! onto the battlefield.
 //! {3}, {T}: Return target creature you control to its owner's hand.
 // End of the generated card header.
-// Provisional (unread 908206f6d86b, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 8d2ec5af0d64, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,7 +18,6 @@ pub static CARD: CardDef = Printed::ChulaneTellerOfTales
             Players::You,
             Filter::Types(Types::CREATURE),
         ))
-        .joined(&[vellum_card::Join::Then])
         .effect(&sequence(&[
             draw(you(), 1),
             sequence(&[
@@ -39,4 +38,5 @@ pub static CARD: CardDef = Printed::ChulaneTellerOfTales
             ))
             .effect(&return_to_hand(target())),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

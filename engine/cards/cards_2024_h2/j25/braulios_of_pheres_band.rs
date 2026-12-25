@@ -6,7 +6,7 @@
 //! Whenever Braulios attacks, draw a card, then you may put a land card from your hand onto the
 //! battlefield.
 // End of the generated card header.
-// Provisional (unread 1debe84ec509, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread b2d701e341b5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -38,7 +38,7 @@ pub static CARD: CardDef = Printed::BrauliosOfPheresBand
                 ),
                 put_onto_battlefield(&onto_battlefield(those())),
             ]),
-        ]))
-        .joined(&[vellum_card::Join::Then]),
+        ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Then])])
     .card();

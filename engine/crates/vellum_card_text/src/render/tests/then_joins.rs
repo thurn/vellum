@@ -93,20 +93,6 @@ fn a_card_records_that_it_joins_with_and_and_names_you() {
     );
 }
 
-/// A card file written before `Wording` keeps its marks on the ability.
-#[test]
-fn an_older_card_file_records_its_joins_on_the_ability() {
-    static SEQ: Effect = sequence(&[draw(you(), 1), lose_life(you(), 1)]);
-    let ability = Ability::spell()
-        .effect(&SEQ)
-        .joined(&[Join::And])
-        .says_you();
-    assert_eq!(
-        render_ability(&ability),
-        "You draw a card and you lose 1 life."
-    );
-}
-
 /// An ability records as many joins as its text has.
 #[test]
 fn a_card_records_more_than_two_joins() {

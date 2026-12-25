@@ -6,7 +6,7 @@
 //! gain 1 life.
 //! {T}, Sacrifice another black creature: Draw a card.
 // End of the generated card header.
-// Provisional (unread 61c52c5d19be, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread d6ae6e6f6ebb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
@@ -20,12 +20,10 @@ const TRIGGER_0: Trigger = Trigger::of(
 
 pub static CARD: CardDef = Printed::AyaraFirstOfLocthwain
     .abilities(&[
-        Ability::triggered(&TRIGGER_0)
-            .joined(&[vellum_card::Join::And])
-            .effect(&sequence(&[
-                lose_life(each_opponent(), 1),
-                gain_life(you(), 1),
-            ])),
+        Ability::triggered(&TRIGGER_0).effect(&sequence(&[
+            lose_life(each_opponent(), 1),
+            gain_life(you(), 1),
+        ])),
         Ability::activated(Cost::of_parts(&[
             CostPart::TAP,
             CostPart::sacrifice_another(Filter::All(&[
@@ -35,4 +33,5 @@ pub static CARD: CardDef = Printed::AyaraFirstOfLocthwain
         ]))
         .effect(&draw(you(), 1)),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

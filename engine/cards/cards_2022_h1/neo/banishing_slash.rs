@@ -5,7 +5,7 @@
 //! Destroy up to one target artifact, enchantment, or tapped creature. Then if you control an
 //! artifact and an enchantment, create a 2/2 white Samurai creature token with vigilance.
 // End of the generated card header.
-// Provisional (unread 6d3a8b2a94e7, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread f480cc9315be, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Banishing Slash
@@ -13,7 +13,6 @@ static SAMURAI: CardDef = Token::SamuraiToken.keywords(Keywords::VIGILANCE).card
 
 pub static CARD: CardDef = Printed::BanishingSlash
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::StopThen])
         .target(&TargetSpec::up_to_one(
             TargetKind::Permanent,
             Filter::AnyOf(&[
@@ -48,5 +47,6 @@ pub static CARD: CardDef = Printed::BanishingSlash
                 &create_tokens(you(), &SAMURAI, 1),
             ),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::StopThen])])
     .card()
     .creating(&[&SAMURAI]);

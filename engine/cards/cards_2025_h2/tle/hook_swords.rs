@@ -7,7 +7,7 @@
 //! During your turn, equipped creature gets +1/+1 and has first strike.
 //! Equip {3}
 // End of the generated card header.
-// Provisional (unread fab345bed231, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 5acd8a4f69eb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Hook Swords
@@ -18,8 +18,7 @@ pub static CARD: CardDef = Printed::HookSwords
         when_enters(&sequence(&[
             create_tokens(you(), &ALLY, 1),
             attach(this(), those()),
-        ]))
-        .joined(&[vellum_card::Join::Then]),
+        ])),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
             condition: Some(Condition::TurnOf(Players::You)),
@@ -30,5 +29,6 @@ pub static CARD: CardDef = Printed::HookSwords
         }),
         Ability::equip(mana("{3}")),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card()
     .creating(&[&ALLY]);

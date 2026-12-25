@@ -8,14 +8,13 @@
 //! turn. If five or more mana was spent to cast that spell, this creature gets +2/+2 until end of
 //! turn instead.
 // End of the generated card header.
-// Provisional (unread e9a930f4cb52, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 89109f4ab52f, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DelugeVirtuoso
     .abilities(&[
         Ability::triggered(&Trigger::ENTERS)
-            .joined(&[vellum_card::Join::And])
             .target(&TargetSpec::one(
                 TargetKind::Permanent,
                 Filter::All(&[
@@ -37,5 +36,6 @@ pub static CARD: CardDef = Printed::DelugeVirtuoso
             &modify(this(), &[Modification::ModifyPt(1, 1)], Duration::EndOfTurn),
         )),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .flavor_words(&[FlavorWord::new(1, "Opus")])
     .card();

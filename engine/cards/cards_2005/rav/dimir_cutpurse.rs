@@ -5,15 +5,14 @@
 //! Whenever this creature deals combat damage to a player, that player discards a card and you draw
 //! a card.
 // End of the generated card header.
-// Provisional (unread 7c1bc2208327, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 9b6a2ceeaa7b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DimirCutpurse
     .abilities(&[
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
-            .says_you()
-            .joined(&[vellum_card::Join::And])
             .effect(&sequence(&[discard(that_player(), 1), draw(you(), 1)])),
     ])
+    .wordings(&[Wording::of(0).says_you().joined(&[Join::And])])
     .card();

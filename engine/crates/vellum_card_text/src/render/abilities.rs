@@ -64,7 +64,6 @@ impl Ctx {
             &mut self.wording,
             (self.recorded.take()).or_else(|| self.face?.wording_of(ability)),
         );
-        let marked = self.marked.replace(*ability);
         let named = self.named_objects.take();
         let written = std::mem::take(&mut self.joins_written);
         self.instead = self.instead_place(ability);
@@ -77,7 +76,6 @@ impl Ctx {
         let text = self.apply_designation(ability, text);
         let text = self.reworded(text);
         self.named_objects.replace(named);
-        self.marked = marked;
         (self.wording, self.joins_written) = (wording, written);
         if let Some(this) = this {
             (self.this, self.in_graveyard) = (this, false);

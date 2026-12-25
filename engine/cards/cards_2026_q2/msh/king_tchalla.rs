@@ -14,7 +14,7 @@
 //! Prevent all damage that would be dealt to Black Panther.
 //! Whenever Black Panther deals combat damage to a player, draw a card.
 // End of the generated card header.
-// Provisional (unread 4f8a0616919d, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread ad13844ea866, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Replaced;
@@ -23,14 +23,16 @@ pub static CARD: CardDef = card_with_shape(
     Card::KingTchalla,
     PrintedShape::KingTchalla,
     &[
-        Printed::KingTchalla.keywords(Keywords::FLASH).abilities(&[
-            Ability::triggered(&const { Trigger::draws_nth(each_player(), 2) })
-                .says_you()
-                .effect(&draw(you(), 1)),
-            Ability::activated(Cost::mana(mana("{4}{W}{U}")))
-                .as_a_sorcery()
-                .effect(&transform(this())),
-        ]),
+        Printed::KingTchalla
+            .keywords(Keywords::FLASH)
+            .abilities(&[
+                Ability::triggered(&const { Trigger::draws_nth(each_player(), 2) })
+                    .effect(&draw(you(), 1)),
+                Ability::activated(Cost::mana(mana("{4}{W}{U}")))
+                    .as_a_sorcery()
+                    .effect(&transform(this())),
+            ])
+            .wordings(&[Wording::of(0).says_you()]),
         Printed::BlackPantherHopeEnduring
             .keywords(Keywords::DOUBLE_STRIKE.union(Keywords::FLASH))
             .abilities(&[

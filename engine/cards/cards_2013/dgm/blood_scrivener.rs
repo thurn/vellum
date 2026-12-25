@@ -5,7 +5,7 @@
 //! If you would draw a card while you have no cards in hand, instead you draw two cards and you
 //! lose 1 life.
 // End of the generated card header.
-// Provisional (unread 94d6ffe873fa, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 940c33efe00a, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -16,7 +16,6 @@ pub static CARD: CardDef = Printed::BloodScrivener
             Comparison::Equal,
             Amount::Fixed(0),
         ))
-        .says_you()
-        .joined(&[vellum_card::Join::And])
         .effect(&sequence(&[draw(you(), 2), lose_life(you(), 1)]))])
+    .wordings(&[Wording::of(0).says_you().joined(&[Join::And])])
     .card();

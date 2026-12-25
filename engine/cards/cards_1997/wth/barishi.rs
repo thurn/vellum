@@ -5,18 +5,17 @@
 //! When this creature dies, exile it, then shuffle all creature cards from your graveyard into your
 //! library.
 // End of the generated card header.
-// Provisional (unread f24d51593a3b, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 6a0db12c2e41, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Barishi
-    .abilities(&[Ability::triggered(&Trigger::DIES)
-        .joined(&[vellum_card::Join::Then])
-        .effect(&sequence(&[
-            exile(Objects::TriggeredOnIn(Zone::Graveyard)),
-            shuffle_into(
-                you(),
-                cards_in(Zone::Graveyard, &you(), Filter::Types(Types::CREATURE)),
-            ),
-        ]))])
+    .abilities(&[Ability::triggered(&Trigger::DIES).effect(&sequence(&[
+        exile(Objects::TriggeredOnIn(Zone::Graveyard)),
+        shuffle_into(
+            you(),
+            cards_in(Zone::Graveyard, &you(), Filter::Types(Types::CREATURE)),
+        ),
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

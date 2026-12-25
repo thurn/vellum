@@ -12,10 +12,7 @@ impl Ctx {
         // A card that lists the instructions that name "you" means those after "if you do"
         // too.
         let listed = (self.wording).is_some_and(|wording| wording.names_you_at(self.joins_written));
-        listed
-            || !self.after_if_you_do
-                && (self.wording.is_some_and(|wording| wording.names_you())
-                    || self.marked.is_some_and(|ability| ability.names_you()))
+        listed || !self.after_if_you_do && self.wording.is_some_and(|wording| wording.names_you())
     }
 
     /// Whether the card's text leaves a join to the renderer or makes it with "and", so that
@@ -26,10 +23,9 @@ impl Ctx {
             .is_none_or(|next| next == Join::And)
     }
 
-    /// How the card's text makes the join at `n`, as its face or its ability records it.
+    /// How the card's text makes the join at `n`, as its face records it.
     fn recorded_join(&self, n: usize) -> Option<Join> {
-        (self.wording.and_then(|wording| wording.join(n)))
-            .or_else(|| self.marked.and_then(|ability| ability.join(n)))
+        self.wording.and_then(|wording| wording.join(n))
     }
 
     /// How the card's text makes the next join, counted in the order the text says them.

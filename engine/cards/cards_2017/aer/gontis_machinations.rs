@@ -7,7 +7,7 @@
 //! Pay {E}{E}, Sacrifice this enchantment: Each opponent loses 3 life. You gain life equal to the
 //! life lost this way.
 // End of the generated card header.
-// Provisional (unread 93c1937288f6, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread e78b60b6f09c, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -20,7 +20,6 @@ pub static CARD: CardDef = Printed::GontisMachinations
             CostPart::PayCounters(CounterKind::Energy, 2),
             CostPart::SACRIFICE,
         ]))
-        .joined(&[vellum_card::Join::Stop])
         .effect(&sequence(&[
             lose_life(each_opponent(), 3),
             Effect::GainLife {
@@ -29,4 +28,5 @@ pub static CARD: CardDef = Printed::GontisMachinations
             },
         ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Stop])])
     .card();

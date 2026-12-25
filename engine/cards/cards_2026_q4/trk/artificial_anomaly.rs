@@ -6,7 +6,7 @@
 //! {3}{B}, {T}, Sacrifice this land: Each opponent loses 2 life and you gain 2 life. Create a
 //! tapped Planet land token named New Planet with "{T}: Add one mana of any color."
 // End of the generated card header.
-// Provisional (unread 6b32da75f60c, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 11020587a5e1, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Artificial Anomaly
@@ -21,12 +21,12 @@ pub static CARD: CardDef = Printed::ArtificialAnomaly
             mana("{3}{B}"),
             &[CostPart::TAP, CostPart::SACRIFICE],
         ))
-        .joined(&[vellum_card::Join::And, vellum_card::Join::Stop])
         .effect(&sequence(&[
             lose_life(each_opponent(), 2),
             gain_life(you(), 2),
             create_tapped_tokens(you(), &NEW_PLANET, 1),
         ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And, Join::Stop])])
     .card()
     .creating(&[&NEW_PLANET]);

@@ -9,7 +9,7 @@
 //! don't control an Army, create a 0/0 black Goblin Army creature token first.)
 //! III, IV — Target opponent loses 1 life and you gain 1 life.
 // End of the generated card header.
-// Provisional (unread 634109869832, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread ba26bf1dbf00, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -28,12 +28,12 @@ pub static CARD: CardDef = Printed::DownDownToGoblinTown
             ])),
         Ability::chapter(2).effect(&amass(crate::tokens::GOBLINS, 1)),
         Ability::chapters::<3, 4>()
-            .joined(&[vellum_card::Join::And])
             .target(&TargetSpec::opponent())
             .effect(&sequence(&[
                 lose_life(target_player(), 1),
                 gain_life(you(), 1),
             ])),
     ])
+    .wordings(&[Wording::of(2).joined(&[Join::And])])
     .card()
     .creating(&[&crate::tokens::GOBLIN_ARMY]);

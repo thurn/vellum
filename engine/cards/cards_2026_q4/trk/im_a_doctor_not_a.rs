@@ -5,13 +5,12 @@
 //! Put a +1/+1 counter on target creature you control. Untap it. Until end of turn, it gets +1/+1
 //! and becomes a Doctor. (It loses all other creature types.)
 // End of the generated card header.
-// Provisional (unread 21dc990f867e, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 0669e73da05b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ImADoctorNotA
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Stop])
         .target(&TargetSpec::one(
             TargetKind::Permanent,
             Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
@@ -28,4 +27,5 @@ pub static CARD: CardDef = Printed::ImADoctorNotA
                 Duration::EndOfTurn,
             ),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card();

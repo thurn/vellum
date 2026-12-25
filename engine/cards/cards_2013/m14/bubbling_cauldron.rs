@@ -6,7 +6,7 @@
 //! {1}, {T}, Sacrifice a creature named Festering Newt: Each opponent loses 4 life. You gain life
 //! equal to the life lost this way.
 // End of the generated card header.
-// Provisional (unread d6e2d4180ddf, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 4befd71351d9, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -30,7 +30,6 @@ pub static CARD: CardDef = Printed::BubblingCauldron
                 ])),
             ],
         ))
-        .joined(&[vellum_card::Join::Stop])
         .effect(&sequence(&[
             lose_life(each_opponent(), 4),
             Effect::GainLife {
@@ -39,4 +38,5 @@ pub static CARD: CardDef = Printed::BubblingCauldron
             },
         ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Stop])])
     .card();

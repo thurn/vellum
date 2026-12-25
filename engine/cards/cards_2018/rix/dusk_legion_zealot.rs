@@ -4,14 +4,14 @@
 //!
 //! When this creature enters, you draw a card and you lose 1 life.
 // End of the generated card header.
-// Provisional (unread bef853f0a2f4, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread b7c9afc373fb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DuskLegionZealot
-    .abilities(&[
-        when_enters(&sequence(&[draw(you(), 1), lose_life(you(), 1)]))
-            .says_you()
-            .joined(&[vellum_card::Join::And]),
-    ])
+    .abilities(&[when_enters(&sequence(&[
+        draw(you(), 1),
+        lose_life(you(), 1),
+    ]))])
+    .wordings(&[Wording::of(0).says_you().joined(&[Join::And])])
     .card();

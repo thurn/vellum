@@ -4,7 +4,7 @@
 //!
 //! Whenever a creature you control dies, you draw a card and you lose 1 life.
 // End of the generated card header.
-// Provisional (unread 1ebd9e03a9b3, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 91825c809c45, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
@@ -16,8 +16,8 @@ const TRIGGER_0: Trigger = Trigger::of(
 );
 
 pub static CARD: CardDef = Printed::DarkProphecy
-    .abilities(&[Ability::triggered(&TRIGGER_0)
-        .says_you()
-        .joined(&[vellum_card::Join::And])
-        .effect(&sequence(&[draw(you(), 1), lose_life(you(), 1)]))])
+    .abilities(&[
+        Ability::triggered(&TRIGGER_0).effect(&sequence(&[draw(you(), 1), lose_life(you(), 1)]))
+    ])
+    .wordings(&[Wording::of(0).says_you().joined(&[Join::And])])
     .card();

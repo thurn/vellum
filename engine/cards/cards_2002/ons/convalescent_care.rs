@@ -4,7 +4,7 @@
 //!
 //! At the beginning of your upkeep, if you have 5 or less life, you gain 3 life and draw a card.
 // End of the generated card header.
-// Provisional (unread 86a341e0b9b8, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 6a7c10f599d2, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::ConvalescentCare
                 Comparison::AtMost,
                 Amount::Fixed(5),
             ))
-            .joined(&[vellum_card::Join::And])
             .effect(&sequence(&[gain_life(you(), 3), draw(you(), 1)])),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();
