@@ -179,6 +179,49 @@ def test_the_request_still_streaming_waits_for_the_stop(
     assert [r["request"] for r in hub.posted("/usage")[1]["requests"]] == ["req_3"]  # type: ignore[index]
 
 
+def test_subagent_requests_are_posted_once(session: Session, hub: FakeHub) -> None:
+    def reply(request: str, output: int) -> str:
+        event = {
+            "type": "assistant",
+            "isSidechain": True,
+            "requestId": request,
+            "timestamp": "2026-12-01T10:01:00.000Z",
+            "message": {
+                "model": "claude-haiku-5-5",
+                "usage": {"input_tokens": 1, "output_tokens": output},
+                "content": [],
+            },
+        }
+        return json.dumps(event) + "\n"
+
+    def posted() -> list[tuple[str, int]]:
+        return [
+            (request["request"], request["output_tokens"])
+            for usage in hub.posted("/usage")
+            for request in usage["requests"]  # type: ignore[attr-defined]
+            if request["model"] == "claude-haiku-5-5"
+        ]
+
+    directory = session.projects / SESSION / "subagents"
+    directory.mkdir(parents=True)
+    agent = directory / "agent-a.jsonl"
+    # Written once per content block, so the last request may still be streaming.
+    # A fork's transcript may also hold a request of the session's own, `req_1`.
+    lines = [("req_1", 20), ("sub_1", 3), ("sub_1", 5), ("sub_2", 7)]
+    agent.write_text("".join(reply(*line) for line in lines))
+    session.call()
+    session.call()
+    assert posted() == [("subagent:sub_1", 5)]
+    session.call("Stop")
+    session.call("Stop")
+    assert posted() == [("subagent:sub_1", 5), ("subagent:sub_2", 7)]
+    with agent.open("a") as more:
+        more.write(reply("sub_3", 9))
+    session.call("Stop")
+    assert posted()[2:] == [("subagent:sub_3", 9)]
+    assert len(hub.posted("/digest")) == 1
+
+
 def test_a_failed_post_is_retried_from_where_it_stopped(
     session: Session, hub: FakeHub
 ) -> None:

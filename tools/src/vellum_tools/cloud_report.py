@@ -11,7 +11,9 @@ token:
 
 - new digest lines, in the shape `ignite_core::cli::digest::claude` produces, to
   `POST /cloud/v1/digest`;
-- the token use of each model request not posted before, to `POST /cloud/v1/usage`;
+- the token use of each model request not posted before, to `POST /cloud/v1/usage`, the
+  subagents' requests included. Claude Code writes each subagent's transcript beside the
+  session's, under `<session>/subagents/`, and those are read for their usage only;
 - on the first `Stop` after the session ran `ignite land`, `ignite release` or `ignite close`,
   and on each later `Stop` that follows new model requests, the whole transcript, to
   `PUT /cloud/v1/transcript`. The hub keeps the longest one it was sent. A session often works on
@@ -73,6 +75,10 @@ TOOL_RESULT_CHARS: int = 400
 # long backlog stays within the listener's body limit.
 LINES_PER_SLICE: int = 100
 MAX_USAGE_PER_POST: int = 200
+
+# Starts the id of a subagent's request, which tells it apart from the session's own: the
+# transcript the session uploads does not hold it.
+SUBAGENT_REQUEST_PREFIX: str = "subagent:"
 
 ENDING_COMMAND: re.Pattern[str] = re.compile(r"\bignite\s+(?:land|release|close)\b")
 
@@ -174,6 +180,7 @@ def load_state(path: Path) -> dict[str, object]:
         "entries": 0,
         "calls": {},
         "usage": [],
+        "subagents_read": {},
         "transcript_requests": 0,
         "setup_diagnostic": False,
     }
@@ -372,6 +379,33 @@ def usage_of(lines: list[str]) -> tuple[list[dict[str, object]], str | None]:
         }
         last = identifier
     return list(requests.values()), last
+
+
+def subagent_usage(
+    transcript: Path, read: Mapping[str, int], ending: bool
+) -> tuple[list[dict[str, object]], dict[str, int]]:
+    """The requests of the session's subagents that are over, and the size of each subagent
+    transcript that holds no other request.
+
+    `read` holds the sizes of an earlier call: a file that has not grown since then has nothing
+    new and is not read again.
+    """
+    ready: list[dict[str, object]] = []
+    finished: dict[str, int] = {}
+    directory = transcript.with_suffix("") / "subagents"
+    for path in sorted(directory.rglob("agent-*.jsonl")):
+        name = path.relative_to(directory).as_posix()
+        size = path.stat().st_size
+        if read.get(name) == size:
+            continue
+        requests, last = usage_of(whole_lines(path))
+        over = [r for r in requests if ending or r["request"] != last]
+        if len(over) == len(requests):
+            finished[name] = size
+        ready += [
+            {**r, "request": f"{SUBAGENT_REQUEST_PREFIX}{r['request']}"} for r in over
+        ]
+    return ready, finished
 
 
 def session_ended(lines: list[str]) -> bool:
@@ -583,15 +617,21 @@ def report(
     requests, last = usage_of(lines)
     posted = set(state["usage"])  # type: ignore[call-overload]
     # The last request may still be streaming, unless the turn is over.
-    ready = [
-        request
-        for request in requests
-        if request["request"] not in posted and (ending or request["request"] != last)
-    ][:MAX_USAGE_PER_POST]
-    if ready:
-        if not post_json(settings_, deadline, "/usage", {"requests": ready}):
+    over = [r for r in requests if ending or r["request"] != last]
+    read = dict(state["subagents_read"])  # type: ignore[call-overload]
+    theirs, finished = subagent_usage(transcript, read, ending)
+    # A subagent forked from the session may repeat one of the session's own requests.
+    own = {f"{SUBAGENT_REQUEST_PREFIX}{r['request']}" for r in requests}
+    ready = [r for r in over + theirs if r["request"] not in posted | own]
+    for start in range(0, len(ready), MAX_USAGE_PER_POST):
+        piece = ready[start : start + MAX_USAGE_PER_POST]
+        if not post_json(settings_, deadline, "/usage", {"requests": piece}):
             return
-        state["usage"] = sorted(posted | {str(request["request"]) for request in ready})
+        posted |= {str(r["request"]) for r in piece}
+        state["usage"] = sorted(posted)
+        save()
+    if finished:
+        state["subagents_read"] = read | finished
         save()
 
     sent = int(state["transcript_requests"])  # type: ignore[call-overload]
