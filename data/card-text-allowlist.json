@@ -447,12 +447,11 @@
   },
   "Come Back Wrong": {
     "reason": "wording",
-    "note": "\"The creature cards among it\" are those that the destroy put into a graveyard this way.",
-    "missing": [
-      "graveyard"
-    ],
+    "note": "\"The creature cards among it\" are those that the destroy put into a graveyard this way, and \"that card\" is the one returned.",
+    "missing": [],
     "extra": [
-      "among"
+      "among",
+      "battlefield"
     ]
   },
   "Fear of Immobility": {
@@ -863,7 +862,8 @@
     "reason": "wording",
     "note": "\"If it was a creature card\" asks about the one card the ability just exiled, which is what \"if a creature card was exiled this way\" asks.",
     "missing": [
-      "exiled"
+      "exiled",
+      "was"
     ],
     "extra": []
   },
@@ -1007,8 +1007,10 @@
   },
   "Scavenger's Talent": {
     "reason": "wording",
-    "note": "A card from your own graveyard enters under your control anyway, so \"under your control\" adds nothing.",
-    "missing": [],
+    "note": "The renderer chooses a creature card in your graveyard and then returns it, which is the one instruction Oracle gives; it enters under your control either way.",
+    "missing": [
+      "battlefield"
+    ],
     "extra": [
       "control"
     ]
@@ -1363,13 +1365,6 @@
       "twice"
     ]
   },
-  "Thunderhead Gunner": {
-    "reason": "wording",
-    "note": "Both limits bind the same activated ability, so two sentences say what \"and\" says.",
-    "missing": [],
-    "extra": [],
-    "order": "discard, draw, activate -> discard, draw, activate, activate"
-  },
   "Mu Yanling": {
     "reason": "wording",
     "note": "The renderer leaves out \"You\" before \"take an extra turn\"; the extra turn still goes to the ability's controller.",
@@ -1443,8 +1438,10 @@
   },
   "Nadu, Winged Wisdom": {
     "reason": "wording",
-    "note": "\"Return it to the battlefield\" and \"return it to its owner's hand\" are \"put it onto the battlefield\" and \"put it into your hand\" of a card from your own library.",
-    "missing": [],
+    "note": "\"Return it to the battlefield under your control\" and \"return it to its owner's hand\" are \"put it onto the battlefield\" and \"put it into your hand\" of a card from your own library.",
+    "missing": [
+      "battlefield"
+    ],
     "extra": [
       "owner"
     ]
@@ -1495,9 +1492,12 @@
   },
   "Razorkin Needlehead": {
     "reason": "wording",
-    "note": "\"That player\" is the opponent who drew, which Oracle calls \"them\"; \"during your turn\" is said before the clause instead of after it.",
-    "missing": [],
+    "note": "\"As long as it's your turn\" is \"during your turn\", and \"that player\" is the opponent who drew, which Oracle calls \"them\".",
+    "missing": [
+      "during"
+    ],
     "extra": [
+      "long",
       "player"
     ]
   },
@@ -1791,5 +1791,46 @@
       "{t}"
     ],
     "order": " -> activate"
+  },
+  "Full Bore": {
+    "reason": "wording",
+    "note": "\"It\" is the target creature, and the two keywords are granted together in either order.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
+  },
+  "Harvester of Misery": {
+    "reason": "wording",
+    "note": "\"All other creatures\" and \"other creatures\" are the same creatures.",
+    "diff": [
+      "Harvester of Misery: whenever ~ enters , {+all+} other creatures get -2/-2 until end of turn ."
+    ]
+  },
+  "Overlord of the Hauntwoods": {
+    "reason": "wording",
+    "note": "A land token with no color named is colorless.",
+    "missing": [
+      "colorless"
+    ],
+    "extra": []
+  },
+  "Renet, Temporal Apprentice": {
+    "reason": "wording",
+    "note": "Returning all other nonland permanents returns each of them.",
+    "diff": [
+      "Renet, Temporal Apprentice: when ~ enters , return [-each-] {+all+} other nonland [-permanent-] {+permanents+} that entered this turn to its owner's hand ."
+    ]
+  },
+  "Unstoppable Slasher": {
+    "reason": "wording",
+    "note": "\"That player loses\" is \"they lose\" of the damaged player, and \"didn't have counters\" is \"had no counters\".",
+    "missing": [
+      "had",
+      "no"
+    ],
+    "extra": [
+      "not"
+    ]
   }
 }
