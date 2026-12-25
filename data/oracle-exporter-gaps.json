@@ -3070,5 +3070,11 @@
     "card": "Step Between Worlds",
     "scenario": "generated 5: take its special action, then cast it later from hand",
     "gap": "Forge's script ends the game before it answers yes to the may of the plotted spell, so the scenario cannot be driven to its end."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ajani Fells the Godsire",
+    "scenario": "generated 4: reach chapter 2 on the battlefield",
+    "gap": "XMage asks which creature gets the vigilance counter when only the new Cat Warrior can. Vellum takes it without asking, so the exporter has no answer to this extra choice."
   }
 ]
