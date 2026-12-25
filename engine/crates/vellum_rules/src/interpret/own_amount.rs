@@ -21,7 +21,7 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
             zone: zone @ (Zone::Library | Zone::Hand | Zone::Graveyard),
             filter: Filter::Whose(&Players::You),
         }) => {
-            let cards = s.zone(ZoneKey::Of(you, zone));
+            let cards = s.only_cards(s.zone(ZoneKey::Of(you, zone)));
             Some(vellum_kernel::Number::to_i64(s.count_objects(cards)))
         }
         Amount::X

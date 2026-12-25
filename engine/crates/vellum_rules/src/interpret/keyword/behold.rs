@@ -20,7 +20,7 @@ pub(in crate::interpret) fn candidates<L: Layout>(
     let permanents = state
         .in_zone(Zone::Battlefield)
         .filter(|slot| state.controller(slot) == you);
-    let hand = state.zone(ZoneKey::Of(you, Zone::Hand));
+    let hand = state.only_cards(state.zone(ZoneKey::Of(you, Zone::Hand)));
     run.scene().passing(permanents | hand, quality)
 }
 

@@ -36,7 +36,9 @@ pub(super) fn instruction<L: Layout>(
     let mut gained = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
         let lesson = outside::owns_outside(run, player, LESSON);
-        let hand = run.state().zone(ZoneKey::Of(player, Zone::Hand));
+        let hand = run
+            .state()
+            .only_cards(run.state().zone(ZoneKey::Of(player, Zone::Hand)));
         if !lesson && hand.is_empty() {
             continue;
         }

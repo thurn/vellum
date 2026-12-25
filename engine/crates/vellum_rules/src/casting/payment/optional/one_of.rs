@@ -49,7 +49,9 @@ fn able<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat, cost: &Cost) -> Bitbo
     }
     let (game, resolution) = run.resolving();
     let words = resolution.words(game);
-    let hand = game.state.zone(ZoneKey::Of(player, Zone::Hand));
+    let hand = game
+        .state
+        .only_cards(game.state.zone(ZoneKey::Of(player, Zone::Hand)));
     (chosen.filter).select(game.state, game.table, hand, player, &words)
 }
 

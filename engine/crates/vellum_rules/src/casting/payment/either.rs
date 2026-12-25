@@ -39,7 +39,9 @@ fn choose_either<L: Layout>(
     prompt: Prompt,
 ) -> Result<Option<L::Slot>, Stop> {
     let (game, resolution) = run.resolving();
-    let hand = game.state.zone(ZoneKey::Of(player, Zone::Hand));
+    let hand = game
+        .state
+        .only_cards(game.state.zone(ZoneKey::Of(player, Zone::Hand)));
     let controlled = game
         .state
         .in_zone(Zone::Battlefield)

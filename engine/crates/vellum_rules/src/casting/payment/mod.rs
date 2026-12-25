@@ -458,7 +458,10 @@ fn choose_unless_discards<L: Layout>(
 ) -> Result<Option<L::Slot>, Stop> {
     let instead_of = discards_of(run, effect, player)?;
     let (game, resolution) = run.resolving();
-    let hand = game.state.zone(ZoneKey::Of(player, Zone::Hand)) & !chosen;
+    let hand = game
+        .state
+        .only_cards(game.state.zone(ZoneKey::Of(player, Zone::Hand)))
+        & !chosen;
     if instead_of.is_some_and(|cards| cards > 0) && hand.count() == 1 {
         return Ok(None);
     }
@@ -487,7 +490,9 @@ fn unless_discards_at_random<L: Layout>(
     n: u8,
 ) -> Result<bool, Stop> {
     let (game, resolution) = run.resolving();
-    let hand = game.state.zone(ZoneKey::Of(player, Zone::Hand));
+    let hand = game
+        .state
+        .only_cards(game.state.zone(ZoneKey::Of(player, Zone::Hand)));
     let prompt = Prompt::new(Purpose::UnlessDiscardsAtRandom).count(u16::from(n));
     if hand.count() < u32::from(n)
         || !choices::yes_no(game, resolution, player, prompt, Bitboard::EMPTY)?

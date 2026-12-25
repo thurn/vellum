@@ -133,7 +133,9 @@ pub fn put_back<L: Layout>(
     player: Seat,
     n: u32,
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    let hand = game.state.zone(ZoneKey::Of(player, Zone::Hand));
+    let hand = game
+        .state
+        .only_cards(game.state.zone(ZoneKey::Of(player, Zone::Hand)));
     let mut put = Bitboard::EMPTY;
     let mut order: L::Queue<L::Slot, 64> = Default::default();
     let limit = n.min(hand.count());
@@ -165,7 +167,9 @@ fn put_any_on_bottom<L: Layout>(
     resolution: &mut Resolution<'_, L>,
     player: Seat,
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    let mut left = game.state.zone(ZoneKey::Of(player, Zone::Hand));
+    let mut left = game
+        .state
+        .only_cards(game.state.zone(ZoneKey::Of(player, Zone::Hand)));
     let prompt = Prompt::new(Purpose::PutBack)
         .places(prompt::Place::Bottom, prompt::Place::None)
         .part(Part::First);

@@ -783,7 +783,7 @@ pub(crate) fn discard_hand<L: Layout>(
     sink: &mut Sink<L>,
     player: Seat,
 ) -> Result<(), Full> {
-    let hand = s.zone(ZoneKey::Of(player, Zone::Hand));
+    let hand = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Hand)));
     if hand.is_empty() {
         return Ok(());
     }

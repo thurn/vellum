@@ -100,7 +100,8 @@ pub fn discard_cards<L: Layout>(
         // Moving each card as it is picked comes to the same as moving them together: nothing
         // acts between the picks, and no card that is discarded changes the next pick.
         for remaining in (1..=n).rev() {
-            let hand = game.state.zone(ZoneKey::Of(player, Zone::Hand));
+            // A token returned to the hand is no card to discard.
+            let hand = game.state.cards_in(player, Hand).slots();
             if hand.is_empty() {
                 break;
             }
@@ -224,7 +225,7 @@ pub(crate) fn optional_one<L: Layout>(
     player: Seat,
 ) -> Result<Outcome<L>, Stop> {
     let (game, resolution) = run.resolving();
-    let hand = game.state.zone(ZoneKey::Of(player, Zone::Hand));
+    let hand = game.state.cards_in(player, Hand).slots();
     let prompt = Prompt::new(Purpose::Discard).most(1);
     let Some(slot) = choices::may_pick(game, resolution, player, hand, prompt)? else {
         return Ok(Outcome::NOTHING);

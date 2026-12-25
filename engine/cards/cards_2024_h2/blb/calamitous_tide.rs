@@ -22,5 +22,26 @@ pub static CARD: CardDef = Printed::CalamitousTide
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const TIDE: &str = Card::CalamitousTide;
+    const SPIRIT: &str = "Spirit Token";
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The returned token is in its owner's hand until the spell has resolved, and is no
+        // card to discard, so only the two drawn cards are offered.
+        Scenario::new("Calamitous Tide offers no returned token to discard")
+            // Spiritual Visit declares the Spirit Token.
+            .interaction(&[Card::SpiritualVisit])
+            .battlefield(P0, &[Card::Island; 6])
+            .permanents(P0, &[Permanent::token(SPIRIT)])
+            .hand(P0, &[TIDE])
+            .library(P0, &[Card::GrizzlyBears, Card::Mountain])
+            .actions(&[
+                ME.casts(TIDE),
+                ME.targets(SPIRIT),
+                Resolve,
+                ME.deciding(DecisionKind::ChooseObject, 2),
+                ME.picks(Card::Mountain),
+                ME.has(Zone::Hand, Card::GrizzlyBears, 1),
+            ]),
+    ];
 }
