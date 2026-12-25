@@ -8,7 +8,7 @@ use crate::decision::Opt;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
-use crate::mana::{self, Made};
+use crate::mana::{self, Made, Paying};
 use crate::profile::Payment;
 use crate::resolution::Resolution;
 use crate::state::FirstColors;
@@ -29,6 +29,7 @@ pub(super) fn activate_resolving<L: Layout>(
     player: Seat,
     (slot, ability): (L::Slot, ObjectAbility),
     remaining: PaymentCost<L>,
+    paying: Paying<L>,
     keeps: Keeps<'_, L>,
 ) -> crate::card::Flow {
     let t = game.table;
@@ -36,7 +37,8 @@ pub(super) fn activate_resolving<L: Layout>(
     let greedy = payment == Payment::Greedy;
     let mut paid = Bitboard::EMPTY;
     let o = loop {
-        let ways = ways(game.state, t, player, slot, ability, paid, Bitboard::EMPTY);
+        let none = Bitboard::EMPTY;
+        let ways = ways(game.state, t, player, slot, ability, paid, none, paying);
         if let Some((o, n)) = evidence::collecting(&ways) {
             let options = evidence::options(game.state, t, player, o, n, paid, remaining, keeps)?;
             let option = if let Some(option) = evidence::forced(options.as_slice(), greedy) {

@@ -22,8 +22,8 @@ use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use super::{
-    Keeps, casting_keeps, choose_color, evidence, kinds, outcome_keeping, paid_whole,
-    paid_with_itself, simulate, ways,
+    Keeps, casting_keeps, casting_ways, choose_color, evidence, kinds, outcome_keeping, paid_whole,
+    simulate,
 };
 
 /// Whether outlet `o`, its cost taking the permanents in `paid`, the one in `next` and any
@@ -212,7 +212,7 @@ fn pick<L: Layout>(
     greedy: bool,
 ) -> Result<(), Full> {
     loop {
-        let ways = ways(s, t, c.player, slot, ability, paid, paid_with_itself(s, t));
+        let ways = casting_ways(s, t, &c, slot, ability, paid);
         if let Some((o, n)) = evidence::collecting(&ways) {
             let cost = payment.remaining();
             let options =

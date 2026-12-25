@@ -301,6 +301,12 @@ fn outcome_keeping<L: Layout>(
 /// The ways to pay the cost of the outlet that ability `ability` of the permanent in `slot` is,
 /// taking none of `exclude`: once an object is in `paid`, the one way that takes objects of its
 /// zone ([`crate::table::OutletCost::Forage`]).
+///
+/// `paying` is what the mana is for, which while an ability resolves is not the top of the stack
+/// ([CR 605.3a]: "whenever a rule or effect asks for a mana payment, even if it's in the middle
+/// of casting or resolving a spell or activating or resolving an ability").
+///
+/// [CR 605.3a]: https://yawgatog.com/resources/magic-rules/#R6053a
 fn ways<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -309,16 +315,30 @@ fn ways<L: Layout>(
     ability: ObjectAbility,
     paid: Bitboard<L::Slot>,
     exclude: Bitboard<L::Slot>,
+    paying: Paying<L>,
 ) -> Vec<Outlet<L>> {
     let zone = paid.min(|slot| slot).map(|one| s.object(one).zone());
-    // What the cost still has to move is no object of an outlet's either.
-    let paying = Paying::entry(s, t, top(s), false);
     let mut ways = mana::outlets_for(s, t, player, exclude, paying);
     ways.retain(|o| {
         (o.slot, o.ability) == (slot, ability) && zone.is_none_or(|zone| zone == o.chosen.zone)
     });
     assert!(!ways.is_empty(), "an outlet offered can be paid");
     ways
+}
+
+/// [`ways`] for the payment of the spell or ability being cast.
+fn casting_ways<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    paid: Bitboard<L::Slot>,
+) -> Vec<Outlet<L>> {
+    // What the cost still has to move is no object of an outlet's either.
+    let paying = Paying::entry(s, t, top(s), false);
+    let exclude = paid_with_itself(s, t);
+    ways(s, t, c.player, slot, ability, paid, exclude, paying)
 }
 
 /// The way that the objects in `paid` pay, all of them chosen; `None` while one is still to
@@ -477,7 +497,7 @@ fn choose_color<L: Layout>(
     payment: OutletPayment<L>,
     greedy: bool,
 ) -> Result<(), Full> {
-    let ways = ways(s, t, c.player, slot, ability, paid, paid_with_itself(s, t));
+    let ways = casting_ways(s, t, &c, slot, ability, paid);
     let o = paid_whole(&ways, paid, true).expect("every object chosen");
     loop {
         let cost = payment.remaining();
@@ -547,7 +567,7 @@ pub(super) fn outlet_decision<L: Layout>(
 ) -> Result<Decision<L>, Full> {
     let cost = payment.remaining();
     let (paid, first, ended) = (paid.slots(), paid.first, paid.ended);
-    let ways = ways(s, t, c.player, slot, ability, paid, paid_with_itself(s, t));
+    let ways = casting_ways(s, t, c, slot, ability, paid);
     let keeps = casting_keeps(t, c);
     let Some(o) = paid_whole(&ways, paid, ended) else {
         if let Some((o, n)) = evidence::collecting(&ways) {
@@ -613,7 +633,7 @@ pub(super) fn perform_outlet<L: Layout>(
     object: Option<L::Slot>,
 ) -> Result<(), Full> {
     let (paid, first, ended) = (paid.slots(), paid.first, paid.ended);
-    let ways = ways(s, t, c.player, slot, ability, paid, paid_with_itself(s, t));
+    let ways = casting_ways(s, t, &c, slot, ability, paid);
     let Some(o) = paid_whole(&ways, paid, ended) else {
         if evidence::collecting(&ways).is_some() && option == Some(Opt::Done) {
             return choose_color(
@@ -769,7 +789,8 @@ pub(super) fn pay_resolving<L: Layout>(
             && is_outlet(s, t, slot, ability)
         {
             let game = &mut *game;
-            activate_resolving(game, resolution, player, (slot, ability), remaining, &keeps)?;
+            let outlet = (slot, ability);
+            activate_resolving(game, resolution, player, outlet, remaining, paying, &keeps)?;
         } else {
             let owed = if payment == Payment::Manual {
                 remaining
