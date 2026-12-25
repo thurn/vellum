@@ -275,6 +275,7 @@ fn activations<L: Layout>(
             }
             let cost = a.cost();
             let taps_source = cost.does(CostAction::Tap);
+            let limited = s.activation_limit(t, ability, a) != crate::card::Limit::None;
             let sacrifices_source = a.consumes_permanent();
             // A cost that removes counters can be paid only while the source has that many (see
             // CR 118.3), and without {T} as often as it has them, within a limit: each activation is a permanent of its
@@ -282,7 +283,7 @@ fn activations<L: Layout>(
             if let Some((kind, each)) = removed_counter(a) {
                 let has = vellum_kernel::UnsignedNumber::to_u64(s.counters_of(slot, kind));
                 let mut n = has / u64::from(each);
-                if a.limit() != crate::card::Limit::None {
+                if limited {
                     n = n.min(1);
                 }
                 if n == 0 {
@@ -329,7 +330,7 @@ fn activations<L: Layout>(
             // costs life alone, and otherwise one for each symbol, or generic mana, of the cost
             // and each symbol of a price another ability asks once, as the others' mana could
             // have paid what its own does.
-            if bare && a.limit() == crate::card::Limit::None {
+            if bare && !limited {
                 let uses = if cost.mana.is_zero() {
                     let life = vellum_kernel::Number::to_i64(s.player(player).life());
                     life.max(0).unsigned_abs() / u64::from(activation.life.max(1))

@@ -503,6 +503,10 @@ fn activate_outlet_whole<L: Layout>(
         taken.insert(crate::zones::tokens::stack::split_one(s, sink, one)?);
     }
     let slot = permanent.slot();
+    // Priority marks the use as the activation begins, and a payment marks it here.
+    if !super::limits::used_up(s, t, slot, ability, printed) {
+        super::limits::mark_used(s, t, slot, ability, printed)?;
+    }
     let controller = s.controller(slot);
     let source = permanent.into();
     super::remembered::keep_source(s, t, permanent)?;

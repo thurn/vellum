@@ -22,6 +22,8 @@ impl Ctx {
             // "Whenever you activate an ability that targets a creature or player".
             let aimed = if let Subject::A(Filter::Targets { what, only }) = trigger.subject {
                 format!(" that targets {}", self.targeted_by_spell(*what, only))
+            } else if acts.has(Act::ActivatesAbility) {
+                " that isn't a mana ability".to_owned()
             } else {
                 String::new()
             };
@@ -61,13 +63,16 @@ pub(super) fn act_verb(acts: Acts) -> String {
 }
 
 /// What an act trigger's effect calls the object it records: the Vehicle or Mount a creature
-/// crewed or saddled ("that Vehicle", "that Mount"), the ability a player activated, or "it" for an act with no object.
-pub(super) fn act_object(acts: Acts) -> &'static str {
+/// crewed or saddled ("that Vehicle", "that Mount"), the ability a player activated, called "that
+/// ability" where the trigger says what it targets and "it" where it doesn't, or "it" for an act
+/// with no object.
+pub(super) fn act_object(acts: Acts, subject: Subject) -> &'static str {
+    let aimed = matches!(subject, Subject::A(Filter::Targets { .. }));
     match (acts.has(Act::Crews), acts.has(Act::Saddles)) {
         (true, false) => "that Vehicle",
         (false, true) => "that Mount",
         (true, true) => "that permanent",
-        (false, false) if acts.has(Act::ActivatesAbility) => "that ability",
+        (false, false) if aimed && acts.has(Act::ActivatesAbility) => "that ability",
         (false, false) => "it",
     }
 }
@@ -75,10 +80,11 @@ pub(super) fn act_object(acts: Acts) -> &'static str {
 /// Whose the object an act trigger records is: "that Vehicle's", "that Mount's", or "its";
 /// `None` when `trigger` is no act trigger.
 pub(super) fn act_possessive(trigger: Option<&Trigger>) -> Option<String> {
-    let TriggerEvent::Acts(acts) = trigger?.event else {
+    let trigger = trigger?;
+    let TriggerEvent::Acts(acts) = trigger.event else {
         return None;
     };
-    Some(match act_object(acts) {
+    Some(match act_object(acts, trigger.subject) {
         "it" => "its".to_owned(),
         object => format!("{object}'s"),
     })

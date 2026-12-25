@@ -72,6 +72,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::Historic
         | Filter::Targets { .. }
         | Filter::SharesCreatureTypeWithThis
+        | Filter::HasActivatedAbility
         | Filter::NoAbilities
         | Filter::Not(_)
         | Filter::AnyOf(_)

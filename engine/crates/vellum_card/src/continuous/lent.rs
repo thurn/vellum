@@ -53,11 +53,26 @@ pub enum Lends {
     ///
     /// [CR 201.5]: https://yawgatog.com/resources/magic-rules/#R2015
     ActivatedAndTriggered,
+    /// Every activated ability, as [`Lends::Activated`] says, each of which can be activated only
+    /// once each turn: Locus of Enlightenment's "has each activated ability of the exiled cards
+    /// used to craft it. You may activate each of those abilities only once each turn." Each
+    /// ability of each card is limited apart, two copies of one card too. The limit holds beside
+    /// one the ability has itself ([CR 602.5b]): "If an activated ability has a restriction on its
+    /// use (for example, “Activate only once each turn”), the restriction continues to apply to
+    /// that object even if its controller changes."
+    ///
+    /// [CR 602.5b]: https://yawgatog.com/resources/magic-rules/#R6025b
+    ActivatedOnceEachTurn,
 }
 
 impl Lends {
     /// Whether triggered abilities are lent too.
     pub const fn triggered(self) -> bool {
         matches!(self, Lends::ActivatedAndTriggered)
+    }
+
+    /// Whether each ability lent can be activated only once each turn.
+    pub const fn once_each_turn(self) -> bool {
+        matches!(self, Lends::ActivatedOnceEachTurn)
     }
 }

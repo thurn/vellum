@@ -13,7 +13,7 @@ use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::{Duration, Tracker};
 use crate::facade::zone::Place;
-use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Opt, Payment, Profile};
 use vellum_card::FaceIx;
 use vellum_kernel::mana_memory::Keeps;
 use vellum_kernel::memos::AbilityKey;
@@ -525,6 +525,28 @@ fn a_lent_exhaust_mana_ability_pays_once() {
     g.s.begin_turn(&g.t).unwrap();
     g.main(g.me);
     g.s.board().set_tapped(borrower, false);
+    g.s.empty_mana_pools(Keeps::default());
+    assert!(!offers(&mut g, only_if), "the exhaust mana ability is gone");
+}
+
+/// A player who pays by hand uses an exhaust mana ability up too (see CR 702.177a).
+#[test]
+fn an_exhaust_mana_ability_paid_with_by_hand_is_used_up() {
+    let profile = Profile {
+        payment: Payment::Manual,
+        ..Profile::EXACT
+    };
+    let mut g = Game::with(&CARDS, DECK, profile);
+    let exhauster = g.give(g.me, EXHAUSTER.name, Zone::Battlefield);
+    let only_if = g.give(g.me, ONLY_IF.name, Zone::Battlefield);
+    g.main(g.me);
+    g.pick(activate(only_if));
+    while g.current().kind != DecisionKind::Priority {
+        g.choose(Choice(0));
+    }
+    g.pass_both();
+    assert_eq!(life(&g), 21);
+    g.s.board().set_tapped(exhauster, false);
     g.s.empty_mana_pools(Keeps::default());
     assert!(!offers(&mut g, only_if), "the exhaust mana ability is gone");
 }

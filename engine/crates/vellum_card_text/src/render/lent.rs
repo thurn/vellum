@@ -10,8 +10,29 @@ impl Ctx {
     /// "All activated abilities of all creature cards exiled with this artifact" or "all
     /// activated abilities of all creature cards in all graveyards" ([`crate::Modification::Lend`]).
     pub(super) fn lent(&mut self, lent: &crate::Lent) -> String {
+        // "Each activated ability of the exiled cards used to craft it. You may activate each of
+        // those abilities only once each turn."
+        if lent.which.once_each_turn() {
+            let abilities = match lent.from {
+                crate::LentFrom::ExiledWithThis(Filter::Any) => {
+                    format!("each activated ability of {}", self.exiled_with_this("it"))
+                }
+                crate::LentFrom::ExiledWithThis(_)
+                | crate::LentFrom::Graveyards(_)
+                | crate::LentFrom::Battlefield(_)
+                | crate::LentFrom::LastChosen => self.lent(&crate::Lent {
+                    which: crate::Lends::Activated,
+                    ..*lent
+                }),
+            };
+            return format!(
+                "{abilities}. You may activate each of those abilities only once each turn"
+            );
+        }
         let which = match lent.which {
-            crate::Lends::Activated => "all activated abilities",
+            crate::Lends::Activated | crate::Lends::ActivatedOnceEachTurn => {
+                "all activated abilities"
+            }
             crate::Lends::ActivatedAndTriggered => "all activated and triggered abilities",
         };
         let kind = Kind::Card(None);

@@ -6,8 +6,8 @@
 
 use vellum_card::{Colors, ManaColor};
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, Scenario};
-use vellum_scenario_types::{ME, Resolve, stack};
+use vellum_scenario::{P0, P1, Permanent, Scenario};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
@@ -15,9 +15,19 @@ const LATTICE: &str = names::SAHEELIS_LATTICE;
 const RAPTOR: &str = "Mastercraft Raptor";
 const STANDARD: &str = names::SUNBIRD_STANDARD;
 const EFFIGY: &str = "Sunbird Effigy";
+const JEWEL: &str = names::THE_ENIGMA_JEWEL;
+const LOCUS: &str = "Locus of Enlightenment";
+/// "{T}: This creature deals 1 damage to any target."
+const PINGER: &str = names::PRODIGAL_SORCERER;
+/// "{B}: This creature deals 1 damage to each creature and each player."
+const WUMPUS: &str = names::THRASHING_WUMPUS;
+/// "{T}: Add {G}."
+const ELVES: &str = names::LLANOWAR_ELVES;
 const PAINTER: &str = names::PAINTERS_SERVANT;
 const FOREST: &str = names::FOREST;
 const MOUNTAIN: &str = names::MOUNTAIN;
+const ISLAND: &str = names::ISLAND;
+const SWAMP: &str = names::SWAMP;
 
 /// A Dinosaur that is 3/4.
 const BRONTODON: &str = names::THRASHING_BRONTODON;
@@ -210,7 +220,154 @@ pub const EXILED_COLORS: &[Scenario] = &[
         ]),
 ];
 
+/// "Craft with four or more nonlands with activated abilities", "Locus of Enlightenment has each
+/// activated ability of the exiled cards used to craft it. You may activate each of those abilities
+/// only once each turn" and "Whenever you activate an ability that isn't a mana ability, copy it.
+/// You may choose new targets for the copy."
+pub const LENT_ONCE_EACH_TURN: &[Scenario] = &[
+    // "You can spend mana from The Enigma Jewel's activated ability to activate its own craft
+    // ability, for example."
+    Scenario::new("The Enigma Jewel pays for its own craft and Locus copies what it activates")
+        .interaction(&[PINGER])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                JEWEL, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND,
+            ],
+        )
+        .battlefield(P1, &[BEARS])
+        .graveyard(P0, &[PINGER, PINGER, PINGER, PINGER, ISLAND])
+        .actions(&[
+            ME.activates(JEWEL, 2),
+            ME.tapped(ISLAND, 7),
+            Resolve,
+            ME.controls(LOCUS, 1),
+            ME.has(Zone::Exile, PINGER, 4),
+            ME.activates_lent(LOCUS, 0, 0),
+            ME.targets_player(THEM),
+            // The ability of Locus is above the one it copies.
+            stack(2),
+            Resolve,
+            ME.targets_player(ME),
+            // The copy isn't activated, so nothing copies it.
+            stack(2),
+            Resolve,
+            ME.life(19),
+            THEM.life(20),
+            Resolve,
+            THEM.life(19),
+            THEM.controls(BEARS, 1),
+        ]),
+    // "If two of the same card were exiled to craft Locus of Enlightenment, it will have two
+    // instances of each of that card's activated abilities. Each of those abilities may be
+    // activated once each turn."
+    Scenario::new("Locus activates the ability of each of two exiled copies once each turn")
+        .interaction(&[WUMPUS])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[Permanent::new(JEWEL)
+                .transformed()
+                .exiled_with(&[WUMPUS, WUMPUS])],
+        )
+        .battlefield(P0, &[SWAMP; 3])
+        .library(P0, &[SWAMP; 2])
+        .library(P1, &[SWAMP; 2])
+        .actions(&[
+            ME.activates_lent(LOCUS, 0, 0),
+            ME.activates_lent(LOCUS, 0, 1),
+            ME.can_activate(LOCUS, false),
+            Resolve,
+            Resolve,
+            Resolve,
+            Resolve,
+            Resolve,
+            Resolve,
+            THEM.life(16),
+            ME.life(16),
+            ME.can_activate(LOCUS, false),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.can_activate(LOCUS, true),
+        ]),
+    // Mana abilities are lent too, use no stack and are never copied. The ability taps Locus, and
+    // the limit of the ability is its own.
+    Scenario::new("Locus adds mana with a lent ability and copies no mana ability")
+        .interaction(&[ELVES])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[Permanent::new(JEWEL).transformed().exiled_with(&[ELVES])],
+        )
+        .hand(P0, &[ELVES])
+        .actions(&[
+            ME.casts(ELVES),
+            ME.tapped(LOCUS, 1),
+            stack(1),
+            Resolve,
+            ME.controls(ELVES, 1),
+        ]),
+    Scenario::new("Locus of Enlightenment copies the ability of another permanent you control")
+        .interaction(&[PINGER])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[Permanent::new(JEWEL).transformed(), Permanent::new(PINGER)],
+        )
+        .permanents(P1, &[Permanent::new(PINGER)])
+        .actions(&[
+            ME.activates(PINGER, 0),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.targets_player(THEM),
+            Resolve,
+            Resolve,
+            THEM.life(18),
+            // An opponent's ability is not copied.
+            ME.passes(),
+            THEM.activates(PINGER, 0),
+            THEM.targets_player(ME),
+            ME.life(19),
+        ]),
+    // Sol Ring has an activated ability, a mana ability. Darksteel Relic, the
+    // Bears and the Swamp are no materials.
+    Scenario::new("The Enigma Jewel crafts only with nonlands that have activated abilities")
+        .interaction(&[PINGER, names::SOL_RING, names::DARKSTEEL_RELIC, WUMPUS])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                JEWEL,
+                names::SOL_RING,
+                names::DARKSTEEL_RELIC,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+            ],
+        )
+        .graveyard(P0, &[PINGER, WUMPUS, WUMPUS, SWAMP, BEARS])
+        .actions(&[
+            ME.activates(JEWEL, 2),
+            ME.picks(names::SOL_RING),
+            ME.picks(PINGER),
+            ME.has(Zone::Graveyard, SWAMP, 1),
+            ME.has(Zone::Graveyard, BEARS, 1),
+            Resolve,
+            ME.controls(LOCUS, 1),
+            ME.controls(names::DARKSTEEL_RELIC, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(LATTICE, ONE_OR_MORE), (STANDARD, EXILED_COLORS)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (LATTICE, ONE_OR_MORE),
+    (STANDARD, EXILED_COLORS),
+    (JEWEL, LENT_ONCE_EACH_TURN),
+];

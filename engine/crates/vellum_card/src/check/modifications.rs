@@ -426,7 +426,9 @@ impl Scope<'_> {
                     self.filter(filter)
                 }
                 crate::LentFrom::Battlefield(filter) => match lent.which {
-                    crate::Lends::Activated => self.filter(filter),
+                    crate::Lends::Activated | crate::Lends::ActivatedOnceEachTurn => {
+                        self.filter(filter)
+                    }
                     crate::Lends::ActivatedAndTriggered => Err(Malformed::NotYet(
                         "triggered abilities lent from permanents on the battlefield",
                     )),

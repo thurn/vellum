@@ -61,6 +61,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::ManaCostIs(_)
         | Filter::HasWarp
         | Filter::ManaCostHasX
+        | Filter::HasActivatedAbility
         | Filter::NoAbilities
         | Filter::Keywords(_) => (true, true),
         Filter::InZone(zone) => (zone == Zone::Battlefield, zone != Zone::Battlefield),

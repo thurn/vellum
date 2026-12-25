@@ -111,6 +111,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
@@ -201,6 +202,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => None,
@@ -274,6 +276,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => None,
@@ -359,6 +362,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
@@ -420,6 +424,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
@@ -558,6 +563,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
@@ -640,6 +646,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => None,
@@ -725,6 +732,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => 0,
@@ -810,6 +818,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,

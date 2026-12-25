@@ -551,14 +551,18 @@ pub(crate) fn manual_float<L: Layout>(
 
 /// Whether an `Opt::Activate` of `a`, a mana ability of the permanent in `slot`, goes to the
 /// rich solver ([`super::rich::manual_pay_extra`]) in a game with priced mana: one with a price,
-/// one that makes no fixed mana, or one whose mana a replacement may change.
+/// one that makes no fixed mana, one with an activation limit, whose use only that solver records,
+/// or one whose mana a replacement may change.
 fn pays_extra<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
+    ability: ObjectAbility,
     a: &crate::card::Ability,
 ) -> Result<bool, Full> {
+    let limited = s.activation_limit(t, ability, a) != crate::card::Limit::None;
     Ok(is_priced(a)
+        || (limited && !a.consumes_permanent())
         || a.produces() == crate::card::ManaSet::NONE
         || (t.can(Capability::ManaReplacementOrder)
             && a.cost().does(crate::card::CostAction::Tap)
@@ -607,7 +611,7 @@ fn picked_kinds<L: Layout>(
     };
     let rich = t.can_either(Capability::PricedMana, Capability::ManaChanges);
     let kinds = a.produces().colors;
-    if (rich && pays_extra(s, t, slot, a)?) || kinds.count_ones() < 2 {
+    if (rich && pays_extra(s, t, slot, ability, a)?) || kinds.count_ones() < 2 {
         return Ok(0);
     }
     Ok(kinds)
@@ -656,7 +660,7 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
                 .find(|&(id, _)| id == ability)
                 .map(|(_, a)| a)
                 .expect("an ability offered");
-            if rich && pays_extra(s, t, slot, a)? {
+            if rich && pays_extra(s, t, slot, ability, a)? {
                 return super::rich::manual_pay_extra(
                     s, t, sink, player, remaining, slot, ability, exclude, paying,
                 );

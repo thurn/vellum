@@ -283,10 +283,15 @@ impl Capability {
                     if modification.sets_name().is_some() {
                         found |= Capability::SetsNames.bit();
                     }
-                    if let Modification::Lend(lent) = modification
-                        && lent.which.triggered()
-                    {
-                        found |= Capability::LendsTriggers.bit();
+                    if let Modification::Lend(lent) = modification {
+                        found |=
+                            Capabilities::when(lent.which.triggered(), Capability::LendsTriggers);
+                        // A mana ability with such a limit is planned in sequence, as one that
+                        // prints its limit is ([`crate::table::is_planned`]).
+                        if lent.which.once_each_turn() {
+                            found |= Capability::AbilityUsedThisTurn.bit()
+                                | Capability::PricedMana.bit();
+                        }
                     }
                 }
                 found |= keyword_grants(spec.modifications);

@@ -2,8 +2,8 @@
 //! chosen at random and returned, a card chosen from a hand and exiled, and a permanent each
 //! player chooses and sacrifices.
 
-use super::super::Ctx;
 use super::super::filters::Kind;
+use super::super::{Ctx, words};
 use crate::Zone;
 use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
@@ -409,18 +409,28 @@ impl Ctx {
             },
             &Effect::Draw {
                 player: Players::You,
-                count: Amount::ThatMany,
+                count: drawn,
             },
         ) = (discard, draw)
         else {
             return None;
         };
-        if count == Amount::Fixed(u8::MAX) || count == Amount::Fixed(1) {
-            return None;
-        }
+        // "Discard any number of cards, then draw that many cards plus one."
+        let any_number = count == Amount::Fixed(u8::MAX);
+        let more = match drawn {
+            Amount::ThatMany if !any_number && count != Amount::Fixed(1) => None,
+            Amount::Plus(n, &Amount::ThatMany) if any_number => Some(n),
+            _ => return None,
+        };
         self.discarded = Some(true);
         self.those_named = None;
         self.plural = true;
+        if let Some(more) = more {
+            let more = words::number(more);
+            return Some(format!(
+                "discard any number of cards, then draw that many cards plus {more}"
+            ));
+        }
         let count = self.count_of(count, "card", "cards");
         Some(format!("discard up to {count}, then draw that many cards"))
     }

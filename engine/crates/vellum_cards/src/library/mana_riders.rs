@@ -7,6 +7,7 @@
 //! [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
 
 use vellum_engine::card::{Castings, FaceIx};
+use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::prelude::Action;
 use vellum_scenario::{P0, P1, Permanent, Scenario};
@@ -20,6 +21,9 @@ const COURTYARD: &str = names::SECLUDED_COURTYARD;
 const WELL: &str = names::THE_EVERFLOWING_WELL;
 const SMITHY: &str = names::THOUSAND_MOONS_SMITHY;
 const BARRACKS: &str = "Barracks of the Thousand";
+const GRINDER: &str = names::BRASSS_TUNNEL_GRINDER;
+const TECUTLAN: &str = "Tecutlan, the Searing Rift";
+const LIONS: &str = names::SAVANNAH_LIONS;
 const GNOME: &str = "Gnome Soldier Token";
 const APE: &str = names::KIRD_APE;
 const WHELP: &str = names::FURNACE_WHELP;
@@ -298,6 +302,127 @@ const MAKES_A_GNOME: &[Scenario] = &[
         ]),
 ];
 
+/// "Whenever you cast a permanent spell using mana produced by Tecutlan, discover X, where X is
+/// that spell's mana value." The ability is above the spell on the stack, so it resolves first, and
+/// it reads the spell's mana value though it was countered.
+const DISCOVERS_ITS_MANA_VALUE: &[Scenario] = &[
+    Scenario::new("Tecutlan's mana spent on a creature spell discovers its mana value")
+        .interaction(&[APE, WHELP, LIONS])
+        .permanents(P0, &[Permanent::new(GRINDER).transformed()])
+        .hand(P0, &[APE])
+        .library(P0, &[WHELP, names::ISLAND, LIONS, names::PLAINS])
+        .actions(&[
+            ME.casts(APE),
+            stack(2),
+            Resolve,
+            ME.chooses(DecisionKind::CastOffer, LIONS),
+            stack(2),
+            Resolve,
+            ME.controls(LIONS, 1),
+            ME.controls(APE, 0),
+            Resolve,
+            ME.controls(APE, 1),
+        ]),
+    Scenario::new("Tecutlan discovers the mana value of a spell that was countered")
+        .interaction(&[APE, LIONS])
+        .permanents(P0, &[Permanent::new(GRINDER).transformed()])
+        .hand(P0, &[APE])
+        .library(P0, &[LIONS, names::PLAINS])
+        .battlefield(P1, &[names::ISLAND, names::ISLAND])
+        .hand(P1, &[names::COUNTERSPELL])
+        .actions(&[
+            ME.casts(APE),
+            THEM.casts(names::COUNTERSPELL),
+            Resolve,
+            ME.has(Zone::Graveyard, APE, 1),
+            Resolve,
+            ME.chooses(DecisionKind::CastOffer, LIONS),
+            Resolve,
+            ME.controls(LIONS, 1),
+        ]),
+    // "If a permanent spell cast using mana produced by Tecutlan, the Searing Rift has {X} in its
+    // mana cost, use the value chosen for X when calculating that spell's mana value."
+    Scenario::new("Tecutlan counts the X of the spell its mana casts")
+        .interaction(&[names::ENDLESS_ONE, names::HILL_GIANT])
+        .permanents(P0, &[Permanent::new(GRINDER).transformed()])
+        .battlefield(P0, &[names::ISLAND])
+        .hand(P0, &[names::ENDLESS_ONE])
+        .library(
+            P0,
+            &[names::HILL_GIANT, names::GRIZZLY_BEARS, names::PLAINS],
+        )
+        .actions(&[
+            ME.casts(names::ENDLESS_ONE),
+            ME.x(2),
+            stack(2),
+            Resolve,
+            ME.chooses(DecisionKind::CastOffer, names::GRIZZLY_BEARS),
+            Resolve,
+            ME.controls(names::GRIZZLY_BEARS, 1),
+            Resolve,
+            ME.pt(names::ENDLESS_ONE, 2, 2),
+        ]),
+    Scenario::new("Tecutlan's mana spent on an instant discovers nothing")
+        .interaction(&[BOLT, LIONS])
+        .permanents(P0, &[Permanent::new(GRINDER).transformed()])
+        .hand(P0, &[BOLT])
+        .library(P0, &[LIONS])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            ME.tapped(TECUTLAN, 1),
+            THEM.life(17),
+            ME.has(Zone::Library, LIONS, 1),
+        ]),
+    // Both {R} are mana Tecutlan produced, and the spell is cast once (see CR 603.2c).
+    Scenario::new("Two mana from Tecutlan spent on one spell discover once")
+        .interaction(&[names::MANA_REFLECTION, names::WARREN_INSTIGATOR, APE])
+        .permanents(P0, &[Permanent::new(GRINDER).transformed()])
+        .battlefield(P0, &[names::MANA_REFLECTION])
+        .hand(P0, &[names::WARREN_INSTIGATOR])
+        .library(P0, &[APE, names::PLAINS])
+        .actions(&[ME.casts(names::WARREN_INSTIGATOR), stack(2)]),
+    // "You choose how many cards to discard as the first ability of Brass's Tunnel-Grinder
+    // resolves." A discarded land is a permanent card, so its owner descended.
+    Scenario::new("The Tunnel-Grinder draws one more than it discards and bores as you descended")
+        .interaction(&[BOLT])
+        .battlefield(P0, &[names::MOUNTAIN; 3])
+        .hand(P0, &[GRINDER, names::ISLAND, names::PLAINS])
+        .library(P0, &[names::FOREST, names::FOREST, names::FOREST, BOLT])
+        .actions(&[
+            ME.casts(GRINDER),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(names::ISLAND),
+            ME.done_picking(),
+            ME.has(Zone::Graveyard, names::ISLAND, 1),
+            ME.has(Zone::Hand, names::PLAINS, 1),
+            ME.has(Zone::Hand, names::FOREST, 2),
+            ME.counters(GRINDER, CounterKind::Bore, 0),
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.counters(GRINDER, CounterKind::Bore, 1),
+        ]),
+    Scenario::new("The third bore counter turns the Tunnel-Grinder into Tecutlan")
+        .interaction(&[APE, BOLT])
+        .permanents(
+            P0,
+            &[Permanent::new(GRINDER).counters(CounterKind::Bore, 2)],
+        )
+        .battlefield(P0, &[APE, names::MOUNTAIN])
+        .hand(P0, &[BOLT])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets(APE),
+            Resolve,
+            ME.has(Zone::Graveyard, APE, 1),
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.controls(TECUTLAN, 1),
+            ME.counters(TECUTLAN, CounterKind::Bore, 0),
+        ]),
+];
+
 /// "Spend this mana only to cast a creature spell of the chosen type or activate an ability of a
 /// creature source of the chosen type."
 const PAYS_FOR_ABILITIES_OF_THE_TYPE: &[Scenario] = &[
@@ -332,5 +457,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (GOGGLES, COPIES_THE_SPELL),
     (WELL, BECOMES_A_COPY_OF_THE_SPELL),
     (SMITHY, MAKES_A_GNOME),
+    (GRINDER, DISCOVERS_ITS_MANA_VALUE),
     (COURTYARD, PAYS_FOR_ABILITIES_OF_THE_TYPE),
 ];

@@ -29,6 +29,7 @@ impl Ctx {
             | Measure::TotalManaValueX
             | Measure::TargetsManaValue => return None,
         };
+        let named = without_permanents(named);
         let cost = ability.cost();
         let mana = mana_text(cost.mana);
         let keyword = format!("Craft with {named} {mana}");
@@ -46,4 +47,16 @@ impl Ctx {
             parts.join(", ")
         ))
     }
+}
+
+/// "Four or more nonlands with activated abilities": a craft line names materials that a type is
+/// left out of by that word alone, and not as "nonland permanents", since cards in a graveyard
+/// are materials too.
+fn without_permanents(named: String) -> String {
+    if let Some((before, after)) = named.split_once(" permanents")
+        && (before.rsplit(' ').next()).is_some_and(|word| word.starts_with("non"))
+    {
+        return format!("{before}s{after}");
+    }
+    named
 }

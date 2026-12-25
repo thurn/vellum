@@ -3404,5 +3404,11 @@
     "card": "Pyrotechnic Performer",
     "scenario": "generated 10: turn Wetland Sambar face up on the battlefield with face-down partner",
     "gap": "The scenario starts with a face-down Wetland Sambar. XMage has no setup command that puts a named card onto the battlefield face down, and Forge's GameState gives one no ward {2}, so the Forge exporter refuses the setup."
+  },
+  {
+    "oracle": "forge",
+    "card": "Brass's Tunnel-Grinder",
+    "scenario": "Two mana from Tecutlan spent on one spell discover once",
+    "gap": "With Mana Reflection in play, Forge never puts the {R}{R} spell on the stack, and the harness reports only the empty stack. Forge plays the same scenario of Thousand Moons Smithy's land and Tecutlan's other scenarios, and XMage plays this one. Why the payment fails was not found."
   }
 ]

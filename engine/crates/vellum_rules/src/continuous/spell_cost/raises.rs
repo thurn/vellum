@@ -368,6 +368,7 @@ fn verdict(
         | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
+        | Filter::HasActivatedAbility
         | Filter::NoAbilities
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX

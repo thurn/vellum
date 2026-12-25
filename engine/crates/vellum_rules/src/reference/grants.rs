@@ -250,7 +250,9 @@ fn collect_lent<L: Layout>(
 /// Whether a lending effect of `which` gives `a`.
 fn is_lent(which: Lends, a: &crate::card::Ability) -> bool {
     match which {
-        Lends::Activated => matches!(a.kind(), AbilityKind::Activated | AbilityKind::Mana),
+        Lends::Activated | Lends::ActivatedOnceEachTurn => {
+            matches!(a.kind(), AbilityKind::Activated | AbilityKind::Mana)
+        }
         Lends::ActivatedAndTriggered => matches!(
             a.kind(),
             AbilityKind::Activated | AbilityKind::Mana | AbilityKind::Triggered

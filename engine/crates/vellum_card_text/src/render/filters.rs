@@ -427,6 +427,11 @@ impl Ctx {
                 noun.suffix("that shares a creature type with it".to_owned());
             }
             Filter::NoAbilities => noun.suffix("with no abilities".to_owned()),
+            // "Nonlands with activated abilities".
+            Filter::HasActivatedAbility => noun.numbered_suffix(
+                "with an activated ability".to_owned(),
+                "with activated abilities".to_owned(),
+            ),
             // "With mana cost {0} or {1}", as Urza's Saga says.
             Filter::ManaCostIs(costs) => {
                 let each: Vec<String> = costs.iter().map(|&c| super::words::mana_text(c)).collect();
@@ -701,6 +706,7 @@ impl Ctx {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::SameNameAs(_)
             | Filter::Chosen(_)

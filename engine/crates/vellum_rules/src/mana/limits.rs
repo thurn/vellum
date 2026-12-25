@@ -75,7 +75,7 @@ pub(super) fn used_up<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
 ) -> bool {
-    let limit = a.limit();
+    let limit = s.activation_limit(t, ability, a);
     if limit == Limit::None {
         return false;
     }
@@ -87,6 +87,25 @@ pub(super) fn used_up<L: Layout>(
     } else {
         s.ability_used_this_turn(slot, key)
     }
+}
+
+/// Whether `a`, the ability `ability` of a permanent, is a mana ability that prints no activation
+/// limit and has one from the effect that lends it ([`vellum_card::Lends::ActivatedOnceEachTurn`]).
+/// The solver plans such an ability in sequence, as it does one that prints a limit
+/// (`crate::table::is_planned`). One that uses up its source is left where it is: it can't be
+/// activated twice in any case.
+#[inline]
+pub(super) fn is_limited_loan<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    ability: ObjectAbility,
+    a: &Ability,
+) -> bool {
+    matches!(ability, ObjectAbility::Lent(..))
+        && a.kind() == AbilityKind::Mana
+        && !a.consumes_permanent()
+        && a.limit() == Limit::None
+        && s.activation_limit(t, ability, a) != Limit::None
 }
 
 /// Whether a static ability makes a mana ability of the permanent in `slot`, or an intrinsic one
@@ -165,12 +184,13 @@ pub(super) fn mark_used<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
 ) -> Result<(), Full> {
-    if a.limit() == Limit::None {
+    let limit = s.activation_limit(t, ability, a);
+    if limit == Limit::None {
         return Ok(());
     }
     let key = s.ability_key(t, ability);
-    s.mark_limited_use(slot, a.limit(), key)?;
-    if a.limit() == Limit::Exhaust
+    s.mark_limited_use(slot, limit, key)?;
+    if limit == Limit::Exhaust
         && let Some(player) = s.controller_or_owner(slot)
     {
         rule_change::exhaust_begun(s, t, player)?;

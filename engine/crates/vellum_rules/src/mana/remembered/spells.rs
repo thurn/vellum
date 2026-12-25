@@ -82,6 +82,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face) -> bool {
         | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
+        | Filter::HasActivatedAbility
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::InZone(_)) => rule_change::accepts(other, spell, 0),
@@ -178,6 +179,7 @@ pub(super) fn spell_has_chosen(
         | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
+        | Filter::HasActivatedAbility
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::InZone(_)) => rule_change::accepts(other, spell, 0),

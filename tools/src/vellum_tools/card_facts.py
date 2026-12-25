@@ -133,7 +133,10 @@ class Cards:
         """
         ((how, index),) = cast(Json, ability).items()
         if how == "Lent":
-            return lender(card, self.shapes, self.abilities, self.grants)
+            # The other face of its own card lends nothing: craft is on the front face of a
+            # permanent that borrows the abilities of its materials.
+            others = [n for n in self.shapes if self.card_of(n) != self.card_of(card)]
+            return lender(card, others, self.abilities, self.grants)
         if how != "Merged":
             return card, how, cast(int, index)
         place, i = cast(list[int], index)

@@ -143,6 +143,7 @@ fn matches_spell<L: Layout>(
         | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
+        | Filter::HasActivatedAbility
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::InZone(_)

@@ -516,6 +516,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::GreatestOfController(..)
         | Filter::Unpaired
         | Filter::OwnedByController
+        | Filter::HasActivatedAbility
         | Filter::NoAbilities
         | Filter::Commander => vec![(format!("not {filter:?}"), Filter::Not(leak(filter)))],
         // Attached to anything else, or to nothing.

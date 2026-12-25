@@ -195,6 +195,12 @@ pub(super) struct Outcome<M> {
     pub(super) restricted: [M; KINDS],
 }
 
+/// Whether the whole cost of the mana ability `a` is mana, life or both, so that a permanent tapped
+/// for another ability can still pay it.
+fn pays_beside_tap(a: &Ability) -> bool {
+    is_bare_mana_price(a) || (is_life_price(a) && !a.cost().does(CostAction::Tap))
+}
+
 /// Collects the rich activations of a permanent the plain source scan could not represent.
 /// Reuses the activation buffer when another source in its class already owns the same list.
 /// Returns whether any activation makes restricted mana.
@@ -329,24 +335,27 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
         } else {
             (false, false)
         };
+        let limit = s.activation_limit(t, obj_ability, a);
         // A cost that removes counters can be paid only while the source has that many (see
         // CR 118.3). Without {T}, it can be paid that often, so the ability is an extra of its
         // own that the payment may activate that many times.
-        let counters = removed_counter(a).map(|removed| counter_repeats(s, slot, a, removed));
+        let counters = removed_counter(a).map(|removed| counter_repeats(s, slot, limit, removed));
         if counters == Some(0) {
             continue;
         }
         // One whose whole cost is mana is an extra of its own too, once for each permanent of
         // the slot: tapping the permanent for another ability leaves it (see CR 602.5b for its
-        // limit). One that takes life, or has no limit, is only in a game that says so.
+        // limit), and so is one whose whole cost is life. One that takes life, or has no limit, is
+        // only in a game that says so.
         let mut unlimited = false;
-        let repeats = if special && let Some(n) = life_or_unlimited(s, t, player, paying, a) {
+        let repeats = if special && let Some(n) = life_or_unlimited(s, t, player, paying, a, limit)
+        {
             if n == 0 {
                 continue;
             }
             unlimited = true;
             Some(n)
-        } else if a.limit() != Limit::None && is_bare_mana_price(a) {
+        } else if limit != Limit::None && pays_beside_tap(a) {
             Some(s.multiplicity(slot))
         } else {
             counters.filter(|_| !a.cost().does(CostAction::Tap))

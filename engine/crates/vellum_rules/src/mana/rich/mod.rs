@@ -170,9 +170,9 @@ pub(super) fn has_extra_mana<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Sl
 /// Whether the permanent in `slot` has a mana ability the plain classes cannot say: one
 /// planned in sequence whatever the game, or one that a static ability gives a price.
 pub(super) fn has_rich_ability<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    s.abilities(t, slot)
-        .any(|(_, a)| crate::table::is_planned(a))
-        || (t.can(Capability::ActivationTax) && super::limits::is_taxed(s, t, slot))
+    s.abilities(t, slot).any(|(ability, a)| {
+        crate::table::is_planned(a) || super::limits::is_limited_loan(s, t, ability, a)
+    }) || (t.can(Capability::ActivationTax) && super::limits::is_taxed(s, t, slot))
 }
 
 /// Whether `player`, whose funds the plain path found are `funds`, can pay `cost` with none of

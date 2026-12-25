@@ -40,9 +40,12 @@ use super::sources::{
 #[cold]
 #[inline(never)]
 fn needs_ability_options<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    s.abilities(t, slot)
-        .any(|(_, a)| is_priced(a) || has_dynamic_kinds(a) || is_restricted_product(a))
-        || (t.can(Capability::ActivationTax) && super::limits::is_taxed(s, t, slot))
+    s.abilities(t, slot).any(|(ability, a)| {
+        is_priced(a)
+            || has_dynamic_kinds(a)
+            || is_restricted_product(a)
+            || super::limits::is_limited_loan(s, t, ability, a)
+    }) || (t.can(Capability::ActivationTax) && super::limits::is_taxed(s, t, slot))
 }
 
 /// Whether `a` taps for restricted mana of several terms, as "{T}: Add two mana in any

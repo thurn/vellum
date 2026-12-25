@@ -22,6 +22,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         // a resolution's.
         Filter::Stat { value, .. } => matches!(value, StatValue::Number(_)),
         Filter::Any
+        | Filter::HasActivatedAbility
         | Filter::NoAbilities
         | Filter::Types(_)
         | Filter::Supertypes(_)
@@ -159,6 +160,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Enchanted { .. }
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
+        | Filter::HasActivatedAbility
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)

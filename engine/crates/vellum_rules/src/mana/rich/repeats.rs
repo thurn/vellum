@@ -16,7 +16,8 @@ use crate::table::{GameTable, is_unlimited, mana_life};
 /// `player` may pay for mana covers what it takes (see CR 119.4), `u64::MAX` where it takes none.
 /// How often a payment has a use for one without a limit is bounded by its cost
 /// (`super::unlimited`). `None` for any other ability, and for one with a limit whose life the
-/// player has, which is an extra as any other ability of its cost is.
+/// player has, which is an extra as any other ability of its cost is. `limit` is how often the
+/// ability can be activated ([`State::activation_limit`]).
 #[cold]
 #[inline(never)]
 pub(super) fn life_or_unlimited<L: Layout>(
@@ -25,24 +26,26 @@ pub(super) fn life_or_unlimited<L: Layout>(
     player: Seat,
     paying: Paying<L>,
     a: &Ability,
+    limit: Limit,
 ) -> Option<u64> {
     let times = match mana_life(a) {
         0 => u64::MAX,
         life => paying.life_for_mana(s, t, player) / u64::from(life),
     };
-    (times == 0 || is_unlimited(a)).then_some(times)
+    (times == 0 || (limit == Limit::None && is_unlimited(a))).then_some(times)
 }
 
-/// How often the counters on the permanent in `slot` pay for its mana ability `a`, which removes
-/// `n` of `kind`: at most once where the ability has a limit (see CR 602.5b).
+/// How often the counters on the permanent in `slot` pay for a mana ability of its that removes
+/// `n` of `kind` and can be activated as `limit` says: at most once where it has a limit (see
+/// CR 602.5b).
 pub(super) fn counter_repeats<L: Layout>(
     s: &State<L>,
     slot: L::Slot,
-    a: &Ability,
+    limit: Limit,
     (kind, n): (CounterKind, u8),
 ) -> u64 {
     let times = s.counters_of(slot, kind).to_u64() / u64::from(n);
-    if a.limit() == Limit::None {
+    if limit == Limit::None {
         times
     } else {
         times.min(1)

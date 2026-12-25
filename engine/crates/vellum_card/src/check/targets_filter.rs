@@ -95,6 +95,7 @@ impl Scope<'_> {
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored
+            | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::SharesCreatureTypeWithThis
             | Filter::InZone(_) => self.filter(filter),
@@ -276,6 +277,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored
+        | Filter::HasActivatedAbility
         | Filter::NoAbilities
         | Filter::SharesCreatureTypeWithThis
         | Filter::InZone(_) => Ok(()),

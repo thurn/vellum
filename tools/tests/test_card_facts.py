@@ -644,3 +644,15 @@ def test_a_lent_ability_is_the_one_another_card_has_or_grants() -> None:
     both = Cards({"Mimic": borrower, "Pinger": pinger, "Study": study})
     with pytest.raises(Unsupported, match="one of several"):
         both.ability_card("Mimic", lent)
+
+
+def test_the_other_face_of_a_borrower_lends_it_nothing() -> None:
+    crafted = {
+        "faces": [
+            {"name": "Jewel", "abilities": [ability(2, "Activated")]},
+            {"name": "Locus", "abilities": [ability(0, "Static")], "transformed": True},
+        ]
+    }
+    pinger = {"faces": [{"name": "Pinger", "abilities": [ability(0, "Activated")]}]}
+    cards = Cards({"Jewel // Locus": crafted, "Pinger": pinger})
+    assert cards.ability_card("Locus", {"Lent": [0, 0]}) == ("Pinger", "Own", 0)

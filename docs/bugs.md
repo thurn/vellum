@@ -29,6 +29,27 @@ was not found and fixed in the same session. Newest first.
   the rules-library scenario "It still explores X times after it has left the
   battlefield" in `engine/crates/vellum_cards/src/library/actions/explore.rs`,
   which the oracles play too.
+- **An exhaust mana ability paid for spells again and again.** A player who chose
+  each mana source by hand could tap a permanent for "Exhaust — {T}: Add
+  {W}{W}{W}", untap it and do so again, though it says "Activate only once". Two
+  parts of the solver activate the ability a player names, and only the one for
+  abilities with a price or a counted product records the use. `pays_extra` in
+  `engine/crates/vellum_rules/src/mana/manual.rs` now sends every mana ability
+  with an activation limit there. Guard:
+  `an_exhaust_mana_ability_paid_with_by_hand_is_used_up` in
+  `engine/crates/vellum_rules_tests/tests/all/activation_limits.rs`, and
+  `each_kind_of_lent_mana_ability_pays_once_each_turn` in `lent_once.rs` beside
+  it, which plays each shape of cost under both ways to pay.
+
+- **A permanent could not tap for the mana of its own craft ability.** Sunbird
+  Standard with four other lands could not be crafted, though its {T} ability
+  makes the fifth mana. The check of what an ability's cost uses up
+  (`spent_by_cost` in `engine/crates/vellum_rules/src/casting/legal/spent.rs`)
+  left out every source that the cost exiles, but mana abilities are activated
+  before costs are paid, and a tapped permanent can still be exiled. It now
+  leaves craft's source in. Guard: the scenario "The Enigma Jewel pays for its
+  own craft and Locus copies what it activates" in
+  `engine/crates/vellum_cards/src/library/craft.rs`.
 
 - **A game stopped as combat ended, with "rules read while dirty".** In a game
   whose turns can gain or lose steps, the engine asks before each step whether a

@@ -561,7 +561,7 @@ impl Ctx {
             // "Whenever this creature becomes blocked, it gets +1/+1": the attacker itself.
             | TriggerEvent::BecomesBlocked { by: None } => "it",
             TriggerEvent::CombatDamageBatch => "those creatures",
-            TriggerEvent::Acts(acts) => super::acts::act_object(acts),
+            TriggerEvent::Acts(acts) => super::acts::act_object(acts, trigger.subject),
             TriggerEvent::DealsDamage { to, .. } => damage::damaged(to),
         }
         .to_owned()

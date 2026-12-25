@@ -3,6 +3,7 @@
 //!
 //! Implements: CR 102.2
 
+mod activated;
 mod amounts;
 mod combined;
 mod names;
@@ -15,6 +16,7 @@ use vellum_card::{
     Words,
 };
 
+pub use self::activated::prints_one as prints_activated_ability;
 pub(crate) use self::amounts::reads_mana_value_of;
 pub(crate) use self::combined::passes_so_far;
 pub use self::combined::{attacks_one_of, creature_types, targets_match};
@@ -278,6 +280,7 @@ impl Evaluate for Filter {
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::Chosen(_)
             | Filter::Targets { .. }
@@ -449,6 +452,9 @@ fn matches_printed(
         Filter::HasDisguise => combined::prints_disguise(front),
         Filter::Modal => combined::is_modal(front) || back.is_some_and(combined::is_modal),
         Filter::NoAbilities => no_abilities::prints_none(front) && back.is_none_or(no_abilities::prints_none),
+        Filter::HasActivatedAbility => {
+            activated::prints_one(front) || back.is_some_and(activated::prints_one)
+        }
         Filter::Historic => {
             combined::prints_historic(front) || back.is_some_and(combined::prints_historic)
         }
@@ -737,6 +743,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
+        | Filter::HasActivatedAbility
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::InZone(_) => 0,

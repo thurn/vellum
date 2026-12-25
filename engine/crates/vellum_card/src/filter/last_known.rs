@@ -81,6 +81,7 @@ impl Filter {
             | Filter::SameNameAs(_)
             | Filter::SharesColorWithThis
             | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::Stat { .. }
             | Filter::SubtypeWord(_)

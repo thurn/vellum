@@ -2338,8 +2338,10 @@ public final class VellumForgeHarness {
             // the Oracle text the selector comes from ("Exile all cards from target player's
             // graveyard" for "Exile target player's graveyard"). A card with one activated
             // ability has only that one to activate.
-            if (matches.size() == 1 || offered.size() == 1) {
-                SpellAbility sa = matches.size() == 1 ? matches.get(0) : offered.get(0);
+            // Copies of one card lend a permanent the same ability several times, so any will do.
+            boolean alike = matches.stream().map(SpellAbility::toString).distinct().count() == 1;
+            if (alike || offered.size() == 1) {
+                SpellAbility sa = alike ? matches.get(0) : offered.get(0);
                 prepare(player, sa);
                 return sa;
             }

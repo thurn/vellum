@@ -19,11 +19,12 @@
 //!
 //! [CR 605.3a]: https://yawgatog.com/resources/magic-rules/#R6053a
 
+use std::cell::Cell;
 use std::collections::BTreeSet;
 use vellum_card::mana::SymbolCount;
 
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, Chosen, CostAction, ManaCost, ManaSet, ObjectAbility};
+use crate::card::{Ability, Chosen, CostAction, Limit, ManaCost, ManaSet, ObjectAbility};
 use crate::continuous::ability_cost::is_raised;
 use crate::engine::collapse;
 use crate::fixed::Full;
@@ -36,6 +37,7 @@ use crate::table::{
 };
 
 use super::super::changes::{self, Product};
+use super::super::limits::used_up;
 use super::super::outlet::{enough, outlet_candidates};
 use super::super::remembered::Paying;
 use super::super::sources::{
@@ -62,6 +64,9 @@ pub(crate) struct Outlet<L: Layout> {
     pub(crate) printed: &'static Ability,
     /// Whether its cost has {T}, which taps the outlet itself.
     taps_self: bool,
+    /// Whether it can be activated only once, or only once each turn, so that one payment
+    /// activates it once at most.
+    limited: bool,
     /// Whether its cost sacrifices the permanent chosen, taps it, or exiles a card.
     pub(crate) action: CostAction,
     /// What its cost takes.
@@ -131,6 +136,7 @@ pub(crate) fn outlets<L: Layout>(
             if is_raised(s, t, player, slot, a)
                 || (taps_self && !can_tap(s, player, slot, d))
                 || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
+                || used_up(s, t, slot, ability, a)
             {
                 continue;
             }
@@ -146,6 +152,7 @@ pub(crate) fn outlets<L: Layout>(
                     ability,
                     printed: a,
                     taps_self,
+                    limited: s.activation_limit(t, ability, a) != Limit::None,
                     action,
                     chosen,
                     takes,
@@ -197,6 +204,7 @@ fn pays_unstacked<L: Layout>(
         plain: Vec::new(),
         tapped_mana: Vec::new(),
         untappers: untappers(s, t, player, exclude, &outlets),
+        used: Cell::new(0),
     };
     let search = Search {
         plain: search.plain_groups(),
@@ -376,15 +384,20 @@ struct Search<'a, L: Layout> {
     tapped_mana: Vec<(L::Slot, ManaSet)>,
     /// The permanents whose mana ability with {Q} the search activates itself.
     untappers: Untappers<L>,
+    /// The limited outlets ([`Outlet::limited`]) that the order being tried has activated, a bit
+    /// for each by its place in `outlets`. An outlet with several ways to pay has a place for
+    /// each ([`Search::used_with`]).
+    used: Cell<u64>,
 }
 
 /// A position of the search: the permanents sacrificed, those tapped, the mana that may pay a
-/// price or the cost, and the mana that pays only the cost.
+/// price or the cost, the mana that pays only the cost, and the limited outlets activated.
 type Position<L> = (
     Vec<<L as Layout>::Slot>,
     Vec<<L as Layout>::Slot>,
     RichSupply,
     RichSupply,
+    u64,
 );
 
 impl<L: Layout> Search<'_, L> {
@@ -620,6 +633,7 @@ impl<L: Layout> Search<'_, L> {
             tapped.sorted(|slot| slot),
             *pool,
             *restricted,
+            self.used.get(),
         );
         if !seen.insert(position) {
             return Ok(false);
@@ -648,53 +662,95 @@ impl<L: Layout> Search<'_, L> {
             if gone.contains(o.slot) || (o.taps_self && tapped.contains(o.slot)) {
                 continue;
             }
-            if o.takes > 1 || o.evidence().is_some() {
-                if self.take_several(i, gone, tapped, pool, restricted, seen)? {
-                    return Ok(true);
-                }
+            let used = self.used.get();
+            let used_with = self.used_with(i)?;
+            if used & used_with != 0 {
                 continue;
             }
-            // A permanent sacrificed and a card exiled from a graveyard are both gone after it.
-            let mut able = o.fodder & !gone;
-            if o.action == CostAction::Tap {
-                able &= !tapped;
+            self.used.set(used | used_with);
+            let found = if o.takes > 1 || o.evidence().is_some() {
+                self.take_several(i, gone, tapped, pool, restricted, seen)?
+            } else {
+                self.take_one(i, gone, tapped, pool, restricted, seen)?
+            };
+            self.used.set(used);
+            if found {
+                return Ok(true);
             }
-            let takes = self.takes(able & !tapped) | self.takes(able & tapped);
-            for x in takes.sorted(|slot| slot) {
-                let mut next_gone = gone;
-                let mut next_tapped = tapped;
-                if o.action == CostAction::Tap {
-                    next_tapped.insert(x);
-                } else {
-                    next_gone.insert(x);
-                }
-                if o.taps_self {
-                    next_tapped.insert(o.slot);
-                }
-                // Tapped for its own mana first, where it can be: only before it is
-                // sacrificed, never when the outlet's own {T} taps it.
-                let first = o.action == CostAction::Sacrifice
-                    && !tapped.contains(x)
-                    && !(o.taps_self && x == o.slot);
-                let mut starts = vec![(*pool, *restricted)];
-                if first {
-                    self.own_mana(x, pool, restricted, &mut starts)?;
-                }
-                if o.action == CostAction::Sacrifice {
-                    self.own_repeated_mana(x, &mut starts)?;
-                }
-                for (p, r) in starts {
-                    let mut found = false;
-                    for delta in &self.products[i].outcomes {
-                        let p = merge_supply(&p, delta);
-                        if self.dfs(next_gone, next_tapped, &p, &r, seen)? {
-                            found = true;
-                            break;
-                        }
+        }
+        Ok(false)
+    }
+
+    /// The bits of [`Search::used`] that activating the outlet at `i` sets: none for one without a
+    /// limit, else those of every way to pay for the same ability.
+    fn used_with(&self, i: usize) -> Result<u64, Full> {
+        let o = &self.outlets[i];
+        if !o.limited {
+            return Ok(0);
+        }
+        let mut bits = 0;
+        for (place, other) in self.outlets.iter().enumerate() {
+            if (other.slot, other.ability) == (o.slot, o.ability) {
+                let place = u32::try_from(place).map_err(|_| Full::here())?;
+                bits |= 1u64.checked_shl(place).ok_or(Full::here())?;
+            }
+        }
+        Ok(bits)
+    }
+
+    /// Whether the cost is paid after the outlet at `i`, whose cost takes one object, takes one of
+    /// those it can and what follows.
+    #[allow(clippy::too_many_arguments)]
+    fn take_one(
+        &self,
+        i: usize,
+        gone: Bitboard<L::Slot>,
+        tapped: Bitboard<L::Slot>,
+        pool: &RichSupply,
+        restricted: &RichSupply,
+        seen: &mut BTreeSet<Position<L>>,
+    ) -> Result<bool, Full> {
+        let o = &self.outlets[i];
+        // A permanent sacrificed and a card exiled from a graveyard are both gone after it.
+        let mut able = o.fodder & !gone;
+        if o.action == CostAction::Tap {
+            able &= !tapped;
+        }
+        let takes = self.takes(able & !tapped) | self.takes(able & tapped);
+        for x in takes.sorted(|slot| slot) {
+            let mut next_gone = gone;
+            let mut next_tapped = tapped;
+            if o.action == CostAction::Tap {
+                next_tapped.insert(x);
+            } else {
+                next_gone.insert(x);
+            }
+            if o.taps_self {
+                next_tapped.insert(o.slot);
+            }
+            // Tapped for its own mana first, where it can be: only before it is
+            // sacrificed, never when the outlet's own {T} taps it.
+            let first = o.action == CostAction::Sacrifice
+                && !tapped.contains(x)
+                && !(o.taps_self && x == o.slot);
+            let mut starts = vec![(*pool, *restricted)];
+            if first {
+                self.own_mana(x, pool, restricted, &mut starts)?;
+            }
+            if o.action == CostAction::Sacrifice {
+                self.own_repeated_mana(x, &mut starts)?;
+            }
+            for (p, r) in starts {
+                let mut found = false;
+                for delta in &self.products[i].outcomes {
+                    let p = merge_supply(&p, delta);
+                    if self.dfs(next_gone, next_tapped, &p, &r, seen)? {
+                        found = true;
+                        break;
                     }
-                    if found {
-                        return Ok(true);
-                    }
+                }
+                if found {
+                    return Ok(true);
                 }
             }
         }

@@ -505,6 +505,16 @@ pub enum Filter {
     ///
     /// [CR 113.12]: https://yawgatog.com/resources/magic-rules/#R11312
     NoAbilities,
+    /// Has an activated ability, mana abilities among them: The Enigma Jewel's "nonlands with
+    /// activated abilities" ([CR 602.1]): "Activated abilities have a cost and an effect. They
+    /// are written as “[Cost]: [Effect.] [Activation instructions (if any).]”" Keywords that are
+    /// activated abilities, such as equip, cycling and crew, count, and so does a basic land
+    /// type's mana ability. Suspend, plot and foretell are special actions and don't count. A
+    /// permanent is read with what effects gave it and took from it. The layers don't read it,
+    /// so a static ability can't have it.
+    ///
+    /// [CR 602.1]: https://yawgatog.com/resources/magic-rules/#R6021
+    HasActivatedAbility,
     /// "Historic" ([CR 700.6]): "The term historic refers to an object that has the legendary
     /// supertype, the artifact card type, or the Saga subtype." It is read of a permanent, a
     /// spell or a card in any zone, as [`Filter::Types`] and [`Filter::Supertypes`] are, and an

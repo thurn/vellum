@@ -80,6 +80,11 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
             which: Lends::Activated,
             ..*lent
         }))),
+        // As often as their costs can be paid.
+        M::Lend(lent) if lent.which.once_each_turn() => add(M::Lend(leak(Lent {
+            which: Lends::Activated,
+            ..*lent
+        }))),
         // Permanents that a neighbouring filter accepts: with the lender's own name, say.
         M::Lend(lent) => {
             if let LentFrom::Battlefield(filter) = lent.from {

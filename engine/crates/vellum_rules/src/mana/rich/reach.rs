@@ -93,7 +93,7 @@ fn most_made<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<u6
     let mut most = u64::from(s.intrinsic_mana(t, slot) != 0);
     let mut repeated = 0u64;
     let special = t.can(Capability::LifeOrUnlimitedMana);
-    for (_, a) in s.abilities(t, slot) {
+    for (ability, a) in s.abilities(t, slot) {
         if a.kind() != AbilityKind::Mana {
             continue;
         }
@@ -110,7 +110,12 @@ fn most_made<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<u6
         }
         match removed_counter(a) {
             Some(removed) if !a.cost().does(CostAction::Tap) => {
-                let n = super::repeats::counter_repeats(s, slot, a, removed);
+                let n = super::repeats::counter_repeats(
+                    s,
+                    slot,
+                    s.activation_limit(t, ability, a),
+                    removed,
+                );
                 repeated = repeated.saturating_add(made.saturating_mul(n));
             }
             _ => most = most.max(made),

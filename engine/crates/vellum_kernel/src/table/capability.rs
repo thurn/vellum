@@ -388,7 +388,8 @@ vellum_card::bit_kinds! {
         /// revolt and Fatal Push do, so the Trackers store keeps a flag of each player's for the
         /// turn ([`crate::trackers::TurnFlag::LeftBattlefield`]).
         LeftBattlefield = 83,
-        /// An activated ability can be activated only once each turn, so a permanent remembers
+        /// An activated ability can be activated only once each turn, or an effect lends abilities
+        /// so ([`vellum_card::Lends::ActivatedOnceEachTurn`]), so a permanent remembers
         /// which of its abilities were activated this turn.
         AbilityUsedThisTurn = 84,
         /// A mana ability's cost may exile cards from its controller's graveyard, as "{T},

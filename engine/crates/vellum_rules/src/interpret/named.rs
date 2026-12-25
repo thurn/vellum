@@ -252,6 +252,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_)

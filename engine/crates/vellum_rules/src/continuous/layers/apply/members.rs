@@ -294,6 +294,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Multicolored
             | Filter::Historic
             | Filter::SharesCreatureTypeWithThis
+            | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::SameNameAs(_)

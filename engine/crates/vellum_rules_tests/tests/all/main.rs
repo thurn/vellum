@@ -195,6 +195,7 @@ mod layer_sets;
 mod leave_stack;
 mod lent;
 mod lent_by_permanents;
+mod lent_once;
 mod library;
 mod library_actions;
 mod library_put;

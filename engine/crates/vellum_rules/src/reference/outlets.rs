@@ -441,7 +441,12 @@ fn permanent<L: Layout>(
         {
             continue;
         }
+        let limited = s.activation_limit(t, ability, a) != crate::card::Limit::None;
         if is_outlet(a) {
+            // The search doesn't count how often it activates an outlet.
+            if limited {
+                return None;
+            }
             // A payment activates none whose cost is raised, as its price is paid first.
             if is_raised(s, t, s.controller(slot), slot, a) {
                 continue;
@@ -469,13 +474,13 @@ fn permanent<L: Layout>(
             };
             removes.push((ix, each));
         }
-        if a.limit() != crate::card::Limit::None {
+        if limited {
             removes.push((counters.len(), 1));
             counters.push(1);
             counter_owners.push((owner, Uses::Limit(ability, a)));
         }
         // It reads neither life nor an ability activated any number of times.
-        if crate::table::mana_life(a) != 0 || crate::table::is_unlimited(a) {
+        if crate::table::mana_life(a) != 0 || (crate::table::is_unlimited(a) && !limited) {
             return None;
         }
         let sacrifices = a.consumes_permanent();

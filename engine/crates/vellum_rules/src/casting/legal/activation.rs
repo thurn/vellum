@@ -137,7 +137,9 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     // CR 602.5b: "the restriction continues to apply to that object even if its
     // controller changes."
     if CHECK_LIMIT
-        && (a.limit() != Limit::None || a.condition().is_some())
+        && (a.limit() != Limit::None
+            || a.condition().is_some()
+            || matches!(ability, ObjectAbility::Lent(..)))
         && t.can(Capability::AbilityUsedThisTurn)
         && !limit_allows(s, t, player, slot, ability, a)
     {
@@ -326,7 +328,7 @@ fn limit_allows<L: Layout>(
     // The use is kept by the ability's kind as well as its index, so a granted, merged or lent
     // ability at the index of an own ability has a limit of its own.
     let key = s.ability_key(t, ability);
-    let allowed = match a.limit() {
+    let allowed = match s.activation_limit(t, ability, a) {
         // Only a triggered ability says "for the first time each turn", "do this only once each
         // turn" or "triggers only twice each turn".
         Limit::None | Limit::FirstTimeEachTurn | Limit::DoOnceEachTurn | Limit::TwiceEachTurn => {

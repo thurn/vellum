@@ -351,6 +351,13 @@ impl Trigger {
         Trigger::player_acts(whose, Acts::of(Act::ActivatesExhaust))
     }
 
+    /// "Whenever [whose] activate an ability that isn't a mana ability"
+    /// ([`Act::ActivatesAbility`]): Locus of Enlightenment's "Whenever you activate an ability that
+    /// isn't a mana ability, copy it", where "it" is [`crate::Objects::TriggeredOn`].
+    pub const fn activates(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::ActivatesAbility))
+    }
+
     /// "Whenever [whose] activate an ability that targets [what]" ([`Act::ActivatesAbility`]):
     /// Ertha Jo, Frontier Mentor's "Whenever you activate an ability that targets a creature or
     /// player, copy that ability", where "that ability" is [`crate::Objects::TriggeredOn`]. An

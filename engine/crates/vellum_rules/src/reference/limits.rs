@@ -22,7 +22,7 @@ pub(super) fn used_up<L: Layout>(
     a: &Ability,
 ) -> bool {
     let key = s.ability_key(t, ability);
-    match a.limit() {
+    match s.activation_limit(t, ability, a) {
         Limit::None => false,
         Limit::Exhaust => {
             s.ability_used_once(slot, key) && !rule_change::exhausts_again(s, t, s.controller(slot))
