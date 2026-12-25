@@ -13,9 +13,8 @@ use crate::effect::{
 };
 use crate::filter::Filter;
 
-/// The expressions one instruction holds. An instruction that holds other instructions
-/// ([`Effect::Sequence`], [`Effect::If`], [`Effect::May`], [`Effect::Unless`],
-/// [`Effect::ForEachPlayer`]) has here only its own: theirs are their own.
+/// The expressions one instruction holds, without those of any instructions it holds
+/// ([`Effect::Sequence`], [`Effect::If`], [`Effect::May`] and the like): theirs are their own.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Operands<'a> {
     /// The players who do it or have it done to them.
@@ -26,8 +25,7 @@ pub struct Operands<'a> {
     /// A second set of objects, as the creature an Equipment is attached to.
     pub to: Option<&'a Objects>,
     pub amount: Option<&'a Amount>,
-    /// A second amount, as the size of the X/X tokens [`Effect::CreateSizedTokens`] creates or
-    /// the counters [`Effect::CreateTokensWithCounters`] puts.
+    /// A second amount, as the size of the X/X tokens [`Effect::CreateSizedTokens`] creates.
     pub size: Option<&'a Amount>,
     pub filter: Option<&'a Filter>,
     /// A second filter, as the first of a look's two picks where it names a kind of card.

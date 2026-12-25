@@ -31,7 +31,7 @@ pub enum Bring {
 
 impl Bring {
     /// The players, amounts and filter the instruction reads.
-    pub(super) fn operands(&self) -> Operands<'_> {
+    pub(super) const fn operands(&self) -> Operands<'_> {
         match self {
             Bring::SearchZonesOrOutside { filter } => {
                 Operands::of_players(&Players::You).filter(Some(filter))
