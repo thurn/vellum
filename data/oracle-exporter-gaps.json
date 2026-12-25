@@ -4355,5 +4355,53 @@
     "card": "Atraxa's Skitterfang",
     "scenario": "generated 25: cast from hand with filter partners",
     "gap": "Forge asks for the optional counter removal as a cost while the combat trigger resolves, and the script does not answer it as a yes, so no reflexive trigger reaches the stack. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Argivian Avenger",
+    "scenario": "generated 13: activate ability 0 and on to the next upkeep on the battlefield",
+    "gap": "Forge's stack is already empty when the script goes to resolve the ability, after its own keyword choice, so the script cannot keep in step with it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Argivian Avenger",
+    "scenario": "generated 16: activate ability 0 on the battlefield with a large creature against -1 toughness",
+    "gap": "Forge's stack is already empty when the script goes to resolve the ability, after its own keyword choice, so the script cannot keep in step with it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Argivian Avenger",
+    "scenario": "generated 17: activate ability 0 on the battlefield with a large creature against -1 toughness",
+    "gap": "Forge's stack is already empty when the script goes to resolve the ability, after its own keyword choice, so the script cannot keep in step with it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Argivian Avenger",
+    "scenario": "generated 18: activate ability 0 on the battlefield with a large creature against -1 toughness",
+    "gap": "Forge's stack is already empty when the script goes to resolve the ability, after its own keyword choice, so the script cannot keep in step with it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Forging the Anchor",
+    "scenario": "generated 13: take the last of 5 cards looked at from hand",
+    "gap": "XMage is left with a queued target skip that it never asks for, so the script cannot end its choice of artifact cards as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sarinth Steelseeker",
+    "scenario": "generated 2: cast a matching spell on the battlefield",
+    "gap": "XMage asks a yes or no about the one card looked at (reveal it, or put it into the graveyard). The exporter queues the card that Vellum picked instead."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sarinth Steelseeker",
+    "scenario": "generated 3: cast a matching spell on the battlefield",
+    "gap": "XMage asks a yes or no about the one card looked at (reveal it, or put it into the graveyard). The exporter queues the card that Vellum picked instead."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Teferi, Temporal Pilgrim",
+    "scenario": "generated 15: activate ability 3 on the battlefield with filter partners",
+    "gap": "XMage asks the targeted opponent to choose the permanent as a target, and the exporter queues no target for that player."
   }
 ]

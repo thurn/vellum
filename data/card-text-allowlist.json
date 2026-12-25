@@ -3172,5 +3172,83 @@
       "your",
       "zone"
     ]
+  },
+  "Forging the Anchor": {
+    "reason": "wording",
+    "note": "The choice is of any number of artifact cards, including none, which is what \"you may\" allows; the cards revealed are the ones put into the hand.",
+    "missing": [
+      "may",
+      "revealed",
+      "you"
+    ],
+    "extra": []
+  },
+  "Loran of the Third Path": {
+    "reason": "wording",
+    "note": "The renderer prints one draw for each player. You and the targeted opponent each draw one card as the same ability resolves.",
+    "missing": [
+      "you"
+    ],
+    "extra": [],
+    "order": "draw -> draw, draw"
+  },
+  "Mishra, Excavation Prodigy": {
+    "reason": "wording",
+    "note": "With \"only once each turn\", triggering on the first artifact card discarded is the same as triggering on one or more artifact cards.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": []
+  },
+  "Tawnos's Tinkering": {
+    "reason": "wording",
+    "note": "The renderer lists the base power and toughness and the added creature type as separate changes. The same noncreature permanent changes in the same way.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "card",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Tawnos, the Toymaker": {
+    "reason": "wording",
+    "note": "The renderer leaves out the artifact exception of a spell copy, which the definition's copy exception makes.",
+    "missing": [
+      "addition",
+      "artifact",
+      "except",
+      "other",
+      "type"
+    ],
+    "extra": []
+  },
+  "Teferi, Temporal Pilgrim": {
+    "reason": "wording",
+    "note": "The renderer says the targeted opponent chooses and the permanent returns, then \"that player shuffles\" the nonland permanents they control. The same player does the same things in the same order.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Transmogrant's Crown": {
+    "reason": "wording",
+    "note": "The renderer says \"pay {2} or pay {B}\" for the choice of equip costs.",
+    "diff": [
+      "Transmogrant's Crown: equip {+— pay+} {2} or {+pay+} {B} {+.+}"
+    ]
+  },
+  "Urza, Powerstone Prodigy": {
+    "reason": "wording",
+    "note": "With \"only once each turn\", triggering on the first artifact card discarded is the same as triggering on one or more artifact cards.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": []
   }
 }
