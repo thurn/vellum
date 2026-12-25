@@ -3241,5 +3241,11 @@
     "card": "Archangel of Tithes",
     "scenario": "Gold Myr taps to pay for its own block",
     "gap": "The harness pays Forge's costs to block through its AI, which never taps the card a cost is paid for, so Gold Myr can't pay for its own block. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Irencrag",
+    "scenario": "The Irencrag becomes Everflame and equips the legendary creature",
+    "gap": "XMage renames the permanent Everflame, Heroes' Legacy, and the script activates its equip by the card's name, The Irencrag, which XMage then does not find. Forge plays the scenario."
   }
 ]

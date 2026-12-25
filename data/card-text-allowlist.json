@@ -1946,5 +1946,25 @@
       "legendary",
       "saga"
     ]
+  },
+  "The End": {
+    "reason": "wording",
+    "note": "\"You have 5 or less life\" and \"your life total is 5 or less\" are the same condition.",
+    "missing": [
+      "total",
+      "your"
+    ],
+    "extra": [
+      "you"
+    ]
+  },
+  "The Irencrag": {
+    "reason": "wording",
+    "note": "The renderer says the loss of the other abilities before the two it gains, where it applies, and leaves out \"If you do\", since the gains are parts of the one effect that the player may apply.",
+    "missing": [
+      "if-done",
+      "other"
+    ],
+    "extra": []
   }
 }

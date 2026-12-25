@@ -46,9 +46,17 @@ impl Ctx {
             std::mem::take(&mut self.mentioned),
             self.trigger,
             self.ability,
+            // A "may" about the instruction that grants the ability is still to be said.
+            self.may,
         );
         let text = self.paragraph(ability);
-        (self.targets, self.mentioned, self.trigger, self.ability) = saved;
+        (
+            self.targets,
+            self.mentioned,
+            self.trigger,
+            self.ability,
+            self.may,
+        ) = saved;
         format!("\"{text}\"")
     }
 }

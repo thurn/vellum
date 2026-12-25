@@ -207,6 +207,8 @@ fn bare_verbs(clause: &str) -> String {
     let (said, quoted) = clause.split_at(clause.find('"').unwrap_or(clause.len()));
     let mut said = said.to_owned();
     for (verb, bare) in [
+        (" is named ", " be named "),
+        (" is legendary", " be legendary"),
         (" becomes ", " become "),
         (" gets ", " get "),
         (" gains ", " gain "),
