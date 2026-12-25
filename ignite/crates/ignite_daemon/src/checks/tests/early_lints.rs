@@ -308,11 +308,7 @@ fn lints_beside_the_listing_take_no_core_beyond_one_commands() {
 fn a_compiling_adapter_lint_skips_the_fast_prepass_and_runs_beside_listing() {
     let manifest = [
         "[product.deps]\nbuild = \"make deps\"\ninputs = [\"src\"]\noutputs = [\"deps\"]\n",
-        &family(
-            "lint",
-            "",
-            "compiles_in_adapter = true\nearly = true\n",
-        ),
+        &family("lint", "", "compiles_in_adapter = true\nearly = true\n"),
         &family("unit", "\"deps\"", ""),
     ]
     .join("\n");

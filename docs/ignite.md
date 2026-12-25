@@ -3628,8 +3628,7 @@ The steps, in order:
    [Comparing a failure with staging once](#comparing-a-failure-with-staging-once)).
    Once a check left to the replay passes on a replayed commit, later passes do
    not run it again unless `recheck_on_overlap`, `repairs`, or `recheck_builds`
-   selects it.
-   The list defaults to empty. In this repository it contains
+   selects it. The list defaults to empty. In this repository it contains
    `source:file-length` because separate edits to one file can each pass that
    check and exceed its limit when combined. (Source files should be written
    under 800 lines; a landing is refused above 860, and a file someone else is
@@ -4182,16 +4181,15 @@ for listing faults, but runs every selected check after check failures:
   failed checks.
 - A landing's gate runs its lint checks beside its listing. A family of the
   always set with `early = true` (Vellum's `clippy`, `client-clippy`,
-  `ignite-clippy` and `pyre`)
-  is listed and run while the other families are listed and the products that
-  needs are built. When one of its checks fails, the gate ends the listing and
-  its builds, except a build that another command waits for, and lists and runs
-  nothing more. The other early families finish first, so one refusal names
-  every lint failure. A fault that the listing finds ends the lint checks and
-  refuses the landing at once, with the lint failures known by then. An early
-  check that passed does not run again in that gate. Until the lint checks are
-  done, the two parts together hold no more cores than one command may, and the
-  lint checks get theirs first (see
+  `ignite-clippy` and `pyre`) is listed and run while the other families are
+  listed and the products that needs are built. When one of its checks fails,
+  the gate ends the listing and its builds, except a build that another command
+  waits for, and lists and runs nothing more. The other early families finish
+  first, so one refusal names every lint failure. A fault that the listing finds
+  ends the lint checks and refuses the landing at once, with the lint failures
+  known by then. An early check that passed does not run again in that gate.
+  Until the lint checks are done, the two parts together hold no more cores than
+  one command may, and the lint checks get theirs first (see
   [Cores, memory and shared resources](#cores-memory-and-shared-resources)). The
   `took` line calls that time `linting`, and what the listing takes after it
   `listing`. In the 48 hours to 10:40 PM Pacific on December 24, 2026, 26 of the
