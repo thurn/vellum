@@ -514,6 +514,16 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                 ..
             }
         ) | (
+            // "Mill a card, then draw a card."
+            Effect::Mill {
+                player: Players::You,
+                ..
+            },
+            Effect::Draw {
+                player: Players::You,
+                ..
+            }
+        ) | (
             // "This creature gets +X/+0 until end of turn, then you may have it fight that
             // creature."
             Effect::Modify { .. },

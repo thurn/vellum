@@ -1043,7 +1043,7 @@ fn a_combat_damage_mill_names_its_subject_without_changing_other_instructions() 
     );
     assert_eq!(
         render_ability(&combat_damage.effect(&BOTH)),
-        "Whenever this permanent deals combat damage to a player, you mill two cards. Draw a card."
+        "Whenever this permanent deals combat damage to a player, you mill two cards, then draw a card."
     );
     assert_eq!(
         render_ability(&when_enters(&MILL)),

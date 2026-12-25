@@ -3476,5 +3476,24 @@
     "card": "Buried in the Garden",
     "scenario": "generated 11: play a land after enchanting another land from hand",
     "gap": "XMage asks which color of mana Buried in the Garden adds when the enchanted land is tapped for mana (six unused choices of White), and the exporter emits no choice for it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Inverted Iceberg",
+    "scenario": "generated 63: attack with a legal trigger target on the battlefield transformed",
+    "gap": "Forge asks tap or untap as its own choice after the optional trigger and the harness has no answer to it, so it takes tap even for a tapped permanent and the game ends early. Vellum folds that choice into the optional trigger, because tapping a tapped permanent or untapping an untapped one does nothing."
+  },
+  {
+    "oracle": "forge",
+    "card": "Inverted Iceberg",
+    "scenario": "generated 77: attack a player with less life beside a smaller creature on the battlefield transformed",
+    "gap": "Forge asks tap or untap as its own choice after the optional trigger and the harness has no answer to it, so it takes tap even for a tapped permanent and the game ends early. Vellum folds that choice into the optional trigger, because tapping a tapped permanent or untapping an untapped one does nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Waterlogged Hulk",
+    "scenario": "generated 69: pay the whole cost of ability 1 on the battlefield",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "The only Island is tapped for mana and then exiled to craft. XMage asks for a target that the exporter has not queued. Forge plays the scenario successfully."
   }
 ]

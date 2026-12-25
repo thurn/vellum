@@ -6,7 +6,8 @@ use super::super::clauses::prefix;
 use crate::Found;
 use crate::continuous::{Duration, Modification};
 use crate::cost::{Cost, CostAction, CostPart};
-use crate::effect::{Amount, Effect, Players};
+use crate::effect::{Amount, Condition, Effect, Players};
+use crate::filter::Filter;
 
 impl Ctx {
     /// "You may pay {1}", "you may pay an amount of {E} equal to that card's mana value", "you may collect evidence 3" (CR 701.59a), "you may tap two untapped
@@ -140,11 +141,31 @@ impl Ctx {
         Some(clauses)
     }
 
+    /// "You may tap or untap target creature" (Pestermite): a tapped permanent is untapped and
+    /// an untapped one tapped, since the other choice would do nothing, as declining does.
+    fn may_tap_or_untap(&mut self, effect: &Effect) -> Option<String> {
+        let Effect::If {
+            condition: Condition::Is(objects, Filter::Tapped),
+            then: &Effect::Untap(untapped),
+            otherwise: Some(&Effect::Tap(tapped)),
+        } = *effect
+        else {
+            return None;
+        };
+        (untapped == objects && tapped == objects)
+            .then(|| format!("you may tap or untap {}", self.objects(objects)))
+    }
+
     /// "You may draw a card", or "you may have target player draw a card" where the
     /// instruction's own clause did not take the "may".
     pub(super) fn may(&mut self, player: Players, effect: &Effect) -> Vec<String> {
         if player == Players::You
             && let Some(clause) = self.may_have_base_pt_become(effect)
+        {
+            return vec![clause];
+        }
+        if player == Players::You
+            && let Some(clause) = self.may_tap_or_untap(effect)
         {
             return vec![clause];
         }

@@ -1,7 +1,7 @@
 //! Where a generated run may leave out an action: a target the runner chose without asking,
 //! and a cast that another answer to an earlier question takes away.
 
-use vellum_engine::{Decision, DecisionKind, Step};
+use vellum_engine::{Choice, Decision, DecisionKind, Step};
 use vellum_scenario::{Action, Live};
 
 use super::{Walk, act};
@@ -49,15 +49,49 @@ pub(super) fn act_in_run(walk: &mut Walk, action: Action, retried: bool) -> Resu
 }
 
 /// A target or a chosen object among candidates that all have one name, as a creature and the
-/// token that copies it do: no script can say which is meant, so the run goes on with one and is left out.
+/// token that copies it do, or two tokens: a script names a card, so the run goes on with the one
+/// its action picks. Where either pick of a chosen object gives the same game, as with two like
+/// materials of a craft, an oracle that picks the other agrees and the run is kept. Else no script
+/// can say which is meant, and the run is left out.
 pub(super) fn one_of_alike(walk: &mut Walk, d: &Decision) -> Option<Action> {
-    let mut names = (0..d.len())
-        .map(vellum_engine::Choice::at)
-        .map(|c| walk.live.name_of(d, c));
+    let choices = || (0..d.len()).map(Choice::at);
+    let mut names = choices().map(|c| walk.live.name_of(d, c));
     let first = names.next().flatten()?;
     if !names.all(|name| name == Some(first)) {
         return None;
     }
-    walk.run.unavailable = true;
+    let s = walk.live.state();
+    let slots = choices()
+        .map(|c| {
+            d.candidates
+                .object(c)
+                .or_else(|| d.candidates.option(c).and_then(|o| o.object_named(s)))
+        })
+        .collect::<Option<Vec<_>>>();
+    // A spell or ability with a target may mean one of the two and not the other.
+    let interchangeable = d.kind == DecisionKind::ChooseObject
+        && s.stack().iter().all(|entry| entry.targets.is_empty())
+        && slots.is_some_and(|slots| {
+            slots.windows(2).all(|pair| {
+                let (a, b) = (pair[0], pair[1]);
+                let (x, y) = (s.object(a), s.object(b));
+                x.zone() == y.zone()
+                    && x.owner() == y.owner()
+                    && s.controller(a) == s.controller(b)
+                    && x.flags() == y.flags()
+                    && x.is_token() == y.is_token()
+                    && x.damage() == y.damage()
+                    && x.counters() == y.counters()
+                    // What effects give it, as "+3/+3 until end of turn" does to one.
+                    && (!x.on_battlefield() || s.derived(a) == s.derived(b))
+                    && x.combat() == y.combat()
+                    && x.attachment() == y.attachment()
+                    && !s.battlefield().iter().any(|&other| {
+                        let host = s.object(other).attached_to();
+                        host == Some(a) || host == Some(b)
+                    })
+            })
+        });
+    walk.run.unavailable |= !interchangeable;
     walk.live.picks(d).first().map(|&(_, action)| action)
 }

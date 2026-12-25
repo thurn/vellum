@@ -245,6 +245,14 @@
     ],
     "extra": []
   },
+  "Master's Guide-Mural // Master's Manufactory": {
+    "reason": "wording",
+    "note": "This permanent is itself an artifact, so \"this artifact or another artifact\" entered is the same condition as \"an artifact\" entered.",
+    "missing": [
+      "another"
+    ],
+    "extra": []
+  },
   "Necrotic Ooze": {
     "reason": "wording",
     "note": "A static ability on a permanent applies only while that permanent is on the battlefield (CR 611.3b), so \"As long as ~ is on the battlefield, it has...\" and \"~ has...\" have the same effect.",
@@ -261,16 +269,6 @@
     "extra": [
       "1"
     ]
-  },
-  "Pestermite": {
-    "reason": "wording",
-    "note": "The definition untaps a tapped permanent and taps an untapped one. The other choice would do nothing, which is the same as declining the \"may\".",
-    "missing": [],
-    "extra": [
-      "otherwise",
-      "tapped"
-    ],
-    "order": "tap, untap -> untap, tap"
   },
   "Pictures of Spider-Man": {
     "reason": "wording",
@@ -1411,14 +1409,6 @@
     ],
     "extra": []
   },
-  "Sorcerous Spyglass": {
-    "reason": "wording",
-    "note": "\"Choose any card name\" and \"choose a card name\" both let the player name any card.",
-    "missing": [
-      "any"
-    ],
-    "extra": []
-  },
   "Greenhouse // Rickety Gazebo": {
     "reason": "wording",
     "note": "The up to two cards are chosen from among your milled cards, so their owner's hand is your hand.",
@@ -2028,16 +2018,6 @@
     ],
     "extra": [],
     "order": "discard, sacrifice, deal -> discard, sacrifice, deal, discard, sacrifice"
-  },
-  "Granite Witness": {
-    "reason": "wording",
-    "note": "The definition untaps a tapped creature and taps an untapped one. The other choice would do nothing, which is the same as declining the \"may\".",
-    "missing": [],
-    "extra": [
-      "otherwise",
-      "tapped"
-    ],
-    "order": "tap, untap -> untap, tap"
   },
   "Kitesail Larcenist": {
     "reason": "wording",

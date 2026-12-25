@@ -655,6 +655,10 @@ impl Ctx {
             Amount::ManaValue(Objects::ExiledWithThis) if self.searches_into_exile() => {
                 "its mana value".to_owned()
             }
+            // A craft card's ability, after the card that was exiled to craft it.
+            Amount::ManaValue(Objects::ExiledWithThis) if self.crafted => {
+                "the mana value of the exiled card used to craft it".to_owned()
+            }
             Amount::ManaValue(objects) => {
                 format!("{} mana value", self.objects_possessive(objects))
             }
