@@ -5,6 +5,7 @@
 //! Artifacts your opponents control enter tapped.
 //! {X}{X}{W}, Sacrifice this creature: Destroy each artifact with mana value X.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

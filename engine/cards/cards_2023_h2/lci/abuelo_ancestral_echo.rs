@@ -6,6 +6,7 @@
 //! {1}{W}{U}: Exile another target creature or artifact you control. Return it to the battlefield
 //! under its owner's control at the beginning of the next end step.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
