@@ -195,10 +195,7 @@ pub(super) fn restriction_capabilities(restriction: &ManaRestriction) -> Capabil
 fn named_capabilities(instruction: &Effect) -> Capabilities {
     let prevents_by = matches!(
         instruction,
-        Effect::PreventDamage {
-            prevention: vellum_card::Prevention::AllFromSources,
-            ..
-        }
+        Effect::PreventDamage { prevention, .. } if prevention.covers_each_source()
     );
     let gives_ability = matches!(instruction, Effect::GrantCardAbility(_));
     let gives_suspend = matches!(

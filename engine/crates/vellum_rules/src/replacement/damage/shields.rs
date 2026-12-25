@@ -3,10 +3,10 @@
 //!
 //! Implements: none. Matches shields under the rules its parent module declares.
 
-use vellum_card::{Filter, Objects, Recipients, Words};
+use vellum_card::{Filter, Objects, Prevention, Recipients, Words};
 use vellum_kernel::filter::Evaluate as _;
 
-use super::{Damage, Recipient, affected, body_of, prevention_filter};
+use super::{Damage, Recipient, accepts_source, affected, body_of, prevention_filter};
 use crate::departed::departed_matches;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -51,8 +51,9 @@ pub(super) fn applies<L: Layout>(
             };
             let to = matches!(p.to, Recipient::Permanent(r) if accepts(r));
             (shield.shield.scope).matches(to, accepts(p.source), p.combat)
-                && filter_at::<L>(t, shield.source, at, source_filter)
-                    .is_none_or(|from| dealt_by(s, t, p.source, from, you, &words))
+                && filter_at::<L>(t, shield.source, at, source_filter).is_none_or(|from| {
+                    covers_source(s, t, p.source, (shield.source, at), from, you, &words)
+                })
         }
         ShieldFilter::Sources(at) => {
             let (Some(you), Some(from)) = (
@@ -61,15 +62,39 @@ pub(super) fn applies<L: Layout>(
             ) else {
                 return false;
             };
-            dealt_by(
+            covers_source(
                 s,
                 t,
                 p.source,
+                (shield.source, at),
                 from,
                 you,
                 &Words::of_color_changes(at.colors),
             )
         }
+    }
+}
+
+/// Whether a shield with no source chosen, which the instruction `written` made, covers damage
+/// from `source`: any source `from` accepts where the instruction says "sources"
+/// ([`Prevention::AllFromAnySource`]), whatever zone it is in, and only a permanent otherwise
+/// ([`dealt_by`]). A permanent that has left is read as it last existed on the battlefield (see
+/// CR 608.2h). A card that was elsewhere is read where it is now unless the game kept a row of it.
+#[cold]
+#[inline(never)]
+fn covers_source<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    source: ObjectRef<L>,
+    (card, at): (L::Card, FilterAt),
+    from: &Filter,
+    you: Seat,
+    words: &Words,
+) -> bool {
+    if filter_at::<L>(t, card, at, any_source_filter).is_some() {
+        accepts_source(s, t, *from, source, you, words)
+    } else {
+        dealt_by(s, t, source, from, you, words)
     }
 }
 
@@ -96,20 +121,34 @@ fn dealt_by<L: Layout>(
     })
 }
 
-/// Reads a filter of a prevention instruction from its `to` and `from`.
+/// Reads a filter of a prevention instruction from its `to`, its `from` and how much it prevents.
 pub(super) type FilterOf =
-    fn(&'static Recipients, Option<&'static Filter>) -> Option<&'static Filter>;
+    fn(&'static Recipients, Option<&'static Filter>, Prevention) -> Option<&'static Filter>;
 
 /// The `from` of a prevention instruction, by which the source of its shield is chosen, or which
 /// each source of damage must pass.
-fn source_filter(_: &'static Recipients, from: Option<&'static Filter>) -> Option<&'static Filter> {
+fn source_filter(
+    _: &'static Recipients,
+    from: Option<&'static Filter>,
+    _: Prevention,
+) -> Option<&'static Filter> {
     from
+}
+
+/// The `from` of a prevention instruction that any source of damage may pass, not permanents alone.
+fn any_source_filter(
+    _: &'static Recipients,
+    from: Option<&'static Filter>,
+    prevention: Prevention,
+) -> Option<&'static Filter> {
+    from.filter(|_| prevention == Prevention::AllFromAnySource)
 }
 
 /// The filter of the permanents a prevention instruction covers.
 fn permanent_filter(
     to: &'static Recipients,
     _: Option<&'static Filter>,
+    _: Prevention,
 ) -> Option<&'static Filter> {
     if let Recipients::Permanents(Objects::All { filter, .. })
     | Recipients::Both(_, Objects::All { filter, .. }) = to

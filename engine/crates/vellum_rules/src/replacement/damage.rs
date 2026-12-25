@@ -554,7 +554,12 @@ fn body_of<C: vellum_kernel::CardId>(
 fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option<&'static Filter> {
     let find = |effect| prevention_filter(effect, read);
     match *effect {
-        Effect::PreventDamage { ref to, from, .. } => read(to, from),
+        Effect::PreventDamage {
+            ref to,
+            from,
+            prevention,
+            ..
+        } => read(to, from, prevention),
         Effect::Sequence(effects) | Effect::OneOf(effects) => effects.iter().find_map(find),
         Effect::RollDie(vellum_card::Roll { results, .. }) => {
             results.iter().flat_map(|row| row.effect).find_map(find)

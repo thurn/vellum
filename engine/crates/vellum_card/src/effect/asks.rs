@@ -158,7 +158,7 @@ impl Effect {
             // A source of the controller's choice is chosen as the shield begins.
             Effect::PreventDamage {
                 from, prevention, ..
-            } => from.is_some() && !matches!(prevention, crate::Prevention::AllFromSources),
+            } => from.is_some() && !prevention.covers_each_source(),
             Effect::Modify { modifications, .. } => Modification::any_asks(modifications),
             Effect::ChooseAtRandom(_)
             | Effect::DiscardAtRandom { .. }

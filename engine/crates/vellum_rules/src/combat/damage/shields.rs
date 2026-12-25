@@ -34,7 +34,8 @@ use super::parts;
 /// "The source is chosen when the effect is created." With none to choose, no shield begins.
 /// All damage to the permanents of a filter is prevented by one shield on the controller
 /// ([`ShieldFilter::Permanents`]), which covers those that arrive later too. "By creatures"
-/// ([`Prevention::AllFromSources`]) chooses no source: each shield reads the filter as damage
+/// ([`Prevention::AllFromSources`]) and "that black and/or red sources would deal"
+/// ([`Prevention::AllFromAnySource`]) choose no source: each shield reads the filter as damage
 /// would be dealt. The outcome is the
 /// permanents shielded. With `then`, that ability waits for the shield to prevent damage
 /// ([`wait_for_prevention`]), or the shield keeps it and carries it out ([`ShieldFilter::Then`]).
@@ -50,7 +51,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
     side: PreventSide,
     combat_only: bool,
 ) -> Result<Outcome<L>, Stop> {
-    let from_all = prevention == Prevention::AllFromSources;
+    let from_all = prevention.covers_each_source();
     let chosen = match from {
         None => None,
         Some(_) if from_all => None,
@@ -67,11 +68,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
             Some(game.state().object_ref(slot))
         }
     };
-    let limit = match prevention {
-        Prevention::All | Prevention::AllFromSources => ShieldLimit::All,
-        Prevention::NextTime | Prevention::NextTimeThisCombat => ShieldLimit::NextTime,
-        Prevention::Next(n) => ShieldLimit::Next(n),
-    };
+    let limit = limit_of(prevention);
     let written = {
         let (game, resolution) = run.resolving();
         FilterAt {
@@ -155,6 +152,17 @@ pub(crate) fn prevent_instruction<L: Layout>(
         continuous::start(game, resolution, effect, duration)?;
     }
     Ok(Outcome::acted_on(run.state(), shielded.slots()))
+}
+
+/// How much damage a shield of `prevention` stops before it is used up.
+const fn limit_of(prevention: Prevention) -> ShieldLimit {
+    match prevention {
+        Prevention::All | Prevention::AllFromSources | Prevention::AllFromAnySource => {
+            ShieldLimit::All
+        }
+        Prevention::NextTime | Prevention::NextTimeThisCombat => ShieldLimit::NextTime,
+        Prevention::Next(n) => ShieldLimit::Next(n),
+    }
 }
 
 /// The eligible damage sources `filter` accepts, read for `you` through `words`

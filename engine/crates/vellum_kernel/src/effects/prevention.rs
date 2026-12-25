@@ -47,7 +47,8 @@ pub enum ShieldFilter<L: Layout = Small> {
     /// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
     Permanents(FilterAt),
     /// Damage to the player it is on from the sources a filter accepts as each would deal its
-    /// damage, with no source chosen ([`vellum_card::Prevention::AllFromSources`]): "Prevent all
+    /// damage, with no source chosen ([`vellum_card::Prevention::AllFromSources`],
+    /// [`vellum_card::Prevention::AllFromAnySource`]): "Prevent all
     /// damage that would be dealt to you [...] this turn by creatures."
     Sources(FilterAt),
     /// Damage from any source, as [`ShieldFilter::Any`], and what the shield does right after it
