@@ -8,10 +8,10 @@ use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players, Rec
 use crate::prelude::{
     Ability, CardDef, Face, TargetSpec, Trigger, Types, add_counters, attach, controller_of,
     creature_you_control, deal_damage_to, deal_damage_to_any_target, destroy, mana, modify,
-    permanents, return_to_hand, sacrifice, sequence, skip_next_untap, target, this, unless_pays,
-    when_enters, whenever_attacks, you,
+    permanents, reflexive_always, return_to_hand, sacrifice, sequence, skip_next_untap, target,
+    this, unless_pays, when_enters, whenever_attacks, you,
 };
-use crate::{CounterKind, Filter, SpecIx, Subject, TargetKind, TriggerEvent};
+use crate::{CounterKind, Filter, Shape, SpecIx, Subject, TargetKind, TriggerEvent};
 
 #[test]
 fn an_attack_trigger_that_pumps_its_creature_says_it() {
@@ -88,6 +88,22 @@ fn equipment_attaches_itself_and_keeps_its_name_after_the_target() {
          When this Equipment enters, attach it to target creature you control. Put a +1/+1 \
          counter on this Equipment."
     );
+}
+
+#[test]
+fn a_trigger_that_names_itself_as_its_reflexive_ability_ends() {
+    // No game can carry this out, and the definition check refuses it. A draft is rendered
+    // before anything checks it, so the text must still end.
+    static SELF: Effect = sequence(&[reflexive_always(0), reflexive_always(0)]);
+    static CARD: CardDef = CardDef {
+        name: "Test Loop",
+        shape: Shape::Single,
+        faces: &[Face::EMPTY
+            .types(Types::CREATURE)
+            .abilities(&[when_enters(&SELF)])],
+        tokens: &[],
+    };
+    assert!(render(&CARD).contains("without end"));
 }
 
 #[test]

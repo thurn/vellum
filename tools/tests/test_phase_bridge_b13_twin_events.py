@@ -80,3 +80,9 @@ def test_the_second_event_keeps_the_const_its_trigger_head_was_moved_into() -> N
     found = re.search(r"const (\w+): Trigger = ", result.preamble)
     assert found
     assert f"Ability::triggered(&{found[1]})" in result.expression
+
+
+def test_a_shared_effect_names_the_reflexive_ability_after_both_events() -> None:
+    result = drafted("Quantum Entanglement")
+    assert not result.unresolved
+    assert "reflexive(Condition::Did, 2)]);" in result.preamble

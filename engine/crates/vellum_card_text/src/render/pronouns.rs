@@ -45,6 +45,9 @@ fn acts_on_this_first(effect: &Effect) -> bool {
     )
 }
 
+/// The most effects written one inside another. A printed card stays far below this.
+pub(super) const DEEPEST: u8 = 32;
+
 impl Ctx {
     /// Whether the trigger's lead names this object and the first instruction acts with or on
     /// it, so that the instruction says "it": "When this creature leaves the battlefield, it
@@ -342,6 +345,12 @@ impl Ctx {
     /// The clauses an effect says, each a sentence once capitalized and closed: "draw three
     /// cards", "put two cards from your hand on top of your library in any order".
     pub(super) fn effect(&mut self, effect: &Effect) -> Vec<String> {
+        // Once the text has nested too deeply it stays unwritten: writing on from each
+        // level again could take exponential time.
+        if self.endless || self.nested >= DEEPEST {
+            self.endless = true;
+            return vec!["[abilities that name each other without end]".to_owned()];
+        }
         // Damage this object deals, and what "you" gain, lose or create for a number read from
         // something else.
         let by_kind = matches!(
@@ -359,7 +368,9 @@ impl Ctx {
         let saved = std::mem::replace(&mut self.by_kind, by_kind);
         let dealing = matches!(effect, Effect::DealDamage { .. });
         let saved_dealing = std::mem::replace(&mut self.dealing, dealing);
+        self.nested += 1;
         let clauses = self.effect_clauses(effect);
+        self.nested -= 1;
         self.by_kind = saved;
         self.dealing = saved_dealing;
         clauses

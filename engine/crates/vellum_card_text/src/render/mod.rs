@@ -202,6 +202,11 @@ struct Ctx {
     /// which the face cannot find by its place.
     recorded: Option<crate::Wording>,
     joins_written: usize,
+    /// How many effects are being written inside one another, and whether that ever passed
+    /// [`pronouns::DEEPEST`]: an effect that names an ability of the face by its place can
+    /// lead back to itself in a definition no one has checked.
+    nested: u8,
+    endless: bool,
     /// What the marks in the text being written name ([`Ctx::naming`]).
     named_objects: std::cell::RefCell<Vec<named::NamedObject>>,
     /// The players an [`crate::Effect::ForEachPlayer`] names, when its clauses say them as
@@ -514,6 +519,8 @@ impl Ctx {
             carried_cast_spell: false,
             those_named: None,
             revealed_card: false,
+            nested: 0,
+            endless: false,
             amassed: false,
             exiled_one: false,
             linked_this_way: false,

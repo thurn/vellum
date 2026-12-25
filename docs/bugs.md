@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Ingesting Quantum Entanglement crashed the renderer with a stack overflow,
+  which left every card of the run without a result. "Whenever this enchantment
+  enters and at the beginning of your end step" becomes two triggers that share
+  one effect, and the `reflexive(..)` in that effect still named the second
+  trigger, not the "when you do" ability, so rendering it wrote itself without
+  end. A draft is rendered before the definition check reads it. Guards: the
+  renderer stops at effects nested 32 deep (`DEEPEST`), so such a card is
+  rejected by itself, and the drafter refuses a `reflexive(..)` of an ability
+  that is not reflexive.
+
 - What Must Be Done returned Grist, the Hunger Tide with two +1/+1 counters, and
   also a God whose controller's devotion was too low for it to be a creature.
   "It enters with two additional +1/+1 counters on it if it's a creature" asks

@@ -36,6 +36,13 @@ def test_a_reflexive_names_the_ability_after_its_own() -> None:
     assert listed[1] == "up.effect(&reflexive(Condition::Did, 2))"
 
 
+def test_a_reflexive_of_an_ability_that_is_not_one_is_refused() -> None:
+    reflexive = f"{delayed.REFLEXIVE_ABILITY}.effect(&x())"
+    statics = ["static E: Effect = reflexive(Condition::Did, 1);"]
+    with pytest.raises(Unsupported, match="not a reflexive ability"):
+        delayed.placed(["a(&E)", "b", reflexive], [], statics)
+
+
 def test_an_unused_hoisted_trigger_is_left_out() -> None:
     statics = ["const TRIGGER_0: Trigger = a;", "const TRIGGER_1: Trigger = b;"]
     assert hoist.referenced(statics, "triggered(&TRIGGER_1)") == statics[1:]

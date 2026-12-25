@@ -220,6 +220,7 @@ LAST_INDEX: re.Pattern[str] = re.compile(r"\breflexive\((?:[^;]*?), (\d+)\)")
 
 
 REFLEXIVE_ABILITY = "Ability::triggered(&Trigger::REFLEXIVE)"
+STATIC_NAME: re.Pattern[str] = re.compile(r"static (\w+):")
 
 
 def paired(listed: list[str]) -> list[str]:
@@ -235,6 +236,26 @@ def paired(listed: list[str]) -> list[str]:
             continue
         listed[position] = f"{text[: found.start(1)]}{after}{text[found.end(1) :]}"
     return listed
+
+
+def paired_statics(statics: list[str], listed: list[str]) -> list[str]:
+    """`paired` for a `reflexive(..)` in a static that several abilities share, as the two
+    triggers of "whenever this enters and at the beginning of your end step" do: it names
+    the reflexive ability listed after the last of them."""
+    for position, text in enumerate(statics):
+        found = LAST_INDEX.search(text)
+        name = STATIC_NAME.match(text)
+        if found is None or name is None:
+            continue
+        users = [
+            at
+            for at, ability in enumerate(listed)
+            if re.search(rf"\b{name[1]}\b", ability)
+        ]
+        after = users[-1] + 1 if users else len(listed)
+        if after < len(listed) and listed[after].startswith(REFLEXIVE_ABILITY):
+            statics[position] = f"{text[: found.start(1)]}{after}{text[found.end(1) :]}"
+    return statics
 
 
 def placed(
@@ -258,9 +279,18 @@ def placed(
 
     listed = paired([resolved(text) for text in [*own, *delayed]])
     if statics is not None:
-        statics[:] = [resolved(text) for text in statics]
+        statics[:] = paired_statics([resolved(text) for text in statics], listed)
     for text in [*listed, *(statics or [])]:
         refused.check(text)
+    # The definition check refuses a `reflexive(..)` of any other ability, but drafts are
+    # rendered without it, and a trigger naming itself has no end.
+    for text in [*listed, *(statics or [])]:
+        for found in LAST_INDEX.finditer(text):
+            at = int(found[1])
+            if at >= len(listed) or "Trigger::REFLEXIVE" not in listed[at]:
+                raise Unsupported(
+                    f"ability index {at} is not a reflexive ability", "ability:index"
+                )
     for text in listed:
         for pattern in (FIRST_INDEX, LAST_INDEX):
             for found in pattern.finditer(text):
