@@ -18,6 +18,7 @@ impl Ctx {
             Designation::Enrage => format!("Enrage — {text}"),
             Designation::Inspired => format!("Inspired — {text}"),
             Designation::Coven => format!("Coven — {text}"),
+            Designation::Corrupted => format!("Corrupted — {text}"),
             Designation::Undergrowth => format!("Undergrowth — {text}"),
             Designation::Magecraft => format!("Magecraft — {text}"),
             Designation::Valiant => format!("Valiant — {text}"),
@@ -139,6 +140,7 @@ impl Ctx {
             | Designation::Enrage
             | Designation::Inspired
             | Designation::Coven
+            | Designation::Corrupted
             | Designation::Undergrowth
             | Designation::Magecraft
             | Designation::Valiant

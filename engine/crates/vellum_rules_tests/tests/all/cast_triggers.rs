@@ -286,9 +286,10 @@ fn a_spell_that_cant_be_countered_stays_when_targeted_by_a_counterspell() {
     assert_eq!(g.s.object(creature).zone(), Zone::Battlefield);
 }
 
-/// Only a cast trigger's subject evaluates [`vellum_card::StatValue::Amount`]. Using it in a target,
-/// effect or condition filter is refused both by [`CardDef::check`] and when building a
-/// [`crate::facade::GameTable`], rather than silently comparing mana value against X (usually 0).
+/// A cast trigger's subject, a search and a destroyed set evaluate
+/// [`vellum_card::StatValue::Amount`] "equal to". Another effect's set or a condition is refused
+/// when building a [`crate::facade::GameTable`], and a target by [`CardDef::check`], rather than
+/// silently comparing mana value against X (usually 0).
 #[test]
 fn mana_value_is_is_refused_outside_cast_trigger_subjects() {
     use vellum_card::{Condition, Malformed};
@@ -356,18 +357,15 @@ fn mana_value_is_is_refused_outside_cast_trigger_subjects() {
     static BAD_CARDS: CardTable = CardTable::new(&[&LAND, &BAD_EFFECT, &BAD_CONDITION]);
 
     assert_eq!(CHALICE.check(), Ok(()));
-    for card in [&BAD_TARGET, &BAD_EFFECT, &BAD_CONDITION] {
-        assert_eq!(
-            card.check(),
-            Err(Malformed::StatValue(vellum_card::StatValue::Amount(
-                &CHARGE
-            ))),
-            "{}",
-            card.name
-        );
-    }
+    assert_eq!(
+        BAD_TARGET.check(),
+        Err(Malformed::StatValue(vellum_card::StatValue::Amount(
+            &CHARGE
+        )))
+    );
     // The rules read the amount a target is compared with, so the table takes any target. Which
-    // amounts a target may name is for the card's own check above, which refuses a spell's.
+    // amounts a target may name is for the card's own check above, which refuses a spell's. The card
+    // check accepts the other two, whose instruction only the table's reading of the card sees.
     for card in [&BAD_EFFECT, &BAD_CONDITION] {
         let built = GameTable::new(
             Format::CONSTRUCTED,

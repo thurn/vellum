@@ -272,7 +272,8 @@ pub struct Prompt {
     /// looked at, the power a crew cost asks, the life a payment costs, the amount to divide.
     /// Zero says nothing: every card of the zone is shown.
     pub count: u16,
-    /// For [`Purpose::PayCounters`] and [`Purpose::PayAnyCounters`], the kind of counter as an
+    /// For [`Purpose::PayCounters`], [`Purpose::RemoveCounters`] and
+    /// [`Purpose::PayAnyCounters`], the kind of counter as an
     /// index into [`CounterKind::ALL`].
     /// Otherwise, how much this part still takes at most: the objects still to pick, the cards still to
     /// go to a split's first destination, the power still to tap, the amount still to divide.
@@ -381,6 +382,13 @@ impl Prompt {
             .most(kind as u16)
     }
 
+    /// An optional removal of `count` counters of `kind` from the source, as its cost.
+    pub const fn remove_counters(kind: CounterKind, count: u8) -> Prompt {
+        Self::new(Purpose::RemoveCounters)
+            .count(count as u16)
+            .most(kind as u16)
+    }
+
     /// A choice of how many of a player's counters of `kind` to pay, from 0 to `most`.
     pub const fn pay_any_counters(kind: CounterKind, most: u16) -> Prompt {
         Self::new(Purpose::PayAnyCounters)
@@ -434,12 +442,15 @@ impl Prompt {
             .most(kind as u16)
     }
 
-    /// The kind of counter paid or put, for [`Purpose::PayCounters`],
-    /// [`Purpose::PayAnyCounters`] and [`Purpose::PutCounters`].
+    /// The kind of counter paid, removed or put, for [`Purpose::PayCounters`],
+    /// [`Purpose::RemoveCounters`], [`Purpose::PayAnyCounters`] and [`Purpose::PutCounters`].
     pub fn counter_kind(self) -> Option<CounterKind> {
         if matches!(
             self.purpose,
-            Purpose::PayCounters | Purpose::PayAnyCounters | Purpose::PutCounters
+            Purpose::PayCounters
+                | Purpose::RemoveCounters
+                | Purpose::PayAnyCounters
+                | Purpose::PutCounters
         ) {
             CounterKind::ALL.get(usize::from(self.most)).copied()
         } else {
@@ -447,9 +458,10 @@ impl Prompt {
         }
     }
 
-    /// The kind and count of counters to pay, for [`Purpose::PayCounters`] alone.
+    /// The kind and count of counters to pay or remove, for [`Purpose::PayCounters`] and
+    /// [`Purpose::RemoveCounters`].
     pub fn counter_cost(self) -> Option<(CounterKind, u8)> {
-        if self.purpose == Purpose::PayCounters {
+        if matches!(self.purpose, Purpose::PayCounters | Purpose::RemoveCounters) {
             let count = u8::try_from(self.count).ok()?;
             CounterKind::ALL
                 .get(usize::from(self.most))

@@ -682,4 +682,8 @@ purposes! {
     /// [`Prompt::cost`] is one payment's mana cost and [`Prompt::count`] is the cap `most`. An
     /// answer is a number from 0 to the most the player can afford (at most `most`).
     PayUpTo = "pay-up-to" => Number,
+    /// An optional removal of counters from an ability's source, as the cost an effect offers
+    /// (see CR 118.12), whether a may clause or an unless clause offers it. The prompt's count
+    /// is how many, and its most is the kind of counter as an index into [`CounterKind::ALL`].
+    RemoveCounters = "remove-counters" => YesNo,
 }

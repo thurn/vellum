@@ -171,6 +171,9 @@ impl Holes<'_> {
             Purpose::PayCounters => {
                 Said::may(Msg::prompt_pay_counters_title(self.cost.unwrap_or("{0}")))
             }
+            Purpose::RemoveCounters => Said::may(Msg::prompt_remove_counters_title(
+                self.cost.unwrap_or("{0}"),
+            )),
             Purpose::PayLife => Said {
                 title: Msg::prompt_pay_life_title(count),
                 yes: Msg::prompt_pay_life_yes(count),

@@ -3095,6 +3095,12 @@ recordings do not show them.
   and moving objects travel at the faster reduced script clock rate. Sheets,
   menus and screens appear and go with no transition, hover and press easing
   completes at once, and camera moves cut to their end.
+- **Removing a permanent's counters as a payment.** A card that lets its
+  controller remove counters from it as an ability resolves ("you may remove two
+  oil counters from it", or "unless you remove two oil counters from it") asks a
+  yes or no question about that permanent, "Remove two oil counters?", with
+  "Take Action" and "Decline". A player whose permanent has too few counters is
+  not asked.
 - **Restricted mana.** Mana that may be spent only on some things, such as
   Eldrazi Temple's second ability, shows nothing apart from other mana: the land
   bursts and streaks as any land does, and Auto Pay and the payment never offer

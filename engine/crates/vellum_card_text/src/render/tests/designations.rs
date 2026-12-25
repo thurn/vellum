@@ -136,3 +136,15 @@ fn ascend_payoff_renders_its_life_condition_and_each_token() {
         "If you gained life this turn, if you have the city's blessing, for each token you control that entered this turn, create a token that's a copy of it."
     );
 }
+
+/// The corrupted ability word (CR 207.2c) heads its ability's line.
+#[test]
+fn a_corrupted_ability_says_its_ability_word() {
+    static ABILITY: Ability = Ability::triggered(&Trigger::ENTERS)
+        .effect(&draw(you(), 1))
+        .corrupted();
+    assert_eq!(
+        render_ability(&ABILITY),
+        "Corrupted — When this permanent enters, draw a card."
+    );
+}

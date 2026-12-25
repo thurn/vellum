@@ -4,15 +4,16 @@
 
 use core::cell::Cell;
 
-use vellum_card::{Ability, Behavior, CardDef, Effect};
+use vellum_card::{Ability, Behavior, CardDef, Effect, Objects};
 
 #[cfg(doc)]
 use super::Evaluate;
 use super::{direct_equals_amount, equals_amount};
 
 /// Whether every comparison "equal to" an amount ([`equals_amount`]) on `def` appears as a single direct term of a cast
-/// trigger's subject filter or of the filter of a search. Only the cast-trigger matcher and the
-/// search instructions evaluate its amount; everywhere else [`Evaluate::matches_x`] would silently compare against `x` (usually 0).
+/// trigger's subject filter, of the filter of a search, or of the set a "destroy each" instruction
+/// names. Only the cast-trigger matcher, the search instructions and the resolution's reading of a
+/// set evaluate its amount; everywhere else [`Evaluate::matches_x`] would silently compare against `x` (usually 0).
 pub(crate) fn reads_mana_value_of(def: &CardDef) -> bool {
     let mut total = 0usize;
     def.filters(&mut |filter| {
@@ -26,7 +27,7 @@ pub(crate) fn reads_mana_value_of(def: &CardDef) -> bool {
     let mut allowed = 0usize;
     for face in def.faces {
         for ability in face.abilities.iter().chain(face.grants) {
-            allowed += searches_for_amount(ability);
+            allowed += instructions_for_amount(ability);
             allowed += (ability.targets().iter())
                 .map(|spec| direct_equals_amount(&spec.filter))
                 .sum::<usize>();
@@ -56,12 +57,19 @@ pub(crate) fn reads_mana_value_of(def: &CardDef) -> bool {
 }
 
 /// How many comparisons "equal to" an amount are terms of what the searches of `ability` find,
-/// as "an artifact card with mana value equal to 1 plus the sacrificed artifact's mana value".
-fn searches_for_amount(ability: &Ability) -> usize {
+/// as "an artifact card with mana value equal to 1 plus the sacrificed artifact's mana value",
+/// or of the permanents it destroys, as "each nonland permanent with mana value equal to the
+/// number of oil counters" on its source.
+fn instructions_for_amount(ability: &Ability) -> usize {
     let found = Cell::new(0);
     let count = |effect: &Effect| {
         effect.any(&|instruction| {
-            if let Effect::Search { filter, .. } | Effect::SearchZones { filter, .. } = instruction
+            if let Effect::Search { filter, .. }
+            | Effect::SearchZones { filter, .. }
+            | Effect::Destroy {
+                objects: Objects::All { filter, .. },
+                ..
+            } = instruction
             {
                 found.set(found.get() + direct_equals_amount(filter));
             }

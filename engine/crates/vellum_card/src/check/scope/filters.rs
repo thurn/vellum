@@ -144,10 +144,10 @@ impl Scope<'_> {
     /// filter: the comparisons that read one are the ones with a bound the object may reach.
     const fn stat_amount(self, cmp: Comparison, value: StatValue, amount: &Amount) -> Checked {
         match cmp {
-            Comparison::Equal | Comparison::MoreThan | Comparison::Prime => {
-                Err(Malformed::StatValue(value))
+            Comparison::MoreThan | Comparison::Prime => Err(Malformed::StatValue(value)),
+            Comparison::Equal | Comparison::AtMost | Comparison::AtLeast | Comparison::LessThan => {
+                self.amount(amount)
             }
-            Comparison::AtMost | Comparison::AtLeast | Comparison::LessThan => self.amount(amount),
         }
     }
 

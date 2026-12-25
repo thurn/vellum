@@ -53,6 +53,7 @@ pub(crate) fn available<L: Layout>(
         | Designation::Enrage
         | Designation::Inspired
         | Designation::Coven
+        | Designation::Corrupted
         | Designation::Undergrowth
         | Designation::Magecraft
         | Designation::Valiant
@@ -174,6 +175,7 @@ pub fn resolve<L: Layout>(
         | Designation::Enrage
         | Designation::Inspired
         | Designation::Coven
+        | Designation::Corrupted
         | Designation::Undergrowth
         | Designation::Magecraft
         | Designation::Valiant

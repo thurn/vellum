@@ -307,6 +307,7 @@ mod saga;
 mod search;
 mod search_zones;
 mod secret_choices;
+mod self_counters;
 mod self_shuffle;
 mod set_creature_type;
 mod shadow;

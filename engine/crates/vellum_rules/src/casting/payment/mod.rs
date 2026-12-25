@@ -322,30 +322,8 @@ pub(crate) fn unless_instruction<L: Layout>(
             let (game, resolution) = run.resolving();
             may_pay_mana_and_life(game, resolution, player, cost.mana, *n, about)?
         }
-        // "Unless you pay {E}{E}", and "unless you pay an amount of {E} equal to its mana value".
-        (Some(player), [part @ (CostPart::PayCounters(..) | CostPart::PayCountersFor(..))]) => {
+        (Some(player), [part]) if unless_amounts::of_counters(part) => {
             unless_counters(run, effect, player, part)?
-        }
-        (
-            Some(player),
-            [
-                CostPart::Chosen(
-                    CostAction::Discard,
-                    Chosen {
-                        zone: Zone::Hand,
-                        filter,
-                        other: false,
-                        measure: Measure::Count(1),
-                    },
-                ),
-            ],
-        ) if cost.mana.is_zero() => {
-            let card = choose_unless_discards(run, effect, player, *filter, Bitboard::EMPTY)?;
-            if let Some(card) = card {
-                let (game, resolution) = run.resolving();
-                discard::discard_chosen(game, resolution, player, card)?;
-            }
-            card.is_some()
         }
         // "Ward—Discard a card at random."
         (Some(seat), [CostPart::DiscardAtRandom(n)]) if cost.mana.is_zero() => {

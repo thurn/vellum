@@ -32,6 +32,9 @@ pub enum Designation {
     /// ([`crate::Amount::Distinct`] of [`crate::Quality::Power`]), as Augur of Autumn and
     /// Dawnhart Wardens do.
     Coven,
+    /// The corrupted ability word (see CR 207.2c), rendered "Corrupted — [text]". Its
+    /// abilities ask whether an opponent has three or more poison counters.
+    Corrupted,
     /// The undergrowth ability word (see CR 207.2c), rendered "Undergrowth — [text]". Its
     /// abilities count creature cards in their controller's graveyard, as Rhizome Lurcher and
     /// Kraul Foragers do.
@@ -338,6 +341,20 @@ impl Ability {
         assert!(matches!(self.designation, Designation::None));
         Self {
             designation: Designation::Coven,
+            ..self
+        }
+    }
+
+    /// Marks this as a corrupted ability (see CR 207.2c).
+    ///
+    /// # Panics
+    ///
+    /// If it already has a designation.
+    #[must_use]
+    pub const fn corrupted(self) -> Self {
+        assert!(matches!(self.designation, Designation::None));
+        Self {
+            designation: Designation::Corrupted,
             ..self
         }
     }

@@ -499,6 +499,7 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
         Designation::Revolt => changed.revolt(),
         Designation::Landfall => changed.landfall(),
         Designation::Coven => changed.coven(),
+        Designation::Corrupted => changed.corrupted(),
         Designation::Domain => changed.domain(),
         Designation::Battalion if changed.trigger().is_some() => changed.battalion(),
         Designation::Heroic if changed.trigger().is_some() => changed.heroic(),

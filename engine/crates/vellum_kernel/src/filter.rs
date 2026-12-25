@@ -678,8 +678,8 @@ fn that_player_in_targets(def: &CardDef) -> usize {
 }
 
 /// Whether `filter` is itself a comparison "equal to" an amount ([`StatValue::Amount`]), as
-/// Chalice of the Void's cast trigger says, which only the cast-trigger matcher and a search
-/// evaluate.
+/// Chalice of the Void's cast trigger says, which only the cast-trigger matcher, a search and a
+/// destroyed set evaluate.
 const fn equals_amount(filter: &Filter) -> bool {
     matches!(
         filter,
