@@ -534,7 +534,7 @@ impl Agent for Observer {
 fn agents_decide_the_same_on_a_redeterminized_state() {
     let mut rng = SplitMix64::new(7);
     let (mut decisions, mut redealt) = (0, 0);
-    for seed in 0..games(10) {
+    for seed in vellum_test_files::overlong::in_time(0..games(10)) {
         let (t, mut s) = game(seed);
         play(
             &t,
@@ -588,7 +588,7 @@ fn a_hidden_pick_redealt_shows_and_asks_the_same() {
     let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).unwrap();
     let mut rng = SplitMix64::new(7);
     let (mut reached, mut redealt) = (0, 0);
-    for seed in 0..games(6) {
+    for seed in vellum_test_files::overlong::in_time(0..games(6)) {
         let mut s = State::new(&t, seed, Profile::EXACT).unwrap();
         play(
             &t,

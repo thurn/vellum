@@ -36,7 +36,7 @@ use vellum_search::{Agent, AgentDecision};
 use vellum_session::{
     CandidateIndex, DecisionId, Game, PlayerView, Prepared, SessionId, Status, StopsSetting,
 };
-use vellum_test_files::overlong::Overlong;
+use vellum_test_files::overlong::{Overlong, max_shrink_ms, out_of_time};
 
 /// The most choices a game is generated with: past most random games' ends.
 const MOST_CHOICES: usize = 600;
@@ -307,6 +307,7 @@ fn shrink(
         cases,
         failure_persistence: None,
         max_shrink_iters: 100_000,
+        max_shrink_time: max_shrink_ms(),
         ..Config::default()
     };
     let mut runner = TestRunner::new_with_rng(config, rng_from(first));
@@ -327,6 +328,10 @@ fn shrink(
     let result = runner.run(&games, |game| {
         let attempt = attempts.get();
         if attempt == 0 {
+            // A search that has used its time counts the games it has left as passed.
+            if out_of_time() && case.get() > 0 {
+                return Ok(());
+            }
             let n = case.get() + 1;
             case.set(n);
             // Every case, so that the last line printed names a game that never ends.
@@ -364,7 +369,10 @@ fn shrink(
     });
     match result {
         Ok(()) => {
-            emit(format!("session fuzz {test} passed {cases} cases"));
+            emit(format!(
+                "session fuzz {test} passed {} of {cases} cases",
+                case.get()
+            ));
             None
         }
         Err(TestError::Fail(why, game)) => {

@@ -122,12 +122,10 @@ fn play(
     mut watch: Option<Watch<'_>>,
     mut finished: impl FnMut(&Widened),
 ) -> Played {
-    let mut played = Played {
-        games: n,
-        ..Played::default()
-    };
+    let mut played = Played::default();
     let mut kinds: HashMap<String, u64> = HashMap::new();
     for seed in seeds(n) {
+        played.games += 1;
         let t = table(seed);
         let profile = if seed.is_multiple_of(2) {
             Profile::EXACT

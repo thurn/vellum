@@ -207,6 +207,8 @@ def test_session_fuzz_reports_before_cargo_finishes(
         process.wait.return_value = 137
         adapter.run_fuzz(["fuzz:session/42+3"], tmp_path, results)
         assert cargo.call_args.kwargs["stderr"] == subprocess.STDOUT
+        # A search ends by itself, with a result, before the audit's 450 seconds stop it.
+        assert cargo.call_args.kwargs["env"]["VELLUM_FUZZ_SECONDS"] == "200"
     # The failure is in the results file before the shrink that a time limit can cut short.
     assert [json.loads(line) for line in results.read_text().splitlines()] == [
         {"check": "fuzz:session/42+3", "outcome": "fail", "message": failure}

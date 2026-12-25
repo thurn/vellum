@@ -13,6 +13,7 @@ use vellum_engine::{
     Choice, Decision, DecisionKind, Decklist, Format, GameTable, Large, Observation, Outcome,
     Profile, Replay, SameState, Scratch, Seat, StallReason, State, Step, apply, concede, next,
 };
+use vellum_test_files::overlong::out_of_time;
 
 const SEATS: usize = 4;
 
@@ -242,7 +243,7 @@ impl Drop for Leaving {
 /// order, concedes at each kind of open question, and the game goes on without them
 /// (CR 800.4). Each kind is tried the first `tries` times it
 /// comes up in a game.
-fn players_leave_at_each_question(seeds: std::ops::Range<u64>, tries: u32) {
+fn players_leave_at_each_question(seeds: impl IntoIterator<Item = u64>, tries: u32) {
     let mut reached: BTreeMap<String, u32> = BTreeMap::new();
     for seed in seeds {
         let t = commander_table(seed);
@@ -257,7 +258,9 @@ fn players_leave_at_each_question(seeds: std::ops::Range<u64>, tries: u32) {
             let kind = format!("{question} {:?} {:?}", d.kind, d.prompt.purpose);
             let count = seen.entry(kind.clone()).or_default();
             *count += 1;
-            if *count > tries {
+            // Twenty tries at every kind of question take minutes in some games, so once the
+            // search's time is used the game it is in is played out without them.
+            if *count > tries || out_of_time() {
                 return;
             }
             *reached.entry(kind.clone()).or_default() += 1;

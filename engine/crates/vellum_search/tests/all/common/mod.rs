@@ -16,7 +16,7 @@ use vellum_search::{
     Agent, AgentDecision, Budget, DEEP_SEARCHER, DEEP_SEER_UNANCHORED, GameAgent, RandomAgent,
     deep_family,
 };
-use vellum_test_files::overlong::Overlong;
+use vellum_test_files::overlong::{Overlong, in_time};
 
 pub mod widening;
 pub mod winding;
@@ -181,10 +181,11 @@ pub fn first_seed() -> u64 {
     std::env::var("VELLUM_FUZZ_FIRST_SEED").map_or(0, |n| n.parse().expect("a seed"))
 }
 
-/// The seeds of a fuzz run of `n` games, from [`first_seed`].
-pub fn seeds(n: u64) -> std::ops::Range<u64> {
+/// The seeds of a fuzz run of `n` games, from [`first_seed`]. A search that has used its time
+/// ends before the `n`th ([`in_time`]).
+pub fn seeds(n: u64) -> impl Iterator<Item = u64> {
     let first = first_seed();
-    first..first + n
+    in_time(first..first + n)
 }
 
 /// The state redealt from what `viewer` knows of `s` ([`Observation::determinize`]), under the

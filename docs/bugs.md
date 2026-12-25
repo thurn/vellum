@@ -956,7 +956,7 @@ was not found and fixed in the same session. Newest first.
   unlimited mana of the kinds the board makes could not pay it. Guard:
   `the_reference_refuses_a_kind_of_mana_the_board_never_makes` in
   `vellum_rules_tests/tests/all/outlet_payment/manual.rs`, whose board is past
-  the search's limit. A fuzz game that is still being played after five minutes
+  the search's limit. A fuzz game that is still being played after 220 seconds
   now fails its search with its seed (`vellum_test_files::overlong`), whatever
   the cause.
 

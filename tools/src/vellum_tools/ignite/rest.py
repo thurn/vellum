@@ -95,6 +95,12 @@ FUZZ_TARGETS: dict[str, tuple[list[str], int]] = {
 }
 # What the session harness prints for a search's first failing game, before it shrinks it.
 FIRST_FAILURE = "first failure fuzz::"
+# How long a check goes on starting games. The limit for one of four commands is a quarter of a
+# batch's 1800 CPU seconds, and a check that reaches it has no result at all. A game may take 220
+# seconds more (`LIMIT` in engine/crates/vellum_test_files/src/overlong.rs). On the night of
+# 2026-12-24 two Commander checks, one of sessions and one that shrank a failure used 4,857 CPU
+# seconds without a result.
+FUZZ_SECONDS = 200
 # Seeds reserved per group. The engine fuzzer uses the large layout every fourth game, so
 # each group starts on the same phase.
 WIDTH = 200
@@ -602,6 +608,7 @@ def run_fuzz(names: Sequence[str], root: Path, results: Path) -> None:
                 **RELEASE_CHECKS,
                 "VELLUM_FUZZ_GAMES": str(games),
                 "VELLUM_FUZZ_FIRST_SEED": str(first),
+                "VELLUM_FUZZ_SECONDS": str(FUZZ_SECONDS),
             },
             stream=True,
             on_line=report,

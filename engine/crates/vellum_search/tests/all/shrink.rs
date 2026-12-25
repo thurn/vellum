@@ -11,6 +11,7 @@
 //! scenario runner plays them, so that the printed scenario takes the same decisions. The
 //! smart profile and the large layout are fuzzed by `games.rs`.
 
+use std::cell::{Cell, RefCell};
 use std::fmt::Write;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -26,6 +27,7 @@ use vellum_engine::{
 };
 use vellum_exhaust::{Check, invariants};
 use vellum_scenario::{Action, Live, Scenario, answer, describe, script, setup_source, source};
+use vellum_test_files::overlong::{max_shrink_ms, out_of_time};
 
 /// The scenario runner's profile: the exact profile, with forced questions stopping too.
 const TRACED: Profile = Profile {
@@ -257,13 +259,27 @@ fn rng() -> TestRng {
     }
 }
 
+/// How the long searches report: on standard error, which the nightly audit reads as it comes.
+#[allow(clippy::needless_pass_by_value)] // The signature `shrink` takes.
+fn print_line(line: String) {
+    eprintln!("{line}");
+}
+
 /// Runs `cases` fuzz games of `deck` under `check`, deterministically, and returns the game
-/// proptest shrank a failure to, with why it fails.
-fn shrink(cases: u32, deck: Deck, format: Format, check: Check) -> Option<(Game, String)> {
+/// proptest shrank a failure to, with why it fails. Passes `emit` the first failing game before
+/// shrinking it.
+fn shrink(
+    cases: u32,
+    deck: Deck,
+    format: Format,
+    check: Check,
+    emit: impl Fn(String),
+) -> Option<(Game, String)> {
     let config = Config {
         cases,
         failure_persistence: None,
         max_shrink_iters: 100_000,
+        max_shrink_time: max_shrink_ms(),
         ..Config::default()
     };
     let mut runner = TestRunner::new_with_rng(config, rng());
@@ -275,10 +291,28 @@ fn shrink(cases: u32, deck: Deck, format: Format, check: Check) -> Option<(Game,
             choices,
         },
     );
+    let reported = Cell::new(false);
+    let thread = std::thread::current();
+    let test = thread.name().unwrap_or("");
+    let played = Cell::new(false);
     match runner.run(&games, |game| {
+        // A search that has used its time counts the games it has left as passed.
+        if played.replace(true) && !reported.get() && out_of_time() {
+            return Ok(());
+        }
         let _game = GameSeed::new(game.seed);
-        game.play(check, |_, _, _, _| {})
-            .map_err(TestCaseError::fail)
+        game.play(check, |_, _, _, _| {}).map_err(|why| {
+            // Shrinking can outlast the search's time limit, and proptest reports nothing
+            // before it ends. `tools/src/vellum_tools/ignite/rest.py` reads this line as the
+            // search's failure.
+            if !reported.replace(true) {
+                emit(format!(
+                    "first failure fuzz::{test} seed {}: {why}\nchoices {:?}",
+                    game.seed, game.choices
+                ));
+            }
+            TestCaseError::fail(why)
+        })
     }) {
         Ok(()) => None,
         Err(TestError::Fail(why, game)) => Some((game.taken(check), why.to_string())),
@@ -292,7 +326,13 @@ fn shrink(cases: u32, deck: Deck, format: Format, check: Check) -> Option<(Game,
 #[ignore = "12 shrinking fuzz games, about 11 CPU seconds in a debug build: `just fuzz` plays it"]
 fn fuzz_games_keep_the_invariants() {
     let cases = u32::try_from(games(12)).expect("a game count");
-    if let Some((game, why)) = shrink(cases, fuzz_deck, Format::CONSTRUCTED, invariants) {
+    if let Some((game, why)) = shrink(
+        cases,
+        fuzz_deck,
+        Format::CONSTRUCTED,
+        invariants,
+        print_line,
+    ) {
         let (text, _) = game.scenario(invariants, &why);
         panic!(
             "seed {}, choices {:?}: {why}\n{text}",
@@ -324,7 +364,13 @@ fn pool_games_keep_the_invariants() {
         return;
     }
     let cases = u32::try_from(games(12)).expect("a game count");
-    if let Some((game, why)) = shrink(cases, pool_deck, Format::CONSTRUCTED, invariants) {
+    if let Some((game, why)) = shrink(
+        cases,
+        pool_deck,
+        Format::CONSTRUCTED,
+        invariants,
+        print_line,
+    ) {
         let (text, _) = game.scenario(invariants, &why);
         panic!(
             "pool seed {}, choices {:?}: {why}\n{text}",
@@ -341,7 +387,8 @@ fn pool_games_keep_the_invariants() {
 fn shared_games_keep_the_invariants() {
     let cases = u32::try_from(games(12)).expect("a game count");
     for (name, deck) in [("fuzz", fuzz_deck as Deck), ("pool", pool_deck)] {
-        if let Some((game, why)) = shrink(cases, deck, Format::SHARED_DECK, invariants) {
+        if let Some((game, why)) = shrink(cases, deck, Format::SHARED_DECK, invariants, print_line)
+        {
             let (text, _) = game.scenario(invariants, &why);
             panic!(
                 "shared {name} seed {}, choices {:?}: {why}\n{text}",
@@ -436,8 +483,23 @@ fn a_broken_invariant_shrinks_to_a_scenario() {
             (4, names::SWAMP),
         ]
     };
-    let (game, why) = shrink(4, deck, Format::CONSTRUCTED, graveyards_stay_empty)
-        .expect("a card reaches a graveyard");
+    let emitted = RefCell::new(Vec::new());
+    let (game, why) = shrink(
+        4,
+        deck,
+        Format::CONSTRUCTED,
+        graveyards_stay_empty,
+        |line| emitted.borrow_mut().push(line),
+    )
+    .expect("a card reaches a graveyard");
+    // The failure is reported once, as the game was generated and not as it was shrunk, so it
+    // is known even if shrinking never ends.
+    let [first] = emitted.into_inner().try_into().expect("one report");
+    assert!(
+        first.starts_with("first failure fuzz::shrink::a_broken_invariant")
+            && first.contains("graveyard"),
+        "{first}"
+    );
     let (text, scenario) = game.scenario(graveyards_stay_empty, &why);
     println!("seed {}, choices {:?}\n{text}", game.seed, game.choices);
     assert!(game.choices.len() <= 25, "{:?}\n{text}", game.choices);
