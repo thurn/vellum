@@ -1678,8 +1678,7 @@
       "data/oracle-token-names.json"
     ],
     "tools/tests/test_xmage_rooms.py": [
-      "data/oracle-token-names.json",
-      "tools/src/vellum_tools/xmage_java.py"
+      "data/oracle-token-names.json"
     ],
     "tools/tests/test_phase_bridge_b15_defending.py": [
       "data/catalogs.json",
@@ -1709,6 +1708,9 @@
       "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b15-set-chosen.json"
+    ],
+    "tools/tests/test_card_facts.py": [
+      "data/oracle-token-names.json"
     ]
   }
 }

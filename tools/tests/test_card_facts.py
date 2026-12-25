@@ -672,3 +672,9 @@ def test_a_pick_of_up_to_one_card_asks_no_yes_or_no(
 ) -> None:
     monkeypatch.setattr(xmage_classes, "uses", lambda _card, name: name in source)
     assert xmage_classes.takes_up_to_one("Gadget") is one
+
+
+def test_a_tapped_source_is_named_as_xmage_spells_it() -> None:
+    command = Cards.tap_source("1", "playerA", "Barad-dûr", "{T}: Add {B}")
+
+    assert command == 'tapSource(1, playerA, "Barad-dur", "{T}: Add {B}");'

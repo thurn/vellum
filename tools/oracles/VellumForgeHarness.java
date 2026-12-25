@@ -2440,7 +2440,10 @@ public final class VellumForgeHarness {
             // A keyword's selector ("Equip") starts its own ability, where another ability of the
             // card may say the word: "Exile this Equipment, then return it to the battlefield".
             List<SpellAbility> starting = offered.stream()
-                    .filter(sa -> sa.toString().startsWith(selector))
+                    // "Equip Halfling you control {1}": Forge says "you control" in the keyword,
+                    // where the Oracle text is "Equip Halfling {1}".
+                    .filter(sa -> sa.toString().replaceFirst("^(Equip [^{(]*?) you control \\{", "$1 {")
+                            .startsWith(selector))
                     .toList();
             List<SpellAbility> matches = starting.size() == 1 ? starting : offered.stream()
                     .filter(sa -> sa.toString().contains(selector))
