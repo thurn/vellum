@@ -26,7 +26,8 @@ pub(crate) enum Branches<'a> {
         action: Option<&'static Effect>,
         times: Option<&'static super::Amount>,
     },
-    /// The body of an [`Effect::ExileUntil`] or an [`Effect::ForEachColor`].
+    /// The body of an [`Effect::ExileUntil`] or an [`Effect::ForEachColor`], or what follows an
+    /// [`Effect::Discover`].
     Within(&'static Effect),
     /// The rows of an [`Effect::RollDie`], of which it runs the one its result falls in.
     Table(&'static [super::DieResult]),
@@ -70,6 +71,9 @@ impl Effect {
             },
             Effect::ExileUntil { when_found, .. } => Branches::Within(when_found),
             Effect::ForEachColor(body) => Branches::Within(body),
+            Effect::Discover {
+                then: Some(then), ..
+            } => Branches::Within(then),
             Effect::RollDie(crate::Roll { results, .. }) => Branches::Table(results),
             Effect::Choose { .. }
             | Effect::ChooseCards { .. }
@@ -134,6 +138,7 @@ impl Effect {
             | Effect::Scry { .. }
             | Effect::Surveil { .. }
             | Effect::Explore(_)
+            | Effect::Discover { then: None, .. }
             | Effect::Keyword(_)
             | Effect::ManifestDread(_)
             | Effect::Amass { .. }
@@ -352,6 +357,7 @@ impl Effect {
             | Effect::Scry { .. }
             | Effect::Surveil { .. }
             | Effect::Explore(_)
+            | Effect::Discover { .. }
             | Effect::ManifestDread(_)
             | Effect::Amass { .. }
             | Effect::Subgame
@@ -661,6 +667,7 @@ impl Effect {
             | Effect::Scry { .. }
             | Effect::Surveil { .. }
             | Effect::Explore(_)
+            | Effect::Discover { .. }
             | Effect::ManifestDread(_)
             | Effect::Amass { .. }
             | Effect::Subgame

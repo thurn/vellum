@@ -133,6 +133,7 @@ impl Effect {
             | Effect::ExileUntil { .. }
             | Effect::ExileUntilThisLeaves(_)
             | Effect::Explore(_)
+            | Effect::Discover { .. }
             | Effect::ExtraTurn(..)
             | Effect::Fateseal { .. }
             | Effect::Flip(_)

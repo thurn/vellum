@@ -3711,5 +3711,17 @@
     "card": "Keys to the House",
     "scenario": "a locked door is unlocked by the same words",
     "gap": "The exporter names the target by its card, Grand Entryway // Elegant Rotunda, but XMage's test player picks a target by the name the permanent has, and a Room has only the names of its unlocked doors (CR 709.5), so it never finds the Room with one door locked."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Zoyowa's Justice",
+    "scenario": "generated 17: cast from hand with filter partners",
+    "gap": "The opponent's library holds three cards of mana value 1 when Zoyowa's Justice shuffles a permanent of mana value 1 into it, so which of them is discovered depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives. The rules library's scenarios of the card have one card that can be discovered, and both oracles play those."
+  },
+  {
+    "oracle": "forge",
+    "card": "Zoyowa's Justice",
+    "scenario": "generated 17: cast from hand with filter partners",
+    "gap": "The opponent's library holds three cards of mana value 1 when Zoyowa's Justice shuffles a permanent of mana value 1 into it, so which of them is discovered depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives. The rules library's scenarios of the card have one card that can be discovered, and both oracles play those."
   }
 ]

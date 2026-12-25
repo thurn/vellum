@@ -5,7 +5,7 @@ use vellum_engine::chosen::ChosenValue;
 use vellum_engine::state::{CastStep, Pending};
 use vellum_engine::table::{is_consumed, is_simple};
 use vellum_engine::{
-    Choice, Decision, DecisionKind, GameTable, Layout, Opt, Seat, State, Zone, view,
+    Choice, Decision, DecisionKind, GameTable, Layout, Opt, Scratch, Seat, State, Zone, view,
 };
 
 use super::Runner;
@@ -128,8 +128,34 @@ fn is_door<L: Layout>(t: &GameTable, s: &State<L>, option: Opt<L>, card: &str, d
             && s.copiable(slot).turned(t, half.face()).name(t) == door)
 }
 
+/// The position a paused resolution asks its question in, where it has dealt the identities of
+/// cards anew since it began, as a shuffle does. `s` then holds other cards in the slots that the
+/// candidates name than the ones offered, so their names are read here. `None` where the names in
+/// `s` are the ones offered.
+pub(crate) fn dealt_anew<L: Layout>(t: &GameTable, s: &State<L>) -> Option<Box<State<L>>> {
+    if !matches!(s.pending(), Pending::Resolving(_)) {
+        return None;
+    }
+    let mut scratch = Scratch::unchecked();
+    let shown = view(s, t, &mut scratch);
+    (shown.rng().shuffle != s.rng().shuffle).then(|| Box::new(shown.clone()))
+}
+
 /// The option of `d` that `pick` names.
 pub(super) fn pick_in<L: Layout>(
+    t: &GameTable,
+    s: &State<L>,
+    d: &Decision<L>,
+    pick: Pick,
+) -> Option<Choice> {
+    let asked = matches!(pick, Pick::Card { .. } | Pick::Cast { .. })
+        .then(|| dealt_anew(t, s))
+        .flatten();
+    pick_among(t, asked.as_deref().unwrap_or(s), d, pick)
+}
+
+/// [`pick_in`], where `s` holds the names of the cards that `d` offers.
+fn pick_among<L: Layout>(
     t: &GameTable,
     s: &State<L>,
     d: &Decision<L>,
@@ -260,6 +286,8 @@ pub(crate) fn trigger_identity<L: Layout>(
 
 /// A decision as a scenario author reads it.
 pub fn describe<L: Layout>(t: &GameTable, s: &State<L>, d: &Decision<L>) -> String {
+    let asked = dealt_anew(t, s);
+    let s = asked.as_deref().unwrap_or(s);
     let candidates: Vec<String> = (0..d.len() as u16)
         .map(|i| {
             let c = Choice(i);

@@ -14,9 +14,9 @@ use vellum_card::{Amount, Effect, Objects};
 use vellum_kernel::memos::AbilityKey;
 
 use crate::actions::{
-    airbend, amass, attach, choose_cards, coins, counter, destroy, dice, discard, earthbend, exile,
-    explore, fateseal, manifest_dread, meld, mill, regenerate, sacrifice, scry, search, shuffle,
-    surveil, tap, transform,
+    airbend, amass, attach, choose_cards, coins, counter, destroy, dice, discard, discover,
+    earthbend, exile, explore, fateseal, manifest_dread, meld, mill, regenerate, sacrifice, scry,
+    search, shuffle, surveil, tap, transform,
 };
 use crate::card::Stop;
 use crate::casting::{payment, start};
@@ -367,6 +367,11 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::Scry { player, count } => scry::instruction(self, player, count)?,
             Effect::Surveil { player, count } => surveil::instruction(self, player, count)?,
             Effect::Explore(objects) => explore::instruction(self, objects)?,
+            Effect::Discover {
+                player,
+                value,
+                then,
+            } => discover::instruction(self, player, value, then)?,
             Effect::Keyword(keyword) => crate::interpret::keyword::keyword(self, keyword)?,
             Effect::Mutate(objects) => crate::objects::mutate::instruction(self, objects)?,
             Effect::ManifestDread(players) => manifest_dread::instruction(self, players)?,

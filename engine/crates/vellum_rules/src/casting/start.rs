@@ -82,6 +82,34 @@ pub fn offer<L: Layout>(
     .map(|taken| taken.map(|taken| taken.slot))
 }
 
+/// Offers `player` a cast of `card`, a card in exile, without paying its mana cost, if the
+/// resulting spell's mana value is at most `most`, as discover and cascade do. Whether they cast
+/// it is returned.
+///
+/// # Errors
+///
+/// Returns [`Stop::Pause`] for an unanswered choice and [`Stop::Full`] at a capacity limit.
+pub(crate) fn offer_free_at_most<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    card: L::Slot,
+    player: Seat,
+    most: i64,
+) -> Result<bool, Stop> {
+    let cast = offer_spell(
+        game,
+        resolution,
+        Bitboard::single(card),
+        player,
+        CastTerms::FREE,
+        Some(most.saturating_add(1)),
+        false,
+        CastFace::Up,
+        None,
+    )?;
+    Ok(cast.is_some())
+}
+
 /// What a player did with an offer to cast one of several cards ([`offer_spell`]).
 struct OfferTaken<L: Layout> {
     /// The card they chose.

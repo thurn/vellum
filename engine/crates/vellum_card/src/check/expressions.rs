@@ -2,7 +2,7 @@
 
 use crate::effect::{Amount, Comparison, Objects, Players};
 use crate::target::TargetKind;
-use crate::trigger::{Subject, Trigger, TriggerEvent};
+use crate::trigger::{Act, Acts, Subject, Trigger, TriggerEvent};
 
 use super::{Checked, Malformed, Scope, both};
 
@@ -175,6 +175,11 @@ impl Scope<'_> {
             Amount::Blockers { .. } => Err(Malformed::NotYet("Amount::Blockers of another object")),
             Amount::Carried => match self.ability.trigger() {
                 Some(trigger) if trigger.delayed => Ok(()),
+                // The value discovered (see CR 701.57a).
+                Some(Trigger {
+                    event: TriggerEvent::Acts(acts),
+                    ..
+                }) if acts.within(Acts::of(Act::Discovers)) => Ok(()),
                 Some(
                     Trigger {
                         event:

@@ -262,7 +262,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         | Effect::Search { .. }
         | Effect::SearchZones { .. }
         | Effect::ExileUntil { .. }
-        | Effect::RevealUntil { .. } => {
+        | Effect::RevealUntil { .. }
+        | Effect::Discover { .. } => {
             search::neighbours(*effect, &mut add);
         }
         Effect::Draw { player, count } => {

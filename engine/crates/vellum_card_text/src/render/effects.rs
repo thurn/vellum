@@ -372,6 +372,11 @@ impl Ctx {
                 matching,
                 when_found,
             } => self.exile_until_clauses(player, matching, when_found),
+            Effect::Discover {
+                player,
+                value,
+                then,
+            } => self.discover(player, value, then),
             Effect::RevealUntil {
                 player,
                 filter,

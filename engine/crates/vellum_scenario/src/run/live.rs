@@ -73,10 +73,10 @@ impl<L: Layout> Live<L> {
     /// pick of a card would find it by.
     pub fn name_of(&self, d: &Decision<L>, c: Choice) -> Option<&'static str> {
         let r = &self.runner;
-        d.candidates
-            .object(c)
-            .or_else(|| d.candidates.option(c).and_then(|o| o.object_named(&r.s)))
-            .map(|slot| r.name(slot))
+        let slot = (d.candidates.object(c))
+            .or_else(|| d.candidates.option(c).and_then(|o| o.object_named(&r.s)))?;
+        let asked = super::answer::dealt_anew(&r.t, &r.s);
+        Some(asked.as_deref().unwrap_or(&r.s).name(&r.t, slot))
     }
 
     /// The name a scenario knows the object in `slot` by: its face up's, or its card's for a

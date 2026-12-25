@@ -160,37 +160,30 @@ pub enum Effect {
     PhaseOut(Objects),
     /// "Untap [permanents]" (CR 701.26b).
     Untap(Objects),
-    /// "Exile [objects]" ([CR 701.13a](https://yawgatog.com/resources/magic-rules/#R70113a)):
-    /// "To exile an object, move it to the exile zone from wherever it is."
+    /// "Exile [objects]" (see CR 701.13a, quoted on `build::exile`).
     Exile(Objects),
-    /// Exile cards one at a time from the top of the player's library, stopping after exiling
-    /// a card that satisfies `matching`, or when the library is empty. If a card matched, run
-    /// `when_found` with it as [`Objects::Those`]. The outcome is those cards still in exile.
+    /// "Exile cards from the top of [player]'s library until [they] exile [a matching card]", then
+    /// `when_found`. Its rules are on the docs of [`ExileMatch`].
     ExileUntil {
         player: Players,
         matching: ExileMatch,
         when_found: &'static Effect,
     },
-    /// "Exile [objects] until this leaves the battlefield"
-    /// ([CR 610.3](https://yawgatog.com/resources/magic-rules/#R6103)): "Some one-shot
-    /// effects cause an object to change zones 'until' a specified event occurs. A second
-    /// one-shot effect is created immediately after the specified event. This second one-shot
-    /// effect returns the object to its previous zone."
+    /// "[Player] discovers [value]" ([`super::build::discover`]), and what follows of the
+    /// discovered card ([`super::build::discover_then`]).
+    Discover {
+        player: Players,
+        value: Amount,
+        then: Option<&'static Effect>,
+    },
+    /// "Exile [objects] until this leaves the battlefield" (`build::exile_until_this_leaves`).
     ExileUntilThisLeaves(Objects),
-    /// "Exile [cards]", by an ability of an object that has another ability referring to the cards
-    /// "exiled with" it: the two are linked
-    /// ([CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)): "The second ability
-    /// refers only to cards in the exile zone that were put there as a result of an instruction to
-    /// exile them in the first ability." Those cards are [`Objects::ExiledWithThis`].
+    /// "Exile [cards]", for a linked ability to find (`build::exile_linked`).
     ExileLinked(Objects),
-    /// "Sacrifice [permanents]": each one's controller does
-    /// ([CR 701.21a](https://yawgatog.com/resources/magic-rules/#R70121a)): "To sacrifice a
-    /// permanent, its controller moves it from the battlefield directly to its owner's graveyard."
+    /// "Sacrifice [permanents]": each one's controller does (`build::sacrifice`).
     Sacrifice(Objects),
-    /// "[Players] sacrifices [count] [permanents] of their choice": each chooses that many they
-    /// control that the filter accepts, or all when they control no more, in turn order, and then
-    /// all are sacrificed at once (CR 101.4, CR 701.21a). Barter in Blood's "Each player sacrifices
-    /// two creatures of their choice", and annihilator's. Each player is "that player" in the count.
+    /// "[Players] sacrifices [count] [permanents] of their choice" (`build::sacrifice_chosen`). Each
+    /// player is "that player" in the count.
     SacrificeChosen {
         player: Players,
         filter: Filter,

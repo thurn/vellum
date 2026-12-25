@@ -9,15 +9,14 @@ use crate::effect::{
     Amount, Comparison, Condition, Effect, FaceDownWay, Objects, PickLimit, Players, Taken,
 };
 use crate::filter::Filter;
-use crate::{CardDef, CastingKind, CounterKind, LibraryPosition, Stat, TargetSpec, Zone};
+use crate::{CardDef, CastingKind, CounterKind, Stat, TargetSpec, Zone};
 
 mod copied_cards;
 
 impl Ctx {
     /// A run of instructions said as a whole, if it is one of the shapes below.
     pub(super) fn whole_shape(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
-        self.discover(effects)
-            .or_else(|| self.counter_then_double(effects))
+        self.counter_then_double(effects)
             .or_else(|| self.graveyard_the_rest_for_tokens(effects))
             .or_else(|| self.cast_if_same_mana_value(effects))
             .or_else(|| self.draw_for_each_who_cannot_discard(effects))
@@ -137,26 +136,6 @@ impl Ctx {
         super::prefix(&mut taken, "if you do, ");
         clauses.extend(taken);
         Some(clauses)
-    }
-
-    /// "Discover X, where X is that spell's mana value" ([`crate::discover`]).
-    fn discover(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
-        let [
-            exile,
-            Effect::PutIntoLibrary {
-                position: LibraryPosition::BottomRandom,
-                ..
-            },
-        ] = effects
-        else {
-            return None;
-        };
-        let x = exile.discovers()?;
-        Some(vec![if let Amount::Fixed(n) = *x {
-            format!("discover {n}")
-        } else {
-            format!("discover X, where X is {}", self.amount(*x))
-        }])
     }
 
     /// "Put a +1/+1 counter on target creature you control, then double the number of +1/+1

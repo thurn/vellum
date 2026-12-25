@@ -49,6 +49,8 @@ pub(crate) struct Known<L: Layout> {
     /// Whether it was an attacking creature ("if it was attacking").
     pub(crate) attacking: bool,
     pub(crate) controller: Seat,
+    /// Its owner, whom a card that has gone to a shared library or graveyard no longer has.
+    pub(crate) owner: Option<Seat>,
     /// Its copiable values (see [CR 707.2](https://yawgatog.com/resources/magic-rules/#R7072)),
     /// which a copy of it made after it left has.
     pub(crate) copiable: Option<Copiable<L>>,
@@ -604,6 +606,7 @@ impl<L: Layout> Scene<'_, L> {
                 && self.s.was_damaged(slot),
             attacking: self.s.object(slot).is_attacking(),
             controller: self.controller_now(slot),
+            owner: self.s.object(slot).owner(),
             copiable: Some(self.s.copiable(slot)),
             power: self.s.power(self.t, slot),
             toughness: self.s.toughness(self.t, slot),

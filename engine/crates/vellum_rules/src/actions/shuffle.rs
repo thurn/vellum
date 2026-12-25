@@ -65,7 +65,8 @@ pub(crate) fn into_instruction<L: Layout>(
     if matches!(players, Players::Target(_)) && run.scene().players(players).is_empty() {
         return Ok(Outcome::NOTHING);
     }
-    let cards = run.elsewhere_than(cards, Zone::Library);
+    let objects = cards;
+    let cards = run.elsewhere_than(objects, Zone::Library);
     // A card that leaves a shared graveyard is taken by the player who shuffles it in, or by
     // the controller of the spell or ability when several players do.
     // The players are read once, before the cards move: "its owner" of the card being shuffled
@@ -77,6 +78,11 @@ pub(crate) fn into_instruction<L: Layout>(
         run.scene().players(players)
     };
     let taker = (who.sole()).unwrap_or_else(|| run.taker());
+    // "Its mana value" and "that player" of a target that was shuffled in are read by a later
+    // instruction as they last were on the battlefield (see CR 608.2h).
+    if matches!(objects, Objects::Target(_)) {
+        run.remember(cards)?;
+    }
     zones::move_all_by(run.game(), taker, cards, Zone::Library, Reason::Effect)?;
     shuffle_for_players(run, who)?;
     Ok(run.now_in(cards, Zone::Library))

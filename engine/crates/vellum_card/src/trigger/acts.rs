@@ -198,6 +198,13 @@ crate::bit_kinds! {
         /// A permanent explores while its controller's library is empty, so that no card is
         /// revealed: it explores (see CR 701.44b), but neither a land card nor a nonland card.
         ExploresNoCard,
+        /// A player discovers ([CR 701.57b]): "A player has “discovered” after the process
+        /// described in 701.57a is complete, even if some or all of those actions were
+        /// impossible." The trigger records the value discovered, which
+        /// [`crate::Amount::Carried`] reads. Curator of Sun's Creation's.
+        ///
+        /// [CR 701.57b]: https://yawgatog.com/resources/magic-rules/#R70157b
+        Discovers,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u32;
@@ -231,7 +238,8 @@ impl Act {
             | Act::SolvesCase
             | Act::ExploresLand
             | Act::ExploresNonland
-            | Act::ExploresNoCard => None,
+            | Act::ExploresNoCard
+            | Act::Discovers => None,
         }
     }
 
@@ -258,6 +266,7 @@ impl Acts {
         .or(Acts::of(Act::ManifestsDread))
         .or(Acts::of(Act::ActivatesAbility))
         .or(Acts::of(Act::SolvesCase))
+        .or(Acts::of(Act::Discovers))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =
@@ -330,6 +339,12 @@ impl Trigger {
     /// "Whenever [whose] manifest dread" ([`Act::ManifestsDread`]): Paranormal Analyst's.
     pub const fn manifests_dread(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::ManifestsDread))
+    }
+
+    /// "Whenever [whose] discover" ([`Act::Discovers`]): Curator of Sun's Creation's. The value
+    /// discovered is [`crate::Amount::Carried`].
+    pub const fn discovers(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::Discovers))
     }
 
     /// "Whenever you forage" (see CR 701.61a).

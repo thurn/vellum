@@ -232,6 +232,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     actions::bolster::BY_CARD,
     actions::connive::BY_CARD,
     actions::counter::BY_CARD,
+    actions::discover::BY_CARD,
     actions::earthbend::BY_CARD,
     actions::endure::BY_CARD,
     actions::explore::BY_CARD,

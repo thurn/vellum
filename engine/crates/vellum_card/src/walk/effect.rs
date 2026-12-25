@@ -126,6 +126,7 @@ impl Effect {
                 | Effect::Scry { .. }
                 | Effect::Surveil { .. }
                 | Effect::Explore(_)
+                | Effect::Discover { .. }
                 | Effect::Keyword(_)
                 | Effect::ManifestDread(_)
                 | Effect::Subgame
@@ -334,6 +335,7 @@ impl Effect {
             | Effect::Scry { .. }
             | Effect::Surveil { .. }
             | Effect::Explore(_)
+            | Effect::Discover { .. }
             | Effect::ManifestDread(_)
             | Effect::Subgame
             | Effect::FlipCoin(_)

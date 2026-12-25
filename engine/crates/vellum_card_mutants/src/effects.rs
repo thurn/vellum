@@ -186,6 +186,21 @@ pub(super) fn effect_neighbours(
                 }),
             );
         }
+        Effect::Discover {
+            player,
+            value,
+            then: Some(then),
+        } => {
+            child(
+                then,
+                format!("{at}, of the discovered card"),
+                Rc::new(move |then| Effect::Discover {
+                    player,
+                    value,
+                    then: Some(then),
+                }),
+            );
+        }
         Effect::Repeat { player, body, stop } => {
             child(
                 body,
@@ -370,6 +385,9 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
         | Effect::ForEachColor(effect)
         | Effect::ExileUntil {
             when_found: effect, ..
+        }
+        | Effect::Discover {
+            then: Some(effect), ..
         } => vec![effect],
         Effect::Repeat { body, stop, .. } => std::iter::once(body).chain(stop.action()).collect(),
         Effect::RollDie(vellum_card::Roll { results, .. }) => {

@@ -659,6 +659,13 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             });
             walk(then_unpaid, shape, out);
         }
+        // "Discover 10", then what is said of the discovered card.
+        Effect::Discover {
+            then: Some(then), ..
+        } => {
+            out.push(leaf(effect, shape));
+            walk(then, shape, out);
+        }
         _ => out.push(leaf(effect, shape)),
     }
 }

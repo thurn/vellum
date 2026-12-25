@@ -45,7 +45,10 @@ pub enum TimeOfDay {
     Night,
 }
 
-/// What stops an [`Effect::ExileUntil`] instruction.
+/// What stops an [`Effect::ExileUntil`] instruction, which exiles cards one at a time from the top
+/// of the player's library until it has exiled a card that satisfies this, or the library is empty.
+/// If a card matched, it runs its `when_found` with that card as [`Objects::Those`]. Its outcome is
+/// those of the cards that are still in exile.
 #[derive(Clone, Copy, Debug)]
 pub enum ExileMatch {
     /// Stop at a card accepted by `filter`: "until you exile a nonland card". With `below`, its
