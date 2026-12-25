@@ -2647,9 +2647,10 @@ The fields:
   benchmark crate or to an engine crate's tests does not replay every moment to
   relist it. Vellum's `card-scenarios` family names only the card files as
   `digest_inputs`: each card's check lists its own card file and the files of
-  the cards its scenarios name as its own inputs, and hashes its generated
-  scenarios into its `digest`, so an edit to one card file reruns only the
-  checks that read it.
+  the cards its hand-written scenarios name as its own inputs, and hashes what
+  decides its generated scenarios (their starting positions, what is done from
+  each and the definitions of the cards there) into its `digest`, so an edit to
+  one card file reruns only the checks that read it.
 - `list_names` is a second listing command for a family whose `list` does a lot
   of work for the digests. It prints the same checks from the checkout alone,
   each with its own file and no `digest`. Ignite runs it instead of `list` in a
@@ -2707,6 +2708,21 @@ The fields:
   or through others. A workspace that keeps a library's tests in a separate test
   package uses it: without it, a change to the library builds only the library,
   and every test of it is left to the tip.
+- `gate_edited_packages = true` scopes an `always = true` family whose compiled
+  product accepts `{packages}` to the packages the change directly edits (plus
+  `scope_dependents`) under `[gate] zero_extra_builds = true`, leaving unedited
+  downstream packages to tip and train verification. Changes that edit no member
+  package, touch a non-crate input of the family or its product, or repair a
+  regression of the family still build the whole product. A replay under
+  `[land] recheck_builds` follows the same rule for both sides: of the family's
+  checks whose inputs both sides touch, it runs those of the packages that the
+  change or the commits landed since its gated base edit, plus
+  `scope_dependents`. Two changes that compile alone and not together fail in a
+  package that one of them edits, such as a new caller of a renamed function. If
+  the change itself touches a non-crate input, the replay runs every check whose
+  inputs both sides touch. Until December 25, 2026, replays ignored the setting,
+  and 78 of the 84 that built `clippy` between 4:00 and 5:46 AM Pacific that day
+  built the whole workspace.
 - `listing_excludes` names the packages whose tests a nextest family's filterset
   never selects. When the landing gate's scope for the family holds only these,
   it neither builds nor lists for the family, since the listing would compile
@@ -3031,6 +3047,12 @@ Files a test opens while it runs leave no trace in dep-info, so the test opens
 them through a helper of its workspace: `vellum_test_files` in the game's
 workspaces and `ignite_core::test_files` in Ignite's own. Each takes a path
 relative to the checkout's root.
+
+Ignite's tests write their scratch files in a folder that
+`ignite_core::test_files::temp_dir` makes for each test process in the system's
+temporary directory. No test removes its folder, so the daemon's
+`ignite-temp-upkeep` loop deletes, every hour, those that have not changed for 6
+hours.
 
 - **How a read is recorded.** For each run of a `nextest` family, Ignite sets
   `IGNITE_READS` to a fresh directory. The helper appends one line per read,
@@ -3600,11 +3622,13 @@ The steps, in order:
    Otherwise rebase the commits onto the tip in Git's object database
    (`Git::replay`). If the ticket and the changes from its gated base to the tip
    touch a common file, run `[land] recheck_on_overlap` on the replayed commit
-   in a landing tree. The checks that step 3 left to the replay run there on
-   every pass, except one that an open regression says fails on `staging`, which
-   runs only when the change edits its own file (see
+   in a landing tree. The checks that step 3 left to the replay run there until
+   they pass on a replay, except one that an open regression says fails on
+   `staging`, which runs only when the change edits its own file (see
    [Comparing a failure with staging once](#comparing-a-failure-with-staging-once)).
-   The list defaults to empty. In this repository it contains
+   Once a check left to the replay passes on a replayed commit, later passes do
+   not run it again unless `recheck_on_overlap`, `repairs`, or `recheck_builds`
+   selects it. The list defaults to empty. In this repository it contains
    `source:file-length` because separate edits to one file can each pass that
    check and exceed its limit when combined. (Source files should be written
    under 800 lines; a landing is refused above 860, and a file someone else is
@@ -4156,16 +4180,16 @@ for listing faults, but runs every selected check after check failures:
   2026, that was 6 of the 105 landings the fleet's three machines refused for
   failed checks.
 - A landing's gate runs its lint checks beside its listing. A family of the
-  always set with `early = true` (Vellum's `clippy`, `client-clippy` and `pyre`)
-  is listed and run while the other families are listed and the products that
-  needs are built. When one of its checks fails, the gate ends the listing and
-  its builds, except a build that another command waits for, and lists and runs
-  nothing more. The other early families finish first, so one refusal names
-  every lint failure. A fault that the listing finds ends the lint checks and
-  refuses the landing at once, with the lint failures known by then. An early
-  check that passed does not run again in that gate. Until the lint checks are
-  done, the two parts together hold no more cores than one command may, and the
-  lint checks get theirs first (see
+  always set with `early = true` (Vellum's `clippy`, `client-clippy`,
+  `ignite-clippy` and `pyre`) is listed and run while the other families are
+  listed and the products that needs are built. When one of its checks fails,
+  the gate ends the listing and its builds, except a build that another command
+  waits for, and lists and runs nothing more. The other early families finish
+  first, so one refusal names every lint failure. A fault that the listing finds
+  ends the lint checks and refuses the landing at once, with the lint failures
+  known by then. An early check that passed does not run again in that gate.
+  Until the lint checks are done, the two parts together hold no more cores than
+  one command may, and the lint checks get theirs first (see
   [Cores, memory and shared resources](#cores-memory-and-shared-resources)). The
   `took` line calls that time `linting`, and what the listing takes after it
   `listing`. In the 48 hours to 10:40 PM Pacific on December 24, 2026, 26 of the
@@ -6138,18 +6162,23 @@ absent from the previous promotion on that platform, its wait starts when the
 check returns. On December 21, both checks for a generated scenario appeared
 over a day late just 27 minutes after they returned. The cache still held their
 December 19 results. Upkeep remembers when each such wait began until a newer
-result arrives, even after the previous listing is pruned. A check whose cached
-results were all pruned is not counted. For each family the figure names the
-check with the oldest verdict. `GET /fleet` carries it as `train.verdict_ages`,
-`ignite fleet` and `ignite train show` print the families past 24 hours (or the
-oldest family when none is), and the Trains page lists every family with its
-state. Upkeep files one P1 ticket for each family past 24 hours, naming its
-oldest check, and closes it once the family's oldest verdict is within the bound
-again. Before December 17 the figure counted every check that was on. That
-included names `master` no longer lists, such as renamed tests, nightly families
-that no train lists, and checks whose results `master` reused from days earlier.
-As a result it showed 17 families over a day, up to 72 hours, while every listed
-check had a verdict within 19 hours.
+result arrives, even after the previous listing is pruned. The hub keeps the
+listings of only the two newest promoted trains, so no check is dated before its
+family's oldest verdict in the previous measurement, which every check of the
+family had met. Until December 25 a check whose inputs changed in the older of
+the two, and that no sweep had run since, was dated from its last run instead.
+`pytest` then showed 24.6 hours for a wait of 9, and upkeep filed a ticket. A
+check whose cached results were all pruned is not counted. For each family the
+figure names the check with the oldest verdict. `GET /fleet` carries it as
+`train.verdict_ages`, `ignite fleet` and `ignite train show` print the families
+past 24 hours (or the oldest family when none is), and the Trains page lists
+every family with its state. Upkeep files one P1 ticket for each family past 24
+hours, naming its oldest check, and closes it once the family's oldest verdict
+is within the bound again. Before December 17 the figure counted every check
+that was on. That included names `master` no longer lists, such as renamed
+tests, nightly families that no train lists, and checks whose results `master`
+reused from days earlier. As a result it showed 17 families over a day, up to 72
+hours, while every listed check had a verdict within 19 hours.
 
 ### Repairs, deferral and reverts
 

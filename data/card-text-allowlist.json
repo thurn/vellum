@@ -147,10 +147,7 @@
   "Kaito, Bane of Nightmares": {
     "reason": "wording",
     "note": "\"He's a 3/4 Ninja creature\" replaces his types and sets his base power and toughness, which the renderer lists one by one under the same condition.",
-    "missing": [
-      "1",
-      "least"
-    ],
+    "missing": [],
     "extra": [
       "addition",
       "base",
@@ -211,16 +208,6 @@
       "enchantment",
       "land",
       "planeswalker"
-    ]
-  },
-  "Lo and Li, Twin Tutors": {
-    "reason": "wording",
-    "note": "The renderer uses a singular verb for the pair’s name and splits the lifelink grant into two sentences. The second filter checks for Lesson spells you control on the stack, which the renderer calls Lesson cards in your stack.",
-    "missing": [
-      "spell"
-    ],
-    "extra": [
-      "stack"
     ]
   },
   "Loot, Exuberant Explorer": {
@@ -794,12 +781,9 @@
   "Omega, Heartless Evolution": {
     "reason": "wording",
     "note": "\"Put X stun counters on each of those permanents and you gain X life, where X is the number of nonbasic lands you control\" is said as \"a stun counter for each nonbasic land you control\" on them and \"1 life for each\" such land: the same count, read by both instructions. \"For each opponent, ... that player controls\" names the same player as \"that opponent controls\".",
-    "missing": [
-      "opponent"
-    ],
+    "missing": [],
     "extra": [
-      "1",
-      "player"
+      "1"
     ]
   },
   "Cloud of Darkness": {
@@ -1120,7 +1104,7 @@
       "spell"
     ],
     "extra": [
-      "player"
+      "opponent"
     ]
   },
   "Cecil, Dark Knight // Cecil, Redeemed Paladin": {
@@ -1475,10 +1459,9 @@
   },
   "Laughing Jasper Flint": {
     "reason": "wording",
-    "note": "Only spells can be cast this way, so casting those cards is casting spells from among them, this turn is until end of turn, and a creature you control that you don't own is one you control but don't own.",
+    "note": "Only spells can be cast this way, so casting those cards is casting spells from among them and this turn is until end of turn.",
     "missing": [
       "among",
-      "but",
       "end",
       "until"
     ],
@@ -1752,21 +1735,6 @@
     ],
     "extra": []
   },
-  "Imskir Iron-Eater": {
-    "reason": "wording",
-    "note": "\"Imskir\" is the card's short name for itself.",
-    "missing": [
-      "imskir"
-    ],
-    "extra": []
-  },
-  "Wurmcoil Larva": {
-    "reason": "wording",
-    "note": "The card creates both Wurm tokens with one \"create\"; the renderer says \"create\" for each. Both are created by the same ability as it resolves.",
-    "missing": [],
-    "extra": [],
-    "order": "create -> create, create"
-  },
   "Breathe Your Last": {
     "reason": "wording",
     "note": "The life is gained before the destruction, so the colors are read on the battlefield; nothing can happen between the two instructions of the resolving spell, so the result is the same.",
@@ -1965,9 +1933,7 @@
   "Zoyowa Lava-Tongue": {
     "reason": "wording",
     "note": "The renderer spells out what each opponent \"didn't\" do, as Osseous Sticktwister's Oracle text does; the players damaged are the same ones.",
-    "missing": [
-      "zoyowa"
-    ],
+    "missing": [],
     "extra": [],
     "order": "discard, sacrifice, deal -> discard, sacrifice, deal, discard, sacrifice"
   },
@@ -1992,7 +1958,7 @@
   },
   "Unstable Glyphbridge // Sandswirl Wanderglyph": {
     "reason": "wording",
-    "note": "\"All creatures except creatures chosen this way\" and \"all creatures other than those\" leave out the same creatures, and \"during their turn\" and \"while it's that player's turn\" are the same time.",
+    "note": "\"All creatures except creatures chosen this way\" and \"all other creatures\" leave out the same creatures, and \"during their turn\" and \"while it's that player's turn\" are the same time.",
     "missing": [
       "chosen",
       "during",
@@ -2001,16 +1967,6 @@
     "extra": [
       "other",
       "while"
-    ]
-  },
-  "Assassin's Trophy": {
-    "reason": "wording",
-    "note": "The renderer says \"that player\" for the destroyed permanent's controller where Oracle says \"its controller\". The same player may search.",
-    "missing": [
-      "controller"
-    ],
-    "extra": [
-      "player"
     ]
   },
   "Galvanize": {
@@ -2064,6 +2020,672 @@
     ],
     "extra": [
       "quintoriu"
+    ]
+  },
+  "Aragorn, Company Leader": {
+    "reason": "wording",
+    "note": "\"Put your choice of a counter from among first strike, vigilance, deathtouch, and lifelink\" and \"put a first strike, vigilance, deathtouch, or lifelink counter\" both have the controller choose one of the four kinds as the ability resolves.",
+    "missing": [
+      "among",
+      "choice"
+    ],
+    "extra": []
+  },
+  "Galadriel of Lothlórien": {
+    "reason": "wording",
+    "note": "\"If a land card is revealed this way\" asks about the one card the ability revealed, which the renderer calls \"it\". With no card revealed, neither text does anything.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": []
+  },
+  "Relic's Roar": {
+    "reason": "wording",
+    "note": "The renderer writes the base power and toughness as \"4/3\" before the creature type. Both set base power and toughness to 4/3 until end of turn.",
+    "missing": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ],
+    "extra": []
+  },
+  "Dowsing Device // Geode Grotto": {
+    "reason": "wording",
+    "note": "\"+X/+0, where X is the number of artifacts you control\" is +1/+0 for each artifact you control.",
+    "missing": [
+      "+x/+0"
+    ],
+    "extra": [
+      "+1/+0"
+    ]
+  },
+  "Elrond, Master of Healing": {
+    "reason": "wording",
+    "note": "The renderer says \"up to that many target creatures\" for a carried scry count where Oracle writes \"up to X target creatures, where X is the number of cards looked at while scrying this way\"; both choose up to the number of cards looked at.",
+    "missing": [
+      "card",
+      "looked",
+      "scrying",
+      "while"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Elvish Mariner": {
+    "reason": "wording",
+    "note": "The renderer says \"up to that many target nonland permanents\" for a carried scry count where Oracle writes \"up to X target nonland permanents, where X is the number of cards looked at while scrying this way\"; both choose up to the number of cards looked at.",
+    "missing": [
+      "card",
+      "looked",
+      "scrying",
+      "while"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Rosie Cotton of South Lane": {
+    "reason": "wording",
+    "note": "The renderer uses the card's self-reference (~) and \"another target creature you control\" where Oracle uses the shortened name \"Rosie Cotton\" and \"target creature you control other than Rosie Cotton\"; both refer to the same permanent.",
+    "missing": [
+      "cotton",
+      "other",
+      "rosie"
+    ],
+    "extra": [
+      "another"
+    ]
+  },
+  "Chain Assassination": {
+    "reason": "wording",
+    "note": "An exception for the same result: the definition asks whether a permanent died before it destroys the target, so the target can't count as the other creature, and draws in one branch of that question instead of after the destruction.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "otherwise",
+      "permanent"
+    ],
+    "order": "destroy, draw -> destroy, draw, destroy"
+  },
+  "Monastery Raid": {
+    "reason": "wording",
+    "note": "An exception for the same result: the definition has two branches, paid and not paid, where the Oracle text has one instruction and replaces it, so the same cards are exiled and may be played either way.",
+    "missing": [
+      "exiled",
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "exile, exile, play -> exile, play, exile, play"
+  },
+  "Petty Larceny": {
+    "reason": "wording",
+    "note": "Exiling face down with permission to look, as Outrageous Robbery words it, shows you the same two cards as looking and then exiling them, and spending mana as though it were any type is the same permission as \"mana of any type can be spent\".",
+    "missing": [
+      "can",
+      "spent"
+    ],
+    "extra": [
+      "spell",
+      "spend",
+      "though",
+      "were"
+    ],
+    "order": "look, exile, play, create, treasure -> exile, look, play, create, treasure"
+  },
+  "Torch the Tower": {
+    "reason": "wording",
+    "note": "The renderer writes the scry as a sentence of its own after the exile, with the same bargained condition, and calls the permanent that was dealt the damage \"it\".",
+    "missing": [
+      "dealt",
+      "permanent",
+      "you"
+    ],
+    "extra": [],
+    "order": "deal, deal, scry 1, exile -> deal, deal, exile, scry 1"
+  },
+  "Isildur's Fateful Strike": {
+    "reason": "wording",
+    "note": "The renderer splits \"they exile cards from their hand equal to the difference\" into the choice of that many cards among the hand and their exile, which one player does with nothing between the two.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
+  },
+  "Lukka, Bound to Ruin": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"as you activate this ability\". The amount is read as the targets are chosen and the division is announced, which is as the ability is activated.",
+    "missing": [
+      "ability",
+      "activate"
+    ],
+    "extra": [],
+    "order": "deal, activate -> deal"
+  },
+  "Nahiri, the Unforgiving": {
+    "reason": "wording",
+    "note": "A planeswalker's loyalty is the number of loyalty counters on it, which the renderer says in full.",
+    "missing": [],
+    "extra": [
+      "counter"
+    ]
+  },
+  "Nissa, Ascended Animist": {
+    "reason": "wording",
+    "note": "A planeswalker's loyalty is the number of loyalty counters on it, which the renderer says in full.",
+    "missing": [],
+    "extra": [
+      "counter"
+    ]
+  },
+  "Vraska, Betrayal's Sting": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"you\" before \"draw a card\", says that the creature loses all abilities before it says which one it gains, and leaves out that it loses all other card types, which becoming a Treasure artifact alone does. \"Is less than 9\" is \"fewer than nine\".",
+    "missing": [
+      "fewer",
+      "other",
+      "type",
+      "you"
+    ],
+    "extra": [
+      "less"
+    ],
+    "order": "draw, lose 1, proliferate, treasure, sacrifice, add, lose -> draw, lose 1, proliferate, treasure, lose, sacrifice, add"
+  },
+  "Trial of Agony": {
+    "reason": "wording",
+    "note": "Saying \"two target creatures controlled by the same opponent's controller chooses them\" means the same as \"Choose two target creatures controlled by the same opponent. That player chooses one of those creatures\", because both name the opponent who controls both targeted creatures and have them pick one.",
+    "missing": [
+      "1",
+      "player"
+    ],
+    "extra": [
+      "controller"
+    ]
+  },
+  "Spark Rupture": {
+    "reason": "wording",
+    "note": "Planeswalkers with loyalty counters on them losing all abilities, becoming creatures and losing all other card types, and having base power and toughness equal to their loyalty counters is the same continuous effect as Spark Rupture's Oracle text.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": [
+      "base",
+      "card",
+      "other",
+      "type"
+    ],
+    "order": "lose -> lose, lose"
+  },
+  "Hew the Entwood": {
+    "reason": "wording",
+    "note": "\"That many cards\" is the number of lands the instruction before sacrificed, which is the X the card defines, and choosing none of any number is why the sacrifice reads \"you may\".",
+    "missing": [
+      "sacrificed"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Elesh Norn // The Argent Etchings": {
+    "reason": "wording",
+    "note": "\"They pay\" is the source's controller, named just before it. \"All other permanents except for artifacts, lands, and Phyrexians\" are those that aren't any of the three. The Saga names no controller for its return, so it enters under the control of the player who returns it, which the renderer says.",
+    "missing": [
+      "battlefield",
+      "except"
+    ],
+    "extra": [
+      "not",
+      "your"
+    ]
+  },
+  "Rona, Herald of Invasion // Rona, Tolarian Obliterator": {
+    "reason": "wording",
+    "note": "\"Exile a card at random from that source's controller's hand\" and \"that source's controller exiles a card from their hand at random\" are the same exile: chance picks the card. The renderer says \"return\" for a card put onto the battlefield from exile.",
+    "diff": [
+      "Rona, Tolarian Obliterator: whenever a source deals damage to ~ , {+exile a card at random from+} that source's [-controller exiles a card from their-] {+controller's+} hand [-at random-] . if it's a land card , you may [-put-] {+return+} it [-onto-] {+to+} the battlefield under your control . otherwise , you may cast that card without paying its mana cost ."
+    ]
+  },
+  "Eagle of Deliverance": {
+    "reason": "wording",
+    "note": "The renderer puts the power condition before the draw; it is still read from the target creature after the counter is put on it.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Éomer of the Riddermark": {
+    "reason": "wording",
+    "note": "A creature you control with power at least the greatest power among all creatures is one with the greatest power on the battlefield.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "least"
+    ]
+  },
+  "Éowyn, Lady of Rohan": {
+    "reason": "wording",
+    "note": "The renderer states the equipped case first; an equipped target gains both keywords and any other target gains the one chosen.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Errand-Rider of Gondor": {
+    "reason": "wording",
+    "note": "The renderer words the pick of one hand card as a choice among them; it is put on the bottom of its owner's library, which is yours.",
+    "missing": [],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Gimli, Counter of Kills": {
+    "reason": "wording",
+    "note": "The renderer calls the dead creature's controller \"that player\".",
+    "missing": [
+      "controller"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
+  "Gimli, Mournful Avenger": {
+    "reason": "wording",
+    "note": "The third resolution makes a reflexive ability that fights, which the renderer spells out as a condition and \"when you do\".",
+    "missing": [
+      "resolve"
+    ],
+    "extra": [
+      "resolved",
+      "when-done"
+    ]
+  },
+  "Gwaihir the Windlord": {
+    "reason": "wording",
+    "note": "\"If\" and \"as long as\" give the same cost reduction, read as the cost is determined.",
+    "missing": [
+      "long"
+    ],
+    "extra": []
+  },
+  "Landroval, Horizon Witness": {
+    "reason": "wording",
+    "note": "\"You attack a player with two or more creatures\" is two or more creatures you control attacking one player.",
+    "missing": [
+      "control"
+    ],
+    "extra": []
+  },
+  "Minas Tirith Garrison": {
+    "reason": "wording",
+    "note": "Choosing any number of untapped Humans, which may be none, then tapping them and drawing that many is the optional tap and the draw for each.",
+    "missing": [
+      "may",
+      "tapped"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Rangers of Ithilien": {
+    "reason": "wording",
+    "note": "\"Power less than this creature's\" is what \"lesser power\" means.",
+    "missing": [
+      "lesser"
+    ],
+    "extra": [
+      "less"
+    ]
+  },
+  "Shadowfax, Lord of Horses": {
+    "reason": "wording",
+    "note": "The renderer spells out lesser power and words the put from your hand as a choice; you own every card in your hand.",
+    "missing": [
+      "lesser"
+    ],
+    "extra": [
+      "control",
+      "less",
+      "owner"
+    ]
+  },
+  "Strider, Ranger of the North": {
+    "reason": "wording",
+    "note": "The renderer reads the power condition of the targeted creature as \"a permanent with\" it.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "The Balrog, Durin's Bane": {
+    "reason": "wording",
+    "note": "The reduction counts the permanents every player sacrificed this turn, as the card's ruling says.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Sauron, the Necromancer": {
+    "reason": "wording",
+    "note": "The renderer folds the copy's exceptions into the token's description and words \"unless it is your Ring-bearer\" as \"if it isn't a Ring-bearer you control\".",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "control",
+      "not",
+      "you"
+    ]
+  },
+  "Grishnákh, Brash Instigator": {
+    "reason": "wording",
+    "note": "\"That card's power\" is the power of the one object the reflexive ability carries, which is the amassed Army.",
+    "missing": [
+      "amassed",
+      "army"
+    ],
+    "extra": []
+  },
+  "Saruman of Many Colors": {
+    "reason": "wording",
+    "note": "\"When you do\" after milling triggers once, only if a card was milled, and \"that card\" is the carried spell, so \"less than or equal to\" its mana value is \"equal or lesser mana value than that spell\".",
+    "missing": [
+      "1",
+      "exiled",
+      "least",
+      "lesser",
+      "milled"
+    ],
+    "extra": [
+      "most",
+      "when-done"
+    ]
+  },
+  "One with the Multiverse": {
+    "reason": "wording",
+    "note": "To play the top card is to play it as a land or cast it as a spell, so \"play the top card of your library\" is \"play lands and cast spells from the top of your library\".",
+    "missing": [
+      "cast",
+      "land",
+      "spell"
+    ],
+    "extra": [
+      "card"
+    ]
+  },
+  "Death-Rattle Oni": {
+    "reason": "wording",
+    "note": "The renderer repeats the 'less to cast for each' template and truncates 'this' and 'were', while the definition uses SpellCost::LessManaForEach with {2} per creature that died this turn and destroys all other creatures dealt damage this turn.",
+    "missing": [
+      "were"
+    ],
+    "extra": [
+      "thi",
+      "was",
+      "{1}"
+    ]
+  },
+  "Jolrael, Voice of Zhalfir": {
+    "reason": "wording",
+    "note": "Saying the targeted land has base power and toughness X/X, becomes green and blue, gains flying and haste, and becomes a creature and a Bird in addition to its other types states the same effect as the Oracle text.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Rebuild the City": {
+    "reason": "wording",
+    "note": "The definition creates three 3/3 token copies of the target land that are creatures in addition to their other types with vigilance and menace; the renderer writes 'a 3/3 token copy' and orders menace before vigilance.",
+    "missing": [
+      "3"
+    ],
+    "extra": []
+  },
+  "Reckless Handling": {
+    "reason": "wording",
+    "note": "Adding 'then' before shuffle and writing 'if it's an artifact card' expresses the same sequence and condition as the Oracle text.",
+    "missing": [
+      "discarded",
+      "was"
+    ],
+    "extra": []
+  },
+  "Sarkhan, Soul Aflame": {
+    "reason": "wording",
+    "note": "CopyChange::WithSupertypes adds legendary while retaining existing supertypes and types, matching the Oracle text's 'in addition to its other types'.",
+    "missing": [
+      "addition",
+      "other",
+      "type"
+    ],
+    "extra": []
+  },
+  "Bill the Pony": {
+    "reason": "wording",
+    "note": "\"This turn\" and \"until end of turn\" are the same duration here.",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
+  },
+  "Elanor Gardner": {
+    "reason": "wording",
+    "note": "The renderer prints ~ where the Oracle text uses the short name Elanor.",
+    "missing": [
+      "elanor"
+    ],
+    "extra": []
+  },
+  "Fangorn, Tree Shepherd": {
+    "reason": "wording",
+    "note": "The renderer says \"an amount of {G} equal to twice that amount\" for \"twice that much {G}\"; both count the attacking Treefolk and double it.",
+    "missing": [
+      "much"
+    ],
+    "extra": [
+      "amount"
+    ]
+  },
+  "Frodo Baggins": {
+    "reason": "wording",
+    "note": "\"A Ring-bearer you control\" is your Ring-bearer, since each player's Ring-bearer is a creature that player controls.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "control",
+      "you"
+    ]
+  },
+  "Frodo, Determined Hero": {
+    "reason": "wording",
+    "note": "\"Mana value 2 or greater with mana value 3 or less\" is mana value 2 or 3, and \"if it's your turn\" is during your turn.",
+    "missing": [
+      "long"
+    ],
+    "extra": [
+      "during",
+      "greater",
+      "most"
+    ]
+  },
+  "Frodo, Sauron's Bane": {
+    "reason": "wording",
+    "note": "\"Becomes a 2/3\" sets base power and toughness, as the definition does.",
+    "missing": [
+      "base",
+      "power",
+      "toughness"
+    ],
+    "extra": []
+  },
+  "Galadriel, Gift-Giver": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"or attacks\" on a modal ability with two triggers. The definition triggers on entering and on attacking.",
+    "missing": [
+      "attack"
+    ],
+    "extra": []
+  },
+  "Meriadoc Brandybuck": {
+    "reason": "wording",
+    "note": "\"You attack a player with one or more Halflings\" is one or more Halflings you control attacking a player, once for each player attacked.",
+    "missing": [
+      "control"
+    ],
+    "extra": []
+  },
+  "Merry, Esquire of Rohan": {
+    "reason": "wording",
+    "note": "Merry attacking with at least one other legendary creature of yours is you attacking with Merry and another legendary creature.",
+    "missing": [
+      "another",
+      "you"
+    ],
+    "extra": [
+      "1",
+      "least",
+      "other"
+    ]
+  },
+  "Peregrin Took": {
+    "reason": "wording",
+    "note": "\"Plus a Food token\" adds one Food to the tokens, which is the additional one.",
+    "missing": [
+      "additional"
+    ],
+    "extra": []
+  },
+  "Voracious Fell Beast": {
+    "reason": "wording",
+    "note": "\"Each it\" counts the creatures the instruction before sacrificed.",
+    "missing": [
+      "sacrificed"
+    ],
+    "extra": []
+  },
+  "Love Song of Night and Day": {
+    "reason": "wording",
+    "note": "You draw two cards and target opponent draws two cards, which the renderer says as two instructions and the card says as one; nothing happens between the two draws.",
+    "missing": [
+      "you"
+    ],
+    "extra": [
+      "2"
+    ],
+    "order": "draw 2 -> draw 2, draw 2"
+  },
+  "Kaito, Dancing Shadow": {
+    "reason": "wording",
+    "note": "The renderer words the choice and the return as two instructions, \"you may choose that card. Return it\", where the card says \"you may return one of them\". The choice is among the creatures that dealt the damage.",
+    "missing": [
+      "1"
+    ],
+    "extra": []
+  },
+  "Melira, the Living Cure": {
+    "reason": "wording",
+    "note": "\"When it's put into a graveyard this turn\" of a permanent is \"when that permanent dies this turn\" (see CR 700.4), which the renderer says.",
+    "missing": [
+      "graveyard"
+    ],
+    "extra": [
+      "die"
+    ]
+  },
+  "Tyvar, Jubilant Brawler": {
+    "reason": "wording",
+    "note": "The renderer words the choice of a card in your graveyard and its return as two instructions. A card in your graveyard is one you own, so \"under its owner's control\" is under yours.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Council's Deliberation": {
+    "reason": "wording",
+    "note": "The exile is in the ability that functions in the graveyard, so the card it exiles is in your graveyard.",
+    "missing": [
+      "graveyard",
+      "your"
+    ],
+    "extra": []
+  },
+  "Fear, Fire, Foes!": {
+    "reason": "wording",
+    "note": "Both deal 1 damage to every other creature that the target's controller controls.",
+    "missing": [
+      "same"
+    ],
+    "extra": [
+      "control"
+    ]
+  },
+  "Foray of Orcs": {
+    "reason": "wording",
+    "note": "The damage equals the power of the amassed Army, which the reflexive ability carries from the amass instruction.",
+    "missing": [
+      "amassed",
+      "army"
+    ],
+    "extra": []
+  },
+  "Glorious Gale": {
+    "reason": "wording",
+    "note": "Both ask whether the countered spell was legendary.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
+  },
+  "Pippin's Bravery": {
+    "reason": "wording",
+    "note": "The target gets +4/+4 if a Food was sacrificed and +2/+2 otherwise.",
+    "missing": [
+      "otherwise"
+    ],
+    "extra": [
+      "instead"
+    ]
+  },
+  "Invasion of Kaldheim // Pyre of the World Tree": {
+    "reason": "wording",
+    "note": "The permission to play the exiled cards is made before the draw so that it names them and not the drawn cards, and no player can act between the two, so the outcome is the same.",
+    "missing": [
+      "exiled"
+    ],
+    "extra": [],
+    "order": "exile, draw, play, discard, exile, play -> exile, play, draw, discard, exile, play"
+  },
+  "Invasion of Tarkir // Defiant Thundermaw": {
+    "reason": "wording",
+    "note": "Choosing any number of Dragon cards and then revealing them is the card's one reveal, and \"that much\" is the 2 plus the number revealed that the ability carries.",
+    "missing": [
+      "2",
+      "plu",
+      "revealed"
+    ],
+    "extra": [
+      "much"
     ]
   }
 }

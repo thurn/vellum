@@ -1345,6 +1345,7 @@
       ]
     }
   ],
+  "Alchor's Tomb": [],
   "Alley Strangler": [],
   "Allosaurus Shepherd": [
     {
@@ -2312,6 +2313,15 @@
       ]
     }
   ],
+  "Battle-Scarred Goblin": [
+    {
+      "published_at": "2023-06-16",
+      "hash": "22bd9b8193fa",
+      "scenario": [
+        "Battle-Scarred Goblin kills both blockers and stays blocked"
+      ]
+    }
+  ],
   "Bayou": [
     {
       "published_at": "2008-10-01",
@@ -2422,6 +2432,15 @@
       "published_at": "2023-09-01",
       "hash": "e91032f89d73",
       "covered": "CastingOption::Bargain"
+    }
+  ],
+  "Black Mana Battery": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "52907305b585",
+      "scenario": [
+        "A mana battery with no counters taps for one mana"
+      ]
     }
   ],
   "Blackblade Reforged": [
@@ -4363,6 +4382,13 @@
       "scenario": [
         "sacrificing a land fetches a land onto the battlefield"
       ]
+    }
+  ],
+  "Cruel Sadist": [
+    {
+      "published_at": "2014-07-18",
+      "hash": "42250c904d3d",
+      "covered": "CostPart::remove_x"
     }
   ],
   "Crush of Tentacles": [
@@ -7340,6 +7366,38 @@
       ]
     }
   ],
+  "Goblin Assault": [
+    {
+      "published_at": "2017-03-14",
+      "hash": "eb81f7201f7c",
+      "scenario": [
+        "another player's Goblins must attack too, and their other creatures not"
+      ]
+    }
+  ],
+  "Goblin Diplomats": [
+    {
+      "published_at": "2013-07-01",
+      "hash": "583ba8521299",
+      "scenario": [
+        "a tapped creature and one that came this turn don't have to attack"
+      ]
+    },
+    {
+      "published_at": "2013-07-01",
+      "hash": "9e19e330a2d3",
+      "scenario": [
+        "the controller of a creature that must attack chooses what it attacks"
+      ]
+    },
+    {
+      "published_at": "2013-07-01",
+      "hash": "ca39b38d00c3",
+      "scenario": [
+        "a creature that enters after the ability resolves must attack"
+      ]
+    }
+  ],
   "Gold Myr": [],
   "Grafdigger's Cage": [
     {
@@ -9685,6 +9743,27 @@
       "covered": "KeywordEffect::Connive"
     }
   ],
+  "Leeching Sliver": [
+    {
+      "published_at": "2014-07-18",
+      "hash": "3dcf0aa42b25",
+      "covered": "Two granting Slivers make a third Sliver's enters trigger fire twice"
+    },
+    {
+      "published_at": "2014-07-18",
+      "hash": "01da14e2fe2a",
+      "scenario": [
+        "Leeching Sliver ignores an opponent's attacking Sliver"
+      ]
+    },
+    {
+      "published_at": "2014-07-18",
+      "hash": "7903ceb2894c",
+      "scenario": [
+        "Leeching Sliver as a Coward triggers for another Sliver's attack alone"
+      ]
+    }
+  ],
   "Legion Warboss": [
     {
       "published_at": "2018-10-05",
@@ -11057,6 +11136,7 @@
       ]
     }
   ],
+  "Mistform Dreamer": [],
   "Misty Rainforest": [],
   "Mockingbird": [
     {
@@ -11373,6 +11453,39 @@
       "hash": "f214bbfcd4a0",
       "scenario": [
         "A Retriever returns an artifact creature that died with it"
+      ]
+    }
+  ],
+  "Mysteries of the Deep": [
+    {
+      "published_at": "2024-11-08",
+      "hash": "fc5d5d16bef7",
+      "scenario": [
+        "Mysteries of the Deep draws three cards, not five, after a land drop"
+      ]
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "1d83fb2bb08b",
+      "scenario": [
+        "Mysteries of the Deep counts a land that has left the battlefield"
+      ]
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "ad4073ce3317",
+      "covered": "Tally::LandsEntered"
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "1df82d808a6f",
+      "covered": "Effect::If"
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "da73069b702b",
+      "scenario": [
+        "Mysteries of the Deep sees a land that enters while it is on the stack"
       ]
     }
   ],
@@ -14681,6 +14794,27 @@
       "covered": "Ability::evoke"
     }
   ],
+  "Sorin, Vengeful Bloodlord": [
+    {
+      "published_at": "2019-05-03",
+      "hash": "c0ec5e7d6f6f",
+      "scenario": [
+        "Sorin's damage gains life after he leaves the battlefield"
+      ]
+    },
+    {
+      "published_at": "2019-05-03",
+      "hash": "95ffc3a6607d",
+      "scenario": [
+        "A creature card with {X} in its mana cost has mana value 0 in a graveyard"
+      ]
+    },
+    {
+      "published_at": "2019-05-03",
+      "hash": "15984e205dda",
+      "covered": "Keywords::LIFELINK"
+    }
+  ],
   "Soul Transfer": [
     {
       "published_at": "2022-02-18",
@@ -16049,6 +16183,29 @@
       "hash": "91e887e6ec15",
       "scenario": [
         "Terminus drawn first and not revealed stays in hand"
+      ]
+    }
+  ],
+  "Terraformer": [
+    {
+      "published_at": "2005-10-01",
+      "hash": "19c3e22b8d7a",
+      "scenario": [
+        "Terraformer turns each land you control into a Plains until end of turn"
+      ]
+    },
+    {
+      "published_at": "2005-10-01",
+      "hash": "2499c4450b63",
+      "scenario": [
+        "Terraformer turns each land you control into a Plains until end of turn"
+      ]
+    },
+    {
+      "published_at": "2005-10-01",
+      "hash": "e096df659578",
+      "scenario": [
+        "Terraformer turns each land you control into a Plains until end of turn"
       ]
     }
   ],

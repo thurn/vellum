@@ -1,6 +1,6 @@
 //! The cards of a player's graveyard that player may cast or play from there, and the cards of
-//! exile the viewer may cast, which the table shows at the end of their hand row rather than on
-//! their pile, as MTG Arena does for both seats. Of the cards left on a graveyard's pile, those a
+//! exile the viewer may cast or that are on an opponent's adventure, which the table shows at the
+//! end of their hand row rather than on their pile, as MTG Arena does for both seats. Of the cards left on a graveyard's pile, those a
 //! spell or ability on the stack targets lie on top while it is on the stack.
 
 use vellum_protocol::protocol::{ObjectView, Side, ZoneName};
@@ -29,11 +29,17 @@ pub(super) fn graveyard_pile<'a>(
     (pile, fan)
 }
 
-/// Known exile cards the viewer may cast, in arrival order.
-pub(super) fn exile_fan<'a>(zones: &Zones<'a>) -> Vec<&'a ObjectView> {
+/// The side whose hand row shows `object`, an exile card of a hand's fan: the opponent whose
+/// adventure it is on, and otherwise the viewer, who may cast it.
+pub(super) fn exile_fan_side(object: &ObjectView) -> Side {
+    object.opponent_adventure.unwrap_or(Side::YOU)
+}
+
+/// The known exile cards `side`'s hand row shows, in arrival order.
+pub(super) fn exile_fan<'a>(zones: &Zones<'a>, side: Side) -> Vec<&'a ObjectView> {
     let mut cards: Vec<&'a ObjectView> = zones
         .objects()
-        .filter(|o| o.zone == ZoneName::Exile && in_hand_fan(o))
+        .filter(|o| o.zone == ZoneName::Exile && in_hand_fan(o) && exile_fan_side(o) == side)
         .collect();
     zones.in_arrival_order(&mut cards);
     cards

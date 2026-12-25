@@ -8133,6 +8133,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "vellum_cards_tests"
+version = "0.1.0"
+dependencies = [
+ "cards_2003",
+ "cards_2013",
+ "cards_2023_h1",
+ "cards_2025_h1",
+ "serde_json",
+ "sha2",
+ "vellum_card",
+ "vellum_card_mutants",
+ "vellum_card_names",
+ "vellum_card_shared",
+ "vellum_card_text",
+ "vellum_cards",
+ "vellum_engine",
+ "vellum_kernel",
+ "vellum_scenario",
+ "vellum_scenario_facts",
+ "vellum_scenario_types",
+ "vellum_test_files",
+ "vellum_workspace_hack",
+]
+
+[[package]]
 name = "vellum_cli"
 version = "0.1.0"
 dependencies = [
@@ -8432,6 +8457,15 @@ name = "vellum_kernel"
 version = "0.1.0"
 dependencies = [
  "vellum_card",
+ "vellum_workspace_hack",
+]
+
+[[package]]
+name = "vellum_kernel_tests"
+version = "0.1.0"
+dependencies = [
+ "vellum_card",
+ "vellum_kernel",
  "vellum_workspace_hack",
 ]
 

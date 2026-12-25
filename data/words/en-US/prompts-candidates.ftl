@@ -159,6 +159,13 @@ prompt-candidate-remove-any-counter = Remove a counter
 # Composed: a cost that removes two or more counters of any kinds, as Oracle text writes it.
 # `$count` is how many.
 prompt-candidate-remove-any-counters = Remove { $count } counters
+# Composed: a cost that removes as many counters as the player says, as Oracle text writes it.
+# `$counter` is the counter's name.
+prompt-candidate-remove-x-counters = Remove X { $counter } counters
+# Composed: the same cost where the card says "any number of" rather than X.
+prompt-candidate-remove-number-counters = Remove any number of { $counter } counters
+# Composed: a cost that removes every counter of one kind, as Oracle text writes it.
+prompt-candidate-remove-all-counters = Remove all { $counter } counters
 
 # Composed: a mana ability that taps its permanent, with the mana it makes.
 prompt-candidate-tap-for = Tap { $card } for { $mana }
@@ -216,6 +223,11 @@ prompt-candidate-plot = Plot { $card }
 # Composed: unlocking the one door of a Room that can be unlocked, on the choice a click on the
 # Room opens. Where both can be, each button is the name of its half.
 prompt-candidate-unlock = Unlock
+# Composed: a door an effect unlocks or locks (Keys to the House). `$door` is the name of the
+# half, as "Unlock Meat Locker".
+prompt-candidate-unlock-door = Unlock { $door }
+# Composed: the same choice, for a door it locks, as "Lock Meat Locker".
+prompt-candidate-lock-door = Lock { $door }
 # Composed: from "Pay {1} to put into hand" on Arena's companion button (_IBqPx0gcag 5:05).
 # `$card` is the companion's name, or `prompt-candidate-companion-unnamed`.
 prompt-candidate-companion = Put { $card } into your hand

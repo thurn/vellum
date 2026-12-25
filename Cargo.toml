@@ -245,7 +245,7 @@ opt-level = 1
 [profile.dev.package.vellum_card]
 opt-level = 1
 [profile.dev.package.vellum_card_mutants]
-opt-level = 0
+opt-level = 1
 [profile.dev.package.vellum_card_names]
 opt-level = 1
 [profile.dev.package.vellum_card_records]
@@ -296,11 +296,11 @@ opt-level = 1
 opt-level = 1
 [profile.dev.package.vellum_words]
 opt-level = 1
-# Compiling `vellum_scenario` unoptimized without line tables avoids rebuilding its JSON,
-# script and setup code at opt-level 1 on every engine edit while keeping game execution
-# fast in `vellum_rules` and `vellum_engine`.
+# Keep `vellum_scenario` at opt-level 1 without line tables: `card-scenarios list` runs
+# `vellum_scenario sources` on every card landing and tip round, and its runner/setup code is a
+# large share of listing CPU, while cold rebuilds cost only ~7 CPU-seconds more than opt-level 0.
 [profile.dev.package.vellum_scenario]
-opt-level = 0
+opt-level = 1
 debug = 0
 # The face encoders and the scaler they use, at opt-level 3. `just client png` compresses a
 # placeholder on every run for each face whose scan is missing, since placeholders are never
@@ -471,9 +471,15 @@ codegen-units = 16
 [profile.test.package.vellum_cards]
 debug = 0
 codegen-units = 1
-# Only makes the mutants that the mutation check plays, which is little of that check's time.
-[profile.test.package.vellum_card_mutants]
+# The unit test target compiles at opt-level 0 while `vellum_cards` keeps opt-level 1 for
+# `vellum_scenario` and card checks.
+[profile.test.package.vellum_cards_tests]
 opt-level = 0
+debug = "line-tables-only"
+# Kept at the test profile's opt-level 1: at opt-level 0 its monomorphized `core::slice::Iter`
+# and `RefCell` drop symbols were picked by the linker over `vellum_cards`'s optimized copies,
+# adding ~5% CPU to `vellum_scenario sources`.
+[profile.test.package.vellum_card_mutants]
 debug = 0
 # `vellum_cli` is the only one of them at opt-level 0. Every edit to an engine crate compiles it
 # again, and at opt-level 1 it was about 60 of the 1,007 CPU-seconds of such a build of
@@ -485,6 +491,10 @@ debug = "line-tables-only"
 [profile.test.package.vellum_kernel]
 debug = "line-tables-only"
 codegen-units = 16
+# The unit and query test targets compile at opt-level 0 while `vellum_kernel` keeps opt-level 1.
+[profile.test.package.vellum_kernel_tests]
+opt-level = 0
+debug = "line-tables-only"
 [profile.test.package.vellum_link]
 debug = "line-tables-only"
 [profile.test.package.vellum_link_iroh]
@@ -644,15 +654,12 @@ debug = "line-tables-only"
 # tables into every test binary. Keep the callers' own line tables.
 [profile.test.package.vellum_engine]
 debug = 0
-# Most of `vellum_scenario` is setup, script parsing, JSON export and reporting, while game
-# execution runs in `vellum_rules` and `vellum_engine` (which stay at opt-level 1). On arm64
-# macOS, setting opt-level 0 cut a cold rebuild of `vellum_scenario` from 9.49 to 2.35
-# CPU-seconds with incremental compilation off (9.38 to 3.34 with a fresh incremental cache),
-# left `vellum_cli specs-check --digests` nearly unchanged (158.63 to 160.41 CPU-seconds) and
-# added 9.78 CPU-seconds to the binary-cached `vellum_scenario dump --generated 100`
-# (52.11 to 61.89 CPU-seconds). Keep `debug = 0` to match `[profile.dev.package.vellum_scenario]`.
+# Keep `vellum_scenario` at opt-level 1 without line tables (matching
+# `[profile.dev.package.vellum_scenario]`): `card-scenarios list` runs `vellum_scenario sources`
+# on every card landing and tip round, where unoptimized runner and setup code added significant
+# CPU per listing for only ~7 CPU-seconds saved on a cold rebuild of this crate.
 [profile.test.package.vellum_scenario]
-opt-level = 0
+opt-level = 1
 debug = 0
 
 # The client's crates keep line tables in `test`, as `dev` gives them, unless a table below says
@@ -665,6 +672,7 @@ debug = "line-tables-only"
 debug = "line-tables-only"
 [profile.test.package.app_client]
 debug = "line-tables-only"
+codegen-units = 16
 [profile.test.package.client_workspace_hack]
 debug = "line-tables-only"
 
@@ -675,7 +683,9 @@ debug = "line-tables-only"
 # 19.4 and 20.4 user CPU-seconds before and 23.2, 17.2 and 15.2 after, so playback cost did not
 # change. Developer and release builds keep line tables for backtraces.
 [profile.test.package.vellum_inspect]
+opt-level = 1
 debug = 0
+codegen-units = 16
 
 # Upper-layer application, asset, telemetry, updater, desktop, and recorder crates are not linked
 # by the `client` inspector binary (`client-interface`), and their tests are I/O- or harness-bound
@@ -759,6 +769,7 @@ debug = "line-tables-only"
 [profile.test.package.kit_base]
 opt-level = 2
 debug = "line-tables-only"
+codegen-units = 16
 [profile.test.package.kit_text]
 opt-level = 2
 debug = "line-tables-only"
@@ -768,6 +779,7 @@ debug = "line-tables-only"
 [profile.test.package.kit_ui]
 opt-level = 2
 debug = "line-tables-only"
+codegen-units = 16
 [profile.test.package.kit_space]
 opt-level = 2
 debug = "line-tables-only"
@@ -780,21 +792,34 @@ debug = "line-tables-only"
 [profile.test.package.kit_probe]
 opt-level = 2
 debug = "line-tables-only"
+codegen-units = 16
+# Protocol-dependent client crates rebuilt on engine/protocol edits. The hot frame layout and
+# hit-test loops live in `kit_frame`, `kit_scene`, `app_client`, and `vellum_inspect`, so the
+# JSON reader, story/probe builders, screens, HUD, and art crates compile at opt-level 0, while
+# `game_table` and `game_play` compile at opt-level 1 with 16 codegen units. Every crate in
+# `app_client`'s build-script closure keeps `debug = "line-tables-only"` so host and test units
+# stay shared.
+[profile.test.package.game_json]
+opt-level = 0
+debug = "line-tables-only"
 [profile.test.package.game_art]
-opt-level = 2
+opt-level = 0
 debug = "line-tables-only"
 [profile.test.package.game_table]
-opt-level = 2
+opt-level = 1
 debug = "line-tables-only"
+codegen-units = 16
 [profile.test.package.game_play]
-opt-level = 2
+opt-level = 1
 debug = "line-tables-only"
+codegen-units = 16
 [profile.test.package.game_hud]
-opt-level = 2
+opt-level = 1
 debug = "line-tables-only"
+codegen-units = 16
 [profile.test.package.game_probe]
-opt-level = 2
+opt-level = 0
 debug = "line-tables-only"
 [profile.test.package.app_screens]
-opt-level = 2
+opt-level = 0
 debug = "line-tables-only"

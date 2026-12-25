@@ -78,8 +78,8 @@ pub(super) fn view(
                         badge: cost.as_deref().or(room),
                         bare_badge: option.pawprints.is_some(),
                         // Arena writes an anchor word above its face, whose text begins with it
-                        // (`nvFECVD1Sfg` 56:10.0).
-                        name: if prompt.is(Purpose::Anchor) {
+                        // (`nvFECVD1Sfg` 56:10.0). A chapter's symbol stands there the same way.
+                        name: if prompt.is(Purpose::Anchor) || prompt.is(Purpose::ReadAhead) {
                             label.split_once(" \u{2014} ").map(|(word, _)| word)
                         } else {
                             option.name.as_deref().filter(|_| cost.is_some())
@@ -209,8 +209,11 @@ fn lights_legal(purpose: Purpose) -> bool {
             | Purpose::Fabricate
             | Purpose::Endure
             | Purpose::Anchor
+            | Purpose::ReadAhead
             | Purpose::Form
             | Purpose::CreateTokenKind
+            | Purpose::Door
+            | Purpose::OneOf
     )
 }
 

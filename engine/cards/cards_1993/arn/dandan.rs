@@ -17,12 +17,17 @@ pub static CARD: CardDef = Printed::Dandan
     .abilities(&[
         Ability::rule_change(&RuleChange {
             players: Players::You,
-            what: Governed::Attack {
-                attackers: Objects::This,
-                unless_defender_controls: Some(Filter::Subtype(Subtype::Island)),
-            },
+            what: Governed::Attack(Objects::This),
             when: When::Never,
-        }),
+        })
+        .only_if(&Condition::Not(&Condition::Compare(
+            Amount::Count(&permanents_controlled_by(
+                &Players::DefendingPlayer,
+                Filter::Subtype(Subtype::Island),
+            )),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ))),
         Ability::triggered(&Trigger::state(&Condition::Compare(
             Amount::Count(&permanents(Filter::All(&[
                 Filter::Subtype(Subtype::Island),

@@ -37,6 +37,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "One with the Multiverse",
+    "scenario": "a card below the top of a searched library isn't cast without paying",
+    "gap": "XMage asks whether to cast a card from the library even when the player cannot pay for it. The exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
     "card": "Panglacial Wurm",
     "scenario": "Six mana cannot cast the Wurm during the search",
     "gap": "XMage asks whether to cast a card from the library even when the player cannot pay for it. The exporter has no answer to this extra choice."
@@ -2947,6 +2953,12 @@
   },
   {
     "oracle": "forge",
+    "card": "Orcish Medicine",
+    "scenario": "generated 10: cast with Glorious Anthem for 0/0 token from hand",
+    "gap": "After the answer to which keyword the creature gains, the generated script resolves once more, and Forge, which finished the spell as it took the answer, has an empty stack."
+  },
+  {
+    "oracle": "forge",
     "card": "Reluctant Role Model",
     "scenario": "generated 36: wait for a step on the battlefield",
     "gap": "After the answer to which counter to put, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
@@ -3204,6 +3216,30 @@
     "scenario": "a permanent's own permission is used before The Tomb of Aclazotz's",
     "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "XMage asks which of the two permissions allows the cast. Vellum uses Karador's without asking and keeps the other, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tarrian's Journal",
+    "scenario": "Voldaren Estate's mana pays for a Vampire spell of The Tomb of Aclazotz",
+    "gap": "XMage judges what may pay for a card in a graveyard by the types it has there, so it offers no cast paid with mana for Vampire spells, although the card's ruling makes the spell a Vampire on the stack. Neither oracle can play it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tarrian's Journal",
+    "scenario": "Voldaren Estate's mana pays for a Vampire spell of The Tomb of Aclazotz",
+    "gap": "Forge makes only the permanent a Vampire, not the spell, so it offers no cast paid with mana for Vampire spells. Neither oracle can play it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tarrian's Journal",
+    "scenario": "Urza's Incubator naming Vampire makes The Tomb of Aclazotz's spell cheaper",
+    "gap": "XMage determines the cost before the spell is a Vampire, so Urza's Incubator takes nothing off it. Neither oracle can play it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tarrian's Journal",
+    "scenario": "Urza's Incubator naming Vampire makes The Tomb of Aclazotz's spell cheaper",
+    "gap": "Forge makes only the permanent a Vampire, not the spell, so Urza's Incubator takes nothing off it. Neither oracle can play it."
   },
   {
     "oracle": "xmage",
@@ -3540,6 +3576,227 @@
     "gap": "XMage does not use the choice command the exporter writes for the card taken from the top of the library and reports it as a wrong choice command. Forge passes the scenario."
   },
   {
+    "oracle": "forge",
+    "card": "Bitter Triumph",
+    "scenario": "generated 16: cast from hand with regeneration shields",
+    "gap": "The script answers the additional cost with the second alternative, paying 3 life, but Forge discards a card instead, so the harness does not drive this choice between a discard and a life payment."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bitter Triumph",
+    "scenario": "generated 22: cast from hand with a shield counter",
+    "gap": "The script answers the additional cost with the second alternative, paying 3 life, but Forge discards a card instead, so the harness does not drive this choice between a discard and a life payment."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dreadmaw's Ire",
+    "scenario": "generated 1: target an attacker on your turn from hand",
+    "gap": "XMage asks for the target of the combat damage trigger that the spell grants, and the exporter emits no target for this granted ability's choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Abuelo, Ancestral Echo",
+    "scenario": "generated 19: activate ability 1 on the battlefield with exclusive partners",
+    "gap": "XMage words the ability as \"Exile target another creature or artifact you control\", so the exporter's command, which follows the Oracle text \"Exile another target\", finds no ability."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dauntless Dismantler",
+    "scenario": "generated 13: activate ability 1 on the battlefield with regeneration shields",
+    "gap": "The payment includes Dryad Arbor, a land creature, and XMage chooses which lands to tap itself, so it leaves Dryad Arbor untapped."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Skullcap Snail",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks the opponent for the card to exile as a target choice that the exporter does not answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bloodthorn Flail",
+    "scenario": "generated 12: pay exact targeted cost for ability 1 on the battlefield",
+    "gap": "XMage names the equip ability whose cost is \"{3} or discard a card\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bloodthorn Flail",
+    "scenario": "generated 3: activate ability 1 on the battlefield with filter partners",
+    "gap": "XMage names the equip ability whose cost is \"{3} or discard a card\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bloodthorn Flail",
+    "scenario": "Bloodthorn Flail equips by discarding a card",
+    "gap": "XMage names the equip ability whose cost is \"{3} or discard a card\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Esoteric Duplicator",
+    "scenario": "Esoteric Duplicator copies itself after its own ability sacrifices it",
+    "gap": "The exporter finds \"you may pay {2}\" by the card's name, so it takes the delayed end step trigger that makes the token for the trigger that asks for the payment. It queues a decline that XMage never asks for, and the choice is left over at the end.",
+    "failure": "(Choices of PlayerA) Count are not equal (found [vellum:optional:1:END_TURN:No]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Esoteric Duplicator",
+    "scenario": "Esoteric Duplicator copies what a sacrificed copy was",
+    "gap": "The exporter finds \"you may pay {2}\" by the card's name, so it takes the delayed end step trigger that makes the token for the trigger that asks for the payment. It queues a decline that XMage never asks for, and the choice is left over at the end.",
+    "failure": "(Choices of PlayerA) Count are not equal (found [vellum:optional:1:END_TURN:No]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Esoteric Duplicator",
+    "scenario": "Esoteric Duplicator copies a sacrificed Clue token",
+    "gap": "The exporter finds \"you may pay {2}\" by the card's name, so it takes the delayed end step trigger that makes the token for the trigger that asks for the payment. It queues a decline that XMage never asks for, and the choice is left over at the end.",
+    "failure": "(Choices of PlayerA) Count are not equal (found [vellum:optional:1:END_TURN:No]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Esoteric Duplicator",
+    "scenario": "Esoteric Duplicator copies a sacrificed 3/3 Golem token at its size",
+    "gap": "The exporter finds \"you may pay {2}\" by the card's name, so it takes the delayed end step trigger that makes the token for the trigger that asks for the payment. It queues a decline that XMage never asks for, and the choice is left over at the end.",
+    "failure": "(Choices of PlayerA) Count are not equal (found [vellum:optional:1:END_TURN:No]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Esoteric Duplicator",
+    "scenario": "generated 10: activate ability 1 on the battlefield with filter partners",
+    "gap": "The exporter finds \"you may pay {2}\" by the card's name, so it takes the delayed end step trigger that makes the token for the trigger that asks for the payment. It queues a decline that XMage never asks for, and the choice is left over at the end.",
+    "failure": "(Choices of PlayerA) Count are not equal (found [vellum:optional:1:END_TURN:No]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lich-Knights' Conquest",
+    "scenario": "generated 2: cast from hand with filter partners",
+    "gap": "XMage asks for a target that Vellum never asks for, since the returned cards are chosen as the spell resolves, so the exporter has no answer. Forge passes the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rowan's Grim Search",
+    "scenario": "Bargained Rowan's Grim Search may put back only one card",
+    "gap": "XMage takes the cards put back in one choice and does not ask before each one as Vellum does, so it leaves the answers of the script unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rowan's Grim Search",
+    "scenario": "Bargained Rowan's Grim Search may put back only one card",
+    "gap": "Forge takes the cards put back in one choice and does not ask before each one as Vellum does, so the game ends before the script's answers are used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rowan's Grim Search",
+    "scenario": "generated 10: cast with options 1 from hand with filter partners",
+    "gap": "XMage takes the cards put back in one choice and does not ask before each one as Vellum does, so the script's answers move a different number of cards."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rowan's Grim Search",
+    "scenario": "generated 10: cast with options 1 from hand with filter partners",
+    "gap": "Forge takes the cards put back in one choice and does not ask before each one as Vellum does, so the game ends before the script's answers are used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Specter of Mortality",
+    "scenario": "Specter of Mortality that exiles nothing has no second trigger",
+    "gap": "XMage does not use the choice of no cards that the exporter writes and reports it as left over."
+  },
+  {
+    "oracle": "forge",
+    "card": "Specter of Mortality",
+    "scenario": "Specter of Mortality that exiles nothing has no second trigger",
+    "gap": "Forge does not ask which cards to exile as Vellum does, so the game ends before the script's answer is used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hylda of the Icy Crown",
+    "scenario": "Two creatures tapped at once give Hylda two payments and two choices",
+    "gap": "As the ability that Hylda's \"When you do\" made resolves, the exporter takes it for the ability that offers the payment, because the stack snapshot names the card and not the ability, and it queues a \"No\" for a payment XMage never asks for there. XMage then declines the second trigger's payment with it. Without that line XMage plays the scenario and agrees with Vellum. Forge plays it as it is."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ghostly Keybearer",
+    "scenario": "the controller chooses which of two locked doors to unlock",
+    "gap": "The exporter names the target by its card, Grand Entryway // Elegant Rotunda, but XMage's test player picks a target by the name the permanent has, and a Room has only the names of its unlocked doors (CR 709.5), so it never finds the Room with both doors locked."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Keys to the House",
+    "scenario": "a locked door is unlocked by the same words",
+    "gap": "The exporter names the target by its card, Grand Entryway // Elegant Rotunda, but XMage's test player picks a target by the name the permanent has, and a Room has only the names of its unlocked doors (CR 709.5), so it never finds the Room with one door locked."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Zoyowa's Justice",
+    "scenario": "generated 17: cast from hand with filter partners",
+    "gap": "The opponent's library holds three cards of mana value 1 when Zoyowa's Justice shuffles a permanent of mana value 1 into it, so which of them is discovered depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives. The rules library's scenarios of the card have one card that can be discovered, and both oracles play those."
+  },
+  {
+    "oracle": "forge",
+    "card": "Zoyowa's Justice",
+    "scenario": "generated 17: cast from hand with filter partners",
+    "gap": "The opponent's library holds three cards of mana value 1 when Zoyowa's Justice shuffles a permanent of mana value 1 into it, so which of them is discovered depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives. The rules library's scenarios of the card have one card that can be discovered, and both oracles play those."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Molten Slagheap",
+    "scenario": "A storage land taps for the {1} of its own ability in one payment",
+    "gap": "XMage finds the spell unpayable, because it does not count mana that a land makes by paying the price of its second mana ability with its first. The script would have to activate both abilities before the cast."
+  },
+  {
+    "oracle": "forge",
+    "card": "Molten Slagheap",
+    "scenario": "A storage land taps for the {1} of its own ability in one payment",
+    "gap": "Forge's payment does not activate a mana ability whose cost removes X counters, so it finds the spell unpayable. The script would have to activate both abilities of the land before the cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin Diplomats",
+    "scenario": "the controller of a creature that must attack chooses what it attacks",
+    "gap": "XMage declares a creature that must attack itself and then asks its controller for the player or planeswalker it attacks. The exporter names the target with the attack, so the script has no answer to this separate question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin Assault",
+    "scenario": "generated 31: reach P0's upkeep before drawing on the battlefield",
+    "gap": "The scenario starts after combat, with the opponent's Goblin untapped. XMage plays that turn from its beginning, so the Goblin has to attack in its combat and is tapped at the end."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lukka, Bound to Ruin",
+    "scenario": "Lukka's hybrid Phyrexian symbol is paid with 2 life",
+    "gap": "Too few lands pay for the cost with mana alone, so Vellum pays its Phyrexian mana with life without asking. Forge asks its own player how to pay, and the harness has no answer to give it, so Forge never puts the spell on the stack. XMage plays this scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nahiri, the Unforgiving",
+    "scenario": "Nahiri's hybrid Phyrexian symbol is paid with 2 life",
+    "gap": "Too few lands pay for the cost with mana alone, so Vellum pays its Phyrexian mana with life without asking. Forge asks its own player how to pay, and the harness has no answer to give it, so Forge never puts the spell on the stack. XMage plays this scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nissa, Ascended Animist",
+    "scenario": "Nissa enters with four fewer loyalty counters for two symbols paid with life",
+    "gap": "Too few lands pay for the cost with mana alone, so Vellum pays its Phyrexian mana with life without asking. Forge asks its own player how to pay, and the harness has no answer to give it, so Forge never puts the spell on the stack. XMage plays this scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vraska, Betrayal's Sting",
+    "scenario": "Vraska enters with two fewer loyalty counters for a symbol paid with life",
+    "gap": "Too few lands pay for the cost with mana alone, so Vellum pays its Phyrexian mana with life without asking. Forge asks its own player how to pay, and the harness has no answer to give it, so Forge never puts the spell on the stack."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sword of Light and Shadow",
+    "scenario": "generated 53: hit a player while attached on the battlefield",
+    "gap": "XMage returns the targeted card without asking the yes or no question that \"you may return\" calls for, so the script's answer is never used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Excalibur, Sword of Eden",
+    "scenario": "generated 1: activate ability 2 on the battlefield with filter partners",
+    "gap": "XMage names the ability \"Equip legendary creature {2}\", so the script does not find the command \"Equip {2}\"."
+  },
+  {
     "oracle": "xmage",
     "card": "Chimil, the Inner Sun",
     "scenario": "generated 13: wait for a step on the battlefield",
@@ -3556,5 +3813,197 @@
     "card": "Digsite Conservator",
     "scenario": "generated 25: activate ability 0 on the battlefield with filter partners",
     "gap": "The script taps an Island for mana that Forge does not have untapped at that point."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spelunking",
+    "scenario": "generated 15: cast from hand with filter partners",
+    "gap": "The exporter's choice of the land to put onto the battlefield does not match what XMage asks, so XMage stops with 'Found wrong choice command'."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Alexios, Deimos of Kosmos",
+    "scenario": "generated 12: wait for a step on the battlefield",
+    "gap": "the scenario starts after the upkeep of turn one with Alexios on the battlefield, and XMage still plays that upkeep, so his trigger puts one more +1/+1 counter on him. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Assassin Initiate",
+    "scenario": "generated 2: activate ability 0 on the battlefield",
+    "gap": "Forge's harness stops with 'Resolve with an empty stack at step 3' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Assassin Initiate",
+    "scenario": "generated 3: activate ability 0 on the battlefield",
+    "gap": "Forge's harness stops with 'Resolve with an empty stack at step 3' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Assassin Initiate",
+    "scenario": "generated 4: activate ability 0 on the battlefield",
+    "gap": "Forge's harness stops with 'Resolve with an empty stack at step 3' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eriette's Tempting Apple",
+    "scenario": "generated 50: pay exact targeted cost for ability 1 on the battlefield",
+    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for the Apple's \"{2}, {T}, Sacrifice\" abilities, so the script cannot activate them."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Connecting the Dots",
+    "scenario": "Connecting the Dots pays with an empty hand and leaves another's pile alone",
+    "gap": "Two enchantments with the same name each exile a card, and one of them is then sacrificed for its card. The script can name neither the one whose trigger resolves first nor the one that is sacrificed, and XMage takes the other one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Smuggler's Surprise",
+    "scenario": "generated 127: act on a group with one member from hand and on to the next upkeep",
+    "gap": "The first two modes each ask for up to two cards, one from the milled cards and one from the hand. The recorded answers don't say which mode asked, so the exporter takes the second answer of none for a repeat of the first and leaves it out."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Forge Anew",
+    "scenario": "Forge Anew equips for {0} once, and at instant speed, during your turn",
+    "gap": "XMage asks whether to pay {0} for the first equip ability, and without an answer pays the printed cost. Vellum pays {0} without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wizard's Rockets",
+    "scenario": "Wizard's Rockets pays for a spell of two other colors",
+    "gap": "Vellum's payment activates the artifact by itself with an X of 2 and no recorded answers. XMage asks for the X and the colors in the middle of the payment, and the exporter has no answer to these extra choices."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nahiri, Forged in Fury",
+    "scenario": "Nahiri lets an Equipment she exiled be cast without paying its mana cost",
+    "gap": "XMage makes every cast of an Equipment exiled this way free and so offers one plain cast. Vellum offers the free cast beside the paid one, as the ruling of 2023-05-12 allows, and the exporter looks for an alternative named 'Cast without paying its mana cost'."
+  },
+  {
+    "oracle": "xmage",
+    "card": "What Must Be Done",
+    "scenario": "generated 6: cast from hand with exclusive partners",
+    "gap": "XMage asks for one more choice when the returned card is Summon: Choco/Mog, a Saga creature that enters with a lore counter and two +1/+1 counters, most likely the order of the two counter effects (CR 616.1), which does not change the result and Vellum does not ask. The exporter has no answer to it. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Minas Tirith Garrison",
+    "scenario": "generated 16: attack on the battlefield with filter partners",
+    "gap": "XMage asks for any number of untapped Humans as the attack trigger resolves and the exporter queues no answer, so XMage taps none. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "\u00c9owyn, Lady of Rohan",
+    "scenario": "generated 59: to BeginningOfCombat of turn 3 on the battlefield with a +1/+1 counter on a creature",
+    "gap": "XMage asks first strike or vigilance as a yes or no question and the exporter answers with the keyword's name, which XMage does not read."
+  },
+  {
+    "oracle": "xmage",
+    "card": "\u00c9owyn, Lady of Rohan",
+    "scenario": "generated 104: to BeginningOfCombat of turn 3 and on to the next upkeep on the battlefield with an equipped creature",
+    "gap": "XMage asks first strike or vigilance as a yes or no question and the exporter answers with the keyword's name, which XMage does not read."
+  },
+  {
+    "oracle": "forge",
+    "card": "\u00c9owyn, Lady of Rohan",
+    "scenario": "generated 59: to BeginningOfCombat of turn 3 on the battlefield with a +1/+1 counter on a creature",
+    "gap": "The Forge script has nothing on the stack where the scenario resolves the beginning of combat trigger."
+  },
+  {
+    "oracle": "forge",
+    "card": "\u00c9owyn, Lady of Rohan",
+    "scenario": "generated 104: to BeginningOfCombat of turn 3 and on to the next upkeep on the battlefield with an equipped creature",
+    "gap": "The Forge script has nothing on the stack where the scenario resolves the beginning of combat trigger."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tyvar the Bellicose",
+    "scenario": "a creature gets a counter for each mana it produced",
+    "gap": "The Forge harness resolves a mana ability activated at priority with playNoStack, which does not go through Forge's MagicStack.add, so Forge never fires the abilities that trigger on a mana ability resolving, and Tyvar's granted ability does not trigger."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tyvar the Bellicose",
+    "scenario": "a creature whose mana pays for a spell gets its counter before the spell",
+    "gap": "The Forge harness makes the recorded mana with playNoStack, which does not go through Forge's MagicStack.add, so Forge never fires the abilities that trigger on a mana ability resolving, and Tyvar's granted ability does not trigger."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tyvar the Bellicose",
+    "scenario": "a creature whose mana pays for a spell gets its counter before the spell",
+    "gap": "The XMage script taps the Elves for mana at priority before it casts the spell, so Tyvar's granted ability is on the stack by then and XMage does not let a creature spell be cast. The exporter only pays during the cast for abilities that trigger on a permanent being tapped for mana."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Grishn\u00e1kh, Brash Instigator",
+    "scenario": "the amassed Army's last power still counts once it has died",
+    "gap": "The exported test queues the Orc Army token as the target of the opponent's Lightning Bolt and XMage never takes it, so XMage cannot be made to kill the amassed Army in response. Vellum and Forge play the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eriette's Tempting Apple",
+    "scenario": "generated 52: pay exact targeted cost for ability 2 on the battlefield",
+    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for the Apple's \"{2}, {T}, Sacrifice\" abilities, so the script cannot activate them."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reckless Handling",
+    "scenario": "generated 10: cast with matching cards in library from hand",
+    "gap": "The card searches for an artifact card and then discards a card at random. Vellum and XMage use independent random number generators, so Vellum discarded the artifact card (dealing 2 damage to PlayerB, life 18) while XMage discarded a non-artifact card (PlayerB life 20)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Reckless Handling",
+    "scenario": "generated 10: cast with matching cards in library from hand",
+    "gap": "The card searches for an artifact card and then discards a card at random. Vellum and Forge use independent random number generators, so Vellum discarded the artifact card (dealing 2 damage to PlayerB, life 18) while Forge discarded a non-artifact card (PlayerB life 20)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Trailblazer's Boots",
+    "scenario": "generated 10: pay exact targeted cost for ability 1 on the battlefield",
+    "gap": "XMage pays the equip cost with other sources than the scenario's script taps, so Dryad Arbor ends untapped there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kaito, Dancing Shadow",
+    "scenario": "After a creature is returned, two loyalty abilities are activated",
+    "gap": "XMage asks for the creature to return as one optional target, and the exporter writes Vellum's yes or no as a choice, so XMage's player has no target to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kaito, Dancing Shadow",
+    "scenario": "With no creature returned, one loyalty ability is activated",
+    "gap": "XMage asks for the creature to return as one optional target, and the exporter writes Vellum's yes or no as a choice, so XMage's player has no target to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kaito, Dancing Shadow",
+    "scenario": "An ability activated before combat leaves one more",
+    "gap": "XMage asks for the creature to return as one optional target, and the exporter writes Vellum's yes or no as a choice, so XMage's player has no target to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Invasion of Amonkhet",
+    "scenario": "generated 12: play a land on the battlefield",
+    "gap": "The exporter queues an answer of No to Lazotep Convert's optional copy that XMage never asks for, so XMage reports an unused choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Invasion of Segovia",
+    "scenario": "generated 102: reach P0's End on the battlefield transformed",
+    "gap": "While Caetus's end step trigger takes its targets, Forge offers only Caetus and Grizzly Bears, and the script's next pick is Wetland Sambar."
+  },
+  {
+    "oracle": "forge",
+    "card": "Invasion of Vryn",
+    "scenario": "generated 7: activate ability 0 in response to Oust on the battlefield transformed",
+    "gap": "The Forge game ends before the script answers the new target of the copied Oust."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kaito, Dancing Shadow",
+    "scenario": "After a creature is returned, two loyalty abilities are activated",
+    "gap": "Forge asks which creature to return, if any, in one question, where Vellum asks whether to return one and then which. The harness uses the yes and has no question left for the creature. With one creature to return, Forge plays the ability."
   }
 ]

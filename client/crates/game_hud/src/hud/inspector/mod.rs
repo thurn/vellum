@@ -19,6 +19,7 @@ mod doors;
 mod exhaust;
 mod face;
 mod note;
+mod other;
 mod permission;
 mod place;
 mod station;
@@ -181,12 +182,8 @@ impl StateUpdate<Inspector> for Draw<'_> {
             return (false, [None, None]);
         }
         if let Some(inspected) = state.shown().filter(|shown| shown.permission_tip.is_some()) {
-            let cost = (self.view.iter().flat_map(|view| &view.objects))
-                .find(|object| object.slot == inspected.slot)
-                .and_then(|object| object.cost.as_deref())
-                .unwrap_or_default();
-            permission::show_permission_tip(self.layer, self.profile, inspected, cost, self.words);
-            return (true, [None, None]);
+            let back = permission::show(self.layer, self.profile, inspected, self.view, self.words);
+            return (true, [back, None]);
         }
         if let Some((inspected, mut inputs)) =
             state.shown().zip(self.view).and_then(|(inspected, view)| {
@@ -208,7 +205,7 @@ impl StateUpdate<Inspector> for Draw<'_> {
             let window = self.profile.window();
             let safe_bottom = window.size.height - window.safe_area.bottom;
             area.height = area.height.min(safe_bottom - area.y);
-            let other = inputs.transformed_from_face();
+            let other = inputs.other_face();
             self.layer
                 .float(floats::INSPECTOR, Some(view::inspector(&inputs)));
             for _ in 0..4 {
@@ -410,7 +407,13 @@ impl Inspector {
             .filter(|_| {
                 zone == ZoneName::Hand && pinned.is_none() && refusal.is_none() && !face_down
             })
-            .and_then(permission::PermissionTip::of);
+            .and_then(|object| {
+                permission::PermissionTip::of(object).or_else(|| {
+                    other::of(object, faces)
+                        .filter(|_| zone == ZoneName::Hand)
+                        .map(|other| permission::PermissionTip::TransformsInto(other.face))
+                })
+            });
         let read = match zone {
             ZoneName::Battlefield | ZoneName::Stack => true,
             // An opponent's commander lies face up at the end of their hand row, and is read

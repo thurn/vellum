@@ -6,7 +6,7 @@ use kit_base::tokens::{color, type_style};
 use kit_scene::Candidate;
 use kit_text::text::TypeStyle;
 use kit_ui::element::{Align, Anchor, Element, TextAlign, column, text};
-use vellum_protocol::prompt::PromptView;
+use vellum_protocol::prompt::{PromptView, ShapeBody};
 
 use super::piles::{between_piles, under_piles};
 use super::{PromptSlots, beside, table_rows};
@@ -162,17 +162,9 @@ fn pill(
             (bounds, squeezed) = on_table(scene, slots, controls, words, (bounds, needed), least);
         }
     }
-    let mut title = text(asks).style(style).text_align(TextAlign::Center);
-    title.style.fit = one_line;
-    let mut below = below;
-    if let Some(words) = &mut below {
-        words.style.text.size *= below_scale;
-    }
-    if let Some(scale) = squeezed {
-        for words in std::iter::once(&mut title).chain(&mut below) {
-            words.style.text.size *= scale / slots.font_scale;
-        }
-    }
+    let title = text(asks).style(style).text_align(TextAlign::Center);
+    let shrunk = squeezed.map(|scale| scale / slots.font_scale);
+    let (title, below) = scaled(title, below, one_line, (below_scale, shrunk));
     let mut pill = match below {
         Some(below) => column()
             .align_items(Align::Stretch)
@@ -181,9 +173,13 @@ fn pill(
         None => title,
     }
     .width(bounds.width)
-    // A shrunk subtitle takes less than the lines the estimate allowed for.
     .min_height(match place {
-        _ if between.is_some() || under.is_some() || below_scale < 1.0 => line,
+        _ if between.is_some() || under.is_some() => line,
+        PillPlace::Over(_) if matches!(prompt.body, ShapeBody::Catalog { mana: None, .. }) => {
+            all_lines(asks, subtitle, below_scale, (bounds.width, line), slots)
+        }
+        // A shrunk subtitle takes less than the lines the estimate allowed for.
+        _ if below_scale < 1.0 => line,
         PillPlace::Over(_) => bounds.height,
         _ => height,
     })
@@ -198,6 +194,50 @@ fn pill(
         anchor(between, place, squeezed.is_some(), bounds)
     });
     (pill, bounds)
+}
+
+/// The pill's title and the line under it, with their text scaled: the line under by
+/// `below_scale`, then both by `shrunk` where they were squeezed in. `one_line` keeps the title
+/// on one line.
+fn scaled(
+    mut title: Element,
+    mut below: Option<Element>,
+    one_line: bool,
+    (below_scale, shrunk): (f32, Option<f32>),
+) -> (Element, Option<Element>) {
+    title.style.fit = one_line;
+    if let Some(words) = &mut below {
+        words.style.text.size *= below_scale;
+    }
+    if let Some(scale) = shrunk {
+        for words in std::iter::once(&mut title).chain(&mut below) {
+            words.style.text.size *= scale;
+        }
+    }
+    (title, below)
+}
+
+/// The height of all the lines the words of a pill `width` wide take, which wrapping can make
+/// more than its placement counted. A chooser's list stops above the pill, so there the pill says
+/// this height. `subtitle` is the line under the title `asks` as `pill` measured it, shrunk by
+/// `scale`, and `line` is the height of one title line with the pill's padding.
+fn all_lines(
+    asks: &str,
+    subtitle: Option<(&str, f32, f32)>,
+    scale: f32,
+    (width, line): (f32, f32),
+    slots: &PromptSlots<'_>,
+) -> f32 {
+    let padding = slots.metrics.pill_padding;
+    let asked = lines(Some(asks), slots.metrics.pill_text, width, slots) * (line - padding);
+    let under = subtitle.map_or(0.0, |(text, size, below_line)| {
+        if scale < 1.0 {
+            below_line * scale
+        } else {
+            below_line * lines(Some(text), size, width, slots)
+        }
+    });
+    padding + (asked + under) * slots.font_scale
 }
 
 /// Where the pill stands by its box `bounds`: centred in the room `between` two cards, or else

@@ -1,5 +1,6 @@
-//! The tooltip above a raised card in the hand fan that the viewer may cast from exile
-//! or, for its mayhem cost, from the graveyard.
+//! What stands by a raised card in the hand fan without opening its face a second time: the
+//! tooltip above a card that the viewer may cast from exile or, for its mayhem cost, from the
+//! graveyard, and the back face beside a card in hand that transforms.
 
 use game_table::profiles::Profile;
 use game_table::words::Words;
@@ -7,10 +8,11 @@ use glam::Vec2;
 use kit_base::tokens::{color, size, space, type_style};
 use kit_frame::frame::{Anchor, ElementId, Role};
 use kit_ui::element::{Direction, Element, floats, text};
+use kit_ui::input::FaceId;
 use kit_ui::layout::{FloatLook, Layer};
 use kit_ui::widgets::tip_label;
 use vellum_messages::Msg;
-use vellum_protocol::protocol::{CastDuration, ExileCastKind, ObjectView, ZoneName};
+use vellum_protocol::protocol::{CastDuration, ExileCastKind, ObjectView, PlayerView, ZoneName};
 
 use super::view::Inspected;
 
@@ -26,6 +28,8 @@ pub enum PermissionTip {
     Plotted { this_turn: bool },
     /// "Mayhem {cost}" over its reminder.
     Mayhem,
+    /// "Transforms Into" over the back face, beside a card in hand.
+    TransformsInto(FaceId),
 }
 
 impl PermissionTip {
@@ -49,6 +53,14 @@ impl PermissionTip {
         }
     }
 
+    /// The back face it shows, whose full-size picture the client loads.
+    pub(super) fn back_face(self) -> Option<FaceId> {
+        match self {
+            Self::TransformsInto(face) => Some(face),
+            _ => None,
+        }
+    }
+
     /// The tooltip of a card that costs `cost` to cast, no wider than `most`.
     fn panel(self, cost: &str, most: f32, words: &Words) -> Element {
         let (title, reminder) = match self {
@@ -64,6 +76,7 @@ impl PermissionTip {
                 Msg::hud_inspector_plotted(),
                 Msg::hud_inspector_plotted_reminder(),
             ),
+            Self::TransformsInto(_) => unreachable!("a face panel, not a tooltip"),
             Self::Mayhem => (
                 Msg::hud_inspector_mayhem(cost),
                 Msg::hud_inspector_mayhem_reminder(cost),
@@ -91,30 +104,59 @@ impl PermissionTip {
     }
 }
 
-/// Shows the permission to play a raised card that costs `cost` above it, without opening a
-/// second card face.
-pub(super) fn show_permission_tip(
+/// Shows the permission to play the raised card above it, or its back face beside it, and
+/// returns that back face, whose picture the client loads.
+pub(super) fn show(
     layer: &mut Layer,
     profile: Profile<'_>,
     inspected: &Inspected,
-    cost: &str,
+    view: Option<&PlayerView>,
     words: &Words,
-) {
+) -> Option<FaceId> {
+    let object =
+        (view.iter().flat_map(|view| &view.objects)).find(|object| object.slot == inspected.slot);
     let half_width = profile.window().size.width / 2.0;
-    let Some(permission) = inspected.permission_tip else {
-        return;
+    let permission = inspected.permission_tip?;
+    let card = ElementId(u32::from(inspected.slot.0));
+    let left_half = inspected.x < half_width;
+    let inward = if left_half { 0.0 } else { 1.0 };
+    let (mut tip, anchor) = if let PermissionTip::TransformsInto(face) = permission {
+        let name = object.and_then(|object| object.other_face.as_deref());
+        let face_width = profile
+            .data()
+            .table
+            .inspector
+            .map_or(0.0, |data| data.readable_face);
+        let tip = super::other::panel(
+            super::other::back(name.unwrap_or_default(), face),
+            (face_width + 2.0 * space::S, space::S, face_width),
+            profile.card(),
+            words,
+        );
+        // Beside the card, toward the middle of the window, standing on its bottom edge.
+        let toward = if left_half { Vec2::X } else { -Vec2::X };
+        let anchor = Anchor::new(
+            card,
+            Vec2::new(1.0 - inward, 1.0),
+            Vec2::new(inward, 1.0),
+            toward * space::S,
+        );
+        (tip, anchor)
+    } else {
+        let cost = object.and_then(|object| object.cost.as_deref());
+        let tip = permission.panel(cost.unwrap_or_default(), half_width, words);
+        let anchor = Anchor::new(
+            card,
+            Vec2::new(0.5, 0.0),
+            Vec2::new(inward, 1.0),
+            -Vec2::Y * space::S,
+        );
+        (tip.passes(true), anchor)
     };
-    let mut tip = permission.panel(cost, half_width, words).passes(true);
     tip.layer_depth = kit_ui::element::LayerDepth::Foreground;
     layer.float(floats::INSPECTOR, Some(tip));
-    let inward = if inspected.x >= half_width { 1.0 } else { 0.0 };
-    let anchor = Anchor::new(
-        ElementId(u32::from(inspected.slot.0)),
-        Vec2::new(0.5, 0.0),
-        Vec2::new(inward, 1.0),
-        -Vec2::Y * space::S,
-    );
     layer.anchor_float(floats::INSPECTOR, anchor, FloatLook::default());
+    permission.back_face()
 }
 
 /// Adds what the inspector says of an exiled card under its face: when it came to exile and how

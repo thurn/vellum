@@ -110,6 +110,13 @@ the count gate shows that the call is on the search's main path. Sort with
 `vellum_kernel::sorting`, which compiles much less code than the standard
 library's sorts do.
 
+A function that returns `impl Iterator` made of several adapters is compiled
+again, whole, for each `filter` or `any` a caller adds: wrap what it returns in
+`vellum_card::OneAtATime`. Keep the loops of `Bitboard` written out, because the
+search runs them all the time and a shared `next` cost 2.5% more instructions.
+In `vellum_session`, read and write JSON through its `json` module, since
+`serde_json` compiles a type's reader again for each kind of source.
+
 ## Testing rules and cards
 
 - `just test-rust` runs the engine's tests: the workspace less the client's

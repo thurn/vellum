@@ -1811,5 +1811,264 @@
     "scenario": "generated 42: become a creature type after having another on the battlefield",
     "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
     "reason": "Restless Vents says it is still a land, so a creature type it already had stays beside Elemental. XMage replaces it with Elemental."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aragorn, Company Leader",
+    "scenario": "Aragorn triggers once for two kinds of counters proliferated",
+    "cr": "CR 603.2c (https://yawgatog.com/resources/magic-rules/#R6032c): \"An ability triggers only once each time its trigger event occurs. However, it can trigger repeatedly if one event contains multiple occurrences.\"",
+    "reason": "XMage triggers Aragorn once for each kind of counter that proliferating puts on Aragorn, so it asks for a second target, instead of triggering once and giving the target one counter of each of those kinds."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Restless Prairie",
+    "scenario": "generated 48: become a creature type after having another on the battlefield",
+    "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
+    "reason": "XMage removes a creature type that Restless Prairie had already gained when its ability makes it a Llama creature. The ability says it's still a land, so the earlier type is retained."
+  },
+  {
+    "oracle": "forge",
+    "card": "Throne of the Grim Captain",
+    "scenario": "A changeling stands for only one of the Throne's four materials",
+    "cr": "CR 601.2h (https://yawgatog.com/resources/magic-rules/#R6012h): \"Partial payments are not allowed. Unpayable costs can't be paid.\"",
+    "reason": "Forge asks of each of the four materials alone whether there is one, so it offers the craft ability to a player who has only three objects, one of them a creature with changeling. The card's ruling says that the four need to be separate objects and that one creature with changeling is not enough."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Throne of the Grim Captain",
+    "scenario": "The Throne crafts The Grim Captain, which attacks with one of its materials",
+    "cr": "CR 702.167c (https://yawgatog.com/resources/magic-rules/#R702167c): \"This refers to cards in exile that were exiled to pay the activation cost of the craft ability that put this permanent onto the battlefield.\"",
+    "reason": "XMage's `TheGrimCaptainEffect` looks for the materials in an exile zone named after the back face's own ID, while its `CraftCost` puts them in the one named after the whole card, as its other craft cards read it. So it finds no creature card, and the player may put nothing onto the battlefield. Forge plays the scenario as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Celeborn the Wise",
+    "scenario": "Celeborn the Wise counts only cards actually looked at in a 1-card library",
+    "cr": "CR 701.22a (https://yawgatog.com/resources/magic-rules/#R70122a): \"To 'scry N' means to look at the top N cards of your library, then put any number of them on the bottom of your library in any order and the rest on top of your library in any order.\"",
+    "reason": "XMage passes the instructed scry count (2) instead of the number of cards actually looked at (1) when scrying 2 with a 1-card library, giving Celeborn the Wise +2/+2 instead of +1/+1. Forge agrees with Vellum and the card's ruling."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Central Elevator // Promising Stairs",
+    "scenario": "Central Elevator finds a card that shares only a locked door's name",
+    "cr": "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"Some split cards are permanent cards with a single shared type line. A shared type line on such an object represents two static abilities that function on the battlefield. These are “As long as this permanent doesn’t have the ‘left half unlocked’ designation, it doesn’t have the name, mana cost, or rules text of this object’s left half” and “As long as this permanent doesn’t have the ‘right half unlocked’ designation, it doesn’t have the name, mana cost, or rules text of this object’s right half.”\"",
+    "reason": "XMage's RoomCharacteristicsEffect takes the name, mana cost and abilities of a locked half from a Room on the battlefield but never its color, so Grand Entryway // Elegant Rotunda is white there with both doors locked, although it has no mana cost. An object has the colors of its mana cost (CR 202.2)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ghostly Dancers",
+    "scenario": "with neither instruction possible the ability does nothing",
+    "cr": "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"Some split cards are permanent cards with a single shared type line. A shared type line on such an object represents two static abilities that function on the battlefield. These are “As long as this permanent doesn’t have the ‘left half unlocked’ designation, it doesn’t have the name, mana cost, or rules text of this object’s left half” and “As long as this permanent doesn’t have the ‘right half unlocked’ designation, it doesn’t have the name, mana cost, or rules text of this object’s right half.”\"",
+    "reason": "XMage's RoomCharacteristicsEffect takes the name, mana cost and abilities of a locked half from a Room on the battlefield but never its color, so Grand Entryway // Elegant Rotunda is white there with both doors locked, although it has no mana cost. An object has the colors of its mana cost (CR 202.2)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Smoky Lounge // Misty Salon",
+    "scenario": "Misty Salon's Spirit counts Misty Salon's own door",
+    "cr": "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"Some split cards are permanent cards with a single shared type line. A shared type line on such an object represents two static abilities that function on the battlefield. These are “As long as this permanent doesn’t have the ‘left half unlocked’ designation, it doesn’t have the name, mana cost, or rules text of this object’s left half” and “As long as this permanent doesn’t have the ‘right half unlocked’ designation, it doesn’t have the name, mana cost, or rules text of this object’s right half.”\"",
+    "reason": "XMage's RoomCharacteristicsEffect takes the name, mana cost and abilities of a locked half from a Room on the battlefield but never its color, so Smoky Lounge // Misty Salon is still red there with only the blue door, Misty Salon, unlocked. An object has the colors of its mana cost (CR 202.2)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Smoky Lounge // Misty Salon",
+    "scenario": "Misty Salon's Spirit counts each unlocked door you control and no other",
+    "cr": "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"Some split cards are permanent cards with a single shared type line. A shared type line on such an object represents two static abilities that function on the battlefield. These are “As long as this permanent doesn’t have the ‘left half unlocked’ designation, it doesn’t have the name, mana cost, or rules text of this object’s left half” and “As long as this permanent doesn’t have the ‘right half unlocked’ designation, it doesn’t have the name, mana cost, or rules text of this object’s right half.”\"",
+    "reason": "XMage's RoomCharacteristicsEffect takes the name, mana cost and abilities of a locked half from a Room on the battlefield but never its color, so Smoky Lounge // Misty Salon is still red there with only the blue door, Misty Salon, unlocked. An object has the colors of its mana cost (CR 202.2)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Central Elevator // Promising Stairs",
+    "scenario": "Central Elevator finds no card that shares a name with an unlocked door",
+    "cr": "CR 201.2a (https://yawgatog.com/resources/magic-rules/#R2012a): \"Two or more objects have the same name if they have at least one name in common, even if one or more of those objects have additional names.\"",
+    "reason": "Forge asks whether the Room on the battlefield has the whole name of the card in the library, such as \"Grand Entryway // Elegant Rotunda\", and not whether they share one of its two names. With only one door unlocked they never match, so Forge finds a card that shares the name of that door. Each split card has two names (CR 709.4a)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Overgrown Zealot",
+    "scenario": "mana kept for turning face up casts no spell",
+    "cr": "CR 106.6 (https://yawgatog.com/resources/magic-rules/#R1066): \"Some spells or abilities that produce mana restrict how that mana can be spent, have an additional effect that affects the spell or ability that mana is spent on, or create a delayed triggered ability (see rule 603.7a) that triggers when that mana is spent. This doesn’t affect the mana’s type.\"",
+    "reason": "XMage's playable check counts Overgrown Zealot's mana without its spending restriction, so it lists Grizzly Bears as castable for the two mana kept for turning permanents face up."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sokrates, Athenian Teacher",
+    "scenario": "combat damage that can't be prevented is dealt, and both players draw",
+    "cr": "CR 615.12 (https://yawgatog.com/resources/magic-rules/#R61512): \"Some effects state that damage 'can't be prevented.' If unpreventable damage would be dealt, any applicable prevention effects are still applied to it. Those effects won't prevent any damage, but any additional effects they have will take place. Existing damage prevention shields won't be reduced by damage that can't be prevented.\"",
+    "reason": "Forge skips the granted prevention effect when the damage can't be prevented, so nobody draws. The card's ruling of July 5, 2024 says: 'If damage dealt by a creature with the ability granted by Sokrates's last ability can't be prevented for some reason, the appropriate players will still draw half that many cards, rounded down.'"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Caduceus, Staff of Hermes",
+    "scenario": "Caduceus prevents damage to the creature until its player has less life",
+    "cr": "CR 615.6 (https://yawgatog.com/resources/magic-rules/#R6156): \"If damage that would be dealt is prevented, it never happens.\"",
+    "reason": "XMage marks the first Lightning Bolt's damage on the equipped creature although its player has 30 life, so it dies when it becomes 2/2 again. With no Bolt dealt to it first, the creature stays on the battlefield in XMage too. The ability Caduceus gives the creature prevents that damage, as Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hit the Mother Lode",
+    "scenario": "Hit the Mother Lode makes no Treasures without a discovered card",
+    "cr": "CR 701.57c (https://yawgatog.com/resources/magic-rules/#R70157c): \"If the final card exiled during the process described in rule 701.57a has mana value N or less, it is the “discovered card,” regardless of whether it was cast or put into a player’s hand.\"",
+    "reason": "The library holds only lands, so no card is the discovered card and none has a mana value less than 10. XMage takes the mana value as 0 and creates ten Treasure tokens. Forge creates none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Torch the Tower",
+    "scenario": "Torch the Tower, bargained, deals a planeswalker 3 damage and exiles it",
+    "cr": "CR 700.4 (https://yawgatog.com/resources/magic-rules/#R7004): \"The term dies means 'is put into a graveyard from the battlefield.'\"",
+    "reason": "XMage's TorchTheTower builds its DamagedByWatcher without planeswalkers, so it doesn't remember that a planeswalker was dealt damage, and puts it into the graveyard. The card says \"a permanent dealt damage\", and a planeswalker put into a graveyard from the battlefield dies too."
+  },
+  {
+    "oracle": "forge",
+    "card": "Multiversal Passage",
+    "scenario": "the chosen type is defined before Urborg adds its type, whichever was first",
+    "cr": "CR 613.3 (https://yawgatog.com/resources/magic-rules/#R6133): \"Within layers 2-6, apply effects from characteristic-defining abilities first (see rule 604.3), then all other effects in timestamp order (see rule 613.7). Note that dependency may alter the order in which effects are applied within a layer. (See rule 613.8.)\"",
+    "reason": "Forge applies Multiversal Passage's characteristic-defining \"This land is the chosen type\" (CR 604.3a) in timestamp order, so it erases the Swamp type that an older Urborg, Tomb of Yawgmoth added. XMage gives the land both types, as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tin Street Gossip",
+    "scenario": "Tin Street Gossip's mana turns no face-down land face up",
+    "cr": "CR 701.40b (https://yawgatog.com/resources/magic-rules/#R70140b): \"Any time you have priority, you may turn a manifested permanent you control face up. This is a special action that doesn't use the stack (see rule 116.2b). To do this, show all players that the card representing that permanent is a creature card and what that card's mana cost is, pay that cost, then turn the permanent face up. The effect defining its characteristics while it was face down ends, and it regains its normal characteristics. (If the card representing that permanent isn't a creature card or it doesn't have a mana cost, it can't be turned face up this way.)\"",
+    "reason": "XMage gives a manifested permanent an activated ability that turns it face up, and Imprisoned in the Moon takes it away with the permanent's other abilities. The rules let the controller of any manifested permanent turn it face up, whatever abilities it has."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Aesir Escape Valhalla",
+    "scenario": "generated 3: reach chapter 3 on the battlefield",
+    "cr": "CR 609.3 (https://yawgatog.com/resources/magic-rules/#R6093): \"If an effect attempts to do something impossible, it does only as much as possible.\"",
+    "reason": "XMage's chapter III throws a null pointer error when chapter I exiled nothing, instead of returning the Saga to its owner's hand."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Restless Bivouac",
+    "scenario": "generated 64: become a creature type after having another on the battlefield",
+    "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
+    "reason": "Restless Bivouac says it is still a land, so a creature type it already had stays beside Ox. XMage replaces it with Ox."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Restless Fortress",
+    "scenario": "generated 37: become a creature type after having another on the battlefield",
+    "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
+    "reason": "Restless Fortress says it is still a land, so a creature type it already had stays beside Nightmare. XMage replaces it with Nightmare."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Restless Vinestalk",
+    "scenario": "generated 67: become a creature type after having another on the battlefield",
+    "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
+    "reason": "Restless Vinestalk says it is still a land, so a creature type it already had stays beside Plant. XMage replaces it with Plant."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Capitoline Triad",
+    "scenario": "The Triad's ability is not offered for a total mana value of 29",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
+    "reason": "XMage adds up the mana values of every card in the graveyard to say whether the ability can be activated, Grizzly Bears among them, though only historic cards can be exiled for it. So it offers an activation that no payment can complete. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "forge",
+    "card": "Abu Ja'far",
+    "scenario": "Abu Ja'far spares a creature that was removed from combat",
+    "cr": "CR 701.19a (https://yawgatog.com/resources/magic-rules/#R70119a): \"If the effect of a resolving spell or ability regenerates a permanent, it creates a replacement effect that protects the permanent the next time it would be destroyed this turn. In this case, 'Regenerate [permanent]' means 'The next time [permanent] would be destroyed this turn, instead remove all damage marked on it and its controller taps it. If it's an attacking or blocking creature, remove it from combat.'\"",
+    "reason": "Forge has Abu Ja'far destroy the creature that it blocked although that creature has regenerated and so was removed from combat before Abu Ja'far died. Nothing was in a block with Abu Ja'far any more as it died, so nothing is destroyed."
+  },
+  {
+    "oracle": "forge",
+    "card": "The End",
+    "scenario": "The End takes no card with the name a renamed creature had lost",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "reason": "Forge compares the cards with the exiled card's own name, Grizzly Bears, instead of the name Witness Protection had set for the permanent, so it exiles every Grizzly Bears. The permanent was last known as Legitimate Businessperson, its only name (CR 612.8). XMage leaves the cards alone, as Vellum does."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bewitching Leechcraft",
+    "scenario": "Two Bewitching Leechcrafts each take a counter before the creature untaps",
+    "cr": "CR 614.5 (https://yawgatog.com/resources/magic-rules/#R6145): \"A replacement effect doesn't invoke itself repeatedly; it gets only one opportunity to affect an event or any modified events that may replace that event.\"",
+    "reason": "Forge applies the ability of only one of the two Auras: it removes one counter and untaps the creature without asking the other ability about that untap. The untap that follows the first removal is a modified event, which the second ability has not had its one opportunity to replace, so it takes a second counter, as in Vellum and XMage."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Leonardo da Vinci",
+    "scenario": "generated 67: activate ability 0 on the battlefield with seven cards in hand",
+    "cr": "CR 613.4b (https://yawgatog.com/resources/magic-rules/#R6134b): \"Layer 7b: Effects that set power and/or toughness to a specific number or value are applied.\"",
+    "reason": "XMage adds X/X to each Thopter (BoostControlledEffect) instead of setting its base power and toughness to X/X, so an Ornithopter with seven cards in hand is 7/9 and not 7/7."
+  },
+  {
+    "oracle": "forge",
+    "card": "Goldberry, River-Daughter",
+    "scenario": "Goldberry returned to hand has no counters left to move",
+    "cr": "CR 122.5 (https://yawgatog.com/resources/magic-rules/#R1225): \"If an effect says to 'move' a counter, it means to remove that counter from the object it's currently on and put it onto a second object. If either of these actions isn't possible, it's not possible to move a counter, and no counter is removed from or put onto anything. This may occur if the first and second objects are the same object; if the first object doesn't have the appropriate kind of counter on it; if the second object can't have counters put onto it; or if either object is no longer in the correct zone.\"",
+    "reason": "Forge reads the counters of the Goldberry that has left from its last known information, puts as many on the target and draws a card, though the first object is no longer in the correct zone and no counter can move."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Restless Cottage",
+    "scenario": "generated 43: become a creature type after having another on the battlefield",
+    "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
+    "reason": "Restless Cottage says it is still a land, so a creature type it already had stays beside Horror. XMage replaces it with Horror."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mirror-Shield Hoplite",
+    "scenario": "Mirror-Shield Hoplite copies a backup ability countered in response",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "reason": "XMage throws \"Cards cannot be copied while on the Battlefield\" when Mirror-Shield Hoplite's ability resolves after the backup ability it triggered on was countered, instead of copying that ability from its last known information."
+  },
+  {
+    "oracle": "forge",
+    "card": "Baral and Kari Zev",
+    "scenario": "generated 18: cast a matching spell on the battlefield and on to the next upkeep",
+    "cr": "CR 111.3 (https://yawgatog.com/resources/magic-rules/#R1113): \"The spell or ability that creates a token may define the values of any number of characteristics for the token. This becomes the token's 'text.' The characteristic values defined this way are functionally equivalent to the characteristic values that are printed on a card; for example, they define the token's copiable values. A token doesn't have any characteristics not defined by the spell or ability that created it.\"",
+    "reason": "Forge's First Mate Ragavan token has the creature type Monkey alone. The ability creates a Monkey Pirate, as Vellum and XMage have it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Baral and Kari Zev",
+    "scenario": "with no spell to cast First Mate Ragavan arrives with haste",
+    "cr": "CR 111.3 (https://yawgatog.com/resources/magic-rules/#R1113): \"The spell or ability that creates a token may define the values of any number of characteristics for the token. This becomes the token's 'text.' The characteristic values defined this way are functionally equivalent to the characteristic values that are printed on a card; for example, they define the token's copiable values. A token doesn't have any characteristics not defined by the spell or ability that created it.\"",
+    "reason": "Forge's First Mate Ragavan token has the creature type Monkey alone. The ability creates a Monkey Pirate, as Vellum and XMage have it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Mutagen Connoisseur",
+    "scenario": "only transformed permanents you control count",
+    "cr": "CR 701.27h (https://yawgatog.com/resources/magic-rules/#R70127h): \"Some spells and abilities refer to a 'transformed permanent.' This phrase refers to a double-faced permanent on the battlefield with its back face up. A permanent with its front face up is never considered a transformed permanent, even if it had its back face up previously. Similarly, an object represented by more than one card, such as a melded or merged permanent, is never considered a transformed permanent, even if it has components that are back face up. See rules 701.42, 'Meld,' and 731, 'Merging with Permanents.'\"",
+    "reason": "Forge counts Soporific Springs, a modal double-faced card with its back face up, as a transformed permanent. The card's ruling of 2023-04-14 says that modal double-faced permanents are never transformed permanents, no matter which faces are up. XMage counts one permanent, as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Arni Metalbrow",
+    "scenario": "a creature put onto the battlefield attacking triggers it again",
+    "cr": "CR 508.4 (https://yawgatog.com/resources/magic-rules/#R5084): \"If a creature is put onto the battlefield attacking, its controller chooses which defending player, planeswalker a defending player controls, or battle a defending player protects it's attacking as it enters the battlefield (unless the effect that put it onto the battlefield specifies what it's attacking). Similarly, if an effect states that a creature is attacking, its controller chooses which defending player, planeswalker a defending player controls, or battle a defending player protects it's attacking (unless the effect has already specified). Such creatures are 'attacking' but, for the purposes of trigger events and effects, they never 'attacked.' They remain attacking creatures until they're removed from combat or the combat phase ends, whichever comes first.\"",
+    "reason": "XMage puts the creature card onto the battlefield and makes it an attacking creature only afterwards, so it does not enter attacking, and Arni's ability does not trigger again as its ruling of 2023-05-12 says it does."
+  },
+  {
+    "oracle": "forge",
+    "card": "Saruman of Many Colors",
+    "scenario": "a countered second spell still bounds what Saruman exiles by its mana value",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "reason": "Forge offers no card once the second spell has been countered, although the ability uses that spell's last known mana value; XMage and the rules agree with Vellum."
+  },
+  {
+    "oracle": "forge",
+    "card": "Galadriel, Gift-Giver",
+    "scenario": "generated 19: cast from hand with filter partners",
+    "cr": "CR 700.2 (https://yawgatog.com/resources/magic-rules/#R7002): \"A spell or ability is modal if it has two or more options in a bulleted list preceded by instructions for a player to choose a number of those options, such as 'Choose one --.' Each of those options is a mode. Modal cards printed prior to the Khans of Tarkir (tm) set didn't use bulleted lists for the modes; these cards have received errata in the Oracle card reference so the modes do appear in a bulleted list.\"",
+    "reason": "Forge's script lists the Treasure mode before the Food mode, so a scripted choice of the second printed mode creates a Treasure."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Melira, the Living Cure",
+    "scenario": "Two creatures with infect give one poison counter",
+    "cr": "CR 614.6 (https://yawgatog.com/resources/magic-rules/#R6146): \"If an event is replaced, it never happens. A modified event occurs instead, which may in turn trigger abilities. Note that the modified event may contain instructions that can't be carried out, in which case the impossible instruction is simply ignored.\"",
+    "reason": "XMage's Melira starts the effect that stops additional poison counters while the first counter is still being given, and that effect then stops the same counter, so the player gets none. The replaced event still gives one: the card says \"instead you get one poison counter\"."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ent's Fury",
+    "scenario": "generated 3: cast from hand with creatures to fight",
+    "cr": "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The controller of the spell or ability follows its instructions in the order written. However, replacement effects may modify these actions. In some cases, later text on the card may modify the meaning of earlier text (for example, 'Destroy target creature. It can't be regenerated' or 'Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into its owner's graveyard.') Don't just apply effects step by step without thinking in these cases--read the whole text and apply the rules of English to the text.\"",
+    "reason": "Balduvian Bears has power 2 as the first instruction is followed, so it gets no +1/+1 counter and deals only 3 damage to Craw Wurm, which survives; Forge destroys the Wurm."
   }
 ]

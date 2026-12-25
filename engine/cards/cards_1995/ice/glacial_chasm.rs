@@ -21,10 +21,7 @@ pub static CARD: CardDef = Printed::GlacialChasm
         )),
         Ability::rule_change(&RuleChange {
             players: Players::You,
-            what: Governed::Attack {
-                attackers: permanents(creature_you_control()),
-                unless_defender_controls: None,
-            },
+            what: Governed::Attack(permanents(creature_you_control())),
             when: When::Never,
         }),
         Ability::replacing(&Replacement::prevents_damage_to(Players::You)),

@@ -26,6 +26,7 @@
     "disguise-chooser-face-up-alone": "card \"Unyielding Gatekeeper\"",
     "evidence-chooser": "card \"Bite Down on Crime\"",
     "evidence-short": "card \"Forensic Researcher\"",
+    "freerunning-chooser": "card \"Eagle Vision\"",
     "omen-chooser": "card \"Dirgur Island Dragon\"",
     "behold-optional": "card \"Osseous Exhale\""
   },
@@ -84,6 +85,47 @@
       "until": "first priority decision for seat 0",
       "where": ["controls 1 Control Magic"],
       "clicks": ["Spider-Man, Web-Slinger", "Grizzly Bears", "press confirm"]
+    },
+    {
+      "name": "freerunning-chooser",
+      "board": "freerunning",
+      "until": "first priority decision for seat 0",
+      "where": ["step postcombatMain", "ways to play Eagle Vision"],
+      "clicks": ["Eagle Vision"]
+    },
+    {
+      "name": "freerunning-cast",
+      "board": "freerunning",
+      "until": "first priority decision for seat 0",
+      "where": ["step postcombatMain", "ways to play Eagle Vision"],
+      "clicks": ["Eagle Vision", "press option 2"]
+    },
+    {
+      "name": "freerunning-x",
+      "board": "freerunning",
+      "until": "first priority decision for seat 0",
+      "where": ["step postcombatMain", "ways to play Monastery Raid"],
+      "clicks": ["Monastery Raid", "press option 4", "number 3", "press confirm"]
+    },
+    {
+      "name": "freerunning-alone",
+      "board": "freerunning-alone",
+      "until": "first priority decision for seat 0",
+      "where": ["step postcombatMain", "castable Eagle Vision", "not castable Monastery Raid"],
+      "clicks": ["Eagle Vision"]
+    },
+    {
+      "name": "freerunning-unmet",
+      "board": "freerunning-unmet",
+      "until": "first priority decision for seat 0",
+      "where": ["castable Monastery Raid", "not castable Eagle Vision"],
+      "clicks": ["Monastery Raid"]
+    },
+    {
+      "name": "freerunning-stack-opponent",
+      "board": "freerunning-stack-opponent",
+      "until": "first priority decision for seat 0",
+      "where": ["opponent's spell on the stack"]
     },
     {
       "name": "evidence-payment",
@@ -2091,6 +2133,12 @@
       "board": "revolt-fatal-push",
       "until": "first priority decision for seat 1",
       "where": ["targeted spell on the stack"]
+    },
+    {
+      "name": "ways-adventure",
+      "board": "ways-adventure",
+      "until": "first priority decision for seat 0",
+      "clicks": ["Virtue of Loyalty"]
     },
     {
       "name": "ways-impending",

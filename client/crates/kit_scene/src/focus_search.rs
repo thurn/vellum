@@ -168,7 +168,9 @@ impl Nearest {
             Direction::Left => (-delta.x, delta.y.abs()),
             Direction::Right => (delta.x, delta.y.abs()),
         };
-        if target.group == from.group && target.id != from.id && overlap(target.rect, from.rect) {
+        let overlapping =
+            target.group == from.group && target.id != from.id && overlap(target.rect, from.rect);
+        if overlapping {
             let coincident = delta == Vec2::ZERO && (target.id > from.id) == self.forward;
             if (along > 0.0 && sideways <= along) || coincident {
                 let along = along.max(0.0);
@@ -197,7 +199,8 @@ impl Nearest {
         let key = (target.group, target.id);
         let own = target.group == from.group
             && if self.row_vertical {
-                sideways <= along || (shares_column(target, from) && sideways < ROW_SLOPE * along)
+                sideways <= along
+                    || (!overlapping && shares_column(target, from) && sideways < ROW_SLOPE * along)
             } else {
                 sideways <= along
             };
@@ -270,7 +273,9 @@ impl Nearest {
         let own = same_group
             && if self.row_vertical {
                 sideways <= along
-                    || (shares_column(target, &self.from) && sideways < ROW_SLOPE * along)
+                    || (!overlapping
+                        && shares_column(target, &self.from)
+                        && sideways < ROW_SLOPE * along)
             } else {
                 sideways <= along
             };
@@ -704,5 +709,21 @@ mod tests {
         ];
         assert_eq!(step(&targets, 1, Direction::Down), Some(3));
         assert_eq!(step(&targets, 2, Direction::Right), Some(3));
+    }
+
+    #[test]
+    fn vertical_move_skips_overlapping_card_past_45_degrees() {
+        // Two tapped creatures crossing diagonally in combat overlap slightly while the upper one
+        // (#281) lies past 45 degrees to the right of the lower one (#273). Up from #273 must
+        // reach the stationary attacker (#270) inside the 45-degree cone instead of jumping
+        // sideways to #281, which Right already reaches.
+        let targets = vec![
+            target(270, THEIRS, 386.0, 203.0, 64.0, 74.0),
+            target(273, THEIRS, 456.0, 323.0, 98.0, 69.0),
+            target(281, THEIRS, 524.0, 252.0, 106.0, 77.0),
+        ];
+        assert_eq!(step(&targets, 273, Direction::Up), Some(270));
+        assert_eq!(step(&targets, 273, Direction::Right), Some(281));
+        assert_eq!(step(&targets, 270, Direction::Down), Some(273));
     }
 }

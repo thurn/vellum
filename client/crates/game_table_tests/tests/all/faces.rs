@@ -346,13 +346,10 @@ fn an_adventure_card_carries_both_faces_for_either_lookup_with_its_active_box() 
     assert_eq!(theft_adv.name, "Petty Theft");
     assert_eq!(theft_adv.text.mana_cost.as_deref(), Some("{1}{U}"));
     assert_eq!(theft_adv.text.type_line, "Instant — Adventure");
-    assert!(
-        theft_adv
-            .text
-            .rules
-            .as_deref()
-            .unwrap_or("")
-            .contains("Return target nonland permanent")
+    assert_eq!(
+        theft_adv.text.rules.as_deref(),
+        Some("Return target nonland permanent an opponent controls to its owner's hand."),
+        "the Adventure's own words without the reminder that follows them"
     );
 
     let giant_id = list.find("Bonecrusher Giant").expect("giant listed");

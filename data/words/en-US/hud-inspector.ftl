@@ -6,6 +6,9 @@
 # Arena: Jid9FrYiQSs 12:33.5, AhTcvQ-lQQQ 20:59.0 (the heading over the original face beside a
 # transformed permanent).
 hud-inspector-transformed-from = Transformed From
+# Arena: 92KeSu_ByBg 21:30, dozRqzCdFbc 25:35 (the heading over the back face beside a front
+# face that can transform).
+hud-inspector-transforms-into = Transforms Into
 
 # Composed: the state lines under the face, in the web's order.
 hud-inspector-level = Level { $level }

@@ -182,6 +182,7 @@ pub fn write(
         };
         // A card beneath a collapsed row's pile is hidden, so the pile's top card wears its
         // mark, once for each kind of mark the pile's cards wear.
+        let marked = on;
         let on = pile_top(scene, on);
         let drawn = open[..index].iter().any(|earlier| {
             matches!(earlier.span, Span::Mark(MarkSpan { mark: other, on: marked })
@@ -193,7 +194,7 @@ pub fn write(
         if matches!(on, Subject::Player { .. }) && orb_face_mark(mark) {
             continue;
         }
-        let shown = shown(mark_open, now);
+        let shown = shown_beside(open, mark_open, (marked, on), now, scene);
         if shown <= 0.0 || mark == Mark::Blocked {
             continue;
         }
@@ -276,6 +277,34 @@ pub fn write(
     if let Some(focused) = focused {
         write_focus(focused, scene, builder);
     }
+}
+
+/// How far the mark `of` on `marked`, drawn on the face `on`, has come up. A creature and the
+/// Role behind it share one face on the phone, where an eligible outline makes way for the
+/// selected mark of the other card, or the two colors would mix into one that is neither.
+fn shown_beside(
+    open: &[Open],
+    of: &Open,
+    (marked, on): (Subject, Subject),
+    now: u64,
+    scene: &Scene<'_>,
+) -> f32 {
+    let up = shown(of, now);
+    if !matches!(
+        of.span,
+        Span::Mark(MarkSpan {
+            mark: Mark::Eligible,
+            ..
+        })
+    ) {
+        return up;
+    }
+    let selected = |other: &&Open| {
+        matches!(other.span, Span::Mark(MarkSpan { mark: Mark::Selected, on: selected })
+            if selected != marked && pile_top(scene, selected) == on)
+    };
+    let beside = (open.iter().filter(selected)).map(|other| shown(other, now));
+    up * (1.0 - beside.fold(0.0, f32::max))
 }
 
 /// Resolves the geometry and paint band of the focused table target, or `None` for a player

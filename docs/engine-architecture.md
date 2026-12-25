@@ -475,7 +475,8 @@ what kind of step began.
   triggered ability whose damage is divided among several targets and was given
   a choice; it is keyed by stack position because a triggered ability has no
   object slot for a memo. `carried_objects` holds the objects a delayed ability
-  carries when it needs more than one.
+  carries when it needs more than one, and the kinds of counters that a "one or
+  more counters are put on" ability triggered on when its effect names them.
 
 - `player_counters`: counters on a player (energy), as rows of player, kind and
   count; a ninth row is `Full`. `Capability::PlayerCounters` gates it, so a game
@@ -1260,8 +1261,9 @@ it.
   `Event::Crime`, once for a spell or ability that targets an opponent, a
   permanent they control or a card in their graveyard. `CastsOrCopies` reads
   `Event::SpellCopied` and, for the cast half, the cast event. `Transforms` and
-  `EntersOrTransformsInto` read `Event::Transformed`. `RingTempts` reads
-  `Event::RingTempted`.
+  `EntersOrTransformsInto` read `Event::Transformed`. `RingTempts` and
+  `ChoosesRingBearer` read `Event::RingTempted`, the second only when a creature
+  was chosen.
 - `AttacksAlone` is matched from the declaration of attackers and has no kind of
   its own.
 
@@ -1584,6 +1586,19 @@ in the payer's hand is a source of its own class (`CLASS_HAND`), consumed after
 every free source, counted by `Funds` and the lookahead, and never a source for
 its own cast (`pays_without_itself`).
 
+**Mana for a number of counters.** Some mana abilities remove as many counters
+from their source as their controller says, and count them: "{T}, Remove any
+number of storage counters from this land: Add {W} for each storage counter
+removed this way" (`table::counted_removal`, `mana::counted`). The planner gives
+such an ability one activation for each number of counters. Whether a cost is
+payable reads only the largest number, because more mana never makes a cost
+unpayable. A payment leaves out the numbers that make more mana than the cost
+and every price together, refuses a plan that leaves unspent what one counter
+fewer would not have made, and of two plans with one outcome takes the one that
+removes fewer counters. At priority the player says how many, with the prompt
+that X asks (`Purpose::X`). An ability without {T} is an extra source of its
+own, activated once.
+
 **Restricted mana in any amount.** Each unit of restricted mana is its own entry
 and an unspent unit floats with its restriction. A restriction may also let the
 mana pay for abilities (`ManaRestriction::abilities`, a filter checked against
@@ -1667,15 +1682,18 @@ Combat is factored into single picks with legality-aware candidates:
 - **Shroud** (CR 702.18). A permanent or player with shroud cannot be targeted
   by any spell or ability, whoever controls it, when it is put on the stack and
   when it resolves. It is tested where protection is (`casting/targets.rs`).
-- **Protection from a class of source** (CR 702.16a). `Protection` can name a
-  `SourceClass` (spells that are one or more colors, creatures, instants,
-  artifacts) instead of a color, tested in `replacement/protection.rs` and
-  `casting/targets.rs` under `Capability::ClassProtection`. A colored spell is
-  the only colored source the first class stops. An effect can give another
-  permanent protection from creatures, instants or artifacts, which have bits in
-  the layer results (`vellum_kernel::protection`). The other classes are read
-  from the face that prints them, and the card table refuses them given to
-  anything else.
+- **Protection from a quality** (CR 702.16a). `Protection` names colors, or a
+  filter over the source (`Filter::is_source_quality`): a card type, a subtype,
+  "multicolored", a mana value, "spells", or whose object it is, which is
+  protection from a player (CR 702.16k). `replacement/protection.rs` tests it
+  for damage, attachment, blocks and targets, under
+  `Capability::ClassProtection` for anything but a color. The colors and four
+  card types have bits in the layer results (`vellum_kernel::protection`). Any
+  other quality is read from the face that always gives it to its own permanent,
+  or else from a row of the table of grants that names the effect which gives it
+  (`State::protection_rows`), so a static ability, a resolving effect and a
+  level can each give it, and losing all abilities removes it in order. An
+  emblem can give only what has a bit.
 - **Special actions.** Ninjutsu (CR 702.49) is an activated ability from the
   hand whose cost returns an unblocked attacker, offered to the attacking player
   in the declare blockers step while an unblocked attacker exists. As the cost
@@ -3561,7 +3579,7 @@ kept card files unchanged.
 | `Taken::Choose`                                                     | `Taken::Put`, `Taken::MayReveal`               | Where a card looked at or found goes.                                       |
 | `Kicker` parts and `Equip` qualities                                | a mana-only kicker and plain equip             | A kicker with a non-mana cost, "Equip [quality]".                           |
 | `Amount::Greatest` and `Amount::Distinct`                           | `CardTypesAmong`, `DifferentPowers`            | The greatest value or the number of distinct values among objects.          |
-| `Filter::Chosen` and `Modification::Chosen { kind, set }`           | `HasChosenName`, `AddChosenColor`              | Anything "the chosen" color, type, player or name.                          |
+| `Filter::Chosen` and `Modification::Chosen { kind, set }`           | `HasChosenName`, `AddChosenColor`              | "The chosen" color, type, player or name; "the color of your choice".       |
 | `Governed::BlockedBy { attackers, by }`                             | `BlockedByAtLeast`, `NotBlockedByGreaterPower` | A restriction on who may block, and how many.                               |
 | `Modification::DefinePt`                                            | `SetPower`, `SetPt`                            | Characteristic-defining power, toughness or both.                           |
 | `MayPay` with any `Cost`                                            | `MayPayCounters`                               | "[Player] may pay [cost]. If they do".                                      |

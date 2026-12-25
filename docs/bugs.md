@@ -6,6 +6,328 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Tribute to Hunger gained the toughness of the card in the graveyard.** An
+  opponent who sacrificed a 2/2 that Giant Growth had made a 5/5 gave its caster
+  2 life, not 5. The definition read `Amount::Toughness(those())`, and `those()`
+  is by then a card in a graveyard, with its printed toughness and no counters.
+  The definition check's message even recommended `Objects::Those` for a number
+  of something sacrificed. The card now reads `Objects::Sacrificed`, which keeps
+  the numbers from before the sacrifice (see CR 608.2h) and now keeps the
+  counters too. Guard: the definition check refuses the power, toughness and
+  counters of `Objects::Those` right after a sacrifice
+  (`Malformed::ReadsSacrificed`), so such a card does not compile.
+
+- **A Treasure with a second, conditional mana ability could not be sacrificed
+  at priority.** A creature with "{T}, Sacrifice this creature: Add one mana of
+  any color." that an effect also gave a mana ability with "Activate only if
+  ..." offered only the second ability, though a payment could use both. Such a
+  permanent is planned in sequence, so the scan for plain sources finds nothing
+  for it, and `add_activations` in
+  `engine/crates/vellum_rules/src/mana/priority.rs` then looked only for a
+  sacrifice without {T}. It now asks `tapped_sacrifice` too. No type stops a new
+  form of mana ability from being left out of the options. Guard:
+  `a_treasure_creature_can_still_be_sacrificed_at_priority` in
+  `engine/crates/vellum_rules_tests/tests/all/own_color_mana.rs`.
+
+- **A protected player was not asked whether to draw instead.** A player with
+  protection from a creature that Sokrates, Athenian Teacher had given its
+  ability was never asked which prevention applied to its damage (see CR 616.1):
+  the protection was applied first and nobody drew. The choice offers effects by
+  an object to show, protection had none, and an effect without one is applied
+  first. It is now shown by what gives it. No type requires a new prevention
+  effect to have an object to show. Guard:
+  `a_protected_player_chooses_between_protection_and_drawing` in
+  `engine/crates/vellum_rules_tests/tests/all/granted_prevention.rs`.
+
+- **A creature that returned itself had no toughness afterwards.** Riders of the
+  Mark returned itself to hand and created no Soldier tokens. A departed
+  source's last-known information was kept only while its ability was waiting or
+  on the stack, and a resolving ability is off the stack. `Run::remember` now
+  records it. No type stops another kind of move from skipping that call. Guard:
+  the Riders of the Mark scenario in
+  `engine/crates/vellum_cards/src/library/effects_and_piles.rs`.
+
+- **A count read right after the Ring tempted read stale layers.** The Ring Goes
+  South stopped a debug build with "derived read while dirty", because it
+  counted legendary creatures after a new Ring-bearer had changed the layers.
+  `until_instruction` now refreshes them first. Guard: the debug assertion that
+  found it, run by the card's scenario in the same file; no type says whether
+  the layers are fresh.
+
+- **A target bound by "that spell" or "the amassed Army" lost its number once
+  the object had left.** A countered second spell left Saruman of Many Colors
+  with no card to exile, a destroyed Army left Grishnákh with no creature to
+  take, a copy of either ability was offered no new target, and Breaking of the
+  Fellowship's "that player" stopped applying once its first target had left.
+  Each target filter read an object that had left, and nothing kept its
+  last-known row or looked at the departed spell's. The bound now reads
+  `mana_value_of` in
+  `engine/crates/vellum_rules/src/casting/targets/amounts.rs`, and the kept rows
+  include carried objects. No type stops a new amount from reading a row that
+  nothing keeps. Guard: the carried-bound scenarios in
+  `engine/crates/vellum_cards/src/library/checks_and_targeting.rs`.
+- **A new Ring-bearer was not legendary until the spell that chose it had
+  finished.** Unless a card in the game triggered on the Ring tempting, the
+  layers were not recomputed after the choice, so a later instruction of the
+  same spell read the creature's old supertypes, and a debug build stopped on
+  the stale read. `tempt` in `engine/crates/vellum_rules/src/actions/ring.rs`
+  now always recomputes. Guard: the debug assertion on a stale layer read, which
+  Ringsight's scenario in
+  `engine/crates/vellum_cards/src/library/shared_qualities.rs` reaches. No type
+  stops a new mutator from leaving the layers stale.
+
+- **A spell's costs and restricted mana ignored the types it had on the stack.**
+  A creature spell cast by The Tomb of Aclazotz is a Vampire, but Voldaren
+  Estate's mana for Vampire spells could not pay for it, and cost changes for
+  Vampire spells passed it by. Both read the card's printed face. They now read
+  `Spelled` in
+  `engine/crates/vellum_rules/src/continuous/rule_change/spelled.rs`, which also
+  covers a card not yet cast. No type stops a new filter from reading the face.
+  Guard: the Tomb scenarios in
+  `engine/crates/vellum_cards/src/library/locked_and_returned.rs`.
+
+- **A creature that changed control and died explored for the wrong player.**
+  With its "it explores" ability on the stack, the ability's controller explored
+  instead of the player who last controlled the creature (see CR 701.44c).
+  Last-known information is kept only for abilities that ask for it, and nothing
+  asked for explore, so `explore` fell back to the ability's controller. Guard:
+  `a_creature_taken_before_it_died_explores_for_who_took_it` in
+  `engine/crates/vellum_rules_tests/tests/all/exploring.rs`; no type stops a new
+  instruction from reading a row that nothing keeps.
+
+- **"The same name as that permanent" read a name that an effect had taken away
+  from a permanent that had left.** The End, cast on a Grizzly Bears that
+  Witness Protection had named Legitimate Businessperson, exiled every Grizzly
+  Bears from its controller's zones. The End exiles the creature before it
+  searches, and what a resolving effect remembers of a target it moved (`Known`
+  in `engine/crates/vellum_rules/src/interpret/scene.rs`) held only the target's
+  copiable names. A name that an effect sets is not a copiable value. `Known`
+  now also keeps the name set, and `Known::names` is the one reader of a moved
+  target's names. For the same reason, The Clone Saga's "a creature with the
+  chosen name" accepted a renamed creature by the name it had lost: that trigger
+  now asks `State::has_name`. Guard: the scenarios "The End takes no card with
+  the name a renamed creature had lost" in
+  `engine/crates/vellum_cards/src/library/once_names_and_searches.rs` and "A
+  creature that an effect renamed has lost the chosen name" in
+  `engine/crates/vellum_cards/src/library/delayed_triggers.rs`.
+
+- **A choice of cards in a graveyard offered tokens sacrificed just before.**
+  After sacrificing creature tokens, "return that many creature cards from your
+  graveyard" listed those tokens, and a pick spent on one returned nothing. A
+  token stays in its new zone until state-based actions are next checked, after
+  the spell has resolved, and only cost payment left it out. The choices and
+  counts an instruction makes in a zone, the hand picks of discard, behold,
+  learn and put-back among them, now go through `State::only_cards` in
+  `engine/crates/vellum_kernel/src/reference.rs`, so no card has to exclude
+  tokens in its own filter. Guard: the scenarios "Lich-Knights' Conquest can't
+  return a sacrificed creature token" and "Calamitous Tide offers no returned
+  token to discard".
+
+- **"Create a token that's a copy of that creature" made nothing once that
+  creature had left the battlefield.** Genestealer Patriarch copies a creature
+  that died, so its second ability never made a token, and Necroduality made
+  none for a Zombie destroyed before its ability resolved. The instruction read
+  only permanents still on the battlefield. It now copies the creature as it
+  last existed there (CR 608.2h), and an ability that copies what it triggered
+  on keeps that object's last known information while it waits. Guard: the
+  scenarios `COPIES_WHAT_LEFT` in
+  `engine/crates/vellum_cards/src/library/copies.rs` and
+  `DAMAGED_BY_YOUR_SPIDER` in
+  `engine/crates/vellum_cards/src/library/met_this_turn.rs`.
+
+- **An instruction that creates a Role on each of several creatures created them
+  one at a time.** With Marneus Calgar, whose ability draws a card whenever one
+  or more tokens enter, Asinine Antics against three creatures drew three cards
+  instead of one, and Become Brutes had the same fault. Both cards ran
+  `KeywordEffect::CreateAttached` once for each creature, and each run was its
+  own event, but an action taken on several objects is one event (CR 608.2f).
+  `CreateAttached` now takes all the creatures and creates every token in one
+  event (`create_on_each` in
+  `engine/crates/vellum_rules/src/zones/tokens/together.rs`). Guard: the
+  scenario "Asinine Antics curses three creatures in one event" in
+  `engine/crates/vellum_cards/src/library/roles.rs`. No type stops a card from
+  putting `CreateAttached` inside `for_each_object` again.
+
+- **Fuzzed games stopped at a question or a payment with no legal answer.** The
+  random Commander and two-player games found ten causes:
+
+  - Mammoth Bellow and other cards with harmonize were offered for a reduction
+    that shrank once they were cast. Tarmogoyf's power counts the card while it
+    is still in the graveyard. `reduced::refusal` now reads the power with the
+    card on the stack (CR 601.2f).
+
+  - Phyrexian Altar and other mana abilities that sacrifice a permanent stopped
+    the game when they paid for something that was resolving with the stack
+    empty. The payment read what the mana was for from the top of the stack.
+    `outlets::ways` is now told.
+
+  - A spell was offered because a nonbasic land makes {R} under Magus of the
+    Moon, but the payment never offered to tap the land before Phyrexian Altar
+    sacrificed the Magus. `floats_first` now counts mana that an effect gives.
+
+  - With a card with banding in the game, no division of combat damage was legal
+    once Rhox had assigned its damage as though it weren't blocked. Rhox was
+    held to the rule for trample, that its blockers are assigned lethal damage
+    first. Its share now names Rhox itself, which sets it apart.
+
+  - Mogg Flunkies was still declared as an attacker after the player its company
+    could attack for free had left, and Propaganda made two attackers too
+    expensive. `settle_attack` now asks whether it could still be chosen.
+
+  - Attackers of a player who had left were charged Propaganda's cost for the
+    one defending player who remained.
+
+  - A creature chosen to reduce a spell's cost stayed marked for that spell
+    after the casting was taken back.
+
+  - The position shown while a question is open could have out-of-date
+    continuous effects. When a card with miracle was drawn in the draw step, the
+    app's view read them and stopped the game ("rules read while dirty"). The
+    three replays behind that position, such as `resolve::replay_to_question`,
+    now recompute them.
+
+  - Troubling Tribbles copies itself each upkeep, and each token took a slot of
+    its own until the 2,048 of the `Large` layout ran out. A token with any rule
+    change was refused a shared slot. `can_stack` now allows "This creature
+    can't block", which holds of every token in a stack.
+
+  - Declaring an attacker noted what kind of creature attacked before the
+    effects on attacking creatures were computed. Fearless Swashbuckler
+    attacking beside Orcish Oriflamme stopped the game. `declare_attacker` now
+    computes them first.
+
+  Guards: scenarios in
+  `engine/crates/vellum_cards/src/library/casting/harmonize.rs`,
+  `engine/crates/vellum_cards/src/library/keywords/banding.rs`,
+  `engine/cards/cards_2000/inv/phyrexian_altar.rs` and
+  `engine/cards/cards_2025_h1/dft/fearless_swashbuckler.rs`, the tests in
+  `engine/crates/vellum_rules_tests/tests/all/multiplayer/leave_questions/attack_costs.rs`,
+  `the_position_shown_at_the_question_counts_the_card_drawn` in
+  `engine/crates/vellum_rules_tests/tests/all/miracle.rs`, and
+  `troubling_tribbles_double_past_the_slots_of_a_large_game` in
+  `engine/crates/vellum_cards/tests/million_tokens.rs`. The mark left by a
+  casting taken back has no small case. The Commander fuzzer checks for it.
+
+- **A face-down permanent offered to turn face up at X = 0 could not be paid for
+  with mana kept for costs that contain {X}.** The engine panicked with "a cost
+  offered is payable". The offer saw the {X} in the cost, but `with_x` in
+  `engine/crates/vellum_rules/src/objects/face_down.rs` added X to the generic
+  mana and dropped the {X} before the payment began. The announced cost now
+  keeps its {X} count. Guard:
+  `a_manifested_creature_with_x_turns_face_up_with_the_mana` in
+  `engine/crates/vellum_rules_tests/tests/all/reveal_mana.rs`.
+
+- **One creature that two sources together dealt excess damage triggered an
+  ability twice.** With Fall of Cair Andros, two Craw Wurms that dealt damage to
+  one creature at once through Allies at Last made it amass Orcs 4 and then Orcs
+  6\. All of that damage is one event (CR 603.2c), and the excess is what the
+  sources "together dealt" past lethal damage (CR 120.10), so it amasses Orcs 10
+  once. Each source's part was offered to the triggers as it was dealt.
+  `excess::Shared` in `engine/crates/vellum_rules/src/combat/damage/excess.rs`
+  now adds up the parts and offers each creature once. Guard: the scenario "two
+  creatures that deal excess damage at once make one Army of the total" in
+  `engine/crates/vellum_cards/src/library/scry_and_triggers.rs`.
+
+- A card with craft counted cards that it had exiled itself among "the exiled
+  cards used to craft it". Locus of Enlightenment, crafted with Agatha's Soul
+  Cauldron, used the Cauldron's "exile target card from a graveyard" and gained
+  that card's abilities too, and Mastercraft Raptor and Sunbird Effigy counted
+  such a card the same way. Craft's materials were linked with the same memo as
+  every card "exiled with" a permanent. Each material now also remembers
+  `Memo::CraftMaterial`, and a card with craft reads only those
+  (`State::referred_to`). Guard: the scenarios of `vellum_cards`'
+  `library/craft.rs` that exile a card after crafting.
+
+- **A second delayed ability made by one effect lost the objects it should
+  carry.** Apple of Eden, Isu Relic exiles a hand and makes two delayed
+  abilities about those cards, one on playing them and one that returns the rest
+  at the next end step. The rest stayed in exile for good. A delayed ability
+  acts on nothing, so `delayed_triggers::instruction` came to an empty outcome,
+  and "those cards" in the instruction after it named nothing. It now keeps the
+  outcome of the instruction before it, as a reflexive ability does. Guard:
+  `a_land_played_this_way_draws_its_owner_a_card` in
+  `engine/crates/vellum_rules_tests/tests/all/delayed.rs`.
+
+- **A Vehicle that asks what crewed it forgot the answer in two places.** Each
+  capability that makes a Vehicle remember its crewers is listed in the tests
+  that keep a leaving permanent's last known information (`look_back.rs`) and
+  that let a player tap creatures past the crew cost (`may_tap_more`). A new one
+  was missing from both, so Adrestia returned to its owner's hand drew no card,
+  and an Assassin could not be tapped after another creature had paid. No type
+  ties the lists together. Guards:
+  `a_vehicle_that_has_left_remembers_its_assassin` and
+  `an_assassin_tapped_past_the_crew_cost_counts` in
+  `engine/crates/vellum_rules_tests/tests/all/crew_triggers.rs`.
+
+- **A counted payment with a fixed part was treated as a cost with {X}.** For
+  "counter target spell unless its controller pays {2} plus an additional {1}
+  for each Faerie you control", mana to be spent only on costs that contain {X}
+  could pay. `asks_for_x` in
+  `engine/crates/vellum_rules/src/casting/payment/unless_amounts.rs` exempted a
+  count and a multiple of a count, but not a number plus a count. Guard:
+  `a_fixed_number_plus_a_count_has_no_x` beside it.
+
+- **A delayed ability could not copy a permanent that had left the
+  battlefield.** Esoteric Duplicator's "at the beginning of the next end step,
+  create a token that's a copy of that artifact" made no token, because a
+  delayed ability carried only objects that still existed. One that copies what
+  its creator triggered on now carries the departed permanent with its last
+  known information (`State::delay_trigger_on_departed`), and the X that an X/X
+  token's size is. Guard: the scenarios of
+  `engine/cards/cards_2024_h1/big/esoteric_duplicator.rs`, and
+  `SACRIFICED_SIZED_TOKEN` in
+  `engine/crates/vellum_cards/src/library/departed_values.rs`.
+
+- **A "becomes tapped" ability triggered once for a whole stack of tokens.**
+  When a spell tapped three identical tokens that the engine keeps as one stack,
+  "Whenever a creature becomes tapped" triggered once instead of three times,
+  and "becomes untapped" had the same fault. The count of triggers for these two
+  events in `batch` (`engine/crates/vellum_rules/src/stack/trigger/times.rs`)
+  ignored how many tokens the stack holds. It now counts each token (CR 603.2c).
+  Guard:
+  `a_tap_trigger_triggers_for_each_token_of_a_stack_unless_it_says_one_or_more`
+  in `engine/crates/vellum_rules_tests/tests/all/batched_triggers/totals.rs`.
+
+- **A permanent that a cost sacrifices could not be tapped for that cost's
+  mana.** With Urza, Lord High Artificer and two Islands, a creature wearing
+  Deconstruction Hammer was not offered "{3}, {T}, Sacrifice Deconstruction
+  Hammer", although Urza can tap the Hammer for {U} before it is sacrificed (CR
+  601.2g). `spent_by_cost` kept every permanent a cost takes out of the mana
+  payment, whether the cost tapped it or only moved it. It now keeps one the
+  cost taps, and one the cost sacrifices or exiles only from mana abilities that
+  would move it (`Paying::moved`, `mana::outlets_for`). Guard:
+  `a_permanent_that_a_cost_sacrifices_is_tapped_for_its_mana_first` and
+  `a_permanent_that_a_cost_sacrifices_is_not_sacrificed_for_its_mana` in
+  `engine/crates/vellum_rules_tests/tests/all/own_costs.rs`.
+
+- **A land that is a type chosen as it entered erased the types that other cards
+  add to lands.** Multiversal Passage says "This land is the chosen type." With
+  Urborg, Tomb of Yawgmoth or Yavimaya, Cradle of Growth already on the
+
+- **A land that is a type chosen as it entered erased the types that other cards
+  add to lands.** Multiversal Passage says "This land is the chosen type." With
+  Urborg, Tomb of Yawgmoth or Yavimaya, Cradle of Growth already on the
+  battlefield, a Passage chosen as Plains was only a Plains, not also a Swamp or
+  a Forest. The ability is characteristic-defining, so it applies first in layer
+  4 (CR 604.3, CR 613.3), and the engine applied it in timestamp order.
+  `list_static` in `engine/crates/vellum_rules/src/continuous/layers/listing.rs`
+  now lists such a type ability in its own `Layer::TypeDefining`, as color and
+  power already have one. Guard: that layer, and Multiversal Passage's scenario
+  with Urborg.
+
+- **An ability that triggers when counters are put on another permanent counted
+  a stack of alike tokens as one permanent.** In the large layout, five alike
+  tokens share one slot. When one instruction put a +1/+1 counter on each of
+  them, "whenever one or more +1/+1 counters are put on another creature you
+  control" triggered once instead of five times. The number of triggers counted
+  the copies of the permanent with the ability and not the tokens given the
+  counters. `queue_for_each_permanent` in
+  `engine/crates/vellum_rules/src/stack/trigger/zone_batch.rs` now counts both,
+  as does `batch` in `times.rs` for an ability that triggers for each counter.
+  Guard: `each_token_given_counters_triggers_a_one_or_more_ability` in
+  `engine/crates/vellum_rules_tests/tests/all/batched_triggers/each_token.rs`.
+  No type can say that an event is about each token of a slot.
+
 - **A permanent's plain mana ability could not be tapped at priority beside one
   with a condition.** Fanatic of Rhonas has "{T}: Add {G}." and "{T}: Add
   {G}{G}{G}{G}. Activate only if you control a creature with power 4 or
@@ -529,6 +851,16 @@ was not found and fixed in the same session. Newest first.
   tokens. Guard: `up_to_three_are_chosen_from_one_stack_of_tokens` in
   `engine/crates/vellum_rules_tests/tests/all/stacks.rs`.
 
+- **A spell that restricted mana of one color could pay for was not offered.** A
+  land with "Add two mana of any one color. Spend this mana only to cast ..."
+  could pay {2} for its spell, but the spell was not among the options. The
+  quick count of what mana is available left such a source out, so that it would
+  not pay {G}{U}, and relied on a search that runs only in games with other
+  kinds of mana ability. The count now asks the payment's own scan
+  (`pays_in_one_color`). Guard: the test
+  `restricted_mana_of_any_one_color_offers_the_spells_it_pays_for`, which reads
+  the options offered and not the payment check alone.
+
 - A target "attached to that creature" stayed legal when the creature target had
   become illegal: Fiery Annihilation at a creature that gained protection from
   red in response dealt no damage and still exiled its Equipment. The check on
@@ -591,6 +923,27 @@ was not found and fixed in the same session. Newest first.
   sets it for such a grant too. Guard: "a mana creature that is a Treasure makes
   mana with either ability" in
   `engine/crates/vellum_cards/src/library/exiled_and_returned.rs`.
+
+- "Put the rest on the bottom of your library in a random order" left revealed
+  cards on top. Marina Vendrell reveals seven cards, and those that were no
+  enchantments stayed where they were, because the instruction moved only cards
+  outside the library, as Endurance and Possibility Storm need.
+  `zones::library::put_instruction` now moves every card named. Guard: Marina
+  Vendrell's scenario in `library/doors.rs`, which checks the top card after.
+
+- A search for a card that "doesn't have the same name as" others accepted every
+  card. Central Elevator could find a second copy of a Room whose doors were
+  unlocked, because the search's filter was tested without a place to look those
+  names up, where the name test is always false and its negation true. The names
+  are now looked up once, before the cards are tested
+  (`actions/search/described.rs`). Guard: the scenario "Central Elevator finds
+  no card that shares a name with an unlocked door".
+
+- A source that makes two restricted mana of any one color, such as Overgrown
+  Zealot, was counted as able to pay {G}{U}, because each of the two was counted
+  as mana of any color. `mana::pool::usable` now leaves such a source to the
+  search that plans whole payments, which picks one color for both. Guard:
+  `two_restricted_mana_of_any_one_color_are_never_two_colors`.
 
 - A permanent card that was a copy of another card, and each card under a merged
   or melded permanent, was counted wrongly by descend: "you descended this turn"
@@ -664,7 +1017,7 @@ was not found and fixed in the same session. Newest first.
   unlimited mana of the kinds the board makes could not pay it. Guard:
   `the_reference_refuses_a_kind_of_mana_the_board_never_makes` in
   `vellum_rules_tests/tests/all/outlet_payment/manual.rs`, whose board is past
-  the search's limit. A fuzz game that is still being played after five minutes
+  the search's limit. A fuzz game that is still being played after 220 seconds
   now fails its search with its seed (`vellum_test_files::overlong`), whatever
   the cause.
 
@@ -7390,6 +7743,7 @@ was not found and fixed in the same session. Newest first.
   `Effect::AddCountersToBoth` now puts both counters on at once, and two on a
   permanent that both objects name. Guard: the scenarios of
   `engine/cards/cards_2024_h1/mkm/sumala_sentry.rs`.
+
 - A spell with convoke or delve could be cast without the color it needs while
   its caster could spend mana of any type on it. With Vizier of the Menagerie,
   five green creatures cast Venerated Loxodon, which costs {4}{W}, and with
@@ -7411,3 +7765,62 @@ was not found and fixed in the same session. Newest first.
   Guard: the definition check refuses a question about a flip after any other
   instruction (`Malformed::StaleFlip` in
   `engine/crates/vellum_card/src/check/coin_flips.rs`).
+
+- The Myriad Pools, Barracks of the Thousand and Tecutlan did not trigger on a
+  spell cast with their mana when the mana came from an ability another card
+  gave the land, such as Chromatic Lantern's or Urborg, Tomb of Yawgmoth's Swamp
+  type. Only the mana ability printed on the card named the trigger, and the
+  mana kept the card that made it and not the permanent, so with two of one
+  permanent the wrong one could trigger, or both for the mana of one. All mana
+  of a permanent with such an ability is now marked with that permanent
+  (`ASKED_ABOUT` in `engine/crates/vellum_kernel/src/mana_memory/marks.rs`), and
+  spending it has that permanent trigger. Guard:
+  `only_the_permanent_that_made_the_mana_triggers` in
+  `engine/crates/vellum_rules_tests/tests/all/mana_riders.rs`, and the scenarios
+  of Chromatic Lantern and Urborg in
+  `engine/crates/vellum_cards/src/library/mana_riders.rs`.
+
+- In a shared-library game, "that player" after "the owner of target creature
+  shuffles it into their library" was the caster, because a card in a shared
+  library has no owner and the engine then named the player who performs the
+  instruction. What an effect remembers of a target it moved now includes the
+  owner. The scenario "The owner of a creature shuffled into a shared library
+  discovers" guards it.
+
+- "Those" after an instruction that dealt damage named every permanent the
+  instruction was aimed at, even one whose damage was all prevented, and never
+  one that a replacement effect dealt the damage to instead. "If a permanent
+  dealt damage this way would die this turn, exile it instead" would have exiled
+  an unharmed creature. For the same reason, damage of several amounts that
+  another effect moved from a player to a creature counted as dealt to the
+  player. Both now read the recipient that was dealt the damage. Guard: the
+  scenarios `EXILED_IF_DAMAGED` in
+  `engine/crates/vellum_cards/src/library/damage/taken.rs`.
+
+- With only Vedalken Engineer to tap, a player was offered an artifact spell
+  that costs mana of two colors, such as {W}{U}, and could not pay for it. The
+  Engineer's "Add two mana of any one color. Spend this mana only to ..." makes
+  two mana that share a color, but the cached funds counted restricted mana as
+  units with a color each. A random game with Somberwald Sage reported "the
+  cached funds disagree with the reference for a spell". A convoke spell was
+  also offered for the two mana of an Eldrazi Temple that a Damping Sphere cuts
+  to one. The funds now leave both kinds of source out of the units (`usable` in
+  `engine/crates/vellum_rules/src/mana/pool/usable.rs`), and the payment's own
+  scan answers for them. Guard: `mana_of_one_color_never_pays_for_two_colors`
+  and `a_convoke_spell_counts_restricted_mana_as_an_effect_changes_it` in
+  `engine/crates/vellum_rules_tests/tests/all/restricted_product.rs`, and the
+  reference check that random games run.
+
+- A game stopped answering for minutes when a player with about twenty mana
+  floating announced X for Illusionary Mask. The cost then had hundreds of
+  payment plans, which differ in the floating mana they spend. To choose the
+  plan that Auto Pay takes, and again to show what each plan taps, the session
+  paid every plan on a copy of the game, and each of those payments searched for
+  all the plans again, twice. `apply_each` in
+  `engine/crates/vellum_rules/src/engine/each.rs` now pays all the plans of a
+  cast from one search. Comparing the plans within a search is also cheaper
+  (`drop_floating_for_nothing` in
+  `engine/crates/vellum_rules/src/mana/solver/floating.rs`). Guard:
+  `hundreds_of_plans_are_paid_from_one_search` in
+  `engine/crates/vellum_session_tests/tests/preview.rs`, which counts the
+  searches.

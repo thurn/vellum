@@ -3937,7 +3937,62 @@
     "expect": "down"
   },
   {
+    "label": "Cut `card-scenarios list` and `vellum_scenario sources` wall and CPU time by over 50%. `vellum_scenario sources` now hashes generated scenarios structurally with SHA-256 instead of serializing JSON, pre-indexes rules library scenarios, reuses starting walks across leads and openings, caches `GameTable` per thread in `vellum_scenario::setup`, pools per-thread `Scratch` instances instead of allocating `Box<State>` on every `Runner::new` / `Runner::clone`, boxes `Runner` inside `Live`, clones `Small` decisions with one `memcpy` via `Layout::clone_decision`, memoizes repeated O(N^2) card scans in `derive` (`add_near_misses`, `spell_for_restriction`, `cost_partner`, `pick_lead`, `library_matches`, `pick_unused_graveyard_target`), and compiles `vellum_scenario` and `vellum_card_mutants` at opt-level 1. `card_scenarios.py` removes an O(N^2) `set(built)` rebuild inside `built_name` and avoids scanning the card store twice. Measured on macOS with `IGNITE_CORES=4` (`--profile test`): `vellum_scenario sources` dropped from 53.50s wall / 82.86 CPU-s (13,924 cards) to 17.17s wall / 39.87 CPU-s (15,110 cards, -67.9% wall / -51.9% CPU); `card-scenarios list` dropped from 66.70s+ wall / 90.2 CPU-s to 17.34s wall / 42.76 CPU-s (-74.0% wall / -52.6% CPU). Judge it 24 hours after landing by `card-scenarios` listing wall and CPU time across land, agent and tip runs (baseline 32.3 wall-hours and 54.1 CPU-hours in the 24 hours to 1:30 AM Pacific on December 25, 2026).",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Listing the `script` checks (`vellum_cli specs-check --digests`) runs `Spec::generated()` inside `vellum_scenario::without_engine_checks`, so deriving scenarios, dressing them (`dressed`) and resolving setup targets (`setup_targets`) no longer run the slow reference oracle and debug invariants on every step; `card_check` and `every_scenario` already run those checks on every scenario. On December 25, 2026 at 2:33 AM Pacific, the tip round at `fad0fe5c` on jarvis spent 1,015 s wall, 8,101.8 CPU-s and 90,609 billion instructions listing `script` (834 s lone, 38% of the 36.1-minute round). Over the five heaviest cards (1,528 moments, 550 skipped), instructions fell from 676.9 to 531.7 billion (-21.4%) and CPU from 59.7 to 52.6 s (-11.9%) with identical `ok` and `digest` output. Judge it by the next whole `script` tip listing's instructions and CPU-s per check on jarvis.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
+    "label": "The `clippy` family now sets `gate_edited_packages = true` and `always_when`, so under `[gate] zero_extra_builds = true` a landing gate compiles and lints only the Rust packages the change directly edits (falling back to the whole workspace when a workspace-level input changes or a regression is repaired), while tip and train verification continue to lint every package with `--all-targets`. In the 24 hours to 2:30 AM Pacific on December 25, 2026, `clippy` landing builds spent 70.38 CPU-hours (29.82 wall-hours, averaging 83.9 rebuilt units per build, with 84.5% of CPU in builds rebuilding 11+ `cards_*` crates). On a local warm-tree benchmark, scoping to the edited package cut `clippy` CPU by 93.2% on a card-batch edit with stale `vellum_card` (31.24s to 2.13s, 65 to 4 units), 94.9% on a `vellum_card` edit (44.31s to 2.27s, 69 to 1 unit), and 71.7% on a `vellum_rules` edit (23.75s to 6.73s, 15 to 4 units). Judge it by `clippy` landing build CPU-hours and mean rebuilt units per build.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
+    "label": "Unit tests for `vellum_kernel` and `vellum_cards` now compile at `opt-level = 0` in dedicated test packages (`vellum_kernel_tests` and `vellum_cards_tests`) with `test = false` on both libraries, while both libraries stay at `opt-level = 1` and the hot `vellum_cards` unit tests call the optimized `vellum_cards::derive` and `vellum_cards::decks` functions. On December 24, 2026 (Pacific, to 10:45 PM), `vellum_cards` and `vellum_kernel` unit test compiles cost 31.6 CPU-hours (22.0 for `vellum_cards` at 63 fleet and 102 cloud CPU-seconds each, ~17 CPU-hours at 70 CPU-seconds after the card-library split, and 9.6 for `vellum_kernel` at 40 fleet and 61 cloud CPU-seconds each). On `cygnus` (`CARGO_INCREMENTAL=0`, three alternating pairs), combined single-unit compile CPU fell 67.1% from 136.56 to 44.95 CPU-seconds (`vellum_kernel` 70.87 to 16.48, `vellum_cards` 65.70 to 28.47), while test execution CPU went from 2.78 to 4.22 CPU-seconds for `vellum_kernel` and 154.21 to 142.95 CPU-seconds for `vellum_cards`. Judge it by the CPU-hours a day of those two test units.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
+    "label": "Cut `client-headless` warm rebuild CPU on engine/protocol edits and keep `client-headless` in cloud packs when `client` fails. In the 24 hours to 4:30 AM Pacific on December 25, 2026, `client-headless` builds spent 59.36 CPU-hours across all classes, including 27.23 CPU-hours in landing gates (warm rebuilds averaging 898.6 CPU-s on cloud and 677 to 902 CPU-s on fleet hosts). In `Cargo.toml`, `[profile.test]` now compiles `game_json`, `game_probe`, `app_screens`, and `game_art` at `opt-level = 0`, compiles `game_hud`, `game_table`, `game_play`, and `vellum_inspect` at `opt-level = 1` with `codegen-units = 16`, and sets `codegen-units = 16` on `app_client`, `kit_base`, `kit_ui`, and `kit_probe`, while keeping `debug = \"line-tables-only\"` on every crate in `app_client`'s build-script closure so host and test units stay shared. In `tools/src/vellum_tools/cloud_pack.py`, a failure building `client` no longer skips `client-headless`, so the shared `target/` directory still receives `client-headless`'s compiled units. Measured on macOS (`CARGO_INCREMENTAL=0`, warm `vellum_protocol` edit after `engine-bins`), `client-headless` rebuild CPU fell 38.1% from 164.23 to 101.73 CPU-seconds while `client test aangs-iceberg` stayed at 19.05 to 19.54 CPU-seconds across 810 tests. Judge it by `client-headless` landing-gate CPU-hours and warm rebuild CPU-seconds.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
+    "label": "A landing's replay now lints only the packages that the change or the commits landed since its gated base edit, plus `scope_dependents`, for a family with `gate_edited_packages = true` (`clippy`). The setting had scoped the gate but not the replay after it, which reran every `clippy` check whose inputs both sides touch. Nearly every ticket edits `vellum_card` or `vellum_rules`, so that was the whole workspace: from 4:00 to 5:46 AM Pacific on December 25, 2026, replays spent 25,380 of the 42,141 CPU-seconds of `clippy` landing builds, and 78 of the 84 replay builds rebuilt the whole workspace. A simulation over 403 commits, each replayed over the 8 before it, lints 9.7 packages per replay instead of 25.9 and compiles 47.5 instead of 56.0, because a replay that lints `vellum_cards` still compiles all 44 `cards_*` crates it depends on. Judge it by the CPU-hours of `clippy` landing builds followed by a `replay` record.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
+    "label": "A disk cleanup deletes a build directory's shared `debug` profile after every other profile, and measures the directories again before it stops deleting profiles, so deleting hard-linked artifacts no longer counts as freeing space and leads on to deleting every build directory. Cloud containers ran 13 cold builds of 492 to 557 seconds after such cleanups in the 24 hours to 4:30 AM Pacific on December 25, 2026. Judge it by cloud cold builds of 453 units.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
+    "label": "Three engine files within 60 lines of the 860-line landing limit (`render/clauses.rs`, `render/replacements.rs` and `derive/mod.rs`) now keep their stable methods in submodules, so a finished change is no longer refused when its lines join what landed meanwhile. Judge it by landings that `source:file-length` refuses on these files.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
+  },
+  {
+    "label": "The long explanations of the attacking and blocking variants of `Governed` moved from `rule_change.rs` to a documentation-only module, so a change that adds a rule kind is no longer refused when the file passes 860 lines. Judge it by landings that `source:file-length` refuses on this file.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
+  },
+  {
+    "label": "`vellum_scenario sources`, which lists the `card-scenarios` checks whenever a change edits only card files, no longer plays every card's generated scenarios to hash them. It hashes what decides them instead (`engine/crates/vellum_cards/src/derive/plan.rs`): the starting positions the generator chose, what is done from each, and the definitions of the cards there. Only 24 of 17,182 cards, whose tokens make mana that only some cards may be paid with, are still played. Measured on Linux with 4 cores, the command fell from 80.3 to 13.7 CPU-seconds (83% less) and from 20.3 to 3.5 s of wall time. Removing 400 card files changed the generated scenarios of 3,158 other cards, and editing 23 changed those of 23; the new hash changed for every one of them, and for 418 more in the first trial. The 23 edits rerun 2,065 checks instead of 1,936. Compiling the engine crates at opt-level 2 was measured too and not adopted: 83.6 CPU-seconds instead of 85.0, for 87% more CPU to rebuild after a `vellum_kernel` edit. Judge it by the CPU-hours of `card-scenarios` listings in landings.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
+    "label": "Compiling `vellum_search` takes about 35% less CPU and `vellum_session` about 10% less. The rollout policy's candidate loops take `dyn` closures, so they are compiled once for each layout and not for each place that scores candidates. Iterators that many callers share are returned as `vellum_card::OneAtATime`, short lists are sorted with `vellum_kernel::sorting`, and the session reads and writes JSON through text alone, so each save type's reader is compiled once and not for text, bytes, streams and JSON trees. Before the change, in the four hours to 3:30 AM Pacific on December 25, 2026, landing gates spent 227 CPU-seconds on each compile of `vellum_engine`, 71 on `vellum_session` and 76 on `vellum_search`. In six alternating pairs of non-incremental compiles in one cloud container, `vellum_search` fell from 154 to 99 CPU-seconds and `vellum_session` from 160 to 145, while `vellum_engine` (355 to 342) stayed within the noise. Judge it by the CPU-seconds of these three units over 10 landings of engine edits, and by the median and ninth in ten of all landings, which must not rise.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
+    "label": "Shortened two causes of landing rechecks exceeding the 240-second turn cap. First, `Checks::is_fast_prepass` now excludes families with `compiles_in_adapter = true` and `ignite-clippy` sets `early = true`, so `ignite-clippy` runs beside `ignite-tests` instead of blocking it serially for 45 to 92 s in the fast pre-pass. Second, `Landing::land_by_verdict` drops a `left_to_replay` check once it passes on a replay, so losing the tip does not re-run non-build checks such as `client-validation` (419 to 794 s plus 216 to 447 s for `client-headless`) on every later pass. In the 24 hours to 8:30 AM Pacific on December 25, 2026, 72 of 106 second-or-later landing passes took over 240 s (11.67 hours lost): 14 exact-tip `ignite` passes took 2.55 hours and 4 `client-validation` replay passes took 1.10 hours. Judge it by the share of second-or-later passes taking over 240 s.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
   }
