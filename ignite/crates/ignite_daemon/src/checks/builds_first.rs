@@ -110,7 +110,7 @@ impl Checks {
 
     /// Waits for the builds asked for of the directories a listing with `access` reads.
     pub(super) fn let_builds_go_first(&self, ctx: &Context, tree: &OpenTree, access: &Access) {
-        if let Access::Read(directories) = access {
+        if let Access::Read { directories, .. } = access {
             let stopped = || crate::steps::current().is_some_and(|work| work.cancelled());
             self.builds_underway.wait(&tree.id, directories, || {
                 stopped() || tree.listing_expired(ctx)

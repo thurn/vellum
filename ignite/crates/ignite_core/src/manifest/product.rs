@@ -19,6 +19,13 @@ pub struct Product {
     /// check runs. Every directory of `outputs`, when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub used_outputs: Vec<String>,
+    /// The programs a check runs from this product, each by its path in the checkout and without
+    /// Windows's `.exe`. Ignite copies them into a snapshot when a build ends, and a check that
+    /// needs the product runs them from there (`IGNITE_PROGRAMS`), so other builds may replace
+    /// the files in `used_outputs` meanwhile. Empty for a product whose checks read its live
+    /// directories.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub programs: Vec<String>,
     /// A product with only path inputs that still writes compiled build outputs.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub compiles: bool,
@@ -61,6 +68,20 @@ impl Product {
     pub(super) fn check_outputs(&self) -> Result<(), (&'static str, String)> {
         if self.outputs.is_empty() {
             return Err(("outputs", "names no directory".to_owned()));
+        }
+        if !self.programs.is_empty() && self.build.split_whitespace().any(|w| w == "{packages}") {
+            // One name stands for the product's newest snapshot, whatever packages were asked for.
+            return Err(("programs", "cannot be used with `{packages}`".to_owned()));
+        }
+        let read = |program: &String| {
+            let path = std::path::Path::new(program);
+            path.components()
+                .all(|part| matches!(part, std::path::Component::Normal(_)))
+                && self.read_outputs().iter().any(|dir| path.starts_with(dir))
+        };
+        if let Some(program) = self.programs.iter().find(|program| !read(program)) {
+            let message = format!("{program:?} is not in a directory that checks read");
+            return Err(("programs", message));
         }
         match self
             .used_outputs

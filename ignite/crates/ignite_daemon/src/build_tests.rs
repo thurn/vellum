@@ -206,6 +206,7 @@ fn product(build: &str, inputs: &[&str]) -> Product {
             .collect(),
         outputs: vec!["target".to_owned()],
         used_outputs: Vec::new(),
+        programs: Vec::new(),
         compiles: false,
         grows: false,
         exclude: Vec::new(),
@@ -252,6 +253,13 @@ fn manager_in_tree(id: TreeId, dir: PathBuf, git: Arc<FakeGit>, gated: bool) -> 
         Product {
             compiles: true,
             ..product("script build", &["docs/**"])
+        },
+    );
+    manifest.products.insert(
+        "programs".to_owned(),
+        Product {
+            programs: names(&["target/debug/tool"]),
+            ..product("cargo build --bin tool", &["crate-closure"])
         },
     );
     let mut less_b = product("cargo test --no-run {packages}", &["crate-closure"]);
@@ -798,3 +806,6 @@ fn a_script_that_compiles_takes_a_slot_even_with_path_only_inputs() {
 
 #[path = "build/count_tests.rs"]
 mod count_tests;
+
+#[path = "build/programs_tests.rs"]
+mod programs_tests;

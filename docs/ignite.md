@@ -1511,6 +1511,18 @@ Rules for trees:
   could write anywhere, so it holds the whole tree. One lock for the whole tree
   made the client's build wait three minutes on release train 32 (December 23)
   for a listing that read only the engine's programs.
+- A product that lists its `programs` is copied when its build ends, and a
+  command that needs it runs the copy and holds no output directory
+  (`build/programs.rs`). So `rust-tests` builds while a check runs the programs
+  of `engine-bins`, which are in the same directory. The copies are beside the
+  tree in `.<tree>.programs/<product>/<input hash>-<n>/`, and the command finds
+  them through `IGNITE_PROGRAMS`, a list of directories separated as in `PATH`.
+  They are clones where the file system has them, hard links on other Linux file
+  systems and plain copies elsewhere. A copy that no command holds is deleted
+  once a newer one exists. A tree's size and its cleanups include the copies,
+  and blocks shared with the outputs count once. A product with no copy yet is
+  read from its directory as above. A command that uses copies still shares the
+  tree's lock, so a shell's Cargo command waits for it.
 - In a tip round, a listing whose own products are ready first waits for the
   builds that the round's other families have asked for of the directories it
   reads (`checks/builds_first.rs`). A build that waits for a listing has already
@@ -2025,7 +2037,8 @@ Rules for cores:
   `other` keeps the texts of its longest waits in `waiting_for`. `build-pack` is
   a cloud build's wait for its own verb's commands to leave the tree, so that it
   can unpack a nearer build pack. `outputs-in-use` is a build's or a Cargo
-  command's wait for commands that read the outputs it replaces. The host
+  command's wait for commands that read the outputs it replaces. Commands that
+  run copied `programs` hold up only a raw Cargo command. The host
   records actual waits while managing a build. The verb process's mirrored
   “building” status is excluded from wait totals so that time spent compiling
   does not appear under `other`. `landing-tree` includes a wait for the

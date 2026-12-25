@@ -65,6 +65,7 @@ mod flight;
 mod growth;
 mod output_locks;
 mod pending;
+pub(crate) mod programs;
 pub(crate) use output_locks::{OutputLocks, Use, hold_outputs, product_lock};
 mod rejoin;
 pub mod repair;

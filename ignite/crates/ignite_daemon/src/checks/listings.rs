@@ -511,7 +511,7 @@ impl Checks {
         let holding = Stopwatch::start(ctx);
         let mut preparing_s = 0.0;
         let access = self.product_access(&ctx.config.checks, family, needs);
-        if options.class == Class::Tip && matches!(access, super::products::Access::Read(_)) {
+        if options.class == Class::Tip && access.reads_directories() {
             if tree.listing_expired(ctx) {
                 return Err(ListError::Deadline);
             }

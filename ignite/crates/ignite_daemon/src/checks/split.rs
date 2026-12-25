@@ -76,12 +76,15 @@ pub(super) struct Command {
 }
 
 impl Checks {
-    /// The target directories of the products `family` needs, in `tree`.
+    /// The target directories of the products `family` needs, in `tree`. A command that runs
+    /// programs from a snapshot holds no lock on the directories they came from, so those are
+    /// left out: another build may be writing there.
     pub(super) fn target_dirs(&self, tree: &OpenTree, family: &Family) -> Vec<PathBuf> {
         let mut dirs: Vec<PathBuf> = family
             .needs
             .iter()
             .filter_map(|n| self.settings.manifest.products.get(n))
+            .filter(|p| family.adapter == Adapter::Nextest || p.programs.is_empty())
             .flat_map(|p| p.outputs.iter().map(|o| tree.path.join(o)))
             .collect();
         dirs.sort();

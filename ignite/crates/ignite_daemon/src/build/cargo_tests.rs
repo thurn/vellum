@@ -301,6 +301,7 @@ fn tests_in(dir: &str, exclude: &[&str]) -> Product {
         inputs: vec![InputPattern::CrateClosure],
         outputs: vec!["target".to_owned()],
         used_outputs: Vec::new(),
+        programs: Vec::new(),
         compiles: true,
         grows: false,
         exclude: names(exclude),

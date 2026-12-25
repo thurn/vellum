@@ -6,7 +6,7 @@ use std::sync::{Arc, PoisonError};
 use ignite_core::traits::BuildResult;
 
 use super::flight::{FlightGuard, STOP_RECHECK, is_prebuild};
-use super::{BuildManager, Flight, Plan, Request, Usage, lock};
+use super::{BuildManager, Flight, Plan, Request, Usage, lock, programs};
 use crate::steps::waited::{BuildWait, waiting_with_progress};
 use crate::steps::{Activity, Kind, Waiting};
 
@@ -214,7 +214,8 @@ impl BuildManager {
                 return result;
             }
         };
-        let _writer = match self.writer(plan, cancelled) {
+        let writer = self.writer(plan, cancelled);
+        let _writer = match writer.and_then(|held| programs::before_build(plan).map(|()| held)) {
             Ok(writer) => writer,
             Err(error) => {
                 let result = self.failure(
@@ -262,6 +263,10 @@ impl BuildManager {
                 super::pending::run_group(plan, group.as_mut(), run, cancelled)
             })
         };
+        if matches!(result, BuildResult::Built { .. }) {
+            let product = &plan.request.product;
+            programs::after_build(&plan.path, product, &plan.hash, &plan.product.programs);
+        }
         // Publish what the tree holds before releasing its lock, so cleanup cannot
         // erase the outputs and then have this build record them as current.
         guard.finish_group(&result, remember, group);

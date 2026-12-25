@@ -186,6 +186,23 @@ impl BuildManager {
         )
     }
 
+    /// Copies the programs of a build the previous daemon started, as the end of a build that
+    /// this one started does.
+    fn copy_programs(
+        &self,
+        (request, hash): &super::growth::FlightKey,
+        result: &ignite_core::traits::BuildResult,
+    ) {
+        let (tree, product) = (&request.tree, &request.product);
+        if matches!(result, ignite_core::traits::BuildResult::Built { .. })
+            && let Some(path) = self.trees.path(tree)
+            && let Ok(manifest) = self.manifest(tree)
+            && let Some(built) = manifest.products.get(product)
+        {
+            super::programs::after_build(&path, product, hash, &built.programs);
+        }
+    }
+
     /// Makes each build run in `runs` (the unfinished runs a previous daemon left) a running
     /// build again, and returns how many it made. Runs inside `reset_trees` are skipped: the
     /// restarted daemon ends them, since their tree is reset under them.
@@ -289,6 +306,7 @@ impl BuildManager {
                 // for the same inputs with a failure that says nothing about them; a genuine
                 // failure costs only one more build.
                 let (result, _) = BuildManager::outcome(ended, &units, ended_partway);
+                manager.copy_programs(&guard.key(), &result);
                 guard.finish(&result, false);
             });
             match spawned {

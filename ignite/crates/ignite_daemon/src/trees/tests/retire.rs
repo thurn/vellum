@@ -7,6 +7,8 @@ fn retirement_keeps_the_newest_two_free_trees_and_skips_leases() {
     let f = Fixture::new(4, 1);
     let leases: Vec<_> = (1..=4).map(|n| f.lease(&format!("T.{n}"), false)).collect();
     write(&leases[0].path, "out/big", "discarded");
+    let programs = crate::build::programs::directory(&leases[0].path);
+    write(&programs, "tool/1/out/tool", "copied");
     for lease in &leases[..3] {
         f.trees
             .release_unsaved(&lease.tree, &f.tip(), None)
@@ -18,7 +20,7 @@ fn retirement_keeps_the_newest_two_free_trees_and_skips_leases() {
     assert!(f.trees.retire_surplus().unwrap().is_empty());
     f.clock.advance(4.0);
     assert_eq!(f.trees.retire_surplus().unwrap(), [leases[0].tree.clone()]);
-    assert!(!leases[0].path.exists());
+    assert!(!leases[0].path.exists() && !programs.exists());
     assert!(
         store::get(&f.trees.lock().db, leases[0].tree.as_str())
             .unwrap()

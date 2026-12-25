@@ -11,7 +11,7 @@ use ignite_core::protocol::{Class, Usage};
 use ignite_core::traits::{BuildFor, BuildResult, Error};
 
 use super::{Built, CheckRun, Checks, OpenTree, RunOptions};
-use crate::build::{OutputLocks, Use, hold_outputs, product_lock};
+use crate::build::{OutputLocks, Use, hold_outputs, product_lock, programs};
 use crate::server::Context;
 
 /// A mixed batch still needs the wrapper and all its products. Only the named tests
@@ -362,12 +362,24 @@ impl Checks {
 pub(super) enum Access {
     /// Only non-Cargo products, such as a Python environment.
     Other,
-    /// Reads the products in these directories.
-    Read(Vec<String>),
+    /// Reads the products in `directories`, and runs those in `programs` from their snapshots.
+    /// Each of these is a product with the directories to read when it has no snapshot, as when
+    /// its last build was made before the product had any.
+    Read {
+        directories: Vec<String>,
+        programs: Vec<(String, Vec<String>)>,
+    },
     /// Runs Cargo in these directories, which can replace the products in them.
     Write(Vec<String>),
     /// Compiles, in directories no product declares.
     WriteTree,
+}
+
+impl Access {
+    /// Whether the command always holds an output directory that a build may want to replace.
+    pub(super) fn reads_directories(&self) -> bool {
+        matches!(self, Self::Read { directories, .. } if !directories.is_empty())
+    }
 }
 
 impl Checks {
@@ -399,7 +411,16 @@ impl Checks {
         } else if needed.is_empty() {
             Access::Other
         } else {
-            Access::Read(self.declared(needed.iter().flat_map(|p| p.read_outputs())))
+            let live = needed.iter().filter(|p| p.programs.is_empty());
+            let copied = needs.iter().filter_map(|name| {
+                let product = products.get(name)?;
+                (product.uses_build_slot() && !product.programs.is_empty())
+                    .then(|| (name.clone(), self.declared(product.read_outputs().iter())))
+            });
+            Access::Read {
+                directories: self.declared(live.flat_map(|p| p.read_outputs())),
+                programs: copied.collect(),
+            }
         }
     }
 
@@ -469,7 +490,8 @@ impl Checks {
 
 pub(super) struct Products {
     _cleanup: File,
-    _products: Option<Outputs>,
+    _outputs: Option<Outputs>,
+    _programs: programs::Entered,
 }
 
 /// The locks on what a command reads or replaces.
@@ -478,21 +500,42 @@ enum Outputs {
     Tree { _lock: File },
 }
 
-fn hold_access(tree: &Path, access: &Access) -> io::Result<Option<Outputs>> {
+/// Holds what a command with `access` uses. The snapshots come first: a command that waits for a
+/// directory then already holds the programs that were current when it asked.
+fn hold_access(
+    tree: &Path,
+    access: &Access,
+) -> io::Result<(Option<Outputs>, Vec<programs::Snapshot>)> {
+    let mut snapshots = Vec::new();
     let named = |directories: &[String], how| {
         let locks = hold_outputs(tree, directories, how)?;
         Ok(Some(Outputs::Named { _locks: locks }))
     };
-    match access {
+    let outputs: io::Result<_> = match access {
         Access::Other => Ok(None),
-        Access::Read(directories) => named(directories, Use::Read),
+        Access::Read {
+            directories,
+            programs: copied,
+        } => {
+            let mut read = directories.clone();
+            for (product, live) in copied {
+                match programs::hold(tree, product)? {
+                    Some(snapshot) => snapshots.push(snapshot),
+                    None => read.extend(live.iter().cloned()),
+                }
+            }
+            // With no directory left this still shares the tree's lock, which a raw Cargo
+            // command takes alone.
+            named(&read, Use::Read)
+        }
         Access::Write(directories) => named(directories, Use::Replace),
         Access::WriteTree => {
             let lock = product_lock(tree)?;
             lock.lock()?;
             Ok(Some(Outputs::Tree { _lock: lock }))
         }
-    }
+    };
+    Ok((outputs?, snapshots))
 }
 
 // A check obtains its products before taking a shared tree lock. If a cleanup
@@ -512,13 +555,14 @@ pub(super) fn hold_build_products<E>(
     let mut generation = lock.metadata().map_err(&failure)?.len();
     for _ in 0..3 {
         prepare()?;
-        let products = hold_access(tree, access).map_err(&failure)?;
+        let (outputs, snapshots) = hold_access(tree, access).map_err(&failure)?;
         lock.lock_shared().map_err(&failure)?;
         let current = lock.metadata().map_err(&failure)?.len();
         if current == generation {
             return Ok(Some(Products {
                 _cleanup: lock,
-                _products: products,
+                _outputs: outputs,
+                _programs: programs::enter(snapshots),
             }));
         }
         generation = current;
@@ -541,9 +585,12 @@ fn hold_build_products_separates_consumers_compilers_and_environment_only_checks
     };
     let probe = product_lock(&root).unwrap();
     let blocked = |result| matches!(result, Err(std::fs::TryLockError::WouldBlock));
-    let directories = || vec!["out".to_owned()];
-    let reader = hold(&Access::Read(directories()));
-    let reader_too = hold(&Access::Read(directories()));
+    let read = || Access::Read {
+        directories: vec!["out".to_owned()],
+        programs: Vec::new(),
+    };
+    let reader = hold(&read());
+    let reader_too = hold(&read());
     assert!(blocked(probe.try_lock()));
     drop((reader, reader_too));
     let compiler = hold(&Access::WriteTree);
@@ -551,4 +598,47 @@ fn hold_build_products_separates_consumers_compilers_and_environment_only_checks
     let _environment = hold(&Access::Other);
     drop(compiler);
     probe.try_lock().unwrap();
+}
+
+/// A command that runs a product's programs holds their snapshot and no output directory. It
+/// still keeps out a raw Cargo command, which could write anywhere and takes the whole tree.
+#[test]
+fn a_reader_of_a_snapshot_keeps_out_only_raw_cargo_commands() {
+    let root = ignite_core::test_files::temp_dir()
+        .join(format!("check-programs-lock-{}", std::process::id()));
+    std::fs::create_dir_all(root.join("out")).unwrap();
+    let tool = format!("out/tool{}", std::env::consts::EXE_SUFFIX);
+    std::fs::write(root.join(tool), "first").unwrap();
+    let access = Access::Read {
+        directories: Vec::new(),
+        programs: vec![("product".to_owned(), vec!["out".to_owned()])],
+    };
+    let hold = || {
+        hold_build_products(
+            &root,
+            &["product".to_owned()],
+            &access,
+            || Ok(()),
+            |e: io::Error| e,
+        )
+        .unwrap()
+        .unwrap()
+    };
+    let raw = product_lock(&root).unwrap();
+    let blocked = |result| matches!(result, Err(std::fs::TryLockError::WouldBlock));
+
+    // Without a snapshot the command reads the live directory and is told of no copy.
+    let live = hold();
+    assert!(programs::variable().is_none());
+    drop(live);
+
+    let hash = "ab".repeat(32).parse().unwrap();
+    programs::publish(&root, "product", &hash, &["out/tool".to_owned()]).unwrap();
+    let reader = hold();
+    assert!(programs::variable().is_some());
+    // This would wait for ever if the reader held the directory.
+    drop(hold_outputs(&root, &["out".to_owned()], Use::Replace).unwrap());
+    assert!(blocked(raw.try_lock()));
+    drop(reader);
+    raw.try_lock().unwrap();
 }

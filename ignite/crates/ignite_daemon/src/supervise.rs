@@ -575,6 +575,7 @@ fn supervise_run(spec_file: &Path) -> io::Result<()> {
     if let Some(lock) = &tree_lock {
         lock.lock_shared()?;
     }
+    let _programs = crate::build::programs::share(&spec.env);
     let started = Instant::now();
     let jobserver = spec
         .jobserver

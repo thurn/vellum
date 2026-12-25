@@ -816,3 +816,26 @@ fn only_a_scheduled_suite_on_a_canonical_host_can_draw_on_the_reserve_when_due()
 
 #[path = "shares_tests.rs"]
 mod shares_tests;
+
+/// A check runs a product's programs from the one snapshot of its newest build, so they lie in a
+/// directory that checks read, and the build does not depend on the packages asked for.
+#[test]
+fn programs_lie_in_a_directory_checks_read_and_need_one_build() {
+    let parse = |build: &str, program: &str| {
+        let text = format!(
+            "[product.a]\nbuild = \"{build}\"\ninputs = [\"x\"]\noutputs = [\"units\", \"out\"]\n\
+             used_outputs = [\"out\"]\nprograms = [\"{program}\"]\n"
+        );
+        Manifest::from_files(&files(&[("a.toml", &text)]))
+    };
+    let parsed = parse("make", "out/debug/tool").unwrap();
+    assert_eq!(parsed.products["a"].programs, ["out/debug/tool"]);
+    for (build, program) in [
+        ("make", "units/tool"),
+        ("make", "out/../tool"),
+        ("make {packages}", "out/tool"),
+    ] {
+        let error = parse(build, program).unwrap_err();
+        assert_eq!(error.key, "product.a.programs", "{build}, {program}");
+    }
+}

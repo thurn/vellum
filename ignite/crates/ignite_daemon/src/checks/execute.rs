@@ -733,6 +733,7 @@ impl Checks {
         env.push((super::adapters::FAMILY_ENV.to_owned(), name.to_owned()));
         env.push((supervise::HANG_ON_OUTPUT_IDLE.to_owned(), "1".to_owned()));
         env.extend(crate::trees::pack_cargo_env(&tree.path));
+        env.extend(crate::build::programs::variable());
         let spec_env = env.clone();
         let slowest = self.cache.slowest_pass(name, command);
         let spec = CommandSpec {

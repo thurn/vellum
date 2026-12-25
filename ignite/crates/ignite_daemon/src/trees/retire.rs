@@ -214,6 +214,7 @@ impl Trees {
         if path.exists() {
             fs::remove_dir_all(path)?;
         }
+        super::disk::remove_output(&crate::build::programs::directory(path))?;
         store::delete(&self.lock().db, id.as_str(), store::State::Retiring)
             .map_err(|e| store_error(&e))?;
         Ok(())

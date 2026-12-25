@@ -276,6 +276,7 @@ impl Trees {
         volume_space(&root).is_none_or(|disk| disk.available >= ceiling_bytes(&settings) / 2)
     }
 
+    /// The directories that hold what builds of the tree made.
     pub(super) fn directories(&self, locked: &Locked, row: &rows::Tree) -> Vec<PathBuf> {
         let mut outputs = self.config().compiled_outputs.get().as_ref().clone();
         if let Ok(tree) = disk::id_of(row)
@@ -283,7 +284,11 @@ impl Trees {
         {
             outputs.extend(known.iter().cloned());
         }
-        disk::directories(Path::new(&row.path), &outputs)
+        let path = Path::new(&row.path);
+        let mut dirs = disk::directories(path, &outputs);
+        // The programs copied from the outputs for checks are deleted and measured with them.
+        dirs.push(crate::build::programs::directory(path));
+        dirs
     }
 
     pub(super) fn occupied(&self, locked: &Locked, row: &rows::Tree) -> bool {
