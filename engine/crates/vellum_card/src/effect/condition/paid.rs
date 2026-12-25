@@ -54,6 +54,7 @@ impl Condition {
             | Condition::CastSpellThisTurn(players, _)
             | Condition::AttackedWith(players, _)
             | Condition::AttackedWithThisCombat(players, _)
+            | Condition::AttackedWithTotalPower(players, _)
             | Condition::DealtCombatDamageBy { players, .. }
             | Condition::DealtCombatDamageWith { players, .. }
             | Condition::EnteredThisTurnUnder { players, .. }
@@ -76,6 +77,7 @@ impl Condition {
             | Condition::YouDiscarded(objects)
             | Condition::Monstrous(objects)
             | Condition::AttackingBattle(objects)
+            | Condition::AttackingAlone(objects)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::Renowned(objects)

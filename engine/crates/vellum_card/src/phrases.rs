@@ -350,6 +350,13 @@ pub const fn battalion(effect: &'static Effect) -> Ability {
         .battalion()
 }
 
+/// Pack tactics: "Whenever this creature attacks, if you attacked with creatures with total power 6
+/// or greater this combat, [effect]" ([`Condition::AttackedWithTotalPower`]), as Gnoll Hunter and
+/// Werewolf Pack Leader say.
+pub const fn pack_tactics(effect: &'static Effect) -> Ability {
+    whenever_attacks(effect).only_if(&Condition::AttackedWithTotalPower(Players::You, 6))
+}
+
 /// Do `effect` unless the first target's controller pays `mana`.
 pub const fn unless_its_controller_pays(effect: &'static Effect, mana: ManaCost) -> Effect {
     unless_pays(effect, its_controller(), mana)

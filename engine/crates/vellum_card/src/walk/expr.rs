@@ -367,6 +367,7 @@ impl Condition {
             | Condition::TurnsBegun(players, ..)
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
+            | Condition::AttackedWithTotalPower(players, _)
             | Condition::CastSpellOfColor(players, _) => players.walk(visit),
             Condition::AttackedPlayerThisTurn { attacker, defender } => {
                 attacker.walk(visit);
@@ -421,6 +422,7 @@ impl Condition {
             | Condition::YouDiscarded(objects)
             | Condition::Monstrous(objects)
             | Condition::AttackingBattle(objects)
+            | Condition::AttackingAlone(objects)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::Renowned(objects)

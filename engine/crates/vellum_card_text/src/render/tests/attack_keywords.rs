@@ -99,3 +99,14 @@ fn a_target_without_a_keyword_renders_as_without() {
         "Target attacking creature without flying gains flying until end of turn."
     );
 }
+
+/// Pack tactics is printed before its ability, which its condition alone tells.
+#[test]
+fn pack_tactics_says_the_total_power_attacked_with() {
+    static PACK: Ability = crate::phrases::pack_tactics(&GAIN);
+    assert_eq!(
+        render_ability(&PACK),
+        "Pack tactics — Whenever this permanent attacks, if you attacked with creatures with total \
+         power 6 or greater this combat, you gain 1 life."
+    );
+}

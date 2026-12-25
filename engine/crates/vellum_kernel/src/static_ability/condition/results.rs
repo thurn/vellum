@@ -60,6 +60,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
+        | Condition::AttackingAlone(_)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::Renowned(_)
@@ -87,6 +88,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
         | Condition::AttackedWithThisCombat(..)
+        | Condition::AttackedWithTotalPower(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::BeenAttackedThisStep(_)

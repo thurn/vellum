@@ -150,6 +150,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
+        | Condition::AttackingAlone(_)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::Renowned(_)
@@ -178,6 +179,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
         | Condition::AttackedWithThisCombat(..)
+        | Condition::AttackedWithTotalPower(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::EnteredThisTurnUnder { .. }

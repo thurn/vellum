@@ -99,6 +99,23 @@ impl Ctx {
         format!("{who} {verb} with {creature} this turn")
     }
 
+    /// "[You|an opponent] attacked with creatures with total power [n] or greater this combat"
+    /// ([`crate::Condition::AttackedWithTotalPower`]).
+    pub(super) fn attacked_with_total_power(
+        &mut self,
+        players: Players,
+        least: u8,
+        positive: bool,
+    ) -> String {
+        let (who, _) = self.has_cast(players, positive);
+        let verb = if positive || who.starts_with("no ") {
+            "attacked"
+        } else {
+            "didn't attack"
+        };
+        format!("{who} {verb} with creatures with total power {least} or greater this combat")
+    }
+
     /// "[A filter] and [a filter] attacked this combat"
     /// ([`crate::Condition::AttackedWithThisCombat`]). Oracle text leaves out whose attack it
     /// was, which the trigger has just said ("whenever you attack").

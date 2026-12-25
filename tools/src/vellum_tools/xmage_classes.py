@@ -60,6 +60,16 @@ def takes_up_to_one(card: str) -> bool:
     return uses(card, "new TargetCard(0, 1") and not uses(card, "chooseUse")
 
 
+def sacrifices_up_to_one(card: str) -> bool:
+    """Whether XMage's class for `card` says "you may sacrifice a permanent" with a choice of up
+    to one permanent and no yes or no before it, as Tiger-Tribe Hunter's does."""
+    return (
+        uses(card, "0, 1, StaticFilters.FILTER_CONTROLLED")
+        and uses(card, ".sacrifice(source, game)")
+        and not uses(card, "chooseUse")
+    )
+
+
 def xmage_cards(checkout: Path) -> set[str]:
     """The card names XMage implements: every set file lists its cards as
     `new SetCardInfo("Name", ...`. A set lists a card XMage has not implemented

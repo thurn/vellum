@@ -237,6 +237,13 @@ pub enum Condition {
     ///
     /// [CR 506.4c]: https://yawgatog.com/resources/magic-rules/#R5064c
     AttackingBattle(Objects),
+    /// "As long as it's attacking alone": there is such an object, and it is the only attacking
+    /// creature now ([CR 506.5]): "A creature is attacking alone if it's attacking but no other
+    /// creatures are." It may have been declared with others that have since left combat.
+    /// [`crate::Trigger::attacks_alone`] asks how many were declared instead.
+    ///
+    /// [CR 506.5]: https://yawgatog.com/resources/magic-rules/#R5065
+    AttackingAlone(Objects),
     /// "As long as it attacked a battle this turn": there is such an object, and every one was
     /// declared as an attacker attacking a battle this turn, whatever became of the battle or
     /// of the attack since ([CR 508.1b]): "the active player announces which player,
@@ -340,6 +347,15 @@ pub enum Condition {
     /// phase alone. One creature that both filters accept satisfies both, and one that has left
     /// combat or the battlefield since it was declared still attacked.
     AttackedWithThisCombat(Players, &'static Filter),
+    /// "If you attacked with creatures with total power 6 or greater this combat" (pack tactics):
+    /// at least one of the named players declared attackers this combat phase whose powers added
+    /// up to this much as they became attacking creatures ([CR 508.1k]). What becomes of the
+    /// attackers or of their power afterwards changes nothing, and a creature put onto the
+    /// battlefield attacking never "attacked" ([CR 508.4]).
+    ///
+    /// [CR 508.1k]: https://yawgatog.com/resources/magic-rules/#R5081k
+    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+    AttackedWithTotalPower(Players, u8),
     /// "An opponent was dealt combat damage by a legendary creature this turn" (Blitzball): at
     /// least one of the named players was dealt combat damage this turn by a source that the
     /// filter accepted as it dealt the damage, whatever became of it since and whoever controls
@@ -608,6 +624,7 @@ impl Condition {
             | Condition::CastSpellThisTurn(players, _)
             | Condition::AttackedWith(players, _)
             | Condition::AttackedWithThisCombat(players, _)
+            | Condition::AttackedWithTotalPower(players, _)
             | Condition::DealtCombatDamageBy { players, .. }
             | Condition::DealtCombatDamageWith { players, .. }
             | Condition::EnteredThisTurnUnder { players, .. }
@@ -633,6 +650,7 @@ impl Condition {
             | Condition::YouDiscarded(objects)
             | Condition::Monstrous(objects)
             | Condition::AttackingBattle(objects)
+            | Condition::AttackingAlone(objects)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::Renowned(objects)
@@ -716,6 +734,7 @@ impl Condition {
                 | Condition::YouDiscarded(_)
                 | Condition::Monstrous(_)
                 | Condition::AttackingBattle(_)
+                | Condition::AttackingAlone(_)
                 | Condition::AttackedBattleThisTurn(_)
                 | Condition::ColoredManaSymbolsAtLeast(..)
                 | Condition::Renowned(_)
@@ -744,6 +763,7 @@ impl Condition {
                 | Condition::CastSpellThisTurn(..)
                 | Condition::AttackedWith(..)
                 | Condition::AttackedWithThisCombat(..)
+                | Condition::AttackedWithTotalPower(..)
                 | Condition::DealtCombatDamageBy { .. }
                 | Condition::DealtCombatDamageWith { .. }
                 | Condition::EnteredThisTurnUnder { .. }

@@ -4403,5 +4403,21 @@
       "rest"
     ],
     "order": "exile, reveal, reveal, shuffle -> exile, reveal, reveal"
+  },
+  "Werewolf Pack Leader": {
+    "reason": "wording",
+    "note": "\"Becomes a Werewolf with base power and toughness 5/3\" and \"has base power and toughness 5/3 and is a Werewolf\" set the same creature type and the same base power and toughness.",
+    "missing": [],
+    "extra": [
+      "become"
+    ]
+  },
+  "Tiger-Tribe Hunter": {
+    "reason": "wording",
+    "note": "The renderer says \"that creature's power\" for the number the first ability carries, which is the power of the creature just sacrificed.",
+    "missing": [
+      "sacrificed"
+    ],
+    "extra": []
   }
 }

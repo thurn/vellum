@@ -31,6 +31,15 @@ impl Ctx {
             Designation::Revolt => self
                 .revolt_alternative(ability)
                 .unwrap_or_else(|| format!("Revolt — {text}")),
+            // Pack tactics is no designation: its condition alone tells such an ability.
+            Designation::None
+                if matches!(
+                    ability.condition(),
+                    Some(Condition::AttackedWithTotalPower(..))
+                ) =>
+            {
+                format!("Pack tactics — {text}")
+            }
             // Void is no designation: its condition alone tells a void ability
             // ([`Condition::VOID`]).
             Designation::None

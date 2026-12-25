@@ -201,6 +201,11 @@ impl<L: Layout> Scene<'_, L> {
                         )
                     })
             }
+            // See CR 506.5. Two objects can't both be the only attacking creature.
+            Condition::AttackingAlone(names) => {
+                let objects = self.objects(names);
+                !objects.is_empty() && objects.all(|slot| self.s.is_attacking_alone(slot))
+            }
             Condition::AttackedBattleThisTurn(names) => {
                 let objects = self.objects(names);
                 !objects.is_empty() && objects.all(|slot| self.s.attacked_battle_this_turn(slot))
@@ -512,6 +517,10 @@ impl<L: Layout> Scene<'_, L> {
             Condition::AttackedWithThisCombat(players, filter) => self
                 .players(players)
                 .any(|p| self.s.attacked_with_kind_this_combat(self.t, filter, p)),
+            // Noted as the attack was declared (`State::note_attacked_power`).
+            Condition::AttackedWithTotalPower(players, least) => self
+                .players(players)
+                .any(|p| self.s.attacked_with_total_power(self.t, p, least)),
             // Noted as the damage was dealt (`State::note_damager_kinds`), so a player who has
             // left the game since still counts (see CR 800.4i).
             Condition::DealtCombatDamageBy { players, sources } => {

@@ -166,6 +166,7 @@ pub mod one_event;
 pub mod one_object;
 pub mod own_costs;
 pub mod owners_emblems_and_relics;
+mod pack_tactics;
 pub mod paid;
 pub mod paid_instead;
 pub mod pawprints;
@@ -392,6 +393,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     cant_be_attacked::BY_CARD,
     permanent_rules::BY_CARD,
     given_embalm::BY_CARD,
+    pack_tactics::BY_CARD,
     given_unearth::BY_CARD,
     given_rules::BY_CARD,
     grants_and_reveals::BY_CARD,
