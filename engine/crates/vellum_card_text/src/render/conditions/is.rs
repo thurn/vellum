@@ -184,6 +184,16 @@ impl Ctx {
         if let Some(said) = self.said_of_damage(objects, filter) {
             return said;
         }
+        // "If a creature card is put into a graveyard this way": asked of those cards among
+        // the ones the instruction before moved that reached a graveyard.
+        if let Objects::Matching(&Objects::Those, Filter::All(all)) = objects
+            && all.contains(&Filter::InZone(crate::Zone::Graveyard))
+            && all.contains(&filter)
+        {
+            let card = Kind::Card(None);
+            let noun = self.noun(filter, card).indefinite(card);
+            return format!("{noun} is put into a graveyard this way");
+        }
         if let Some(said) = self.equipment_on_a_creature(objects, filter) {
             return said;
         }

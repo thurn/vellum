@@ -244,6 +244,7 @@ fn cost_before_keywords(face: &Face, lines: &mut [String]) {
     }
     if lines.len() > 1
         && lines[0] == capitalized(&keywords.join(", "))
+        && lines[1].contains("This spell costs ")
         && lines[1].contains(" less to cast for each ")
     {
         lines.swap(0, 1);
