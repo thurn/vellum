@@ -1937,5 +1937,26 @@
     "scenario": "generated 3: reach chapter 3 on the battlefield",
     "cr": "CR 609.3 (https://yawgatog.com/resources/magic-rules/#R6093): \"If an effect attempts to do something impossible, it does only as much as possible.\"",
     "reason": "XMage's chapter III throws a null pointer error when chapter I exiled nothing, instead of returning the Saga to its owner's hand."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Restless Bivouac",
+    "scenario": "generated 64: become a creature type after having another on the battlefield",
+    "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
+    "reason": "Restless Bivouac says it is still a land, so a creature type it already had stays beside Ox. XMage replaces it with Ox."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Restless Fortress",
+    "scenario": "generated 37: become a creature type after having another on the battlefield",
+    "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
+    "reason": "Restless Fortress says it is still a land, so a creature type it already had stays beside Nightmare. XMage replaces it with Nightmare."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Restless Vinestalk",
+    "scenario": "generated 67: become a creature type after having another on the battlefield",
+    "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
+    "reason": "Restless Vinestalk says it is still a land, so a creature type it already had stays beside Plant. XMage replaces it with Plant."
   }
 ]
