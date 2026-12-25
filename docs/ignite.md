@@ -1538,10 +1538,10 @@ Rules for trees:
   that shares only directories nobody reads goes first, and the waiting build
   takes its turn once its readers and that build have ended. A request for the
   waiting build's own product still queues behind it, so that the two can become
-  one command, and a prebuild never goes first. Two builds that share a directory
-  of compiled crates still take turns while they compile, because Cargo locks it.
-  Most `build-outputs` time is this: the second build reuses what the first one
-  compiled.
+  one command, and a prebuild never goes first. Two builds that share a
+  directory of compiled crates still take turns while they compile, because
+  Cargo locks it. Most `build-outputs` time is this: the second build reuses
+  what the first one compiled.
 - A build first uses its tree's slot or takes an empty one within its limit.
   When it needs to reclaim a slot, it clears the build directories of the oldest
   free tree whose removal makes room under the limit, and records a `clean` tree
