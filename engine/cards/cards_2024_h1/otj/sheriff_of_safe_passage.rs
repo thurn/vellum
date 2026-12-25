@@ -13,10 +13,7 @@ use crate::prelude::*;
 
 static CREATURES: Objects = Objects::All {
     zone: Zone::Battlefield,
-    filter: Filter::All(&[
-        Filter::Types(Types::CREATURE),
-        Filter::Whose(&Players::You),
-    ]),
+    filter: Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
 };
 
 /// The entering creature is not on the battlefield yet, so the count is of the others.
