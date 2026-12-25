@@ -2978,10 +2978,10 @@ was not found and fixed in the same session. Newest first.
   mutation test in `vellum_cards` gave Jace, the Mind Sculptor a fateseal of 2
   cards, and the engine's debug assertion "the engine fateseals one card"
   panicked. That panic ended `every_card_has_scenarios_and_they_pass` before it
-  reported anything else. `mutants` in `vellum_cards/src/mutation/neighbours.rs`
-  now drops every mutant that `CardDef::check` refuses, since no card can be
-  written that way. The guard is the same test, which now builds no ill-formed
-  mutant for any card.
+  reported anything else. `mutants` in `vellum_card_mutants/src/lib.rs` now
+  drops every mutant that `CardDef::check` refuses, since no card can be written
+  that way. The guard is the same test, which now builds no ill-formed mutant
+  for any card.
 
 - **A four-seat Commander game hung on whether a spell could be cast.** With
   Phyrexian Altar and several creatures on the battlefield, the champion's third

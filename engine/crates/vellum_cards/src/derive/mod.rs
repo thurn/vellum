@@ -166,7 +166,33 @@ fn refusing_failures(def: &'static CardDef, generated: Generated) -> &'static [S
 /// `def`'s generated scenarios and the runs that could not be played, with the engine's checks
 /// of itself.
 pub fn for_card(def: &'static CardDef) -> Generated {
-    for_card_with(&CARDS, def)
+    let failures = malformed(def);
+    if failures.is_empty() {
+        for_card_with(&CARDS, def)
+    } else {
+        Generated {
+            scenarios: Vec::new(),
+            failures,
+            cut: 0,
+        }
+    }
+}
+
+/// What the definition check ([`CardDef::check`]) refuses in `def` and in the tokens it creates.
+/// A build does not run that check on a card file (`Face::card` in `vellum_card` says why), so a
+/// card's own check does.
+pub fn malformed(def: &CardDef) -> Vec<String> {
+    std::iter::once(def)
+        .chain(def.tokens.iter().copied())
+        .filter_map(|d| {
+            let malformed = d.check().err()?;
+            Some(format!(
+                "the definition of {} is malformed: {}",
+                d.name,
+                malformed.says()
+            ))
+        })
+        .collect()
 }
 
 pub fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Generated {

@@ -1685,6 +1685,7 @@ inputs = [
   "crate-lib:vellum_inspect",
   "crate-lib:vellum_record",
   "engine/crates/vellum_card/**",
+  "engine/crates/vellum_card_mutants/**",
   "engine/crates/vellum_card_text/**",
   "engine/crates/vellum_card_build/**",
   "engine/crates/vellum_card_names/**",
@@ -2279,6 +2280,7 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.client_start
 inputs = [
   "crate:vellum_client",
   "engine/crates/vellum_card/**",
+  "engine/crates/vellum_card_mutants/**",
   "engine/crates/vellum_card_text/**",
   "engine/crates/vellum_card_build/**",
   "engine/crates/vellum_card_names/**",

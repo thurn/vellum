@@ -8009,6 +8009,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "vellum_card_mutants"
+version = "0.1.0"
+dependencies = [
+ "vellum_card",
+ "vellum_kernel",
+ "vellum_workspace_hack",
+]
+
+[[package]]
 name = "vellum_card_names"
 version = "0.1.0"
 dependencies = [
@@ -8108,6 +8117,7 @@ dependencies = [
  "sha2",
  "vellum_card",
  "vellum_card_build",
+ "vellum_card_mutants",
  "vellum_card_names",
  "vellum_card_shared",
  "vellum_card_text",

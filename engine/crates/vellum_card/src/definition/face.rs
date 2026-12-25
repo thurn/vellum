@@ -4,7 +4,7 @@
 use crate::ability::{Ability, AbilityKind};
 use crate::characteristics::{Colors, Keywords, Subtypes, Supertypes, Types};
 use crate::cost::{CastingOption, Castings, CostPart, KeyedGrants};
-use crate::definition::{CardDef, FaceIx, Shape, card};
+use crate::definition::{CardDef, FaceIx, Shape};
 use crate::effect::{Condition, CopyException};
 use crate::index::{AbilityIx, GrantIx};
 use crate::mana::ManaCost;
@@ -568,15 +568,25 @@ impl Face {
     /// .card()`, where the face starts from a card of one face, which its generated
     /// characteristics name. A card with a different shape is built with [`card_with_shape`](crate::card_with_shape).
     ///
+    /// It does not run [`CardDef::check`]: in a `static` the compiler would interpret the whole
+    /// check for each card in every build, which was a quarter of the time a set crate took to
+    /// compile. Clippy checks each card of a set crate instead, in a constant that
+    /// `vellum_card_build` generates, and a test of `vellum_cards` checks every card and token.
+    ///
     /// # Panics
     ///
-    /// As the definition compiles, when the face has no name, or [`card`] refuses it.
+    /// As the definition compiles, when the face has no name.
     pub const fn card(&'static self) -> CardDef {
         assert!(
             !self.name.is_empty(),
             "a face with no name makes no card: use `card_with_shape` for a multi-face card"
         );
-        card(self.name, std::slice::from_ref(self))
+        CardDef {
+            name: self.name,
+            shape: Shape::Single,
+            faces: std::slice::from_ref(self),
+            tokens: &[],
+        }
     }
 
     #[must_use]

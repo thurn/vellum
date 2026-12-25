@@ -1,6 +1,11 @@
 //! Mutants: a card's definition with one node
 //! replaced by a neighbouring value.
 //!
+//! `vellum_cards::mutation` plays a card's scenarios with each mutant in place of the card. This
+//! crate only makes them, which takes a small part of that time, and it is a third of the
+//! machine code that `vellum_cards` had. So it is compiled without optimization, and not again
+//! for that crate's unit tests, which hold the tests of this one.
+//!
 //! The neighbours of a node are the values a card writer could plausibly have written in its
 //! place: another variant of an enum field (`Regeneration`, a `Players` value, a destination
 //! zone, an owner for a controller), an amount one higher or one lower, an optional target
@@ -40,14 +45,12 @@ mod roles;
 mod shared_names;
 mod swapped;
 mod targets;
-#[cfg(test)]
-mod tests;
 
 use abilities::{ability_neighbours, placed, preserve};
 use swapped::swapped;
 
 /// A card's definition with one node replaced.
-pub(super) struct Mutant {
+pub struct Mutant {
     /// Where the node is: "ability 0, step 1", "ability 2, target 0".
     pub node: String,
     /// What replaced it: "drop step 1", "`Regeneration::Allowed`".
@@ -57,11 +60,11 @@ pub(super) struct Mutant {
 }
 
 /// One node whose neighbours the mutation code asked for.
-struct Site {
+pub struct Site {
     /// Where the node is, as a [`Mutant::node`] says it.
-    node: String,
+    pub node: String,
     /// The node's vocabulary type and variant ([`what`]).
-    what: String,
+    pub what: String,
     found: roles::Coverage,
 }
 
@@ -80,7 +83,7 @@ fn recording() -> bool {
 }
 
 /// Records that the mutation code asked for the neighbours of one node, and how many it got.
-pub(super) fn site<T>(node: &str, what: &str, found: Neighbours<T>) -> Neighbours<T> {
+pub(crate) fn site<T>(node: &str, what: &str, found: Neighbours<T>) -> Neighbours<T> {
     record(node, || what.to_owned(), found.len());
     found
 }
@@ -111,12 +114,12 @@ fn what<V: Debug>(ty: &str, value: &V) -> String {
 }
 
 /// The current node path set by [`at`].
-pub(super) fn current_node() -> String {
+pub(crate) fn current_node() -> String {
     HERE.with_borrow(Clone::clone)
 }
 
 /// [`site`] for `value`, of the vocabulary type `ty`, at the node [`at`] names.
-pub(super) fn here<T, V: Debug>(ty: &str, value: &V, found: Neighbours<T>) -> Neighbours<T> {
+pub(crate) fn here<T, V: Debug>(ty: &str, value: &V, found: Neighbours<T>) -> Neighbours<T> {
     if !recording() {
         return found;
     }
@@ -126,14 +129,14 @@ pub(super) fn here<T, V: Debug>(ty: &str, value: &V, found: Neighbours<T>) -> Ne
 
 /// Records `value`, of the vocabulary type `ty`, at the node [`at`] names, with `found`
 /// neighbours.
-pub(super) fn noted<V: Debug>(ty: &str, value: &V, found: usize) {
+pub(crate) fn noted<V: Debug>(ty: &str, value: &V, found: usize) {
     if recording() {
         HERE.with_borrow(|node| record(node, || what(ty, value), found));
     }
 }
 
 /// Runs `f` with `node` as the node [`here`] records at.
-pub(super) fn at<R>(node: &str, f: impl FnOnce() -> R) -> R {
+pub(crate) fn at<R>(node: &str, f: impl FnOnce() -> R) -> R {
     if !recording() {
         return f();
     }
@@ -209,8 +212,9 @@ fn within<R>(prefix: &str, f: impl FnOnce() -> R) -> R {
 }
 
 /// Each `what` that has no neighbour any two-player game can tell from the card, with the
-/// reason, as [`super::EQUIVALENT`] gives its reasons. [`unmutated`] leaves these out.
-pub(super) const NO_NEIGHBOUR: &[(&str, &str)] = &[];
+/// reason, as `EQUIVALENT` in `vellum_cards::mutation` gives its
+/// reasons. [`unmutated`] leaves these out.
+pub(crate) const NO_NEIGHBOUR: &[(&str, &str)] = &[];
 
 /// The kinds of node a walk meets ([`Node`]), each with the type name its sites record.
 const WALKED: [(&str, &str); 6] = [
@@ -225,17 +229,17 @@ const WALKED: [(&str, &str); 6] = [
 /// Each node of `def` that no mutant changes: `"<node>: <what>"` for each site that got no
 /// neighbour and is not in [`NO_NEIGHBOUR`], then `"unvisited: <kind> x<n>"` for each kind of
 /// which the walk of `def` and its tokens meets `n` more nodes than the mutation code recorded.
-pub(super) fn unmutated(def: &'static CardDef) -> Vec<String> {
+pub fn unmutated(def: &'static CardDef) -> Vec<String> {
     unmutated_except(def, NO_NEIGHBOUR)
 }
 
 /// [`unmutated`], leaving out each `what` that `no_neighbour` lists.
-fn unmutated_except(def: &'static CardDef, no_neighbour: &[(&str, &str)]) -> Vec<String> {
+pub fn unmutated_except(def: &'static CardDef, no_neighbour: &[(&str, &str)]) -> Vec<String> {
     lines(def, &sites(def), no_neighbour)
 }
 
 /// [`unmutated_except`]'s lines for `def`, given the sites recorded while its mutants were made.
-fn lines(def: &'static CardDef, sites: &[Site], no_neighbour: &[(&str, &str)]) -> Vec<String> {
+pub fn lines(def: &'static CardDef, sites: &[Site], no_neighbour: &[(&str, &str)]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for site in sites {
         let line = format!("{}: {}", site.node, site.what);
@@ -277,7 +281,7 @@ fn lines(def: &'static CardDef, sites: &[Site], no_neighbour: &[(&str, &str)]) -
 /// The filters that the mutation code puts in place of `filter`, which reads permanents on the
 /// battlefield. A generated position for a filter starts with a permanent that tells it from
 /// each of these (`derive::witness::standing`).
-pub(crate) fn battlefield_filters(filter: vellum_card::Filter) -> Vec<vellum_card::Filter> {
+pub fn battlefield_filters(filter: vellum_card::Filter) -> Vec<vellum_card::Filter> {
     targets::filters_in(filter, targets::Scope::Battlefield)
         .into_iter()
         .map(|(_, neighbour)| neighbour)
@@ -285,7 +289,7 @@ pub(crate) fn battlefield_filters(filter: vellum_card::Filter) -> Vec<vellum_car
 }
 
 /// The sites recorded while the mutants of `def` are made.
-fn sites(def: &'static CardDef) -> Vec<Site> {
+pub fn sites(def: &'static CardDef) -> Vec<Site> {
     struct Stop;
     impl Drop for Stop {
         fn drop(&mut self) {
@@ -313,7 +317,7 @@ fn leak_slice<T>(values: Vec<T>) -> &'static [T] {
 type Neighbours<T> = Vec<(String, T)>;
 
 /// Every mutant of `def`, including single changes to the tokens and emblems it makes.
-pub(super) fn mutants(def: &'static CardDef) -> Vec<Mutant> {
+pub fn mutants(def: &'static CardDef) -> Vec<Mutant> {
     let mut out = own_mutants(def);
     for (k, &token) in def.tokens.iter().enumerate() {
         let made = within(&format!("{}: ", token.name), || own_mutants(token));
@@ -333,7 +337,7 @@ pub(super) fn mutants(def: &'static CardDef) -> Vec<Mutant> {
 /// `def` with its `k`th token or emblem replaced by `made`: in [`CardDef::tokens`], so a game's
 /// table holds it, and in every instruction that creates the old one, which names it by
 /// pointer ([`Effect::CreateTokens`], [`Effect::GetEmblem`]).
-pub(super) fn making(def: &'static CardDef, k: usize, made: &'static CardDef) -> &'static CardDef {
+pub fn making(def: &'static CardDef, k: usize, made: &'static CardDef) -> &'static CardDef {
     let old = def.tokens[k];
     let mut tokens = def.tokens.to_vec();
     tokens[k] = made;
@@ -600,7 +604,7 @@ fn reads_link(def: &CardDef) -> bool {
             .any(|spec| spec.with_this && spec.kind != vellum_card::TargetKind::ExiledCard)
 }
 
-fn with_face(def: &CardDef, index: usize, face: Face) -> &'static CardDef {
+pub fn with_face(def: &CardDef, index: usize, face: Face) -> &'static CardDef {
     let mut faces: Vec<Face> = def
         .faces
         .iter()
@@ -647,13 +651,13 @@ macro_rules! mutation_kinds {
     ($($kind:ident),+ $(,)?) => {
         /// The field or instruction operation that changed.
         #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
-        pub(super) enum Kind {
+        pub enum Kind {
             $($kind),+
         }
 
         impl Kind {
-            #[cfg(test)]
-            pub(super) const ALL: &'static [Self] = &[$(Self::$kind),+];
+            /// Every kind.
+            pub const ALL: &'static [Self] = &[$(Self::$kind),+];
         }
     };
 }

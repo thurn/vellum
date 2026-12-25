@@ -5,7 +5,7 @@
 //! is empty or only keyword abilities the engine has. The engine's keywords are the
 //! constants of `Keywords` in `vellum_card`'s `characteristics.rs`, read from that source, so the
 //! rule follows the list as cards add keywords and no second list is kept. Its definition is
-//! its `printed::` face with those keywords and nothing else, which the set crate's build
+//! its `Printed::` face with those keywords and nothing else, which the set crate's build
 //! script writes ([`crate::set_crate_source`]).
 //!
 //! A card with a file is not generated: the file replaces the definition the store would give.
@@ -241,11 +241,11 @@ pub fn complete_from_store<'k>(record: &Record, keywords: &'k Keywords) -> Optio
     Some(found)
 }
 
-/// The face source of a card complete from the store: its `printed::` constant with its
-/// keywords and abilities.
+/// The face source of a card complete from the store: its `Printed::` constant, spelled `camel`,
+/// with its keywords and abilities.
 #[must_use]
-pub fn face_source(spelled: &str, completed: &Completed) -> String {
-    let mut out = format!("printed::{spelled}");
+pub fn face_source(camel: &str, completed: &Completed) -> String {
+    let mut out = format!("Printed::{camel}");
     let mut flags = completed
         .keywords
         .iter()

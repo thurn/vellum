@@ -139,6 +139,7 @@ CARD_READERS = (
 SCALE_INPUTS = [
     "engine/cards",
     "engine/crates/vellum_card",
+    "engine/crates/vellum_card_mutants",
     "engine/crates/vellum_card_text",
     "engine/crates/vellum_card_build",
     "engine/crates/vellum_card_store",

@@ -4,8 +4,12 @@
 //! Every type of the vocabulary is plain data, so a card file can write an effect that names
 //! a target its ability does not have, or asks whether a cost was paid that its face does not
 //! offer. The interpreter would do nothing with it, silently, or fail when the card is first
-//! played. [`CardDef::check`] walks a definition for each such mistake ([`Malformed`]), and
-//! [`card`](crate::card) runs it, so in a card's `static` one is a compile error in its file.
+//! played. [`CardDef::check`] walks a definition for each such mistake ([`Malformed`]).
+//! [`card`](crate::card) and [`card_with_shape`](crate::card_with_shape) run it, so in a `static`
+//! one is a compile error. [`Face::card`] does not, because interpreting the check for every card
+//! made each build slower: Clippy runs it for each card of a set crate
+//! ([`CardDef::assert_well_formed`]), and a test of `vellum_cards` runs it for every card and
+//! token.
 //!
 //! The check walks a definition on its own instead of through [`CardDef::walk`], whose
 //! visitor is a closure that a `const fn` cannot call. Both read an instruction's

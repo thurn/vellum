@@ -4,6 +4,7 @@
 //!
 //! For the card, the check asserts that:
 //!
+//! - its definition and its tokens' pass the definition check ([`derive::malformed`]);
 //! - its hand-written scenarios and the rules library's for it, and the rules library's listed
 //!   under the name of something it creates that has no card file, such as a Treasure, pass in
 //!   the strict runner under each numbering of the decks' slots, and play out the same under
@@ -94,6 +95,7 @@ pub fn check_with(
 ) -> Findings {
     let mut failures = Vec::new();
     let generated = if derive::has_custom_body(def) {
+        failures.extend(derive::malformed(def));
         Vec::new()
     } else {
         let made = derive::for_card(def);

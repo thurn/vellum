@@ -393,9 +393,11 @@ fn a_new_file_is_listed_with_no_other_edit() {
         "#[path = \"../crate/apc\"]\npub mod apc {",
         "    pub mod island;",
         "    &apc::fire_ice::CARD,\n    &lea::island::CARD,\n    &lea::plains::CARD,",
-        "    (names::FIRE_ICE, &[]),",
-        "    (names::ISLAND, lea::island::scenarios::SCENARIOS),",
+        "#[cfg(clippy)]\nconst _: () = lea::island::CARD.assert_well_formed();",
+        "    (\"Fire // Ice\", &[]),",
+        "    (\"Island\", lea::island::scenarios::SCENARIOS),",
         "    pub const FIRE_ICE: &str = \"Fire // Ice\";",
+        "    pub const FireIce: &str = \"Fire // Ice\";",
     ] {
         assert!(after.contains(line), "no {line:?} in:\n{after}");
     }
@@ -409,8 +411,6 @@ fn a_new_file_is_listed_with_no_other_edit() {
     let tables = registry_source(&scratch.0);
     assert!(tables.contains("    &cards_1993::CARDS,\n"), "{tables}");
     assert!(tables.contains("    &cards_1993::SCENARIOS,\n"), "{tables}");
-    let own = after.split("pub mod names").next().unwrap();
-    assert!(own.contains("pub const FIRE_ICE: &str = "), "{after}");
 }
 
 /// `vellum_card_names` names every card of the store, whether or not it has a file, so that no card file is one of its inputs.

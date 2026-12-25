@@ -171,7 +171,7 @@ impl<'a> Printed<'a> {
         for (name, source) in faces(record, self.subtypes)? {
             let spelled = constant(&name)?;
             if self.faces.iter().any(|(c, _, _)| *c == spelled) {
-                return Err(format!("two faces of this crate give printed::{spelled}"));
+                return Err(format!("two faces of this crate give Printed::{spelled}"));
             }
             self.faces.push((spelled, camel(&name)?, source));
         }
@@ -188,7 +188,7 @@ impl<'a> Printed<'a> {
         if let Some(call) = typed_characteristic(text) {
             return Err(format!(
                 "{}: a printed characteristic is typed by hand ({call}...): the face starts \
-                 from its `printed::` constant, which the card store generates",
+                 from its `Printed::` constant, which the card store generates",
                 path.display()
             ));
         }
@@ -221,17 +221,11 @@ impl<'a> Printed<'a> {
     /// The `printed` module.
     fn source(&self) -> Result<String, String> {
         let mut out = String::from(
-            "/// The printed characteristics of this crate's cards' faces and of the tokens its \
-             files\n/// define, generated from the card store: where each face starts.\n\
+            "/// The printed characteristics of the tokens this crate's files define, generated \
+             from the\n/// card store: where each token's face starts. A card's faces are \
+             [`Printed`]'s.\n\
              pub mod printed {\n",
         );
-        for (spelled, _, source) in &self.faces {
-            writeln!(
-                out,
-                "    pub const {spelled}: vellum_card::Face = {source};"
-            )
-            .unwrap();
-        }
         out.push_str("    pub mod token {\n");
         let (mut tokens, mut backs) = (Vec::new(), Vec::new());
         let mut written: Vec<String> = Vec::new();
@@ -262,10 +256,11 @@ impl<'a> Printed<'a> {
             written.push(spelled);
         }
         out.push_str("    }\n}\n\n");
+        // A face has one constant: the compiler evaluates each it is given, used or not.
         let faces: Vec<(String, String)> = self
             .faces
             .iter()
-            .map(|(spelled, camel, _)| (camel.clone(), format!("printed::{spelled}")))
+            .map(|(_, camel, source)| (camel.clone(), source.clone()))
             .collect();
         out.push_str(&associated_source(
             "/// Each face's printed characteristics, as `Printed::CardName`: where a\n\
@@ -358,20 +353,18 @@ fn set_crate_source_for_files(
 ) -> Result<String, String> {
     let store = printed.store;
     printed.group(group.sets)?;
-    // This crate's own cards' names, and the other cards' names its files use.
-    let mut constants = BTreeMap::new();
+    // The names its files read from the `names` module.
     let mut used_names = BTreeMap::new();
     let mut tree = String::new();
     let mut cards = String::new();
     let mut scenarios = String::new();
     let mut open: Option<&str> = None;
     let mut written = Vec::new();
-    // The `Card` constants: the files' own cards, then every other card they name.
-    let mut card_names: Vec<(String, String)> = Vec::new();
+    // The `Card` constants: the files' own cards and every other card they name.
+    let mut card_names = BTreeMap::new();
     for file in files {
         let name = store.in_set(&file.set, &file.module)?;
         written.push(name);
-        let own = constant(name)?;
         let text = std::fs::read_to_string(&file.path)
             .map_err(|e| format!("{}: {e}", file.path.display()))?;
         let record = store.card(name)?;
@@ -389,10 +382,7 @@ fn set_crate_source_for_files(
             let spelled =
                 constant_of_used(used, "Card::", |c| store.by_constant(c).map(str::to_string))
                     .map_err(|e| format!("{}: {e}", file.path.display()))?;
-            if let std::collections::btree_map::Entry::Vacant(entry) = used_names.entry(spelled) {
-                let named = store.by_constant(entry.key())?;
-                entry.insert(named.to_string());
-            }
+            card_names.insert(camel(store.by_constant(&spelled)?)?, spelled);
         }
         if open != Some(&file.set) {
             if open.is_some() {
@@ -411,21 +401,17 @@ fn set_crate_source_for_files(
         } else {
             "&[]".to_owned()
         };
-        writeln!(scenarios, "    (names::{own}, {cases}),").unwrap();
-        card_names.push((camel(name)?, format!("names::{own}")));
-        constants.insert(own, name.to_string());
+        writeln!(scenarios, "    ({name:?}, {cases}),").unwrap();
+        card_names.insert(camel(name)?, constant(name)?);
     }
     if open.is_some() {
         tree.push_str("}\n");
     }
-    let (from_store, store_cards) = store_cards(group, &written, &mut constants, printed)?;
-    for (spelled, name) in &used_names {
-        let value = format!("names::{spelled}");
-        if !card_names.iter().any(|(_, v)| *v == value) {
-            card_names.push((camel(name)?, value));
-        }
-    }
-    used_names.retain(|constant, _| !constants.contains_key(constant));
+    let (from_store, store_cards) = store_cards(group, &written, printed)?;
+    let card_names: Vec<(String, String)> = card_names
+        .into_iter()
+        .map(|(camel, spelled)| Ok((camel, format!("{:?}", store.by_constant(&spelled)?))))
+        .collect::<Result<_, String>>()?;
     let card_type = associated_source(
         "/// The card names this crate's files use, as `Card::CardName`: its own cards' and\n\
          /// the other cards' its files name.",
@@ -443,38 +429,51 @@ fn set_crate_source_for_files(
          pub use vellum_card::prelude::*;\n    \
          #[cfg(feature = \"scenarios\")]\n    \
          pub use vellum_scenario_types::prelude::*;\n}}\n\n\
-         /// The names of this crate's cards: those with a file and those complete from the card\n\
-         /// store. Each card is first printed in one set, so no two set crates share a name, and\n\
-         /// the registry re-exports every set crate's as `vellum_cards::names`.\n\
-         pub mod own_names {{\n{}}}\n\n\
-         /// The names this crate's files use: its own cards' and the other cards' they name.\n\
-         pub mod names {{\n    pub use super::own_names::*;\n{}}}\n\n\
+         /// The card names this crate's files read from this module instead of from `Card`.\n\
+         pub mod names {{\n{}}}\n\n\
          {card_type}\n\
          {}\n\
          {tree}\n\
          /// This crate's cards, by set and file.\n\
          pub static CARDS: [&vellum_card::CardDef; {count}] = [\n{cards}];\n\n\
+         // The definition check of each card, which only Clippy compiles: it takes a quarter\n\
+         // of a build's time, and a build finds nothing that Clippy does not.\n\
+         {}\n\
          /// Each card's scenarios, by its name, in the order of `CARDS`.\n\
          #[cfg(feature = \"scenarios\")]\n\
          pub static SCENARIOS: [(&str, &[vellum_scenario_types::Scenario]); {count}] = [\n{scenarios}];\n\n\
          {from_store}\
          /// The cards of this crate's sets complete from the card store, which have no file.\n\
          pub static STORE_CARDS: [&vellum_card::CardDef; {store_count}] = [\n{store_cards}];\n",
-        constants_source(&constants, "    "),
         constants_source(&used_names, "    "),
         printed.source()?,
+        definition_checks(&cards),
         count = files.len(),
         store_count = store_cards.lines().count(),
     ))
 }
 
+/// The definition check of the card in the static `card`, a constant that only Clippy compiles.
+fn definition_check(card: &str) -> String {
+    format!("#[cfg(clippy)]\nconst _: () = {card}.assert_well_formed();")
+}
+
+/// The definition check of each entry of `table`, the lines of a set crate's `CARDS`.
+fn definition_checks(table: &str) -> String {
+    let cards = table
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix('&'));
+    cards
+        .map(|card| definition_check(card.trim_end_matches(',')) + "\n")
+        .collect()
+}
+
 /// The `store` module of a set crate and the entries of its `STORE_CARDS`: a definition for
 /// each card of `group`'s sets complete from the store that is not among `written`, the cards
-/// with files. Adds each card's name to `constants` and its face to `printed`.
+/// with files. Adds each card's face to `printed`.
 fn store_cards(
     group: &Group,
     written: &[&str],
-    constants: &mut BTreeMap<String, String>,
     printed: &mut Printed,
 ) -> Result<(String, String), String> {
     let store = printed.store;
@@ -492,11 +491,11 @@ fn store_cards(
         };
         let own = constant(name)?;
         printed.card(&record)?;
-        constants.insert(own.clone(), name.to_string());
-        let face = complete::face_source(&own, &keywords);
+        let face = complete::face_source(&camel(name)?, &keywords);
         writeln!(
             statics,
-            "    pub static {own}: vellum_card::CardDef = vellum_card::card(names::{own}, &[{face}]);"
+            "    pub static {own}: vellum_card::CardDef = {face}.card();\n{}",
+            definition_check(&own)
         )
         .unwrap();
         writeln!(table, "    &store::{own},").unwrap();
@@ -507,7 +506,7 @@ fn store_cards(
     let module = format!(
         "/// The definitions of the cards of this crate's sets complete from the card store: each\n\
          /// its printed face with its keywords (`vellum_card_build`'s `complete`).\n\
-         pub mod store {{\n    use super::{{names, printed}};\n\n{statics}}}\n\n"
+         pub mod store {{\n    use super::Printed;\n\n{statics}}}\n\n"
     );
     Ok((module, table))
 }

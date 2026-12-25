@@ -5,7 +5,7 @@
 //! once said "can't be regenerated" with no regeneration shield anywhere in its scenarios, so a
 //! plain destroy would have passed every check. Each card file's check
 //! ([`crate::card_check`]) builds each mutant of the card
-//! ([`neighbours`]), plays the card's scenarios with the mutant in place of the card (those in
+//! (`vellum_card_mutants`), plays the card's scenarios with the mutant in place of the card (those in
 //! its file, the rules library's for it and its generated ones) in Vellum alone, and calls the
 //! mutant killed when a scenario fails or gameplay differs at a scripted position. A mutant that
 //! survives is a clause no scenario tells from its neighbour.
@@ -35,14 +35,21 @@ mod coverage;
 mod coverage_sequences;
 mod equivalent;
 mod exported;
-mod neighbours;
+/// The mutants of a definition, from `vellum_card_mutants`, and that crate's tests, which need
+/// real cards.
+mod neighbours {
+    pub(super) use vellum_card_mutants::*;
+
+    #[cfg(test)]
+    mod tests;
+}
 mod witnesses;
 
 pub use equivalent::EQUIVALENT;
 pub use exported::{witnesses, witnesses_among};
 
-pub(crate) use neighbours::battlefield_filters;
 use neighbours::mutants;
+pub(crate) use vellum_card_mutants::battlefield_filters;
 
 /// Mutants of cards with no hand-written scenarios that their generated scenarios kill only at
 /// scripted positions, which the oracles (`XMage` and Forge) never compare: the card, "node:

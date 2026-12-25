@@ -391,6 +391,25 @@ pub const fn card_with_shape(name: &'static str, shape: Shape, faces: &'static [
 }
 
 impl CardDef {
+    /// Fails to compile, in a constant, if [`CardDef::check`] rejects the card or one of the
+    /// tokens and emblems it lists: what `vellum_card_build` writes for each card of a set crate.
+    ///
+    /// # Panics
+    ///
+    /// With what is wrong with the definition.
+    pub const fn assert_well_formed(&self) {
+        if let Err(malformed) = self.check() {
+            panic!("{}", malformed.says());
+        }
+        let mut i = 0;
+        while i < self.tokens.len() {
+            if let Err(malformed) = self.tokens[i].check() {
+                panic!("{}", malformed.says());
+            }
+            i += 1;
+        }
+    }
+
     /// The tokens and emblems the card can create ([`CardDef::tokens`]).
     #[must_use]
     pub const fn creating(self, tokens: &'static [&'static CardDef]) -> CardDef {

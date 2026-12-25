@@ -69,8 +69,8 @@ fn keywords_with_abilities_and_bushido_are_complete() {
     let completed = complete_from_store(&cavalry, &engine).unwrap();
     assert_eq!(completed.keywords, vec!["FLANKING"]);
     assert_eq!(
-        face_source("BENALISH_CAVALRY", &completed),
-        "printed::BENALISH_CAVALRY.keywords(vellum_card::Keywords::FLANKING)\
+        face_source("BenalishCavalry", &completed),
+        "Printed::BenalishCavalry.keywords(vellum_card::Keywords::FLANKING)\
          .abilities(&[vellum_card::Ability::flanking()])"
     );
     let samurai = card(
@@ -81,8 +81,8 @@ fn keywords_with_abilities_and_bushido_are_complete() {
     );
     let completed = complete_from_store(&samurai, &engine).unwrap();
     assert_eq!(
-        face_source("SAMURAI", &completed),
-        "printed::SAMURAI.keywords(vellum_card::Keywords::FLYING)\
+        face_source("Samurai", &completed),
+        "Printed::Samurai.keywords(vellum_card::Keywords::FLYING)\
          .abilities(&[vellum_card::Ability::bushido(2)])"
     );
     let pest = card(
@@ -93,8 +93,8 @@ fn keywords_with_abilities_and_bushido_are_complete() {
     );
     let completed = complete_from_store(&pest, &engine).unwrap();
     assert_eq!(
-        face_source("PEST", &completed),
-        "printed::PEST.abilities(&[vellum_card::Ability::battle_cry(), \
+        face_source("Pest", &completed),
+        "Printed::Pest.abilities(&[vellum_card::Ability::battle_cry(), \
          vellum_card::Ability::exalted()])"
     );
     for text in ["Bushido 0", "Bushido 16", "Bushido X"] {
@@ -253,8 +253,7 @@ fn a_set_crate_defines_its_complete_cards_without_files() {
     let scratch = Scratch::new("complete");
     scratch.write(
         "lea/elk.rs",
-        "use crate::{names, printed};\npub static CARD: vellum_card::CardDef = \
-         vellum_card::card(names::ELK, &[printed::ELK]);\n",
+        "use crate::Printed;\npub static CARD: vellum_card::CardDef = Printed::Elk.card();\n",
     );
     let sets = vec!["lea".to_string()];
     let k = keywords();
@@ -266,11 +265,10 @@ fn a_set_crate_defines_its_complete_cards_without_files() {
     let source =
         set_crate_source(&scratch.0, "..", &group, &mut Printed::new(&store, &named)).unwrap();
     assert!(source.contains(
-        "pub static BEAR: vellum_card::CardDef = vellum_card::card(names::BEAR, &[printed::BEAR]);"
+        "pub static BEAR: vellum_card::CardDef = Printed::Bear.card();\n\
+         #[cfg(clippy)]\nconst _: () = BEAR.assert_well_formed();"
     ));
-    assert!(source.contains(
-        "vellum_card::card(names::DRAKE, &[printed::DRAKE.keywords(vellum_card::Keywords::FLYING)])"
-    ));
+    assert!(source.contains("Printed::Drake.keywords(vellum_card::Keywords::FLYING).card()"));
     assert!(source.contains("    &store::BEAR,\n    &store::DRAKE,\n];"));
     assert!(!source.contains("store::ELK"), "the file defines Elk");
     assert!(!source.contains("OTHER"), "Other is of another group");

@@ -132,11 +132,11 @@ fn every_card_file_is_in_the_table_under_its_own_name() {
     }
 }
 
-/// The definition check, for the cards whose files write `CardDef` literals: one built with
-/// `vellum_card::card` was checked as it compiled.
+/// The definition check of every card: a build does not run it, because the compiler would
+/// interpret it for each card (`vellum_card`'s `Face::card`).
 #[test]
 fn every_card_and_token_is_well_formed() {
-    for &card in CARDS.cards() {
+    for &card in CARDS.cards().iter().chain(CARDS.from_store()) {
         for def in std::iter::once(card).chain(card.tokens.iter().copied()) {
             assert_eq!(def.check(), Ok(()), "{}", def.name);
         }
