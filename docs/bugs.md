@@ -7399,3 +7399,13 @@ was not found and fixed in the same session. Newest first.
   `creatures_convoke_only_their_colors_though_any_mana_pays` and the three tests
   after it in `engine/crates/vellum_rules_tests/tests/all/any_type_mana.rs`, and
   a scenario of Venerated Loxodon that Forge plays too.
+
+- A card that flips a coin could carry out both results of one flip: Puppet's
+  Verdict, won with no creature of power 2 or less, went on to destroy the
+  creatures with power 3 or greater. "If you win the flip" reads the outcome of
+  the instruction before it, and Puppet's Verdict, Winter Sky, Frenetic Efreet
+  and Viashino Sandswimmer asked "if you lose the flip" after the won result's
+  instruction. Each now writes the two results as the two arms of one `if_else`.
+  Guard: the definition check refuses a question about a flip after any other
+  instruction (`Malformed::StaleFlip` in
+  `engine/crates/vellum_card/src/check/coin_flips.rs`).

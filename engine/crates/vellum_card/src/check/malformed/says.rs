@@ -163,6 +163,9 @@ impl Malformed {
             Malformed::LastKnown => {
                 "a condition or amount reads an object that an earlier instruction of the same effect moved: read it before the move, or read it of a target or `Objects::Those`, whose controller and numbers are kept"
             }
+            Malformed::StaleFlip => {
+                "\"If you win the flip\" and \"if you lose the flip\" read the outcome of the instruction before, so ask right after `flip_coin`, and write both results as one `if_else(if_you_win_the_flip(), &won, &lost)`"
+            }
             Malformed::Delayed => {
                 "`Effect::Delay` or `Effect::ExtraTurn` must name, by index, one of the face's own abilities whose trigger is delayed (`Trigger::next()`; for an extra turn, a step trigger of that turn), and a delay carries one object, not a set such as `Objects::All`. `Effect::Reflexive`, and `Rider::Triggers` or `Rider::WheneverCast` of a face's own mana ability, must name one whose trigger is `Trigger::REFLEXIVE`, which `Effect::Delay` may name only for a carried object this turn. `Effect::GrantTrigger` must name one whose trigger states a duration (`Trigger::until`), which no `Effect::Delay` may name"
             }

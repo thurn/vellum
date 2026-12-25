@@ -29,6 +29,7 @@ use crate::target::TargetKind;
 mod anchors;
 mod casting;
 mod choices;
+mod coin_flips;
 mod costs;
 mod scope;
 mod search;
@@ -187,7 +188,10 @@ const fn check_abilities(
             },
             moved: Moved::NONE,
         };
-        if let Err(malformed) = both(scope.ability(), distinct::ability(&abilities[i])) {
+        if let Err(malformed) = both(
+            both(scope.ability(), coin_flips::ability(&abilities[i])),
+            distinct::ability(&abilities[i]),
+        ) {
             return Err(malformed);
         }
         // An equip ability names at most one quality its line can say (see CR 702.6c).

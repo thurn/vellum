@@ -133,6 +133,9 @@ pub enum Malformed {
     /// [`crate::Trigger::REFLEXIVE`], or a [`crate::Rider::Triggers`] or
     /// [`crate::Rider::WheneverCast`] that names one.
     Delayed,
+    /// [`crate::Condition::WonFlip`], or its negation, asked after an instruction other than
+    /// the flip: it would read what that instruction did.
+    StaleFlip,
     /// [`Objects::Granter`] in an ability that is not activated, or beside what its cost took
     /// ([`Objects::Paid`]): the engine keeps one object as an ability is activated.
     Granter,

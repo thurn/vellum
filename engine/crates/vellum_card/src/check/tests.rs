@@ -881,3 +881,34 @@ fn a_choice_not_to_untap_is_of_the_permanent_itself() {
     assert_eq!(checked_rule(&OF_ARTIFACTS), Err(Malformed::Rules));
     assert_eq!(checked_rule(&MAY_BLOCK), Err(Malformed::Rules));
 }
+
+/// A second result asked after the first's instruction would read what that instruction did.
+#[test]
+fn a_flip_asked_about_after_another_instruction_is_refused() {
+    use crate::effect::build::{
+        flip_coin, if_else, if_you_lose_the_flip, if_you_win_the_flip, reflexive,
+    };
+    const WON: Effect = if_then(if_you_win_the_flip(), &draw(you(), 1));
+    const LOST: Effect = if_then(if_you_lose_the_flip(), &draw(you(), 2));
+    const BOTH_ARMS: &[Ability] = &[Ability::spell().effect(&sequence(&[
+        flip_coin(you()),
+        if_else(if_you_win_the_flip(), &draw(you(), 1), &draw(you(), 2)),
+    ]))];
+    const TWO_SENTENCES: &[Ability] =
+        &[Ability::spell().effect(&sequence(&[flip_coin(you()), WON, LOST]))];
+    const AFTER_A_DRAW: &[Ability] =
+        &[Ability::spell().effect(&sequence(&[flip_coin(you()), draw(you(), 1), LOST]))];
+    // A reflexive ability does nothing itself, so the flip is still there for the second.
+    const TWO_REFLEXIVE: &[Ability] = &[
+        Ability::spell().effect(&sequence(&[
+            flip_coin(you()),
+            reflexive(if_you_win_the_flip(), 1),
+            reflexive(if_you_lose_the_flip(), 1),
+        ])),
+        Ability::triggered(&Trigger::REFLEXIVE).effect(&draw(you(), 1)),
+    ];
+    assert_eq!(checked(BOTH_ARMS), Ok(()));
+    assert_eq!(checked(TWO_SENTENCES), Err(Malformed::StaleFlip));
+    assert_eq!(checked(AFTER_A_DRAW), Err(Malformed::StaleFlip));
+    assert_eq!(checked(TWO_REFLEXIVE), Ok(()));
+}
