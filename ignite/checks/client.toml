@@ -820,7 +820,11 @@ dispatch_paths = [
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
 ]
-needs = ["python-env", "client-headless", "client-windows-build"]
+# `client-headless` holds the program that builds the recordings pack. `client-windows-build` is
+# not needed: `cargo test` compiles with `[profile.test]` of the root `Cargo.toml` and builds the
+# `vellum.exe` its tests start, so it reuses nothing of that product, which took 16 to 23 minutes
+# of a sweep's 90-minute turn on one core.
+needs = ["python-env", "client-headless"]
 list_needs = ["python-env"]
 # Each suite lists the crates and data it actually reads. These paths would otherwise enter
 # every suite's key through the build products, even for the standalone networking tests.

@@ -20,8 +20,8 @@ pub const TURN_S: f64 = 1800.0;
 /// stored, so the sweep stayed stalled and a day overdue. A turn this long lets a command that
 /// starts within its first 50 minutes run to its hang limit and store its verdicts.
 pub const STALLED_TURN_S: f64 = 3.0 * TURN_S;
-/// The most cores each command and build of a sweep past its repair deadline may use
-/// ([`Coverage::cores`]). On cygnus in December 2026 a `client-windows-test` sweep in a tree
+/// The most cores each command and build of a sweep may use when it is past its repair deadline
+/// or its latest attempt made no progress ([`Coverage::cores`]). On cygnus in December 2026 a `client-windows-test` sweep in a tree
 /// without earlier builds needed 87 minutes on one core before the fourth of its five suites
 /// ran its first test, so not even a [`STALLED_TURN_S`] turn finished that suite.
 pub const REPAIR_CORES: u32 = 4;
@@ -199,9 +199,17 @@ impl Coverage {
         self.overdue(now) >= REPAIR_AFTER_S
     }
     /// The most cores each command and build of an attempt that starts `now` on the tip reserve
-    /// may use: one, or [`REPAIR_CORES`] past the repair deadline.
+    /// may use: one, or [`REPAIR_CORES`] past the repair deadline or after an attempt that made no
+    /// progress. A command that does not finish on one core in the longest turn does not finish in
+    /// the next one either. On cygnus in December 2026 a `client-windows-test` sweep that had
+    /// passed three suites was still compiling the fourth on one core at the end of two
+    /// [`STALLED_TURN_S`] turns, and was a day overdue before it could use more.
     pub fn cores(&self, now: Timestamp) -> u32 {
-        if self.repair(now) { REPAIR_CORES } else { 1 }
+        if self.stalled || self.repair(now) {
+            REPAIR_CORES
+        } else {
+            1
+        }
     }
     /// Whether the sweep goes ahead of the host's other due sweeps: it is past its repair
     /// deadline, its latest attempt made progress and no check of it is known to fail. A repair
@@ -463,6 +471,29 @@ mod tests {
         assert!(!sweep.turn_over(at(TURN_S)));
         assert!(!sweep.turn_over(at(STALLED_TURN_S - 1.0)));
         assert!(sweep.turn_over(at(STALLED_TURN_S)));
+    }
+
+    /// A sweep that had passed three suites compiled the fourth on one core until its longest turn
+    /// ended, twice, and got more cores only once it was a day overdue.
+    #[test]
+    fn a_stalled_sweep_gets_more_cores_before_it_is_a_day_overdue() {
+        let schedule = Schedule {
+            family: "matrix".into(),
+            platform: Os::Linux,
+            host: Some("host".into()),
+            hours: 24,
+            cloud: false,
+            reserved: true,
+            cpu_minutes: None,
+        };
+        let mut sweep = Coverage::new(schedule, Timestamp::EPOCH);
+        let at = |seconds: f64| Timestamp::EPOCH.plus_seconds(seconds);
+        assert_eq!(sweep.cores(at(TURN_S)), 1);
+        sweep.stalled = true;
+        assert_eq!(sweep.cores(at(TURN_S)), REPAIR_CORES);
+        sweep.stalled = false;
+        assert_eq!(sweep.cores(at(REPAIR_AFTER_S - 1.0)), 1);
+        assert_eq!(sweep.cores(at(REPAIR_AFTER_S)), REPAIR_CORES);
     }
 
     /// A sweep that passed three of five suites was stopped seven minutes into the fourth, and

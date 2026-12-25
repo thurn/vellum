@@ -7126,8 +7126,9 @@ work.
   two days overdue, then waited behind all of them. A refused sweep asks again
   after a minute. If it is less than a day overdue and other sweeps are due, it
   waits five minutes, so that they ask first.
-- A sweep that starts a turn a day overdue may use up to four cores for each
-  build and command, where a sweep that is less late gets one. It takes what is
+- A sweep that starts a turn a day overdue, or whose last attempt passed no more
+  checks than before, may use up to four cores for each build and command. Any
+  other sweep gets one. It takes what is
   idle in the tip reserve at once, and waits for shared cores for the rest. In
   December 2026 a `client-windows-test` turn on cygnus started in a tree without
   earlier builds. On one core it spent 87 minutes before its fourth suite ran a
