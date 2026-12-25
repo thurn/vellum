@@ -579,6 +579,14 @@ pub enum Filter {
     ///
     /// [CR 702.168a]: https://yawgatog.com/resources/magic-rules/#R702168a
     HasDisguise,
+    /// Has disturb ([CR 702.146a]): "'Disturb [cost]' means 'You may cast this card transformed from
+    /// your graveyard by paying [cost] rather than its mana cost.'" It is read as
+    /// [`Filter::HasDisguise`] is. The back face of a card with disturb doesn't have it, so a
+    /// permanent that was cast for its disturb cost doesn't pass. Phantom Carriage's "card with
+    /// flashback or disturb" and Thraben Exorcism's "creature with disturb".
+    ///
+    /// [CR 702.146a]: https://yawgatog.com/resources/magic-rules/#R702146a
+    HasDisturb,
     /// Has unearth ([CR 702.84a]), as "If it has unearth" asks. It is read
     /// of the abilities the object has now: those of the face that is up which it has not lost, and
     /// those effects give it, a card in a graveyard included ([`crate::Modification::GrantToCards`]).
@@ -632,6 +640,15 @@ pub enum Filter {
     ///
     /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
     HasNonManaActivatedAbility,
+    /// Has a mana ability: "an artifact card with a mana ability". An activated mana ability counts
+    /// ([CR 605.1a]), a basic land type's among them, and so does a triggered one ([CR 605.1b]),
+    /// such as Mana Flare's. An effect that replaces the mana a permanent produces, as Mana
+    /// Reflection's does, is no mana ability. A permanent is read with what effects gave it and
+    /// took from it. The layers don't read it, so a static ability can't have it. Moonsilver Key.
+    ///
+    /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
+    /// [CR 605.1b]: https://yawgatog.com/resources/magic-rules/#R6051b
+    HasManaAbility,
     /// "Historic" ([CR 700.6]): "The term historic refers to an object that has the legendary
     /// supertype, the artifact card type, or the Saga subtype." It is read of a permanent, a
     /// spell or a card in any zone, as [`Filter::Types`] and [`Filter::Supertypes`] are, and an

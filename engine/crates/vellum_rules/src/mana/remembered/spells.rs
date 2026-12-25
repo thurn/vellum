@@ -89,6 +89,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasDisturb
         | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced
@@ -106,6 +107,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasManaAbility
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::InZone(_)) => rule_change::accepts_spelled(other, spell, spelled, 0),
@@ -121,6 +123,10 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
 /// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
 #[cold]
 #[inline(never)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match, a line per filter"
+)]
 pub(super) fn spell_has_chosen(
     t: &GameTable,
     filter: Filter,
@@ -209,6 +215,7 @@ pub(super) fn spell_has_chosen(
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasDisturb
         | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced
@@ -226,6 +233,7 @@ pub(super) fn spell_has_chosen(
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasManaAbility
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::InZone(_)) => rule_change::accepts_spelled(other, spell, spelled, 0),

@@ -146,6 +146,7 @@ impl Filter {
             | Filter::Supertypes(_)
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
+            | Filter::HasManaAbility
             | Filter::NoAbilities
             | Filter::Historic
             | Filter::Keywords(_)
@@ -210,6 +211,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasDisturb
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced
@@ -359,6 +361,10 @@ impl Filter {
 
     /// Whether this compares with the power of the object it is printed on
     /// ([`StatValue::SourcePower`]), itself or through a filter it is made of.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one exhaustive match, a line per filter"
+    )]
     pub const fn reads_source_power(&self) -> bool {
         match self {
             Filter::Stat { value, .. } => matches!(value, StatValue::SourcePower),
@@ -439,6 +445,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasDisturb
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced
@@ -455,6 +462,7 @@ impl Filter {
             | Filter::ColorCount(_)
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
+            | Filter::HasManaAbility
             | Filter::NoAbilities
             | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }

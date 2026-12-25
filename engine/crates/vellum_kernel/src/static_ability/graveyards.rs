@@ -282,6 +282,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasDisturb
         | Filter::HasUnearth
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
@@ -295,6 +296,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasManaAbility
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)

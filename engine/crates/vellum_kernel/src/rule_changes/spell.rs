@@ -225,6 +225,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasDisturb
         | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced
@@ -242,6 +243,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasManaAbility
         | Filter::NoAbilities
         | Filter::InZone(_) => of_a_spells_characteristics(filter),
     }
@@ -368,6 +370,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasDisturb
         | Filter::HasUnearth
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
@@ -381,6 +384,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasManaAbility
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)

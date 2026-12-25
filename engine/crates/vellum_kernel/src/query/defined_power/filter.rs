@@ -74,6 +74,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasDisturb
         | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced
@@ -89,6 +90,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasManaAbility
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)

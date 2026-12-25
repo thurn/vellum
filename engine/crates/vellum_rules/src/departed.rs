@@ -133,6 +133,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasDisturb
         | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced
@@ -148,6 +149,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasManaAbility
         | Filter::NoAbilities => filter.matches(s, t, slot, you, words),
     }
 }

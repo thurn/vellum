@@ -302,6 +302,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasDisturb
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced
@@ -320,6 +321,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
+            | Filter::HasManaAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::SameNameAs(_)

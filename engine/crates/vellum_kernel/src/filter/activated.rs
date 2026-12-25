@@ -1,4 +1,5 @@
-//! Whether an object has an activated ability
+//! Whether an object has a mana ability
+//! ([`Filter::HasManaAbility`](vellum_card::Filter::HasManaAbility)), an activated ability
 //! ([`Filter::HasActivatedAbility`](vellum_card::Filter::HasActivatedAbility)), one that is no
 //! mana ability
 //! ([`Filter::HasNonManaActivatedAbility`](vellum_card::Filter::HasNonManaActivatedAbility)), or
@@ -7,7 +8,7 @@
 //!
 //! Implements: none. Tells the abilities of an object apart by their kind (see CR 602.1).
 
-use vellum_card::{Ability, AbilityKind, Face, Words};
+use vellum_card::{Ability, AbilityKind, Face, ManaChange, Words};
 
 use crate::layout::Layout;
 use crate::state::State;
@@ -25,6 +26,18 @@ fn is_activated(a: &Ability) -> bool {
 /// Whether `a` is an activated ability and no mana ability (see CR 605.1a), nor a special action.
 fn is_activated_beyond_mana(a: &Ability) -> bool {
     a.kind() == AbilityKind::Activated && !a.is_special_action()
+}
+
+/// Whether `a` is a mana ability: an activated one (see CR 605.1a) or a triggered one (see
+/// CR 605.1b). A replacement effect that changes the mana a permanent produces is neither (see
+/// CR 106.12b).
+fn is_mana(a: &Ability) -> bool {
+    a.kind() == AbilityKind::Mana || matches!(a.changes_mana(), Some(ManaChange::Adds { .. }))
+}
+
+/// Whether `face` prints a mana ability, or has that of a basic land type (see CR 305.6).
+pub fn prints_mana(face: &Face) -> bool {
+    face.abilities.iter().any(is_mana) || crate::table::land_mana(face, &Words::NONE) != 0
 }
 
 /// Whether `face` prints an activated ability that isn't a mana ability.
@@ -65,6 +78,22 @@ impl<L: Layout> State<L> {
         self.abilities(t, slot)
             .any(|(_, a)| is_activated_beyond_mana(a))
             || self.card_grant(t, slot, 0).is_some()
+    }
+
+    /// Whether the object in `slot` has a mana ability now: a permanent after the layers. What
+    /// effects give a card elsewhere is never a mana ability.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn has_mana_ability(&self, t: &GameTable, slot: L::Slot) -> bool {
+        self.has_mana_ability_so_far(t, slot) || self.intrinsic_mana(t, slot) != 0
+    }
+
+    /// [`State::has_mana_ability`] of a card or spell whose characteristics are being worked out
+    /// zone by zone: without the mana abilities that its land types would give it.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn has_mana_ability_so_far(&self, t: &GameTable, slot: L::Slot) -> bool {
+        self.abilities(t, slot).any(|(_, a)| is_mana(a))
     }
 
     /// Whether the object in `slot` has two or more activated abilities now, so that each has

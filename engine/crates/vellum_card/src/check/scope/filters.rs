@@ -251,6 +251,7 @@ impl Scope<'_> {
             | Filter::Keywords(_)
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
+            | Filter::HasManaAbility
             | Filter::NoAbilities
             | Filter::HasWarp
             | Filter::WasKicked
@@ -268,6 +269,7 @@ impl Scope<'_> {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasDisturb
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced

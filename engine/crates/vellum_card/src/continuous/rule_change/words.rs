@@ -339,6 +339,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasDisturb
         | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced
@@ -358,6 +359,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasManaAbility
         | Filter::NoAbilities
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)

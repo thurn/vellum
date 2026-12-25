@@ -159,6 +159,7 @@ pub(super) fn passes<L: Layout>(
         Filter::Stat { .. }
         | Filter::ChosenNumberIs(_)
         | Filter::HasDisguise
+        | Filter::HasDisturb
         | Filter::ProtectedBy(_)
         | Filter::HasUnearth
         | Filter::AttackingYouOrYourPlaneswalkers
@@ -180,6 +181,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasManaAbility
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
@@ -342,17 +344,18 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::DoubleFaced
         | Filter::Modal
         | Filter::InZone(_) => Characteristics::NONE,
-        // Layer 6 gives and takes keywords, and takes disguise and unearth with the other
-        // abilities.
-        Filter::Keywords(_) | Filter::HasDisguise | Filter::HasUnearth => {
+        // Layer 6 gives and takes keywords, and takes disguise, disturb and unearth with the
+        // other abilities.
+        Filter::Keywords(_) | Filter::HasDisguise | Filter::HasDisturb | Filter::HasUnearth => {
             Characteristics::ADDS_ABILITIES.union(Characteristics::REMOVES_ABILITIES)
         }
         // A basic land type gives a mana ability too (see CR 305.6).
-        Filter::NoAbilities | Filter::HasActivatedAbility | Filter::HasNonManaActivatedAbility => {
-            Characteristics::ADDS_ABILITIES
-                .union(Characteristics::REMOVES_ABILITIES)
-                .union(Characteristics::SUBTYPES)
-        }
+        Filter::NoAbilities
+        | Filter::HasActivatedAbility
+        | Filter::HasNonManaActivatedAbility
+        | Filter::HasManaAbility => Characteristics::ADDS_ABILITIES
+            .union(Characteristics::REMOVES_ABILITIES)
+            .union(Characteristics::SUBTYPES),
         Filter::Types(_) | Filter::Chosen(ChosenKind::CardType) => Characteristics::TYPES,
         Filter::Supertypes(_) => Characteristics::SUPERTYPES,
         // See CR 700.6: any of the three makes it historic.

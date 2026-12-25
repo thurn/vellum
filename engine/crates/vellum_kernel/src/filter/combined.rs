@@ -201,7 +201,8 @@ pub(super) fn combined<L: Layout>(
         Filter::Targets { what, only } => spell_targets(s, t, slot, what, only, you, words, x),
         Filter::HasFlashback => printed_flashback(s, t, slot),
         Filter::HasFreerunning => s.has_keyword_cost(t, slot, CostKeyword::Freerunning),
-        Filter::HasDisguise => has_disguise(s, t, slot),
+        Filter::HasDisguise => has_casting_ability(s, t, slot, prints_disguise),
+        Filter::HasDisturb => has_casting_ability(s, t, slot, Face::has_disturb),
         Filter::HasUnearth => has_unearth(s, t, slot),
         Filter::HasAdventure => s.has_adventure(t, slot),
         Filter::DoubleFaced => s.is_double_faced(t, slot),
@@ -241,6 +242,7 @@ pub(super) fn combined<L: Layout>(
         Filter::NoAbilities => s.has_no_abilities(t, slot),
         Filter::HasActivatedAbility => s.has_activated_ability(t, slot),
         Filter::HasNonManaActivatedAbility => s.has_non_mana_activated_ability(t, slot),
+        Filter::HasManaAbility => s.has_mana_ability(t, slot),
         // X is the slot of the ability's source plus one, which a trigger's matcher passes.
         Filter::CrewedByThisThisTurn => linked_to_source(s, slot, LinkKind::Crewed, x),
         Filter::PutIntoGraveyardThisTurn { from } => s.put_into_graveyard_this_turn(slot, from),
@@ -571,6 +573,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         Filter::NoAbilities => s.has_no_abilities_so_far(t, slot, so_far),
         Filter::HasActivatedAbility => s.has_activated_ability_so_far(t, slot),
         Filter::HasNonManaActivatedAbility => s.has_non_mana_activated_ability(t, slot),
+        Filter::HasManaAbility => s.has_mana_ability_so_far(t, slot),
         Filter::InZone(expected) => zone == expected,
         Filter::Not(f) => !passes(f),
         Filter::All(fs) => fs.iter().all(passes),
@@ -627,6 +630,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasDisturb
         | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced
@@ -787,24 +791,30 @@ pub(super) fn prints_unearth(face: &Face) -> bool {
     (face.abilities.iter()).any(|a| a.unearth_exile_index().is_some())
 }
 
-/// Whether the object in `slot` has disguise ([`Filter::HasDisguise`]): the face that is up, or
-/// one merged under it, prints it, and no effect took all the permanent's abilities away. A
-/// face-down object has none (see [CR 708.2a]): it is a creature "with no text". Out of line: only
-/// a game with a card that asks comes here.
+/// Whether the object in `slot` has the casting ability that `prints` finds on a face, disguise
+/// ([`Filter::HasDisguise`]) or disturb ([`Filter::HasDisturb`]): the face that is up, or one
+/// merged under it, prints it, and no effect took all the permanent's abilities away. A face-down
+/// object has none (see [CR 708.2a]): it is a creature "with no text". Out of line: only a game
+/// with a card that asks comes here.
 ///
 /// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
 #[cold]
 #[inline(never)]
-fn has_disguise<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+fn has_casting_ability<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    prints: fn(&Face) -> bool,
+) -> bool {
     let object = s.object(slot);
     if object.face().is_face_down()
         || (object.on_battlefield() && { s.derived(slot).lost } == L::AbilityMask::ALL)
     {
         return false;
     }
-    prints_disguise(s.definition(slot).face(t))
+    prints(s.definition(slot).face(t))
         || (s.merged_faces_now(t, slot))
-            .any(|(card, face)| prints_disguise(Definition::<L>::of_face(card, face).face(t)))
+            .any(|(card, face)| prints(Definition::<L>::of_face(card, face).face(t)))
 }
 
 /// Whether `face` prints a disguise cost.
