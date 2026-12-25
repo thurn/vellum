@@ -4380,5 +4380,19 @@
       "any",
       "owner"
     ]
+  },
+  "Teferi, Who Slows the Sunset": {
+    "reason": "wording",
+    "note": "The renderer names the three targets where the card says \"the chosen permanents\", and taps those \"among\" them that you don't control. The emblem's \"each other player's untap step\" is each opponent's, since every other player is an opponent.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": [
+      "among",
+      "other",
+      "player",
+      "your",
+      "zone"
+    ]
   }
 }

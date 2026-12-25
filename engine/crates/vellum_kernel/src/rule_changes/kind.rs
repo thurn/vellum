@@ -306,7 +306,7 @@ pub enum RuleKind {
     /// CR 514.2).
     KeepsDamage,
     /// The permanents this is about untap during some other players' untap steps too (see
-    /// CR 502.3). Asked of the permanents that say it as each untap step begins.
+    /// CR 502.3). Asked of the permanents and emblems that say it as each untap step begins.
     UntapsInOthersStep,
     /// The triggered abilities of the permanents a filter accepts trigger an additional time
     /// (see [CR 603.2d]): "determine how many times it should trigger, then that ability
@@ -474,6 +474,16 @@ pub enum RuleKind {
     /// The mana abilities of the permanent with the ability take more life (see CR 601.2f). Asked
     /// as the mana that a player can make is found, and as one of those abilities is paid for.
     ManaAbilitiesCostLife,
+    /// The controller of what says this draws a card during some other players' draw steps, right
+    /// after them (see CR 504.1). Asked of the permanents and emblems that say it as each draw step
+    /// begins.
+    DrawsInOthersStep,
+    /// The players this applies to can't choose cards in graveyards as the targets of their spells
+    /// and abilities (see [CR 101.2]): "the "can't" effect takes precedence." Asked as the
+    /// candidates in a graveyard are listed, and again as the target is checked on resolution.
+    ///
+    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+    CantTargetGraveyardCards,
 }
 
 impl RuleKind {
@@ -481,5 +491,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::ManaAbilitiesCostLife as usize + 1;
+    pub(super) const COUNT: usize = Self::CantTargetGraveyardCards as usize + 1;
 }

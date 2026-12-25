@@ -4,7 +4,7 @@
 //!
 //! Implements: none. Lists emblems' static abilities for the parent module's layers.
 
-use vellum_card::{Ability, AbilityKind, Words};
+use vellum_card::{Ability, AbilityKind, Governed, Words};
 use vellum_kernel::derive::Rederive;
 
 use super::{Apply, Applying, Target, apply};
@@ -148,8 +148,11 @@ pub(super) fn player_rules<L: Layout>(
                 }
                 crate::coverage::hit(ability);
                 // A rule about creatures, which the combat declarations read from the emblem,
-                // is no rule for players.
-                if rule.what.about().is_some() {
+                // is no rule for players, and neither is one that the untap or the draw step
+                // reads from it.
+                if rule.what.about().is_some()
+                    || matches!(rule.what, Governed::DrawDuringDrawStepOf(_))
+                {
                     continue;
                 }
                 for player in s.players().in_seat_order() {

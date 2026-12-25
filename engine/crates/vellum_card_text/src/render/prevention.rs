@@ -9,7 +9,9 @@ use crate::Zone;
 use crate::ability::Ability;
 use crate::characteristics::Types;
 use crate::continuous::{DamageMatch, Duration, Replaced, Replacement, Rewrite};
-use crate::effect::{Amount, DividedTotal, Objects, Players, PreventSide, Prevention, Recipients};
+use crate::effect::{
+    Amount, DividedTotal, Effect, Objects, Players, PreventSide, Prevention, Recipients,
+};
 use crate::filter::Filter;
 use crate::index::AbilityIx;
 use crate::trigger::TriggerEvent;
@@ -482,11 +484,43 @@ impl Ctx {
         }
     }
 
+    /// "You may cast spells from your graveyard this turn, and if a card would be put into
+    /// your graveyard from anywhere this turn, exile it instead": a rule change and the
+    /// replacement that goes with it are one sentence.
+    pub(super) fn change_and_replacement(&mut self, effects: &[Effect]) -> Option<String> {
+        if let Some(clause) = self.attacks_or_blocks(effects) {
+            return Some(clause);
+        }
+        let [
+            change @ Effect::ChangeRule { duration, .. },
+            replacement @ Effect::ReplaceUntil {
+                duration: replaced_for,
+                ..
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let change = self.effect(change).join(" ");
+        let mut replacement = self.effect(replacement).join(" ");
+        // "Until your next turn, you may cast creature spells as though they had flash, and each
+        // creature you control enters with ...": how long both last is said once.
+        let prefix = self.duration_prefix(*duration);
+        if duration == replaced_for
+            && change.starts_with(&prefix)
+            && let Some(rest) = replacement.strip_prefix(&prefix)
+        {
+            replacement = rest.to_owned();
+        }
+        Some(format!("{change}, and {replacement}"))
+    }
+
     /// The clause of an [`crate::Effect::ReplaceUntil`]: "if a card would be put into your
     /// graveyard from anywhere this turn, exile it instead", or "until end of turn, if you would
     /// put one or more +1/+1 counters on a creature you control, put that many plus one +1/+1
     /// counters on it instead", or "until end of turn, if one or more tokens would be created under
-    /// your control, twice that many of those tokens are created instead".
+    /// your control, twice that many of those tokens are created instead", or "until your next turn,
+    /// each creature you control enters with an additional +1/+1 counter on it".
     pub(super) fn lasting_replacement(
         &mut self,
         replacement: &Replacement,
@@ -511,6 +545,12 @@ impl Ctx {
         if let Replaced::Counters { .. } = replacement.replaces {
             let count = super::replacements::Count::of(replacement.rewrite);
             let clause = self.replaced_number(replacement.replaces, count);
+            return format!("{prefix}{clause}");
+        }
+        if let (Replaced::Enters { objects, .. }, Rewrite::EntersWithCounters(kind, n)) =
+            (replacement.replaces, replacement.rewrite)
+        {
+            let clause = self.each_enters_with_counters(*objects, kind, *n);
             return format!("{prefix}{clause}");
         }
         let (Replaced::PutInto(&objects, zone), Rewrite::ToZone(instead)) =

@@ -732,6 +732,8 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::Goaded
         | G::UmbraArmor(_)
         | G::GetCounters(_)
+        | G::DrawDuringDrawStepOf(_)
+        | G::TargetGraveyardCards
         | G::BeAttackedWithPlaneswalkers => Vec::new(),
         G::PreventDamage { combat_only } => vec![(
             format!("combat damage only {}", !combat_only),

@@ -16,7 +16,10 @@ use crate::ids::Zone;
 /// ([`Replacement::counters_you_put_on`]), or "until end of turn, if one or more tokens would be
 /// created under your control, twice that many of those tokens are created instead", or "the next
 /// time one or more enchantment creatures you control enter this turn, each enters with two
-/// additional +1/+1 counters on it" ([`Replacement::next_enter_with_counters`]): a replacement effect of the resolving spell or ability's controller
+/// additional +1/+1 counters on it" ([`Replacement::next_enter_with_counters`]), or "until your
+/// next turn, ... each creature you control enters with an additional +1/+1 counter on it"
+/// ([`Replacement::others_enter_with_counters`], which excludes nothing here, since no permanent
+/// says it): a replacement effect of the resolving spell or ability's controller
 /// ([CR 614.1a]): "Effects that use the word 'instead' are replacement effects." It is a
 /// continuous effect that lasts for `duration` (see [CR 611.2]), whoever controls the permanent
 /// whose ability made it from then on. An ability that resolves twice starts two effects, and each

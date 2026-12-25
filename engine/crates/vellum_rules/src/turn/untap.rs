@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 502.3
 
-use vellum_card::{Governed, Objects};
+use vellum_card::{Governed, Objects, Words};
 use vellum_kernel::Number as _;
 use vellum_kernel::rule_changes::RuleKind;
 
@@ -107,7 +107,8 @@ fn tapped<L: Layout>(s: &State<L>) -> Bitboard<L::Slot> {
 /// The permanents of other players that untap in the active player's untap step, as "Untap this
 /// artifact during each other player's untap step." says (see [CR 502.3]): "Then they untap them
 /// all simultaneously." Found before anything untaps, with the active player's own. What keeps
-/// a permanent tapped "during its controller's untap step" says nothing of this one.
+/// a permanent tapped "during its controller's untap step" says nothing of this one. A player's
+/// emblem may say it too, of the permanents they control.
 ///
 /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
 #[cold]
@@ -115,24 +116,25 @@ fn tapped<L: Layout>(s: &State<L>) -> Bitboard<L::Slot> {
 fn untapping_with_the_active_player<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
     let active = s.turn().active();
     let mut others = Bitboard::EMPTY;
-    for (maker, id, you) in rule_change::makers(s, t, RuleKind::UntapsInOthersStep) {
+    let mut said = |maker: Option<L::Slot>, id, you| {
         let Governed::UntapDuringUntapStepOf { objects, players } = t.rule(id).what else {
             unreachable!("a rule change of the kind that untaps in another player's untap step");
         };
         if !crate::filter::is_for(&players, active, you) {
-            continue;
+            return;
         }
         if let Objects::All { filter, .. } = objects {
-            let words = s.words_of(maker);
+            let words = maker.map_or(Words::NONE, |maker| s.words_of(maker));
             for &slot in s.battlefield() {
                 if filter.matches(s, t, slot, you, &words) {
                     others.insert(slot);
                 }
             }
-        } else {
+        } else if let Some(maker) = maker {
             others.insert(maker);
         }
-    }
+    };
+    rule_change::each_maker(s, t, RuleKind::UntapsInOthersStep, &mut said);
     others
 }
 

@@ -706,6 +706,8 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CastNamed(_)
         | Governed::Counter(_)
         | Governed::CounterAny
+        | Governed::DrawDuringDrawStepOf(_)
+        | Governed::TargetGraveyardCards
         | Governed::PreventDamage { .. }
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)

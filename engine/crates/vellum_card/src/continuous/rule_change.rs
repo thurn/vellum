@@ -80,6 +80,23 @@ pub enum Governed {
     ///
     /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
     UntapDuringUntapStepOf { objects: Objects, players: Players },
+    /// "You draw a card during each opponent's draw step.": the player draws one card in the draw
+    /// step of each of these players, right after that player's own draw and before anyone receives
+    /// priority. It is no triggered ability, as the ruling on the emblem of Teferi, Who Slows the
+    /// Sunset says, so nothing goes on the stack ([CR 504.1]): "First, the active player draws a
+    /// card. This turn-based action doesn't use the stack." Each object that says it makes a draw of
+    /// its own. Made with [`When::AsUsual`] for "you", whom the players are read for.
+    ///
+    /// [CR 504.1]: https://yawgatog.com/resources/magic-rules/#R5041
+    DrawDuringDrawStepOf(Players),
+    /// Choosing a card in a graveyard as a target, as "Cards in graveyards can't be the targets of
+    /// spells or abilities." says ([CR 115.1]): "The targets are object(s) and/or player(s) the
+    /// spell or ability will affect." Made with [`When::Never`], and the players are those whose
+    /// spells and abilities it stops. What affects a card in a graveyard without targeting it is not
+    /// stopped. Dennick, Pious Apprentice.
+    ///
+    /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+    TargetGraveyardCards,
     /// The creature may block any number of attackers. [Rules](combat_docs#blockanynumber).
     BlockAnyNumber(Objects),
     /// Attacking with these creatures, as "This creature can't attack." says.

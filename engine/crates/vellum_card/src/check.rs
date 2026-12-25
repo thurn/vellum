@@ -47,6 +47,7 @@ mod expressions;
 mod flanking;
 mod history;
 mod instruction;
+mod lasting_replacement;
 mod malformed;
 mod modes;
 mod modifications;

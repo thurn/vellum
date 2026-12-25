@@ -589,6 +589,7 @@ impl crate::RuleChange {
                 objects.walk(visit);
                 players.walk(visit);
             }
+            Governed::DrawDuringDrawStepOf(players) => players.walk(visit),
             Governed::BlockedBy { attackers, by } => {
                 attackers.walk(visit);
                 if let Some(filter) = by.filter() {
@@ -641,6 +642,7 @@ impl crate::RuleChange {
             | Governed::CastExiledWithThis { .. }
             | Governed::Player(_)
             | Governed::CounterAny
+            | Governed::TargetGraveyardCards
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::LifeForMana(_)
             | Governed::PayLifeToCastOrActivate

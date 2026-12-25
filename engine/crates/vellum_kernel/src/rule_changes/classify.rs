@@ -306,6 +306,14 @@ impl RuleKind {
                 },
                 When::AsUsual,
             ) => for_controller(RuleKind::UntapsInOthersStep),
+            // "You draw a card during each opponent's draw step."
+            (Governed::DrawDuringDrawStepOf(Players::EachOpponent), When::AsUsual) => {
+                for_controller(RuleKind::DrawsInOthersStep)
+            }
+            // "Cards in graveyards can't be the targets of spells or abilities."
+            (Governed::TargetGraveyardCards, When::Never) => {
+                for_players(RuleKind::CantTargetGraveyardCards)
+            }
             // "If a triggered ability of an Ally you control triggers, ...": each filter is of a
             // permanent, read for the controller of the one that says it.
             (Governed::TriggersAgain { sources, cause, .. }, When::AsUsual) => {
@@ -654,6 +662,8 @@ impl RuleKind {
                 | Governed::GrantEmerge { .. }
                 | Governed::Player(_)
                 | Governed::CounterAny
+                | Governed::DrawDuringDrawStepOf(_)
+                | Governed::TargetGraveyardCards
                 | Governed::PreventDamage { .. }
                 | Governed::TakeStep(_)
                 | Governed::MaximumHandSize(_)

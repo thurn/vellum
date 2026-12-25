@@ -141,6 +141,36 @@ fn a_lasting_replacement_of_tokens_multiplies_them() {
     assert!(matches!(checked(TYPED), Err(Malformed::NotYet(_))));
 }
 
+/// "Until your next turn, each creature you control enters with an additional +1/+1 counter on it":
+/// a fixed number of counters, on whatever enters, cast or not.
+#[test]
+fn a_lasting_replacement_gives_counters_to_enter_with() {
+    const fn entering(n: &'static Amount, not_cast: bool) -> Replacement {
+        Replacement {
+            replaces: Replaced::Enters {
+                objects: &Filter::Whose(&Players::You),
+                not_cast,
+            },
+            rewrite: Rewrite::EntersWithCounters(CounterKind::PlusOne, n),
+        }
+    }
+    const ONE: &[Ability] = &[Ability::spell().effect(&replace_until(
+        &entering(&Amount::Fixed(1), false),
+        Duration::UntilYourNextTurn,
+    ))];
+    const NONE: &[Ability] = &[Ability::spell().effect(&replace_until(
+        &entering(&Amount::Fixed(0), false),
+        Duration::UntilYourNextTurn,
+    ))];
+    const NOT_CAST: &[Ability] = &[Ability::spell().effect(&replace_until(
+        &entering(&Amount::Fixed(1), true),
+        Duration::UntilYourNextTurn,
+    ))];
+    assert_eq!(checked(ONE), Ok(()));
+    assert!(matches!(checked(NONE), Err(Malformed::NotYet(_))));
+    assert!(matches!(checked(NOT_CAST), Err(Malformed::NotYet(_))));
+}
+
 /// "If a creature an opponent controls would die this turn, exile it instead" is about permanents,
 /// which alone have a controller: a filter that forgets to say so would exile a countered spell.
 #[test]

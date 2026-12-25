@@ -87,11 +87,20 @@ impl Ctx {
         let mut colors = None;
         let mut subtypes = Vec::new();
         let mut replaces = false;
+        let mut sets_types = false;
         let mut gained = None;
         let mut all_types = false;
         for &modification in modifications {
             match modification {
                 Modification::AddTypes(set) if creature.is_none() => creature = Some(set),
+                // "Until end of turn, Arlinn becomes a 5/5 Werewolf creature with trample": the new
+                // card type replaces the ones it had (see CR 205.1a).
+                Modification::SetTypes(Types::CREATURE)
+                    if creature.is_none() && objects == Objects::This =>
+                {
+                    creature = Some(Types::CREATURE);
+                    sets_types = true;
+                }
                 Modification::SetBasePt(Amount::Fixed(p), Amount::Fixed(t)) if base.is_none() => {
                     base = Some((*p, *t));
                 }
@@ -168,7 +177,7 @@ impl Ctx {
         }
         // "It becomes a 0/0 Bird creature with flying in addition to its other types": a
         // creature type added to what has no creature type of its own to replace.
-        let added = !replaces && !is_land && !subtypes.is_empty();
+        let added = !replaces && !sets_types && !is_land && !subtypes.is_empty();
         // "Target creature becomes a blue Serpent with base power and toughness 5/5": a
         // replaced creature type on what is a creature already.
         if replaces

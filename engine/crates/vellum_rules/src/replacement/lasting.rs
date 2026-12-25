@@ -96,12 +96,15 @@ fn found<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, to: Zone) -> Opt
     })
 }
 
-/// `entry` with the counters that the lasting replacements about the next objects to enter give the
-/// object in `slot` ([`Replaced::NextEnter`]): "The next time one or more enchantment creatures you
-/// control enter this turn, each enters with two additional +1/+1 counters on it." Each filter is
-/// asked of the object as it would exist on the battlefield under `controller` (see CR 614.12). The
-/// other objects of the batch get theirs too, so the effect ends only once all of them are prepared
-/// ([`use_up`]).
+/// `entry` with the counters that the lasting replacements about objects that enter give the object
+/// in `slot`. Each filter is asked of the object as it would exist on the battlefield under
+/// `controller` (see CR 614.12). Counters put on a permanent later are none of their concern.
+///
+/// "Until your next turn, ... each creature you control enters with an additional +1/+1 counter on
+/// it" ([`Replaced::Enters`]) applies to each object that enters while it lasts. "The next time one
+/// or more enchantment creatures you control enter this turn, each enters with two additional +1/+1
+/// counters on it" ([`Replaced::NextEnter`]) is of one batch. The other objects of the batch get
+/// theirs too, so it ends only once all of them are prepared ([`use_up`]).
 pub(super) fn enters_with<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -117,7 +120,12 @@ pub(super) fn enters_with<L: Layout>(
     };
     for at in s.lasting_replacements() {
         let Some(&Replacement {
-            replaces: Replaced::NextEnter(objects),
+            replaces:
+                replaces @ (Replaced::NextEnter(objects)
+                | Replaced::Enters {
+                    objects,
+                    not_cast: false,
+                }),
             rewrite: Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)),
         }) = replacement_of(t, &at)
         else {
@@ -128,7 +136,9 @@ pub(super) fn enters_with<L: Layout>(
             objects.matches(as_it_would_exist, t, slot, at.player, &words)
         })? {
             entry.enters_with(kind, n.into())?;
-            sink.entered_once.push((slot, at.source, at.timestamp));
+            if matches!(replaces, Replaced::NextEnter(_)) {
+                sink.entered_once.push((slot, at.source, at.timestamp));
+            }
         }
     }
     Ok(entry)
