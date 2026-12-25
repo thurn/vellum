@@ -10476,17 +10476,17 @@ when a ticket that holds `master` back, or a nightly audit that is running out
 of time, finds no build slot (see
 [Light and heavy tickets](#light-and-heavy-tickets)). That shed takes back no P0
 ticket, unless the waiting ticket is a justiciar, an incident or the ticket of
-the emergency in force, and never one that holds `master` back. A P0 ticket
-that only ranks first in the epic with the highest weight may use the slot kept
-while `master` is held back, but upkeep sheds nothing for it: it waits for a
-slot to free. On December 24, 2026, a ticket that coordinated other tickets
-took back both landing fixes being worked, both P0, after it had waited 16
-minutes for a slot. The daemon stops the work,
-saves the tree on the remote, and releases the ticket with a comment that says
-who shed it and why. For a CLI worker, the daemon ends its turn and frees its
-slot. A desktop session can keep working in any other tree it holds. The worker
-never has to cooperate, and a shed release does not count against the ticket.
-Each shed appears in the fleet's recent changes.
+the emergency in force, and never one that holds `master` back. A P0 ticket that
+only ranks first in the epic with the highest weight may use the slot kept while
+`master` is held back, but upkeep sheds nothing for it: it waits for a slot to
+free. On December 24, 2026, a ticket that coordinated other tickets took back
+both landing fixes being worked, both P0, after it had waited 16 minutes for a
+slot. The daemon stops the work, saves the tree on the remote, and releases the
+ticket with a comment that says who shed it and why. For a CLI worker, the
+daemon ends its turn and frees its slot. A desktop session can keep working in
+any other tree it holds. The worker never has to cooperate, and a shed release
+does not count against the ticket. Each shed appears in the fleet's recent
+changes.
 
 `ignite pool stop <ticket | session> -m <reason> [--discard] [--park]` ends one
 worker without its help. The same people may give it, and so may a person's

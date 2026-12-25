@@ -209,7 +209,9 @@ fn shed_after_fifteen_minutes(conn: &mut Connection, waiting: &TicketId) -> Opti
     };
     record(conn, "m-jarvis", 0..=15, snapshot);
     Upkeep::new(None).unwrap().pass(conn, at(15)).unwrap();
-    shed::take(conn, "m-jarvis").unwrap().map(|order| order.only)
+    shed::take(conn, "m-jarvis")
+        .unwrap()
+        .map(|order| order.only)
 }
 
 /// A failing regression, so that `master` is held back.

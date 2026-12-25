@@ -384,8 +384,8 @@ pub fn stall_shed_right(
     {
         return Ok(Some(ShedRight::AnyPriority));
     }
-    let below_p0 = ticket.metadata.contains_key("nightly_audit")
-        || holds_master_id(conn, ticket.id.as_str())?;
+    let below_p0 =
+        ticket.metadata.contains_key("nightly_audit") || holds_master_id(conn, ticket.id.as_str())?;
     Ok(below_p0.then_some(ShedRight::BelowP0))
 }
 
