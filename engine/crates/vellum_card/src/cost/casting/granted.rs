@@ -519,20 +519,22 @@ mod tests {
                 .contains(CastingKind::WebSlinging)
         );
     }
+
     /// Primal Prayers' and Leyline of Mutation's costs, which no keyword names, are each told
     /// apart, and each may be paid with a granted retrace.
     #[test]
     fn different_costs_of_one_sort_have_numbers_of_their_own() {
+        const ENERGY: &[CostPart] = &[CostPart::PayCounters(CounterKind::Energy, 1)];
         let cost = |mana_cost| KeyedGrant {
             keyword: GrantedKeyword::Cost,
             cost: mana(mana_cost),
+            parts: &[],
         };
-        let all = [
-            cost("{W}{U}{B}{R}{G}"),
-            cost("{0}"),
-            cost("{1}"),
-            cost("{2}"),
-        ];
+        let energy = KeyedGrant {
+            parts: ENERGY,
+            ..cost("{0}")
+        };
+        let all = [cost("{W}{U}{B}{R}{G}"), energy, cost("{0}"), cost("{2}")];
         let mut grants = KeyedGrants::NONE;
         for grant in all {
             assert!(grants.add(grant) && grants.add(grant));

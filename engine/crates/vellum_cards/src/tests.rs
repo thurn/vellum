@@ -23,6 +23,7 @@ mod equipment;
 mod face_down;
 mod facts;
 pub(crate) mod fixtures;
+mod granted_costs;
 mod knowledge;
 mod library_lists;
 mod naming;
