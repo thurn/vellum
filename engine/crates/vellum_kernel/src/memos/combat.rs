@@ -142,6 +142,7 @@ impl<L: Layout> State<L> {
                 | Memo::ManaSpent(_)
                 | Memo::ColorSpent(_, _)
                 | Memo::ManaSpentFrom(_, _)
+                | Memo::ConvokedBy(_)
                 | Memo::ControlledBy(_)
                 | Memo::Convoked(_)
                 | Memo::ChosenAsEntered(_)

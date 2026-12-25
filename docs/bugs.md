@@ -56,6 +56,16 @@ was not found and fixed in the same session. Newest first.
   the mana value (`paid_beside`). Guard: the scenario "Falco Spara asks no more
   of X than the spell does beside another permission".
 
+- Knight-Errant of Eos found creature cards of too low a mana value when a
+  creature that convoked it had left the battlefield, for example when an
+  opponent returned that creature to its owner's hand in response to the spell.
+  The engine kept only a memo on each tapped creature, which ends as the
+  creature leaves, and counted those memos. The spell now keeps the number
+  itself, and so does the permanent it becomes (`Memo::ConvokedBy`). Guard: the
+  scenarios `COUNTED` in
+  `engine/crates/vellum_cards/src/library/costs/convoke.rs`. No type separates a
+  count of past events from a count of objects that are still there.
+
 - A land that says "you may reveal a Soldier card from your hand" would have
   entered tapped without asking when played from a hand. A land being played is
   asked its entering questions before it moves, and the new replacement was on

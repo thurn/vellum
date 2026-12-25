@@ -265,3 +265,57 @@ pub const CONVOKED: &[Scenario] = &[
             ME.counters(LOXODON, CounterKind::PlusOne, 0),
         ]),
 ];
+
+const KNIGHT_ERRANT: &str = names::KNIGHT_ERRANT_OF_EOS;
+
+/// "The number of creatures that convoked this creature" ([CR 702.51a]), which bounds the mana
+/// value of the cards Knight-Errant of Eos finds. In each, three creatures convoke it and one
+/// permanent then leaves, so X is still 3 and the creature card with mana value 3 may be taken.
+///
+/// [CR 702.51a]: https://yawgatog.com/resources/magic-rules/#R70251a
+pub const COUNTED: &[Scenario] = &[
+    // Its ruling: "It doesn't matter if the creatures that convoked Knight-Errant of Eos are still
+    // on the battlefield or not as the enters-the-battlefield ability is resolving. You'll get
+    // credit for them when determining the value of X."
+    Scenario::new("a creature that convoked a spell and left in response still counts")
+        .battlefield(P0, &[names::PLAINS, names::PLAINS, BEARS, WOLF, THOPTER])
+        .battlefield(P1, &[names::ISLAND; 3])
+        .hand(P0, &[KNIGHT_ERRANT])
+        .hand(P1, &[props::REMOVAL.card])
+        .library(P0, &[props::FLASH_CREATURE.card, names::PLAINS])
+        .actions(&[
+            ME.casts(KNIGHT_ERRANT),
+            ME.chooses(DecisionKind::ManaPayment, WOLF),
+            ME.chooses(DecisionKind::ManaPayment, BEARS),
+            ME.tapped(THOPTER, 1),
+            THEM.casts(props::REMOVAL.card),
+            THEM.targets(THOPTER),
+            ME.has(Zone::Hand, THOPTER, 1),
+            Resolve,
+            ME.controls(KNIGHT_ERRANT, 1),
+            Resolve,
+            ME.picks_up_to(props::FLASH_CREATURE.card),
+            ME.has(Zone::Hand, props::FLASH_CREATURE.card, 1),
+        ]),
+    // The creature that was convoked leaves before its ability resolves, which uses what was
+    // last known of it (see CR 608.2h).
+    Scenario::new("a convoked creature that left still knows how many creatures convoked it")
+        .battlefield(P0, &[names::PLAINS, names::PLAINS, BEARS, WOLF, THOPTER])
+        .battlefield(P1, &[names::ISLAND; 3])
+        .hand(P0, &[KNIGHT_ERRANT])
+        .hand(P1, &[props::REMOVAL.card])
+        .library(P0, &[props::FLASH_CREATURE.card, names::PLAINS])
+        .actions(&[
+            ME.casts(KNIGHT_ERRANT),
+            ME.chooses(DecisionKind::ManaPayment, WOLF),
+            ME.chooses(DecisionKind::ManaPayment, BEARS),
+            Resolve,
+            ME.passes(),
+            THEM.casts(props::REMOVAL.card),
+            THEM.targets(KNIGHT_ERRANT),
+            ME.has(Zone::Hand, KNIGHT_ERRANT, 1),
+            Resolve,
+            ME.picks_up_to(props::FLASH_CREATURE.card),
+            ME.has(Zone::Hand, props::FLASH_CREATURE.card, 1),
+        ]),
+];

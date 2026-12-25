@@ -45,7 +45,7 @@ impl Kinds {
     pub(super) const CONVOKED: u32 = 1 << 27;
     pub(super) const MODES: u32 = 1 << 28;
     /// Shared by [`Memo::ColorsSpent`], [`Memo::ManaSpent`], [`Memo::ColorSpent`],
-    /// [`Memo::ManaSpentFrom`] and [`Memo::PhyrexianLife`].
+    /// [`Memo::ManaSpentFrom`], [`Memo::PhyrexianLife`] and [`Memo::ConvokedBy`].
     pub(super) const MANA_SPENT: u32 = 1 << 29;
     pub(super) const DRAWN: u32 = 1 << 30;
     pub(super) const COST_ATTACKED: u32 = 1 << 31;

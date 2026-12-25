@@ -161,6 +161,101 @@ impl LinkKind {
 }
 
 impl<L: Layout> Memo<L> {
+    /// The slot it names beside the object that remembers it: what exiled the card. A
+    /// kind that names one has its bit in [`Kinds::NAMING`], which the store's invariant
+    /// holds it to.
+    #[inline]
+    pub(super) fn names(self) -> Option<L::Slot> {
+        match self {
+            Memo::Paid(_)
+            | Memo::X(_)
+            | Memo::Chosen(_)
+            | Memo::SecretChoice { .. }
+            | Memo::NotedType(_)
+            | Memo::Really(_)
+            | Memo::PhasedOutUnder(_)
+            | Memo::ControlledBy(_)
+            | Memo::FaceDownUnder(_)
+            | Memo::Morphed
+            | Memo::TurnsUpWhenUsed
+            | Memo::DamageTaken(_)
+            | Memo::Damaged
+            | Memo::NoncombatDamaged
+            | Memo::Resolutions(..)
+            | Memo::AbilityUsedThisTurn(_)
+            | Memo::AbilityTriggered { .. }
+            | Memo::CastFromGraveyard(_)
+            | Memo::Cast
+            | Memo::ClassLevel(_)
+            | Memo::CombatBand(_)
+            | Memo::Solved
+            | Memo::Monstrous
+            | Memo::AttackedBattle
+            | Memo::Marks(_)
+            | Memo::Modes(_)
+            | Memo::ColorsSpent(_)
+            | Memo::ManaSpent(_)
+            | Memo::ColorSpent(_, _)
+            | Memo::ManaSpentFrom(_, _)
+            | Memo::ConvokedBy(_)
+            | Memo::Drawn
+            | Memo::CostAttackedPlayer(_)
+            | Memo::RingBearer(_)
+            | Memo::Protector(_)
+            | Memo::PairedUnder(_)
+            | Memo::Manifested
+            | Memo::CraftMaterial
+            | Memo::TurnedFaceDown
+            | Memo::CastFrom(_)
+            | Memo::EnteredFrom(_)
+            | Memo::Spliced(_)
+            | Memo::Kicked(_)
+            | Memo::Devoured(_)
+            | Memo::GiftTo(_)
+            | Memo::AbilityUsedOnce(_)
+            | Memo::ModeChosen { .. }
+            | Memo::ModeChosenThisTurn { .. }
+            | Memo::Holds(_)
+            | Memo::DiscardedOn { .. }
+            | Memo::LorePutBy(_)
+            | Memo::TargetedBy(_)
+            | Memo::Doors(_)
+            | Memo::TributePaid
+            | Memo::CastRank(..)
+            | Memo::FirstCast(..)
+            | Memo::PutIntoGraveyardThisTurn(_)
+            | Memo::CombatDamaged(_)
+            | Memo::Met(..)
+            | Memo::FirstEntry(..)
+            | Memo::HeldAsCast(_)
+            | Memo::AmountAsCast(..)
+            | Memo::CrewedByKinds(_)
+            | Memo::SpellTakenFrom(_)
+            | Memo::ExiledBy(_)
+            | Memo::PhyrexianLife(_) => None,
+            Memo::Prepared(copy) => copy,
+            Memo::ExiledWith(link)
+            | Memo::LastChosenBy(link)
+            | Memo::PutOntoBattlefieldWith(link)
+            | Memo::ExiledUntil(link)
+            | Memo::ExiledFromPileOf(link)
+            | Memo::Convoked(link)
+            | Memo::WasAttachedTo(link)
+            | Memo::ChosenAsEntered(link)
+            | Memo::CrewedBy(link)
+            | Memo::BuriedWith(link)
+            | Memo::Mounted(link)
+            | Memo::DamagedBy(link)
+            | Memo::SoleTarget(link)
+            | Memo::WasBlocking(link)
+            | Memo::WasBlockedBy(link)
+            | Memo::CostAttackedPlaneswalker(link)
+            | Memo::PairedWith(link)
+            | Memo::ReducedWith(link) => Some(link.slot),
+            Memo::PartOf(of) => Some(of),
+        }
+    }
+
     /// The memo of an object linked to `source` as `kind` says.
     #[inline]
     pub fn linked(kind: LinkKind, source: ObjectRef<L>) -> Self {
@@ -466,6 +561,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
             | Memo::ManaSpentFrom(_, _)
+            | Memo::ConvokedBy(_)
             | Memo::Drawn
             | Memo::DiscardedOn { .. }
             | Memo::LorePutBy(_)

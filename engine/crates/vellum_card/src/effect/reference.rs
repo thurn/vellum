@@ -181,7 +181,9 @@ pub enum Objects {
     /// total cost, you may tap an untapped creature of that color you control rather than pay
     /// that mana. For each generic mana in this spell's total cost, you may tap an untapped
     /// creature you control rather than pay that mana." Known whether or not this permanent is
-    /// still on the battlefield; a creature that left the battlefield is no longer among them.
+    /// still on the battlefield; a creature that left the battlefield is no longer among them. A
+    /// count of them ([`crate::Amount::Count`]) is of every creature that convoked it, those that
+    /// have left too.
     ///
     /// [CR 702.51a]: https://yawgatog.com/resources/magic-rules/#R70251a
     Convoked,

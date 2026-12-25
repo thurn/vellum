@@ -4,7 +4,7 @@
 //! Implements: none. The trigger module declares the rules of trigger events (see CR 603.2).
 
 use vellum_card::definition::Shape;
-use vellum_card::{Amount, FaceIx, Node};
+use vellum_card::{Amount, FaceIx, Node, Objects};
 use vellum_kernel::Number as _;
 use vellum_kernel::mana_memory::marks::ManaMark;
 
@@ -35,6 +35,11 @@ pub(super) fn entered_amount<L: Layout>(
         && let Some(color) = color_read(t, of)
     {
         L::Count::try_from_u64(s.color_spent(object.slot, color).into()).expect("kept as a count")
+    } else if t.can(Capability::ReadsConvokers)
+        && of.source == Some(object)
+        && counts_convokers(t, of)
+    {
+        s.convoked_by(object.slot)
     } else if t.can(Capability::Replicate) {
         squad_amount(s, t, of, object)
     } else {
@@ -142,4 +147,17 @@ fn mark_read<L: Layout>(t: &GameTable, of: &AbilityRef<L, TriggeredAbility>) -> 
         }
     });
     read
+}
+
+/// Whether the ability counts the creatures that convoked its source, as "where X is the number of
+/// creatures that convoked this creature" does ([`Objects::Convoked`]). How many did never
+/// changes, so the number read as the permanent enters is its last known one (see CR 608.2h).
+#[cold]
+#[inline(never)]
+fn counts_convokers<L: Layout>(t: &GameTable, of: &AbilityRef<L, TriggeredAbility>) -> bool {
+    let mut counts = false;
+    super::ability(t, of).walk(&mut |node| {
+        counts |= matches!(node, Node::Amount(Amount::Count(Objects::Convoked)));
+    });
+    counts
 }

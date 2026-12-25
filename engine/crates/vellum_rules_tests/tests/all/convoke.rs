@@ -449,6 +449,7 @@ fn convoke_memos_repoint_on_resolution_and_clear_on_cleanup_or_leaving_stack() {
             .iter()
             .any(|m| m == Memo::Convoked(Link::to(first_spell_ref)))
     );
+    assert_eq!(g.s.convoked_by(first), 1);
 
     // Resolve spell -> enters battlefield, memo re-points at permanent; resolve ETB trigger.
     g.pass_both();
@@ -459,6 +460,7 @@ fn convoke_memos_repoint_on_resolution_and_clear_on_cleanup_or_leaving_stack() {
             .iter()
             .any(|m| m == Memo::Convoked(Link::to(first_perm_ref)))
     );
+    assert_eq!(g.s.convoked_by(first), 1);
     g.pass_both();
     assert_eq!(g.s.object(creature).counters().plus_one, 1);
 
