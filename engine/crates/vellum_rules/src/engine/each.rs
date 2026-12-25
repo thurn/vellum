@@ -13,6 +13,13 @@ use crate::table::{Capability, GameTable};
 
 use super::{act, apply, refresh_after_answer, stall_if_full};
 
+/// Takes an answer and the state after it, with the scratch that applied it, and returns whether
+/// to go on to the next answer.
+pub type Played<'a, L> = &'a mut dyn FnMut(Choice, State<L>, &mut Scratch<L>) -> bool;
+
+/// A cast at its payment question, and the plans it offers.
+type CastPlans<L> = (Casting<L>, OpenPlans<L>);
+
 /// Applies each answer to `d`, the decision open in `s`, to a copy of `s`, and calls `f` with the
 /// answer and the copy after it, in candidate order, until `f` returns false. `f` may play the
 /// copy on with the same scratch.
@@ -27,7 +34,7 @@ pub fn apply_each<L: Layout>(
     x: &mut Scratch<L>,
     a: &mut dyn Answers<L>,
     d: &Decision<L>,
-    f: &mut dyn FnMut(Choice, State<L>, &mut Scratch<L>) -> bool,
+    f: Played<'_, L>,
 ) {
     // Where the search has no room, each copy stalls as [`apply`] would have it.
     let plans = open_plans(&mut s, t, x, d).ok().flatten();
@@ -61,7 +68,7 @@ fn open_plans<L: Layout>(
     t: &GameTable,
     x: &mut Scratch<L>,
     d: &Decision<L>,
-) -> Result<Option<(Casting<L>, OpenPlans<L>)>, Full> {
+) -> Result<Option<CastPlans<L>>, Full> {
     let &Pending::Casting(casting) = s.pending() else {
         return Ok(None);
     };
