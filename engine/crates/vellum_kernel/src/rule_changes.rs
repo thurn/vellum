@@ -96,13 +96,16 @@ impl Default for RuleChanges {
     }
 }
 
-/// Whether `rule`, a change of `kind`, says how many lands a player may play or lets them play
-/// lands from another zone than their hand.
+/// Whether `rule`, a change of `kind`, says how many lands a player may play, lets them play
+/// lands from another zone than their hand, or stops them from playing cards from a zone.
 fn plays_lands(rule: &RuleChange, kind: RuleKind) -> bool {
     matches!(
         kind,
         RuleKind::ExtraLandPlays | RuleKind::PlayLandsFrom | RuleKind::PlayFromExile
-    ) || matches!(rule.what, Governed::CastExiledWithThis { lands: true, .. })
+    ) || matches!(
+        rule.what,
+        Governed::CastExiledWithThis { lands: true, .. } | Governed::PlayFromZone { .. }
+    )
 }
 
 impl RuleChanges {

@@ -179,7 +179,8 @@ fn protected_attacker(
     }
 }
 
-/// A creature in `class` with power and no abilities. No creature is an instant or a spell.
+/// A creature in `class` with power and no abilities. No creature is an instant, a sorcery or a
+/// spell.
 fn member(def: &CardDef, class: SourceClass) -> Option<&'static str> {
     let types = match class {
         SourceClass::Creatures | SourceClass::Everything => {
@@ -187,6 +188,7 @@ fn member(def: &CardDef, class: SourceClass) -> Option<&'static str> {
         }
         SourceClass::Artifacts => Types::ARTIFACT,
         SourceClass::Instants
+        | SourceClass::Sorceries
         | SourceClass::ColoredSpells
         | SourceClass::Spells
         | SourceClass::PermanentsCastThisTurn

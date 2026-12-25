@@ -138,6 +138,7 @@ fn create_batch<L: Layout>(
         game,
         crate::replacement::Tokens {
             controller,
+            what,
             count,
             by_effect: true,
         },
@@ -151,7 +152,10 @@ fn create_batch<L: Layout>(
     if let Some(host) = copied {
         // The tokens are copies instead (see CR 707.2): with the X of an X/X token copied, not
         // that of the tokens replaced, and not attached to what those would have been.
-        what = s.copiable(host);
+        let copy = s.copiable(host);
+        let before = std::iter::once(what);
+        crate::replacement::added_to_copies(s, t, controller, before, copy, &mut added);
+        what = copy;
         entry.x = sized_x(t, what, s.x_of(host));
         entry.attach = None;
         may_stack &= entry.x.is_zero();

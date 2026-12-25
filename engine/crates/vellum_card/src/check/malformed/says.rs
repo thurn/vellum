@@ -231,7 +231,7 @@ impl Malformed {
                 "`Objects::InZoneOf` takes only `Zone::Battlefield`, `Zone::Library`, `Zone::Hand` or `Zone::Graveyard`: for exile or the stack, use `Objects::All`"
             }
             Malformed::Permitted => {
-                "`Effect::PermitCast` takes `Duration::EndOfTurn`, or `Duration::Indefinite` for as long as the card stays exiled: change the duration, or escalate the card in `data/card-escalations.json`"
+                "the terms of an `Effect::PermitCast` have both `only_if` and a `status`, and a permission keeps one of them: remove one, or escalate the card in `data/card-escalations.json`"
             }
             Malformed::CastPlayer => {
                 "`Effect::MayCast` names one player: wrap it in `for_each_player(...)` with `Players::ThatPlayer` to give each player an offer in turn order"

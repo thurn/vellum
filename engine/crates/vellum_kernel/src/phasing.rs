@@ -28,6 +28,7 @@ use crate::player_set::PlayerSet;
 use crate::reference::Permanents;
 use crate::seating::Seating as _;
 use crate::state::{Flag, State, Zone};
+use crate::store::Duration;
 use crate::table::GameTable;
 
 /// Phased-out slots selected to phase in. Use within the current instruction.
@@ -113,13 +114,17 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
-    /// Passes on what phased out under a player who has left, as the turn goes from `last` to
-    /// `next` past the seat where theirs would have begun. See [CR 702.26n]: "If a
+    /// Ends what lasts until the next turn of a player who has left, or until a point in it, and
+    /// passes on what phased out under them, as the turn goes from `last` to `next` past the seat
+    /// where theirs would have begun. See [CR 800.4m]: "When a player leaves the game, any
+    /// continuous effects with durations that last until that player's next turn or until a
+    /// specific point in that turn will last until that turn would have begun." See [CR 702.26n]: "If a
     /// phased-out permanent phased out under the control of a player who has left the game,
     /// that permanent phases in during the next untap step after that player's next turn
     /// would have begun." Each then waits for `next`'s untap step.
     ///
     /// [CR 702.26n]: https://yawgatog.com/resources/magic-rules/#R70226n
+    /// [CR 800.4m]: https://yawgatog.com/resources/magic-rules/#R8004m
     #[cold]
     #[inline(never)]
     pub(crate) fn pass_departed_turns(&mut self, last: Seat, next: Seat) -> Result<(), Full> {
@@ -136,6 +141,11 @@ impl<L: Layout> State<L> {
                 break;
             }
             passed.insert(seat);
+        }
+        for seat in Seat::ALL.into_iter().filter(|&seat| passed.contains(seat)) {
+            self.expire(Duration::until_your_next_turn(seat));
+            self.expire(Duration::until_your_next_end_step(seat));
+            self.expire(Duration::end_of_your_next_turn(seat));
         }
         for slot in self.phased_out.iter() {
             let o = self.object(slot);

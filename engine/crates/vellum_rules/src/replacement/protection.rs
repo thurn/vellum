@@ -256,6 +256,7 @@ fn in_class<L: Layout>(s: &State<L>, t: &GameTable, source: Source<L>, class: So
         SourceClass::Creatures => types().contains(Types::CREATURE),
         SourceClass::Instants => types().contains(Types::INSTANT),
         SourceClass::Artifacts => types().contains(Types::ARTIFACT),
+        SourceClass::Sorceries => types().contains(Types::SORCERY),
         // A creature type is had by permanents and cards, and a changeling has every one (see
         // CR 702.73a). A player is no object, so is never such a source.
         SourceClass::Subtype(subtype) => source.has_subtype(s, t, subtype),

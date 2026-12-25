@@ -89,7 +89,7 @@ impl Ctx {
                 | Replaced::CoinFlips { .. },
                 Rewrite::Plus(_) | Rewrite::Multiply(_) | Rewrite::WinFlips,
             )
-            | (Replaced::Tokens { .. }, Rewrite::PlusToken(_))
+            | (Replaced::Tokens { .. }, Rewrite::PlusToken(_) | Rewrite::PlusTokenTo(..))
             | (Replaced::Enters { .. }, Rewrite::EntersUntapped) => {
                 vec![self.replaced_happening(replaces, rewrite)]
             }
@@ -303,6 +303,7 @@ impl Ctx {
                 | Rewrite::AtLeast(_)
                 | Rewrite::Plus(_)
                 | Rewrite::PlusToken(_)
+                | Rewrite::PlusTokenTo(..)
                 | Rewrite::EntersUntapped
                 | Rewrite::WinFlips
                 | Rewrite::Madness
@@ -824,6 +825,7 @@ impl Count {
             | Rewrite::EntersTapped
             | Rewrite::EntersUntapped
             | Rewrite::PlusToken(_)
+            | Rewrite::PlusTokenTo(..)
             | Rewrite::WinFlips
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay

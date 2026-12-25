@@ -309,6 +309,101 @@ fn protection_from_creatures_stops_their_blocks_and_their_damage() {
     assert_eq!(g.s.object(chaplain).damage(), 1);
 }
 
+/// A free red sorcery: "Deals 2 damage to target creature."
+static RED_SLASH: CardDef = CardDef {
+    name: "Test Red Slash",
+    faces: &[Face {
+        types: Types::SORCERY,
+        colors: Colors::RED,
+        abilities: &[Ability::spell().targeting(ANY_CREATURE).effect(&TO_TARGET)],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    ..RED_BOLT
+};
+
+/// "Creatures you control have protection from sorceries", as Sword of Wealth and Power gives it
+/// to the creature it is attached to.
+static LECTERN: CardDef = CardDef {
+    name: "Test Lectern",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: permanents(Filter::All(&[
+                CREATURE,
+                Filter::Whose(&vellum_card::Players::You),
+            ])),
+            condition: None,
+            modifications: &[Modification::AddProtection(Protection::From(
+                SourceClass::Sorceries,
+            ))],
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static SORCERY_CARDS: CardTable =
+    CardTable::new(&[&LAND, &LECTERN, &PINGER, &RED_BOLT, &RED_SLASH, &RED_SWEEP]);
+
+/// A creature of theirs with protection from sorceries, and one of mine without.
+fn sorcery_game() -> (Game, Slot, Slot) {
+    let mut g = Game::with(
+        &SORCERY_CARDS,
+        &[
+            (12, LAND.name),
+            (1, LECTERN.name),
+            (1, PINGER.name),
+            (1, RED_BOLT.name),
+            (1, RED_SLASH.name),
+            (1, RED_SWEEP.name),
+        ],
+        Profile::EXACT,
+    );
+    g.give(g.them, LECTERN.name, Zone::Battlefield);
+    let theirs = g.give(g.them, PINGER.name, Zone::Battlefield);
+    let mine = g.give(g.me, PINGER.name, Zone::Battlefield);
+    (g, theirs, mine)
+}
+
+/// A sorcery can't target it ([CR 702.16b]), and an instant and a creature's ability can.
+///
+/// [CR 702.16b]: https://yawgatog.com/resources/magic-rules/#R70216b
+#[test]
+fn a_sorcery_cannot_target_a_creature_with_protection_from_sorceries() {
+    let (mut g, theirs, mine) = sorcery_game();
+    let slash = g.give(g.me, RED_SLASH.name, Zone::Hand);
+    let bolt = g.give(g.me, RED_BOLT.name, Zone::Hand);
+    g.pick(cast(slash));
+    // My own creature is the only legal target, chosen without a question.
+    resolve(&mut g);
+    g.decide();
+    assert_eq!(g.s.object(theirs).zone(), Zone::Battlefield);
+    assert_eq!(g.s.object(mine).zone(), Zone::Graveyard);
+    // Theirs is the only creature now, and the instant takes it.
+    g.pick(cast(bolt));
+    resolve(&mut g);
+    g.decide();
+    assert_eq!(g.s.object(theirs).zone(), Zone::Graveyard);
+}
+
+/// Damage a sorcery deals without targeting is prevented too ([CR 702.16e]).
+///
+/// [CR 702.16e]: https://yawgatog.com/resources/magic-rules/#R70216e
+#[test]
+fn damage_from_a_sorcery_that_does_not_target_is_prevented() {
+    let (mut g, theirs, mine) = sorcery_game();
+    let sweep = g.give(g.me, RED_SWEEP.name, Zone::Hand);
+    g.pick(cast(sweep));
+    resolve(&mut g);
+    g.decide();
+    assert_eq!(g.s.object(theirs).zone(), Zone::Battlefield);
+    assert_eq!(g.s.object(theirs).damage(), 0);
+    assert_eq!(g.s.object(mine).zone(), Zone::Graveyard);
+}
+
 /// "Target creature gains protection from creatures until end of turn."
 static SHELTER: CardDef = CardDef {
     name: "Test Shelter",

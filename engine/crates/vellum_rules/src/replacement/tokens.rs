@@ -6,7 +6,7 @@
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 
 use vellum_card::prompt::{Place, Purpose};
-use vellum_card::{AddedToken, Prompt, Span};
+use vellum_card::{AddedToken, Prompt, Span, Types};
 use vellum_kernel::{Number, UnsignedNumber};
 
 use crate::bitboard::Bitboard;
@@ -16,6 +16,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
+use crate::query::Copiable;
 use crate::replacement::event::{ReplacementKind, Sink};
 use crate::state::{Count, State, Zone};
 use crate::table::GameTable;
@@ -25,6 +26,8 @@ use crate::table::GameTable;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Tokens<L: Layout> {
     pub controller: Seat,
+    /// The copiable values of the tokens, which say what card types they have.
+    pub what: Copiable<L>,
     pub count: L::Count,
     /// True when an effect creates the tokens ("If an effect would create one or more
     /// tokens...").
@@ -32,7 +35,7 @@ pub(crate) struct Tokens<L: Layout> {
 }
 
 /// The tokens of other kinds that replacement effects create beside those an effect creates
-/// ([`Rewrite::PlusToken`]), and how many of each. A list that is empty without allocating, as
+/// ([`Rewrite::PlusToken`], [`Rewrite::PlusTokenTo`]), and how many of each. A list that is empty without allocating, as
 /// it is in every game without such an effect.
 pub(crate) type AddedTokens<L> = Vec<(AddedToken, <L as Layout>::Count)>;
 
@@ -60,19 +63,22 @@ pub(crate) fn tokens<L: Layout>(
     if !proposal.by_effect || proposal.count.is_zero() {
         return Ok(proposal.count);
     }
-    replaced(game, proposal, &mut [], added)
+    let types = proposal.what.types(game.table());
+    replaced(game, proposal, types, &mut [], added)
 }
 
 /// [`tokens`] for tokens of several kinds that an effect creates together under `controller`'s
 /// control, `counts` of each: one event, to which each replacement effect applies once
 /// ([CR 614.5]): "it gets only one opportunity to affect an event". One that multiplies the
 /// number applies to every kind, and one that adds a token adds it once, to the first kind if it
-/// is one of those tokens. No count is zero.
+/// is one of those tokens. One that asks for tokens of a card type applies if any kind has it. No
+/// count is zero.
 ///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
 pub(crate) fn tokens_of_kinds<L: Layout>(
     game: &mut Game<'_, L>,
     controller: Seat,
+    kinds: &[(Copiable<L>, L::Count, L::Count)],
     counts: &mut [L::Count],
     added: &mut AddedTokens<L>,
 ) -> Result<(), Full> {
@@ -80,16 +86,73 @@ pub(crate) fn tokens_of_kinds<L: Layout>(
     if !replacing.is_some_and(|r| r.replaces(ReplacementKind::Tokens)) {
         return Ok(());
     }
-    let Some((first, others)) = counts.split_first_mut() else {
+    let (Some((first, others)), Some(&(what, ..))) = (counts.split_first_mut(), kinds.first())
+    else {
         return Ok(());
     };
+    let types = types_of(game.table(), kinds.iter().map(|&(what, ..)| what));
     let proposal = Tokens {
         controller,
+        what,
         count: *first,
         by_effect: true,
     };
-    *first = replaced(game, proposal, others, added)?;
+    *first = replaced(game, proposal, types, others, added)?;
     Ok(())
+}
+
+/// Every card type that one of the tokens with the values `kinds` has: a copy's exceptions count,
+/// as "except it's an artifact in addition to its other types" does (see CR 707.9b).
+fn types_of<L: Layout>(t: &GameTable, kinds: impl Iterator<Item = Copiable<L>>) -> Types {
+    kinds.fold(Types::NONE, |all, what| all.union(what.types(t)))
+}
+
+/// The card types of a token that a replacement effect adds.
+fn added_types<L: Layout>(t: &GameTable, token: AddedToken) -> Types {
+    crate::zones::tokens::predefined::<L>(t, token.0).types(t)
+}
+
+/// Adds the tokens of the replacement effects that apply to the tokens of an event only once
+/// [`copies_instead`] has made them copies of `copied` ([CR 616.1f]): "Once the chosen effect has
+/// been applied, this process is repeated (taking into account only replacement or prevention
+/// effects that would now be applicable)". Those are the effects that ask for tokens of a card
+/// type ([`Rewrite::PlusTokenTo`]) that the copies have and that none of the tokens with the
+/// values `before`, nor of those in `added`, had: an effect that had one to apply to has applied.
+///
+/// [CR 616.1f]: https://yawgatog.com/resources/magic-rules/#R6161f
+#[cold]
+#[inline(never)]
+pub(crate) fn added_to_copies<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    controller: Seat,
+    before: impl Iterator<Item = Copiable<L>>,
+    copied: Copiable<L>,
+    added: &mut AddedTokens<L>,
+) {
+    let mut had = types_of(t, before);
+    for &(token, _) in added.iter() {
+        had = had.union(added_types::<L>(t, token));
+    }
+    let has = copied.types(t);
+    let pick = |_, a: &Ability, r: &Replacement| match *r {
+        Replacement {
+            replaces: Replaced::Tokens { players, .. },
+            rewrite: Rewrite::PlusTokenTo(types, token),
+        } if a.kind() == AbilityKind::Replacement
+            && types.intersects(has)
+            && !types.intersects(had) =>
+        {
+            Some((players, token))
+        }
+        _ => None,
+    };
+    for (slot, _, a, (players, token)) in super::replacements(s, t, ReplacementKind::Tokens, pick) {
+        if crate::filter::is_for(&players, controller, s.controller(slot)) {
+            crate::coverage::hit(a);
+            added.push((token, L::Count::ONE));
+        }
+    }
 }
 
 /// Whether every replacement effect of token creation on the battlefield multiplies the
@@ -121,7 +184,8 @@ pub(super) enum Change {
     Multiply(u8),
     /// Adds N to the count.
     Plus(u8),
-    /// Adds a token of another kind beside those counted ([`Rewrite::PlusToken`]).
+    /// Adds a token of another kind beside those counted ([`Rewrite::PlusToken`],
+    /// [`Rewrite::PlusTokenTo`]).
     PlusToken(AddedToken),
 }
 
@@ -140,7 +204,9 @@ impl Change {
         match rewrite {
             Rewrite::Multiply(n) => Some(Change::Multiply(n)),
             Rewrite::Plus(n) => Some(Change::Plus(n)),
-            Rewrite::PlusToken(token) => Some(Change::PlusToken(token)),
+            Rewrite::PlusToken(token) | Rewrite::PlusTokenTo(_, token) => {
+                Some(Change::PlusToken(token))
+            }
             Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::None
@@ -227,8 +293,10 @@ pub(super) type Applied<L> = <L as Layout>::Queue<Option<OriginIn<L>>, MOST>;
 /// self-replacement effect or changes control, copies or turns a face (CR 616.1a to 616.1d),
 /// so any may be chosen ([CR 616.1e]): "Any of the applicable replacement and/or prevention
 /// effects may be chosen." An effect that adds a token applies once to the event, so never to
-/// the token it added. `others` are the numbers of the tokens of further kinds that the same
-/// event creates ([`tokens_of_kinds`]).
+/// the token it added. `types` are the card types of the tokens of every kind, to which each token
+/// added brings its own, so that an effect that asks for a type can apply after another has added
+/// a token of it. `others` are the numbers of the tokens of further kinds that the same event
+/// creates ([`tokens_of_kinds`]).
 ///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
 /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
@@ -239,12 +307,13 @@ pub(super) type Applied<L> = <L as Layout>::Queue<Option<OriginIn<L>>, MOST>;
 fn replaced<L: Layout>(
     game: &mut Game<'_, L>,
     mut p: Tokens<L>,
+    mut types: Types,
     others: &mut [L::Count],
     added: &mut AddedTokens<L>,
 ) -> Result<L::Count, Full> {
     let mut applied = Applied::<L>::default();
     while !p.count.is_zero() {
-        let found = candidates(game.state(), game.table(), p, applied.as_slice())?;
+        let found = candidates(game.state(), game.table(), p, types, applied.as_slice())?;
         let Some(c) = choose(
             game.state,
             game.table,
@@ -264,19 +333,23 @@ fn replaced<L: Layout>(
                     *count = c.change.apply(*count)?;
                 }
             }
-            Change::PlusToken(token) => added.push((token, L::Count::ONE)),
+            Change::PlusToken(token) => {
+                types = types.union(added_types::<L>(game.table(), token));
+                added.push((token, L::Count::ONE));
+            }
             Change::Plus(_) => {}
         }
     }
     Ok(p.count)
 }
 
-/// The static abilities that apply to `p` now and are not among `applied`, in the order of
-/// the battlefield.
+/// The static abilities that apply to `p`, whose tokens have the card types `types`, now and are
+/// not among `applied`, in the order of the battlefield.
 fn candidates<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     p: Tokens<L>,
+    types: Types,
     applied: &[Option<OriginIn<L>>],
 ) -> Result<Candidates<L>, Full> {
     let mut found = Candidates::<L>::default();
@@ -284,7 +357,11 @@ fn candidates<L: Layout>(
         Replacement {
             replaces: Replaced::Tokens { players, .. },
             rewrite,
-        } if a.kind() == AbilityKind::Replacement => Some((players, Change::of(rewrite)?)),
+        } if a.kind() == AbilityKind::Replacement
+            && !matches!(rewrite, Rewrite::PlusTokenTo(of, _) if !of.intersects(types)) =>
+        {
+            Some((players, Change::of(rewrite)?))
+        }
         _ => None,
     };
     for (slot, ability, a, (players, change)) in

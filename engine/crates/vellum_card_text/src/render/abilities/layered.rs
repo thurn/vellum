@@ -4,7 +4,7 @@ use super::{Ctx, Kind, Part};
 use crate::continuous::{LayerSpec, Modification};
 use crate::effect::Objects;
 use crate::ids::Zone;
-use crate::render::words::{list, with_article};
+use crate::render::words::{list, protection, with_article};
 
 impl Ctx {
     /// The objects `layer` affects, as the subject of its sentence, and whether they are plural.
@@ -155,6 +155,18 @@ impl Ctx {
                 let verb = if plural { "have " } else { "has " };
                 last.push_str(" and ");
                 last.push_str(predicate.strip_prefix(verb).unwrap_or(predicate));
+                continue;
+            }
+            // "has protection from instants and from sorceries": two protections in a row say the
+            // word once (see CR 702.16g).
+            if at > 0
+                && let (Modification::AddProtection(_), Modification::AddProtection(from)) =
+                    (layer.modifications[at - 1], modification)
+                && let Some(last) = predicates.last_mut()
+            {
+                let said = protection(from, &self.words);
+                last.push_str(" and ");
+                last.push_str(said.strip_prefix("protection ").unwrap_or(&said));
                 continue;
             }
             after_keywords = matches!(modification, Modification::AddKeywords(_));

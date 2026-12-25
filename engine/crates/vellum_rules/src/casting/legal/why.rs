@@ -112,7 +112,11 @@ pub fn why<L: Layout>(
         }
         if land_face(s, t, slot).is_some() {
             let problem = no_priority.or_else(|| match playable_lands(s, t, player) {
-                Ok(lands) => (!lands.contains(slot)).then_some(Failure::Zone),
+                Ok(lands) if lands.contains(slot) => None,
+                Ok(_) if rule_change::prohibits_play_from_zone(s, t, player, object.zone()) => {
+                    Some(Failure::RuleChange)
+                }
+                Ok(_) => Some(Failure::Zone),
                 Err(reason) => Some(failed(reason)),
             });
             actions.push((Action::PlayLand, problem));

@@ -499,6 +499,9 @@ pub enum Governed {
     PayLifeFromLibrary,
     /// Matching spells can't be cast from these zones (see CR 601.3).
     CastFromZone { zones: ZoneSet, spells: Filter },
+    /// Cards in these zones can't be played: no land from them is played and no spell is cast
+    /// from them, as Memory Vessel's "they can't play cards from their hand" (see CR 701.18b).
+    PlayFromZone { zones: ZoneSet },
     /// Matching cards in these zones can't enter the battlefield (see CR 101.2).
     EnterFromZone { objects: Filter, from: ZoneSet },
     /// "[Objects] attacks [player] this turn if able": a requirement of each of these creatures

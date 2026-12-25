@@ -1,6 +1,6 @@
-//! Casting and battlefield entry prohibitions that depend on the source zone.
+//! Prohibitions on casting, playing and battlefield entry that depend on the source zone.
 
-use vellum_card::Governed;
+use vellum_card::{Governed, RuleChange};
 
 use crate::card::{Face, FaceIx, Words};
 use crate::filter::Evaluate;
@@ -37,13 +37,55 @@ fn cast_from_zone(t: &GameTable, rules: Rules, from: Zone, face: &Face) -> bool 
     rules.iter().any(|id| {
         matches!(t.rule(id).what, Governed::CastFromZone { zones, spells }
             if zones.contains(from) && accepts(spells, face, 0))
+            || stops_playing(t.rule(id), from)
     })
+}
+
+/// Whether `rule` stops cards in `from` from being played ([`Governed::PlayFromZone`]).
+fn stops_playing(rule: &RuleChange, from: Zone) -> bool {
+    matches!(rule.what, Governed::PlayFromZone { zones } if zones.contains(from))
+}
+
+/// Whether a rule change in force stops `player` from playing any card from `from`, as Memory
+/// Vessel's "they can't play cards from their hand" does. It stops a land from being played too
+/// (see CR 701.18b), whatever lets the player play it (see CR 101.2): "the 'can't' effect takes
+/// precedence."
+#[inline]
+pub(crate) fn prohibits_play_from_zone<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    from: Zone,
+) -> bool {
+    let kind = t.rules_of(RuleKind::CantCastFromZone);
+    !kind.is_empty() && play_from_zone(t, s.rules_for(player).common(kind), from)
+}
+
+#[cold]
+#[inline(never)]
+fn play_from_zone(t: &GameTable, rules: Rules, from: Zone) -> bool {
+    rules.iter().any(|id| stops_playing(t.rule(id), from))
+}
+
+/// Whether `player` can't play the land in `slot` from `from`, the zone it is in: because no card
+/// may be played from there ([`prohibits_play_from_zone`]), or because it can't enter the
+/// battlefield from there ([`prohibits_enter_from_zone`]).
+#[inline]
+pub(crate) fn prohibits_land_from_zone<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    from: Zone,
+    player: Seat,
+) -> bool {
+    prohibits_play_from_zone(s, t, player, from)
+        || prohibits_enter_from_zone(s, t, slot, from, Some(player))
 }
 
 /// Whether a prohibition applies to the card before it moves (see CR 101.2):
 /// "the 'can't' effect takes precedence."
 #[inline]
-pub(crate) fn prohibits_enter_from_zone<L: Layout>(
+fn prohibits_enter_from_zone<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,

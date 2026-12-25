@@ -6,6 +6,19 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **An effect "until your next turn" never ended once "you" had left a multiplayer
+  game.** The effect ends as that player's next turn begins, and a player who has
+  left begins no turn, so the effect stayed for the rest of the game. With Memory
+  Vessel, nobody could have played a card from their hand again. CR 800.4m says
+  that such an effect lasts until that turn would have begun.
+  `State::pass_departed_turns` in `engine/crates/vellum_kernel/src/phasing.rs`
+  now ends the durations that name a departed player's next turn, or a point in
+  it, as the turn passes their seat. Guard:
+  `an_effect_until_a_departed_players_next_turn_ends_as_that_turn_would_have_begun`
+  in `engine/crates/vellum_rules_tests/tests/all/multiplayer/leave.rs`, which
+  tries each kind of duration that names a turn. No type can require it, because
+  a duration is a value that ends only when a turn asks for it.
+
 - **An effect on several creatures "for as long as it has a counter on it" could
   outlast the counters.** In a game with a card that forbids a keyword, such as
   Archetype of Courage, a resolving effect starts through `start_allowed` in

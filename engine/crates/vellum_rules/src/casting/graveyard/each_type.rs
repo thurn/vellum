@@ -225,7 +225,7 @@ pub(in crate::casting) fn lands<L: Layout>(
     let zone = Zone::Graveyard;
     s.zone(ZoneKey::Of(player, zone)).filter(|slot| {
         land_face(s, t, slot).is_some()
-            && !rule_change::prohibits_enter_from_zone(s, t, slot, zone, Some(player))
+            && !rule_change::prohibits_land_from_zone(s, t, slot, zone, player)
     })
 }
 

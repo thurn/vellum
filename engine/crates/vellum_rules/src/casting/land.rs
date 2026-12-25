@@ -542,12 +542,12 @@ pub(crate) fn permitted_lands<L: Layout>(
             && s.is_current(p.card)
             && s.object(p.card.slot).zone() == Zone::Exile
             && land_face(s, t, p.card.slot).is_some()
-            && !crate::continuous::rule_change::prohibits_enter_from_zone(
+            && !crate::continuous::rule_change::prohibits_land_from_zone(
                 s,
                 t,
                 p.card.slot,
                 Zone::Exile,
-                Some(player),
+                player,
             )
         {
             lands.insert(p.card.slot);
@@ -588,12 +588,8 @@ pub(crate) fn rule_lands<L: Layout>(
         };
         lands |= cards.filter(|slot| {
             land_face(s, t, slot).is_some()
-                && !crate::continuous::rule_change::prohibits_enter_from_zone(
-                    s,
-                    t,
-                    slot,
-                    zone,
-                    Some(player),
+                && !crate::continuous::rule_change::prohibits_land_from_zone(
+                    s, t, slot, zone, player,
                 )
         });
     }
@@ -624,12 +620,12 @@ pub(crate) fn self_permitted_lands<L: Layout>(
     by_permanent
         | s.zone(ZoneKey::Of(player, Zone::Graveyard)).filter(|slot| {
             own_permission(s, t, player, slot).is_some()
-                && !crate::continuous::rule_change::prohibits_enter_from_zone(
+                && !crate::continuous::rule_change::prohibits_land_from_zone(
                     s,
                     t,
                     slot,
                     Zone::Graveyard,
-                    Some(player),
+                    player,
                 )
         })
 }
@@ -681,13 +677,7 @@ pub(crate) fn playable_during_resolution<L: Layout>(
     cards.filter(|slot| {
         let zone = s.object(slot).zone();
         land_face(s, t, slot).is_some()
-            && !crate::continuous::rule_change::prohibits_enter_from_zone(
-                s,
-                t,
-                slot,
-                zone,
-                Some(player),
-            )
+            && !crate::continuous::rule_change::prohibits_land_from_zone(s, t, slot, zone, player)
     })
 }
 

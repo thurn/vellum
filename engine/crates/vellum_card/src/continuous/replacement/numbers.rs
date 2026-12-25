@@ -2,6 +2,7 @@
 //! cards milled, more life gained, more counters, one more token, and coins that come up heads.
 
 use super::{Replaced, Replacement, Rewrite};
+use crate::characteristics::Types;
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
 use crate::effect::Players;
@@ -114,6 +115,18 @@ impl Replacement {
     /// or attacking as they are. It has none of the abilities the effect gives them.
     pub const fn plus_token(players: Players, token: &'static CardDef) -> Replacement {
         Replacement::tokens_created(players, Rewrite::PlusToken(AddedToken(token)))
+    }
+
+    /// "If [players] would create one or more [types] tokens, instead create those tokens plus an
+    /// additional [token]." (Worldwalker Helm). One token of one of the types among those created
+    /// together is enough, and the replacement adds one token however many there are. The added
+    /// token arrives as one that [`Replacement::plus_token`] adds.
+    pub const fn plus_token_to(
+        players: Players,
+        types: Types,
+        token: &'static CardDef,
+    ) -> Replacement {
+        Replacement::tokens_created(players, Rewrite::PlusTokenTo(types, AddedToken(token)))
     }
 
     /// "[Objects] enter untapped", from a permanent already on the battlefield (The Wandering

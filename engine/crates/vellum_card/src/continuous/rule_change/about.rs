@@ -93,6 +93,7 @@ impl Governed {
             | Governed::SpellCap { .. }
             | Governed::CastNamed(_)
             | Governed::CastFromZone { .. }
+            | Governed::PlayFromZone { .. }
             | Governed::EnterFromZone { .. }
             | Governed::TakeStep(_)
             | Governed::ActivateAbilities { .. }

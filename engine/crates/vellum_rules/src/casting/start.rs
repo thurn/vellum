@@ -622,14 +622,16 @@ pub(crate) fn permit_instruction<L: Layout>(
         }
         vellum_card::Duration::UntilNextEndStep => Duration::UntilNextEndStep,
         vellum_card::Duration::EndOfYourNextTurn => Duration::end_of_your_next_turn(run.you()),
+        // "Until your next turn, players may play cards they exiled this way": "you" is the
+        // controller of the ability, whoever the player permitted is (see CR 109.5).
+        vellum_card::Duration::UntilYourNextTurn => Duration::until_your_next_turn(run.you()),
         // "They may play those cards until the end of their next turn": the player permitted.
         vellum_card::Duration::EndOfTheirNextTurn => {
             Duration::end_of_your_next_turn(player.unwrap_or_else(|| run.you()))
         }
         vellum_card::Duration::Indefinite => Duration::Indefinite,
         vellum_card::Duration::UntilAnotherExiledWithThis => Duration::UntilAnotherExiled,
-        vellum_card::Duration::UntilYourNextTurn
-        | vellum_card::Duration::WhileControlled
+        vellum_card::Duration::WhileControlled
         | vellum_card::Duration::WhileAttached
         | vellum_card::Duration::WhileAffectedHas(_)
         | vellum_card::Duration::WhileAffectedTapped

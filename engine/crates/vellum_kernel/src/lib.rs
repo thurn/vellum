@@ -246,7 +246,7 @@
 //! ([`State::grant_rows`]). It holds a row of 4 bytes (card, grant and source) for each
 //! effect in effect that grants an ability, at most 16 ([`state::GRANTS`]) in 65 bytes, and
 //! each permanent's layer result has a two-byte mask of the rows that grant it one
-//! ([`state::Derived`] `granted`), which is 36 bytes in `Small`, asserted in its file. The
+//! ([`state::Derived`] `granted`), which is 38 bytes in `Small`, asserted in its file. The
 //! four two-byte slots the mask replaced cost 512 bytes over the 128 layer results.
 //!
 //! The table also indexes the abilities lent by each row after the layers run. A row shares
@@ -255,7 +255,7 @@
 //! abilities do not fit the index, still read their donors from the zones. A mask names the
 //! rows that may grant mana, so the mana solver checks the borrower's mask against it.
 //!
-//! `size_of::<State<Small>>()` is 20,904 bytes, which [`State`] asserts exactly. A change
+//! `size_of::<State<Small>>()` is 21,192 bytes, which [`State`] asserts exactly. A change
 //! that grows it reports the new size when it lands. New card state goes to a store, so a
 //! mechanism that needs a field of its own must take bytes back first.
 //!

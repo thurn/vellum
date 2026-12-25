@@ -1,9 +1,9 @@
 //! The words of a replacement of milling, gaining life, flipping coins and entering untapped, of
-//! one that adds a token, and of one that changes where an object goes.
+//! one that adds a token to all or some kinds, and of one that changes where an object goes.
 
 use super::super::Ctx;
 use super::super::filters::{Kind, zone_name};
-use super::super::words::{number, with_article};
+use super::super::words::{list, number, with_article};
 use crate::continuous::{Replaced, Rewrite};
 use crate::effect::{Amount, Players};
 use crate::filter::Filter;
@@ -60,6 +60,24 @@ impl Ctx {
                 format!(
                     "if one or more tokens would be created under {under} control, those tokens \
                      plus {token} are created instead"
+                )
+            }
+            (Replaced::Tokens { players, .. }, Rewrite::PlusTokenTo(types, token)) => {
+                let (who, _) = self.who_would(players);
+                let kinds = list(&super::super::words::types(types), "or");
+                let token = self.tokens(token.0, Amount::Fixed(1));
+                let token = token
+                    .strip_prefix("an ")
+                    .or_else(|| token.strip_prefix("a "))
+                    .unwrap_or(&token);
+                let create = if players == Players::You {
+                    "instead create"
+                } else {
+                    "they instead create"
+                };
+                format!(
+                    "if {who} would create one or more {kinds} tokens, {create} those tokens \
+                     plus an additional {token}"
                 )
             }
             (Replaced::Enters { objects, .. }, Rewrite::EntersUntapped) => {

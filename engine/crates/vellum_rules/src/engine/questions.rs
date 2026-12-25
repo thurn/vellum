@@ -9,7 +9,7 @@ use crate::casting::land::{
     Asked, answer_paying, choosing_page, copying_decision, enter_answered, enter_as, enter_chosen,
     enter_or_choose, paying_decision, permitted_lands, rule_lands, self_permitted_lands,
 };
-use crate::continuous::land_plays;
+use crate::continuous::{land_plays, rule_change};
 use crate::decision::{Answers, Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
 use crate::game::{companion, plot_top, start};
@@ -19,7 +19,7 @@ use crate::objects::room;
 use crate::observation::Observation;
 use crate::replacement::event::Sink;
 use crate::scratch::Scratch;
-use crate::state::{Pending, RuleKind, State};
+use crate::state::{Pending, RuleKind, State, Zone};
 use crate::table::GameTable;
 use crate::turn::paused_step;
 use crate::{
@@ -329,24 +329,35 @@ pub(crate) fn playable_lands<L: Layout>(
     if !turn::land_play_timing(s, player) {
         return Err(Refusal::Timing { by: None });
     }
-    let elsewhere = if t.changes_land_plays() {
-        other_lands(s, t, player)?
+    let mut lands = if t.changes_land_plays() {
+        changed_lands(s, t, player)?
     } else if s.player(player).lands_played() < t.format().lands_each_turn() {
-        Bitboard::EMPTY
+        lands_in_hand(s, t, player)
     } else {
         return Err(Refusal::LandPlayed);
     };
-    let mut lands =
-        turn::hand(s, player).filter(|slot| land_face(s, t, slot).is_some()) | elsewhere;
     if s.cast_permissions().next().is_some() {
         lands |= permitted_lands(s, t, player);
     }
     Ok(lands)
 }
 
+/// The land cards in `player`'s hand.
+#[inline]
+fn lands_in_hand<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
+    turn::hand(s, player).filter(|slot| land_face(s, t, slot).is_some())
+}
+
+/// The lands `player` may play in a game with a card that changes land plays: those of their hand,
+/// unless a rule change stops them from playing cards from there (see [CR 101.2]): "When a rule
+/// or effect allows or directs something to happen, and another effect states that it can't
+/// happen, the "can't" effect takes precedence." Then those in other zones that something lets
+/// them play. A permission to play one card ([`permitted_lands`]) is read by the caller.
+///
+/// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
 #[cold]
 #[inline(never)]
-fn other_lands<L: Layout>(
+fn changed_lands<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
@@ -359,8 +370,13 @@ fn other_lands<L: Layout>(
     } else {
         rule_lands(s, t, player)
     };
+    let in_hand = if rule_change::prohibits_play_from_zone(s, t, player, Zone::Hand) {
+        Bitboard::EMPTY
+    } else {
+        lands_in_hand(s, t, player)
+    };
     let exiled = crate::casting::exiled_lands(s, t, player);
-    Ok(by_rule | self_permitted_lands(s, t, player) | exiled)
+    Ok(in_hand | by_rule | self_permitted_lands(s, t, player) | exiled)
 }
 
 /// Whether `d` is a priority decision whose only action is passing, but for activating mana
@@ -456,6 +472,10 @@ pub fn refusal<L: Layout>(
     let (s, player) = (obs.shown(), obs.viewer());
     let land = match land_face(s, t, slot) {
         None => None,
+        // "They can't play cards from their hand": the reason a prohibited spell gives too.
+        Some(_) if rule_change::prohibits_play_from_zone(s, t, player, s.object(slot).zone()) => {
+            Some(Refusal::Timing { by: None })
+        }
         Some(_) if turn::may_play_land(s, t, player) => return None,
         Some(_) if casting::sorcery_timing(s, player) => Some(Refusal::LandPlayed),
         Some(_) => Some(Refusal::Timing { by: None }),

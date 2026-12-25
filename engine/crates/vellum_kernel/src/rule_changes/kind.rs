@@ -223,7 +223,8 @@ pub enum RuleKind {
     /// Spells controlled by an affected player can't be countered, nor abilities if the rule
     /// is [`vellum_card::Governed::CounterAny`] (see CR 701.6a).
     SpellsCantBeCountered,
-    /// Some players can't cast matching spells from particular zones (see CR 601.3).
+    /// Some players can't cast matching spells from particular zones (see CR 601.3), or can't
+    /// play any card from them ([`vellum_card::Governed::PlayFromZone`]).
     CantCastFromZone,
     /// Matching cards can't enter the battlefield from particular zones (see CR 101.2).
     CantEnterFromZone,

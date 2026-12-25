@@ -213,7 +213,7 @@ fn replaced<L: Layout>(
 ) -> Result<Created<L>, Full> {
     let mut added = crate::replacement::AddedTokens::<L>::new();
     let mut counts: Vec<_> = kinds.iter().map(|&(_, count, _)| count).collect();
-    crate::replacement::tokens_of_kinds(game, controller, &mut counts, &mut added)?;
+    crate::replacement::tokens_of_kinds(game, controller, kinds, &mut counts, &mut added)?;
     let mut total = L::Count::ZERO;
     for &count in &counts {
         total = total.checked_add(count).ok_or(Full::here())?;
@@ -223,6 +223,9 @@ fn replaced<L: Layout>(
         // Every one of them is a copy of this instead (see CR 707.2).
         Some(host) => {
             let what = game.state.copiable(host);
+            let before = kinds.iter().map(|&(what, ..)| what);
+            let (s, t) = (&*game.state, game.table);
+            crate::replacement::added_to_copies(s, t, controller, before, what, &mut added);
             let x = sized_x(game.table, what, game.state.x_of(host));
             vec![(what, total, x)]
         }

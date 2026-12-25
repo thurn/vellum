@@ -288,6 +288,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersUntapped
             | Rewrite::PlusToken(_)
+            | Rewrite::PlusTokenTo(..)
             | Rewrite::WinFlips
             | Rewrite::None
             | Rewrite::ToZone(_)
@@ -431,6 +432,7 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::EntersTapped
             | Rewrite::EntersUntapped
             | Rewrite::PlusToken(_)
+            | Rewrite::PlusTokenTo(..)
             | Rewrite::WinFlips
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
@@ -602,6 +604,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::EntersTapped
             | Rewrite::EntersUntapped
             | Rewrite::PlusToken(_)
+            | Rewrite::PlusTokenTo(..)
             | Rewrite::WinFlips
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
