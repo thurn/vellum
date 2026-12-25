@@ -2019,6 +2019,13 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         && ability.getRule().equals("hexproof from activated and triggered abilities"))) {
             actualKeywords.add("HEXPROOF_FROM_ABILITIES");
         }
+        // "Hexproof from each color" is one XMage ability, and Vellum has one keyword per color.
+        if (permanent.getAbilities(currentGame).stream()
+                .anyMatch(mage.abilities.keyword.HexproofFromEachColorAbility.class::isInstance)) {
+            for (String color : java.util.List.of("WHITE", "BLUE", "BLACK", "RED", "GREEN")) {
+                actualKeywords.add("HEXPROOF_FROM_" + color);
+            }
+        }
         Assert.assertEquals("keywords of " + name, snapshotNames(keywords), actualKeywords);
         Assert.assertEquals("damage marked on " + name, damage, permanent.getDamage());
         Assert.assertEquals("attachment on " + name, host, permanent.getAttachedTo());

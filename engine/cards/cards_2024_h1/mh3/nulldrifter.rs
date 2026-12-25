@@ -9,6 +9,7 @@
 //! Evoke {2}{U} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it
 //! enters.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

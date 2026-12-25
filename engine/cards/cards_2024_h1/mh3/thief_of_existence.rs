@@ -7,6 +7,7 @@
 //! controls with mana value 4 or less. If you do, Thief of Existence gains "When this creature
 //! leaves the battlefield, target opponent draws a card."
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -8,6 +8,7 @@
 //! Eldrazi you control have "{T}: Add one mana of any color."
 //! Whenever you cast a creature spell with mana value 7 or greater, you gain 4 life.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::ELDRAZI_SPAWN;

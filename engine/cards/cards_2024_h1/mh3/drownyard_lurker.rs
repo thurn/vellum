@@ -7,6 +7,7 @@
 //! with "Sacrifice this token: Add {C}."
 //! Cycling {2}{U} ({2}{U}, Discard this card: Draw a card.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::ELDRAZI_SPAWN;

@@ -7,6 +7,7 @@
 //! "Sacrifice this token: Add {C}."
 //! {1}{C}, Sacrifice an Eldrazi: This creature deals 2 damage to any target.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::ELDRAZI_SPAWN;

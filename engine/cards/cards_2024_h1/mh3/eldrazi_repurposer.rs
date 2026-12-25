@@ -6,6 +6,7 @@
 //! When you cast this spell and when this creature dies, create a 0/1 colorless Eldrazi Spawn
 //! creature token with "Sacrifice this token: Add {C}."
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::ELDRAZI_SPAWN;

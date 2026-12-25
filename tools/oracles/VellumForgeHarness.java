@@ -2666,6 +2666,13 @@ public final class VellumForgeHarness {
                     keywords.add("HEXPROOF_FROM_ABILITIES");
                     continue;
                 }
+                // Forge scripts "from each color" as one keyword, and Vellum has one per color.
+                if (original.startsWith("Hexproof:Card.nonColorless")) {
+                    for (String color : List.of("WHITE", "BLUE", "BLACK", "RED", "GREEN")) {
+                        keywords.add("HEXPROOF_FROM_" + color);
+                    }
+                    continue;
+                }
                 for (String color : List.of("White", "Blue", "Black", "Red", "Green")) {
                     if (original.equals("Hexproof:" + color)) {
                         keywords.add("HEXPROOF_FROM_" + color.toUpperCase(java.util.Locale.ROOT));
