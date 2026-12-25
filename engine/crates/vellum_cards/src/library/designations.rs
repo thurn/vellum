@@ -6,8 +6,8 @@
 //! [CR 701.64a]: https://yawgatog.com/resources/magic-rules/#R70164a
 
 use vellum_card::CounterKind;
-use vellum_engine::TurnStep;
 use vellum_engine::Zone;
+use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{P0, P1, Scenario};
 use vellum_scenario_types::{ME, Permanent, Resolve, THEM, advance_to, stack};
 
@@ -20,6 +20,9 @@ const LADY: &str = names::LADY_OCTOPUS_INSPIRED_INVENTOR;
 const RENT: &str = names::RENT_IS_DUE;
 const SANDMAN: &str = names::SANDMAN_SHIFTING_SCOUNDREL;
 const SASH: &str = names::LION_SASH;
+const CORONER: &str = names::AGENCY_CORONER;
+const LAMMASU: &str = names::ABSOLVING_LAMMASU;
+const ALIBI: &str = names::AIRTIGHT_ALIBI;
 const CONCENTRATE: &str = names::CONCENTRATE;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const SAMBAR: &str = props::VANILLA.card;
@@ -72,6 +75,171 @@ const SUSPECT: &[Scenario] = &[
             advance_to(1, TurnStep::EndOfCombat),
             THEM.life(18),
             ME.controls(TREASURE, 0),
+        ]),
+];
+
+/// "If the sacrificed creature was suspected", asked of a creature that has left the battlefield.
+const WAS_SUSPECTED: &[Scenario] = &[
+    Scenario::new("Agency Coroner draws two cards for a creature J. Jonah Jameson suspected")
+        .interaction(&[JAMESON])
+        .battlefield(P0, &[names::MOUNTAIN; 3])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(names::SWAMP),
+                Permanent::new(names::SWAMP),
+                Permanent::new(names::SWAMP),
+                Permanent::new(CORONER),
+                Permanent::new(BEARS),
+            ],
+        )
+        .hand(P0, &[JAMESON])
+        .library(P0, &[names::SWAMP; 4])
+        .actions(&[
+            ME.casts(JAMESON),
+            Resolve,
+            ME.target_count(1),
+            ME.targets(BEARS),
+            Resolve,
+            ME.activates(CORONER, 0),
+            ME.picks(BEARS),
+            Resolve,
+            ME.has(Zone::Graveyard, BEARS, 1),
+            ME.has_cards(Zone::Hand, 2),
+        ]),
+    Scenario::new("Agency Coroner draws one card for a creature beside a suspected one")
+        .interaction(&[JAMESON])
+        .battlefield(P0, &[names::MOUNTAIN; 3])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(names::SWAMP),
+                Permanent::new(names::SWAMP),
+                Permanent::new(names::SWAMP),
+                Permanent::new(CORONER),
+                Permanent::new(BEARS),
+            ],
+        )
+        .hand(P0, &[JAMESON])
+        .library(P0, &[names::SWAMP; 4])
+        .actions(&[
+            ME.casts(JAMESON),
+            Resolve,
+            ME.target_count(1),
+            ME.targets(BEARS),
+            Resolve,
+            ME.activates(CORONER, 0),
+            ME.picks(JAMESON),
+            Resolve,
+            ME.has(Zone::Graveyard, JAMESON, 1),
+            ME.has_cards(Zone::Hand, 1),
+        ]),
+];
+
+/// "All suspected creatures are no longer suspected": the creature can block again.
+const NO_LONGER_SUSPECTED: &[Scenario] =
+    &[
+        Scenario::new("A creature Absolving Lammasu clears can block again")
+            .interaction(&[JAMESON])
+            .battlefield(P0, &[names::MOUNTAIN; 3])
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(names::PLAINS),
+                    Permanent::new(names::PLAINS),
+                    Permanent::new(names::PLAINS),
+                    Permanent::new(names::PLAINS),
+                    Permanent::new(names::PLAINS),
+                    Permanent::new(BEARS),
+                ],
+            )
+            .battlefield(P1, &[SAMBAR])
+            .hand(P0, &[JAMESON, LAMMASU])
+            .actions(&[
+                ME.casts(JAMESON),
+                Resolve,
+                ME.target_count(1),
+                ME.targets(SAMBAR),
+                Resolve,
+                ME.casts(LAMMASU),
+                Resolve,
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(BEARS),
+                THEM.chooses(DecisionKind::Blocker, SAMBAR),
+                advance_to(1, TurnStep::EndOfCombat),
+                THEM.life(20),
+            ]),
+    ];
+
+/// "Enchanted creature ... can't become suspected", and the Aura's trigger that ends the status.
+const CANT_BE_SUSPECTED: &[Scenario] = &[
+    Scenario::new("J. Jonah Jameson can't suspect a creature with Airtight Alibi")
+        .interaction(&[JAMESON])
+        .battlefield(P0, &[names::MOUNTAIN; 3])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(names::FOREST),
+                Permanent::new(names::FOREST),
+                Permanent::new(names::FOREST),
+                Permanent::new(BEARS),
+            ],
+        )
+        .battlefield(P1, &[SAMBAR])
+        .hand(P0, &[JAMESON, ALIBI])
+        .actions(&[
+            ME.casts(ALIBI),
+            ME.targets(BEARS),
+            Resolve,
+            Resolve,
+            ME.pt(BEARS, 4, 4),
+            ME.casts(JAMESON),
+            Resolve,
+            ME.target_count(1),
+            ME.targets(BEARS),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(BEARS),
+            stack(0),
+            THEM.chooses(DecisionKind::Blocker, SAMBAR),
+            advance_to(1, TurnStep::EndOfCombat),
+            THEM.life(20),
+            ME.controls(TREASURE, 0),
+        ]),
+    Scenario::new("Airtight Alibi ends the suspicion of the creature it enchants")
+        .interaction(&[JAMESON])
+        .battlefield(P0, &[names::MOUNTAIN; 3])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(names::FOREST),
+                Permanent::new(names::FOREST),
+                Permanent::new(names::FOREST),
+                Permanent::new(BEARS),
+            ],
+        )
+        .battlefield(P1, &[SAMBAR])
+        .hand(P0, &[JAMESON, ALIBI])
+        .actions(&[
+            ME.casts(JAMESON),
+            Resolve,
+            ME.target_count(1),
+            ME.targets(BEARS),
+            Resolve,
+            ME.casts(ALIBI),
+            ME.targets(BEARS),
+            Resolve,
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(BEARS),
+            stack(0),
+            THEM.chooses(DecisionKind::Blocker, SAMBAR),
+            advance_to(1, TurnStep::EndOfCombat),
+            THEM.life(20),
         ]),
 ];
 
@@ -273,6 +441,9 @@ const TOGETHER: &[Scenario] = &[
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (JAMESON, SUSPECT),
+    (CORONER, WAS_SUSPECTED),
+    (LAMMASU, NO_LONGER_SUSPECTED),
+    (ALIBI, CANT_BE_SUSPECTED),
     (STONE, HARNESS),
     (DOCTOR, DIFFERENCE),
     (LADY, FIRST_OR_SECOND_DRAW),

@@ -258,6 +258,7 @@ impl Evaluate for Filter {
             | Filter::HasWarp
             | Filter::Warped
             | Filter::Renowned
+            | Filter::Suspected
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Nameless
@@ -479,6 +480,7 @@ fn matches_printed(
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
+        | Filter::Suspected
         | Filter::GreatestOfController(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired
@@ -714,6 +716,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
+        | Filter::Suspected
         | Filter::GreatestOfController(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired

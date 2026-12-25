@@ -97,18 +97,36 @@ pub fn start_on_set<L: Layout>(
             return Ok(());
         };
         (game.state).start_bound_on_set(source, card, permanents, changes, duration)?;
-    } else if duration == Duration::WhileCounter {
-        // Each permanent's own counters keep the effect on it going, so each has an effect of
-        // its own that ends by itself.
-        for slot in permanents.slots().sorted(|slot| slot) {
-            let one = permanents.filter(|s| s == slot);
-            (game.state).start_effect_on_set(card, one, changes, duration)?;
-        }
+    } else if ends_by_permanent(duration) {
+        start_on_each(game.state, card, permanents, changes, duration)?;
     } else {
         (game.state).start_effect_on_set(card, permanents, changes, duration)?;
     }
     layers::refresh(game.state, game.table, game.sink)?;
     crate::game::designations::check_permanents(game.state, game.table, game.sink)
+}
+
+/// Whether what keeps an effect of `duration` going is a permanent it is on, by its own counters
+/// or its being suspected. Each permanent then has an effect of its own, which ends by itself.
+const fn ends_by_permanent(duration: Duration) -> bool {
+    matches!(duration, Duration::WhileCounter | Duration::WhileSuspected)
+}
+
+/// Starts an effect with `changes` on each of `permanents` alone ([`ends_by_permanent`]).
+#[cold]
+#[inline(never)]
+fn start_on_each<L: Layout>(
+    state: &mut crate::state::State<L>,
+    card: L::Card,
+    permanents: Permanents<L>,
+    changes: &[LayerChange<L>],
+    duration: Duration,
+) -> Result<(), Full> {
+    for slot in permanents.slots().sorted(|slot| slot) {
+        let one = permanents.filter(|s| s == slot);
+        state.start_effect_on_set(card, one, changes, duration)?;
+    }
+    Ok(())
 }
 
 /// What is resolving changes a rule of the game for `players`, the players `rule` names as it

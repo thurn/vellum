@@ -722,6 +722,16 @@ pub enum Governed {
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
     BeSacrificed(Objects),
+    /// Becoming suspected ([CR 701.60a]): "Certain spells and abilities instruct a player to suspect
+    /// a creature." With [`When::Never`], "Enchanted creature ... can't become suspected.": an
+    /// instruction to suspect it does nothing to it ([CR 101.2]): "When a rule or effect allows or
+    /// directs something to happen, and another effect states that it can’t happen, the “can’t”
+    /// effect takes precedence." A creature that is suspected already stays so (see CR 614.17a).
+    /// Airtight Alibi.
+    ///
+    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+    /// [CR 701.60a]: https://yawgatog.com/resources/magic-rules/#R70160a
+    BecomeSuspected(Objects),
     /// Turning these permanents face up, by the special action ([CR 116.2b]) or by an effect
     /// ([`crate::Effect::TurnFaceUp`]). With [`When::Never`], "As long as enchanted creature is
     /// face down, it can't be turned face up.", as Unable to Scream says of what it enchants

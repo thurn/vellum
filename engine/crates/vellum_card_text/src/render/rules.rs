@@ -122,6 +122,9 @@ impl Ctx {
             Governed::BeSacrificed(objects) => {
                 return format!("{} can't be sacrificed", self.objects(objects));
             }
+            Governed::BecomeSuspected(objects) => {
+                return format!("{} can't become suspected", self.objects(objects));
+            }
             // Umbra armor alone is the keyword, which `static_clauses` words with a condition.
             Governed::UmbraArmor(_) => return "umbra armor".to_owned(),
             // "Players can't untap more than one nonbasic land during their untap steps."
@@ -644,6 +647,7 @@ impl Ctx {
             | Governed::LegendRule(_)
             | Governed::RemoveDamageInCleanup(_)
             | Governed::BeSacrificed(_)
+            | Governed::BecomeSuspected(_)
             | Governed::UmbraArmor(_)
             | Governed::UntapAtMost { .. }
             | Governed::TurnFaceUp(_)

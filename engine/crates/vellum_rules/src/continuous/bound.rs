@@ -60,6 +60,7 @@ pub(super) fn bound_source<L: Layout>(
         | Duration::UntilAnotherExiled
         | Duration::WhileCounter
         | Duration::WhileTapped
+        | Duration::WhileSuspected
         | Duration::UntilNextEndStep
         // The attachment holds it, not the source ([`attachment`]).
         | Duration::WhileHolderAttached => false,

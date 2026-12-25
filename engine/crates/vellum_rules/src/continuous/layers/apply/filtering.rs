@@ -139,6 +139,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
+        | Filter::Suspected
         | Filter::GreatestOfController(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired
@@ -255,6 +256,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Warped
         | Filter::ManaCostHasX
         | Filter::Renowned
+        | Filter::Suspected
         | Filter::GreatestOfController(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired

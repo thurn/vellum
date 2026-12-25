@@ -509,6 +509,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
+        | Filter::Suspected
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
@@ -759,6 +760,7 @@ fn not_parts(
                 | Filter::HasWarp
                 | Filter::Warped
                 | Filter::Renowned
+                | Filter::Suspected
                 | Filter::Saddled
                 | Filter::CrewedByThisThisTurn
                 | Filter::CrewedOrSaddledThisThisTurn

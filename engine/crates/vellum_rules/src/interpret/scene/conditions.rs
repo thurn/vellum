@@ -160,6 +160,17 @@ impl<L: Layout> Scene<'_, L> {
                     .is_some_and(vellum_kernel::state::LastKnown::is_saddled);
                 saddled == (filter == Filter::Saddled)
             }
+            // So is whether it was suspected, as "if this creature is suspected" asks again as
+            // its ability resolves (see CR 603.4).
+            Condition::Is(
+                Objects::This,
+                filter @ (Filter::Suspected | Filter::Not(&Filter::Suspected)),
+            ) if self.source().is_none() => {
+                let suspected = (self.subject.of.source)
+                    .and_then(|source| self.s.last_known(source))
+                    .is_some_and(vellum_kernel::state::LastKnown::was_suspected);
+                suspected == (filter == Filter::Suspected)
+            }
             // So is whether a source that has left had attacked in this combat, as "if this
             // creature attacked this combat" asks again as its ability resolves (see CR 603.4).
             Condition::Is(
@@ -473,7 +484,7 @@ impl<L: Layout> Scene<'_, L> {
 
     /// Whether the object the cost took was what `filter` asks for as it last existed on the
     /// battlefield (its card types and subtypes, with those that effects gave it then, and
-    /// whether it was modified): the row kept as
+    /// whether it was modified or suspected): the row kept as
     /// it left ([CR 608.2h]). A definition asks nothing else of it (`vellum_card`'s check).
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
@@ -487,7 +498,7 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// Whether `row` says of its permanent what `filter` asks: its card types and subtypes,
-    /// and whether it was modified.
+    /// and whether it was modified or suspected.
     fn was_kind(&self, row: &vellum_kernel::state::LastKnown<L>, filter: Filter) -> bool {
         if let Filter::Types(types) = filter {
             row.derived.types.intersects(types)
@@ -495,6 +506,8 @@ impl<L: Layout> Scene<'_, L> {
             (row.derived.subtypes).contains(self.t.subtypes(), word.read(&self.words()))
         } else if matches!(filter, Filter::Modified) {
             row.was_modified()
+        } else if matches!(filter, Filter::Suspected) {
+            row.was_suspected()
         } else if let Filter::Not(filter) = filter {
             !self.was_kind(row, *filter)
         } else if let Filter::All(filters) = filter {

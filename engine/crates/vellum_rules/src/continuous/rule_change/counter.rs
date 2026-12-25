@@ -123,6 +123,7 @@ fn matches_spell<L: Layout>(
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
+        | Filter::Suspected
         | Filter::GreatestOfController(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired

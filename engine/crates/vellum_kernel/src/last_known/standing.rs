@@ -5,13 +5,14 @@
 
 use super::LastKnown;
 use crate::layout::{Layout, Queue as _};
+use crate::memos::ObjectMarks;
 use crate::object::ObjectRef;
 use crate::state::{State, Zone};
 
-/// Whether the permanent of a [`LastKnown`] row was attacking, had attacked or was modified, in
-/// the byte a `bool` of whether it was attacking took: a row that says only that hashes as it
-/// did with the `bool`. The high four bits hold the zone it was cast from, as one more than
-/// [`Zone::index`], or 0 for a permanent that remembers none.
+/// Whether the permanent of a [`LastKnown`] row was attacking, had attacked, was modified or was
+/// suspected, in the byte a `bool` of whether it was attacking took: a row that says only that
+/// hashes as it did with the `bool`. The high four bits hold the zone it was cast from, as one
+/// more than [`Zone::index`], or 0 for a permanent that remembers none.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Standing(u8);
 
@@ -26,6 +27,8 @@ impl Standing {
     /// It was declared as an attacker in the combat it left during
     /// ([`crate::memos::ObjectMarks::ATTACKED_THIS_COMBAT`]).
     pub const ATTACKED_THIS_COMBAT: Standing = Standing(1 << 2);
+    /// It was suspected (see CR 701.60b): "Suspected is a designation a permanent can have."
+    pub const SUSPECTED: Standing = Standing(1 << 3);
 
     /// `flag` if `on`, else none.
     #[inline]
@@ -77,6 +80,12 @@ impl<L: Layout> LastKnown<L> {
         self.standing.0 >> Standing::ZONE_SHIFT == zone as u8 + 1
     }
 
+    /// Whether it was suspected as it left (see CR 701.60b).
+    #[inline]
+    pub fn was_suspected(&self) -> bool {
+        self.standing.0 & Standing::SUSPECTED.0 != 0
+    }
+
     /// Whether it was modified as it left. Kept only of what a cost sacrificed, in a game
     /// with a card that asks ([`crate::table::Capability::ReadsModified`]).
     #[inline]
@@ -89,9 +98,22 @@ impl<L: Layout> State<L> {
     /// The zone the row of the permanent in `slot` says it was cast from. None for one cast from
     /// the hand of a player who then lost control of the spell: "if you cast it from your hand" is
     /// false of it, and the row has no other place to say so.
-    pub(super) fn known_cast_from(&self, slot: L::Slot) -> Option<Zone> {
+    fn known_cast_from(&self, slot: L::Slot) -> Option<Zone> {
         (self.cast_from(slot))
             .filter(|&zone| zone != Zone::Hand || self.spell_taken_from(slot).is_none())
+    }
+
+    /// What the row of the permanent in `slot` keeps of its standing as it leaves: whether it is
+    /// attacking, attacked this combat and is suspected, and the zone it was cast from.
+    #[inline]
+    pub(super) fn standing(&self, slot: L::Slot) -> Standing {
+        let marks = self.marks(slot);
+        let attacked = marks.contains(ObjectMarks::ATTACKED_THIS_COMBAT);
+        let suspected = marks.contains(ObjectMarks::SUSPECTED);
+        Standing::when(self.object(slot).is_attacking(), Standing::ATTACKING)
+            .union(Standing::when(attacked, Standing::ATTACKED_THIS_COMBAT))
+            .union(Standing::when(suspected, Standing::SUSPECTED))
+            .cast_from(self.known_cast_from(slot))
     }
 
     /// Says in the row of `object`, a permanent still on the battlefield, whether it is

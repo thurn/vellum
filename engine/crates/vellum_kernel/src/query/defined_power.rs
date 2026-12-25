@@ -779,6 +779,7 @@ fn depends_on_you(filter: Filter) -> bool {
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
+        | Filter::Suspected
         | Filter::GreatestOfController(..)
         | Filter::Unpaired
         | Filter::RingBearer(_)

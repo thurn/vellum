@@ -63,6 +63,8 @@ pub(in crate::continuous) fn start_allowed<L: Layout>(
     let start = |s: &mut State<L>, members, parts: &[LayerChange<L>]| {
         if let Some(source) = holder {
             s.start_bound_on_set(source, card, members, parts, duration)
+        } else if crate::continuous::ends_by_permanent(duration) {
+            crate::continuous::start_on_each(s, card, members, parts, duration)
         } else {
             s.start_effect_on_set(card, members, parts, duration)
         }

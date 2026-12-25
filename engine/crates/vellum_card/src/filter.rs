@@ -265,6 +265,12 @@ pub enum Filter {
     ///
     /// [CR 702.112b]: https://yawgatog.com/resources/magic-rules/#R702112b
     Renowned,
+    /// Is suspected ([CR 701.60b]): "Suspected is a designation a permanent can have. Only
+    /// permanents can have the suspected designation." "Whenever one or more suspected creatures you control attack" and "if
+    /// the sacrificed creature was suspected" ask it; a card in any other zone never passes.
+    ///
+    /// [CR 701.60b]: https://yawgatog.com/resources/magic-rules/#R70160b
+    Suspected,
     /// Has warp ([CR 702.185a]): a card with the keyword printed on its face, in any zone, and a
     /// card in its owner's hand to which a rule change gives it ([`crate::Governed::GrantWarp`]).
     /// Blade of the Swarm's "target exiled card with warp".

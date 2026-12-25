@@ -76,6 +76,7 @@ impl Scope<'_> {
             | Filter::HasWarp
             | Filter::Warped
             | Filter::Renowned
+            | Filter::Suspected
             | Filter::GreatestOfController(..)
             | Filter::SharesNameWithAnother(_)
             | Filter::Unpaired
@@ -256,6 +257,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
+        | Filter::Suspected
         | Filter::GreatestOfController(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired

@@ -25,13 +25,13 @@ pub(super) const fn restricted_mana(effect: &crate::Effect) -> Checked {
 }
 
 /// Whether `filter` asks of what a cost took only its card types, its subtypes and whether it
-/// was modified, which are read from its last-known information once it has left
+/// was modified or suspected, which are read from its last-known information once it has left
 /// ([`Objects::Paid`]): "if the sacrificed permanent was a Vehicle", "if the modified
 /// creature was sacrificed".
 pub(super) const fn paid_kind(filter: &Filter) -> Checked {
     if matches!(
         filter,
-        Filter::Types(_) | Filter::SubtypeWord(_) | Filter::Modified
+        Filter::Types(_) | Filter::SubtypeWord(_) | Filter::Modified | Filter::Suspected
     ) {
         return Ok(());
     }
@@ -40,7 +40,7 @@ pub(super) const fn paid_kind(filter: &Filter) -> Checked {
     }
     let (Filter::All(filters) | Filter::AnyOf(filters)) = filter else {
         return Err(Malformed::NotYet(
-            "a condition on what a cost took other than its card types, subtypes and whether it was modified",
+            "a condition on what a cost took other than its card types, subtypes and whether it was modified or suspected",
         ));
     };
     let mut i = 0;

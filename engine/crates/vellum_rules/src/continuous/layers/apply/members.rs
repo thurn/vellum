@@ -273,6 +273,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Warped
             | Filter::ManaCostHasX
             | Filter::Renowned
+            | Filter::Suspected
             | Filter::GreatestOfController(..)
             | Filter::SharesNameWithAnother(_)
             | Filter::Unpaired

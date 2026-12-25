@@ -41,9 +41,11 @@ impl ObjectMarks {
     /// [`ObjectMarks::EXERTED`] with the seat of the player who exerted the creature.
     pub const EXERT: ObjectMarks = ObjectMarks::of(0b1111 << 4);
 
-    /// The permanent is suspected (see CR 701.60b), until it leaves the battlefield. What it has
-    /// while it is suspected is a layer effect that starts with the mark
-    /// ([`vellum_card::SUSPECTED_KEYWORDS`]), so the layers don't read the mark.
+    /// The permanent is suspected (see CR 701.60b), until it leaves the battlefield or an effect
+    /// ends it. What it has while it is suspected is a layer effect that starts with the mark
+    /// ([`vellum_card::SUSPECTED_KEYWORDS`]) and ends with it ([`State::end_suspected`]). The
+    /// layers read the mark only for an effect on "suspected creatures"
+    /// ([`vellum_card::Filter::Suspected`]).
     pub const SUSPECTED: ObjectMarks = ObjectMarks::of(1 << 8);
     /// The permanent is harnessed (see CR 701.64b), until it leaves the battlefield. The layers
     /// read it: its ∞ abilities are withheld until then.
@@ -74,9 +76,11 @@ impl ObjectMarks {
     /// with [`crate::Capability::AttackedThisCombat`].
     pub const ATTACKED_THIS_COMBAT: ObjectMarks = ObjectMarks::of(1 << 13);
 
-    /// The statuses the layers read: renowned, saddled, harnessed and having dealt damage.
+    /// The statuses the layers read: renowned, saddled, suspected, harnessed and having dealt
+    /// damage.
     pub const LAYER_INPUTS: ObjectMarks = ObjectMarks::RENOWNED
         .union(ObjectMarks::SADDLED)
+        .union(ObjectMarks::SUSPECTED)
         .union(ObjectMarks::HARNESSED)
         .union(ObjectMarks::DEALT_DAMAGE);
 

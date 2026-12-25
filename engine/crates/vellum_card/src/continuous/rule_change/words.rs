@@ -242,6 +242,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)
+        | Governed::BecomeSuspected(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
         | Governed::TurnFaceUp(_)
@@ -302,6 +303,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
+        | Filter::Suspected
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
@@ -394,6 +396,9 @@ impl RuleChange {
                 "with permanents that the legend rule doesn't apply to".to_owned()
             }
             (Governed::BeSacrificed(_), _) => "with permanents that can't be sacrificed".to_owned(),
+            (Governed::BecomeSuspected(_), _) => {
+                "with creatures that can't become suspected".to_owned()
+            }
             (Governed::UmbraArmor(_), _) => "with Auras that have umbra armor".to_owned(),
             (Governed::UntapAtMost { limit, .. }, _) => {
                 format!("untapping at most {limit} of some permanents during their untap step")

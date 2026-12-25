@@ -104,7 +104,7 @@ pub fn is_look_at_top(ability: &Ability) -> bool {
 
 /// Whether `ability` is a static ability that only changes a combat rule for the creature with
 /// it, as "This creature attacks each combat if able." does, or keeps its permanent from being
-/// sacrificed, or gives its Aura umbra armor. The declarations of attackers and blockers, and whatever sacrifices or destroys a
+/// sacrificed or becoming suspected, or gives its Aura umbra armor. The declarations of attackers and blockers, and whatever sacrifices or destroys a
 /// permanent, read such a rule from the abilities the permanent has, granted ones among them (the rules'
 /// `object_rules`).
 fn rule_of_its_own(ability: &Ability) -> bool {
@@ -113,7 +113,10 @@ fn rule_of_its_own(ability: &Ability) -> bool {
             && RuleKind::of(rule).is_ok_and(|kind| {
                 matches!(
                     kind,
-                    RuleKind::CantBeSacrificed | RuleKind::CantBeAttacked | RuleKind::UmbraArmor
+                    RuleKind::CantBeSacrificed
+                        | RuleKind::CantBeAttacked
+                        | RuleKind::CantBecomeSuspected
+                        | RuleKind::UmbraArmor
                 ) || RuleKind::OF_A_CREATURE_IN_COMBAT.contains(&kind)
             })
     });

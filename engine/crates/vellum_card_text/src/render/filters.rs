@@ -387,6 +387,7 @@ impl Ctx {
             Filter::Chosen(kind) => noun.chosen(super::chosen::filter(kind).to_owned()),
             Filter::Stat { stat, cmp, value } => self.add_stat(noun, stat, cmp, value),
             Filter::Renowned => noun.adjectives.push("renowned".to_owned()),
+            Filter::Suspected => noun.adjectives.push("suspected".to_owned()),
             Filter::Warped => noun.adjectives.push("warped".to_owned()),
             Filter::HasWarp => noun.suffix("with warp".to_owned()),
             Filter::Unpaired => noun.adjectives.push("unpaired".to_owned()),
@@ -678,6 +679,7 @@ impl Ctx {
             | Filter::HasWarp
             | Filter::Warped
             | Filter::Renowned
+            | Filter::Suspected
             | Filter::GreatestOfController(..)
             | Filter::AttachedTo(_)
             | Filter::Unpaired

@@ -54,6 +54,7 @@ impl Governed {
             | Governed::TurnFaceUp(objects)
             | Governed::BeAttacked(objects)
             | Governed::BeSacrificed(objects)
+            | Governed::BecomeSuspected(objects)
             | Governed::UmbraArmor(objects)
             | Governed::IgnoreHexproof(objects)
             | Governed::TriggerWard(objects) => Some(objects),

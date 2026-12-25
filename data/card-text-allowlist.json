@@ -7,6 +7,17 @@
     ],
     "extra": []
   },
+  "Agency Coroner": {
+    "reason": "wording",
+    "note": "Both draw two cards if the sacrificed creature was suspected and one card if it was not.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "sacrifice, draw, draw 2 -> sacrifice, draw 2, draw"
+  },
   "Ashen Rider": {
     "reason": "wording",
     "note": "The renderer prints separate enters and dies triggers. Each of those events triggers the same mandatory exile of one target permanent.",
@@ -59,6 +70,14 @@
       "+1/+1",
       "1"
     ]
+  },
+  "Deadly Complication": {
+    "reason": "wording",
+    "note": "\"Have it become no longer suspected\" and \"have it is no longer suspected\" are the same instruction, which the controller may decline.",
+    "missing": [
+      "become"
+    ],
+    "extra": []
   },
   "Delver of Secrets // Insectile Aberration": {
     "reason": "wording",
@@ -115,6 +134,22 @@
     "note": "A cost reduction that applies \"as long as\" a condition holds applies \"if\" it holds as the cost is determined.",
     "missing": [
       "long"
+    ],
+    "extra": []
+  },
+  "Eliminate the Impossible": {
+    "reason": "wording",
+    "note": "The instruction does nothing to a creature that isn't suspected, so \"if any of them are suspected\" changes nothing.",
+    "missing": [
+      "any"
+    ],
+    "extra": []
+  },
+  "Frantic Scapegoat": {
+    "reason": "wording",
+    "note": "The choice takes at most one of the creatures that entered, and the renderer doesn't say \"one of\".",
+    "missing": [
+      "1"
     ],
     "extra": []
   },

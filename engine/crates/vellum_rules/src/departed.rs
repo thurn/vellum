@@ -78,6 +78,7 @@ pub(crate) fn departed_matches<L: Layout>(
         | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::Renowned
+        | Filter::Suspected
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
