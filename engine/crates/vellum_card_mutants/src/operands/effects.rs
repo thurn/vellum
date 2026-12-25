@@ -27,6 +27,7 @@ pub(in super::super) fn instruction_players(
             | Effect::Discover { player, .. }
             | Effect::CreateCopies { player, .. }
             | Effect::PermitCast { player, .. }
+            | Effect::PermitCastFreeFor { player, .. }
             | Effect::MayCast { player, .. }
             | Effect::UntapUpTo { player, .. }
             | Effect::GetEmblem { player, .. } => Some(player),

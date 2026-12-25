@@ -172,6 +172,10 @@ fn stops_of(def: &CardDef, of: impl Fn(&Ability) -> bool) -> Vec<(&'static str, 
             | Effect::PermitCast {
                 duration: Duration::EndOfYourNextTurn,
                 ..
+            }
+            | Effect::PermitCastFreeFor {
+                duration: Duration::EndOfYourNextTurn,
+                ..
             } = e
             {
                 add((

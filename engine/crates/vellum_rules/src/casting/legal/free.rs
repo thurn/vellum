@@ -1,20 +1,24 @@
-//! The casts a rule change in force allows without paying a mana cost.
+//! The casts a rule change in force, or the permission for the card, allows without paying a mana
+//! cost.
 //!
 //! Implements: none. The parent module declares these rules.
 
-use crate::card::FaceIx;
+use crate::card::{Face, FaceIx};
+use crate::continuous::rule_change;
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::state::State;
+use crate::state::{Free, State};
 use crate::table::{Capability, GameTable};
 
 use super::super::costs::{From, option_sets};
+use super::super::start;
 use super::ways::{self, Ways};
 use super::{Situation, costs_life, library_top, refused};
 
-/// Appends the casts of `face` without paying its mana cost that a rule change in force
-/// allows ([`Castings::FREE`]), with any of the face's additional costs and none of its
+/// Appends the casts of `face` without paying its mana cost that a rule change in force or its
+/// permission allows ([`Castings::FREE`]), with any of the face's additional costs and none of its
 /// alternative costs (see [CR 118.9a]): "Only one alternative cost can be applied to any one spell
 /// as it's being cast." A cost increase is still paid, and X is 0 (see CR 107.3b). Out of
 /// line: only a game with such a rule in force comes here.
@@ -46,7 +50,9 @@ pub(super) fn free_options<L: Layout, const TARGETS: bool>(
         return library_top::life_options(s, t, now, slot, face, ways, out);
     }
     let def_face = s.copiable(slot).turned(t, face).face(t);
-    if !ways::free_by_rule(s, t, now.player, slot, def_face) {
+    if !ways::free_by_rule(s, t, now.player, slot, def_face)
+        && !free_by_permission(s, t, now.player, slot, face, def_face, from)
+    {
         return Ok(());
     }
     let from = from.without_paying();
@@ -88,4 +94,36 @@ pub(super) fn discard_options<L: Layout, const TARGETS: bool>(
         }
     }
     Ok(())
+}
+
+/// Whether a permission lets `player` cast the card in `slot` as its face `ix`, which is `face`,
+/// without paying its mana cost, as well as for it (see [CR 118.9]): "An alternative cost is a
+/// cost listed in a spell's text, or applied to it from another effect, that its controller may
+/// pay rather than paying the spell's mana cost." Nahiri, Forged in Fury's "You may cast
+/// Equipment spells this way without paying their mana costs." "This way" is by the permission,
+/// so an effect that offers the cast as it resolves reads none ([`From::Resolution`]).
+///
+/// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+#[cold]
+#[inline(never)]
+pub(super) fn free_by_permission<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ix: FaceIx,
+    face: &Face,
+    from: From,
+) -> bool {
+    from == From::Priority
+        && s.cast_permissions().any(|p| {
+            p.terms.free == Free::Some
+                && p.card.slot == slot
+                && p.terms.player == player
+                && p.terms.allows_face(ix, face)
+                && p.terms.available_on(s.turn())
+                && start::permission_met(s, t, &p)
+                && (t.def(p.source).permit_free_for())
+                    .is_some_and(|&spells| rule_change::accepts(spells, face, 0))
+        })
 }

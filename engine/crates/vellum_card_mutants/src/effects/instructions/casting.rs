@@ -7,6 +7,7 @@ use vellum_card::{
 
 use super::super::super::here;
 use super::super::super::operands::{fixed_object, objects_in, objects_of, valid_objects};
+use super::super::super::targets::{Scope, filters_matching};
 use super::{Kind, leak};
 
 /// Ward reads the cost on the ability. A change of targets can name only a spell
@@ -144,6 +145,48 @@ pub(super) fn permit_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Ef
             permit(cards, other),
         );
     }
+}
+
+/// A permission under which some spells are free: other cards, other spells free, and none.
+pub(super) fn permit_free_for(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let Effect::PermitCastFreeFor {
+        player,
+        cards,
+        duration,
+        terms,
+        free_for,
+    } = *effect
+    else {
+        return;
+    };
+    let permit = |cards, free_for| Effect::PermitCastFreeFor {
+        player,
+        cards,
+        duration,
+        terms,
+        free_for,
+    };
+    for (name, cards) in objects_in(cards, &|cards| permit(cards, free_for)) {
+        add(Kind::EffectObjects, name, permit(cards, free_for));
+    }
+    let valid = |filter| super::super::accepted(permit(cards, leak(filter)));
+    for (name, filter) in filters_matching(*free_for, Scope::Stack, &valid) {
+        add(
+            Kind::FreeCast,
+            format!("free for {name}"),
+            permit(cards, leak(filter)),
+        );
+    }
+    add(
+        Kind::FreeCast,
+        "no spell free".to_owned(),
+        Effect::PermitCast {
+            player,
+            cards,
+            duration,
+            terms: *terms,
+        },
+    );
 }
 
 /// "During your turn", dropped, and waterbending for the mana value replaced by a free cast and

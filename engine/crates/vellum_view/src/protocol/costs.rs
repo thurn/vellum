@@ -66,7 +66,11 @@ pub(super) fn granted_flashback<L: Layout>(
     let permitted = obs
         .cast_permissions()
         .filter(|p| p.card.slot == slot && p.terms.player == obs.viewer() && p.terms.is_flashback())
-        .map(|p| p.terms.free.then(|| ManaCost::generic(p.terms.increase)))
+        .map(|p| {
+            p.terms
+                .is_free()
+                .then(|| ManaCost::generic(p.terms.increase))
+        })
         .reduce(Option::or);
     if let Some(generic) = permitted {
         return Some(generic.unwrap_or(face.cost));

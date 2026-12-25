@@ -66,6 +66,7 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
                 );
             }
         }
+        Effect::AddManaKeptRestricted { .. } => kept_restricted(effect, add),
         Effect::AddManaOfOneColor {
             player,
             amount,
@@ -98,6 +99,56 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
         }
         _ => unreachable!("only instructions that add an amount of mana"),
     }
+}
+
+/// Neighbours of restricted mana that is kept: who adds it and how much, what it may be spent on,
+/// and mana that is only restricted or only kept.
+fn kept_restricted(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let Effect::AddManaKeptRestricted {
+        player,
+        color,
+        amount,
+        until,
+        spent_only,
+    } = *effect
+    else {
+        return;
+    };
+    let build = |player, amount, spent_only| Effect::AddManaKeptRestricted {
+        player,
+        color,
+        amount,
+        until,
+        spent_only,
+    };
+    player_count(
+        player,
+        amount,
+        |player, amount| build(player, amount, spent_only),
+        add,
+    );
+    let accepts = |next| super::super::accepted(build(player, amount, next));
+    for (name, next) in restrictions(spent_only, &accepts) {
+        add(Kind::ManaProduct, name, build(player, amount, next));
+    }
+    let freely = Effect::AddManaKept {
+        player,
+        color,
+        amount,
+        until,
+    };
+    add(Kind::ManaProduct, "spent on anything".to_owned(), freely);
+    let lost = Effect::AddManaOfKind {
+        player,
+        kind: color,
+        amount,
+        spent_only: Some(spent_only),
+    };
+    add(
+        Kind::ModifyDuration,
+        "lost as the step ends".to_owned(),
+        lost,
+    );
 }
 
 /// Neighbours of mana of one color: who adds it and how much, who chooses the color where that

@@ -279,7 +279,7 @@ fn permission(replacement: Option<MoveReplacement>) -> Permission {
         increase: 2,
         faces: super::FacesPermitted::Any,
         unavailable_on_turn: None,
-        free: false,
+        free: super::Free::No,
         instead: None,
         during_your_turn: false,
         plays_land: false,

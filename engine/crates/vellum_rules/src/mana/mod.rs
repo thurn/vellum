@@ -63,7 +63,8 @@ use vellum_card::mana::SymbolCount;
 pub use add::add;
 pub(crate) use add::{
     add_in_any_combination_instruction, add_instruction, add_kept_instruction,
-    add_of_kind_instruction, add_of_one_color_instruction, add_product_instruction,
+    add_kept_restricted_instruction, add_of_kind_instruction, add_of_one_color_instruction,
+    add_product_instruction,
 };
 pub(crate) use changes::Product as ManaProduct;
 pub(crate) use hand::{activate as activate_in_hand, offered as offered_in_hand};

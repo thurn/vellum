@@ -160,7 +160,7 @@ pub(crate) fn add_of_kind_instruction<L: Layout>(
     let mut added = L::Count::ZERO;
     for player in run.in_turn_order(players) {
         match spent_only {
-            Some(only) => add_restricted(run, player, kind, count, only)?,
+            Some(only) => add_restricted(run, player, kind, count, only, false)?,
             None => add(run.game(), player, source, kind, amount)?,
         }
         added = added.checked_add(count).ok_or(Full::here())?;
@@ -190,6 +190,29 @@ pub(crate) fn add_kept_instruction<L: Layout>(
     let mut added = L::Count::ZERO;
     for player in run.in_turn_order(players) {
         keep(run.game(), player, source, kind, count, until)?;
+        added = added.checked_add(count).ok_or(Full::here())?;
+    }
+    Ok(Outcome::of_count(Bitboard::EMPTY, added))
+}
+
+/// [`Effect::AddManaKeptRestricted`](vellum_card::Effect::AddManaKeptRestricted): "[Player] adds
+/// [amount] mana of [kind]. This mana can't be spent to [...]. Until end of turn, you don't lose
+/// this mana as steps and phases end." Each mana is an entry of the pool with its restriction
+/// (see CR 106.6), which the turn's step ends keep until the cleanup step ends (see CR 514.2). The
+/// outcome is the mana added.
+#[cold]
+#[inline(never)]
+pub(crate) fn add_kept_restricted_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    kind: ManaColor,
+    amount: Amount,
+    spent_only: &'static ManaRestriction,
+) -> Result<Outcome<L>, Full> {
+    let count = run.scene().amount(amount)?;
+    let mut added = L::Count::ZERO;
+    for player in run.in_turn_order(players) {
+        add_restricted(run, player, kind, count, spent_only, true)?;
         added = added.checked_add(count).ok_or(Full::here())?;
     }
     Ok(Outcome::of_count(Bitboard::EMPTY, added))
@@ -355,14 +378,15 @@ pub(crate) fn add_of_one_color_instruction<L: Layout>(
             add(run.game(), player, source, color, amount)?;
             continue;
         };
-        add_restricted(run, player, color, count, restriction)?;
+        add_restricted(run, player, color, count, restriction, false)?;
     }
     Ok(Outcome::of_count(Bitboard::EMPTY, added))
 }
 
 /// Adds `count` mana of `color` that may be spent only as `restriction` says, one entry for each
 /// mana (see CR 106.6, [`crate::mana::remembered`]). Its source is the card of the resolving
-/// spell or ability, wherever that is by now.
+/// spell or ability, wherever that is by now. With `kept`, its player doesn't lose it as steps
+/// and phases end until end of turn.
 #[cold]
 #[inline(never)]
 fn add_restricted<L: Layout>(
@@ -371,14 +395,20 @@ fn add_restricted<L: Layout>(
     color: ManaColor,
     count: L::Count,
     restriction: &'static ManaRestriction,
+    kept: bool,
 ) -> Result<(), Full> {
     let source = run.resolution().entry.object();
     let card = run.resolution().entry.card();
     let game = run.game();
     let marks = source.map_or(0, |source| super::marks_of(game.state, game.table, source));
+    let restriction = game.table.restriction_id(restriction).expect("numbered");
     let mana = RememberedMana {
         color,
-        restriction: game.table.restriction_id(restriction).expect("numbered"),
+        restriction: if kept {
+            restriction.until_end_of_turn()
+        } else {
+            restriction
+        },
         chosen_type: RememberedMana::<L>::NO_TYPE,
         marks,
         source: card,

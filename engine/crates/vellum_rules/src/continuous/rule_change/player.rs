@@ -343,7 +343,9 @@ pub(crate) fn unspent_mana<L: Layout>(s: &State<L>, t: &GameTable, player: Seat)
 pub fn keeps_unspent_mana<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
     use vellum_kernel::Number as _;
     let p = s.player(player);
-    if !p.kept_mana().is_empty() {
+    if !p.kept_mana().is_empty()
+        || (p.remembered_mana().iter()).any(|m| m.restriction.lasts_until_end_of_turn())
+    {
         return true;
     }
     let rules = unspent_mana(s, t, player);

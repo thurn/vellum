@@ -7,7 +7,8 @@
 
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{
-    dig_face_down, exile, exile_linked, permit_cast, sequence, those, top_of_library, you,
+    dig_face_down, exile, exile_linked, permit_cast, permit_play_free_for, sequence, those,
+    top_of_library, you,
 };
 use vellum_card::prelude::{
     Ability, AlsoPays, CardDef, CastTerms, CastingOption, Castings, Cost, CostPart, Duration, Face,
@@ -15,8 +16,8 @@ use vellum_card::prelude::{
     card, card_with_shape, instant_or_sorcery, mana,
 };
 
-use super::LAND;
 use super::cast::{Game, index_of};
+use super::{LAND, Other as _};
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone;
@@ -174,11 +175,48 @@ static ERRANT: CardDef = card_with_shape(
     ],
 );
 
+/// "{0}: Exile the top card of your library. You may play that card this turn. You may cast
+/// artifact spells this way without paying their mana costs."
+static ARMORER: CardDef = card(
+    "Test Armorer",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&sequence(&[
+            exile(top_of_library(&you(), 1)),
+            permit_play_free_for(
+                you(),
+                those(),
+                Duration::EndOfTurn,
+                &CastTerms::PLAIN.played(),
+                &Filter::Types(Types::ARTIFACT),
+            ),
+        ]))])],
+);
+
+/// A {X}{1} artifact.
+static X_ARTIFACT: CardDef = card(
+    "Test X Artifact",
+    &[Face::EMPTY.cost(mana("{X}{1}")).types(Types::ARTIFACT)],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &LIFE, &MANA_RULE, &DEAR, &COLORED, &THIEF, &RETURNING, &WATCH, &STUDENT, &ERRANT,
+    &ARMORER,
+    &X_ARTIFACT,
+    &LAND,
+    &LIFE,
+    &MANA_RULE,
+    &DEAR,
+    &COLORED,
+    &THIEF,
+    &RETURNING,
+    &WATCH,
+    &STUDENT,
+    &ERRANT,
 ]);
 
 const DECK: &Decklist = &[
+    (4, ARMORER.name),
+    (4, X_ARTIFACT.name),
     (30, "Test Land"),
     (2, "Test Life Rule"),
     (2, "Test Mana Rule"),
@@ -414,4 +452,44 @@ fn mana_for_spells_from_exile_pays_for_no_spell_from_the_hand() {
     g.pick(cast_with(exiled, Castings::NONE));
     g.pass_both();
     assert_eq!(g.s.object(exiled).zone(), Zone::Battlefield);
+}
+
+/// "You may cast artifact spells this way without paying their mana costs" adds a way to cast an
+/// artifact spell, beside paying its mana cost, and none to cast another spell. A land is played.
+#[test]
+fn a_permission_with_some_spells_free_offers_both_ways_to_cast_them() {
+    let mut g = game();
+    let me = g.me;
+    let armorer = g.give(me, ARMORER.name, Zone::Battlefield);
+    let artifact = g.on_top(me, X_ARTIFACT.name);
+    activate(&mut g, armorer, 0);
+    let creature = g.on_top(me, COLORED.name);
+    activate(&mut g, armorer, 0);
+    let land = g.on_top(me, LAND.name);
+    activate(&mut g, armorer, 0);
+    assert!(offered(&mut g, cast_with(artifact, Castings::FREE)));
+    assert!(!offered(&mut g, cast_with(artifact, Castings::NONE)));
+    assert!(!offered(&mut g, cast_with(creature, Castings::FREE)));
+    assert!(offered(&mut g, Opt::PlayLand(land)));
+
+    g.give(me, LAND.name, Zone::Battlefield);
+    assert!(offered(&mut g, cast_with(artifact, Castings::NONE)));
+    g.pick(cast_with(artifact, Castings::FREE));
+    g.pass_both();
+    assert_eq!(g.s.object(artifact).zone(), Zone::Battlefield);
+}
+
+/// An artifact in hand is not cast "this way", and neither is one the opponent's ability exiled.
+#[test]
+fn only_the_permitted_player_casts_the_permitted_card_free() {
+    let mut g = game();
+    let me = g.me;
+    let armorer = g.give(me, ARMORER.name, Zone::Battlefield);
+    let in_hand = g.give(me, X_ARTIFACT.name, Zone::Hand);
+    let theirs = g.give(me.other(), X_ARTIFACT.name, Zone::Exile);
+    let exiled = g.on_top(me, X_ARTIFACT.name);
+    activate(&mut g, armorer, 0);
+    assert!(offered(&mut g, cast_with(exiled, Castings::FREE)));
+    assert!(!offered(&mut g, cast_with(in_hand, Castings::FREE)));
+    assert!(!offered(&mut g, cast_with(theirs, Castings::FREE)));
 }

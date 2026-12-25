@@ -137,6 +137,11 @@ fn play_exiled(def: &'static CardDef, out: &mut Vec<Opening>) {
                     cards: Objects::Those,
                     duration: Duration::EndOfTurn | Duration::UntilYourNextEndStep,
                     ..
+                } | Effect::PermitCastFreeFor {
+                    player: Players::You,
+                    cards: Objects::Those,
+                    duration: Duration::EndOfTurn | Duration::UntilYourNextEndStep,
+                    ..
                 }
             )
         }) || !has_effect(ability, &|e| matches!(e, Effect::Exile(_)))
@@ -379,7 +384,12 @@ fn multiple_payments(
     n: u8,
     out: &mut Vec<Opening>,
 ) {
-    let permit = has_effect(ability, &|e| matches!(e, Effect::PermitCast { .. }));
+    let permit = has_effect(ability, &|e| {
+        matches!(
+            e,
+            Effect::PermitCast { .. } | Effect::PermitCastFreeFor { .. }
+        )
+    });
     if !permit && !has_effect(ability, &|e| e.created_tokens().is_some()) {
         return;
     }

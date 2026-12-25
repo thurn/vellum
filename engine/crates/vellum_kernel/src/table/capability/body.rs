@@ -226,7 +226,8 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             // mana that remembers (`crate::mana_memory`).
             walked.set(walked.get() | Capability::RemembersMana.bit());
         } else if let Some(restriction) = instruction.restricted_mana() {
-            // "Spend this mana only to activate abilities", of the mana an instruction adds.
+            // "Spend this mana only to activate abilities", of the mana an instruction adds,
+            // kept as steps and phases end (`Effect::AddManaKeptRestricted`) or not.
             walked.set(walked.get() | restriction_capabilities(restriction));
         } else if let Effect::AdditionalPhases { only: Some(_), .. } = instruction {
             // The added phase's restriction ends as that combat phase does.
@@ -267,10 +268,11 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         if let Effect::OnStack(vellum_card::StackEffect::PlotAsResolves(_)) = instruction {
             walked.set(walked.get() | Capability::RemembersCast.bit());
         }
-        if let Effect::PermitCast {
-            duration, terms, ..
-        } = instruction
-        {
+        if let Effect::PermitCastFreeFor { .. } = instruction {
+            // The rules offer the free cast where they offer one a rule change allows.
+            walked.set(walked.get() | Capability::AlternativeCostRule.bit());
+        }
+        if let Some((duration, terms)) = instruction.permitted_terms() {
             if terms.waterbends_mana_value {
                 // The spell's caster may tap artifacts and creatures for it (see CR 701.67a).
                 walked.set(walked.get() | Capability::PaysWithObjects.bit());
@@ -280,7 +282,7 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
                 Capability::AnyTypeMana,
             );
             let until = Capabilities::when(
-                *duration == vellum_card::Duration::UntilAnotherExiledWithThis,
+                duration == vellum_card::Duration::UntilAnotherExiledWithThis,
                 Capability::UntilAnotherExiled,
             );
             walked.set(walked.get() | any_mana | until);
@@ -299,7 +301,8 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         | Effect::ReplaceDamage { duration, .. }
         | Effect::ReplaceUntil { duration, .. }
         | Effect::BecomeCopy { duration, .. }
-        | Effect::PermitCast { duration, .. } = instruction
+        | Effect::PermitCast { duration, .. }
+        | Effect::PermitCastFreeFor { duration, .. } = instruction
         {
             walked.set(walked.get() | duration_capabilities(*duration));
         }

@@ -169,6 +169,7 @@ impl Effect {
                 | Effect::AddMana { .. }
                 | Effect::AddManaOfKind { .. }
                 | Effect::AddManaKept { .. }
+                | Effect::AddManaKeptRestricted { .. }
                 | Effect::AddManaInAnyCombination { .. }
                 | Effect::AddManaOfOneColor { .. }
                 | Effect::AddProduct { .. }
@@ -184,6 +185,7 @@ impl Effect {
                 | Effect::GrantCardAbility(_)
                 | Effect::GainGraveyardCast { .. }
                 | Effect::PermitCast { .. }
+                | Effect::PermitCastFreeFor { .. }
                 | Effect::MayCast { .. }
                 | Effect::UntapUpTo { .. }
                 | Effect::Delay { .. }
@@ -355,6 +357,7 @@ impl Effect {
             | Effect::AddMana { .. }
             | Effect::AddManaOfKind { .. }
             | Effect::AddManaKept { .. }
+            | Effect::AddManaKeptRestricted { .. }
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
@@ -373,6 +376,7 @@ impl Effect {
             | Effect::ChangeMana { .. }
             | Effect::GrantCardAbility(_) | Effect::GainGraveyardCast { .. }
             | Effect::PermitCast { .. }
+            | Effect::PermitCastFreeFor { .. }
             | Effect::MayCast { .. }
             | Effect::UntapUpTo { .. }
             | Effect::Delay { .. }
@@ -499,15 +503,16 @@ impl Effect {
                 {
                     condition.walk(visit);
                 }
-                if let Effect::PermitCast { terms, .. } = self
-                    && let Some(condition) = terms.only_if
-                {
-                    condition.walk(visit);
+                if let Some((_, terms)) = self.permitted_terms() {
+                    if let Some(condition) = terms.only_if {
+                        condition.walk(visit);
+                    }
+                    if let Some(spell) = terms.spell {
+                        spell.walk(visit);
+                    }
                 }
-                if let Effect::PermitCast { terms, .. } = self
-                    && let Some(spell) = terms.spell
-                {
-                    spell.walk(visit);
+                if let Effect::PermitCastFreeFor { free_for, .. } = self {
+                    free_for.walk(visit);
                 }
                 if let Effect::MayCast { terms, .. } = self
                     && let Some(spell) = terms.spell

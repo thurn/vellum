@@ -36,19 +36,26 @@ pub const REMEMBERED_MANA: usize = 4;
 
 /// The number of a mana restriction in a game: its place among those the game's cards name, in
 /// order of first appearance ([`crate::GameTable::restriction`]). The high bit
-/// ([`RestrictionId::KEPT`]) flags an entry that marks kept mana, and the reserved number
-/// [`RestrictionId::NONE`] is no restriction.
+/// ([`RestrictionId::KEPT`]) flags an entry that marks kept mana, the next one
+/// ([`RestrictionId::STAYS`]) an entry of restricted mana that is itself kept, and the reserved
+/// number [`RestrictionId::NONE`] is no restriction.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct RestrictionId(u8);
 
 impl RestrictionId {
     /// No spending restriction: the number no restriction of a game is given ([`number`]
     /// numbers below it).
-    pub const NONE: RestrictionId = RestrictionId(0x7F);
+    pub const NONE: RestrictionId = RestrictionId(0x3F);
 
     /// The flag of an entry that marks mana of the pool's own counts that its player doesn't
     /// lose as steps and phases end ([`State::add_kept_mana`]).
     pub const KEPT: u8 = 0x80;
+
+    /// The flag of restricted mana that its player doesn't lose as steps and phases end until
+    /// end of turn ([`RestrictionId::until_end_of_turn`]). The entry is the mana itself, not a
+    /// marker, so [`RestrictionId::KEPT`] is not set beside it. In a marker the bit is part of
+    /// which marker it is.
+    const STAYS: u8 = 0x40;
 
     /// The restriction of a marker of mana kept until end of combat: none, flagged.
     pub const KEPT_UNTIL_END_OF_COMBAT: RestrictionId = RestrictionId(0xFF);
@@ -58,7 +65,38 @@ impl RestrictionId {
 
     #[inline]
     pub fn index(self) -> usize {
-        usize::from(self.0 & !Self::KEPT)
+        usize::from(self.0 & !(Self::KEPT | Self::STAYS))
+    }
+
+    /// This restriction, of mana its player doesn't lose as steps and phases end until end of
+    /// turn: "This mana can't be spent to cast nonartifact spells. Until end of turn, you don't
+    /// lose this mana as steps and phases end."
+    #[inline]
+    #[must_use]
+    pub const fn until_end_of_turn(self) -> RestrictionId {
+        RestrictionId(self.0 | Self::STAYS)
+    }
+
+    /// This restriction, of mana that empties with the step or phase as any other does.
+    #[inline]
+    #[must_use]
+    pub(crate) const fn unkept(self) -> RestrictionId {
+        RestrictionId(self.0 & !Self::STAYS)
+    }
+
+    /// Whether the entry is restricted mana that its player doesn't lose until end of turn
+    /// ([`RestrictionId::until_end_of_turn`]). A marker is no mana of its own, so it never is.
+    #[inline]
+    #[must_use]
+    pub const fn lasts_until_end_of_turn(self) -> bool {
+        self.0 & (Self::KEPT | Self::STAYS) == Self::STAYS
+    }
+
+    /// Whether the entry is restricted mana that stays in the pool as a step ends that keeps
+    /// what `keeps` says.
+    #[inline]
+    pub(crate) const fn stays(self, keeps: Keeps) -> bool {
+        keeps.turn && self.lasts_until_end_of_turn()
     }
 
     /// The restriction of a marker of mana made by a permanent of a subtype that a card of the

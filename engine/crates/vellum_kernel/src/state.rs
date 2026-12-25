@@ -10,7 +10,7 @@ pub use crate::counters::{
 };
 pub use crate::effects::{
     Affects, Characteristics, ChosenSource, Continuous, ContinuousEffect, CostChange, DamageEffect,
-    DamageEffectAt, EFFECTS, Effects, EffectsOn, FacesPermitted, FilterAt, Instead,
+    DamageEffectAt, EFFECTS, Effects, EffectsOn, FacesPermitted, FilterAt, Free, Instead,
     LastingReplacement, LastingReplacementAt, LayerChange, LockedIn, ManaEffect, MoveReplacement,
     Payload, Permanents, Permission, Permitted, SETS, Shield, ShieldAt, ShieldFilter, ShieldLimit,
     ShieldScope, SpendAs, Subject, read_layer,

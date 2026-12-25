@@ -23,7 +23,9 @@ pub(super) fn casting_permission(
     if !effect.any(&|e| {
         matches!(
             e,
-            Effect::GainGraveyardCast { .. } | Effect::PermitCast { .. }
+            Effect::GainGraveyardCast { .. }
+                | Effect::PermitCast { .. }
+                | Effect::PermitCastFreeFor { .. }
         )
     }) {
         return None;
@@ -39,6 +41,9 @@ pub(super) fn casting_permission(
         matches!(
             e,
             Effect::PermitCast {
+                duration: Duration::EndOfYourNextTurn,
+                ..
+            } | Effect::PermitCastFreeFor {
                 duration: Duration::EndOfYourNextTurn,
                 ..
             }

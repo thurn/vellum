@@ -25,6 +25,7 @@ const fn lasting(effect: &Effect) -> Option<Duration> {
         | Effect::ChangeMana { duration, .. }
         | Effect::BecomeCopy { duration, .. }
         | Effect::PermitCast { duration, .. }
+        | Effect::PermitCastFreeFor { duration, .. }
         | Effect::ReplaceDamage { duration, .. }
         | Effect::ReplaceUntil { duration, .. } => Some(*duration),
         _ => None,
@@ -64,6 +65,10 @@ impl Scope<'_> {
             | Effect::PermitCast {
                 duration: Duration::WhileSource(_),
                 ..
+            }
+            | Effect::PermitCastFreeFor {
+                duration: Duration::WhileSource(_),
+                ..
             } if matches!(
                 self.ability.kind(),
                 AbilityKind::Spell | AbilityKind::Static
@@ -82,6 +87,10 @@ impl Scope<'_> {
             | Effect::PermitCast {
                 duration: Duration::EndOfCombat,
                 ..
+            }
+            | Effect::PermitCastFreeFor {
+                duration: Duration::EndOfCombat,
+                ..
             } => Err(Malformed::WhileSource),
             // "Until you lose control of" or "until it becomes unattached" one object: a rule of
             // the game or a mana change has no object whose controller or attachment it follows.
@@ -94,6 +103,10 @@ impl Scope<'_> {
                 ..
             }
             | Effect::PermitCast {
+                duration: Duration::WhileControlled | Duration::WhileAttached,
+                ..
+            }
+            | Effect::PermitCastFreeFor {
                 duration: Duration::WhileControlled | Duration::WhileAttached,
                 ..
             } => Err(Malformed::WhileControlled),
@@ -127,8 +140,16 @@ impl Scope<'_> {
                         | Players::EachOpponent
                         | Players::EachOther(_),
                     ..
+                }
+                | Effect::PermitCastFreeFor {
+                    player:
+                        Players::OwnerOf(_)
+                        | Players::EachPlayer
+                        | Players::EachOpponent
+                        | Players::EachOther(_),
+                    ..
                 } => Err(Malformed::TheirNextTurn),
-                Effect::PermitCast { .. } => Ok(()),
+                Effect::PermitCast { .. } | Effect::PermitCastFreeFor { .. } => Ok(()),
                 _ => Err(Malformed::TheirNextTurn),
             },
             Some(Duration::WhileAttachedToIt(objects)) => {

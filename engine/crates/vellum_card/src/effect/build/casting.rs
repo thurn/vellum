@@ -63,6 +63,33 @@ pub const fn permit_cast(
     }
 }
 
+/// [`Effect::PermitCastFreeFor`]: "[player] may play [cards] [duration]. You may cast [`free_for`]
+/// spells this way without paying their mana costs", on `terms`, as Nahiri, Forged in Fury says of
+/// Equipment spells.
+///
+/// It is [`permit_cast`] with one more way to cast the spells `free_for` accepts, which is read of
+/// each face that could be cast. Paying nothing is an alternative cost ([CR 118.9]): "An
+/// alternative cost is a cost listed in a spell's text, or applied to it from another effect, that
+/// its controller may pay rather than paying the spell's mana cost." So the player may pay the
+/// mana cost instead, which lets them choose an X that a free cast makes 0 (see CR 107.3b).
+///
+/// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+pub const fn permit_play_free_for(
+    player: Players,
+    cards: Objects,
+    duration: Duration,
+    terms: &'static CastTerms,
+    free_for: &'static crate::Filter,
+) -> Effect {
+    Effect::PermitCastFreeFor {
+        player,
+        cards,
+        duration,
+        terms,
+        free_for,
+    }
+}
+
 /// [`Effect::Discover`] by the controller: "discover [value]" ([CR 701.57a]): "“Discover N” means
 /// “Exile cards from the top of your library until you exile a nonland card with mana value N or
 /// less. You may cast that card without paying its mana cost if the resulting spell’s mana value

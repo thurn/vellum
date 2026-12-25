@@ -42,6 +42,8 @@ impl crate::Effect {
             terms.spent_only
         } else if let crate::Effect::AddManaOfKind { spent_only, .. } = self {
             *spent_only
+        } else if let crate::Effect::AddManaKeptRestricted { spent_only, .. } = self {
+            Some(spent_only)
         } else {
             None
         }

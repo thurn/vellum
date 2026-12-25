@@ -257,13 +257,26 @@ impl CardDef {
     /// ([`crate::CastTerms::only_if`]): "you may play it if you control a Kavu". A card grants
     /// one such condition.
     pub fn permit_condition(&self) -> Option<&'static crate::Condition> {
+        self.permission(crate::Effect::permit_condition)
+    }
+
+    /// The spells that the permission to cast one of this card's abilities grants lets its player
+    /// cast without paying their mana costs ([`crate::Effect::PermitCastFreeFor`]): "You may cast
+    /// Equipment spells this way without paying their mana costs." A card names one such kind of
+    /// spell.
+    pub fn permit_free_for(&self) -> Option<&'static crate::Filter> {
+        self.permission(crate::Effect::permit_free_for)
+    }
+
+    /// What `read` says of the first effect of this card's abilities that it says something of.
+    fn permission<T>(&self, read: fn(&crate::Effect) -> Option<T>) -> Option<T> {
         (self.faces.iter())
             .flat_map(|face| face.abilities)
             .find_map(|ability| {
                 if let crate::Behavior::Data(effect) = ability.body() {
-                    return effect.permit_condition();
+                    return read(effect);
                 }
-                (ability.modes()?.modes.iter()).find_map(|mode| mode.effect.permit_condition())
+                (ability.modes()?.modes.iter()).find_map(|mode| read(mode.effect))
             })
     }
 }

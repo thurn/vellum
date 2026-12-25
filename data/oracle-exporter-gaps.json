@@ -3867,5 +3867,11 @@
     "card": "Wizard's Rockets",
     "scenario": "Wizard's Rockets pays for a spell of two other colors",
     "gap": "Vellum's payment activates the artifact by itself with an X of 2 and no recorded answers. XMage asks for the X and the colors in the middle of the payment, and the exporter has no answer to these extra choices."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nahiri, Forged in Fury",
+    "scenario": "Nahiri lets an Equipment she exiled be cast without paying its mana cost",
+    "gap": "XMage makes every cast of an Equipment exiled this way free and so offers one plain cast. Vellum offers the free cast beside the paid one, as the ruling of 2023-05-12 allows, and the exporter looks for an alternative named 'Cast without paying its mana cost'."
   }
 ]

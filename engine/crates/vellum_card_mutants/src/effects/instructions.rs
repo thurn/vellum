@@ -577,6 +577,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         }
         Effect::AddManaOfKind { .. }
         | Effect::AddManaKept { .. }
+        | Effect::AddManaKeptRestricted { .. }
         | Effect::AddManaOfOneColor { .. }
         | Effect::AddManaInAnyCombination { .. } => mana::neighbours(effect, &mut add),
         Effect::Modify { .. } => modify::modify(effect, &mut add),
@@ -631,6 +632,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
         }
         Effect::PermitCast { .. } => casting::permit_cast(effect, &mut add),
+        Effect::PermitCastFreeFor { .. } => casting::permit_free_for(effect, &mut add),
         Effect::MayCast { .. } => casting::may_cast(effect, &mut add),
         Effect::UntapUpTo {
             player,

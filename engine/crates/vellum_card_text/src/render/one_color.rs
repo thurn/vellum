@@ -2,9 +2,11 @@
 //! be spent on ([`OneColorTerms`]).
 
 use super::Ctx;
+use super::filters::Kind;
 use super::words::{number, symbol};
 use crate::effect::{Amount, ColorChooser, Effect, OneColorTerms, Players};
-use crate::mana::{ManaColor, ManaRestriction};
+use crate::filter::Filter;
+use crate::mana::{AlsoPays, ManaColor, ManaRestriction};
 
 impl Ctx {
     /// "Add four mana of any one color. Spend this mana only to activate abilities." or
@@ -60,6 +62,36 @@ impl Ctx {
             let before = clauses.join(". ");
             clauses.push(self.spend_only_clause(only, &before));
         }
+        clauses
+    }
+
+    /// "Add {C} for each artifact you control. This mana can't be spent to cast nonartifact
+    /// spells. Until end of turn, you don't lose this mana as steps and phases end."
+    pub(super) fn add_mana_kept_restricted(
+        &mut self,
+        player: Players,
+        color: ManaColor,
+        amount: Amount,
+        until: crate::Duration,
+        spent_only: &'static ManaRestriction,
+    ) -> Vec<String> {
+        let mut clauses = if let Amount::Count(objects) = amount {
+            vec![self.clause(player, ("add", "adds"), |c| {
+                format!("{} for each {}", symbol(color), c.one_of_counted(*objects))
+            })]
+        } else {
+            self.add_mana_of_kind(player, color, amount)
+        };
+        if spent_only.also == AlsoPays::Everything && spent_only.rider.is_none() {
+            let spells = self
+                .noun(Filter::Not(&spent_only.cast), Kind::Spell)
+                .plural(Kind::Spell);
+            clauses.push(format!("this mana can't be spent to cast {spells}"));
+        } else {
+            let before = clauses.join(". ");
+            clauses.push(self.spend_only_clause(spent_only, &before));
+        }
+        clauses.push(super::abilities::firebending::kept_until(until));
         clauses
     }
 

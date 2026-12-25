@@ -437,7 +437,7 @@ pub fn allow<L: Layout>(
         exiled_instead: exile,
         ..CastTerms::PLAIN
     };
-    grant(game, resolution, object, player, duration, terms)
+    grant(game, resolution, object, player, duration, terms, false)
 }
 
 /// The permission that lets `player` cast the card in `slot`, if one does: an entry of the
@@ -459,7 +459,7 @@ pub(crate) fn permission<L: Layout>(
     });
     match found {
         Some(p)
-            if p.terms.is_flashback() && !p.terms.free
+            if p.terms.is_flashback() && !p.terms.is_free()
                 || matches!(
                     p.terms.status,
                     PermitStatus::Plotted | PermitStatus::Harmonized
@@ -621,14 +621,16 @@ pub(crate) fn may_cast_instruction<L: Layout>(
 
 /// [`Effect::PermitCast`](vellum_card::Effect::PermitCast): "[Player] may cast [cards]
 /// [duration]" (see CR 601.3), on the stated terms. A permission addressed to the owners
-/// of the affected cards grants each one permission for the cards they own. The outcome
-/// is the cards.
+/// of the affected cards grants each one permission for the cards they own. With `free_matching`
+/// it is [`Effect::PermitCastFreeFor`](vellum_card::Effect::PermitCastFreeFor), which lets some
+/// of the spells be cast free. The outcome is the cards.
 pub(crate) fn permit_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Players,
     cards: Objects,
     duration: vellum_card::Duration,
     terms: CastTerms,
+    free_matching: bool,
 ) -> Result<Outcome<L>, Full> {
     let their_owners = player == Players::OwnerOf(cards);
     let player = if their_owners {
@@ -666,18 +668,21 @@ pub(crate) fn permit_instruction<L: Layout>(
         | vellum_card::Duration::WhileAttachedToIt(_)
         | vellum_card::Duration::EndOfCombat => no_primitive(&duration),
     };
-    permit_cards(run, player, cards, duration, terms)?;
+    permit_cards(run, player, cards, duration, terms, free_matching)?;
     Ok(Outcome::acted_on(run.state(), cards))
 }
 
 /// Lets `player`, or with none the owner of each, cast the cards of `cards` on the stated
-/// terms (see CR 601.3). A token, or a copy of a spell, is no card and gets no permission.
+/// terms (see CR 601.3), and with `free_matching` some spells free as well
+/// ([`vellum_kernel::state::Permission::free`]). A token, or a copy of a spell, is no card
+/// and gets no permission.
 pub(crate) fn permit_cards<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Option<Seat>,
     cards: Bitboard<L::Slot>,
     duration: Duration,
     terms: CastTerms,
+    free_matching: bool,
 ) -> Result<(), Full> {
     for &slot in run.in_game_order(cards)?.iter() {
         if run.state().card_behind(slot).is_none() {
@@ -690,7 +695,15 @@ pub(crate) fn permit_cards<L: Layout>(
         // as a spell, whichever is appropriate." The permission records whether it plays a land.
         let card = run.state().object_ref(slot);
         let (game, resolution) = run.resolving();
-        grant(game, resolution, card, player, duration, terms)?;
+        grant(
+            game,
+            resolution,
+            card,
+            player,
+            duration,
+            terms,
+            free_matching,
+        )?;
     }
     Ok(())
 }

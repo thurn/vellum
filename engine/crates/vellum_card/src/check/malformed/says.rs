@@ -328,7 +328,7 @@ impl Malformed {
                 "`Duration::WhileSource` (\"for as long as [this permanent] ...\") works only with `Effect::Modify`, `Effect::ChangeRule` and `Effect::PermitCast` in a triggered or activated ability of a permanent, and `Effect::PermitCast` doesn't take `Duration::EndOfCombat`"
             }
             Malformed::KeptMana => {
-                "mana kept by `Effect::AddManaKept` or `OneColorTerms::kept` lasts until `Duration::EndOfTurn` or `Duration::EndOfCombat`, and has no restriction"
+                "mana kept by `Effect::AddManaKept` or `OneColorTerms::kept` lasts until `Duration::EndOfTurn` or `Duration::EndOfCombat`, and has no restriction; mana kept by `Effect::AddManaKeptRestricted` lasts until `Duration::EndOfTurn`"
             }
             Malformed::Suspend => {
                 "`Ability::suspend(n, cost)` is followed by `SUSPEND_UPKEEP` and `SUSPEND_CAST`, in that order, and neither appears without it"

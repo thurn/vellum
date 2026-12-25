@@ -406,7 +406,8 @@ impl<L: Layout> State<L> {
     /// lose stays, and mana that becomes another kind instead of being lost stays as that
     /// kind (see [CR 614.1a]): "Effects that use the word "instead" are replacement effects."
     /// Mana that remembers what it may be spent on still does after its color changes. Kept mana
-    /// that lasts past this step isn't lost, so nothing replaces it.
+    /// that lasts past this step isn't lost, so nothing replaces it, whether it is restricted or
+    /// not.
     ///
     /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
     ///
@@ -449,13 +450,19 @@ impl<L: Layout> State<L> {
                         .ok_or(Full::here())?;
                 }
             }
-            p.remembered
-                .retain(|m| m.restriction.kept() || rules.after(m.color).is_some());
+            p.remembered.retain(|m| {
+                m.restriction.kept() || m.restriction.stays(keeps) || rules.after(m.color).is_some()
+            });
             for m in p.remembered.as_mut_slice() {
                 if !m.restriction.kept()
+                    && !m.restriction.stays(keeps)
                     && let Some(becomes) = rules.after(m.color)
                 {
                     m.color = becomes;
+                    // "Until end of turn" may have ended, and only the rule keeps it now.
+                    if !keeps.turn {
+                        m.restriction = m.restriction.unkept();
+                    }
                 }
             }
             p.mana = after;
@@ -560,7 +567,7 @@ impl<L: Layout> State<L> {
 
 /// [`State::empty_mana_pools`] of one player's pool that holds entries, keeping the mana that
 /// `keeps` says stays: of each kind, as many of the markers that last as the pool holds mana of
-/// it, and that mana.
+/// it, and that mana, and each restricted mana that is itself kept.
 #[cold]
 #[inline(never)]
 fn keep_marked_mana<L: Layout>(p: &mut Player<L>, keeps: Keeps) {
@@ -574,7 +581,9 @@ fn keep_marked_mana<L: Layout>(p: &mut Player<L>, keeps: Keeps) {
     }
     let marked = !p.marked_mana().is_empty();
     p.remembered.retain(|m| {
-        m.restriction == RestrictionId::MARKED || m.restriction.lasts(keeps) && m.chosen_type > 0
+        m.restriction == RestrictionId::MARKED
+            || m.restriction.stays(keeps)
+            || m.restriction.lasts(keeps) && m.chosen_type > 0
     });
     p.mana = kept;
     if marked {

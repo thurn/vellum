@@ -322,6 +322,12 @@ fn exert_and_exile_play_openings(def: &'static CardDef, out: &mut Vec<Opening>) 
                     cards: Objects::Those,
                     duration: dur,
                     ..
+                }
+                | Effect::PermitCastFreeFor {
+                    player: Players::You,
+                    cards: Objects::Those,
+                    duration: dur,
+                    ..
                 } = *e
                 {
                     duration.set(Some(dur));

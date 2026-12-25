@@ -362,6 +362,27 @@ impl Ctx {
         )
     }
 
+    /// "You may play that card this turn. You may cast Equipment spells this way without paying their
+    /// mana costs."
+    pub(super) fn permit_play_free_for(
+        &mut self,
+        player: Players,
+        cards: Objects,
+        duration: crate::Duration,
+        terms: CastTerms,
+        free_for: crate::Filter,
+    ) -> Vec<String> {
+        let mut clauses = self.permit_cast(player, cards, duration, terms);
+        let spells = self
+            .noun(free_for, super::filters::Kind::Spell)
+            .plural(super::filters::Kind::Spell);
+        self.may = true;
+        clauses.push(self.clause(player, ("cast", "casts"), |_| {
+            format!("{spells} this way without paying their mana costs")
+        }));
+        clauses
+    }
+
     /// "For each of those cards, its owner may play it for as long as it remains exiled."
     pub(super) fn owner_may_play(objects: Objects, effect: &Effect) -> Option<String> {
         let Effect::PermitCast {

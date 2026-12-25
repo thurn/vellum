@@ -218,7 +218,7 @@ fn plot_is_taken_only_as_a_sorcery_and_keeps_priority() {
     );
     let permission = g.s.cast_permissions().next().expect("a plotted permission");
     assert_eq!(permission.terms.status, PermitStatus::Plotted);
-    assert!(permission.terms.free);
+    assert!(permission.terms.is_free());
     // Plotted on this turn, so not cast on it.
     assert!(casts_of(&mut g, slot).is_empty());
 }
@@ -270,7 +270,7 @@ fn a_card_without_plot_made_plotted_is_cast_as_a_plotted_card() {
             card,
             Permission {
                 unavailable_on_turn: std::num::NonZeroU16::new(turn),
-                free: true,
+                free: vellum_kernel::state::Free::Every,
                 status: PermitStatus::Plotted,
                 ..Permission::new(g.me)
             },

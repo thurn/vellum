@@ -269,6 +269,7 @@ impl Effect {
             | Effect::AddMana { player, .. }
             | Effect::AddManaOfKind { player, .. }
             | Effect::AddManaKept { player, .. }
+            | Effect::AddManaKeptRestricted { player, .. }
             | Effect::AddManaInAnyCombination { player, .. }
             | Effect::AddManaOfOneColor { player, .. }
             | Effect::AddProduct { player }
@@ -431,6 +432,7 @@ impl Effect {
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::PermitCast { .. }
+            | Effect::PermitCastFreeFor { .. }
             | Effect::Subgame
             | Effect::FlipCoin(_)
             | Effect::ReplaceDamage { .. }

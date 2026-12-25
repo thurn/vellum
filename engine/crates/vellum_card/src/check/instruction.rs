@@ -334,6 +334,7 @@ impl Scope<'_> {
                 terms, free_below, ..
             } => super::costs::offered_terms(terms, free_below.is_some()),
             Effect::PermitCast { terms, .. } => self.permitted(terms),
+            Effect::PermitCastFreeFor { terms, .. } => self.permitted_free_for(terms),
             // What a permanent enters changed to is settled as it arrives, so it reads nothing.
             Effect::PutOntoBattlefield(crate::PutOnto { changed, .. })
                 if !super::movement::enters_changed(changed) =>
@@ -584,6 +585,7 @@ impl Scope<'_> {
             | Effect::AddMana { .. }
             | Effect::AddManaOfKind { .. }
             | Effect::AddManaKept { .. }
+            | Effect::AddManaKeptRestricted { .. }
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }

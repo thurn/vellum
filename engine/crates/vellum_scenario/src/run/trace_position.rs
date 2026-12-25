@@ -137,7 +137,7 @@ impl<L: Layout> Runner<L> {
             .filter(|p| p.terms.is_flashback())
             .map(|p| {
                 let name = self.name(p.card.slot);
-                if p.terms.free {
+                if p.terms.is_free() {
                     costs.push((name, format!("{{{}}}", p.terms.increase)));
                 }
                 name

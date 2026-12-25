@@ -419,7 +419,9 @@ pub enum Malformed {
     /// [`Effect::PermitCast`].
     WhileSource,
     /// An [`Effect::AddManaKept`] or a [`crate::OneColorTerms::kept`] whose mana would last until
-    /// anything but the end of the turn or of combat, or kept mana that is also restricted.
+    /// anything but the end of the turn or of combat, or that is also restricted, or an
+    /// [`Effect::AddManaKeptRestricted`] whose mana would last until anything but the end of the
+    /// turn.
     KeptMana,
     /// A face lists [`Ability::suspend`] without [`crate::SUSPEND_UPKEEP`] and
     /// [`crate::SUSPEND_CAST`] right after it, or one of those two without suspend before it.

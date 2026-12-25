@@ -141,6 +141,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::AddMana { .. }
         | Effect::AddManaOfKind { .. }
         | Effect::AddManaKept { .. }
+        | Effect::AddManaKeptRestricted { .. }
         | Effect::AddManaInAnyCombination { .. }
         | Effect::AddManaOfOneColor { .. }
         | Effect::AddProduct { .. }
@@ -160,6 +161,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::GainGraveyardCast { .. }
         | Effect::GrantCardAbility(_)
         | Effect::PermitCast { .. }
+        | Effect::PermitCastFreeFor { .. }
         | Effect::MayCast { .. }
         | Effect::UntapUpTo { .. }
         | Effect::Delay { .. }

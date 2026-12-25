@@ -193,6 +193,7 @@ mod invariants;
 mod keep_by_type;
 mod keep_tapped;
 mod kept_objects;
+mod kept_restricted_mana;
 mod keyed_costs_table;
 mod keyword_loss;
 mod land_plays;

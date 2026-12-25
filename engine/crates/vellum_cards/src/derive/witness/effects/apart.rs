@@ -525,6 +525,10 @@ fn permits_exiled(ability: &Ability) -> bool {
                     player: Players::You,
                     cards: Objects::Those,
                     ..
+                } | Effect::PermitCastFreeFor {
+                    player: Players::You,
+                    cards: Objects::Those,
+                    ..
                 }
             )
         })

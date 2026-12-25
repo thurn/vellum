@@ -188,7 +188,12 @@ fn activated_permit_from_exile_openings(def: &'static CardDef, out: &mut Vec<Ope
                     Effect::Exile(_) | Effect::ExileLinked(_) | Effect::ExileUntilThisLeaves(_)
                 )
             });
-            let permits = has_effect(ability, &|e| matches!(e, Effect::PermitCast { .. }));
+            let permits = has_effect(ability, &|e| {
+                matches!(
+                    e,
+                    Effect::PermitCast { .. } | Effect::PermitCastFreeFor { .. }
+                )
+            });
             if !exiles || !permits {
                 continue;
             }
@@ -199,6 +204,9 @@ fn activated_permit_from_exile_openings(def: &'static CardDef, out: &mut Vec<Ope
                 matches!(
                     e,
                     Effect::PermitCast {
+                        duration: Duration::EndOfYourNextTurn,
+                        ..
+                    } | Effect::PermitCastFreeFor {
                         duration: Duration::EndOfYourNextTurn,
                         ..
                     }

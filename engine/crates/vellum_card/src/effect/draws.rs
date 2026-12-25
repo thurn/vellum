@@ -75,6 +75,7 @@ impl Effect {
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddManaOfKind { .. }
             | Effect::AddManaKept { .. }
+            | Effect::AddManaKeptRestricted { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
             | Effect::AddProduct { .. }
@@ -170,6 +171,7 @@ impl Effect {
             | Effect::ModifyByChoice(_)
             | Effect::Mutate(_)
             | Effect::PermitCast { .. }
+            | Effect::PermitCastFreeFor { .. }
             | Effect::PhaseOut(_)
             | Effect::PreventDamage { .. }
             | Effect::PutAnyOnBottom { .. }

@@ -15,7 +15,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::resolution::Resolution;
 use crate::state::{
-    Continuous, Duration, MoveReplacement, ObjectRef, Permission, Permitted, State,
+    Continuous, Duration, Free, MoveReplacement, ObjectRef, Permission, Permitted, State,
 };
 use crate::table::GameTable;
 
@@ -56,7 +56,7 @@ fn terms(player: Seat, cost: FlashbackCost) -> Permission {
     };
     Permission {
         increase,
-        free,
+        free: Free::every(free),
         replacement: Some(MoveReplacement::Flashback),
         ..Permission::new(player)
     }
@@ -117,7 +117,7 @@ pub(crate) fn has_cost<L: Layout>(
     face: FaceIx,
     terms: Permission,
 ) -> bool {
-    terms.free
+    terms.is_free()
         || !terms.is_flashback()
         || s.card_def(t, slot).is_none_or(|def| {
             usize::from(face.get()) >= def.faces.len() || def.face(face).has_mana_cost

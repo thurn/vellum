@@ -318,8 +318,8 @@ vellum_card::bit_kinds! {
         /// A card can make a player venture into a dungeon, so the dungeon's rooms trigger and a
         /// finished dungeon is removed.
         Dungeons = 74,
-        /// A card has an ability that lets players cast spells for an alternative cost, such as
-        /// without paying their mana costs or for life from the top of a library, so casting
+        /// A card lets players cast spells for an alternative cost, such as nothing or life from the
+        /// top of a library, by a rule or [`vellum_card::Effect::PermitCastFreeFor`], so casting
         /// offers that way.
         AlternativeCostRule = 75,
         /// A spell has a rule that reduces its own cost, such as affinity, so casting reads the

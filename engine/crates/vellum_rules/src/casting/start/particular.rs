@@ -45,8 +45,8 @@ pub(super) fn particular_permission<L: Layout>(
             && flashback::has_cost(s, t, slot, face, p.terms)
     });
     let first = permitted.next();
-    let found = (first.filter(|p| p.terms.is_flashback() && !p.terms.free))
-        .and_then(|_| permitted.find(|p| p.terms.is_flashback() && p.terms.free))
+    let found = (first.filter(|p| p.terms.is_flashback() && !p.terms.is_free()))
+        .and_then(|_| permitted.find(|p| p.terms.is_flashback() && p.terms.is_free()))
         .or(first);
     if found.is_none() && s.reaches_elsewhere() {
         return flashback::granted(s, t, player, slot, face);

@@ -52,10 +52,12 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::AddMana { player, .. }
         | Effect::AddManaOfKind { player, .. }
         | Effect::AddManaKept { player, .. }
+        | Effect::AddManaKeptRestricted { player, .. }
         | Effect::AddManaInAnyCombination { player, .. }
         | Effect::AddManaOfOneColor { player, .. }
         | Effect::AddProduct { player, .. }
         | Effect::PermitCast { player, .. }
+        | Effect::PermitCastFreeFor { player, .. }
         | Effect::MayCast { player, .. }
         | Effect::UntapUpTo { player, .. }
         | Effect::AddPlayerCounters { player, .. }

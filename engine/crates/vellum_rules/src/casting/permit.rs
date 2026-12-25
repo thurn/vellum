@@ -15,7 +15,8 @@ use crate::replacement::event::{Event, EventKind};
 use crate::resolution::Resolution;
 use crate::stack::trigger;
 use crate::state::{
-    Continuous, Duration, FacesPermitted, Instead, ObjectRef, Permission, SpendAs, State, Zone,
+    Continuous, Duration, FacesPermitted, Free, Instead, ObjectRef, Permission, SpendAs, State,
+    Zone,
 };
 use crate::table::GameTable;
 
@@ -23,7 +24,8 @@ use crate::table::GameTable;
 /// (see [CR 601.3]): "A player can begin to cast a spell only if a rule or effect allows
 /// that player to cast it". Warp uses a window that opens on a later turn (see [CR 702.185a]):
 /// "Its owner may cast this card after the current turn has ended for as long as it
-/// remains exiled."
+/// remains exiled." With `free_matching`, the player may cast some spells under it without paying
+/// their mana costs ([`Permission::free`]).
 ///
 /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
 /// [CR 702.185a]: https://yawgatog.com/resources/magic-rules/#R702185a
@@ -34,9 +36,13 @@ pub(super) fn grant<L: Layout>(
     player: Seat,
     duration: Duration,
     terms: CastTerms,
+    free_matching: bool,
 ) -> Result<(), Full> {
     let plotted = terms.status == PermitStatus::Plotted;
-    let terms = permission_on(game, object, player, terms);
+    let mut terms = permission_on(game, object, player, terms);
+    if free_matching {
+        terms.free = Free::Some;
+    }
     if plotted && !in_exile(game, object) {
         return Ok(());
     }
@@ -62,7 +68,7 @@ fn permission_on<L: Layout>(
         unavailable_on_turn: (terms.later_turns)
             .then(|| NonZeroU16::new(game.state.turn().number()))
             .flatten(),
-        free: terms.free,
+        free: Free::every(terms.free),
         // The definition check holds `instead` to generic mana.
         instead: if terms.waterbends_mana_value {
             Some(Instead::waterbend(waterbent_mana_value(game, object)))

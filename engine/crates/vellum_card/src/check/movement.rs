@@ -153,6 +153,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::AddMana { .. }
         | Effect::AddManaOfKind { .. }
         | Effect::AddManaKept { .. }
+        | Effect::AddManaKeptRestricted { .. }
         | Effect::AddManaInAnyCombination { .. }
         | Effect::AddManaOfOneColor { .. }
         | Effect::AddProduct { .. }
@@ -172,6 +173,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::GainGraveyardCast { .. }
         | Effect::GrantCardAbility(_)
         | Effect::PermitCast { .. }
+        | Effect::PermitCastFreeFor { .. }
         | Effect::MayCast { .. }
         | Effect::UntapUpTo { .. }
         | Effect::Delay { .. }
@@ -567,13 +569,17 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
 }
 
 /// Whether `effect` keeps mana until some time other than the end of combat or of the turn, which
-/// are the only times kept mana empties, or keeps mana that is also restricted: a pool marks how
-/// much of a color is kept, not which of its restricted mana.
+/// are the only times kept mana empties, or keeps restricted mana until any time but the end of
+/// the turn, the one an entry of restricted mana has a flag for. [`Effect::AddManaOfOneColor`]
+/// keeps no restricted mana.
 pub(super) const fn keeps_mana_too_long(effect: &Effect) -> bool {
     matches!(
         effect,
         Effect::AddManaKept { until, .. }
             if !matches!(until, Duration::EndOfCombat | Duration::EndOfTurn)
+    ) || matches!(
+        effect,
+        Effect::AddManaKeptRestricted { until, .. } if !matches!(until, Duration::EndOfTurn)
     ) || matches!(
         effect,
         Effect::AddManaOfOneColor { terms, .. }

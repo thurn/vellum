@@ -192,6 +192,7 @@ impl Effect {
             | Effect::GainGraveyardCast { .. }
             | Effect::GrantCardAbility(_)
             | Effect::PermitCast { .. }
+            | Effect::PermitCastFreeFor { .. }
             | Effect::Shuffle { .. }
             | Effect::ChangeSpeed { .. }
             | Effect::ShuffleInto { .. }
@@ -225,6 +226,7 @@ impl Effect {
             | Effect::AddMana { .. }
             | Effect::AddManaOfKind { .. }
             | Effect::AddManaKept { .. }
+            | Effect::AddManaKeptRestricted { .. }
             | Effect::AddProduct { .. }
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
@@ -425,6 +427,7 @@ impl Effect {
             | Effect::AddMana { .. }
             | Effect::AddManaOfKind { .. }
             | Effect::AddManaKept { .. }
+            | Effect::AddManaKeptRestricted { .. }
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
@@ -444,6 +447,7 @@ impl Effect {
             | Effect::GainGraveyardCast { .. }
             | Effect::GrantCardAbility(_)
             | Effect::PermitCast { .. }
+            | Effect::PermitCastFreeFor { .. }
             | Effect::MayCast { .. }
             | Effect::UntapUpTo { .. }
             | Effect::Delay { .. }

@@ -222,7 +222,7 @@ fn an_adventure_permission_ends_when_the_card_is_exiled_again() {
                     increase: 0,
                     faces: crate::facade::state::FacesPermitted::Any,
                     unavailable_on_turn: None,
-                    free: false,
+                    free: crate::facade::state::Free::No,
                     instead: None,
                     during_your_turn: false,
                     plays_land: false,

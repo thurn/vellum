@@ -121,7 +121,12 @@ pub(super) fn combat_sequence(
             opening.stimuli.push(Stimulus::AttackThrough(TURN));
         }
         TriggerEvent::Attacks
-            if has_effect(ability, &|e| matches!(e, Effect::PermitCast { .. })) =>
+            if has_effect(ability, &|e| {
+                matches!(
+                    e,
+                    Effect::PermitCast { .. } | Effect::PermitCastFreeFor { .. }
+                )
+            }) =>
         {
             let Some(i) = def
                 .front()

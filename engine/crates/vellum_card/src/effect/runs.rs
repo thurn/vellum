@@ -1,8 +1,10 @@
 //! Asking an effect whether it can run an instruction of some kind, so that what a prompt
 //! says can follow what the ability that asks does.
 
-use super::{Branches, CastFace, Condition, Effect, KeywordEffect, Objects, PickLimit};
+use super::{Branches, CastFace, CastTerms, Condition, Effect, KeywordEffect, Objects, PickLimit};
 use crate::ability::{Ability, Behavior};
+use crate::continuous::Duration;
+use crate::filter::Filter;
 
 impl Effect {
     /// Whether this instruction, or one it can run (inside a sequence, a condition, a "may" or
@@ -36,26 +38,60 @@ impl Effect {
     /// The condition of the first permission to cast in this effect that has one
     /// ([`crate::CastTerms::only_if`]).
     pub(crate) fn permit_condition(&self) -> Option<&'static Condition> {
-        if let Effect::PermitCast { terms, .. } = self {
-            return terms.only_if;
+        self.permission(&|effect| Some(effect.permitted_terms()?.1.only_if))
+            .flatten()
+    }
+
+    /// The spells that the first permission in this effect that names some lets its player cast
+    /// without paying their mana costs ([`Effect::PermitCastFreeFor`]).
+    pub(crate) fn permit_free_for(&self) -> Option<&'static Filter> {
+        self.permission(&|effect| {
+            if let Effect::PermitCastFreeFor { free_for, .. } = effect {
+                Some(*free_for)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// How long a permission to cast that this instruction gives lasts, and its terms:
+    /// [`Effect::PermitCast`]'s or [`Effect::PermitCastFreeFor`]'s.
+    pub const fn permitted_terms(&self) -> Option<(Duration, &CastTerms)> {
+        if let Effect::PermitCast {
+            duration, terms, ..
+        } = self
+        {
+            Some((*duration, terms))
+        } else if let Effect::PermitCastFreeFor {
+            duration, terms, ..
+        } = self
+        {
+            Some((*duration, *terms))
+        } else {
+            None
         }
+    }
+
+    /// What `read` says of the first permission to cast in this effect that it says something of.
+    fn permission<T>(&self, read: &dyn Fn(&Effect) -> Option<T>) -> Option<T> {
         match self.branches() {
             Branches::Sequence(effects) | Branches::OneOf(effects) => {
-                effects.iter().find_map(Effect::permit_condition)
+                effects.iter().find_map(|effect| effect.permission(read))
             }
             Branches::If {
                 then, otherwise, ..
-            } => (then.permit_condition()).or_else(|| otherwise.and_then(Effect::permit_condition)),
+            } => (then.permission(read))
+                .or_else(|| otherwise.and_then(|effect| effect.permission(read))),
             Branches::May(effect)
             | Branches::Unless(effect, _)
             | Branches::ForEachPlayer(effect)
             | Branches::ForEachObject(effect)
-            | Branches::Within(effect) => effect.permit_condition(),
-            Branches::Repeat { body, .. } => body.permit_condition(),
+            | Branches::Within(effect) => effect.permission(read),
+            Branches::Repeat { body, .. } => body.permission(read),
             Branches::Table(rows) => (rows.iter())
                 .flat_map(|row| row.effect)
-                .find_map(Effect::permit_condition),
-            Branches::Single => None,
+                .find_map(|effect| effect.permission(read)),
+            Branches::Single => read(self),
         }
     }
 }

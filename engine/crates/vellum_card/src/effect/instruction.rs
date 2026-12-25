@@ -621,6 +621,15 @@ pub enum Effect {
         duration: Duration,
         terms: CastTerms,
     },
+    /// `PermitCast` with "You may cast [`free_for`] spells this way without paying their mana
+    /// costs", as `build::permit_play_free_for` explains.
+    PermitCastFreeFor {
+        player: Players,
+        cards: Objects,
+        duration: Duration,
+        terms: &'static CastTerms,
+        free_for: &'static crate::Filter,
+    },
     /// "[Player] may cast [card]" on `terms` as this resolves: see `build::may_cast_free`.
     MayCast {
         player: Players,
@@ -805,6 +814,15 @@ pub enum Effect {
         color: ManaColor,
         amount: Amount,
         until: crate::Duration,
+    },
+    /// `AddManaKept` until `Duration::EndOfTurn` of mana that may be spent only as `spent_only`
+    /// says (see CR 106.6): `build::add_mana_kept_restricted`.
+    AddManaKeptRestricted {
+        player: Players,
+        color: ManaColor,
+        amount: Amount,
+        until: crate::Duration,
+        spent_only: &'static crate::ManaRestriction,
     },
     /// "If [objects] would die this turn, exile [them] instead", or "would leave the battlefield":
     /// its rules are on the docs of [`Departure`].

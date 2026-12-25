@@ -263,6 +263,29 @@ pub const fn add_restricted_mana_of_kind(
     }
 }
 
+/// [`Effect::AddManaKeptRestricted`]: "[player] adds [amount] mana of [color]. This mana can't be
+/// spent to [what `spent_only` rules out]. Until end of turn, you don't lose this mana as steps
+/// and phases end", as Karn, Legacy Reforged says ([CR 106.6]): "Some spells or abilities that
+/// produce mana restrict how that mana can be spent". `until` is [`crate::Duration::EndOfTurn`],
+/// the one duration a pool keeps restricted mana for.
+///
+/// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
+pub const fn add_mana_kept_restricted(
+    player: Players,
+    color: ManaColor,
+    amount: Amount,
+    until: crate::Duration,
+    spent_only: &'static crate::ManaRestriction,
+) -> Effect {
+    Effect::AddManaKeptRestricted {
+        player,
+        color,
+        amount,
+        until,
+        spent_only,
+    }
+}
+
 /// [`Effect::AddManaInAnyCombination`]: "[player] adds [amount] mana in any combination of colors".
 pub const fn add_mana_in_any_combination(player: Players, amount: Amount) -> Effect {
     Effect::AddManaInAnyCombination {

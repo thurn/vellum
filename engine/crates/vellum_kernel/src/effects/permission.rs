@@ -120,6 +120,29 @@ impl SpendAs {
     }
 }
 
+/// Which spells a [`Permission`] lets its player cast without paying their mana costs, an
+/// alternative cost (see [CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Free {
+    #[default]
+    No,
+    /// Every spell cast under it is ([`CastTerms::free`]): "You may cast it without paying its
+    /// mana cost."
+    Every,
+    /// Some may be cast so, or for their mana costs: "You may cast Equipment spells this way
+    /// without paying their mana costs." Which is on the card that permits it
+    /// ([`vellum_card::CardDef::permit_free_for`]).
+    Some,
+}
+
+impl Free {
+    /// What `free` says of every spell cast.
+    #[must_use]
+    pub const fn every(free: bool) -> Free {
+        if free { Free::Every } else { Free::No }
+    }
+}
+
 /// A permission to cast the affected card from the zone it is in, with the terms a spell
 /// cast under it is cast on
 /// (see [CR 601.3](https://yawgatog.com/resources/magic-rules/#R6013)): "A player can begin to
@@ -131,10 +154,6 @@ impl SpendAs {
 /// them on it, a [`Continuous::Cost`] for the increase and a [`Continuous::Move`] for the
 /// replacement.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "each flag is a separate phrase of the permission's Oracle text"
-)]
 pub struct Permission {
     /// Who may cast the card, which need not be its owner.
     pub player: Seat,
@@ -150,10 +169,10 @@ pub struct Permission {
     /// The first turn is number 1, and a type that says so keeps an entry of the store to its
     /// size ([`super::ContinuousEffect`]).
     pub unavailable_on_turn: Option<NonZeroU16>,
-    /// The spell is cast without paying its mana cost, an alternative cost
+    /// Whether the spell is cast without paying its mana cost, an alternative cost
     /// (see [CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)): "Alternative costs
     /// are usually phrased, ... 'You may cast [this object] without paying its mana cost.'"
-    pub free: bool,
+    pub free: Free,
     /// The spell is cast by paying this much generic mana rather than its mana cost, an
     /// alternative cost too (see [CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)):
     /// "Some spells have alternative costs." Airbend's is {2} (see CR 701.65a). Never with
@@ -187,8 +206,8 @@ impl std::hash::Hash for Permission {
         if let Some(turn) = self.unavailable_on_turn {
             turn.hash(h);
         }
-        if self.free || self.plays_land {
-            (self.free, self.plays_land).hash(h);
+        if self.is_free() || self.plays_land {
+            (self.is_free(), self.plays_land).hash(h);
         }
         if self.status != PermitStatus::None {
             self.status.hash(h);
@@ -218,6 +237,9 @@ impl std::hash::Hash for Permission {
             SpendAs::AnyType => "any mana".hash(h),
             SpendAs::ColorlessAsAnyColor => "colorless as any color".hash(h),
         }
+        if self.free == Free::Some {
+            "some spells free".hash(h);
+        }
     }
 }
 
@@ -231,7 +253,7 @@ impl Permission {
             faces: FacesPermitted::Any,
             replacement: None,
             unavailable_on_turn: None,
-            free: false,
+            free: Free::No,
             instead: None,
             during_your_turn: false,
             plays_land: false,
@@ -261,12 +283,18 @@ impl Permission {
         self.available_on(turn) && (self.status != PermitStatus::Plotted || as_sorcery())
     }
 
+    /// Whether every spell cast under it is cast without paying its mana cost.
+    #[inline]
+    pub fn is_free(self) -> bool {
+        self.free == Free::Every
+    }
+
     /// Whether the spell's mana cost is not paid: it is cast without paying it, or by paying
     /// another cost ([`Permission::instead`]). Either way the card's own alternative costs can't
     /// be paid (see CR 118.9a), and X is zero (see CR 107.3b).
     #[inline]
     pub fn waives_mana_cost(self) -> bool {
-        self.free || self.instead.is_some()
+        self.is_free() || self.instead.is_some()
     }
 
     /// The generic mana the permission has its caster pay on top of the mana cost, if that is

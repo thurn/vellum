@@ -513,6 +513,11 @@ impl Effect {
                 amount: count,
                 ..
             }
+            | Effect::AddManaKeptRestricted {
+                player,
+                amount: count,
+                ..
+            }
             | Effect::AddManaOfOneColor {
                 player,
                 amount: count,
@@ -562,6 +567,11 @@ impl Effect {
                 cards: objects,
             }
             | Effect::PermitCast {
+                player,
+                cards: objects,
+                ..
+            }
+            | Effect::PermitCastFreeFor {
                 player,
                 cards: objects,
                 ..

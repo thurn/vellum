@@ -21,6 +21,7 @@ use crate::table::{Capability, GameTable};
 
 use super::super::costs::{From, option_sets};
 use super::super::steps::top;
+use super::free::free_by_permission;
 use super::refusal::{checked, refused_apart};
 use super::ways::free_by_rule;
 use super::{Situation, Ways, cast_condition_holds, copies, keep_furthest};
@@ -428,8 +429,8 @@ fn offer<L: Layout, const TARGETS: bool>(
     )
 }
 
-/// Keeps in `most` the furthest refusal among the free casts of `face` that a rule change
-/// allows and those [`options`] would offer, for the card a player clicked; whether one of them
+/// Keeps in `most` the furthest refusal among the free casts of `face` that a rule change or its
+/// permission allows and those [`options`] would offer, for the card a player clicked; whether one of them
 /// may be made.
 #[cold]
 #[inline(never)]
@@ -447,7 +448,11 @@ pub(super) fn castable<L: Layout, const TARGETS: bool>(
     prohibited: &mut bool,
     most: &mut Option<Refusal<L>>,
 ) -> Result<bool, Full> {
-    if ways.may_be_free() && free_by_rule(s, t, now.player, slot, face) {
+    if ways.may_be_free()
+        && (free_by_rule(s, t, now.player, slot, face)
+            || t.can(Capability::AlternativeCostRule)
+                && free_by_permission(s, t, now.player, slot, f, face, from))
+    {
         for costs in option_sets::<false>(face, true, || in_own_hand, |_| false) {
             let costs = costs.with_free();
             if !ways.permitted(s, t, now.player, slot, face, costs) {

@@ -267,7 +267,8 @@ impl Ways {
 
     /// Whether the plain way may also be taken without paying the mana cost, where a rule
     /// change in force lets the player cast the face so from where the card is
-    /// ([`free_by_rule`]), as Omniscience does: the plain way pays no other alternative cost.
+    /// ([`free_by_rule`]), as Omniscience does, or the permission does ([`super::free::free_by_permission`]):
+    /// the plain way pays no other alternative cost.
     #[inline]
     pub(super) fn may_be_free(self) -> bool {
         self.plain && !self.alternative

@@ -56,7 +56,7 @@ pub(crate) fn instruction<L: Layout>(
     zones::move_all_by(game, taker, objects, Zone::Exile, Reason::Airbent)?;
     let airbent = run.now_in(found, Zone::Exile);
     let (duration, terms) = (Duration::Indefinite, CastTerms::AIRBENT);
-    start::permit_cards(run, None, airbent.objects, duration, terms)?;
+    start::permit_cards(run, None, airbent.objects, duration, terms, false)?;
     let game = run.game();
     if airbent.did && game.table.listens_anywhere().hears(EventKind::Acted) {
         stack::trigger::player_acted(game.state, game.table, taker, Act::Airbends)?;

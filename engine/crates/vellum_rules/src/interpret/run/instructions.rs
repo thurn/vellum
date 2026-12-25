@@ -524,6 +524,14 @@ impl<L: Layout> Run<'_, '_, L> {
                 amount,
                 until,
             } => mana::add_kept_instruction(self, player, color, amount, until)?,
+            // The definition check holds it to the end of the turn.
+            Effect::AddManaKeptRestricted {
+                player,
+                color,
+                amount,
+                until: _,
+                spent_only,
+            } => mana::add_kept_restricted_instruction(self, player, color, amount, spent_only)?,
             Effect::AddManaInAnyCombination {
                 player,
                 amount,
@@ -600,7 +608,14 @@ impl<L: Layout> Run<'_, '_, L> {
                 cards,
                 duration,
                 terms,
-            } => start::permit_instruction(self, player, cards, duration, terms)?,
+            } => start::permit_instruction(self, player, cards, duration, terms, false)?,
+            Effect::PermitCastFreeFor {
+                player,
+                cards,
+                duration,
+                terms,
+                free_for: _,
+            } => start::permit_instruction(self, player, cards, duration, *terms, true)?,
             Effect::MayCast {
                 player,
                 card,
@@ -760,6 +775,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::AddMana { .. }
             | Effect::AddManaOfKind { .. }
             | Effect::AddManaKept { .. }
+            | Effect::AddManaKeptRestricted { .. }
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }

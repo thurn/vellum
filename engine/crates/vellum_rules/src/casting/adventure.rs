@@ -8,7 +8,7 @@ use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::{Reason, Sink};
 use crate::state::{
-    Continuous, Duration, FacesPermitted, Permission, SpendAs, StackEntry, State, Zone,
+    Continuous, Duration, FacesPermitted, Free, Permission, SpendAs, StackEntry, State, Zone,
 };
 use crate::table::GameTable;
 
@@ -45,7 +45,7 @@ pub(super) fn finish_adventure<L: Layout>(
         increase: 0,
         faces: FacesPermitted::NotAdventure,
         unavailable_on_turn: None,
-        free: false,
+        free: Free::No,
         instead: None,
         during_your_turn: false,
         plays_land: land,

@@ -67,10 +67,8 @@ pub(in crate::table) fn bottoms_spells(defs: &[&CardDef]) -> bool {
                 matches!(
                     instruction,
                     Effect::MayCast { terms, .. } if terms.bottomed_instead
-                ) || matches!(
-                    instruction,
-                    Effect::PermitCast { terms, .. } if terms.bottomed_instead
-                )
+                ) || (instruction.permitted_terms())
+                    .is_some_and(|(_, terms)| terms.bottomed_instead)
             })
         })
 }

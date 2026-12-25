@@ -640,6 +640,13 @@ impl Ctx {
                 amount,
                 until,
             } => self.add_mana_kept(player, color, amount, until),
+            Effect::AddManaKeptRestricted {
+                player,
+                color,
+                amount,
+                until,
+                spent_only,
+            } => self.add_mana_kept_restricted(player, color, amount, until, spent_only),
             Effect::AddManaOfOneColor {
                 player,
                 amount,
@@ -723,6 +730,13 @@ impl Ctx {
                 terms,
             } => Self::play_those_under_yours(player, cards, duration, terms)
                 .unwrap_or_else(|| self.permit_cast(player, cards, duration, terms)),
+            Effect::PermitCastFreeFor {
+                player,
+                cards,
+                duration,
+                terms,
+                free_for,
+            } => self.permit_play_free_for(player, cards, duration, *terms, *free_for),
             Effect::MayCast {
                 player,
                 card,
