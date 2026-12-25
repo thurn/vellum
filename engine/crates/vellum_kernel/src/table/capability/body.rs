@@ -97,12 +97,16 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
             if copies_itself(effect) {
                 found |= Capability::ReadsDepartedSpell.bit();
             }
-            // A spell countered before the trigger it made resolves is still copied.
+            // A spell countered before the trigger it made resolves is still copied, whether
+            // that trigger copies it or carries it to a reflexive ability that does.
             if effect.any(&|instruction| {
                 matches!(
                     instruction,
                     Effect::CopySpell {
                         spells: Objects::TriggeredOn,
+                        ..
+                    } | Effect::Reflexive {
+                        object: Some(Objects::TriggeredOn),
                         ..
                     }
                 )

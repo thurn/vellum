@@ -731,8 +731,8 @@ impl Ctx {
                 condition,
                 ability,
                 carrying,
-                ..
-            } => self.reflexive_with(condition, ability, carrying),
+                object,
+            } => self.reflexive_with(condition, ability, carrying, object),
             Effect::GetEmblem { player, emblem } => self.get_emblem(player, emblem),
             Effect::WinGame(player) => {
                 vec![self.stated(player, ("win", "wins"), |_| "the game".to_owned())]

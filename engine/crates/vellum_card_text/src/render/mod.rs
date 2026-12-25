@@ -223,6 +223,9 @@ struct Ctx {
     /// Whether the cards put onto the battlefield from a mill are what a delayed ability carries:
     /// "those creatures".
     carried_milled: bool,
+    /// Whether a reflexive ability being written carries the spell its cast trigger
+    /// triggered on: "that spell".
+    carried_cast_spell: bool,
     /// Set from `discarded` once the text names this object after the discard, so "it" would
     /// mean this object: "those" is then "the discarded card".
     those_named: Option<bool>,
@@ -466,6 +469,7 @@ impl Ctx {
             taken_this_way: false,
             milled_this_way: false,
             carried_milled: false,
+            carried_cast_spell: false,
             those_named: None,
             revealed_card: false,
             exiled_one: false,

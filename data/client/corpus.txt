@@ -1360,6 +1360,11 @@ break-down/an-artifact-creature-regenerates-from-break-down
 break-down/makes-no-junk-when-its-only-target-leaves
 break-down/s-junk-exiles-the-top-card-which-may-be-played-this-turn
 break-down/s-junk-exiles-the-top-card-which-may-be-played-this-turn-0
+breeches-the-blastmaker/a-countered-second-spell-is-still-copied
+breeches-the-blastmaker/a-countered-second-spell-is-still-copied-ask-5
+breeches-the-blastmaker/a-countered-second-spell-is-still-copied-ask-6
+breeches-the-blastmaker/a-countered-second-spell-is-still-copied-no-5
+breeches-the-blastmaker/a-lost-flip-deals-the-countered-second-spells-mana-value
 brisela-voice-of-nightmares/brisela-attacks-with-flying-first-strike-vigilance-and-lifelink
 brisela-voice-of-nightmares/briselas-opponents-cant-cast-spells-with-mana-value-3-or-less
 broadside-bombardiers/counts-the-front-faces-mana-value-of-a-transformed-permanent

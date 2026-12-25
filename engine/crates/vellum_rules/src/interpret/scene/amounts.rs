@@ -475,6 +475,10 @@ impl<L: Layout> Scene<'_, L> {
             Amount::ManaValue(Objects::TriggeredOn) if self.triggered_on().is_none() => {
                 self.departed_triggered_on_mana_value()
             }
+            // The same of a spell a reflexive ability carries from that trigger.
+            Amount::ManaValue(Objects::Carried) if self.carries_departed_spell() => {
+                self.departed_triggered_on_mana_value()
+            }
             Amount::ManaValue(objects) => self.total(
                 objects,
                 |scene, slot| i64::try_from(scene.s.mana_value(scene.t, slot)).unwrap_or(i64::MAX),
@@ -555,6 +559,14 @@ impl<L: Layout> Scene<'_, L> {
         self.s
             .last_known(object)
             .map_or(0, |row| color_count(row.derived.colors))
+    }
+
+    /// Whether the one object the ability carries is a spell that has left the stack.
+    fn carries_departed_spell(&self) -> bool {
+        let info = self.subject.info;
+        !info.carries_group()
+            && self.triggered_on().is_none()
+            && (info.object).is_some_and(|spell| self.s.departed_spell(spell).is_some())
     }
 
     /// The mana value of the object the ability triggered on, which has left its zone, as it last

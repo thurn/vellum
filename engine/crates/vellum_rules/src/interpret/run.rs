@@ -246,7 +246,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
 
     /// The outcome of the instruction carried out last, for a keyword's instruction that
     /// ends by carrying out another.
-    pub(in crate::interpret) fn outcome(&self) -> Outcome<L> {
+    pub(crate) fn outcome(&self) -> Outcome<L> {
         self.registers.outcome
     }
 

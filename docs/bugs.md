@@ -6,6 +6,19 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A second reflexive ability did not see the coin flip the first one saw.** In
+  "flip a coin. When you win the flip, ... When you lose the flip, ...", a won
+  flip triggered both abilities, because the first reflexive instruction cleared
+  the result that the second one reads. A reflexive instruction now leaves the
+  result of the instruction before it. Guard: the two hand-written scenarios in
+  `engine/cards/cards_2024_h1/otj/breeches_the_blastmaker.rs`.
+
+- **A countered spell was not copied by a reflexive ability.** Breeches, the
+  Blastmaker's "copy that spell" copied nothing once the second spell had been
+  countered, and the damage read its mana value as 0. The spell was kept as it
+  last was only for a trigger that copies it itself, not for one that carries it
+  to a reflexive ability. Guard: the same scenarios.
+
 - A discard cost could take the only card that made its mana: a Blood token
   offered to discard Simian Spirit Guide, which then had to be exiled from hand
   to pay the {1}, and the engine stopped. A spell with a discard cost was

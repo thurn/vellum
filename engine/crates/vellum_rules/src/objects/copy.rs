@@ -159,7 +159,7 @@ pub(crate) fn instruction<L: Layout>(
 }
 
 /// What `spells` names that has left the stack, as it last existed there, for an [`instruction`]
-/// to copy: the ability's own spell, or the ability it triggered on.
+/// to copy: the ability's own spell, what it triggered on, or the spell it carries.
 fn departed_original<L: Layout>(
     run: &mut Run<'_, '_, L>,
     spells: Objects,
@@ -178,6 +178,15 @@ fn departed_original<L: Layout>(
             (info.object.filter(|&spell| state.spell(spell).is_none()))
                 .and_then(|spell| state.departed_spell(spell))
                 .or_else(|| state.departed_ability(info))
+                .cloned()
+        }
+        // The spell a reflexive ability carries from the trigger that made it.
+        Objects::Carried => {
+            let info = *entry.info()?;
+            let state = run.state();
+            (info.object.filter(|_| !info.carries_group()))
+                .filter(|&spell| state.spell(spell).is_none())
+                .and_then(|spell| state.departed_spell(spell))
                 .cloned()
         }
         Objects::Target(_)
@@ -202,7 +211,6 @@ fn departed_original<L: Layout>(
         | Objects::WasAttachedToThis(_)
         | Objects::RevealedBy(_)
         | Objects::DrawnThisTurn(_)
-        | Objects::Carried
         | Objects::CarriedYouControl
         | Objects::All { .. }
         | Objects::InZoneOf { .. }

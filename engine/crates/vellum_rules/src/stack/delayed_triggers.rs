@@ -253,8 +253,14 @@ pub(crate) fn begin_last_turn<L: Layout>(s: &mut State<L>, t: &GameTable, active
 /// when the triggered ability goes on the stack but no legal choices can be made for it ...
 /// the ability is simply removed from the stack." The number it carries, as "up to that many
 /// target creatures" reads it, is settled now, like a delayed ability's (see [CR 608.2h]):
-/// "the answer is determined only once, when the effect is applied." It acts on nothing, so
-/// its outcome is nothing.
+/// "the answer is determined only once, when the effect is applied." It does nothing itself, so
+/// its outcome is that of the instruction before it, which a second reflexive ability reads:
+/// "When you win the flip, ... When you lose the flip, ...".
+///
+/// A spell the ability triggered on that has left the stack, as one countered in response to
+/// a cast trigger, has no object to carry. The reflexive ability names the spell it was, to
+/// read its last known information (see [CR 608.2h]): "if it's no longer in that zone ...
+/// the effect uses the object's last known information."
 ///
 /// [CR 603.12]: https://yawgatog.com/resources/magic-rules/#R60312
 /// [CR 603.3d]: https://yawgatog.com/resources/magic-rules/#R6033d
@@ -269,6 +275,12 @@ pub(crate) fn reflexive<L: Layout>(
     object: Option<&'static Objects>,
 ) -> Result<Outcome<L>, Full> {
     let carried = object.map_or(Bitboard::EMPTY, |&object| run.scene().objects(object));
+    let departed = match object {
+        Some(Objects::TriggeredOn) if carried.is_empty() => (run.resolution().entry.info())
+            .and_then(|info| info.object)
+            .filter(|&spell| run.state().departed_spell(spell).is_some()),
+        _ => None,
+    };
     let (game, resolution) = run.resolving();
     let of = source(resolution, ability);
     if condition.is_some() || trigger::ability(game.table, &of).condition().is_some() {
@@ -306,7 +318,9 @@ pub(crate) fn reflexive<L: Layout>(
     };
     let game = run.game();
     let info = if occurrences > 0 {
-        game.state.carry(info, carried)?
+        let mut info = game.state.carry(info, carried)?;
+        info.object = info.object.or(departed);
+        info
     } else {
         info
     };
@@ -321,7 +335,7 @@ pub(crate) fn reflexive<L: Layout>(
         // The intervening condition belongs to the reflexive ability itself.
         trigger::enqueue_reflexive(game.state, game.table, reflexive)?;
     }
-    Ok(Outcome::NOTHING)
+    Ok(run.outcome())
 }
 
 /// Has the reflexive ability `ability` of a prevention shield just made

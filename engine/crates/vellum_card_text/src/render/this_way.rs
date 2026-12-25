@@ -6,6 +6,7 @@ use super::filters::Kind;
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::render::words::with_article;
+use crate::trigger::TriggerEvent;
 use crate::{AbilityIx, Arrival, CardDef, Condition, Zone};
 
 impl Ctx {
@@ -62,16 +63,26 @@ impl Ctx {
         })
     }
 
-    /// A reflexive ability, which calls what it carries "X" after a cost with {X} in it.
+    /// A reflexive ability, which calls what it carries "X" after a cost with {X} in it, and
+    /// "that spell" where it is the spell a cast trigger triggered on.
     pub(super) fn reflexive_with(
         &mut self,
         condition: Option<Condition>,
         ability: AbilityIx,
         carrying: Option<&Amount>,
+        object: Option<&Objects>,
     ) -> Vec<String> {
         self.carried_x = self.paid_x && carrying == Some(&Amount::ThatMany);
+        self.carried_cast_spell = object == Some(&Objects::TriggeredOn)
+            && self.trigger.is_some_and(|trigger| {
+                matches!(
+                    trigger.event,
+                    TriggerEvent::Casts | TriggerEvent::CastsFrom(_) | TriggerEvent::CastsOrCopies
+                )
+            });
         let clauses = self.reflexive(condition, ability);
         self.carried_x = false;
+        self.carried_cast_spell = false;
         clauses
     }
 

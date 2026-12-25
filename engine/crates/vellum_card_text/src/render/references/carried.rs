@@ -12,6 +12,9 @@ impl Ctx {
         if let Some(attached) = self.attached_noun() {
             return attached.to_owned();
         }
+        if self.carried_cast_spell {
+            return "that spell".to_owned();
+        }
         if self.carries_entrants() {
             return "them".to_owned();
         }
