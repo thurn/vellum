@@ -6150,17 +6150,17 @@ family's oldest verdict in the previous measurement, which every check of the
 family had met. Until December 25 a check whose inputs changed in the older of
 the two, and that no sweep had run since, was dated from its last run instead.
 `pytest` then showed 24.6 hours for a wait of 9, and upkeep filed a ticket. A
-check whose cached results were all pruned is not counted. For each family the figure names the
-check with the oldest verdict. `GET /fleet` carries it as `train.verdict_ages`,
-`ignite fleet` and `ignite train show` print the families past 24 hours (or the
-oldest family when none is), and the Trains page lists every family with its
-state. Upkeep files one P1 ticket for each family past 24 hours, naming its
-oldest check, and closes it once the family's oldest verdict is within the bound
-again. Before December 17 the figure counted every check that was on. That
-included names `master` no longer lists, such as renamed tests, nightly families
-that no train lists, and checks whose results `master` reused from days earlier.
-As a result it showed 17 families over a day, up to 72 hours, while every listed
-check had a verdict within 19 hours.
+check whose cached results were all pruned is not counted. For each family the
+figure names the check with the oldest verdict. `GET /fleet` carries it as
+`train.verdict_ages`, `ignite fleet` and `ignite train show` print the families
+past 24 hours (or the oldest family when none is), and the Trains page lists
+every family with its state. Upkeep files one P1 ticket for each family past 24
+hours, naming its oldest check, and closes it once the family's oldest verdict
+is within the bound again. Before December 17 the figure counted every check
+that was on. That included names `master` no longer lists, such as renamed
+tests, nightly families that no train lists, and checks whose results `master`
+reused from days earlier. As a result it showed 17 families over a day, up to 72
+hours, while every listed check had a verdict within 19 hours.
 
 ### Repairs, deferral and reverts
 
