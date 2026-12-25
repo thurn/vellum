@@ -13,6 +13,13 @@ was not found and fixed in the same session. Newest first.
   too. Guard: `adding_symbols_of_another_color_keeps_the_color` in
   `vellum_card/src/mana/phyrexian.rs`, and both ways to add two costs take their
   hybrid symbols from `ManaCost::hybrid_plus`.
+- A two-player Doomsday game allocated on the heap once, where the search's
+  games must allocate nothing. A batch of more than 20 cards is put in order
+  with the rules crates' shared sort, `vellum_kernel::sorting`, which built a
+  `Vec` for any list that long; the standard sort it replaced used the stack.
+  It now keeps up to 128 places on the stack, the room a move batch has. Guard:
+  the `allocations:vellum_search` check; no type says which code is on the hot
+  path. Introduced by 4ad2ea7b04.
 
 - After a player was told they may activate Kaito, Dancing Shadow's loyalty
   abilities twice this turn, an opponent who gained control of Kaito and could
