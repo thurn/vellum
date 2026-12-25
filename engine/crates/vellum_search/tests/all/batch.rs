@@ -589,6 +589,58 @@ mod tests {
         }
     }
 
+    /// At seven charge counters, The Seriema has "Other tapped legendary creatures you control
+    /// have indestructible", which the layers grant it. When a creature such as Black Widow,
+    /// Agile Avenger was then tapped or untapped, the layer results were not marked stale.
+    #[test]
+    fn a_granted_ability_that_asks_what_is_tapped_keeps_the_layer_results_current() {
+        let plays = |seed, salt, decks: [&str; 2]| {
+            let [a, b] = decks.map(|names| {
+                let card = |name| CARDS.get(name).expect("a card of the pool");
+                let cards: Vec<_> = names.split("; ").map(card).collect();
+                fuzz_deck_from(salt, &with_basics(&cards))
+            });
+            assert_eq!(play(seed, [&a, &b], false).failure, None);
+        };
+        plays(
+            21,
+            0,
+            [
+                "Golgari Rotwurm; Enduring Curiosity; Lord of the Unreal; \
+                 Desecration Elemental; Marvin, Murderous Mimic; Pretending Poxbearers; \
+                 Barbarian Outcast; Cram Session; Secret of Bloodbending; Thoughtleech; \
+                 Fear of Abduction; Rust Harvester; Conclave Tribunal; Enduring Scalelord; \
+                 Xira Arien; Rydia's Return; Oreskos Sun Guide; Shrapnel Blast; Tiger Claws; \
+                 Skywing Aven; Time Stop; Divination; Waterlogged Grove",
+                "Swarm of Rats; Eusocial Engineering; Volcanic Geyser; Razorkin Hordecaller; \
+                 Requiem Angel; Mox Pearl; Sacellum Archers; Fissure Wizard; \
+                 Marching Duodrone; Lashwhip Predator; Black Widow, Agile Avenger; \
+                 Plundering Predator; Lyla, Holographic Assistant; Thundering Mightmare; \
+                 Bog Gnarr; Spike Colony; Alien Symbiosis; Lightning Wolf; The Seriema; \
+                 Maelstrom Pulse; Living Brain, Mechanical Marvel; Maul of the Skyclaves; \
+                 Attrition",
+            ],
+        );
+        plays(
+            55_834_574_854,
+            13,
+            [
+                "Beloved Chaplain; Guided Strike; Extinguish All Hope; Social Climber; \
+                 Dimir Informant; Mischievous Pup; Wear Down; Join the Ranks; Cumber Stone; \
+                 Heir of the Wilds; Omen of the Sea; Pyroblast; Ketria Triome; Fleeting Aven; \
+                 Lyla, Holographic Assistant; Raksha Golden Cub; Numai Outcast; \
+                 Qilin's Blessing; Bot Bashing Time; Eastern Paladin; Wolverine Pack; \
+                 Kami of the Palace Fields; Cradle of Safety",
+                "Faith Healer; Spirit Bonds; Nimble Innovator; Vibrant Cityscape; \
+                 Greenside Watcher; Brazen Upstart; Voltaic Servant; Reckless Reveler; \
+                 Corrupt Court Official; Leonin Surveyor; The Seriema; Worthy Knight; \
+                 Soldevi Golem; Channeler Initiate; Sinew Sliver; Shadowy Backstreet; \
+                 Black Widow, Agile Avenger; Army of Allah; Guttersnipe; Kyren Glider; \
+                 Hell Mongrel; Pygmy Troll; Luxurious Libation",
+            ],
+        );
+    }
+
     /// The budget of a game counts its decisions, so the same game passes or fails it on every
     /// run, and the failure is what `card ingest`'s fuzz step rejects a card for.
     #[test]

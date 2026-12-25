@@ -75,10 +75,9 @@ pub enum Unapplied {
     /// or one with a maximum. A characteristic-defining ability reads fewer
     /// ([`read_off_the_battlefield`]).
     Amount,
-    /// A static ability a card grants, or one of an emblem, reads which creatures are attacking
-    /// or which permanents entered this turn: a change in either marks the layer results stale
-    /// only for the abilities of the faces on the battlefield ([`Inputs::ATTACKERS`],
-    /// [`Inputs::TURN`]).
+    /// A static ability of an emblem reads something no layer writes, such as which creatures
+    /// are attacking or tapped: a change in that marks the layer results stale only for the
+    /// abilities the permanents have ([`Inputs`]).
     Unwatched,
     /// A static ability a card grants reads an amount as its layer applies: the layers read
     /// amounts by the ability's place on its permanent's face, and a granted one has none.
@@ -660,18 +659,12 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unapplied> {
     abilities()
         .filter_map(vellum_card::Ability::layer)
         .try_for_each(applied)?;
-    let granted = || (def.faces.iter()).flat_map(|face| face.grants.iter());
-    if granted()
+    if (def.faces.iter())
+        .flat_map(|face| face.grants)
         .filter_map(vellum_card::Ability::layer)
         .any(|spec| spec.modifications.iter().any(|&m| read_layer_amount(m)))
     {
         return Err(Unapplied::GrantedAmount);
-    }
-    if granted()
-        .filter_map(vellum_card::Ability::layer)
-        .any(|spec| inputs::reads_attackers(spec) || inputs::reads_entries(spec))
-    {
-        return Err(Unapplied::Unwatched);
     }
     Ok(())
 }

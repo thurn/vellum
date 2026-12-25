@@ -138,11 +138,10 @@ fn an_ability_that_asks_which_creatures_attack_reads_the_attackers() {
     }
 }
 
-/// A creature that starts or stops attacking marks the layer results stale only for the
-/// abilities of the faces on the battlefield, so an ability a card grants, or an emblem's,
-/// can't ask it.
+/// A creature that starts or stops attacking marks the layer results stale for the abilities
+/// that permanents have, granted ones among them, so an emblem's can't ask it.
 #[test]
-fn a_granted_ability_or_an_emblem_cannot_ask_which_creatures_attack() {
+fn a_granted_ability_may_ask_which_creatures_attack_and_an_emblem_may_not() {
     static SPEC: LayerSpec = LayerSpec {
         affected: ATTACKING_TOKENS,
         condition: None,
@@ -157,16 +156,16 @@ fn a_granted_ability_or_an_emblem_cannot_ask_which_creatures_attack() {
         faces,
         tokens: &[],
     };
-    assert_eq!(check(&card(GRANTS)), Err(Unapplied::Unwatched));
+    assert_eq!(check(&card(GRANTS)), Ok(()));
+    assert_eq!(Inputs::of_granted(&ABILITIES[0]), Inputs::ATTACKERS);
     assert_eq!(check(&card(HAS)), Ok(()));
     assert_eq!(check_emblem(&card(HAS)), Err(Unapplied::Unwatched));
 }
 
-/// A turn that begins marks the layer results stale only for the abilities of the faces on the
-/// battlefield, so an ability a card grants, or an emblem's, can't ask which permanents entered
-/// this turn.
+/// A turn that begins marks the layer results stale for the abilities that permanents have,
+/// granted ones among them, so an emblem's can't ask which permanents entered this turn.
 #[test]
-fn a_granted_ability_or_an_emblem_cannot_ask_which_permanents_entered() {
+fn a_granted_ability_may_ask_which_permanents_entered_and_an_emblem_may_not() {
     static SPEC: LayerSpec = LayerSpec {
         affected: Objects::All {
             zone: Zone::Battlefield,
@@ -184,10 +183,34 @@ fn a_granted_ability_or_an_emblem_cannot_ask_which_permanents_entered() {
         faces,
         tokens: &[],
     };
-    assert_eq!(check(&card(GRANTS)), Err(Unapplied::Unwatched));
+    assert_eq!(check(&card(GRANTS)), Ok(()));
+    assert_eq!(Inputs::of_granted(&ABILITIES[0]), Inputs::TURN);
     assert_eq!(check(&card(HAS)), Ok(()));
     assert_eq!(Inputs::of(&HAS[0]), Inputs::TURN);
     assert_eq!(check_emblem(&card(HAS)), Err(Unapplied::Unwatched));
+}
+
+/// Nothing marks the layer results stale for an emblem's ability, so the table refuses one that
+/// asks which creatures are tapped, as it refuses every other input of the layers.
+#[test]
+fn an_emblem_cannot_ask_which_creatures_are_tapped() {
+    static SPEC: LayerSpec = LayerSpec {
+        affected: Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(&[Filter::Types(Types::CREATURE), Filter::Tapped]),
+        },
+        condition: None,
+        modifications: &[GAINS_FLYING],
+    };
+    static ABILITIES: &[vellum_card::Ability] = &[vellum_card::Ability::static_ability(&SPEC)];
+    static FACES: &[Face] = &[Face::EMPTY.abilities(ABILITIES)];
+    let emblem = CardDef {
+        name: "Test",
+        shape: vellum_card::definition::Shape::Single,
+        faces: FACES,
+        tokens: &[],
+    };
+    assert_eq!(check_emblem(&emblem), Err(Unapplied::Unwatched));
 }
 
 /// "As long as you've cast an instant or sorcery spell this turn" is read as the layer applies,

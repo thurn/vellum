@@ -19,6 +19,21 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/turn_plan.rs`, and
   `a_game_whose_layers_change_as_combat_ends_reads_no_stale_rules` in
   `engine/crates/vellum_search/tests/all/batch.rs`.
+- **A creature kept or lacked an ability after it was tapped or untapped beside
+  The Seriema.** At seven charge counters, The Seriema has "Other tapped
+  legendary creatures you control have indestructible", which its station ability
+  grants it. Tapping or untapping a legendary creature then changed nothing until
+  something else recomputed the continuous effects. The engine computes them
+  again after a change only if an ability on the battlefield reads what changed
+  (`Inputs` in `engine/crates/vellum_kernel/src/static_ability/inputs.rs`), and
+  it looked for such abilities on the faces of the permanents, where a granted
+  ability is not. The recompute now adds what each granted ability reads
+  (`Inputs::of_granted`), and the card table refuses an emblem whose ability
+  reads anything of the kind. Guard: the reference check that random games run
+  compares the saved results with a fresh recompute, two such games of The
+  Seriema are played in `engine/crates/vellum_search/tests/all/batch.rs`, and
+  `Inputs::of_effect` is the one list of inputs for printed abilities, granted
+  ones and emblems.
 
 - **A permanent destroyed together with others forgot which modes it had
   chosen.** "Choose one that hasn't been chosen this turn" is remembered by the

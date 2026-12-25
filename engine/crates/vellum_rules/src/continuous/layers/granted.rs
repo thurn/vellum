@@ -5,6 +5,7 @@
 //! Implements: none. Lists the effects of static abilities granted in the layers.
 
 use vellum_kernel::derive::Rederive;
+use vellum_kernel::static_ability::Inputs;
 
 use crate::card::{Ability, GrantIx};
 use crate::fixed::Full;
@@ -83,6 +84,15 @@ pub(super) fn granted_layer_effects<L: Layout>(
         }
     }
     Ok(found)
+}
+
+/// `inputs`, what the static abilities so far read that no layer writes, with what those of
+/// `granted` read added ([`Inputs::of_granted`]).
+#[cold]
+pub(super) fn inputs<L: Layout>(t: &GameTable, granted: &[GrantedTo<L>], inputs: Inputs) -> Inputs {
+    (granted.iter()).fold(inputs, |inputs, to| {
+        inputs.union(Inputs::of_granted(to.row.grant_ref().ability(t)))
+    })
 }
 
 /// Lists the layer effects of the static abilities granted in the previous pass.

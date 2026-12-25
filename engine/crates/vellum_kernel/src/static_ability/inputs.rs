@@ -22,7 +22,8 @@ use super::{
 /// battlefield reads it. The battlefield's own changes (what is on it, its faces, its
 /// statuses and the effects that apply) mark the results stale whatever the permanents read.
 /// The card table holds a set for each face ([`crate::table::FaceFacts::inputs`]), and the
-/// recompute stores the union of those of the permanents on the battlefield.
+/// recompute stores the union of those of the permanents on the battlefield and of the
+/// abilities granted to them ([`Inputs::of_granted`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Inputs(u16);
 
@@ -112,122 +113,141 @@ impl Inputs {
     /// conditions of its state triggers read ([`state_condition`]): a state trigger whose
     /// condition is [`super::watched`] is matched only after the layer results were stored,
     /// so a change in what it reads must mark them stale as a change in an "as long as" does.
-    #[allow(clippy::too_many_lines, reason = "one check for each input")]
     pub fn of(face: &Face) -> Inputs {
         let mut inputs = Inputs::NONE;
-        for spec in face
-            .abilities
-            .iter()
-            .filter_map(vellum_card::Ability::layer)
-        {
-            if let Some(condition) = &spec.condition {
-                inputs = inputs.union(inputs_read(condition));
-            }
-            let graveyards = spec.modifications.iter().any(|m| {
-                m.pt_amounts().is_some_and(|(power, toughness)| {
-                    power.is_some_and(reads_graveyards) || toughness.is_some_and(reads_graveyards)
-                }) || matches!(
-                    m,
-                    Modification::Lend(lent) if matches!(lent.from, LentFrom::Graveyards(_))
-                )
-            });
-            if graveyards {
-                inputs = inputs.union(Inputs::GRAVEYARDS);
-            }
-            // "Gets -X/-X, where X is your life total": only such a face makes a life change
-            // mark the results stale.
-            if spec.modifications.iter().any(|m| {
-                m.pt_amounts().is_some_and(|(power, toughness)| {
-                    power.is_some_and(reads_life) || toughness.is_some_and(reads_life)
-                })
-            }) {
-                inputs = inputs.union(Inputs::LIFE);
-            }
-            // "+X/+0, where X is the life you've lost this turn": the beginning of a turn
-            // changes it, and so does each change in a tally while the layers read one
-            // ([`crate::trackers::Tallies::in_layers`]).
-            if spec.modifications.iter().any(|m| {
-                m.pt_amounts().is_some_and(|(power, toughness)| {
-                    power.is_some_and(reads_tally) || toughness.is_some_and(reads_tally)
-                })
-            }) {
-                inputs = inputs.union(Inputs::TURN);
-            }
-            // "Gets -1/-1 for each card in the chosen player's hand": a hand change marks
-            // the results stale while a permanent reads it.
-            if spec.modifications.iter().any(|m| {
-                m.pt_amounts().is_some_and(|(power, toughness)| {
-                    power.is_some_and(reads_hand) || toughness.is_some_and(reads_hand)
-                })
-            }) {
-                inputs = inputs.union(Inputs::HAND);
-            }
-            // "The number of cards you own in exile": a move into or out of exile marks the
-            // results stale while a permanent reads it.
-            if spec.modifications.iter().any(|m| {
-                m.pt_amounts().is_some_and(|(power, toughness)| {
-                    power.is_some_and(reads_exile) || toughness.is_some_and(reads_exile)
-                })
-            }) {
-                inputs = inputs.union(Inputs::EXILE);
-            }
-            // "Power is equal to the total power of the exiled cards used to craft it".
-            for (power, toughness) in spec.modifications.iter().filter_map(|m| m.pt_amounts()) {
-                for amount in [power, toughness].into_iter().flatten() {
-                    inputs = inputs.union(linked_inputs(amount));
-                }
-            }
-            // "Gets +1/+0 for each tapped creature you control", "power is equal to the number
-            // of +1/+1 counters on lands you control": a permanent tapped or untapped, and a
-            // counter's change on any permanent, mark the results stale while an amount
-            // reads them.
-            let amounts = || {
-                (spec.modifications.iter())
-                    .filter_map(|m| m.pt_amounts())
-                    .flat_map(|(power, toughness)| [power, toughness])
-                    .flatten()
-            };
-            if amounts().any(|amount| amount_mentions(amount, mentions_tapped)) {
-                inputs = inputs.union(Inputs::TAPPED);
-            }
-            if amounts().any(|amount| {
-                amount_mentions(amount, mentions_counter) || counts_others_counters(amount)
-            }) {
-                inputs = inputs.union(Inputs::ANY_COUNTERS);
-            }
-            if counts_own_counters(spec, None) {
-                inputs = inputs.union(Inputs::COUNTERS);
-            }
-            if spec.modifications.iter().any(|m| {
-                matches!(
-                    m,
-                    Modification::Lend(lent) if matches!(
-                        lent.from,
-                        LentFrom::ExiledWithThis(_) | LentFrom::LastChosen
-                    )
-                )
-            }) {
-                inputs = inputs.union(Inputs::LINKED);
-            }
-            if affected_mentions(spec.affected, mentions_tapped) {
-                inputs = inputs.union(Inputs::TAPPED);
-            }
-            if affected_mentions(spec.affected, mentions_counter) {
-                inputs = inputs.union(Inputs::ANY_COUNTERS);
-            }
-            if reads_attackers(spec) {
-                inputs = inputs.union(Inputs::ATTACKERS);
-            }
-            if reads_entries(spec) {
-                inputs = inputs.union(Inputs::TURN);
-            }
-        }
         for ability in face.abilities {
+            if let Some(spec) = ability.layer() {
+                inputs = inputs.union(Inputs::of_effect(spec));
+            }
             if let Some(condition) =
                 player_rule_condition(ability).or_else(|| state_condition(ability))
             {
                 inputs = inputs.union(inputs_read(condition));
             }
+        }
+        inputs
+    }
+
+    /// What the continuous effect of `ability`, one that a card grants, reads that no layer
+    /// writes. The recompute adds this for each such ability it finds granted to a permanent,
+    /// since the ability is on no face of a permanent ([`Inputs::of`]).
+    ///
+    /// [`State::layers_read_counters`] looks for an ability that reads its own permanent's
+    /// counters on the permanent's face, where a granted one is not, so a granted one counts
+    /// as reading those of any permanent.
+    pub fn of_granted(ability: &Ability) -> Inputs {
+        let inputs = ability.layer().map_or(Inputs::NONE, Inputs::of_effect);
+        if inputs.contains(Inputs::COUNTERS) {
+            inputs.union(Inputs::ANY_COUNTERS)
+        } else {
+            inputs
+        }
+    }
+
+    /// What the layers read as they apply `spec` that no layer writes.
+    #[allow(clippy::too_many_lines, reason = "one check for each input")]
+    pub(super) fn of_effect(spec: &vellum_card::LayerSpec) -> Inputs {
+        let mut inputs = Inputs::NONE;
+        if let Some(condition) = &spec.condition {
+            inputs = inputs.union(inputs_read(condition));
+        }
+        let graveyards = spec.modifications.iter().any(|m| {
+            m.pt_amounts().is_some_and(|(power, toughness)| {
+                power.is_some_and(reads_graveyards) || toughness.is_some_and(reads_graveyards)
+            }) || matches!(
+                m,
+                Modification::Lend(lent) if matches!(lent.from, LentFrom::Graveyards(_))
+            )
+        });
+        if graveyards {
+            inputs = inputs.union(Inputs::GRAVEYARDS);
+        }
+        // "Gets -X/-X, where X is your life total": only such a face makes a life change
+        // mark the results stale.
+        if spec.modifications.iter().any(|m| {
+            m.pt_amounts().is_some_and(|(power, toughness)| {
+                power.is_some_and(reads_life) || toughness.is_some_and(reads_life)
+            })
+        }) {
+            inputs = inputs.union(Inputs::LIFE);
+        }
+        // "+X/+0, where X is the life you've lost this turn": the beginning of a turn
+        // changes it, and so does each change in a tally while the layers read one
+        // ([`crate::trackers::Tallies::in_layers`]).
+        if spec.modifications.iter().any(|m| {
+            m.pt_amounts().is_some_and(|(power, toughness)| {
+                power.is_some_and(reads_tally) || toughness.is_some_and(reads_tally)
+            })
+        }) {
+            inputs = inputs.union(Inputs::TURN);
+        }
+        // "Gets -1/-1 for each card in the chosen player's hand": a hand change marks
+        // the results stale while a permanent reads it.
+        if spec.modifications.iter().any(|m| {
+            m.pt_amounts().is_some_and(|(power, toughness)| {
+                power.is_some_and(reads_hand) || toughness.is_some_and(reads_hand)
+            })
+        }) {
+            inputs = inputs.union(Inputs::HAND);
+        }
+        // "The number of cards you own in exile": a move into or out of exile marks the
+        // results stale while a permanent reads it.
+        if spec.modifications.iter().any(|m| {
+            m.pt_amounts().is_some_and(|(power, toughness)| {
+                power.is_some_and(reads_exile) || toughness.is_some_and(reads_exile)
+            })
+        }) {
+            inputs = inputs.union(Inputs::EXILE);
+        }
+        // "Power is equal to the total power of the exiled cards used to craft it".
+        for (power, toughness) in spec.modifications.iter().filter_map(|m| m.pt_amounts()) {
+            for amount in [power, toughness].into_iter().flatten() {
+                inputs = inputs.union(linked_inputs(amount));
+            }
+        }
+        // "Gets +1/+0 for each tapped creature you control", "power is equal to the number
+        // of +1/+1 counters on lands you control": a permanent tapped or untapped, and a
+        // counter's change on any permanent, mark the results stale while an amount
+        // reads them.
+        let amounts = || {
+            (spec.modifications.iter())
+                .filter_map(|m| m.pt_amounts())
+                .flat_map(|(power, toughness)| [power, toughness])
+                .flatten()
+        };
+        if amounts().any(|amount| amount_mentions(amount, mentions_tapped)) {
+            inputs = inputs.union(Inputs::TAPPED);
+        }
+        if amounts().any(|amount| {
+            amount_mentions(amount, mentions_counter) || counts_others_counters(amount)
+        }) {
+            inputs = inputs.union(Inputs::ANY_COUNTERS);
+        }
+        if counts_own_counters(spec, None) {
+            inputs = inputs.union(Inputs::COUNTERS);
+        }
+        if spec.modifications.iter().any(|m| {
+            matches!(
+                m,
+                Modification::Lend(lent) if matches!(
+                    lent.from,
+                    LentFrom::ExiledWithThis(_) | LentFrom::LastChosen
+                )
+            )
+        }) {
+            inputs = inputs.union(Inputs::LINKED);
+        }
+        if affected_mentions(spec.affected, mentions_tapped) {
+            inputs = inputs.union(Inputs::TAPPED);
+        }
+        if affected_mentions(spec.affected, mentions_counter) {
+            inputs = inputs.union(Inputs::ANY_COUNTERS);
+        }
+        if reads_attackers(spec) {
+            inputs = inputs.union(Inputs::ATTACKERS);
+        }
+        if reads_entries(spec) {
+            inputs = inputs.union(Inputs::TURN);
         }
         inputs
     }
@@ -247,7 +267,7 @@ fn player_rule_condition(ability: &Ability) -> Option<&'static vellum_card::Cond
 
 /// Whether the layers read which creatures are attacking as they apply `spec`: to find what it
 /// affects, for its "as long as" or for an amount.
-pub(super) fn reads_attackers(spec: &vellum_card::LayerSpec) -> bool {
+fn reads_attackers(spec: &vellum_card::LayerSpec) -> bool {
     affected_mentions(spec.affected, mentions_attacking)
         || (spec.condition.as_ref())
             .is_some_and(|condition| inputs_read(condition).contains(Inputs::ATTACKERS))
@@ -260,7 +280,7 @@ pub(super) fn reads_attackers(spec: &vellum_card::LayerSpec) -> bool {
 
 /// Whether the layers read which permanents entered this turn as they apply `spec`: to find what
 /// it affects, for its "as long as" or for an amount. The beginning of a turn changes the answer.
-pub(super) fn reads_entries(spec: &vellum_card::LayerSpec) -> bool {
+fn reads_entries(spec: &vellum_card::LayerSpec) -> bool {
     affected_mentions(spec.affected, mentions_entered)
         || (spec.condition.as_ref())
             .is_some_and(|condition| super::condition::reads_filter(condition, mentions_entered))

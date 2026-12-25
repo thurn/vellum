@@ -161,6 +161,7 @@ fn recompute<L: Layout>(
         return Ok(());
     };
     let mut granted: Granted<L> = None;
+    let mut granted_inputs = Inputs::NONE;
     let mut passes = 1;
     let (listed, applied) = loop {
         let (listed, applied) = apply_layers(&mut s, t, granted.as_ref(), trials, trace);
@@ -169,6 +170,11 @@ fn recompute<L: Layout>(
         }
         match granted_layer_effects(&s, t) {
             Ok(found) if slice::<L>(found.as_ref()) != slice::<L>(granted.as_ref()) => {
+                // Every run's abilities count, those a later run no longer finds too: what
+                // they read decided what that run found.
+                if t.can(Capability::LayerInputs) {
+                    granted_inputs = granted::inputs(t, slice::<L>(found.as_ref()), granted_inputs);
+                }
                 granted = found;
             }
             Ok(_) => break (listed, applied),
@@ -205,13 +211,13 @@ fn recompute<L: Layout>(
     // permanent that lost its abilities keeps its inputs, which costs a recompute too many
     // while it stays so and saves reading the results.
     let inputs = if t.can(Capability::LayerInputs) {
-        let counters = if t.can(Capability::KeywordCounters) {
-            Inputs::COUNTERS
+        let off_faces = if t.can(Capability::KeywordCounters) {
+            granted_inputs.union(Inputs::COUNTERS)
         } else {
-            Inputs::NONE
+            granted_inputs
         };
         let merges = t.can(Capability::Merges);
-        s.battlefield().iter().fold(counters, |inputs, &slot| {
+        s.battlefield().iter().fold(off_faces, |inputs, &slot| {
             let inputs = inputs.union(s.definition(slot).layer_inputs(t));
             if merges {
                 merged::inputs(&s, t, slot, inputs)

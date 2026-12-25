@@ -48,9 +48,6 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
         ) {
             return Err(Unapplied::EmblemAffected);
         }
-        if super::inputs::reads_attackers(spec) || super::inputs::reads_entries(spec) {
-            return Err(Unapplied::Unwatched);
-        }
         if spec.condition.is_some() {
             return Err(Unapplied::EmblemCondition);
         }
@@ -68,6 +65,9 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
             )
         }) {
             return Err(Unapplied::EmblemModification);
+        }
+        if super::Inputs::of_effect(spec) != super::Inputs::NONE {
+            return Err(Unapplied::Unwatched);
         }
     }
     for rule in emblem

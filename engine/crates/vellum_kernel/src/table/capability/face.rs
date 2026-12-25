@@ -101,7 +101,9 @@ impl Capability {
                 Capability::OtherZoneCharacteristics,
             );
         }
-        if Inputs::of(face) != Inputs::NONE {
+        if Inputs::of(face) != Inputs::NONE
+            || (face.grants.iter()).any(|a| Inputs::of_granted(a) != Inputs::NONE)
+        {
             found |= Capability::LayerInputs.bit();
         }
         found |= Capabilities::when(
@@ -444,8 +446,9 @@ fn mana_capabilities(a: &Ability) -> Capabilities {
     found
 }
 
-/// Whether `face` has a state trigger that [`Capability::UnwatchedStateTrigger`] describes. A
-/// granted ability's inputs are those of no face on the battlefield ([`Inputs::of`]), so a
+/// Whether `face` has a state trigger that [`Capability::UnwatchedStateTrigger`] describes. The
+/// recompute finds what a granted ability's continuous effect reads
+/// ([`Inputs::of_granted`]) and not what a granted state trigger's condition does, so a
 /// granted state trigger is never watched.
 fn unwatched_state_trigger(face: &Face) -> bool {
     let unwatched = |a: &Ability| {

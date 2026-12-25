@@ -4,8 +4,8 @@
 
 use vellum_card::effect::build::{draw, lose_game, modify, sequence, target, win_game, you};
 use vellum_card::{
-    Amount, Comparison, Condition, Duration, Effect, Governed, Objects, Players, RuleChange,
-    SpecIx, When,
+    Amount, Comparison, Condition, CounterKind, Duration, Effect, Governed, Objects, Players,
+    RuleChange, SpecIx, When,
 };
 use vellum_kernel::replacement::Unreplaced;
 use vellum_kernel::rule_changes::Unchecked;
@@ -666,7 +666,30 @@ static RECKONER: CardDef = CardDef {
     tokens: &[],
 };
 
-static GRANT_CARDS: CardTable = CardTable::new(&[&LAND, &SMITH, &FOUNDRY, &PARADOX, &RECKONER]);
+/// "Creatures have 'As long as this creature has a time counter on it, it's an artifact in
+/// addition to its other types.'"
+static HOURGLASS: CardDef = CardDef {
+    name: "Test Hourglass",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[granter(
+        &[Ability::static_ability(&grants_to(Filter::Types(
+            Types::CREATURE,
+        )))],
+        &[Ability::static_ability(&LayerSpec {
+            affected: Objects::This,
+            condition: Some(Condition::Compare(
+                Amount::Counters(Objects::This, CounterKind::Time),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            )),
+            modifications: &[Modification::AddTypes(Types::ARTIFACT)],
+        })],
+    )],
+    tokens: &[],
+};
+
+static GRANT_CARDS: CardTable =
+    CardTable::new(&[&LAND, &SMITH, &FOUNDRY, &PARADOX, &RECKONER, &HOURGLASS]);
 
 /// A game in the first player's main phase with Test Smith, a 0/3 creature, and then
 /// `granter` on the battlefield under their control. Returns the Smith.
@@ -713,6 +736,27 @@ fn the_layers_run_at_most_three_times_for_granted_abilities() {
     let (s, _, smith) = granted_by("Test Paradox");
     assert!(!s.derived(smith).types.contains(Types::ARTIFACT));
     assert!(s.granted_ability(smith, 0).is_some());
+}
+
+/// A granted ability is on no face of its permanent, and a change in what it reads still marks
+/// the layer results stale.
+#[test]
+fn a_counter_that_a_granted_ability_reads_makes_the_layer_results_stale() {
+    let (mut s, t, smith) = granted_by("Test Hourglass");
+    assert!(!s.derived(smith).types.contains(Types::ARTIFACT));
+    let layered = s.layers_read_counters(&t, smith, CounterKind::Time);
+    let object = s.current(s.object_ref(smith)).unwrap();
+    let _ = s
+        .add_counters(object, CounterKind::Time, 1, layered)
+        .unwrap();
+    assert!(s.is_derived_stale());
+    layers::refresh(
+        &mut s,
+        &t,
+        &mut crate::facade::replacement::event::Sink::off(),
+    )
+    .unwrap();
+    assert!(s.derived(smith).types.contains(Types::ARTIFACT));
 }
 
 /// The card table refuses a granted ability whose amount the layers read as they apply: they
