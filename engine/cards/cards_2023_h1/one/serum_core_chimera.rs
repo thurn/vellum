@@ -51,21 +51,22 @@ pub static CARD: CardDef = Printed::SerumCoreChimera
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Serum-Core Chimera with only lands to discard deals no damage",
-    )
-    .permanents(
-        P0,
-        &[Permanent::new(Card::SerumCoreChimera).counters(CounterKind::Oil, 3)],
-    )
-    .hand(P0, &[Card::Island])
-    .library(P0, &[Card::Plains])
-    .battlefield(P1, &[Prop::Vanilla])
-    .actions(&[
-        ME.activates(Card::SerumCoreChimera, 1),
-        Resolve,
-        ME.has(Zone::Hand, Card::Plains, 1),
-        ME.has(Zone::Hand, Card::Island, 1),
-        THEM.has(Zone::Battlefield, Prop::Vanilla, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Serum-Core Chimera with only lands to discard deals no damage")
+                .permanents(
+                    P0,
+                    &[Permanent::new(Card::SerumCoreChimera).counters(CounterKind::Oil, 3)],
+                )
+                .hand(P0, &[Card::Island])
+                .library(P0, &[Card::Plains])
+                .battlefield(P1, &[Prop::Vanilla])
+                .actions(&[
+                    ME.activates(Card::SerumCoreChimera, 1),
+                    Resolve,
+                    ME.has(Zone::Hand, Card::Plains, 1),
+                    ME.has(Zone::Hand, Card::Island, 1),
+                    THEM.has(Zone::Battlefield, Prop::Vanilla, 1),
+                ]),
+        ];
 }
