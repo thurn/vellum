@@ -1082,7 +1082,7 @@ families = [
   "client-windows-package", "client-windows-swap",
 ]
 tip_families = [
-  "counts", "ignite-platform", "ignite-clippy",
+  "counts", "ignite", "ignite-platform", "ignite-clippy",
   "client-clippy", "client-platform-test",
   "client-gate", "client-interface-frame-limits", "client-frame-trend", "client-frame-counts",
   "client-startup-counts", "client-windows-build", "client-windows-test", "client-windows-smoke",

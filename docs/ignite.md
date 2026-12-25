@@ -10293,8 +10293,14 @@ How the machines divide verification:
   take its tickets while tip verification still runs it on cygnus, not on the
   slower Macs. The `counts` family checks the champion benchmark's instructions
   in Lima on macOS, and `client-frame-counts` counts frames in the same guest.
+  The `ignite` family, every test of Ignite's workspace, must pass on macOS and
+  Linux, with Linux deferred: after a landing from a Linux cloud session, tip
+  verification runs it on a Mac before `master` moves, and cygnus runs it after
+  a landing from a Mac without holding `master` back. Until December 2026 one
+  pass on any system was enough, so on December 23 a Linux session landed a test
+  that failed on every Mac, and no Mac ran it until a later landing was refused.
   The `ignite-platform` family covers Ignite code that behaves differently
-  across operating systems. The Macs verify native desktop startup, Android
+  across operating systems, on Linux and Windows, both deferred. The Macs verify native desktop startup, Android
   builds and iOS Simulator builds. Cygnus verifies the families that list Linux.
   No machine runs Windows since cygnus moved to Ubuntu in 2026-12, and every
   family that lists `windows` defers it. The `client-windows-build` family
@@ -10306,8 +10312,8 @@ How the machines divide verification:
   each system it lists. What keeps a list: the compile and clippy of
   `cfg(target_os)` code (`client-clippy`, `client-phone-clippy`,
   `ignite-clippy`), the tests of the client packages that open windows, GPUs,
-  crash handlers and system folders (`client-platform-test`) and of Ignite's
-  system code (`ignite-platform`), the native desktop smoke and swap on the
+  crash handlers and system folders (`client-platform-test`), Ignite's tests
+  (`ignite`, and `ignite-platform` for its system code), the native desktop smoke and swap on the
   shipped desktop systems (`native-app`, `native-swap`), the Apple-only builds
   (`native-package`, `native-ios`), the Windows families that Linux runs under
   Wine in Windows's place, and the counts and frame families, whose limits are

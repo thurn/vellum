@@ -312,12 +312,22 @@ inputs = ["crate:vellum_link_iroh", "crate:vellum_test_relay", "Cargo.toml", ".c
 # fails by name. It runs every test, including the slow ones the express lane's `express`
 # profile leaves out. All crates stay in the run: testing
 # `ignite_daemon` alone once missed a failing test in `ignite_core`.
+#
+# It must pass on macOS and Linux, because Ignite's tests depend on the system in ways nobody
+# picks out in advance. On 2026-12-23 a Linux cloud session landed a test that assumed a file of
+# 5 bytes occupies less than 10 bytes on disk; macOS counts whole blocks of 4 KiB, so it failed
+# on every Mac. The family then needed one pass on any system, so the Linux pass was that pass,
+# and no Mac ran the test until a later landing ran it and was refused. Now tip verification runs
+# the family on a Mac before `master` moves, and opens a regression when it fails. Linux is
+# deferred, as for the other Linux families: it runs on cygnus (`tip_families` in ignite.toml)
+# without holding `master` back. Windows is left to `ignite-platform`.
 [family.ignite]
 stage = "gate"
 cpu_minutes = 0.4
 kind = "regression"
 adapter = "nextest"
-platforms = "any"
+platforms = ["macos", "linux"]
+defer_platforms = ["linux"]
 needs = ["ignite-tests"]
 # `--cargo-message-format` forwards Cargo's messages, which name the build scripts this build
 # used, so Ignite reads no build-script output an older build left in the target directory
@@ -349,16 +359,17 @@ ignite_daemon = ["ignite.toml", "ignite/.config/**", ".gitignore"]
 ignite_git = [".gitignore"]
 ignite_hub = ["ignite.toml", "ignite/.config/**"]
 
-# Ignite's tests of the code that behaves differently on Windows and macOS, which must pass on
-# both. The `ignite` family above needs one pass on any machine, so on 2026-11-19 a change that
-# passed on a Mac broke every Rust build on Windows (the build shims), and a change that passed
-# on Windows failed its own test on macOS (a Windows path read with the host's separator). These
-# checks hold `master` until both kinds of machine pass them. They are the whole of `ignite_os`,
-# the daemon's modules that start processes, install releases, measure disks and write the
-# build shims, the cloud client's tests (whose trust of a test certificate authority through
-# `SSL_CERT_FILE` runs only on Linux), and the shim test of the `ignite` executable: 162 tests that ran in 1.9 s on
-# jarvis on 2026-11-19. They also run in the `ignite` family; that costs two seconds, and keeps
-# the `ignite` family whole.
+# Ignite's tests of the code that behaves differently on Windows, macOS and Linux. They are the
+# whole of `ignite_os`, the daemon's modules that start processes, install releases, measure
+# disks and write the build shims, the cloud client's tests (whose trust of a test certificate
+# authority through `SSL_CERT_FILE` runs only on Linux), and the shim test of the `ignite`
+# executable: 162 tests that ran in 1.9 s on jarvis on 2026-11-19. They also run in the `ignite`
+# family; that costs two seconds, and keeps the `ignite` family whole.
+#
+# macOS is not listed: the `ignite` family runs these tests and all the others on a Mac before
+# `master` moves. What is left is Windows, which `ignite` does not list (on 2026-11-19 a change
+# that passed on a Mac broke every Rust build on Windows, in the build shims), and a Linux run.
+# Both are deferred, so this family never holds `master`; no fleet machine runs Windows.
 #
 # Both `needs`, `list`, and `run` select only those three targets (`ignite_os`, `ignite_daemon`,
 # and `ignite_cli`'s `ignite` binary) instead of `--workspace` and `ignite-tests`, so tip
@@ -367,16 +378,15 @@ ignite_hub = ["ignite.toml", "ignite/.config/**"]
 # whitespace; the run command names no tests (see the `rust` family).
 #
 # Each listed system runs its own half of `ignite_os` and its own process, path and service
-# code: macOS on jarvis and multivac, Linux on cygnus and in the cloud containers (systemd units,
-# `/proc`, the containers' certificate authority), and Windows (named pipes, job objects,
-# scheduled tasks), which is deferred because no fleet machine runs it.
+# code: Linux on cygnus and in the cloud containers (systemd units, `/proc`, the containers'
+# certificate authority), and Windows (named pipes, job objects, scheduled tasks).
 [family.ignite-platform]
 stage = "candidate"
 cpu_minutes = 6.0
 legacy_stage = "gate"
 kind = "regression"
 adapter = "nextest"
-platforms = ["macos", "linux", "windows"]
+platforms = ["linux", "windows"]
 defer_platforms = ["linux", "windows"]
 needs = ["ignite-platform-tests"]
 # `--cargo-message-format` forwards Cargo's messages, which name the build scripts this build

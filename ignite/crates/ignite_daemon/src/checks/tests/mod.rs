@@ -37,6 +37,7 @@ mod package_listings;
 mod plan;
 mod refused_paths;
 mod replay_reasons;
+mod repository_platforms;
 mod rule_sample;
 mod scope;
 mod script_launcher;
