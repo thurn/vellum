@@ -20,14 +20,14 @@ const CORRUPTED: Condition = Condition::Compare(
 );
 
 pub static CARD: CardDef = Printed::ChitteringSkitterling
-    .abilities(&[Ability::activated(Cost::of_parts(&[CostPart::sacrifice(
-        Filter::AnyOf(&[
+    .abilities(&[
+        Ability::activated(Cost::of_parts(&[CostPart::sacrifice(Filter::AnyOf(&[
             Filter::Types(Types::ARTIFACT),
             Filter::Types(Types::CREATURE),
-        ]),
-    )]))
-    .only_if(&CORRUPTED)
-    .once_each_turn()
-    .effect(&draw(you(), 1))])
+        ]))]))
+        .only_if(&CORRUPTED)
+        .once_each_turn()
+        .effect(&draw(you(), 1)),
+    ])
     .flavor_words(&[FlavorWord::new(0, "Corrupted")])
     .card();
