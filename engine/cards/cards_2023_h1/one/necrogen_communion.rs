@@ -30,7 +30,7 @@ pub static CARD: CardDef = Printed::NecrogenCommunion
             },
         )
         .effect(&put_onto_battlefield(&onto_battlefield_under(
-            that_card(),
+            Objects::TriggeredOnIn(Zone::Graveyard),
             you(),
         ))),
     ])

@@ -4493,5 +4493,23 @@
     "card": "Expand the Sphere",
     "scenario": "Expand the Sphere with no land among the six proliferates twice",
     "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks a choice that Vellum skips when none of the six cards is a land, so the script has no answer for it. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Indoctrination Attendant",
+    "scenario": "generated 13: play it from hand and defend with Phyrexian Mite Token",
+    "gap": "XMage treats returning another permanent as a cost paid inside the trigger and asks for it as a choice the exporter does not queue."
+  },
+  {
+    "oracle": "forge",
+    "card": "Indoctrination Attendant",
+    "scenario": "generated 13: play it from hand and defend with Phyrexian Mite Token",
+    "gap": "Forge does not ask the yes or no and then the permanent to return as Vellum does, so the script ends before its choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Karumonix, the Rat King",
+    "scenario": "generated 17: take the last of 5 cards looked at from hand",
+    "gap": "XMage is left with a queued target skip that it never asks for, so the script cannot end its choice of Rat cards as Vellum does."
   }
 ]
