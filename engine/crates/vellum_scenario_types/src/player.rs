@@ -252,6 +252,12 @@ impl Player {
         self.answers(DecisionKind::Mode, Pick::Number { n: index as u64 })
     }
 
+    /// Starts a Saga with read ahead on chapter `chapter` as it enters
+    /// ([`vellum_card::Purpose::ReadAhead`]).
+    pub const fn starts_on_chapter(self, chapter: u8) -> Action {
+        self.answers(DecisionKind::Mode, Pick::Number { n: chapter as u64 })
+    }
+
     /// Stops an "up to" removal of counters before its number is reached.
     pub const fn stops_removing(self) -> Action {
         self.answers(DecisionKind::Mode, Pick::Done)

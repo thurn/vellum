@@ -853,6 +853,8 @@ vellum_card::bit_kinds! {
         NotesCreatureTypes = 218,
         /// [`vellum_card::Filter::ActivatedThisTurn`]: each permanent activated is marked.
         ReadsActivated = 219,
+        /// A face, token or ability can give a Saga read ahead (see CR 702.155a).
+        ReadAhead = 220,
     }
     numbers below Capabilities::BITS;
 }

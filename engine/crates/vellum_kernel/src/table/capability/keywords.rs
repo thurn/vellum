@@ -42,6 +42,10 @@ pub(super) fn keyword_capabilities(keywords: Keywords) -> Capabilities {
     if keywords.color_definition().is_some() {
         found |= Capability::DefinesColor.bit();
     }
+    // A face that prints read ahead asks as its own spell resolves (see CR 702.155b).
+    if keywords.contains(Keywords::READ_AHEAD) {
+        found |= Capability::ChoosesAsSpellResolves.bit();
+    }
     found | granted_keyword_capabilities(keywords)
 }
 
@@ -72,6 +76,13 @@ fn granted_keyword_capabilities(keywords: Keywords) -> Capabilities {
     if keywords.contains(Keywords::INFECT) {
         found |= Capability::PlayerCounters.bit();
     }
+    // A Saga with read ahead asks which chapter it starts on as it enters (see CR 702.155b), and
+    // its chapter abilities read whether it entered this turn (see CR 702.155a).
+    if keywords.contains(Keywords::READ_AHEAD) {
+        found |= Capability::ReadAhead.bit()
+            | Capability::ChoosesAsEnters.bit()
+            | Capability::EnteredThisTurn.bit();
+    }
     if keywords.contains(Keywords::SHROUD) {
         found |= Capability::Shroud.bit();
     }
@@ -87,7 +98,13 @@ pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
         .iter()
         .fold(Capabilities::NONE, |found, modification| {
             if let Modification::AddKeywords(keywords) = modification {
-                found | granted_keyword_capabilities(*keywords)
+                // A Saga that is given read ahead does not print it, so any permanent may ask.
+                found
+                    | granted_keyword_capabilities(*keywords)
+                    | Capabilities::when(
+                        keywords.contains(Keywords::READ_AHEAD),
+                        Capability::GrantsEntryChoice,
+                    )
             } else if let Modification::CantHaveKeywords(_) = modification {
                 found | Capability::ForbidKeywords.bit()
             } else if let Modification::AddProtection(from) = modification {

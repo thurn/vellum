@@ -604,6 +604,9 @@ def battlefield_card(
         aliased = java_string(f"{name}@{alias}")
         lines.append(f"addCard(Zone.BATTLEFIELD, {who}, {aliased}, 1, {tapped});")
         lines.append(f"setLoreAtStart({who}, {java_string(alias)}, {lore or 0});")
+        if re.search(r"(?m)^Read ahead\b", cards.oracle.get(name, "")):
+            # XMage's setup asks for a starting chapter; `setLoreAtStart` replaces its counters.
+            lines.append(f'setChoice({who}, "X=1");')
     else:
         # XMage's `addCounters` puts counters with an event, which a "whenever one or more
         # counters are put on" ability would trigger on before the scenario starts.

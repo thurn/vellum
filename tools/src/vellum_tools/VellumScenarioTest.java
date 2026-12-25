@@ -2176,6 +2176,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         SNAPSHOT_KEYWORDS.put("INFECT", mage.abilities.keyword.InfectAbility.class);
         SNAPSHOT_KEYWORDS.put("WITHER", mage.abilities.keyword.WitherAbility.class);
         SNAPSHOT_KEYWORDS.put("DECAYED", mage.abilities.keyword.DecayedAbility.class);
+        SNAPSHOT_KEYWORDS.put("READ_AHEAD", mage.abilities.keyword.ReadAheadAbility.class);
     }
 
     private static Set<String> snapshotNames(String names) {

@@ -2768,7 +2768,7 @@ public final class VellumForgeHarness {
                 Keyword.DEATHTOUCH, Keyword.INDESTRUCTIBLE, Keyword.SHROUD, Keyword.CHANGELING, Keyword.DEVOID,
                 Keyword.SHADOW, Keyword.ASCEND, Keyword.FLANKING, Keyword.DEFENDER, Keyword.FEAR,
                 Keyword.INTIMIDATE, Keyword.SKULK, Keyword.HORSEMANSHIP, Keyword.INFECT,
-                Keyword.WITHER, Keyword.DECAYED);
+                Keyword.WITHER, Keyword.DECAYED, Keyword.READ_AHEAD);
 
         static List<String> strings(JsonArray values) {
             List<String> result = new ArrayList<>();
@@ -4783,6 +4783,10 @@ public final class VellumForgeHarness {
                 return counters(put, min, max);
             }
             JsonObject chosen = run.takeFollowingFor(player, "choose-number");
+            if (chosen == null) {
+                // Forge asks for read ahead's chapter as how many lore counters the Saga enters with.
+                chosen = run.takeFollowingFor(player, "read-ahead");
+            }
             return chosen == null ? super.chooseNumber(sa, title, min, max, params)
                     : counters(chosen, min, max);
         }

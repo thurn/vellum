@@ -26,12 +26,14 @@ mod additional;
 pub use additional::{additional_cost_label, asks_additional_cost};
 mod ability;
 use ability::ability_text;
+mod chapter;
 mod division;
 mod doors;
 mod form;
 mod triggers;
 mod worded;
 pub(super) use activate::activate;
+pub use chapter::chapter_label;
 pub use division::division_targets;
 pub(crate) use doors::choice_label;
 pub use form::form_label;
@@ -98,6 +100,7 @@ pub fn forage_label(index: u8) -> Option<String> {
 
 /// What candidate `o` of `d` is called where `d` asks for a value of a catalog: the value's
 /// name ("Red", "Goblin", "Counterspell", "Another card") in place of its number.
+#[allow(clippy::too_many_lines, reason = "one branch for each purpose")]
 pub fn catalog_label<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -144,6 +147,16 @@ pub fn catalog_label<L: Layout>(
             obs,
             d,
             vellum_engine::UnsignedNumber::to_u8_saturating(index),
+        );
+    }
+    if d.prompt.purpose == vellum_card::Purpose::ReadAhead
+        && let Opt::Number(number) = o
+    {
+        return chapter_label(
+            t,
+            obs,
+            d,
+            vellum_engine::UnsignedNumber::to_u8_saturating(number),
         );
     }
     if d.prompt.purpose == vellum_card::Purpose::Forage

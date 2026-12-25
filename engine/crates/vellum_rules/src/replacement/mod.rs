@@ -708,10 +708,7 @@ fn face_enters_choosing_or_aura(face: &crate::card::Face) -> bool {
     face.subtypes
         .read(&crate::card::Words::NONE)
         .contains(crate::card::Subtype::Aura)
-        || face
-            .abilities
-            .iter()
-            .any(|a| a.replacement().is_some_and(Replacement::asks_as_enters))
+        || face.asks_as_enters()
 }
 
 /// Whether `ability`'s body (which [`Ability::may_enter_permanent`] said may put a permanent
@@ -766,9 +763,10 @@ fn body_may_enter_choosing<L: Layout>(
 /// Whether the permanent spell of `entry` has a replacement effect of its own entering that
 /// asks its controller: a value it chooses as it enters ([`vellum_card::Rewrite::Choose`]), a
 /// permanent
-/// it may enter as a copy of ([`vellum_card::Rewrite::EnterAsCopy`]) or a cost it enters only if
+/// it may enter as a copy of ([`vellum_card::Rewrite::EnterAsCopy`]), a cost it enters only if
 /// they pay
-/// ([`vellum_card::Rewrite::EntersUnless`]). Read from its copiable values, which
+/// ([`vellum_card::Rewrite::EntersUnless`]) or the chapter read ahead starts it on (see
+/// CR 702.155b). Read from its copiable values, which
 /// are what it enters with (see CR 614.12: "To determine which replacement effects apply and
 /// how they apply, check the characteristics of the permanent as it would exist on the
 /// battlefield"), as entering replacements are read (`entering`). An entry with no spell may ask.
@@ -782,11 +780,7 @@ fn enters_choosing<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>
     let Some(spell) = entry.spell() else {
         return true;
     };
-    s.copiable(spell.slot)
-        .face(t)
-        .abilities
-        .iter()
-        .any(|a| a.replacement().is_some_and(Replacement::asks_as_enters))
+    s.copiable(spell.slot).face(t).asks_as_enters()
 }
 
 /// The answer to a choice `d` asked below code that has no resolution to ask through: a

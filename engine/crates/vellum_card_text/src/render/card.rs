@@ -2,6 +2,7 @@
 
 mod anchors;
 mod casting;
+mod chapters;
 mod cleave;
 mod intrinsic;
 mod merged;
@@ -11,6 +12,7 @@ use crate::cost::CastingKind;
 pub use anchors::render_anchor;
 use casting::casting_line;
 pub(super) use casting::dashed_cost;
+pub use chapters::render_chapter;
 use intrinsic::{adds_lost_intrinsic_mana, intrinsic_line};
 use merged::merged;
 use printed_word::with_flavor_word;

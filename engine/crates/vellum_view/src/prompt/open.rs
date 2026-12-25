@@ -196,7 +196,8 @@ fn show_answers<L: Layout>(
         | Purpose::AddCounterKind
         | Purpose::CreateTokenKind
         | Purpose::ChooseKeyword
-        | Purpose::Anchor => show_choices(view, t, obs, d),
+        | Purpose::Anchor
+        | Purpose::ReadAhead => show_choices(view, t, obs, d),
         Purpose::ChoosePile | Purpose::ChooseRevealedPile => show_piles(view, obs, d),
         Purpose::Modes => show_modes(view, t, obs, d, holes),
         Purpose::DivideDamage | Purpose::DistributeCounters => show_division(view, obs, d),
@@ -429,7 +430,7 @@ fn show_modes<L: Layout>(
 /// modes use, one option for each room the venture marker may move to, each its name and text.
 /// The same chooser lists dungeons, learn actions, alternative costs, counter kinds, tokens to
 /// create, the forms a permanent may become and anchor words, each with the abilities it gives,
-/// the doors an effect may unlock or lock, and the instructions of "[do this] or [do that]".
+/// the chapters a Saga may start on, the doors an effect may unlock or lock, and the instructions of "[do this] or [do that]".
 fn show_choices<L: Layout>(
     view: &mut PromptView,
     t: &GameTable,
@@ -492,10 +493,12 @@ fn show_choices<L: Layout>(
                     ),
                 }
             } else {
-                // The card's own text: an anchor word's abilities, or a room's.
+                // The card's own text: an anchor word's abilities, a chapter's, or a room's.
                 Msg::literal(if d.prompt.purpose == Purpose::Anchor {
                     let (def, face, word) = t.anchor(number)?.printed_at();
                     vellum_card_text::render_anchor(def, face, word)
+                } else if d.prompt.purpose == Purpose::ReadAhead {
+                    crate::protocol::chapter_label(t, obs, d, number)?
                 } else {
                     room_label(t, obs, d.player, number)?
                 })

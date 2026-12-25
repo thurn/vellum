@@ -272,9 +272,7 @@ fn kinds(
             // which does not say that a permanent may enter: a card that asks something as it
             // enters could ask in a run that cannot wait for the answer.
             (Replaced::DiscardedByOpponent, Rewrite::ToZone(Zone::Battlefield))
-                if !(def.faces.iter().flat_map(|face| face.abilities))
-                    .filter_map(Ability::replacement)
-                    .any(Replacement::asks_as_enters) =>
+                if !def.faces.iter().any(vellum_card::Face::asks_as_enters) =>
             {
                 mask = mask | ReplacementKind::Discard;
             }

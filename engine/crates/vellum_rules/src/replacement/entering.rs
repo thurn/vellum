@@ -340,7 +340,7 @@ pub(super) fn entering<L: Layout>(
         crate::combat::battles::defense_entering::<L>(face, &mut entry)?;
     }
     if t.can(Capability::Saga) {
-        crate::saga::entering(s, t, slot, &mut entry, copied)?;
+        crate::saga::entering(s, t, sink, (slot, controller), &mut entry, copied)?;
     }
     if t.can(Capability::CastsFromGraveyard)
         && let Some(kind) = crate::casting::counter_entering(s, t, slot)

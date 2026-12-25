@@ -661,4 +661,9 @@ purposes! {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
     ChooseNumber = "choose-number" => Number,
+    /// The chapter a Saga with read ahead starts on, chosen as it enters
+    /// ([CR 702.155b](https://yawgatog.com/resources/magic-rules/#R702155b),
+    /// [CR 715.3b](https://yawgatog.com/resources/magic-rules/#R7153b)). The prompt is about the
+    /// Saga, and an answer is a number from 1 to its final chapter number.
+    ReadAhead = "read-ahead" => Mode,
 }
