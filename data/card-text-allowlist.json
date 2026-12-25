@@ -4188,5 +4188,31 @@
     "extra": [
       "among"
     ]
+  },
+  "Braids's Frightful Return": {
+    "reason": "wording",
+    "note": "'That player' is the targeted opponent, the same player as 'they' and the only one who loses life.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Founding the Third Path": {
+    "reason": "wording",
+    "note": "A mana value of at least 1 and at most 2 as cast is the same as mana value 1 or 2, and 'that card' is the exiled card being copied.",
+    "missing": [],
+    "extra": [
+      "greater",
+      "most"
+    ]
+  },
+  "The Elder Dragon War": {
+    "reason": "wording",
+    "note": "Discarding any number of cards includes discarding none, so 'you may' changes nothing.",
+    "missing": [],
+    "extra": [
+      "may",
+      "you"
+    ]
   }
 }

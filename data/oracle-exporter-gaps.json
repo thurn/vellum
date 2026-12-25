@@ -4973,5 +4973,23 @@
     "card": "Garth One-Eye",
     "scenario": "mana for spells cast from anywhere but a hand pays for the copy",
     "gap": "The harness chooses the targets of a spell cast from an offer without taking the script's answer for X first, so it finds no answer for the target of a copy of Braingeyser."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Braids's Frightful Return",
+    "scenario": "generated 22: reach chapter 3 on the battlefield",
+    "gap": "XMage asks the opponent which permanent to sacrifice as a target, and the script gives it none, so XMage stops with \"Missing TARGET def\". Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The World Spell",
+    "scenario": "generated 33: cast from hand with no creature among the top six cards",
+    "gap": "XMage asks for a target when the chapter looks at the top seven cards, and the script gives it none, so XMage stops with \"Missing TARGET def\". Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Yotia Declares War",
+    "scenario": "generated 76: cast from hand with exclusive partners",
+    "gap": "Forge's game ends before the harness reaches the step that says which artifacts chapter II taps, so the script cannot answer it. XMage plays the scenario."
   }
 ]

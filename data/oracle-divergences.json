@@ -2287,5 +2287,12 @@
     "scenario": "Each creature that blocks costs its controller 1 life, until the turn ends",
     "cr": "CR 119.3 (https://yawgatog.com/resources/magic-rules/#R1193): \"If an effect causes a player to gain life or lose life, that player's life total is adjusted accordingly.\"",
     "reason": "XMage puts the ability on the stack once for each of the two blockers, as Vellum does, but both resolve and the blockers' controller stays at 20 life. Forge has that player lose 2 life, as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Yotia Declares War",
+    "scenario": "generated 50: reach chapter 2 on the battlefield",
+    "cr": "CR 603.12 (https://yawgatog.com/resources/magic-rules/#R60312): \"A resolving spell or ability may allow or instruct a player to take an action and create a triggered ability that triggers 'when [a player] [does or doesn't]' take that action or 'when [something happens] this way.' These reflexive triggered abilities follow the rules for delayed triggered abilities (see rule 603.7), except that they're checked immediately after being created and trigger based on whether the trigger event or events occurred earlier during the resolution of the spell or ability that created them.\"",
+    "reason": "Tapping no artifact still triggers the reflexive ability, which asks for a target and deals no damage, as the card's ruling says. XMage creates no reflexive ability when no artifact is tapped."
   }
 ]
