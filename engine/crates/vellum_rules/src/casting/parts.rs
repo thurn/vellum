@@ -70,8 +70,8 @@ mod removal;
 mod source;
 
 pub(in crate::casting) use eligibility::payable_through;
-pub(super) use eligibility::tap_beside_mana;
 pub(crate) use eligibility::{beside_source, candidates, candidates_through, payable, purpose};
+pub(super) use eligibility::{tap_beside_mana, untap_payable};
 pub use materials::choosing_materials;
 pub(in crate::casting) use materials::link_activation;
 pub(crate) use materials::materials_payable;
@@ -378,7 +378,8 @@ pub(super) fn after_free_substitutes<L: Layout>(
 
 /// Whether the ability being activated pays its mana before its other costs. An ability that
 /// moves a chosen permanent off the battlefield pays its mana first, so that permanent may tap
-/// for that mana ([`activation_payment::takes_objects`]). An ordinary activation cost can remove a spending permission. In a game with
+/// for that mana ([`activation_payment::takes_objects`]), and so does one that untaps chosen
+/// permanents, which may be ones tapped for that mana. An ordinary activation cost can remove a spending permission. In a game with
 /// that rule, pay the mana of a colored activation first, as the order in [CR 601.2h] permits.
 /// Both depend on the game's capabilities, so the same ability can pay in a different order on
 /// another table. False when no ability is being activated.

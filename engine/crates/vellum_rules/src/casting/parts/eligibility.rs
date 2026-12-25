@@ -21,7 +21,7 @@ use super::among::Taken;
 /// before paying (CR 601.2a), so it can't pay for itself.
 ///
 /// On the battlefield they are permanents the player controls, and untapped ones for a part
-/// that taps them, or ones with a counter the part may take for a part that removes it ([CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183): "a
+/// that taps them, tapped ones for a part that untaps them, or ones with a counter the part may take for a part that removes it ([CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183): "a
 /// permanent that's already tapped can't be tapped to pay a cost"). Summoning sickness doesn't
 /// stop them: tapping them is a cost of this ability, not an ability of theirs with {T}
 /// (see CR 302.6). Elsewhere they are cards
@@ -59,6 +59,7 @@ pub(crate) fn candidates_through<L: Layout>(
                     && s.controller(slot) == player
                     && chosen.filter.matches_x(s, t, slot, player, &words, x)
                     && !(action == CostAction::Tap && s.object(slot).is_tapped())
+                    && (action != CostAction::Untap || s.object(slot).is_tapped())
                     && !(action == CostAction::Sacrifice && cant_be_sacrificed(s, t, slot))
                     && super::among::removes(action)
                         .is_none_or(|taken| any::on(s, slot, taken.0) > 0)
@@ -215,6 +216,35 @@ pub(in crate::casting) fn payable_through<L: Layout>(
     }
 }
 
+/// Whether `player` can pay the part `chosen` that untaps permanents ([`CostPart::untap_n`]) with
+/// permanents tapped by now (see [CR 118.3]): "A player can't pay a cost without having the
+/// necessary resources to pay it fully." The ability's source `itself` counts too where its cost
+/// `taps_source`, since a player pays the parts of a cost in any order (see CR 601.2h).
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+pub(in crate::casting) fn untap_payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    itself: L::Slot,
+    chosen: &Chosen,
+    words: Words,
+    taps_source: bool,
+) -> bool {
+    let Measure::Count(n) = chosen.measure else {
+        unreachable!("the card table refuses a cost the engine cannot pay");
+    };
+    let mut able = candidates_through(s, t, player, itself, CostAction::Untap, chosen, words);
+    if taps_source
+        && s.permanent_at(itself).is_some()
+        && s.controller(itself) == player
+        && chosen.filter.matches(s, t, itself, player, &words)
+    {
+        able.insert(itself);
+    }
+    s.count_objects(able) >= u64::from(n)
+}
+
 /// What a player is asked as they choose the objects of a part: the prompts that exist are
 /// crew's, a waterbend cost's, delve's and the objects taken by other costs.
 pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
@@ -247,6 +277,7 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             Measure::Count(_) | Measure::AtLeast(_) | Measure::DifferentNames(_),
         ) => Purpose::Sacrifice,
         (CostAction::Tap, Measure::ExactlyX) => Purpose::TapX,
+        (CostAction::Untap, Measure::Count(_)) => Purpose::UntapCost,
         (CostAction::RemoveCounter(_), Measure::Count(_)) => Purpose::RemoveCountersAmong,
         (CostAction::PutCounters(CounterKind::MinusOne, _), Measure::Count(_)) => Purpose::Blight,
         (CostAction::Tap | CostAction::PutCounters(..) | CostAction::Choose, Measure::Count(_)) => {

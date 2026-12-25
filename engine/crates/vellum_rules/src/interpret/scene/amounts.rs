@@ -263,6 +263,9 @@ impl<L: Layout> Scene<'_, L> {
                 Some(spell) => self.s.colors_spent(spell.slot).count_ones().into(),
                 None => 0,
             },
+            // The colors the ability's entry keeps where it would keep its X, a bit each
+            // (`StackEntry::activation_spent`).
+            Amount::ActivationColorsSpent => self.x.to_i64().count_ones().into(),
             // Divided amounts are read directly by the damage and counter interpreters.
             Amount::Divided { .. } => 0,
             // The total amount of mana spent to cast each spell (or the spell that became

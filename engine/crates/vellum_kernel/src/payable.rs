@@ -14,6 +14,7 @@ use vellum_card::{
     ZoneSet,
 };
 
+mod activation;
 mod modes;
 pub(crate) mod outlets;
 
@@ -40,7 +41,9 @@ pub enum Unpayable {
     /// the one object of an activated ability's cost whose only chosen part takes exactly
     /// one object, with the action the effect names, or how many a part that takes any number
     /// took ([`keeps_paid_object`]). It keeps the one object a spell's additional cost chose,
-    /// sacrificed or discarded, and nothing a mana ability's or a triggered ability's cost took.
+    /// sacrificed, discarded or exiled from a graveyard, and nothing a mana ability's or a triggered
+    /// ability's cost took. Or an ability reads the mana spent to activate it where its stack entry
+    /// has no room for that ([`activation::keeps_mana`]).
     Named,
     /// A face with improvise and another keyword that pays for mana with objects. The
     /// casting steps only combine delve and convoke when sharing out the total cost.
@@ -176,6 +179,15 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
+        // "Untap two tapped creatures you control" (see CR 701.26b).
+        | CostPart::Chosen(
+            CostAction::Untap,
+            Chosen {
+                zone: Zone::Battlefield,
+                measure: Measure::Count(1..),
+                ..
+            },
+        )
         // "Sacrifice one or more artifacts", as many as the player likes.
         | CostPart::Chosen(
             CostAction::Sacrifice,
@@ -280,12 +292,13 @@ fn one_of_supported(costs: &[vellum_card::Cost], context: CostContext) -> bool {
                     // where a cost's own part exerts. No X is announced for an
                     // alternative. Counters taken from among permanents are read from the
                     // cost's own part, and a permanent that granted the ability is kept from
-                    // its mana only for one.
+                    // its mana only for one. Whether enough permanents will be tapped once the
+                    // mana is made is asked only of the cost's own part.
                     [
                         CostPart::OneOf(_)
                         | CostPart::Choose(_)
                         | CostPart::Granter(_)
-                        | CostPart::Chosen(CostAction::RemoveCounter(_), _)
+                        | CostPart::Chosen(CostAction::RemoveCounter(_) | CostAction::Untap, _)
                         | CostPart::LifeX
                         | CostPart::PayCountersX(_)
                         | CostPart::DiscardHand
@@ -506,7 +519,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     if a.names_paid() && !keeps_paid_object(a) {
         return Err(Unpayable::Named);
     }
-    Ok(())
+    activation::check(a)
 }
 
 /// Whether the engine keeps what `a`'s cost took for its effect to read
@@ -605,9 +618,10 @@ fn names_only_how_many(a: &Ability, action: CostAction) -> bool {
 
 /// Whether every reference of the spell ability `a` of `face` to what a cost took names what the
 /// spell's additional cost chose ([`CostPart::Choose`]), sacrificed ("sacrifice an artifact or
-/// creature") or discarded ("discard a card"), its one part paid with an object. The casting steps
-/// record that object on the spell's stack entry (see CR 608.2k). A discarded card is a new object
-/// once it has left the hand (see CR 400.7), so the effect reads what it was as it left, which
+/// creature"), discarded ("discard a card") or exiled from its caster's graveyard ("exile a creature
+/// card from your graveyard"), its one part paid with an object. The casting steps
+/// record that object on the spell's stack entry (see CR 608.2k). A discarded or exiled card is a new
+/// object once it has moved (see CR 400.7), so the effect reads what it was as it left, which
 /// `State::record_departing_sources` keeps.
 fn keeps_what_it_names(face: &vellum_card::Face, a: &Ability) -> bool {
     let mut with_objects = face
@@ -626,6 +640,17 @@ fn keeps_what_it_names(face: &vellum_card::Face, a: &Ability) -> bool {
             )),
             None,
         ) => *action,
+        (
+            Some(CostPart::Chosen(
+                CostAction::Exile,
+                Chosen {
+                    zone: Zone::Graveyard,
+                    measure: Measure::Count(1),
+                    ..
+                },
+            )),
+            None,
+        ) => CostAction::Exile,
         _ => return false,
     };
     a.kind() == AbilityKind::Spell && names_only(a, action) && counts_paid(a) == 0

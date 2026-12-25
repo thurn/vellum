@@ -9,6 +9,7 @@ use crate::target::TargetSpec;
 use crate::trigger::Trigger;
 
 mod accessors;
+mod activation_paid;
 mod attack_keywords;
 mod backup;
 mod behavior;

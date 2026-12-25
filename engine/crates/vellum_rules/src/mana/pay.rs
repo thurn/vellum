@@ -217,7 +217,7 @@ fn pay_units<L: Layout, const MEMORY: bool>(
             From::Pool => spend_counted(s, t, player, color, unit.n, &paying)?,
         }
     }
-    debug_assert_eq!(s.player(player).mana().amounts(), plan.left);
+    debug_assert!(sources.is_limited() || s.player(player).mana().amounts() == plan.left);
     Ok(spent)
 }
 

@@ -436,7 +436,7 @@ impl Policy<'_> {
                 // A card from hand and the permanent itself, for its enters ability alone.
                 CastingOption::Evoke { .. } => -30,
                 // What it costs besides mana, as a card from hand.
-                CastingOption::Alternative { .. } => -20,
+                CastingOption::Alternative { .. } | CastingOption::AlternativeFrom { .. } => -20,
             };
         }
         // Overloaded, a spell hits each permanent its first target's filter accepts

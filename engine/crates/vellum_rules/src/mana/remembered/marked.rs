@@ -36,7 +36,7 @@ use crate::fixed::Full;
 use crate::ids::{CardId, Seat};
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
-use crate::state::{ObjectRef, State};
+use crate::state::{ObjectRef, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::reference::{Permanent, Spell};
 
@@ -147,7 +147,7 @@ pub(in crate::mana) fn spend_counted<L: Layout>(
     amount: L::Mana,
     paying: &Paying<L>,
 ) -> Result<(), Full> {
-    if paying.marks == 0 {
+    if paying.marks | paying.only == 0 {
         s.spend_mana(player, color, amount);
         return Ok(());
     }
@@ -169,7 +169,13 @@ fn spend_marked<L: Layout>(
         .filter(|m| m.maker.is_some() && m.color == color)
         .copied()
         .collect();
-    let spent = s.spend_marked_mana(player, color, amount, paying.marks);
+    // Where only some mana may pay, that mana alone, even beside mana the spell counts.
+    let first = if paying.only != 0 {
+        paying.only
+    } else {
+        paying.marks
+    };
+    let spent = s.spend_marked_mana(player, color, amount, first);
     remember(s, paying, spent)?;
     let held = |pool: &[RememberedMana<L>], maker| {
         (pool.iter())
@@ -209,6 +215,13 @@ fn remember<L: Layout>(
     spent: [u64; MANA_MARKS],
 ) -> Result<(), Full> {
     let Some(spell) = paying.object else {
+        if paying.activation {
+            let made = (0u8..).zip(spent).filter(|&(_, n)| n > 0);
+            let marks = made.fold(0, |marks, (mark, _)| marks | 1 << mark) & paying.marks;
+            if marks != 0 {
+                s.record_activation_spent(marks);
+            }
+        }
         return Ok(());
     };
     for (mark, n) in (0u8..).zip(spent) {
@@ -378,6 +391,26 @@ fn some_ability_asks<L: Layout>(
     })
 }
 
+/// What a payment for an activated ability reads of the mana spent on it.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct MarksRead {
+    marks: u8,
+    colors: bool,
+}
+
+/// The marks of the mana that `ability` asks whether some was spent to activate it, a bit each.
+#[cold]
+#[inline(never)]
+fn activation_marks(t: &GameTable, ability: &vellum_card::Ability) -> u8 {
+    let mut marks = 0;
+    ability.activation_sources(&mut |from| {
+        if let Some(mark) = t.mana_mark(ManaMark::Subtype(from)) {
+            marks |= 1 << mark;
+        }
+    });
+    marks
+}
+
 impl<L: Layout> Paying<L> {
     /// The permanents of `player` that a plan of this payment keeps in classes of their own:
     /// those that could also pay a mandatory tap ([`Paying::tap_candidates`]), and the second
@@ -391,7 +424,7 @@ impl<L: Layout> Paying<L> {
         player: Seat,
     ) -> (Option<Bitboard<L::Slot>>, Option<Bitboard<L::Slot>>) {
         let candidates = self.tap_candidates(s, t, player);
-        if self.marks == 0 {
+        if self.marks() == 0 {
             return (candidates, None);
         }
         let watched = self.watched(s, t, player);
@@ -407,16 +440,78 @@ impl<L: Layout> Paying<L> {
     fn watched(self, s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
         let mut watched = Bitboard::EMPTY;
         for (slot, _) in super::super::sources::controlled(s, player) {
-            if permanent_marks(s, t, s.object_ref(slot)) & self.marks != 0 {
+            if permanent_marks(s, t, s.object_ref(slot)) & self.marks() != 0 {
                 watched.insert(slot);
             }
         }
         watched
     }
 
-    /// The marks of the mana that the spell counts.
+    /// The marks of the mana that the spell or ability counts, or that alone pays for it.
     #[inline]
     pub(in crate::mana) fn marks(&self) -> u8 {
-        self.marks
+        self.marks | self.only
+    }
+
+    /// `paying`, marked as a payment for a spell that reads the colors of mana spent to cast
+    /// it if `entry` is one. One AND in a game whose cards never read them.
+    #[inline]
+    pub(super) fn colors_of(t: &GameTable, entry: &StackEntry<L>, paying: Paying<L>) -> Paying<L> {
+        if !t.can_either(Capability::ColorsSpent, Capability::ManaSpent) {
+            return paying;
+        }
+        let colors = match entry.item {
+            StackItem::Spell { card, face, .. } => {
+                let facts = t.facts(card, face);
+                facts.reads_colors_spent() || facts.reads_color_spent()
+            }
+            StackItem::Activated { .. } => {
+                (entry.ability_in(t)).is_some_and(vellum_card::Ability::reads_activation_colors)
+            }
+            StackItem::Triggered { .. } => false,
+        };
+        Paying { colors, ..paying }
+    }
+
+    /// Whether the spell paid for reads the colors of mana spent to cast it, so that the
+    /// payment's plans differ by the colors they spend.
+    #[inline]
+    pub(crate) fn reads_colors(&self) -> bool {
+        self.colors
+    }
+
+    /// The same payment, for the ability `ability` being activated, which may ask whether mana from
+    /// a permanent of some subtype was spent on it (`Condition::ActivationSpentFrom`).
+    #[inline]
+    pub(super) fn reading(self, t: &GameTable, ability: &vellum_card::Ability) -> Self {
+        if !t.can(Capability::MarksMana) {
+            return self;
+        }
+        let marks = activation_marks(t, ability);
+        Paying {
+            marks,
+            activation: marks != 0,
+            ..self
+        }
+    }
+
+    /// The same payment, reading of the mana spent what `other` reads.
+    #[inline]
+    pub(crate) fn reading_as(self, other: MarksRead) -> Self {
+        Paying {
+            marks: other.marks,
+            activation: other.marks != 0,
+            colors: other.colors,
+            ..self
+        }
+    }
+
+    /// What it reads of the mana spent on it, for [`Paying::reading_as`].
+    #[inline]
+    pub(crate) fn reads(&self) -> MarksRead {
+        MarksRead {
+            marks: self.marks,
+            colors: self.colors,
+        }
     }
 }

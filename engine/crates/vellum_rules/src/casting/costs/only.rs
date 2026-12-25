@@ -44,6 +44,7 @@ pub(in crate::casting) fn only_sets(
                 | CastingOption::Dash(_)
                 | CastingOption::Warp { .. }
                 | CastingOption::Alternative { .. }
+                | CastingOption::AlternativeFrom { .. }
                 | CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }
                 | CastingOption::Mutate { .. }

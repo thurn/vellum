@@ -67,6 +67,7 @@ fn x_range_with_costs(
                 | CastingOption::Dash(_)
                 | CastingOption::Warp { .. }
                 | CastingOption::Alternative { .. }
+                | CastingOption::AlternativeFrom { .. }
                 | CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }
                 | CastingOption::Mutate { .. }

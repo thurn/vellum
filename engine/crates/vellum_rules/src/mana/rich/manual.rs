@@ -124,7 +124,7 @@ pub(in crate::mana) fn manual_can_spend_after<
         return Ok(false);
     }
     let sources = Sources::of(s, t, player, exclude, paying)?;
-    let mut pool = s.player(player).mana().amounts();
+    let mut pool = sources.pool(s, player);
     if pool[color.index()].is_zero() {
         return Ok(true);
     }
@@ -167,7 +167,7 @@ pub(in crate::mana) fn manual_pay_extra<
     paying: Paying<L>,
 ) -> Result<(ManaCost<N, S>, Option<ManaColor>), Full> {
     let sources = Sources::of(s, t, player, exclude, paying)?;
-    let pool = s.player(player).mana().amounts();
+    let pool = sources.pool(s, player);
     let (ei, extra) = sources
         .extras
         .iter()

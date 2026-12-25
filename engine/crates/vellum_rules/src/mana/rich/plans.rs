@@ -78,7 +78,7 @@ pub(in crate::mana) fn plans<L: Layout>(
     if greedy && !out.plans().is_empty() {
         return Ok(());
     }
-    let init_pool = s.player(player).mana().amounts();
+    let init_pool = sources.pool(s, player);
     if offers_nothing(sources, init_pool, cost.total(0), out) {
         return Ok(());
     }
@@ -194,7 +194,7 @@ pub(in crate::mana) fn each_plan<L: Layout>(
     (by_outcome, has_plan): (bool, bool),
     on_plan: &mut dyn FnMut(Plan<L>, Sequence<L::Mana>) -> bool,
 ) -> Result<(), Full> {
-    let init_pool = s.player(player).mana().amounts();
+    let init_pool = sources.pool(s, player);
     run_search(
         s,
         t,
@@ -250,7 +250,7 @@ fn run_search<L: Layout>(
     }
     let need = most_needed(sources, cost.total(0));
     let free = Free::of(sources, need)?;
-    let init_pool = s.player(player).mana().amounts();
+    let init_pool = sources.pool(s, player);
     let mut options = Vec::new();
     let mut asked = None;
     for (ei, extra) in sources.extras.iter().enumerate() {

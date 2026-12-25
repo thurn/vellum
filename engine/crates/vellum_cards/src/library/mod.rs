@@ -55,6 +55,7 @@ mod copies_of_exiled;
 pub mod copies_of_graveyard_cards;
 pub mod cost_took;
 pub mod costs;
+mod costs_that_read_payment;
 pub mod counted_casts_and_face_up_exiles;
 pub mod counted_counter_costs;
 pub mod counted_reductions;
@@ -316,6 +317,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     land_copies::BY_CARD,
     cost_took::BY_CARD,
     costs::BY_CARD,
+    costs_that_read_payment::BY_CARD,
     counter_clauses::BY_CARD,
     counted_counter_costs::BY_CARD,
     counter_costs::BY_CARD,

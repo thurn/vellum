@@ -558,6 +558,15 @@ pub(crate) fn pay_with_all<L: Layout>(
         }
         return Ok(());
     }
+    // "Untap two tapped creatures you control" (see CR 701.26b), through the untap that every other
+    // untap takes, so what triggers when a permanent becomes untapped sees it.
+    if (action, chosen.zone) == (CostAction::Untap, Zone::Battlefield) {
+        let mut permanents = s.permanents_in(objects);
+        while let Some(permanent) = s.next_permanent(&mut permanents) {
+            crate::replacement::event::untap(s, t, sink, permanent)?;
+        }
+        return Ok(());
+    }
     let mut game = Game::new(s, t, sink);
     match (action, chosen.zone) {
         (CostAction::Sacrifice, Zone::Battlefield) => {

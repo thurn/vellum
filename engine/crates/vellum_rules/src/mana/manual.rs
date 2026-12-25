@@ -204,7 +204,7 @@ fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     prefer: Bitboard<L::Slot>,
 ) -> Result<L::Queue<ManualOption<L>, OPTIONS>, Full> {
     let sources = Sources::of(s, t, player, exclude, paying)?;
-    let pool = s.player(player).mana().amounts();
+    let pool = sources.pool(s, player);
     let rich =
         t.can_either(Capability::PricedMana, Capability::ManaChanges) && !sources.extras.is_empty();
     let mut out: L::Queue<ManualOption<L>, OPTIONS> = Default::default();
@@ -690,7 +690,7 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
     if pool > made {
         // A restricted ability made it: the mana that remembers, last in the pool.
         remembered::spend(s, t, player, pool - 1, paying)?;
-    } else if !vellum_kernel::Number::is_zero(s.player(player).mana()[color]) {
+    } else if !vellum_kernel::Number::is_zero(paying.pool(s, player)[color.index()]) {
         remembered::spend_counted(s, t, player, color, L::Mana::ONE, &paying)?;
     } else {
         let accepted = remembered::accepted_entries(s, t, player, paying);

@@ -433,7 +433,12 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
     // The activation's nonmana costs have already been checked. A zero mana cost needs
     // no source scan, even if some of its other costs consume potential mana sources.
     if cost.is_zero() {
-        return true;
+        // With no mana abilities to activate, the permanents the cost untaps are tapped by now.
+        return a.cost().chosen_untap().is_none_or(|chosen| {
+            let words = s.ability_words(t, slot, ability);
+            let taps_source = a.cost().does(CostAction::Tap);
+            parts::untap_payable(s, t, player, slot, chosen, words, taps_source)
+        });
     }
     // What raises a cost that {0} replaced is generic mana, and nothing else is paid.
     if rule_change::first_equip_is_free(s, t, player, a) {

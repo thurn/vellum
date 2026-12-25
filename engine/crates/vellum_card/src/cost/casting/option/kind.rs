@@ -64,7 +64,9 @@ impl CastingOption {
             CastingOption::Impending { .. } => OptionKind::Impending,
             CastingOption::Rewritten { keyword, .. } => OptionKind::Rewritten(keyword),
             CastingOption::Evoke { .. } => OptionKind::Evoke,
-            CastingOption::Alternative { .. } => OptionKind::Alternative,
+            CastingOption::Alternative { .. } | CastingOption::AlternativeFrom { .. } => {
+                OptionKind::Alternative
+            }
             CastingOption::Escape { .. } => OptionKind::Escape,
             CastingOption::Mutate { .. } => OptionKind::Mutate,
             CastingOption::Morph(_) => OptionKind::Morph,

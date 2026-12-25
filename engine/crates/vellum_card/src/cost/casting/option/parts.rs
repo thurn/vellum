@@ -178,6 +178,7 @@ impl CastingOption {
             | CastingOption::Dash(cost)
             | CastingOption::Warp { cost, .. }
             | CastingOption::Alternative { cost, .. }
+            | CastingOption::AlternativeFrom { cost, .. }
             | CastingOption::Escape { cost, .. }
             | CastingOption::Mutate { cost, .. }
             | CastingOption::Flashback { cost, .. }
@@ -259,6 +260,7 @@ impl CastingOption {
                 .map_or(&[], |parts| parts.as_slice()),
             CastingOption::Offspring(_)
             | CastingOption::Impending { .. }
+            | CastingOption::AlternativeFrom { .. }
             | CastingOption::Rewritten { .. }
             | CastingOption::Dash(_)
             | CastingOption::Mutate { .. }

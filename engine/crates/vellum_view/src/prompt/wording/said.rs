@@ -545,6 +545,10 @@ impl Holes<'_> {
             Purpose::Pair => Said::picks(Msg::prompt_pair_title()).declining(),
             // "Tap three untapped artifacts you control.", a cost that can't be declined.
             Purpose::TapX => Said::picks(Msg::prompt_tap_named_title(what.unwrap_or_default())),
+            // "Untap two tapped creatures you control.", a cost that can't be declined.
+            Purpose::UntapCost => {
+                Said::picks(Msg::prompt_untap_named_title(what.unwrap_or_default()))
+            }
             // Any number of creatures tapped for a lower cost, ended by Submit 0.
             Purpose::TapCost if self.does == Does::Emerge && what.is_some() => {
                 Said::picks(Msg::prompt_any_number_tap(what.unwrap_or_default()))

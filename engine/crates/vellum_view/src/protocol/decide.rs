@@ -505,6 +505,10 @@ fn paid_what<L: Layout>(
         (Purpose::RemoveCountersAmong, CostAction::RemoveCounter(kind)) => {
             render_counters_among(kind, left, words)
         }
+        // "Untap two tapped creatures you control.", as the cost says it.
+        (Purpose::UntapCost, CostAction::Untap) => {
+            vellum_card_text::render_untapped_permanents(left, words)
+        }
         // "Exile one or more other artifacts you control with total mana value 5.": the X
         // announced stands for the cost's own "X".
         (Purpose::ExileCost, CostAction::Exile) if chosen.measure == Measure::TotalManaValueX => {
@@ -573,6 +577,7 @@ fn decision_what<L: Layout>(
             | Purpose::ExileOtherCost
             | Purpose::Sacrifice
             | Purpose::RemoveCountersAmong
+            | Purpose::UntapCost
             | Purpose::Discard
     ) {
         let paying = vellum_engine::chosen_cost_being_paid(obs.shown(), t);

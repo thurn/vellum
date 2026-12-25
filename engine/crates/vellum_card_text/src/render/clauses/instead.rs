@@ -114,7 +114,9 @@ impl Ctx {
                 | CastingKind::Gift
                 | CastingKind::Evidence
                 | CastingKind::Bargain,
-            ),
+            )
+            | Condition::ActivationSpentFrom(_)
+            | Condition::Compare(crate::Amount::ActivationColorsSpent, ..),
             Some(instruction),
         ) = (condition, otherwise)
         else {
@@ -158,6 +160,10 @@ impl Ctx {
             let first = clauses.first_mut()?;
             first.truncate(first.find(", reveal")?);
         }
+        // "If mana from a Treasure was spent to activate this ability, put a +1/+1 counter on this
+        // creature instead."
+        let ends_with_instead =
+            matches!(then, Effect::Modify { .. }) || !matches!(condition, Condition::Paid(_));
         let condition = self.condition(condition);
         if let Some(clause) = Self::base_size_instead(&condition, then, instruction) {
             clauses.push(clause);
@@ -183,7 +189,7 @@ impl Ctx {
             *first = format!("that {noun} {rest}");
             alternative.last_mut()?.push_str(" instead");
             prefix_first(&mut alternative, &format!("if {condition}, "));
-        } else if matches!(then, Effect::Modify { .. }) {
+        } else if ends_with_instead {
             // "Creatures your opponents control get -2/-2 until end of turn instead": a
             // clause whose subject is what changes ends with "instead" too.
             alternative.last_mut()?.push_str(" instead");

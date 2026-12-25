@@ -211,6 +211,7 @@ impl Ctx {
             | Amount::AsCast(_)
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::ManaSpentOnEntrants
@@ -287,6 +288,7 @@ impl Ctx {
             | Amount::AsCast(_)
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::ManaSpentOnEntrants
@@ -415,6 +417,7 @@ impl Ctx {
                         | Amount::AsCast(_)
                         | Amount::CrewersThisTurn
                         | Amount::ColorsSpent
+                        | Amount::ActivationColorsSpent
                         | Amount::ManaSpentFrom { .. }
                         | Amount::ManaSpentFromType { .. }
                         | Amount::ManaSpentOnEntrants
@@ -692,6 +695,7 @@ impl Ctx {
                 | Amount::AsCast(_)
                 | Amount::CrewersThisTurn
                 | Amount::ColorsSpent
+                | Amount::ActivationColorsSpent
                 | Amount::ManaSpentFrom { .. }
                 | Amount::ManaSpentFromType { .. }
                 | Amount::ManaSpentOnEntrants
@@ -771,6 +775,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::AsCast(_)
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::ManaSpentOnEntrants

@@ -46,6 +46,10 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     let cost = by_symbol.by_mana();
     let contains_x = mana::contains_x(t, face_ref, costs, free);
     let paying = mana::Paying::casting(s, t, slot, face).for_costs(t, face_ref, costs, free);
+    // The mana that alone may pay for it, before the objects that may pay in place of mana.
+    if paying.is_limited() && funds.pays_for(s, t, cost, Bitboard::EMPTY, paying) {
+        return true;
+    }
     let spelled = if t.can(Capability::RemembersMana) {
         Spelled::paid_for(s, t, player, slot, face_ref, (costs, false))
     } else {
@@ -124,6 +128,20 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     }
 }
 
+/// Whether any mana `funds` counts pays `cost` for casting `face` with the options `costs`: never
+/// where only some mana may pay for it, which [`pays_otherwise`] asks about.
+#[inline]
+pub(super) fn pays_plainly<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    funds: &Funds<L>,
+    cost: PaymentCost<L>,
+    face: &Face,
+    costs: Castings,
+) -> bool {
+    !mana::limits_mana(t, face, costs) && funds.pays(s, t, cost, Bitboard::EMPTY)
+}
+
 /// Out of line: checks the non-plain payment paths (rich/remembered/priced/changed mana,
 /// object-paying keywords, and Phyrexian life) only in a game with one of those capabilities.
 #[cold]
@@ -147,6 +165,7 @@ pub(super) fn pays_fallback<L: Layout, const TARGETS: bool>(
 ) -> bool {
     ((t.can_either(Capability::RemembersMana, Capability::PricedMana)
         | t.can(Capability::ManaChanges)
+        || mana::limits_mana(t, face, costs)
         || (t.can(Capability::PaysWithObjects)
             && (increase > 0
                 || payment_keywords::of(s, t, now.player, slot, face)
@@ -210,7 +229,7 @@ pub(super) fn pays_with_any_type<L: Layout, const TARGETS: bool>(
     let by_symbol = permitted(s, t, now.player, slot, face_index, from, printed);
     let cost = by_symbol.by_mana();
     cost != printed
-        && (funds.pays(s, t, cost, Bitboard::EMPTY)
+        && (pays_plainly(s, t, funds, cost, face, costs)
             || pays_otherwise(
                 s,
                 t,
@@ -399,7 +418,7 @@ pub(super) fn phyrexian_cast_symbols<L: Layout, const TARGETS: bool>(
                 let from = From::Priority;
                 let by_symbol = permitted(s, t, player, slot, face_index, from, cost);
                 let cost = by_symbol.by_mana();
-                funds.pays(s, t, cost, Bitboard::EMPTY)
+                pays_plainly(s, t, funds, cost, face, costs)
                     || pays_otherwise(
                         s,
                         t,
@@ -519,7 +538,7 @@ pub(super) fn least_cast_symbols<L: Layout, const TARGETS: bool>(
         let by_symbol = permitted(s, t, now.player, slot, face_index, from, cost);
         let cost = by_symbol.by_mana();
         now.funds(s, t).is_some_and(|funds| {
-            funds.pays(s, t, cost, Bitboard::EMPTY)
+            pays_plainly(s, t, funds, cost, face, costs)
                 || pays_otherwise(
                     s, t, now, funds, by_symbol, now.player, slot, face_index, face, costs,
                     increase, free, x, life,

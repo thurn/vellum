@@ -123,6 +123,14 @@ pub(super) fn casting_line(
             true,
             ctx.alternative_casting(Cost::of(cost, parts), condition),
         ),
+        CastingOption::AlternativeFrom { cost, from } => {
+            let pay = ctx.alternative_casting(Cost::of(cost, &[]), None);
+            let sources = super::super::words::plural(from.name());
+            (
+                true,
+                format!("{pay} Spend only mana produced by {sources} to cast it this way."),
+            )
+        }
         // The prototype line (see CR 702.160a), the first line of the text.
         CastingOption::Prototype {
             cost,

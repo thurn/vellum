@@ -30,7 +30,7 @@ use super::parts;
 
 /// A chosen permanent-removing part paid after mana: a sacrifice, an exile, a return to hand
 /// (ninjutsu's), craft's materials, or counters taken from among permanents, which a mana ability
-/// that removes counters could take first.
+/// that removes counters could take first, or one that untaps permanents.
 #[derive(Clone, Copy)]
 enum ChosenRemoval {
     Sacrifice(&'static Chosen),
@@ -38,6 +38,9 @@ enum ChosenRemoval {
     Return(&'static Chosen),
     Materials(&'static Chosen),
     Counters(CostAction, &'static Chosen),
+    /// Tapped permanents untapped (see CR 701.26b), which a mana ability may tap first, and whether
+    /// the cost also taps the ability's source, which may then be one of them.
+    Untap(&'static Chosen, bool),
     /// A choice of costs, and the alternative chosen once the ability is announced.
     OneOf(&'static [Cost], Option<u8>),
 }
@@ -62,7 +65,8 @@ impl ChosenRemoval {
             | Self::Return(chosen)
             | Self::Materials(chosen) => counts(chosen),
             // A plan that only taps permanents may still remove counters for its mana.
-            Self::Counters(..) => false,
+            // Tapping permanents is what lets an untap be paid.
+            Self::Counters(..) | Self::Untap(..) => false,
             Self::OneOf(costs, _) => costs.iter().flat_map(Cost::parts).all(|part| {
                 matches!(part, CostPart::Chosen(action, chosen)
                     if *action != CostAction::Tap && counts(chosen))
@@ -104,6 +108,8 @@ pub(super) struct ActivationPayment<L: Layout> {
     /// The X announced for the ability, or the one asked about, which a part paid with objects
     /// of total mana value X ([`Measure::TotalManaValueX`]) must come to.
     x: u64,
+    /// What the ability reads of the mana spent to activate it ([`Paying::reads`]).
+    reads: mana::MarksRead,
 }
 
 impl<L: Layout> ActivationPayment<L> {
@@ -166,7 +172,9 @@ impl<L: Layout> ActivationPayment<L> {
             *chosen = choice;
         }
         payment.owes = owed::after_mana(s, t, entry);
-        payment.moved = Paying::entry(s, t, entry, false).moved();
+        let paying = Paying::entry(s, t, entry, false);
+        payment.moved = paying.moved();
+        payment.reads = paying.reads();
         Some(payment.with_x(entry.x.to_u64()))
     }
 
@@ -185,6 +193,10 @@ impl<L: Layout> ActivationPayment<L> {
             .or_else(|| cost.chosen_exile().map(ChosenRemoval::Exile))
             .or_else(|| cost.chosen_return().map(ChosenRemoval::Return))
             .or_else(|| materials.map(ChosenRemoval::Materials))
+            .or_else(|| {
+                let taps_source = cost.does(CostAction::Tap);
+                (cost.chosen_untap()).map(|chosen| ChosenRemoval::Untap(chosen, taps_source))
+            })
             .or_else(|| {
                 cost.parts().iter().find_map(|part| {
                     let CostPart::Chosen(action @ CostAction::RemoveCounter(_), chosen) = part
@@ -233,6 +245,7 @@ impl<L: Layout> ActivationPayment<L> {
             equip: ability.is_equip(),
             lent_any_color: false,
             x: 0,
+            reads: mana::MarksRead::default(),
         }
     }
 
@@ -256,6 +269,11 @@ impl<L: Layout> ActivationPayment<L> {
         self
     }
 
+    /// Whether the cost untaps permanents its payer chooses.
+    fn untaps(&self) -> bool {
+        matches!(self.removal, Some((ChosenRemoval::Untap(..), _)))
+    }
+
     fn paying(&self, s: &State<L>, t: &GameTable) -> Paying<L> {
         let takes = self.removal.is_some() || self.graveyard.is_some() || self.discard.is_some();
         let paying = if takes {
@@ -265,7 +283,9 @@ impl<L: Layout> ActivationPayment<L> {
         };
         let paying = (paying.owing_all(self.owes))
             .exhausting(self.exhausts)
-            .with_x(self.contains_x);
+            .with_x(self.contains_x)
+            .reading_as(self.reads)
+            .setting_permanents_apart(self.untaps());
         match self.moved {
             Some((one, other)) => paying.sparing(one, other),
             None => paying,
@@ -466,6 +486,10 @@ impl<L: Layout> ActivationPayment<L> {
                     let (player, source) = (self.player, self.source.slot);
                     parts::payable_through(s, t, player, source, action, chosen, words)
                 }
+                ChosenRemoval::Untap(chosen, taps_source) => {
+                    let (player, source) = (self.player, self.source.slot);
+                    parts::untap_payable(s, t, player, source, chosen, words, taps_source)
+                }
                 ChosenRemoval::Materials(chosen) => {
                     parts::materials_payable(s, t, self.player, self.source.slot, chosen, words)
                 }
@@ -513,7 +537,9 @@ impl<L: Layout> ActivationPayment<L> {
         cost: PaymentCost<L>,
         activations: u64,
     ) -> Result<bool, Full> {
-        if !self.other_costs_available(s, t) {
+        // The mana abilities may tap the permanents the cost untaps, so they are asked for only
+        // after the mana.
+        if !self.untaps() && !self.other_costs_available(s, t) {
             return Ok(false);
         }
         let mut matched = cost;
@@ -593,7 +619,10 @@ impl<L: Layout> ActivationPayment<L> {
         let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
         let matched = self.manual_cost(s, t, printed, remaining)?;
         let pool = s.player(self.player).mana().amounts();
-        for color in ManaColor::ALL {
+        // Spending from the pool ends the mana abilities, one of which may still have to tap a
+        // permanent that the cost untaps.
+        let spends = !self.untaps() || self.other_costs_available(s, t);
+        for color in ManaColor::ALL.into_iter().filter(|_| spends) {
             let kind = color.index();
             let mut rest = matched;
             if pool[kind].is_zero() || !mana::pay_unit(&mut rest, kind) {

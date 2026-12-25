@@ -37,10 +37,12 @@ use crate::table::{Capability, FaceFacts, GameTable, is_restricted_grant, is_tap
 use super::sources::{allowed, can_tap};
 use super::toll::{Toll, energy_of};
 
+mod limited;
+pub(crate) use limited::limits_mana;
 mod marked;
+pub(crate) use marked::{MarksRead, mark, marks_of, marks_read};
 use marked::{asked_about, counted_as_cast};
 pub(super) use marked::{keep_source, spend_counted};
-pub(crate) use marked::{mark, marks_of, marks_read};
 mod pool;
 pub(super) use pool::{add_amount, add_units, made_by, spend};
 mod with_x;
@@ -77,6 +79,15 @@ pub struct Paying<L: Layout = Small> {
     /// The marks of the mana the spell counts, by what made it (`Amount::ManaSpentFrom`), or that a
     /// permanent it was made by asks about (`Rider::WheneverCast`), a bit each ([`marked`]).
     marks: u8,
+    /// The marks of the only mana that may pay for it, a bit each, or 0 where any may: "Spend only
+    /// mana produced by Treasures to cast it this way" ([`limited`]).
+    only: u8,
+    /// Whether it is for the ability being activated, the top of the stack, which `marks` are read
+    /// for and which remembers the mana spent ([`marked`]).
+    activation: bool,
+    /// Whether tapping a creature for its mana differs from tapping a land for the same mana, since
+    /// the cost untaps tapped permanents ([`Paying::setting_permanents_apart`]).
+    untaps: bool,
     /// The zone the spell is cast from, which a restriction may name
     /// ([`ManaRestriction::from`]): none for a payment that casts no spell, or where the spell
     /// does not remember it.
@@ -110,6 +121,9 @@ impl<L: Layout> Paying<L> {
         source: None,
         colors: false,
         marks: 0,
+        only: 0,
+        activation: false,
+        untaps: false,
         from: None,
         tap_cost: None,
         owes: Toll::NONE,
@@ -280,6 +294,7 @@ impl<L: Layout> Paying<L> {
         {
             paying.spared = Spared::All(object.slot);
         }
+        paying.untaps = reserved::untaps(t, entry);
         if t.can(Capability::PricedMana)
             && let StackItem::Activated { paid, .. } = entry.item
             && let Some(source) = entry.object()
@@ -359,27 +374,6 @@ impl<L: Layout> Paying<L> {
     #[inline]
     pub(crate) fn repeating(self, repeats: bool) -> Self {
         Paying { repeats, ..self }
-    }
-
-    /// `paying`, marked as a payment for a spell that reads the colors of mana spent to cast
-    /// it if `entry` is one. One AND in a game whose cards never read them.
-    #[inline]
-    fn colors_of(t: &GameTable, entry: &StackEntry<L>, paying: Paying<L>) -> Paying<L> {
-        if !t.can_either(Capability::ColorsSpent, Capability::ManaSpent) {
-            return paying;
-        }
-        let colors = matches!(entry.item, StackItem::Spell { card, face, .. } if {
-            let facts = t.facts(card, face);
-            facts.reads_colors_spent() || facts.reads_color_spent()
-        });
-        Paying { colors, ..paying }
-    }
-
-    /// Whether the spell paid for reads the colors of mana spent to cast it, so that the
-    /// payment's plans differ by the colors they spend.
-    #[inline]
-    pub(crate) fn reads_colors(&self) -> bool {
-        self.colors
     }
 
     /// Whether restricted mana may pay any of it: a spell, an ability of a permanent some
@@ -784,7 +778,8 @@ pub(crate) fn accepted_entries<L: Layout>(
         if out.len() == MOST_ACCEPTED {
             break;
         }
-        if paying.accepts(s, t, mana.restriction, mana.chosen_type)
+        if (paying.only == 0 || mana.marks & paying.only != 0)
+            && paying.accepts(s, t, mana.restriction, mana.chosen_type)
             && !out.push_if_room((
                 i,
                 u8::try_from(mana.color.index()).expect("one of six mana kinds"),

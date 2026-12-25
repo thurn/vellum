@@ -15,6 +15,7 @@ mod either;
 mod granted;
 mod measure;
 mod parts;
+mod untap;
 mod x;
 pub use action::{CostAction, Removed};
 pub use casting::{
@@ -506,7 +507,8 @@ impl Cost {
 
     /// Whether paying it may move a permanent its player chooses off the battlefield (a
     /// sacrifice, an exile, a return to hand, craft's materials, or a choice of costs with one
-    /// of them) or take counters from permanents they choose. That permanent may make
+    /// of them), untap permanents they choose ([`CostPart::untap_n`]), or take counters from
+    /// permanents they choose. That permanent may make
     /// the mana first ([CR 601.2g](https://yawgatog.com/resources/magic-rules/#R6012g): "Mana
     /// abilities must be activated before costs are paid."), so such a cost pays its mana
     /// before its other parts.
@@ -518,10 +520,10 @@ impl Cost {
                 CostPart::Chosen(action, _) => match action {
                     CostAction::Sacrifice
                     | CostAction::ReturnToHand
+                    | CostAction::Untap
                     | CostAction::RemoveCounter(_) => true,
                     CostAction::Exile => self.chosen_exile().is_some(),
                     CostAction::Tap
-                    | CostAction::Untap
                     | CostAction::Discard
                     | CostAction::Reveal
                     | CostAction::RevealChoice

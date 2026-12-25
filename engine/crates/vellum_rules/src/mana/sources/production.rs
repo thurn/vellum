@@ -40,9 +40,9 @@ impl<S> RestrictedSlot<S> {
 }
 
 pub(super) struct SourceScan<'a, L: Layout> {
-    s: &'a State<L>,
-    t: &'a GameTable,
-    player: Seat,
+    pub(super) s: &'a State<L>,
+    pub(super) t: &'a GameTable,
+    pub(super) player: Seat,
     pub(super) rich_mana: bool,
     pub(super) reads_restrictions: bool,
     pub(super) changes: Option<changes::ChangeScan<L>>,

@@ -33,6 +33,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         }
         Condition::Paid(_)
         | Condition::SpentMana(_)
+        | Condition::ActivationSpentFrom(_)
         | Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
         | Condition::HasAnotherActivatedAbility

@@ -3452,6 +3452,11 @@ recordings do not show them.
 - **Uninstalling the desktop app.** The About footer opens a confirmation with
   Cancel first. It explains which files the platform removes before the player
   chooses Uninstall.
+- **Untapping creatures as a cost.** The cost that untaps creatures asks for
+  them on the battlefield the way a sacrifice is asked for, under "Untap two
+  tapped creatures you control.", which names how many are left. Only tapped
+  creatures light up. Submit counts the picks, and Cancel takes the activation
+  back.
 - **Vanishing and time counters.** The time counters of a permanent with
   vanishing are the counter badge, as fade counters are. The upkeep removal and
   the sacrifice when the last counter goes are the existing trigger and

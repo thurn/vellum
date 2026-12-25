@@ -47,6 +47,7 @@ pub fn watched(condition: &Condition) -> bool {
         Condition::All(conditions) | Condition::Any(conditions) => conditions.iter().all(watched),
         Condition::Paid(_)
         | Condition::SpentMana(_)
+        | Condition::ActivationSpentFrom(_)
         | Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
         | Condition::HasAnotherActivatedAbility
@@ -135,6 +136,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
             .any(|condition| reads_filter(condition, mentions)),
         Condition::Paid(_)
         | Condition::SpentMana(_)
+        | Condition::ActivationSpentFrom(_)
         | Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
         | Condition::HasAnotherActivatedAbility
@@ -219,6 +221,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::DealtDamageToPlayer
         | Condition::Paid(_)
         | Condition::SpentMana(_)
+        | Condition::ActivationSpentFrom(_)
         | Condition::Is(..)
         | Condition::CardIs(..)
         | Condition::EnteredThisTurn(_)
@@ -471,6 +474,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)
         | Condition::SpentMana(_)
+        | Condition::ActivationSpentFrom(_)
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)
@@ -745,6 +749,7 @@ pub fn holds<L: Layout>(
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)
         | Condition::SpentMana(_)
+        | Condition::ActivationSpentFrom(_)
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)

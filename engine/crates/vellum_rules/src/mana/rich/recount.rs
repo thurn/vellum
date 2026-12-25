@@ -17,7 +17,7 @@ use crate::state::State;
 use crate::table::GameTable;
 
 use super::super::pay::{activate_consuming, tapped_source};
-use super::super::solver::Plan;
+use super::super::solver::{Plan, PlanRef};
 use super::super::sources::Sources;
 use super::super::{KINDS, hand};
 use super::carry::{Op, Slots, activate_extra_step, order};
@@ -52,14 +52,24 @@ pub(in crate::mana) fn pays_with_sources<L: Layout>(
     if !pays_as_counted(s, player, cost, sources)? {
         return Ok(false);
     }
-    if !applies(sources) {
+    if !applies(sources) && !sources.is_limited() {
         return Ok(true);
     }
     let mut pays = false;
-    each_plan(s, t, player, cost, sources, (false, false), &mut |_, _| {
-        pays = true;
-        false
-    })?;
+    let total = cost.total(0);
+    each_plan(
+        s,
+        t,
+        player,
+        cost,
+        sources,
+        (false, false),
+        &mut |p, seq| {
+            let sequence = Some(&seq);
+            pays = sources.keeps_limit(PlanRef { plan: &p, sequence }, total);
+            !pays
+        },
+    )?;
     Ok(pays)
 }
 
@@ -75,7 +85,7 @@ pub(super) fn pays_as_counted<L: Layout>(
     if sources.extras.is_empty() {
         return Ok(false);
     }
-    let pool = s.player(player).mana().amounts();
+    let pool = sources.pool(s, player);
     pays_from_state(pool, sources, &Table::filled(0), 0, &Table::filled(0), cost)
 }
 
@@ -97,7 +107,7 @@ pub(super) fn settle<L: Layout>(
     seq: &mut Sequence<L::Mana>,
     rest: ManaCost<impl UnsignedNumber, impl SymbolCount>,
 ) -> Result<bool, Full> {
-    let Some(order) = order(sources, plan, seq, s.player(player).mana().amounts()) else {
+    let Some(order) = order(sources, plan, seq, sources.pool(s, player)) else {
         return Ok(false);
     };
     // What the plan leaves and spends, which a changed amount changes.

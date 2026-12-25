@@ -1,0 +1,65 @@
+//! What the engine keeps of the mana spent to activate an ability, and how it pays a cost that
+//! untaps chosen permanents.
+//!
+//! Implements: none. Checks whether the engine supports the costs in a card definition.
+
+use vellum_card::{Ability, AbilityKind, CostAction, CostPart, Measure};
+
+use super::Unpayable;
+
+/// Whether the engine keeps what `a` reads of the mana spent to activate it, and pays the part of
+/// its cost that untaps permanents.
+pub(super) fn check(a: &Ability) -> Result<(), Unpayable> {
+    if a.reads_activation_mana() && !keeps_mana(a) {
+        return Err(Unpayable::Named);
+    }
+    one_untap(a)
+}
+
+/// Whether the engine keeps the mana spent to activate `a` for its effect to read
+/// ([`vellum_card::Amount::ActivationColorsSpent`],
+/// [`vellum_card::Condition::ActivationSpentFrom`]). The ability's stack entry keeps it where it
+/// would keep the ability's X ([`crate::state::StackEntry::activation_spent`]), so nothing else
+/// about the ability may use that place, and it reads either the colors or what made the mana.
+fn keeps_mana(a: &Ability) -> bool {
+    let cost = a.cost();
+    let mut sources = false;
+    a.activation_sources(&mut |_| sources = true);
+    // Each of these puts a number of its own in that place.
+    let uses_x = |part: &CostPart| {
+        matches!(
+            part,
+            CostPart::This(CostAction::RevealChoice | CostAction::RemoveCounters(..))
+        ) || matches!(part, CostPart::Chosen(_, chosen)
+            if matches!(chosen.measure, Measure::AtLeast(_)))
+    };
+    if cost.announces_x() || a.takes_x_from_cost() || cost.parts().iter().any(uses_x) {
+        return false;
+    }
+    a.kind() == AbilityKind::Activated && !(sources && a.reads_activation_colors())
+}
+
+/// Whether the part of the cost of `a` that untaps chosen permanents, if it has one, is the only
+/// part paid with chosen objects. The permanents it takes may be tapped for mana first, so whether
+/// it can be paid is asked after the mana, of that part alone.
+fn one_untap(a: &Ability) -> Result<(), Unpayable> {
+    let cost = a.cost();
+    if cost.chosen_untap().is_none() {
+        return Ok(());
+    }
+    let mut chosen = cost.parts().iter().filter(|part| {
+        matches!(
+            part,
+            CostPart::Chosen(..)
+                | CostPart::Materials(_)
+                | CostPart::OneOf(_)
+                | CostPart::Choose(_)
+                | CostPart::Behold(_)
+                | CostPart::Granter(_)
+        ) || matches!(part, CostPart::This(action) if *action != CostAction::Tap)
+    });
+    match chosen.nth(1) {
+        Some(part) => Err(Unpayable::Part(*part)),
+        None => Ok(()),
+    }
+}

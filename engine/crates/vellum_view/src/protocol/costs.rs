@@ -177,6 +177,9 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 | CastingOption::FromGraveyardAlt { cost, parts } => {
                     Msg::prompt_candidate_for(whole_cost(cost, parts))
                 }
+                CastingOption::AlternativeFrom { cost, .. } => {
+                    Msg::prompt_candidate_for(whole_cost(cost, &[]))
+                }
                 // "For sacrifice a Food": the cost as Oracle text writes it. A card that may be cast
                 // by foraging has a cast for each way to forage, and only this tells them apart. A
                 // keyword whose cost is an action says it so too: "for return a blue creature".

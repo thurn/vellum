@@ -5918,6 +5918,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Untapping creatures as a cost",
+      "rule": "The cost that untaps creatures asks for them on the battlefield the way a sacrifice is asked for, under \"Untap two tapped creatures you control.\", which names how many are left. Only tapped creatures light up. Submit counts the picks, and Cancel takes the activation back."
+    },
+    {
+      "kind": "not-seen",
       "name": "Vanishing and time counters",
       "rule": "The time counters of a permanent with vanishing are the counter badge, as fade counters are. The upkeep removal and the sacrifice when the last counter goes are the existing trigger and sacrifice motion. No recording shows vanishing."
     },

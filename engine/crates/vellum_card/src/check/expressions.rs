@@ -124,6 +124,7 @@ impl Scope<'_> {
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
             | Amount::ColorsSpent
+            | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::X
@@ -162,6 +163,14 @@ impl Scope<'_> {
             | Amount::ColorsSpent
             | Amount::Devoured(Objects::This)
             | Amount::CreatureTypesOf(Objects::Those) => Ok(()),
+            Amount::ActivationColorsSpent
+                if matches!(self.ability.kind(), crate::AbilityKind::Activated) =>
+            {
+                Ok(())
+            }
+            Amount::ActivationColorsSpent => Err(Malformed::NotYet(
+                "Amount::ActivationColorsSpent outside an activated ability",
+            )),
             Amount::PlayersAttacked => match self.ability.trigger() {
                 Some(Trigger {
                     event: TriggerEvent::Attacks,

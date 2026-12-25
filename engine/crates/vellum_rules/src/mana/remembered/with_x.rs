@@ -56,10 +56,12 @@ impl<L: Layout> Paying<L> {
     /// or not ([`contains_x()`]). [`Paying::casting`] alone is for the face's own mana cost.
     #[inline]
     pub(crate) fn for_costs(self, t: &GameTable, face: &Face, costs: Castings, free: bool) -> Self {
-        if !t.can(Capability::RemembersMana) {
+        if !t.can_either(Capability::RemembersMana, Capability::MarksMana) {
             return self;
         }
-        Paying { costs, ..self }.with_x(contains_x(t, face, costs, free))
+        Paying { costs, ..self }
+            .with_x(contains_x(t, face, costs, free))
+            .limited_by(t, face, costs)
     }
 
     /// The same payment, for activating `ability`.
@@ -77,7 +79,7 @@ impl<L: Layout> Paying<L> {
                 card, face, costs, ..
             } => self.for_costs(t, t.def(card).face(face), costs, free),
             StackItem::Activated { .. } => match entry.ability_in(t) {
-                Some(ability) => self.for_ability(ability),
+                Some(ability) => self.for_ability(ability).reading(t, ability),
                 None => self,
             },
             StackItem::Triggered { .. } => self,

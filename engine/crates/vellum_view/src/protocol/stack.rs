@@ -72,6 +72,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             // alternative cost is a plain Force of Will on the stack. A mutating spell
             // shows its target instead.
             CastingOption::Alternative { .. }
+            | CastingOption::AlternativeFrom { .. }
             | CastingOption::Dash(_)
             | CastingOption::Warp { .. }
             | CastingOption::Escape { .. }
@@ -161,9 +162,11 @@ fn stack_targets<L: Layout>(obs: Observation<'_, L>, e: &StackEntry<L>) -> Vec<T
 }
 
 /// The X of the ability `e`. That of one whose cost revealed a chosen value stands for the value,
-/// and is no number the card names.
+/// and is no number the card names, and neither is what an ability reads of the mana spent on it.
 fn named_x<L: Layout>(e: &StackEntry<L>, ability: &vellum_engine::card::Ability) -> u64 {
-    if ability.cost().does(vellum_card::CostAction::RevealChoice) {
+    if ability.cost().does(vellum_card::CostAction::RevealChoice)
+        || (e.activation_spent() != 0 && ability.reads_activation_mana())
+    {
         0
     } else {
         e.x.to_u64()

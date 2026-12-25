@@ -299,6 +299,7 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
                 | CastingOption::Dash(_)
                 | CastingOption::Warp { .. }
                 | CastingOption::Alternative { .. }
+                | CastingOption::AlternativeFrom { .. }
                 | CastingOption::Mutate { .. }
                 | CastingOption::Bargain
                 | CastingOption::Gift

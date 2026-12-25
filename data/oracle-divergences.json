@@ -2238,5 +2238,12 @@
     "scenario": "Rhuk takes the Equipment of another attacking creature",
     "cr": "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): \"Whenever a game event or game state matches a triggered ability's trigger event, that ability automatically triggers. The ability doesn't do anything at this point.\"",
     "reason": "XMage's trigger for Rhuk falls through from its attack case to one that never matches, so the ability triggers only when the equipped creature dies."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Corpse Explosion",
+    "scenario": "Corpse Explosion reads Tarmogoyf's power as it was in the graveyard",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"the effect uses the object's last known information.\"",
+    "reason": "XMage's CorpseExplosionEffect reads the power printed on the exiled card, which is 0 for Tarmogoyf, and not the power it had in the graveyard, 2 for a creature card and a land card. The card's ruling says to use the card's power as it last existed in the graveyard. Forge deals 2 damage as Vellum does."
   }
 ]

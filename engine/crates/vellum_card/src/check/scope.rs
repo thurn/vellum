@@ -539,6 +539,7 @@ impl Scope<'_> {
             | Condition::MeldPair(_)
             | Condition::Paid(_)
             | Condition::SpentMana(_)
+            | Condition::ActivationSpentFrom(_)
                 if self.casting() =>
             {
                 Err(Malformed::CastCondition)
@@ -567,6 +568,14 @@ impl Scope<'_> {
             | Condition::TributeNotPaid
             | Condition::FirstOfTurn(crate::TurnStep::BeginningOfCombat | crate::TurnStep::End)
             | Condition::During { turn: None, .. } => Ok(()),
+            Condition::ActivationSpentFrom(_)
+                if matches!(self.ability.kind(), crate::AbilityKind::Activated) =>
+            {
+                Ok(())
+            }
+            Condition::ActivationSpentFrom(_) => Err(Malformed::NotYet(
+                "Condition::ActivationSpentFrom outside an activated ability",
+            )),
             Condition::FirstOfTurn(_) => Err(Malformed::NotYet(
                 "the first of a turn's steps other than a combat phase or an end step",
             )),
