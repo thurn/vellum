@@ -121,7 +121,8 @@ def graveyard_used_up(
     """Whether `source` targets cards "from a single graveyard" and the last one chosen, a card
     that only one player's graveyard started with, leaves no other card there to choose.
     """
-    if source is None or p.graveyard_cards is None:
+    left = p.graveyard_cards
+    if source is None or left is None:
         return False
     if "single graveyard" not in ex.faces.oracle.get(source, ""):
         return False
@@ -129,10 +130,13 @@ def graveyard_used_up(
     if "card" not in pick:
         return False
     name = p.object_name(cast(str, pick["card"]))
+    players = cast("list[Json]", ex.setup["players"])
     owners = [
-        i for i, player in enumerate(ex.setup["players"]) if name in player["graveyard"]
+        i
+        for i, player in enumerate(players)
+        if name in cast("list[object]", player["graveyard"])
     ]
-    return len(owners) == 1 and p.graveyard_cards[owners[0]] == ex.targets_announced
+    return len(owners) == 1 and left[owners[0]] == ex.targets_announced
 
 
 def foretold(ex: Exporter, action: Json, p: Position) -> None:
