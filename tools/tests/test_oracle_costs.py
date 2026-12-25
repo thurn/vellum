@@ -389,7 +389,7 @@ def test_setup_untaps_either_players_land_and_names_a_caverns_type() -> None:
         "of the chosen type."
     )
     facts = Cards({}, {"Cavern": cavern, "Thicket": "This land enters tapped."})
-    faces = cast(
+    faces: xmage_java.Faces = cast(
         xmage_java.Faces,
         SimpleNamespace(back={}, sagas={}, defense={}, loyalty={}, oracle={}),
     )
